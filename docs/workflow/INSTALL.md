@@ -15,6 +15,10 @@ Python packages and Git source history. Keep the installed source folder in plac
 .\Setup.cmd --profile hvac --project-root "C:\Projects\My building" --autocad "C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
 ```
 
+If a Poppler upgrade moves the PDF renderer, refresh the project configuration
+with `Setup.cmd --pdftoppm "C:\path\to\pdftoppm.exe"`. Use the executable path
+from the host installation.
+
 The default CAD profile includes drawing, MCP, project configuration, document
 intake, modules and reports. HVAC adds the existing network and spatial extras.
 Other optional solvers remain opt-in; see [capabilities](CANDIDATE_SUPPORT.md).

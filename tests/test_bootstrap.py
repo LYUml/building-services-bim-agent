@@ -12,6 +12,13 @@ SPEC.loader.exec_module(setup)
 
 
 class BootstrapTests(unittest.TestCase):
+    def test_missing_pdf_renderer_rejected_before_dependency_install(self):
+        missing = Path('missing-host-renderer') / 'pdftoppm.exe'
+        with patch.object(setup, 'restore_source_git') as restore:
+            with self.assertRaisesRegex(ValueError, 'Existing Poppler'):
+                setup.main(['--pdftoppm', str(missing)])
+            restore.assert_not_called()
+
     def test_release_restore_allows_only_committed_export_exclusions(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()

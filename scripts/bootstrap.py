@@ -72,6 +72,7 @@ def main(argv=None):
     parser.add_argument('--profile', choices=PROFILES, default='cad')
     parser.add_argument('--project-root', type=Path, help='Existing user project; defaults to this source checkout')
     parser.add_argument('--autocad', type=Path, help='Existing accoreconsole.exe; no native software is installed')
+    parser.add_argument('--pdftoppm', type=Path, help='Existing Poppler pdftoppm executable for source-page rendering')
     parser.add_argument('--dwg-dotnet', type=Path, help='Absolute .NET host path for an existing DWG worker')
     parser.add_argument('--dwg-worker', type=Path, help='Absolute path to an existing ACadSharp worker DLL')
     args = parser.parse_args(argv)
@@ -89,6 +90,8 @@ def main(argv=None):
         raise ValueError('Completed historical project is read-only')
     if args.autocad and not args.autocad.resolve().is_file():
         raise ValueError('Existing AutoCAD Core Console executable required')
+    if args.pdftoppm and not args.pdftoppm.is_file():
+        raise ValueError('Existing Poppler pdftoppm executable required')
     dwg_options = []
     if args.dwg_dotnet is not None or args.dwg_worker is not None:
         if args.dwg_dotnet is None or args.dwg_worker is None:
@@ -126,6 +129,8 @@ def main(argv=None):
     command = [python, '-m', 'bsa.codex_setup', '--python', python, '--refresh']
     if autocad:
         command += ['--autocad', autocad.resolve()]
+    if args.pdftoppm:
+        command += ['--pdftoppm', args.pdftoppm.resolve()]
     run(command + dwg_options)
     audit = owned / 'mcp-check.json'
     skills_result = json.loads(run([python, '-m', 'bsa.project_skills', '--project', selected or ROOT,
