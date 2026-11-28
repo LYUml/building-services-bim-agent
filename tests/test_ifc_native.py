@@ -1,3 +1,4 @@
+from bsa import module_source
 import json
 import os
 from pathlib import Path
@@ -101,7 +102,7 @@ class NativeDiagramTests(unittest.TestCase):
             plan=dict(version=1,brief='brief.md',brief_sha256=digest(brief),passage_dispositions={'P001':'requirement'},tasks=[dict(id='native',kind='ifc_native',dxf='segments.dxf',settings='sheet.json')],requirements=[dict(id='R1',passage='P001',quote='Create a native schematic with an explicit runtime.',task='native',acceptance='Runtime/source correspondence; this controlled test does not execute AutoCAD')])
             path=root/'plan.json';path.write_text(json.dumps(plan))
             _,inputs=validate_plan(path)
-            self.assertTrue(all(ROOT/'src/bsa'/name in inputs for name in ('ifc_native.py','native_cad.py','cad_intake.py','cad_overlay.py','cad_sheet.py')))
+            self.assertTrue(all(module_source(name) in inputs for name in ('ifc_native.py','native_cad.py','cad_intake.py','cad_overlay.py','cad_sheet.py')))
             with patch('bsa.ifc_native.run',return_value=dict(native_reopen_pass=True,plot=dict(pdf_reference_pass=True))) as native:
                 result=execute(path,root/'run',autocad=engine)
             native.assert_called_once()

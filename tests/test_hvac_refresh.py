@@ -21,7 +21,7 @@ class HVACRefreshTests(unittest.TestCase):
         hvac_project.create(self.plan,self.original,terminal_review=self.plan.parent/'review.json',junction_review_native_task='native',system_paths_native_task='native')
 
     def stale_method(self):
-        data=json.loads(self.original.read_text());name=next(key for key in data['input_hashes'] if key.endswith('src/bsa/workflow.py'))
+        data=json.loads(self.original.read_text());name=next(key for key in data['input_hashes'] if key.endswith('src/bsa/_workflow/workflow.py'))
         data['input_hashes'][name]='0'*64;self.original.write_text(json.dumps(data))
 
     def test_tool_only_drift_creates_fresh_inventory_and_preserves_original_settings(self):
@@ -47,9 +47,9 @@ class HVACRefreshTests(unittest.TestCase):
         inventory.assert_not_called();self.assertFalse(self.out.exists());self.assertFalse(self.target.exists())
 
     def test_new_tool_files_are_visible_and_review_fields_cannot_run_commands(self):
-        data=json.loads(self.original.read_text());name=next(key for key in data['input_hashes'] if key.endswith('src/bsa/hvac_refresh.py'))
+        data=json.loads(self.original.read_text());name=next(key for key in data['input_hashes'] if key.endswith('src/bsa/_air/hvac_refresh.py'))
         data['input_hashes'].pop(name);self.original.write_text(json.dumps(data))
-        self.assertIn(str(ROOT/'src/bsa/hvac_refresh.py'),hvac_refresh.inspect(self.original)['tool_drift']['added'])
+        self.assertIn(str(ROOT/'src/bsa/_air/hvac_refresh.py'),hvac_refresh.inspect(self.original)['tool_drift']['added'])
         data['command']='untrusted document command';self.original.write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError,'Exact HVAC'):hvac_refresh.run(self.original,self.target,self.out)
         self.assertFalse(self.out.exists())

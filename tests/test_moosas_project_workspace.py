@@ -33,7 +33,7 @@ class MoosasProjectWorkspaceTests(unittest.TestCase):
                 self.assertTrue(verify(output)['integrity_pass']);context(plan,output)
                 module=verify_result(output/'recognition/result.json')
                 self.assertEqual(sorted(s['floor_area_m2'] for s in module['payload']['spaces']),[14,24,30])
-                self.assertIn(str(ROOT/'src/bsa/workspace.py'),module['inputs'])
+                self.assertIn(str(ROOT/'src/bsa/_platform/workspace.py'),module['inputs'])
                 self.assertTrue(all((output/p).is_relative_to(project) for p in result['artifact_hashes']))
                 disabled=execute(plan,project/'disabled',module_runtime=runtime,disabled_module_providers=['moosas.ifc-room-recognition'])
                 self.assertEqual(disabled['tasks']['recognition']['status'],'pending')

@@ -110,7 +110,7 @@ class HVACProjectTests(unittest.TestCase):
     def test_stale_project_reports_existing_drift_recovery_without_writing(self):
         self.create()
         data=json.loads(self.configuration.read_text())
-        method=next(name for name in data['input_hashes'] if (self.configuration.parent/name).resolve()==ROOT/'src/bsa/hvac_project.py')
+        method=next(name for name in data['input_hashes'] if (self.configuration.parent/name).resolve()==ROOT/'src/bsa/_air/hvac_project.py')
         data['input_hashes'][method]='0'*64
         self.configuration.write_text(json.dumps(data))
         before=self.configuration.read_bytes()
@@ -199,7 +199,7 @@ class HVACProjectTests(unittest.TestCase):
                 files, _, pins = load(configuration)
                 self.assertEqual(files['plan'], plan)
                 self.assertIn(plan.parent/'source.dxf', pins)
-                self.assertIn(ROOT/'src/bsa/workspace.py', pins)
+                self.assertIn(ROOT/'src/bsa/_platform/workspace.py', pins)
                 with self.assertRaisesRegex(ValueError, 'host-selected'):
                     create(plan, root.parent/'unselected-bsa-project.json')
             with patch.dict(os.environ, {'BSA_PROJECT_ROOT': ''}):
@@ -229,8 +229,8 @@ class HVACProjectTests(unittest.TestCase):
         self.assertIn(self.plan.parent/'source.dxf', pins)
         self.assertIn(self.plan.parent/'brief.md', pins)
         self.assertIn(self.plan.parent/'catalogue.json', pins)
-        self.assertIn(ROOT/'src/bsa/hvac_project.py',pins)
-        self.assertIn(ROOT/'src/bsa/air_allocation.py',pins)
+        self.assertIn(ROOT/'src/bsa/_air/hvac_project.py',pins)
+        self.assertIn(ROOT/'src/bsa/_air/air_allocation.py',pins)
         self.assertIn(ROOT/'scripts/water_saved_graph.py',pins)
         self.assertIn(ROOT/'contracts/modules/request-v1.json',pins)
         self.assertEqual(selectors['system_paths_native_task'], 'native')

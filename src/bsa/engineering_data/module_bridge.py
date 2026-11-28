@@ -99,10 +99,10 @@ def project_result(path):
 
 def methods():
     files = [*Path(__file__).parent.glob('*.py'), SCHEMA_PATH,
-             ROOT/'src/bsa/source_refs.py',
+             ROOT/'src/bsa/_workflow/source_refs.py',
              ROOT/'contracts/engineering-inputs-v1.json',
-             ROOT/'src/bsa/workspace.py', ROOT/'src/bsa/module_contract.py',
-             ROOT/'src/bsa/modules.py', ROOT/'src/bsa/cli.py']
+             ROOT/'src/bsa/_platform/workspace.py', ROOT/'src/bsa/_platform/module_contract.py',
+             ROOT/'src/bsa/_platform/modules.py', ROOT/'src/bsa/_platform/cli.py']
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(files)}
 
 

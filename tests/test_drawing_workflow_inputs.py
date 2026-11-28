@@ -20,7 +20,7 @@ class DrawingWorkflowInputTests(unittest.TestCase):
             project=self.stage(name);files=drawing_access.workflow_inputs(project)
             self.assertIn(ROOT/'third_party'/pin,files)
             self.assertTrue(any('site-packages' in str(p) and p.name=='__init__.py' for p in files))
-            self.assertIn(ROOT/'src/bsa/drawing_document.py',files)
+            self.assertIn(ROOT/'src/bsa/_cad/drawing_document.py',files)
             self.assertFalse(drawing_access.needs_graphviz(project))
 
     def test_graph_source_hash_and_missing_runtime(self):

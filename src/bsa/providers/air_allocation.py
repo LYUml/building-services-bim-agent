@@ -1,4 +1,5 @@
 """Thin common boundary around the existing classified airflow allocation engine."""
+from bsa import module_source
 import importlib.metadata
 import json
 from pathlib import Path
@@ -34,7 +35,7 @@ def sources(project_path):
 
 
 def methods():
-    return {str(ROOT/'src/bsa'/name): digest(ROOT/'src/bsa'/name)
+    return {str(module_source(name)): digest(module_source(name))
             for name in ('air_allocation.py', 'air_load.py', 'service_areas.py')}
 
 

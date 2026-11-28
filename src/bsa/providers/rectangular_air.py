@@ -1,4 +1,5 @@
 """Thin provider for the existing rectangular air-tree budget and pinned fluids."""
+from bsa import module_source
 import importlib.metadata
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ def validate_request(request):
 
 def execute(request,paths,runtime,out):
     names=('rectangular_network.py','network.py','engine.py','cli.py')
-    pins={str(ROOT/'src/bsa'/n):digest(ROOT/'src/bsa'/n) for n in names}
+    pins={str(module_source(n)):digest(module_source(n)) for n in names}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if importlib.metadata.version('fluids')!='1.3.1':return outcome('unavailable','runtime_incompatible','Pinned fluids1.3.1 required')

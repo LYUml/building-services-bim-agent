@@ -20,7 +20,7 @@ def write(path, data):
 
 
 def methods():
-    files=[*Path(__file__).parent.glob('*.py'),ROOT/'src/bsa/source_refs.py',ROOT/'src/bsa/workspace.py',ROOT/'src/bsa/doctor.py']
+    files=[*Path(__file__).parent.glob('*.py'),ROOT/'src/bsa/_workflow/source_refs.py',ROOT/'src/bsa/_platform/workspace.py',ROOT/'src/bsa/_platform/doctor.py']
     files.extend(ROOT/'src/bsa/engineering_data'/name for name in ('inputs.py','quantities.py','model.py'))
     return {p.relative_to(ROOT).as_posix():file_hash(p) for p in sorted(files)}
 

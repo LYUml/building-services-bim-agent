@@ -42,6 +42,6 @@ class IFCViewTagTests(unittest.TestCase):
             with self.subTest(name=name),self.assertRaisesRegex(ProjectError,'source-keyed tag differs'):verify_manifest(self.mutated(name,change))
 
     def test_omitted_helper_pin_and_graphic_overlap_reject(self):
-        path=self.root/'views/views.json';p=json.loads(path.read_text());p['inputs'].pop(str((ROOT/'src/bsa/view_tags.py').resolve()));copy=self.root/'views/omitted.json';copy.write_text(json.dumps(p))
+        path=self.root/'views/views.json';p=json.loads(path.read_text());p['inputs'].pop(str((ROOT/'src/bsa/_cad/view_tags.py').resolve()));copy=self.root/'views/omitted.json';copy.write_text(json.dumps(p))
         with self.assertRaisesRegex(ProjectError,'helper method pin'):verify_manifest(copy)
         with self.assertRaisesRegex(ProjectError,'intersects'):audit_positions([dict(point=[1,1],text='[1]')],[[.5,.5,2,2]],[],[0,0,5,5],.1)

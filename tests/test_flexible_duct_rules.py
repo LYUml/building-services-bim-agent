@@ -96,7 +96,7 @@ class FlexibleDuctRuleTests(unittest.TestCase):
             (self.root/name).write_text(json.dumps(data))
         result=run(self.root/'pack.json',self.root/'project.json',self.root,self.root/'out')
         self.assertTrue(result['inputs_unchanged'])
-        self.assertIn(str((ROOT/'src/bsa/flexible_duct_rules.py').resolve()),result['inputs'])
+        self.assertIn(str((ROOT/'src/bsa/_air/flexible_duct_rules.py').resolve()),result['inputs'])
         methods=method_paths(dict(rules=[dict(method='base_air_distribution_fan_power'),dict(method='flexible_duct_restrictions')]))
         self.assertEqual({p.name for p in methods},{'regulations.py','fan_power_rules.py','flexible_duct_rules.py'})
 
@@ -115,5 +115,5 @@ class FlexibleDuctRuleTests(unittest.TestCase):
         result=execute(path,self.root/'workflow')
         self.assertEqual(result['tasks']['rules']['status'],'pending')
         self.assertIn('required checks unresolved',result['tasks']['review']['scope'])
-        self.assertIn(str((ROOT/'src/bsa/flexible_duct_rules.py').resolve()),result['inputs'])
+        self.assertIn(str((ROOT/'src/bsa/_air/flexible_duct_rules.py').resolve()),result['inputs'])
         self.assertTrue(verify(self.root/'workflow')['integrity_pass'])

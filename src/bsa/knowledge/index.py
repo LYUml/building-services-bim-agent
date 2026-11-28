@@ -1,4 +1,5 @@
 """Bounded SQLite FTS5 index with source reconstruction, not an authority oracle."""
+from bsa import module_source
 import json
 from pathlib import Path
 import re
@@ -30,7 +31,7 @@ def runtime():
 
 def methods():
     files = [*Path(__file__).parent.glob('*.py'),
-             *[ROOT/'src/bsa'/n for n in ('source_refs.py','workspace.py','module_contract.py',
+             *[module_source(n) for n in ('source_refs.py','workspace.py','module_contract.py',
                                         'documents.py','reference_library.py','engineering_data/context.py')]]
     return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(files)}
 

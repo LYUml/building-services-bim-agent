@@ -145,7 +145,7 @@
     "Applicable base standards and photometric assessment method",
     "Project-specific edition, premises and application dates"
   ],
-  "guide": "docs/HK_EMERGENCY_LIGHTING.md",
+  "guide": "docs/lighting/HK_EMERGENCY_LIGHTING.md",
   "edition_events": [
     {
       "circular": "4/2021",

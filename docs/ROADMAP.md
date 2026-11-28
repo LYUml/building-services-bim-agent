@@ -6,7 +6,7 @@ The ordered architecture stage is complete for scoped user review: module
 boundaries, common source-linked data, knowledge retrieval, change impact and
 real HVAC/lighting verification. User acceptance is pending. The first source-layout
 prerelease adds isolated one-click setup; it does not expand engineering claims.
-See the [acceptance evidence](ARCHITECTURE_ACCEPTANCE.md) for version-specific results.
+See the [acceptance evidence](workflow/ARCHITECTURE_ACCEPTANCE.md) for version-specific results.
 
 ## Full goal
 
@@ -73,7 +73,7 @@ local study does not clear an entire real network or certify installation.
 
 Work from existing project results. Keep coursework in the selected project. Preserve
 source originals, failed baselines, engineering limits and upstream notices.
-Use [START_USING.md](START_USING.md) for operations and
+Use [workflow/START_USING.md](workflow/START_USING.md) for operations and
 [the developer references](../README.md#development) for implementation references.
 
 Previous detailed progress narrative is retained in

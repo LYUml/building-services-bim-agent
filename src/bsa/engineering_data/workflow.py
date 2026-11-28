@@ -35,8 +35,8 @@ def inputs(root, plan, task, earlier):
     if any(request[k] != declared[k] for k in ('project_id', 'scenario_id')):
         raise ValueError('Producer project/scenario differs from explicit project context')
     from ..workspace import ROOT
-    return {local_path(root, plan['project_context']), ROOT/'src/bsa/workflow.py',
-            ROOT/'src/bsa/workflow_modules.py', *[ROOT/p for p in methods()]}
+    return {local_path(root, plan['project_context']), ROOT/'src/bsa/_workflow/workflow.py',
+            ROOT/'src/bsa/_workflow/workflow_modules.py', *[ROOT/p for p in methods()]}
 
 
 def source_path(run, task, tasks):

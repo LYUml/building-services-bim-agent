@@ -5,7 +5,7 @@ description: Inspect saved IFC models and add source-backed pump text properties
 
 # IFC queries and pump metadata through MCP
 
-Use this repository's official IfcMCP integration for a saved IFC inventory or a new sourced text property set on an existing pump. Read docs/IFCMCP_TRIAL.md for the installed package names, version lock and observed protocol limitations. Run from the repository root using tools/ifcmcp-runtime/Scripts/python; keep the established .venv engineering runtime unchanged.
+Use this repository's official IfcMCP integration for a saved IFC inventory or a new sourced text property set on an existing pump. Read docs/bim/IFCMCP_TRIAL.md for the installed package names, version lock and observed protocol limitations. Run from the repository root using tools/ifcmcp-runtime/Scripts/python; keep the established .venv engineering runtime unchanged.
 
 ## Choose the operation
 
@@ -47,7 +47,7 @@ Require all edit-checks.json checks: original entity records unchanged, only pro
 
 ## Route the rest of the assignment
 
-The inventory is also registered as workflow kind ifc_query with requirements plus either ifc or depends_on on an earlier IFC producer. Supply --ifcmcp-python explicitly to the workflow CLI. Read docs/IFCMCP_TRIAL.md for the positive minimum-count contract; missing runtime remains pending and unmet counts fail. Property editing is also workflow kind ifc_metadata with patch and either ifc or depends_on; it produces native/model.ifc for downstream tools. Neither tool implies a live host MCP registration. Keep source/run reports with the assignment. New or changed physical equipment, curves, systems, geometry, dimensions and operating conditions need the existing source-bound authoring/calculation adapters and fresh downstream checks.
+The inventory is also registered as workflow kind ifc_query with requirements plus either ifc or depends_on on an earlier IFC producer. Supply --ifcmcp-python explicitly to the workflow CLI. Read docs/bim/IFCMCP_TRIAL.md for the positive minimum-count contract; missing runtime remains pending and unmet counts fail. Property editing is also workflow kind ifc_metadata with patch and either ifc or depends_on; it produces native/model.ifc for downstream tools. Neither tool implies a live host MCP registration. Keep source/run reports with the assignment. New or changed physical equipment, curves, systems, geometry, dimensions and operating conditions need the existing source-bound authoring/calculation adapters and fresh downstream checks.
 
 Use ../mep-ifc-authoring/SKILL.md for supported geometry and drawings; ../mep-network-analysis/SKILL.md for hydraulics; ../mep-delivery-check/SKILL.md for acceptance. This machine's IfcMCP 0.9.0 OpenCascade DLL is blocked by application control, so its plot/render/geometry claims are not an available drawing path. Do not retry blocked binaries or change policy as a routine task. Existing query/property evidence remains valid independently. Neither successful metadata mutation nor a complete inventory approves engineering design or Hong Kong compliance.
 

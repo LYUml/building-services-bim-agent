@@ -1,4 +1,5 @@
 """Thin saved-IFC budget provider using existing geometry binding and fluids."""
+from bsa import module_source
 import importlib.metadata
 import json
 from pathlib import Path
@@ -22,7 +23,7 @@ def validate_request(request):
 def execute(request,paths,runtime,out):
     script=ROOT/'scripts/rectangular_saved_budget.py'
     names=('rectangular_binding.py','network_binding.py','rectangular_network.py','network.py','bim.py','rectangular_geometry.py','rectangular_elbow.py','circular_geometry.py','circular_elbow.py','cli.py','engine.py')
-    pins={str(p):digest(p) for p in [script,ROOT/'src/bsa/providers/rectangular_air.py',*[ROOT/'src/bsa'/n for n in names]]}
+    pins={str(p):digest(p) for p in [script,ROOT/'src/bsa/providers/rectangular_air.py',*[module_source(n) for n in names]]}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if any(importlib.metadata.version(k)!=v for k,v in [('fluids','1.3.1'),('ifcopenshell','0.8.5')]):return outcome('unavailable','runtime_incompatible','Pinned fluids1.3.1 and IfcOpenShell0.8.5 required')

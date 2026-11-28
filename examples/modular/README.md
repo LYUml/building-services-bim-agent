@@ -5,7 +5,7 @@ plotting tasks. Its current circulation settings use numbered source tags and a
 parameter list,fixing the earlier crossing-leader presentation. An actual two-page
 native run passes scoped presentation/native/reference review;physical products,
 fittings/equipment,installation details and full engineering acceptance remain
-pending. See docs/IFC_VIEWS.md and evidence/keyed-view-tags.json. The earlier failed
+pending. See docs/bim/IFC_VIEWS.md and evidence/keyed-view-tags.json. The earlier failed
 straight-leader trial remains in evidence/water-rule-drawing-gates.json.
 
 ```powershell
@@ -19,7 +19,7 @@ actual visual observations are retained separately from immutable results.
 
 For the complete scoped native-circulation/model/analysis/HK-rule chain,first
 obtain the existing pinned official cache using scripts/fetch_regulation_sources.py
-as documented in docs/REGULATION_PACKS.md,then stage a self-contained run:
+as documented in docs/networks/REGULATION_PACKS.md,then stage a self-contained run:
 
 ```powershell
 .venv/Scripts/python examples/modular/build_water_rules_inputs.py --sources runs/hk-regulation-sources --out runs/public-water-rule-inputs
@@ -83,7 +83,7 @@ port checks and source-linked preparation are not a complete engineering design.
 Actual model visual review,thermal applicability,performance,MEP routing and
 drawings remain required. No native DWG/RVT acceptance is claimed.
 
-To use the pinned MOOSAS runtime already configured per docs/MODULES.md:
+To use the pinned MOOSAS runtime already configured per docs/platform/MODULES.md:
 
 ```powershell
 .venv/Scripts/python -m bsa.workflow execute examples/modular-plan.json --out runs/public-modular-moosas --module-provider spaces=moosas.box-space-exchange --moosas-upstream tools/moosas-review --moosas-deps tools/moosas-exchange-deps
@@ -101,12 +101,12 @@ The binding-only request.json is an inherited request template. The workflow
 materializes spaces/request.json from the exact newly authored model,then runs
 the provider in spaces/exchange. A replacement IFC in the template is forbidden.
 All dimensions and IDs come from saved solids and explicit mapping. See
-docs/MODULES.md and docs/evidence/public-modular-pipeline.json.
+docs/platform/MODULES.md and docs/evidence/public-modular-pipeline.json.
 
 For a separate scoped office LPD check,lighting-basis.json provides an explicitly
 synthetic inventory/applicability basis for the same saved-space GUIDs. The
 spatial_lighting_rules consumer derives area from the neutral result and reuses
-the pinned HK pack/official source;see docs/MODULES.md for commands. Those
+the pinned HK pack/official source;see docs/platform/MODULES.md for commands. Those
 assertions and watts are test data,not product ratings or statutory decisions.
 
 To put native authoring itself behind the module boundary,use the second public
@@ -150,7 +150,7 @@ pressure/velocity/continuity results remain distinct from execution completion;
 failed criteria block required downstream tasks. Raw branch/node JSON,CSV and
 HTML are retained. The geometry,flows,K and targets are explicit synthetic test
 inputs;geometry_bound=false. Operating fan selection,physical routes,acoustics,
-code and full design acceptance remain pending. See docs/MODULES.md.
+code and full design acceptance remain pending. See docs/platform/MODULES.md.
 
 To bind a rectangular budget to newly authored native geometry:
 
@@ -162,7 +162,7 @@ To bind a rectangular budget to newly authored native geometry:
 This reuses the synthetic hollow duct and geometry-free network template.
 Saved solid/profile/port/connection checks must match the canonical source before
 geometry is analysed. Flows,roughness,K and targets remain explicit. See
-docs/MODULES.md for the distinct bound contract and actual bend/failure controls.
+docs/platform/MODULES.md for the distinct bound contract and actual bend/failure controls.
 Junction/fan/product/installation/code acceptance remains pending.
 
 For a fixed-speed fan intersection on that exact verified path:

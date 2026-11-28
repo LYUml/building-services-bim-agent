@@ -1,4 +1,5 @@
 """Typed boundary around the existing WNTR/EPANET worker; no new solver."""
+from bsa import module_source
 import importlib.metadata
 import json
 import platform
@@ -61,7 +62,7 @@ def checked_report(source,folder):
 
 
 def execute(request,paths,runtime,out):
-    pins={str(ROOT/'src/bsa'/n):digest(ROOT/'src/bsa'/n) for n in METHODS}
+    pins={str(module_source(n)):digest(module_source(n)) for n in METHODS}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if importlib.metadata.version('wntr')!='1.5.0':return outcome('unavailable','runtime_incompatible','Pinned WNTR1.5.0 required')
@@ -94,7 +95,7 @@ def verify_evidence(result,result_path):
     if result['execution']['status']!='completed':return
     try:
         for name in METHODS:
-            path=ROOT/'src/bsa'/name
+            path=module_source(name)
             if result['inputs'].get(str(path))!=digest(path):raise ValueError('Water domain method pin missing or changed')
         request_path=Path(result['request']['path']);request=read_json(request_path)
         source=(request_path.parent/request['sources']['project']['path']).resolve()

@@ -1,4 +1,5 @@
 """Compose saved-native IFC intake and the existing isolated MOOSAS recognizer."""
+from bsa import module_source
 import json
 from pathlib import Path
 from ..cli import digest
@@ -24,7 +25,7 @@ def settings(path):
 def execute(request,paths,runtime,out):
     from ..modules import run as module
     from ..ifc_space_surfaces import run as intake
-    pins={str(ROOT/'src/bsa'/p):digest(ROOT/'src/bsa'/p) for p in ('ifc_space_surfaces.py','solid_clash.py','spatial_recognition_check.py','providers/moosas_recognition.py')}
+    pins={str(module_source(p)):digest(module_source(p)) for p in ('ifc_space_surfaces.py','solid_clash.py','spatial_recognition_check.py','providers/moosas_recognition.py')}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:values=settings(paths['settings'])
     except (ValueError,OSError,KeyError) as exc:return outcome('failed','invalid_source_settings',str(exc))

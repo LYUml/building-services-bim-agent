@@ -1,4 +1,5 @@
 """Native IFC polygon-space provider with no MOOSAS transform/runtime dependency."""
+from bsa import module_source
 import json
 from pathlib import Path
 from ..cli import digest
@@ -27,7 +28,7 @@ def calculate(request,paths):
 
 
 def execute(request,paths,runtime,out):
-    pins={str(ROOT/'src/bsa'/p):digest(ROOT/'src/bsa'/p) for p in ('ifc_space_surfaces.py','solid_clash.py')}
+    pins={str(module_source(p)):digest(module_source(p)) for p in ('ifc_space_surfaces.py','solid_clash.py')}
     try:report=calculate(request,paths)
     except ImportError as exc:return dict(status='unavailable',diagnostics=[dict(code='native_runtime_unavailable',message=str(exc))],payload=None,pins=pins)
     except (ValueError,OSError,KeyError,TypeError,RuntimeError) as exc:return dict(status='failed',diagnostics=[dict(code='native_polygon_space_failed',message=str(exc))],payload=None,pins=pins)
@@ -43,5 +44,5 @@ def verify_evidence(result,result_path):
     expected=calculate(request,paths)
     if expected!=report or report['payload']!=result['payload']:raise ValueError('Native polygon space evidence differs from saved-source replay')
     for name in ('ifc_space_surfaces.py','solid_clash.py'):
-        p=ROOT/'src/bsa'/name
+        p=module_source(name)
         if result['inputs'].get(str(p))!=digest(p):raise ValueError('Native polygon method evidence differs')

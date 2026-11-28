@@ -14,7 +14,7 @@ DIALux Agent Toolkit checkout at ade128b7ae446c6ea253776a5ead866280d6bf4a
 through its fixed report-read CLI. No upstream source is vendored. No root
 license was identified (NOASSERTION), so this integration does not grant
 redistribution rights. The checkout, interpreter and environment are supplied
-separately by the user. See docs/LIGHTING_SOURCE_AUDIT.md for executed scope,
+separately by the user. See docs/lighting/LIGHTING_SOURCE_AUDIT.md for executed scope,
 source/page binding and limitations. Existing pypdf7.0.0 retains its upstream
 license and pinned documents profile.
 
@@ -23,37 +23,37 @@ ShapeBuilder/extrusion/Boolean APIs, Manifold3D3.5.4 checks and existing ezdxf/
 AutoCAD adapters. Source binding, unequal-section declarations and independent
 prism-volume/port checks are original glue. Existing notices below apply; no
 new dependency, upstream engine body or coefficient database is redistributed.
-See docs/REDUCED_BRANCH_TEE.md.
+See docs/air/REDUCED_BRANCH_TEE.md.
 
 Native rectangular bend quantity binding reuses the existing pinned IfcOpenShell
 profile/Axis reader and SciPy 1.18.1 table engine. Publisher base/correction grids,
 derived grids, PDF and images remain private; no coefficient database is
 distributed. Generic quantity code and fictional controls are local adapters;
-see docs/DUCT_ELBOW_QUANTITIES.md for primary references and executed scope.
+see docs/air/DUCT_ELBOW_QUANTITIES.md for primary references and executed scope.
 
 Complete-network fitting-table studies reuse pinned SciPy 1.18.1 (BSD-3-Clause)
 RegularGridInterpolator and the repository's existing source/native guards.
 Publisher fitting tables, source PDFs and their transcriptions remain private
 and are not distributed. Only the generic adapter, fictional numerical tests
-and safe aggregate evidence are committed; see docs/SOURCE_FITTING_DATA.md.
+and safe aggregate evidence are committed; see docs/air/SOURCE_FITTING_DATA.md.
 
 Complete represented source-network flow/path analysis reuses existing native
 cap and graph adapters and pinned fluids 1.3.1 (MIT, Caleb Bell) Colebrook/Darcy
 through duct_equivalent. Source binding/reconciliation is local orchestration;
 no new solver or upstream implementation is copied. Existing license notices
-remain, and docs/SOURCE_NETWORK_ANALYSIS.md records primary references and limits.
+remain, and docs/air/SOURCE_NETWORK_ANALYSIS.md records primary references and limits.
 
 Compound rectangular junctions reuse pinned IfcOpenShell 0.8.5 ShapeBuilder
 faceted BRep/extrusion/Boolean/port APIs and existing Manifold3D 3.5.4 QA under
 the licenses below. The explicit source compiler and polynomial volume/moment
 checks are local adapters. No new kernel/dependency was copied or installed;
-see docs/COMPOUND_JUNCTION.md for upstream references and scoped execution.
+see docs/air/COMPOUND_JUNCTION.md for upstream references and scoped execution.
 
 Four-port rectangular crosses reuse the existing pinned IfcOpenShell 0.8.5
 ShapeBuilder/Boolean APIs and Manifold3D 3.5.4 checks under the upstream licenses
 recorded below. The source mapping, explicit prism construction and independent
 QA adapter are local code; no new upstream engine or dependency was copied.
-See docs/SOURCE_CROSS_CANDIDATES.md for references and executed scope.
+See docs/air/SOURCE_CROSS_CANDIDATES.md for references and executed scope.
 
 - KLEGB/MOOSAS, Apache-2.0, https://github.com/KLEGB/MOOSAS, fixed commit
   dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c. Direct transform/model API calls in
@@ -62,19 +62,19 @@ See docs/SOURCE_CROSS_CANDIDATES.md for references and executed scope.
   copied into the wrapper. Explicit empty geometry-only catalogue compatibility
   override is documented in examples/moosas-transform/README.md. No thermal or
   jurisdiction template applied. Existing exchange attribution remains in
-  docs/MOOSAS_MODULE_MAP.md.
+  docs/workflow/MOOSAS_MODULE_MAP.md.
 
 Ideal equal-section rectangular tee authoring is original source/frame/volume
 binding around already pinned IfcOpenShell0.8.5 extrusion/Boolean/system APIs and
 Manifold3D3.5.4 material checks. Existing notices apply; no new solver, dependency,
 upstream function body or binary is vendored. The OpenMEP/ShapeBuilder reuse survey
-and exact scope are in docs/MEP_FITTING_REUSE.md and docs/RECTANGULAR_TEES.md.
+and exact scope are in docs/air/MEP_FITTING_REUSE.md and docs/air/RECTANGULAR_TEES.md.
 
-`bsa.drainage_input` is original model-preparation code informed by EPA SWMM 5.2 User's Manual Appendix D input field semantics. It emits SWMM input for later upstream execution and does not implement hydraulic solving. Official manual link, limited support and unverified native-parser status are recorded in docs/SWMM_TRIAL.md; no upstream source text or solver binary is copied.
+`bsa.drainage_input` is original model-preparation code informed by EPA SWMM 5.2 User's Manual Appendix D input field semantics. It emits SWMM input for later upstream execution and does not implement hydraulic solving. Official manual link, limited support and unverified native-parser status are recorded in docs/water/SWMM_TRIAL.md; no upstream source text or solver binary is copied.
 
-SWMM reuse evaluation installs `swmm-toolkit==0.17.0` from [pyswmm/swmm-python](https://github.com/pyswmm/swmm-python), with `aenum==3.1.17`. Distributed SWMM/toolkit/OpenMP notices and AUTHORS are retained verbatim under `third_party/licenses/swmm-toolkit-*`; metadata, hashes and blocked import evidence are in docs/evidence/swmm-trial/runtime.json. No binaries or engine source are redistributed. Native swmm5.dll is blocked by host policy, so this is not a verified drainage adapter. See docs/SWMM_TRIAL.md.
+SWMM reuse evaluation installs `swmm-toolkit==0.17.0` from [pyswmm/swmm-python](https://github.com/pyswmm/swmm-python), with `aenum==3.1.17`. Distributed SWMM/toolkit/OpenMP notices and AUTHORS are retained verbatim under `third_party/licenses/swmm-toolkit-*`; metadata, hashes and blocked import evidence are in docs/evidence/swmm-trial/runtime.json. No binaries or engine source are redistributed. Native swmm5.dll is blocked by host policy, so this is not a verified drainage adapter. See docs/water/SWMM_TRIAL.md.
 
-Hong Kong emergency-accommodation checks are original adapter code around the existing jurisdiction evaluator. Numeric conditions are attributed to the Hong Kong Fire Services Department's May 2021 technical guidance, local modifications to BS 5266-1 clauses 5.2.2/5.2.6. Official URLs, edition, pages and PDF SHA256 are retained in the versioned pack and source inventory; original PDFs remain local and are not redistributed. This is a sourced-assertions comparison, not a reproduction of the complete British Standards or an independent compliance certification. See docs/HK_EMERGENCY_LIGHTING.md.
+Hong Kong emergency-accommodation checks are original adapter code around the existing jurisdiction evaluator. Numeric conditions are attributed to the Hong Kong Fire Services Department's May 2021 technical guidance, local modifications to BS 5266-1 clauses 5.2.2/5.2.6. Official URLs, edition, pages and PDF SHA256 are retained in the versioned pack and source inventory; original PDFs remain local and are not redistributed. This is a sourced-assertions comparison, not a reproduction of the complete British Standards or an independent compliance certification. See docs/lighting/HK_EMERGENCY_LIGHTING.md.
 
 Native completion diagnosis is original read-only Python code informed by EnergyPlus commit `cf7368216c73c43181e057fa33b479c4e0c86df0`: [API finalization](https://github.com/NatLabRockies/EnergyPlus/blob/cf7368216c73c43181e057fa33b479c4e0c86df0/src/EnergyPlus/api/EnergyPlusPgm.cc), [guarded success update](https://github.com/NatLabRockies/EnergyPlus/blob/cf7368216c73c43181e057fa33b479c4e0c86df0/src/EnergyPlus/UtilityRoutines.cc) and [SQL initialization](https://github.com/NatLabRockies/EnergyPlus/blob/cf7368216c73c43181e057fa33b479c4e0c86df0/src/EnergyPlus/SQLiteProcedures.cc). Source SHA256 values, tag/commit, verified official archive/executable bytes and actual normal/fatal control runs are retained in docs/evidence/energy-completion. No vendor source body/binary was changed or newly redistributed; existing EnergyPlus notices apply. The known unwritten-flag limitation is source/byte-bound and never treats actual failure or an unknown engine as verified.
 
@@ -108,7 +108,7 @@ Native IFC-diagram delivery reuses the original isolated AutoCAD export and ezdx
 
 The fixed-speed single-line pump intersection/bisection and power accounting are original orchestration around the pinned fluids 1.3.1 pressure engine. No new dependency or upstream source is copied. Method references are the [Hydraulic Institute combined pump/system curves](https://datatool.pumps.org/pump-fundamentals/combined.html), [pump curve definitions](https://datatool.pumps.org/pump-fundamentals/pump-curves) and [US DOE pumping sourcebook](https://www.energy.gov/sites/prod/files/2014/05/f16/pump.pdf). Combined wire-to-water efficiency is an explicit input assumption, distinct from pump-only shaft efficiency. References do not certify synthetic curve points or manufacturer suitability.
 
-The rectangular level air-tree adapter also reuses fluids 1.3.1 (MIT, Caleb Bell; existing license notice retained) through the existing tree budget engine. Actual-area/hydraulic-diameter and workflow glue are original repository code. [ASHRAE duct design section 3.1/3.2](https://handbook.ashrae.org/Handbooks/F17/SI/f17_ch21/f17_ch21_si.aspx) is a method reference only; no proprietary fitting database, table or figure is copied. See RECTANGULAR_AIR_NETWORKS.md for applicability and executed evidence.
+The rectangular level air-tree adapter also reuses fluids 1.3.1 (MIT, Caleb Bell; existing license notice retained) through the existing tree budget engine. Actual-area/hydraulic-diameter and workflow glue are original repository code. [ASHRAE duct design section 3.1/3.2](https://handbook.ashrae.org/Handbooks/F17/SI/f17_ch21/f17_ch21_si.aspx) is a method reference only; no proprietary fitting database, table or figure is copied. See docs/air/RECTANGULAR_AIR_NETWORKS.md for applicability and executed evidence.
 
 Pump/electrical/IFC property binding is original integration using the same pinned fluids, IfcOpenShell and ezdxf libraries. No upstream source or new dependency is vendored. [DOE motor load/efficiency guidance](https://www.energy.gov/sites/prod/files/2014/04/f15/10097517.pdf) supports keeping operating estimates, load-dependent PF and rated motor data distinct; it supplies no embedded motor defaults or regulation tables.
 
@@ -199,7 +199,7 @@ The independent elbow riser reuses those same pinned adapters. Conservative lead
 Saved annotation auditing adds original source-contract reconstruction, physical-interval clipping and planar segment-distance checks around the existing pinned ezdxf and IfcOpenShell readers. It reuses source OD geometry but does not invoke the annotation search planner. No vendor code or new dependency was added. It is a linked annotation audit, not a second geometry kernel or full drawing/engineering certification.
 # Hong Kong official regulatory sources
 
-The initial jurisdiction pack records official EMSD, WSD, FSD, Buildings Department and ArchSD sources in `regulations/hk/2026.11.08/pack.json`. These are official reference publications, not dependencies licensed as open-source software. Full official documents are linked and hash-verified in local cache rather than redistributed here. Rule interpretations, verified page locators, scope and remaining coverage are documented in `docs/REGULATION_PACKS.md`.
+The initial jurisdiction pack records official EMSD, WSD, FSD, Buildings Department and ArchSD sources in `regulations/hk/2026.11.08/pack.json`. These are official reference publications, not dependencies licensed as open-source software. Full official documents are linked and hash-verified in local cache rather than redistributed here. Rule interpretations, verified page locators, scope and remaining coverage are documented in `docs/networks/REGULATION_PACKS.md`.
 
 ## Adopted IfcTester CLI
 
@@ -207,14 +207,14 @@ IfcTester 0.8.5 is a pinned optional installed dependency, used through its upst
 
 ## OSE Piping and FreeCAD evaluation (runtime blocked)
 
-[OSE Piping](https://github.com/rkrenzler/ose-piping-workbench), by Ruslan Krenzler, is checked out unmodified under ignored tools at 690ab65511be2cdbe8ce292cb59e5335d157ac09. LICENSE says LGPLv3 while README says GPLv3; this inconsistency remains explicit. No upstream implementation is copied into this repository. The original probe calls its Tee API. [FreeCAD 1.1.4](https://github.com/FreeCAD/FreeCAD/releases/tag/1.1.4) official portable runtime and bundled notices are retained locally, with archive hash verification; no binaries are redistributed. Windows Code Integrity blocked Part.pyd before the geometry trial. See docs/OSE_FREECAD_TRIAL.md and docs/evidence/ose-freecad/runtime.json; no working integration or complete transitive-license review is claimed.
+[OSE Piping](https://github.com/rkrenzler/ose-piping-workbench), by Ruslan Krenzler, is checked out unmodified under ignored tools at 690ab65511be2cdbe8ce292cb59e5335d157ac09. LICENSE says LGPLv3 while README says GPLv3; this inconsistency remains explicit. No upstream implementation is copied into this repository. The original probe calls its Tee API. [FreeCAD 1.1.4](https://github.com/FreeCAD/FreeCAD/releases/tag/1.1.4) official portable runtime and bundled notices are retained locally, with archive hash verification; no binaries are redistributed. Windows Code Integrity blocked Part.pyd before the geometry trial. See docs/cad/OSE_FREECAD_TRIAL.md and docs/evidence/ose-freecad/runtime.json; no working integration or complete transitive-license review is claimed.
 
-The WSD April 2026 Technical Requirements and related 2026 circulars are official reference publications, not open-source engine dependencies. The new plumbing-pump pack cites selected clause/page and pins the PDF; source-review hashes and interpreted check evidence are retained, with official publications cached locally rather than redistributed. See docs/HK_PLUMBING_PUMPS.md.
+The WSD April 2026 Technical Requirements and related 2026 circulars are official reference publications, not open-source engine dependencies. The new plumbing-pump pack cites selected clause/page and pins the PDF; source-review hashes and interpreted check evidence are retained, with official publications cached locally rather than redistributed. See docs/water/HK_PLUMBING_PUMPS.md.
 
 
 ## Isolated official IfcMCP trial
 
-IfcOpenShell contributors and Bruno Postle's IfcMCP/IfcQuery/IfcEdit tools are reused unmodified from published packages: ifcopenshell-mcp, ifcquery, ifcedit, ifc5d and ifcopenshell 0.9.0. Exact installed license metadata is retained in docs/evidence/ifcmcp/runtime.json; upstream IfcMCP/IfcQuery/IfcEdit source declares LGPL-3.0-or-later and the MCP Python SDK 1.26.0 is MIT. No vendor source or binaries are committed. The ignored tools/ifcmcp-runtime installation retains upstream notices. Original scripts/probe_ifcmcp.py is a thin official-client protocol trial; versions, module hashes, published wheel hashes and the observed dependency lock are retained. Full transitive-license review and untested editing/geometry capabilities are not claimed. See docs/IFCMCP_TRIAL.md.
+IfcOpenShell contributors and Bruno Postle's IfcMCP/IfcQuery/IfcEdit tools are reused unmodified from published packages: ifcopenshell-mcp, ifcquery, ifcedit, ifc5d and ifcopenshell 0.9.0. Exact installed license metadata is retained in docs/evidence/ifcmcp/runtime.json; upstream IfcMCP/IfcQuery/IfcEdit source declares LGPL-3.0-or-later and the MCP Python SDK 1.26.0 is MIT. No vendor source or binaries are committed. The ignored tools/ifcmcp-runtime installation retains upstream notices. Original scripts/probe_ifcmcp.py is a thin official-client protocol trial; versions, module hashes, published wheel hashes and the observed dependency lock are retained. Full transitive-license review and untested editing/geometry capabilities are not claimed. See docs/bim/IFCMCP_TRIAL.md.
 
 The scoped IfcMCP pump-property adapter reuses the same isolated pinned upstream runtime and official MCP client without vendor modifications. JSON response/argument adaptation, source contracts and saved-entity preservation checks are original repository code. No new dependency or copied upstream implementation is introduced.
 
@@ -236,7 +236,7 @@ Tee assembly diagrams reuse existing pinned ezdxf 1.4.5, IfcOpenShell 0.8.5 and 
 
 Tee candidate selection reuses the existing tee assembly/pressure/split adapters and their pinned IfcOpenShell, Manifold, fluids, NumPy and SciPy dependencies. It follows the existing circulation-pump catalogue pattern of retained trials and selected rerun; catalogue/duty binding is original repository code. No new solver or vendor implementation was introduced.
 
-Manufacturer research cites Victaulic publication 07.01 (1449 Rev AP, June 2026), https://assets.victaulic.com/assets/uploads/literature/07.01.pdf . Copyright 2026 Victaulic Company, all rights reserved; this is not an open-source dependency. Only a limited factual product record and original adapter assessment are committed. The full PDF/images remain local and are not redistributed. No manufacturer endorsement or product/code acceptance is implied. See docs/PRODUCT_INTAKE.md.
+Manufacturer research cites Victaulic publication 07.01 (1449 Rev AP, June 2026), https://assets.victaulic.com/assets/uploads/literature/07.01.pdf . Copyright 2026 Victaulic Company, all rights reserved; this is not an open-source dependency. Only a limited factual product record and original adapter assessment are committed. The full PDF/images remain local and are not redistributed. No manufacturer endorsement or product/code acceptance is implied. See docs/workflow/PRODUCT_INTAKE.md.
 
 The native manufacturer trial uses locally downloaded Victaulic product content under the license at https://www.victaulic.com/resource-software/ . It is not relicensed by this repository; no vendor models, extracted drawings or previews are committed. `bsa.cad_block` is original orchestration around the existing AutoCAD native engine and pinned ezdxf 1.4.5. It is not an original solid modeller or a geometry-fidelity validator.
 
@@ -257,13 +257,13 @@ Nested CAD connector verification reuses pinned Manifold3D 3.5.4 decomposition, 
 Connector source-node placement reuses the existing pinned ezdxf, IfcOpenShell, NumPy and Manifold dependencies. The explicit POINT/LINE anchor contract and saved-source reconciliation are original code; upstream code is unchanged. Restricted manufacturer-derived placements and renders remain local.
 # pandapower evaluation
 
-Electrical calculation schematics reuse external Graphviz 13.1.2 (EPL-2.0, [official license](https://graphviz.org/license/)) from the existing verified official FreeCAD portable package, plus the already credited ezdxf 1.4.5, AutoCAD and Poppler runtimes. Original code translates JSON layout primitives and binds declared source/results, without copying upstream layout/CAD/solver implementation or redistributing the external executables. Exact executable/plugin/config hashes are retained locally in drawing evidence. Source-specific PDF visual review remains distinct from numerical/CAD acceptance. See `docs/THREE_PHASE_DRAWINGS.md`.
+Electrical calculation schematics reuse external Graphviz 13.1.2 (EPL-2.0, [official license](https://graphviz.org/license/)) from the existing verified official FreeCAD portable package, plus the already credited ezdxf 1.4.5, AutoCAD and Poppler runtimes. Original code translates JSON layout primitives and binds declared source/results, without copying upstream layout/CAD/solver implementation or redistributing the external executables. Exact executable/plugin/config hashes are retained locally in drawing evidence. Source-specific PDF visual review remains distinct from numerical/CAD acceptance. See `docs/power/THREE_PHASE_DRAWINGS.md`.
 
-**pandapower 3.5.6**, BSD-3-Clause, [upstream](https://github.com/e2nIEE/pandapower), is used through its public API by the original `scripts/probe_pandapower.py`. Installed only in ignored `tools/pandapower-runtime`; no upstream implementation is copied into the adapter. The installed distribution's LICENSE and AUTHORS are preserved in `docs/evidence/pandapower`, with exact selected package artifact hashes. This is a numerical evaluation, not production integration or a full transitive license audit. See `docs/THREE_PHASE_TRIAL.md`.
+**pandapower 3.5.6**, BSD-3-Clause, [upstream](https://github.com/e2nIEE/pandapower), is used through its public API by the original `scripts/probe_pandapower.py`. Installed only in ignored `tools/pandapower-runtime`; no upstream implementation is copied into the adapter. The installed distribution's LICENSE and AUTHORS are preserved in `docs/evidence/pandapower`, with exact selected package artifact hashes. This is a numerical evaluation, not production integration or a full transitive license audit. See `docs/power/THREE_PHASE_TRIAL.md`.
 
-Honeybee Radiance 1.66.304 / Honeybee Core 1.64.83 / Ladybug Geometry 1.35.7 and pinned transitive packages are used by the isolated adapters/honeybee-scene/worker.py (AGPL-3.0-only). Upstream https://github.com/ladybug-tools/honeybee-radiance ; installed licenses/notices and exact dependency versions are retained in that adapter directory. No environment/binaries are committed. This actually executed HBJSON/grid/Radiance export adapter does not launch the solver or establish annual daylight validation. See docs/HONEYBEE_SCENE.md.
+Honeybee Radiance 1.66.304 / Honeybee Core 1.64.83 / Ladybug Geometry 1.35.7 and pinned transitive packages are used by the isolated adapters/honeybee-scene/worker.py (AGPL-3.0-only). Upstream https://github.com/ladybug-tools/honeybee-radiance ; installed licenses/notices and exact dependency versions are retained in that adapter directory. No environment/binaries are committed. This actually executed HBJSON/grid/Radiance export adapter does not launch the solver or establish annual daylight validation. See docs/lighting/HONEYBEE_SCENE.md.
 
-GIS context uses pyproj 3.7.2 / bundled PROJ 9.5.1 (MIT) and certifi 2026.10.23 (MPL-2.0) in ignored tools/gis-runtime, plus parent Shapely 2.2.0 (BSD-3-Clause, GEOS notices retained). Installed notices and exact runtime pins are in adapters/gis-context. Original code calls public projection/geodesic/topology APIs; no engine implementation is copied. Chicago/Cook County public geospatial data retains separate metadata/terms and is not assigned an open-source library license. Raw/derived geometry and plots remain local. See docs/GIS_CONTEXT.md.
+GIS context uses pyproj 3.7.2 / bundled PROJ 9.5.1 (MIT) and certifi 2026.10.23 (MPL-2.0) in ignored tools/gis-runtime, plus parent Shapely 2.2.0 (BSD-3-Clause, GEOS notices retained). Installed notices and exact runtime pins are in adapters/gis-context. Original code calls public projection/geodesic/topology APIs; no engine implementation is copied. Chicago/Cook County public geospatial data retains separate metadata/terms and is not assigned an open-source library license. Raw/derived geometry and plots remain local. See docs/cad/GIS_CONTEXT.md.
 
 Trimesh 5.2.0 (MIT, https://github.com/mikedh/trimesh) is used through mesh_plane for actual saved native IFC facade section linework; installed LICENSE is preserved under third_party/licenses/trimesh. The existing NumPy 2.5.4, Shapely 2.2.0, IfcOpenShell 0.8.5, ezdxf 1.4.5, AutoCAD and Poppler components retain their separate licenses/notices. Original code composes source binding, closed section/area audits and CAD delivery without copying upstream engine implementation. Exact section dependencies are in pyproject.toml optional section extra; environments and generated drawings stay ignored.
 
@@ -324,15 +324,15 @@ The MCP reference library invokes the existing external Git for Windows CLI (tes
 
 MCP pump recovery is an original thin protocol adapter around the existing pump catalogue/iteration/verification engines and official SDK1.30.0. It adds no upstream code or dependency and preserves existing fluids/IfcOpenShell/ezdxf/Git and source-data attribution. Actual source/diagnosis/selection/IFC/DXF protocol evidence is in docs/evidence/mcp-pump-recovery.json.
 
-Circular-elbow compact storage reuses the installed pinned IfcOpenShell0.8.5 ShapeBuilder.triangulated_face_set, with existing source geometry/unit/native verification. No upstream implementation is copied, new dependency added or mesh resolution relaxed. Existing IfcOpenShell notices apply; controlled legacy comparison and executed evidence are in docs/IFC_MESH_STORAGE.md.
+Circular-elbow compact storage reuses the installed pinned IfcOpenShell0.8.5 ShapeBuilder.triangulated_face_set, with existing source geometry/unit/native verification. No upstream implementation is copied, new dependency added or mesh resolution relaxed. Existing IfcOpenShell notices apply; controlled legacy comparison and executed evidence are in docs/bim/IFC_MESH_STORAGE.md.
 
-U-C4N/Autocad-MCP independent EzdxfBackend is reused unmodified from commit6f6a538255ca9f885232e845ac32f10b4433fe3e (MIT), via a fixed isolated worker and existing native AutoCAD export. Original copyright/license retained at third_party/licenses/uc4n-autocad-mcp-6f6a5382.txt. No whole FastMCP server or COM integration is claimed; ezdxf1.4.5,pydantic2.14.3,numpy2.5.4 remain pinned. Actual real-source trial and the blocked alternative framework are recorded in docs/AUTOCAD_SOURCE_PROVIDER.md.
+U-C4N/Autocad-MCP independent EzdxfBackend is reused unmodified from commit6f6a538255ca9f885232e845ac32f10b4433fe3e (MIT), via a fixed isolated worker and existing native AutoCAD export. Original copyright/license retained at third_party/licenses/uc4n-autocad-mcp-6f6a5382.txt. No whole FastMCP server or COM integration is claimed; ezdxf1.4.5,pydantic2.14.3,numpy2.5.4 remain pinned. Actual real-source trial and the blocked alternative framework are recorded in docs/cad/AUTOCAD_SOURCE_PROVIDER.md.
 
 
 AutoCAD schedule writing also reuses the exact MIT U-C4N backend above for bound
 TEXT edits and arrow LINE creation. Existing calculation/native engines remain.
 Actual same-task comparison, source preservation and native/visual results are
-recorded in docs/AUTOCAD_SCHEDULE_PROVIDER.md and its aggregate evidence.
+recorded in docs/cad/AUTOCAD_SCHEDULE_PROVIDER.md and its aggregate evidence.
 
 
 Finite elbow-radius selection reuses SciPy1.18.1 scipy.optimize.milp with embedded
@@ -340,7 +340,7 @@ HiGHS1.12.0 (actual core version constants and binary SHA recorded), and existin
 NumPy2.5.4/IfcOpenShell authoring. SciPy contributors retain BSD-3-Clause rights;
 HiGHS is MIT. Exact installed SciPy wheel notices and upstream HiGHS1.12.0 notice
 are retained under third_party/licenses/scipy-1.18.1.txt and highs-1.12.0.txt.
-No solver implementation or native binary is vendored. See ELBOW_RADIUS_SELECTION.md
+No solver implementation or native binary is vendored. See docs/air/ELBOW_RADIUS_SELECTION.md
 and https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html .
 
 
@@ -358,7 +358,7 @@ Consumed as an existing external MCP stdio service; no source is vendored here.
 Its NOTICE credits HKUDS/CLI-Anything REPL at
 `34f519533bc175d2fe287ab8316b0dd99bb9cc43`, Apache-2.0.
 Krueger GRD executables/databases remain separate manufacturer software.
-See docs/KSELECT_MCP_REUSE.md for actual executed scope and limitations.
+See docs/air/KSELECT_MCP_REUSE.md for actual executed scope and limitations.
 
 # CadQuery local loft worker
 
@@ -374,7 +374,7 @@ occt-7.8.1-exception.txt. No upstream source or native binary is vendored;
 this repository supplies a thin isolated API worker. Exact tested installed
 versions are in adapters/cadquery/requirements.lock. Existing IfcOpenShell,
 Manifold,fluids and trimesh notices continue to apply to downstream project
-composition. See docs/VAV_INLET_CONNECTIONS.md for actual scope/evidence.
+composition. See docs/air/VAV_INLET_CONNECTIONS.md for actual scope/evidence.
 
 # Local knowledge retrieval
 
@@ -386,7 +386,7 @@ Python version and trusted runtime binary hash; this host reports SQLite3.53.1.
 Existing pypdf7.0.0 and document-reader notices/pins continue to apply.
 Course, regulatory and manufacturer originals remain separate source material;
 indexing does not grant redistribution rights. Private source/index artifacts
-are excluded from public snapshots. See docs/KNOWLEDGE.md.
+are excluded from public snapshots. See docs/workflow/KNOWLEDGE.md.
 ## BCF coordination archives
 
 The optional `bcf` extra pins IfcOpenShell's `bcf-client` 0.9.0

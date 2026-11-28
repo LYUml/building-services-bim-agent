@@ -109,7 +109,7 @@ def inputs(root, plan, task, earlier):
     if set(task)-common-extra:
         raise ValueError('Knowledge task contains replacement inputs or unsupported fields')
     manifest_path, folder = selected(root, task, earlier)
-    files = manifest_inputs(manifest_path) | {ROOT/'src/bsa/workflow.py'}
+    files = manifest_inputs(manifest_path) | {ROOT/'src/bsa/_workflow/workflow.py'}
     if folder is not None:
         files.update(folder.iterdir())
     corpus = project_context(load(manifest_path))

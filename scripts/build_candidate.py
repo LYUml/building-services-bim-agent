@@ -78,8 +78,8 @@ def build(out):
             if p.is_absolute() or '..' in p.parts or forbidden.intersection(p.parts) or p.name=='.env':
                 raise ValueError('Candidate contains excluded runtime/private path: '+item.filename)
         verified_members=verify_committed_bytes(saved,commit,release_manifest)
-        required={'pyproject.toml','src/bsa/workspace.py','scripts/setup_radiance.py',
-                  'docs/START_USING.md','examples/office-electrical/project.json'}
+        required={'pyproject.toml','src/bsa/_platform/workspace.py','scripts/setup_radiance.py',
+                  'docs/workflow/START_USING.md','examples/office-electrical/project.json'}
         if not required.issubset(saved.namelist()):raise ValueError('Candidate source resources missing')
         uncompressed=sum(x.file_size for x in entries)
     with archive.open('rb') as stream:

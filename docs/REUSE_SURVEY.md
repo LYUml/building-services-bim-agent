@@ -411,7 +411,7 @@ The public scripts/profile_native_ifc.py reuses the existing synthetic saved IFC
 and shared Win32 counter snippet from profile_worker_transport.py. No new
 measurement dependency/service. Three samples/path retain exact source hashes
 and equivalent checked output; original six import/transport probes also pass
-the shared-counter smoke. See NATIVE_IFC_RESOURCES.md for reproducible commands
+the shared-counter smoke. See workflow/NATIVE_IFC_RESOURCES.md for reproducible commands
 and bounded Windows results. Measurement scripts do not expand design support.
 
 Reuse the already pinned IfcOpenShell0.8.5 CGAL kernel only for one direct closed
@@ -443,7 +443,7 @@ set of manifests/archives or a new dependency engine. Saved verification rebuild
 ownership; impact consumes the bound original set after sources change. Existing
 SQLite runtime, shared/global gates and numerical reuse whitelist remain. Actual
 four-role source study preserves independent lighting math/report bytes and all
-review requirements. See KNOWLEDGE.md for evidence and remaining
+review requirements. See workflow/KNOWLEDGE.md for evidence and remaining
 conservative consumers; no new engine/dependency, vendored source or license.
 
 ## Repeated-source verification optimization (2026-11-18)
@@ -454,7 +454,7 @@ method/source pins for a small bounded parsed-source memo. No new cache service,
 solver or third-party engine is needed for this gap. First verifier extraction
 remains independent of production, all facts/artifacts/math compared everytime;
 no lighting result-cache eligibility. Actual off/on samples retain byte-identical
-calculation/report and allreview gates. See AUDIT_REPLAY.md for measured scope,
+calculation/report and allreview gates. See workflow/AUDIT_REPLAY.md for measured scope,
 limits, opt-out and evidence; upstream license/attribution stays unchanged.
 
 ## Executed thin lighting-source adapter (2026-11-18)
@@ -467,7 +467,7 @@ quantity/input catalogue, workflow/MCP, checkpoint and knowledge adapters.
 Actual186fixture source audit and10W allowance propagation now execute through
 9SDKcalls,188commonentities,4ownedinputs and a40,960byte project index. Original
 source workspaces stay read-only. Sparse-coordinate extraction remains rejected,
-not silently replaced. See LIGHTING_SOURCE_AUDIT.md for executed scope and limits.
+not silently replaced. See lighting/LIGHTING_SOURCE_AUDIT.md for executed scope and limits.
 NOASSERTION upstream licensing remains; external user-provisioned runtime only.
 
 ## Typed parameter ownership reuse and lighting source survey (2026-11-18)
@@ -501,7 +501,7 @@ all original requirements and pending review. Actual foreign-output and Windows
 link/junction checks guard the canonical target. ExistingMCP1.30.0/stdlib pins and
 licenses remain; no new package installed or source vendored. Actual80source
 control succeeds; observed small-case verification overhead exceeds saved work,
-so report no acceleration. See CHANGE_IMPACT.md and selective-replay.json.
+so report no acceleration. See workflow/CHANGE_IMPACT.md and selective-replay.json.
 
 ## Change impact and numerical reuse adapter (2026-11-18)
 
@@ -515,7 +515,7 @@ byte-preserving copy and original verifiers, not a new solver/build framework.
 Actual air/electrical cases run; native/inherited/other-provider cache adoption
 remains unsupported and original execution is preserved. No new dependency or
 vendored engine. Record only existing upstream pin scope, not authentication of
-all transitive installed code. See CHANGE_IMPACT.md and its executed evidence.
+all transitive installed code. See workflow/CHANGE_IMPACT.md and its executed evidence.
 
 ## Knowledge workflow and citation-quality correction (2026-11-18)
 
@@ -529,7 +529,7 @@ control prevents metadata terms from masquerading as page citations. Existing
 indexes/failed probe logs are preserved; rebuild fresh rather than rehash. The
 old-review-file guard also held during the actual probe; recovery reads the saved
 workflow and writes a fresh review without repeating numerical/index execution.
-See KNOWLEDGE.md and evidence/knowledge-workflow.json for actual controls/results.
+See workflow/KNOWLEDGE.md and evidence/knowledge-workflow.json for actual controls/results.
 
 ## Local knowledge adapter executed (2026-11-18)
 
@@ -542,7 +542,7 @@ Official FTS5 and SQLite public-domain notices reviewed; no engine source/binary
 vendored and no new package/service installed. Runtime fingerprint pins actual
 SQLite/Python/binary per index. Shared file hashing now streams bytes while
 preserving the old module_bridge reference API. Existing provider engines remain.
-See KNOWLEDGE.md for actual corpus/query/control results and retained boundaries.
+See workflow/KNOWLEDGE.md for actual corpus/query/control results and retained boundaries.
 Cross-platform CI configuration is not yet a completed verification claim.
 
 ## Knowledge retrieval runtime preflight (2026-11-18)
@@ -570,7 +570,7 @@ their own bounded modifications; a second generic JSON edit engine is not added.
 No new dependency/solver/upstream source. Original THIRD_PARTY notices retained.
 Source parameter IDs and RFC6901-style pointers are thin binding glue; unknown
 numeric coverage remains visible.74local regression/36minimal controls and an
-actual six-call historical HVAC data replay execute; see ENGINEERING_INPUTS.md.
+actual six-call historical HVAC data replay execute; see workflow/ENGINEERING_INPUTS.md.
 Knowledge applicability/authenticated citations and impact/reuse remain separate.
 
 ## Project identity and common-data workflow integration (2026-11-18)
@@ -585,7 +585,7 @@ folder names. Exact declared request/result and context/method pins are checked;
 the known legacy allocation placeholder cannot masquerade as a common project.
 Actual SDK five-call historical HVAC replay,64local regression controls and
 27minimal-profile cases pass. Attribution/licenses remain in existing notices.
-See ENGINEERING_DATA.md. Source-input editing and later phases remain unfinished.
+See workflow/ENGINEERING_DATA.md. Source-input editing and later phases remain unfinished.
 
 ## Common engineering data foundation (2026-11-18)
 
@@ -598,7 +598,7 @@ framework. No new solver, dependency or upstream code is vendored. The small
 explicit unit table is scoped conversion glue, not a general unit parser.
 Existing THIRD_PARTY notices remain unchanged. Actual air/electrical controls,
 fresh minimal environment and historical real HVAC input replay execute;
-see ENGINEERING_DATA.md and its aggregate evidence. General data authoring,
+see workflow/ENGINEERING_DATA.md and its aggregate evidence. General data authoring,
 workflow/MCP integration, knowledge and impact analysis remain unfinished.
 
 ## Lightweight planar HVAC profile
@@ -610,7 +610,7 @@ Fresh old/new profiles share identical common distribution versions. Actual
 seven-stage native project replay passes in the smaller profile with equal
 calculation rows/report text and identical viewed-page pixels. Measured installed
 dependency reduction is 25,558,050 bytes; no runtime-memory claim follows.
-See HVAC_LIGHT_PROFILE.md and its evidence. Full GIS/section extras remain intact.
+See air/HVAC_LIGHT_PROFILE.md and its evidence. Full GIS/section extras remain intact.
 
 ## MCP candidate contract gate
 
@@ -619,14 +619,14 @@ interfaces, current fixed worker registry and stdlib AST inspection. No new
 protocol engine, native implementation or dependency. Actual catalogue has
 40 tools, all39 fixed operations have source routes, and40 unknown-field calls
 reject before dispatch locally. This is a contract gate, not native acceptance.
-See CANDIDATE_SUPPORT.md; existing SDK attribution/license remain unchanged.
+See workflow/CANDIDATE_SUPPORT.md; existing SDK attribution/license remain unchanged.
 
 ## Candidate packaging and water import compatibility
 
 Reuse existing Git archive to preserve source-relative adapters and resource
 trees without shipping environments/history. No new archive engine or package
 dependency. Two same-commit builds have identical hashes; extracted default
-profile executes the electrical example. See SOURCE_CANDIDATE.md for limits.
+profile executes the electrical example. See workflow/SOURCE_CANDIDATE.md for limits.
 WNTR1.5.0's actual clean Linux trace imports undeclared six; water now pins
 six1.17.0 (MIT, Benjamin Peterson, https://github.com/benjaminp/six).
 Corrected remote water job133969615769 passes its native smoke, tests and
@@ -649,7 +649,7 @@ existing workflow inventory/SDK validators. The synthetic rectangular PDF is a
 controlled producer fixture recorded before inventory, not an engineering or
 native-CAD result. No new dependency/solver was added. New CI reuses existing
 actions/checkout v4 and setup-python v5, pinned to resolved official source SHAs.
-Existing notices remain applicable. See [actual local profile evidence](CI_PROFILES.md).
+Existing notices remain applicable. See [actual local profile evidence](workflow/CI_PROFILES.md).
 
 ## Bounded-memory worker transport
 
@@ -658,7 +658,7 @@ The actual measured gap was native diagnostic buffering, not a numerical engine.
 Python standard-library TemporaryFile/codecs now bound log reads and preserve
 UTF-8 boundaries; a thin transport module separates IPC from MCP declarations.
 No upstream solver, dependency or supported function was replaced or removed.
-See [executed before/after measurements](RELEASE_CANDIDATE.md).
+See [executed before/after measurements](https://github.com/LYUml/building-services-agent/blob/cd2990dd50c56033b2e9447820005a34cf222fe8/docs/RELEASE_CANDIDATE.md).
 
 ## Saved host path diagnosis
 
@@ -676,7 +676,7 @@ binding, native AutoCAD writer, artifact-page renderer and separate delivery
 review. The actual gap was an obsolete Poppler host path and missing Radiance
 startup flag; existing selective configuration refresh repaired it. No solver,
 source model or dependency was changed. Existing Radiance/IFC/MCP notices and
-pins remain retained. See [executed scope](SHARED_LIGHTING_USABILITY.md).
+pins remain retained. See [executed scope](lighting/SHARED_LIGHTING_USABILITY.md).
 
 ## Public recovery usability
 
@@ -704,7 +704,7 @@ dependency diagnosis and source-bound delivery review. Thin command dispatch
 now reuses those unchanged implementations; existing electrical/fluids/IFC
 adapters execute the public cross-domain trial. No upstream package, solver,
 review engine or dependency was added. Existing pins and THIRD_PARTY notices
-remain applicable. See [commands and actual evidence](PROJECT_CLI.md).
+remain applicable. See [commands and actual evidence](workflow/PROJECT_CLI.md).
 
 ## Native energy reuse and MCP transport
 
@@ -714,7 +714,7 @@ without a replacement solver or new dependency. The gap was mixed native
 stdout/JSON transport, repaired with Python standard-library private result
 files. Existing upstream notices/licenses remain retained. Actual annual,
 saved-IFC, PTAC and MCP execution evidence, exact engine pin and remaining
-synthetic scope are in [native usability](NATIVE_ENERGY_USABILITY.md).
+synthetic scope are in [native usability](energy/NATIVE_ENERGY_USABILITY.md).
 
 ## Agent startup and drawing usability
 
@@ -761,7 +761,7 @@ ezdxf1.4.5(MIT), guarded native export/plot/preservation and VAV schedule adapte
 and ReportLab4.4.9 vector figures. No new solver or ADPI engine is added. Actual
 native and numeric evidence: [refined delivery](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/evidence/refined-coursework-delivery.json).
 
-A thin pinned node-order adapter now passes tests and all265741actual main-cell correspondence checks. No solver or pressure acceptance. See [node ordering](CFD_NODE_ORDER.md).
+A thin pinned node-order adapter now passes tests and all265741actual main-cell correspondence checks. No solver or pressure acceptance. See [node ordering](simulation/CFD_NODE_ORDER.md).
 
 An executed 30/60-layer axial bend comparison passes numerical checks, with pressure change about0.061% but unresolved conditional velocity discrepancy. No full grid independence. See [axial follow-up](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/DEVELOPED_BEND_CHECK.md#axial-grid-follow-up).
 
@@ -775,7 +775,7 @@ Two current plenum geometry families now have source-native air volumes with ind
 
 Saved CFD native-line probes now execute on a frozen upstream bend field with complete mesh/node binding and host/output controls. Experimental agreement and project pressure remain unaccepted. See [native probes](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/CFD_NATIVE_PROBE.md).
 
-Actual CFD geometry reuses IfcOpenShell 0.8.5, isolated Gmsh 4.15.2 and official SU2 8.6.0 Windows OpenMP. Fifteen real air solids fuse and mesh; RANS is not converged or accepted. Pins and licenses: [CFD air domain](CFD_AIR_DOMAIN.md).
+Actual CFD geometry reuses IfcOpenShell 0.8.5, isolated Gmsh 4.15.2 and official SU2 8.6.0 Windows OpenMP. Fifteen real air solids fuse and mesh; RANS is not converged or accepted. Pins and licenses: [CFD air domain](simulation/CFD_AIR_DOMAIN.md).
 
 Actual164body constant-core candidate reuses pinned compound/transition native,
 source prescribed-flow, cap, bounded-table and AutoCAD adapters.22queries execute;
@@ -795,7 +795,7 @@ IfcOpenShell0.8.5 ShapeBuilder/Boolean APIs, Manifold3D3.5.4 and existing
 SciPy bounded source lookup. No engine/table database is copied. The prior
 hvac-pressure rounded-branch source is not substituted for sharp geometry.
 Thirteen real local candidates, one supported source query and actual native
-local DWG/PDF execute; full-network merge remains pending. See REDUCED_BRANCH_TEE.md.
+local DWG/PDF execute; full-network merge remains pending. See air/REDUCED_BRANCH_TEE.md.
 
 Existing pinned OpenStudio3.11.0/EnergyPlus25.2.0 now execute through the unchanged
 energy adapter;14formerly failed/error cases pass targeted re-execution. No new
@@ -808,7 +808,7 @@ polygon/service allocation and fluids terminal interpolation. No comfort solver
 is invented. Actual365points/54performance rows and48sampled neck/layout pairs
 replay; no whole-layout pair passes the declared diagnostic. K-Select13.3.54
 was then sourced from the official site, hash/signature verified and statically
-inspected; no install/run or integration is claimed. See MANUFACTURER_ADPI.md.
+inspected; no install/run or integration is claimed. See air/MANUFACTURER_ADPI.md.
 
 Actual VAV placement revision reuses Shapely 2.2.0 rectangle centroids and existing
 source-native topology checks, fluids 1.3.1 finite candidate sizing and the pinned
@@ -816,7 +816,7 @@ MIT U-C4N AutoCAD backend. The gap is source-preserving relocation and preventin
 longer trunk sections from worsening the existing straight-friction diagnostic,
 not another optimizer, pressure solver or CAD transport. Ten groups move, three
 inherited sections resize, all twenty path estimates are nonincreasing and native
-DWG/A1 visual checks execute. No dependency is added; see VAV_RECENTER.md. Original
+DWG/A1 visual checks execute. No dependency is added; see air/VAV_RECENTER.md. Original
 IFC/pressure/report scenarios are retained separately; full engineering is open.
 
 VAV connection tables reuse the already pinned MIT ezdxf 1.4.5 writer, existing
@@ -824,7 +824,7 @@ source/native terminal inspector and isolated AutoCAD save/reopen/plot adapters.
 The actual gap is a readable group-level maximum/minimum flow and planar-length
 handoff, not a drawing transport or numerical engine. No additional upstream
 package is needed. Actual 20-group/80-terminal native execution, independent
-coordinate/flow/cell checks and inspected A4 output are in VAV_SCHEDULE.md.
+coordinate/flow/cell checks and inspected A4 output are in air/VAV_SCHEDULE.md.
 Installed length, hardware and complete engineering acceptance remain pending.
 
 Round-duct graphical comparison reuses the pinned MIT raster calibrator and the
@@ -832,7 +832,7 @@ existing fluids1.3.1 equivalent-round engine. It replays original manual points,
 then compares declared diameter/flow endpoints without another friction solver.
 Automatic black-curve separation remains unsupported; overlap is not acceptance.
 Actual two-point execution and fourteen related tests are documented in
-docs/ROUND_DUCT_CHART_CHECK.md.
+docs/air/ROUND_DUCT_CHART_CHECK.md.
 
 Raster chart gap survey: dilawar/PlotDigitizer at8e0613a712b9a086fcf0cb2ffaeceea666c0a26c
 (GPL3) documents single-trajectory limitations; dense same-colour friction curves
@@ -843,59 +843,59 @@ digitizer at165b2b3e954e7185359e37f274d9c2dc5b1304f6 has a small independent
 axis-calibration function. Its unmodified script/license are retained and pinned;
 only pixel_to_data is reused through a source-bound manual-point adapter. Actual
 log-axis tick conversion executes, not automatic curve extraction or full upstream
-skill installation. See docs/RASTER_CHART_POINTS.md for evidence and limitations.
+skill installation. See workflow/RASTER_CHART_POINTS.md for evidence and limitations.
 
 Remaining-review scheduling reuses delivery.assess effective review states and
 workflow_status dependency/input diagnosis. No new solver, parser or dependency
 is introduced. The gap was that reviewed manual obligations remained in the
 execution recovery list with no separate remaining-review queue. Source records
-and original execution gates stay intact; see docs/DELIVERY_REVIEW.md.
+and original execution gates stay intact; see docs/workflow/DELIVERY_REVIEW.md.
 
 Tool-change HVAC replay reuses hvac_project source/method inventory and config
 creation, the common source-requirements provider, workspace validation and the
 existing full package runner. The actual gap was stale-tool versus changed-data
 diagnosis and fresh requirement binding, not another engine. Private-project
-native/report replay was executed; see HVAC_REFRESH.md for aggregate evidence.
+native/report replay was executed; see air/HVAC_REFRESH.md for aggregate evidence.
 
 HK shared-model release reuses existing electrical_paths same-phase calculation,
 electrical_regulations and the pinned 2025 EMSD rule pack; no new solver/package.
 The actual input has L1/L2 circuits, so explicit dedicated-return group glue is
 needed rather than relabelling phases or assuming unavailable neutral/impedance
 data for a phasor solver. Official index and fresh PDF bytes were checked; native
-positive and blocked controls executed. See COUPLED_HK_ELECTRICAL.md.
+positive and blocked controls executed. See power/COUPLED_HK_ELECTRICAL.md.
 
 Native shared-model delivery reuses existing ifc_native/native_cad/cad_intake/
 cad_overlay/cad_sheet and installed AutoCAD Core Console. The gap was dependency
 composition and native method/runtime pin coverage, not another DWG engine.
 Actual saved/reopened DWG, fixed-scale PDF and full-page visual inspection were
-executed; upstream/host licensing is unchanged. See COUPLED_NATIVE_HANDOFF.md.
+executed; upstream/host licensing is unchanged. See workflow/COUPLED_NATIVE_HANDOFF.md.
 
 Shared pump/electrical handoff reuses existing source intake, engineering_handoff,
 water model sizing, pump solving, GUID/port binding, native clash and saved-IFC
 drawing adapters. Explicit measure/unit writing is thin IfcOpenShell API glue,
 not a new engine or dependency. Installed IFC4 schema declarations were inspected
-and saved units/schema/scale controls executed. See COUPLED_HANDOFF_UNITS.md.
+and saved units/schema/scale controls executed. See workflow/COUPLED_HANDOFF_UNITS.md.
 
 Engineering handoff reuses project_start/workflow_draft, workflow validation,
 the requirements inventory module, executor and diagnosis. The existing engines
 already execute the scoped electrical/air/water/IFC tasks; the actual gap is
 host-interpretation-to-task glue, not another solver or external package.
-No new dependency or third-party code is added. See ENGINEERING_HANDOFF.md.
+No new dependency or third-party code is added. See workflow/ENGINEERING_HANDOFF.md.
 
 Catalogue recovery reuses circular_fan_selection and its shared preference
 screen/fluids solver, requirements source inventory, workflow execution and
 dependency diagnosis. Thin plan/provenance glue is needed; no new engine or
-dependency. See CATALOGUE_ITERATION.md for executed evidence and limitations.
+dependency. See workflow/CATALOGUE_ITERATION.md for executed evidence and limitations.
 
 Recovery scheduling reuses workflow_status diagnosis, delivery.context integrity
 and declared dependencies. No new engine/dependency is needed. Saved positive
 and no-feasible workflows and 29 tests exercise conditional recovery waves.
-See RECOVERY_SCHEDULE.md and evidence/recovery-schedule.json.
+See workflow/RECOVERY_SCHEDULE.md and evidence/recovery-schedule.json.
 
 Saved stub geometry and flow now feed the existing fluids straight-friction
 engine with density inherited from the original room balance. Two actual
 provider results match;short-duct development,entry/joint losses and whole-system
-acceptance remain pending. See SPATIAL_STUB_FRICTION.md.
+acceptance remain pending. See air/SPATIAL_STUB_FRICTION.md.
 
 Retained coordination failures now enter the existing source-backed action queue
 with native element/port evidence and affected requirements. Two actual diagnoses
@@ -970,7 +970,7 @@ See [historical record](https://github.com/LYUml/building-services-agent/blob/9a
 Studied terminal candidates now materialize as complete new workflow plans with
 all original requirements and dependencies preserved. Native/MOOSAS replays pass
 the scoped numeric chain while manual engineering review remains pending. See
-SPATIAL_TERMINAL_CANDIDATE_PLAN.md.
+air/SPATIAL_TERMINAL_CANDIDATE_PLAN.md.
 
 Explicit terminal candidates now rerun existing allocation/performance engines
 against the same verified room balance. Native/MOOSAS synthetic trials remove
@@ -994,7 +994,7 @@ air_load.calculate and workflow/delivery source checks. Bind geometry-derived
 area only;preserve the other five classified quantities. No new solver or
 simulation engine. Three actual workflow scenarios and19distinct related tests
 pass,with independent Decimal arithmetic and source/method rejection controls.
-See SPATIAL_AIR_BALANCE.md;detailed room load and full acceptance remain pending.
+See air/SPATIAL_AIR_BALANCE.md;detailed room load and full acceptance remain pending.
 
 Polygon provider replacement gap: reuse the already verified native
 ifc_space_surfaces.prepare and pinned IfcOpenShell/Manifold/Shapely stack through
@@ -1009,34 +1009,34 @@ in common workflow request discovery and the already verified MOOSAS worker/
 providers. Keep upstream/dependency installations repository-local and pin the
 workspace policy;no solver/runtime replacement. Twenty-three related tests and
 an actual temporary external-project trial pass scoped checks. See
-PROJECT_WORKSPACE.md;universal external-adapter support remains unfinished.
+workflow/PROJECT_WORKSPACE.md;universal external-adapter support remains unfinished.
 
 Direct native recognition dispatch gap: compose the existing ifc_space_surfaces
 and moosas.surface-room-recognition through a thin registered provider and reuse
 module_exchange orchestration. Source tolerances,frame,GUIDs,raw IFC pins and
 nested evidence are preserved. Three actual IFC-to-LPD workflows and25related
-tests pass;no new kernel,solver or framework. See IFC_SPACE_SURFACES.md.
+tests pass;no new kernel,solver or framework. See bim/IFC_SPACE_SURFACES.md.
 
 Native IFC recognition intake gap: inspect existing thermal_binding/box_geometry,
 cad_ifc/solid_clash and reuse IfcOpenShell0.8.5 world-SI meshes,Manifold3D3.5.4
 closed-solid validation,Shapely2.2.0 planar unions and NumPy2.5.4. A thin vertical-
 prism adapter emits source surfaces/expectations;the existing MOOSAS provider
 replays native source extraction. No new kernel or solver. Actual saved concave
-three-space trial and19distinct related tests pass;see IFC_SPACE_SURFACES.md.
+three-space trial and19distinct related tests pass;see bim/IFC_SPACE_SURFACES.md.
 
 Recognition workflow/LPD gap: existing module_exchange dispatch already supports
 the registered recognizer. Reuse that runner and extend only the existing office
 LPD area consumer to validated polygon payloads;no new regulator or solver.
 Five actual official-source-pinned workflows and24related tests retain exact
 geometry IDs/areas,breaches,unknown facts,missing files and disabled gates. See
-MODULAR_SPACE_RECOGNITION.md;full engineering/conformity remains unfinished.
+bim/MODULAR_SPACE_RECOGNITION.md;full engineering/conformity remains unfinished.
 
 Common recognition boundary: wrap the already executed pinned MOOSAS probe and
 existing Shapely source-boundary checker in the trusted module runner. Add a
 polygon-space contract rather than forcing nonrectangular rooms into box fields.
 No new geometry engine/dependency;Apache-2.0 attribution remains. Three actual
 standalone provider trials and23related tests pass. Runtime scope and missing
-workflow/thermal consumers remain explicit in MODULAR_SPACE_RECOGNITION.md.
+workflow/thermal consumers remain explicit in bim/MODULAR_SPACE_RECOGNITION.md.
 
 MOOSAS coordinate fidelity follow-up: source inspection found geom.POINT_PRECISION
 controls importer quantization and recognition snapping. Add an explicit process-
@@ -1066,33 +1066,33 @@ and existing downstream allocation.json contract through a thin source-bound
 bridge. Host provider selection,disabled/failure gates and delivery replay now
 execute;no solver/dependency added. Actual external coursework passes four stages
 without a native host;48related tests pass. Full engineering acceptance remains
-pending. See MODULAR_AIR_ALLOCATION.md.
+pending. See air/MODULAR_AIR_ALLOCATION.md.
 
 Common airflow allocation gap: wrap existing air_allocation/air_load/service_areas
 and pinned Shapely2.2.0 behind the existing trusted module runner. No new engine
 or dependency. Preserve original classified-source result with source replay and
 a typed thermal-kW/L/s terminal projection. Actual80terminal result matches the
 legacy workflow exactly;41related tests pass. Workflow dispatch and full room/
-ADPI/native/engineering acceptance remain unfinished. See MODULAR_AIR_ALLOCATION.md.
+ADPI/native/engineering acceptance remain unfinished. See air/MODULAR_AIR_ALLOCATION.md.
 
 HVAC requirements replay gap: reuse requirements_binding.bind and the existing
 workflow requirements_result option through thin package/configuration arguments.
 No parser, solver or dependency added. Complete source/artifact pins and exact
 plan identity survive configuration replay;28related tests pass and an actual
 private configuration loads. This configuration trial does not establish full
-package execution or engineering acceptance. See HVAC_PROJECT.md.
+package execution or engineering acceptance. See air/HVAC_PROJECT.md.
 
-HVAC package orchestration gap: reuse the existing workflow executor, dependency diagnosis, delivery template, source-bound HTML report and pinned ReportLab renderer. A thin CLI adds navigation, artifact hashes and retained stage errors; no new engine or dependency. Actual native coursework execution and synthetic upstream-failure controls pass. Full engineering and requirement acceptance remain separate. See HVAC_PACKAGE.md.
+HVAC package orchestration gap: reuse the existing workflow executor, dependency diagnosis, delivery template, source-bound HTML report and pinned ReportLab renderer. A thin CLI adds navigation, artifact hashes and retained stage errors; no new engine or dependency. Actual native coursework execution and synthetic upstream-failure controls pass. Full engineering and requirement acceptance remain separate. See air/HVAC_PACKAGE.md.
 
 Rectangular bend pressure gap: extend existing finite circular route/arc/K reconciliation through section-aware rectangular helpers, preserving the fluids engine and native saved wall inspector. Source face frames check width/height roll and opposed normals; per-piece excess K and true arc lengths avoid duplication/chord substitution. Actual three-piece native pressure/coordination and saved-K/normal/roll/low-pressure controls pass; no new solver or inferred circular fitting K. Native fan flow rederivation removes only derived aggregate K before rebuilding it from source pieces. Catalogue bend redesign/drawings and real product/fabrication acceptance remain pending.
 
-Rectangular finite-bend geometry gap: inspect existing circular-elbow arc reader and pinned IfcOpenShell standard swept-profile support; IFC4 documentation confirms the profile/revolution local-plane contract. Reuse native hollow rectangular profile plus IfcRevolvedAreaSolid, existing source BIM/ports/schema validation and native through-bore/Manifold mass checks through a thin analytic adapter. Actual signed-axis native cases and mutation controls pass without mesh repair/tolerance changes; no new kernel/dependency. Pressure K/joint-roll/assembly/drawing and full acceptance remain pending. See RECTANGULAR_ELBOWS.md.
+Rectangular finite-bend geometry gap: inspect existing circular-elbow arc reader and pinned IfcOpenShell standard swept-profile support; IFC4 documentation confirms the profile/revolution local-plane contract. Reuse native hollow rectangular profile plus IfcRevolvedAreaSolid, existing source BIM/ports/schema validation and native through-bore/Manifold mass checks through a thin analytic adapter. Actual signed-axis native cases and mutation controls pass without mesh repair/tolerance changes; no new kernel/dependency. Pressure K/joint-roll/assembly/drawing and full acceptance remain pending. See air/RECTANGULAR_ELBOWS.md.
 
-Combined rectangular HK delivery: compose existing source stage, native sizing/pressure, fan-rule binding, coordination, independent DXF audit and guarded AutoCAD/PDF adapters. Refactor the earlier demo into stage/run without changing its default behavior; no new engine/dependency. Actual positive produces reopened/inspected native sheet; exceeded/unknown rule branches stop before authoring, and missing-CAD remains distinguishable in tests. Real fan inventory, controls, installation and full acceptance remain pending. See HK_FAN_POWER.md.
+Combined rectangular HK delivery: compose existing source stage, native sizing/pressure, fan-rule binding, coordination, independent DXF audit and guarded AutoCAD/PDF adapters. Refactor the earlier demo into stage/run without changing its default behavior; no new engine/dependency. Actual positive produces reopened/inspected native sheet; exceeded/unknown rule branches stop before authoring, and missing-CAD remains distinguishable in tests. Real fan inventory, controls, installation and full acceptance remain pending. See air/HK_FAN_POWER.md.
 
 Native fan-rule flow gap: reuse rectangular port-chain derivation, saved wall/port inspector (extracted as inspect_saved), fresh fluids-backed calculation, numerical input hashes and the existing fan-power pack. Thin denominator binding forbids independent airflow overrides and requires explicit whole-supply meaning; workflow retains same-producer drawing gates/artifact pins. No new solver/engine. Actual 2000 L/s native model and pass/exceeded/unknown correspondence cases plus mutation controls executed; motor/inventory authenticity, operating point and full acceptance remain pending.
 
-HK fan-power gap: reuse the existing versioned regulation evaluator, official-source fetch/hash checks and generic workflow gates through a thin base CAV/VAV method. Reviewed official BEC 6.7.1â€“6.7.3/6.7.5 and TG 6.7(a)(i) source pages; both fresh PDFs match pinned hashes. Explicit drawn electrical motor power/inventory/flow/exemption assertions are required; no pressure solver, Q*pressure motor estimate or new rules engine. Actual five-case fact workflows retain exceedance/missing/exempt/adjustment blocking; native fan/flow binding and full acceptance remain pending. See HK_FAN_POWER.md.
+HK fan-power gap: reuse the existing versioned regulation evaluator, official-source fetch/hash checks and generic workflow gates through a thin base CAV/VAV method. Reviewed official BEC 6.7.1â€“6.7.3/6.7.5 and TG 6.7(a)(i) source pages; both fresh PDFs match pinned hashes. Explicit drawn electrical motor power/inventory/flow/exemption assertions are required; no pressure solver, Q*pressure motor estimate or new rules engine. Actual five-case fact workflows retain exceedance/missing/exempt/adjustment blocking; native fan/flow binding and full acceptance remain pending. See air/HK_FAN_POWER.md.
 
 Rectangular independent-audit gap: reuse existing raw DXF space-marker preservation and pinned ezdxf reader/text-box guards through a thin saved-entity comparator. Expected rectangles/axis/notes come from source-checked native records; no writer execution or success flags inside audit. Both saved DXF and native reopened export pass actual 11-entity checks; geometry/text/GUID/visibility mutation controls reject. No new engine/dependency; actual PDF review and full acceptance remain separate.
 
@@ -1108,9 +1108,9 @@ Rectangular wall gap: reuse pinned IfcOpenShell 0.8.5 standard hollow rectangula
 
 Rectangular selected handoff: reuse the existing pump-screening source-reconstruction pattern, workflow in-memory artifact pins and rectangular catalogue search/pressure engine. Thin selected_input validation rederives the ranked candidate, verifies saved bytes/source/rerun association and feeds the inherited saved input to fresh analysis. No new engine/dependency. Positive actual handoff and replacement/no-feasible/rewritten-hash controls pass; geometry and engineering acceptance remain pending.
 
-Rectangular sizing follow-up: reuse the existing exhaustive network_design catalogue validator, enumerator/ranker, baseline/candidate reporting and selected rerun, plus the pinned fluids rectangular pressure adapter. Small internal hooks carry section dimensions/calculator without changing circular public contracts; no new optimizer, dependency or upstream source. Actual 27-candidate selected rerun and no-feasible workflow controls retain rejection evidence. Fixed local-K/route and correlation applicability remain assumptions requiring real sources. See RECTANGULAR_AIR_NETWORKS.md.
+Rectangular sizing follow-up: reuse the existing exhaustive network_design catalogue validator, enumerator/ranker, baseline/candidate reporting and selected rerun, plus the pinned fluids rectangular pressure adapter. Small internal hooks carry section dimensions/calculator without changing circular public contracts; no new optimizer, dependency or upstream source. Actual 27-candidate selected rerun and no-feasible workflow controls retain rejection evidence. Fixed local-K/route and correlation applicability remain assumptions requiring real sources. See air/RECTANGULAR_AIR_NETWORKS.md.
 
-Rectangular air-network gap: inspected existing fluids 1.3.1 friction API (no dedicated rectangular correlation exposed) and official ASHRAE duct-design section 3.1/3.2. Reuse pinned MIT fluids Colebrook plus the existing tree/topology/budget/output code through a thin actual-area/hydraulic-diameter adapter; no new pressure solver/dependency. Turbulent noncircular approximation requires sourced applicability and level constant-density air; laminar/transition and nonlevel cases reject. No copyrighted fitting data copied. Actual positive workflow and negative target/unsupported controls executed; full geometry, fan and HK acceptance remain pending. See RECTANGULAR_AIR_NETWORKS.md.
+Rectangular air-network gap: inspected existing fluids 1.3.1 friction API (no dedicated rectangular correlation exposed) and official ASHRAE duct-design section 3.1/3.2. Reuse pinned MIT fluids Colebrook plus the existing tree/topology/budget/output code through a thin actual-area/hydraulic-diameter adapter; no new pressure solver/dependency. Turbulent noncircular approximation requires sourced applicability and level constant-density air; laminar/transition and nonlevel cases reject. No copyrighted fitting data copied. Actual positive workflow and negative target/unsupported controls executed; full geometry, fan and HK acceptance remain pending. See air/RECTANGULAR_AIR_NETWORKS.md.
 
 Plan bootstrap gap: compose the existing pinned pypdf/Word extractor, document-bundle identities, workflow plan schema and unresolved-input gates; no new parser, model service or orchestration engine. The thin scaffold preserves every extracted passage and leaves interpretation blocked, rather than claim generic automatic engineering planning. Real semantic decomposition and adapter selection remain host-agent work.
 
@@ -1118,26 +1118,26 @@ Recovery handoff follow-up: reuse the existing workflow executor, source/byte va
 
 Phase-balance workflow follow-up (2026-11-10): the existing rule evaluator and current binding now form registered `three_phase_regulations` prerequisites for `three_phase_drawing`. A new explicit coverage snapshot detects the scheduled partial module. Actual positive native output, exceeded/missing-basis blocking and altered/mismatched producer/gate rejection are verified without adding another engine. Full conformity stays unresolved. Earlier standalone-only notes are historical.
 
-Hong Kong phase-balance follow-up (2026-11-10): reuse the existing generic `bsa.regulations` evaluator and pinned pandapower study evidence for selected BEC 2024 clause 7.6.3. Official primary PDF definition/limit pages were visually inspected; source hashes, explicit protective-device rating and RMS/model applicability are retained. No new rules engine is built. The standalone calculation binding is tested; workflow/coverage-catalog integration and full compliance remain pending. See HK_PHASE_BALANCE.md.
+Hong Kong phase-balance follow-up (2026-11-10): reuse the existing generic `bsa.regulations` evaluator and pinned pandapower study evidence for selected BEC 2024 clause 7.6.3. Official primary PDF definition/limit pages were visually inspected; source hashes, explicit protective-device rating and RMS/model applicability are retained. No new rules engine is built. The standalone calculation binding is tested; workflow/coverage-catalog integration and full compliance remain pending. See power/HK_PHASE_BALANCE.md.
 
 Native electrical workflow follow-up (2026-11-10): `three_phase_drawing` now inherits the verified study, invokes existing Graphviz/ezdxf/AutoCAD adapters and carries native plots/schedules into requirement evidence. Actual one-invocation numerical-plus-DWG/PDF execution passed its two technical tasks; full engineering review stayed pending. Missing runtimes, failed targets, replacement project inputs and altered producer bytes are tested blockers. Earlier standalone-only notes describe the previous milestone.
 
-Electrical schematic gap (follow-up 2026-11-10): reuse the existing official-portable Graphviz 13.1.2 CLI for graph layout, pinned by executable hash, plus already pinned ezdxf/AutoCAD/Poppler adapters for CAD and review. The original electrical binding checks source/result identity, graph endpoints/labels, native entity/XDATA correspondence and paper reference. Actual DWG reopening and rendered PDF inspection passed for the synthetic three-bus fixture. Graphviz uses EPL-2.0; external binaries are not vendored. See THREE_PHASE_DRAWINGS.md. This is a standalone calculation schematic/schedule operation, not complete installation drawings or protection/code acceptance.
+Electrical schematic gap (follow-up 2026-11-10): reuse the existing official-portable Graphviz 13.1.2 CLI for graph layout, pinned by executable hash, plus already pinned ezdxf/AutoCAD/Poppler adapters for CAD and review. The original electrical binding checks source/result identity, graph endpoints/labels, native entity/XDATA correspondence and paper reference. Actual DWG reopening and rendered PDF inspection passed for the synthetic three-bus fixture. Graphviz uses EPL-2.0; external binaries are not vendored. See power/THREE_PHASE_DRAWINGS.md. This is a standalone calculation schematic/schedule operation, not complete installation drawings or protection/code acceptance.
 
-Three-phase follow-up: workflow kind `three_phase` now invokes that pinned isolated runtime through a fixed repository runner and validates source, version, numerical and target evidence. Actual positive, overload, missing-runtime and deliberately contradictory-report tests are executed; standalone-only notes below are historical. CAD/BIM, protection and local-code acceptance remain pending. See THREE_PHASE_NETWORKS.md.
+Three-phase follow-up: workflow kind `three_phase` now invokes that pinned isolated runtime through a fixed repository runner and validates source, version, numerical and target evidence. Actual positive, overload, missing-runtime and deliberately contradictory-report tests are executed; standalone-only notes below are historical. CAD/BIM, protection and local-code acceptance remain pending. See power/THREE_PHASE_NETWORKS.md.
 
-The selected pandapower 3.5.6 engine now also powers an original thin [source-bound network adapter](THREE_PHASE_NETWORKS.md), with actual three-bus radial/mesh, nonzero reactive demand, native-model reload, overload and result-corruption checks. It reuses upstream network creation/serialization/solver APIs; independent source correspondence and electrical residuals are repository glue. It is standalone, with workflow, CAD/BIM, protection and Hong Kong rule integration still pending.
+The selected pandapower 3.5.6 engine now also powers an original thin [source-bound network adapter](power/THREE_PHASE_NETWORKS.md), with actual three-bus radial/mesh, nonzero reactive demand, native-model reload, overload and result-corruption checks. It reuses upstream network creation/serialization/solver APIs; independent source correspondence and electrical residuals are repository glue. It is standalone, with workflow, CAD/BIM, protection and Hong Kong rule integration still pending.
 
-Three-phase electrical gap: upstream pandapower 3.5.6 (BSD-3-Clause) is now installed in an isolated runtime with exact Windows/Python 3.12 package-artifact hashes. Its existing `runpp_3ph` engine actually solved balanced, unbalanced and overloaded two-bus synthetic cases. Independent voltage/current/power/loss checks and deliberate result-corruption controls passed; the overloaded target remained failed. See [trial scope and evidence](THREE_PHASE_TRIAL.md). Reuse this engine when developing a source-bound three-phase adapter rather than implementing another power-flow engine. No production workflow integration, arbitrary-network verification or complete electrical acceptance is established.
+Three-phase electrical gap: upstream pandapower 3.5.6 (BSD-3-Clause) is now installed in an isolated runtime with exact Windows/Python 3.12 package-artifact hashes. Its existing `runpp_3ph` engine actually solved balanced, unbalanced and overloaded two-bus synthetic cases. Independent voltage/current/power/loss checks and deliberate result-corruption controls passed; the overloaded target remained failed. See [trial scope and evidence](power/THREE_PHASE_TRIAL.md). Reuse this engine when developing a source-bound three-phase adapter rather than implementing another power-flow engine. No production workflow integration, arbitrary-network verification or complete electrical acceptance is established.
 
 User preference: actively reuse existing CLI/MCP tools and engineering libraries before implementing equivalent engines. GitHub/API snapshots are in research/reuse-candidates-2026-11-09.json. Commit pins identify researched source snapshots, not automatically installed software.
 
 | Tool | Practical role and decision | Verified status |
 |---|---|---|
 | [IfcTester](https://docs.ifcopenshell.org/ifctester.html) / [source](https://github.com/IfcOpenShell/IfcOpenShell/tree/v0.8.0/src/ifctester) | Adopt official IDS information checking rather than invent an equivalent rules engine | Installed 0.8.5 with existing IfcOpenShell 0.8.5; real CLI positive and missing-property negative cases executed. Original thin bsa.ids_check reads JSON audit status because upstream returns exit 0 for both. LGPL-3.0-or-later source notice inspected; attribution retained. |
-| [IfcMCP](https://docs.ifcopenshell.org/ifcmcp.html) | Official query/edit/shape/drawing MCP; prefer evaluating it before another bespoke IFC tool surface | Installed and protocol-tested in isolated tools/ifcmcp-runtime: the actual distribution is ifcopenshell-mcp==0.9.0 (the documentation name ifcmcp returned 404). Uses IfcOpenShell/IfcQuery/IfcEdit/Ifc5D 0.9.0 and MCP 1.26.0. Real stdio initialization, inventory, model loading, summary, pump/pipe selection, tree and reset controls passed; a sourced new pump property-set addition/save/reload also passed preservation checks. 2D floorplan/elevation attempts are blocked by host signing policy on the 0.9.0 OpenCascade geometry DLL (recorded Code Integrity events); no images produced. Broader editing/rendering remain unverified. See IFCMCP_TRIAL.md. |
+| [IfcMCP](https://docs.ifcopenshell.org/ifcmcp.html) | Official query/edit/shape/drawing MCP; prefer evaluating it before another bespoke IFC tool surface | Installed and protocol-tested in isolated tools/ifcmcp-runtime: the actual distribution is ifcopenshell-mcp==0.9.0 (the documentation name ifcmcp returned 404). Uses IfcOpenShell/IfcQuery/IfcEdit/Ifc5D 0.9.0 and MCP 1.26.0. Real stdio initialization, inventory, model loading, summary, pump/pipe selection, tree and reset controls passed; a sourced new pump property-set addition/save/reload also passed preservation checks. 2D floorplan/elevation attempts are blocked by host signing policy on the 0.9.0 OpenCascade geometry DLL (recorded Code Integrity events); no images produced. Broader editing/rendering remain unverified. See bim/IFCMCP_TRIAL.md. |
 | [FreeCAD MCP](https://github.com/neka-nat/freecad-mcp) | MIT bridge candidate for driving parametric FreeCAD, inspection and existing workbenches | Source snapshot/license detection recorded; not installed or runtime verified. |
-| [Dodo](https://github.com/oddtopus/dodo) and [OSE Piping](https://github.com/rkrenzler/ose-piping-workbench) | Priority next geometry evaluation: pipe/fitting components and connection operations; directly relevant to remaining finite tee and pump-interface gaps | Dodo advertises LGPL-3.0. OSE README says GPLv3 while GitHub detects LGPL-3.0, so inspect file-level notices before copying. OSE default branch last push observed 2022-12-11; current FreeCAD compatibility not established. Pinned Tee.py API inspected and unmodified source checked out. Official FreeCAD 1.1.4 portable archive hash verified, but Windows Code Integrity blocks Part.pyd import before geometry execution. Prepared trial remains unexecuted; see OSE_FREECAD_TRIAL.md. |
+| [Dodo](https://github.com/oddtopus/dodo) and [OSE Piping](https://github.com/rkrenzler/ose-piping-workbench) | Priority next geometry evaluation: pipe/fitting components and connection operations; directly relevant to remaining finite tee and pump-interface gaps | Dodo advertises LGPL-3.0. OSE README says GPLv3 while GitHub detects LGPL-3.0, so inspect file-level notices before copying. OSE default branch last push observed 2022-12-11; current FreeCAD compatibility not established. Pinned Tee.py API inspected and unmodified source checked out. Official FreeCAD 1.1.4 portable archive hash verified, but Windows Code Integrity blocks Part.pyd import before geometry execution. Prepared trial remains unexecuted; see cad/OSE_FREECAD_TRIAL.md. |
 | [OpenStudio MCP](https://github.com/NatLabRockies/openstudio-mcp) | Reuse existing energy authoring/simulation tools and workflow guidance | Existing checkout already installed at 9f8b6bd0b5a58fd4f97cfd8b9f7393f222a1bb43; newer researched default head is separate. Existing energy evidence/notices remain authoritative; no silent upgrade. |
 | [AutoCAD MCP](https://github.com/thewisekape/autocad-mcp) | Candidate live-CAD interface with IPC/COM/headless backends | Apache-2.0 detected; README capabilities not runtime validated. Existing native AutoCAD reopening/plot review gates remain required. No live user document was touched. |
 | [Speckle Server](https://github.com/specklesystems/speckle-server) | Future model versioning, sharing and multi-tool collaboration | Research only; not deployment or proof of simultaneous DWG editing. README default Apache-2.0 has module exceptions and API license detection is inconclusive; review chosen components before deployment. |
@@ -1148,7 +1148,7 @@ Install optional dependencies with `python -m pip install -e ".[ids]"`. Run `pyt
 
 Priorities: use upstream IDS now; evaluate FreeCAD/Dodo/OSE finite fittings next; use the verified isolated IfcMCP query trial and evaluate mutation/geometry separately; retain the already tested OpenStudio/EnergyPlus, WNTR/EPANET, Radiance, IfcOpenShell, ezdxf and Manifold runtimes. Custom code should focus on provenance, jurisdiction applicability, cross-tool data binding and delivery checks where existing tools do not supply the project contract.
 
-The installed IfcOpenShell 0.8.5 ShapeBuilder bend/transition helpers and geometry.add_boolean API were inspected for fitting reuse. A separate executed equal-bore hollow-tee trial now composes upstream cylinder unions/difference and verifies the saved native mesh with pinned Manifold3D 3.5.4, independent volume and blocked-bore controls. See IFC_TEE_TRIAL.md; this is not yet a production fitting/network adapter.
+The installed IfcOpenShell 0.8.5 ShapeBuilder bend/transition helpers and geometry.add_boolean API were inspected for fitting reuse. A separate executed equal-bore hollow-tee trial now composes upstream cylinder unions/difference and verifies the saved native mesh with pinned Manifold3D 3.5.4, independent volume and blocked-bore controls. See bim/IFC_TEE_TRIAL.md; this is not yet a production fitting/network adapter.
 
 ## Follow-up discovery â€” 2026-11-09
 
@@ -1160,7 +1160,7 @@ Runtime follow-up: installed Autodesk DynamoCLI 4.2.1.5887 was actually invoked 
 
 The official [Revit 2027 add-in registration contract](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-API/files/Revit_API_Developers_Guide/Introduction/Add_In_Integration/Revit_API_Revit_API_Developers_Guide_Introduction_Add_In_Integration_Add_in_Registration_html.html) documents `AllowLoadIntoExistingSession` and default discovery of newly added manifests without restarting. This offers a direct route to the already compiled original read-only command, avoiding a second custom bridge. Registration remains unexecuted pending the user's explicit exception for the single manifest outside the repository. Installed Add-Ins Manager DLLs alone do not prove SDK-style dynamic command loading; the built-in manager's enable/disable UI is a different capability.
 
-The following supersedes the initial research-only MOOSAS status below. Detailed source hashes and trials are in [Revit/MOOSAS evidence](REVIT_MOOSAS_DIRECTION.md).
+The following supersedes the initial research-only MOOSAS status below. Detailed source hashes and trials are in [Revit/MOOSAS evidence](bim/REVIT_MOOSAS_DIRECTION.md).
 
 | Actual gap | Pinned upstream and reuse decision | Executed evidence and limit |
 |---|---|---|
@@ -1171,9 +1171,9 @@ The following supersedes the initial research-only MOOSAS status below. Detailed
 
 Before extending these capabilities, identify the missing operation against this table and the detailed trial rather than repeating a broad tool search. Reuse an already verified path where its scope fits; an unavailable engine or insufficient upstream authoring function remains an explicit integration gap. Reassess newer releases only when they address that gap, and preserve the prior pin/evidence when evaluating an upgrade.
 
-The user's [MOOSAS reference and Revit direction](REVIT_MOOSAS_DIRECTION.md) are now source-reviewed. Pinned MOOSAS standalone Python modules offer geometry/model exchange and explicit simulation-coupling patterns; no installation or runtime acceptance is claimed. Evaluate Autodesk's Revit MCP preview before building a redundant bridge; independent open-source bridges remain alternatives. Actual native MEP objects, connector semantics and saved RVT/sheet acceptance are required.
+The user's [MOOSAS reference and Revit direction](bim/REVIT_MOOSAS_DIRECTION.md) are now source-reviewed. Pinned MOOSAS standalone Python modules offer geometry/model exchange and explicit simulation-coupling patterns; no installation or runtime acceptance is claimed. Evaluate Autodesk's Revit MCP preview before building a redundant bridge; independent open-source bridges remain alternatives. Actual native MEP objects, connector semantics and saved RVT/sheet acceptance are required.
 
-[SWMM toolkit evaluation](SWMM_TRIAL.md) adds an existing drainage-network engine candidate: upstream swmm-toolkit 0.17.0 / aenum 3.1.17 installed, licenses and native hashes retained. Actual import is blocked by host Application Control on swmm5.dll; no hydraulic simulation is verified. Keep it a candidate, not an available adapter. SWMM network capabilities do not replace building sanitary-stack/vent design or Hong Kong rules.
+[SWMM toolkit evaluation](water/SWMM_TRIAL.md) adds an existing drainage-network engine candidate: upstream swmm-toolkit 0.17.0 / aenum 3.1.17 installed, licenses and native hashes retained. Actual import is blocked by host Application Control on swmm5.dll; no hydraulic simulation is verified. Keep it a candidate, not an available adapter. SWMM network capabilities do not replace building sanitary-stack/vent design or Hong Kong rules.
 
 Rechecked the upstream IfcMCP, IfcTester, OpenStudio MCP, AutoCAD MCP, FreeCAD MCP and Dodo pages. Existing pinned, locally executed evidence above takes precedence over newer upstream capability claims; this review does not upgrade dependencies.
 
@@ -1186,59 +1186,59 @@ Additional candidates:
 
 Selection policy: prefer an existing verified CLI/API over adding MCP solely for its interface. Reuse upstream geometry and simulation engines; keep project-specific provenance, model/result correspondence, jurisdiction applicability and delivery acceptance in this repository. MCP availability alone does not establish engineering correctness or local-code compliance.
 
-Real-product geometry discovery: the official Victaulic library supplies reusable native CAD/STEP content under a proprietary license. A local AutoCAD block extraction/reopening trial succeeded using the existing isolated engine and pinned ezdxf, with original `bsa.cad_block` identity/structure checks. This avoids remodelling a supplied product by guesswork; solid fidelity, ports, hydraulic applicability and IFC integration are not established. Vendor content is not committed. See PRODUCT_INTAKE.md.
+Real-product geometry discovery: the official Victaulic library supplies reusable native CAD/STEP content under a proprietary license. A local AutoCAD block extraction/reopening trial succeeded using the existing isolated engine and pinned ezdxf, with original `bsa.cad_block` identity/structure checks. This avoids remodelling a supplied product by guesswork; solid fidelity, ports, hydraulic applicability and IFC integration are not established. Vendor content is not committed. See workflow/PRODUCT_INTAKE.md.
 
-Straight electrical IFC investigation (2026-11-10): reuse installed IfcOpenShell 0.8.5 official API/ShapeBuilder and Manifold 3.5.4, preserving existing LGPL/Apache attribution. Saved synthetic swept-disk cables pass schema checks, but four upstream tessellation settings across two cables all fail solid validation. No replacement engine, repaired mesh or verified electrical BIM integration is claimed. See THREE_PHASE_IFC.md for executed evidence and the next extrusion/upstream investigation.
+Straight electrical IFC investigation (2026-11-10): reuse installed IfcOpenShell 0.8.5 official API/ShapeBuilder and Manifold 3.5.4, preserving existing LGPL/Apache attribution. Saved synthetic swept-disk cables pass schema checks, but four upstream tessellation settings across two cables all fail solid validation. No replacement engine, repaired mesh or verified electrical BIM integration is claimed. See power/THREE_PHASE_IFC.md for executed evidence and the next extrusion/upstream investigation.
 
-Cable extrusion follow-up (2026-11-10): the existing pinned upstream ShapeBuilder.extrude/IfcCircleProfileDef path produces valid native straight cable envelopes without custom triangulation or mesh repair. Eight native mesh cases and ten saved-model correspondence/mutation tests pass. Original failed swept-disk evidence is preserved. See THREE_PHASE_IFC.md; workflow and connected electrical design are not yet integrated.
+Cable extrusion follow-up (2026-11-10): the existing pinned upstream ShapeBuilder.extrude/IfcCircleProfileDef path produces valid native straight cable envelopes without custom triangulation or mesh repair. Eight native mesh cases and ten saved-model correspondence/mutation tests pass. Original failed swept-disk evidence is preserved. See power/THREE_PHASE_IFC.md; workflow and connected electrical design are not yet integrated.
 
-Electrical IFC workflow follow-up (2026-11-10): reuse the existing source-bound study, IFC reader and native drawing adapters in three_phase_ifc, without another engine. Actual staged synthetic execution reaches reopened DWG and inspected A4 PDF; missing/altered/mismatched inputs remain gated. Forty-two related tests pass. See THREE_PHASE_IFC.md for commands and attribution. Earlier standalone-only statements are historical.
+Electrical IFC workflow follow-up (2026-11-10): reuse the existing source-bound study, IFC reader and native drawing adapters in three_phase_ifc, without another engine. Actual staged synthetic execution reaches reopened DWG and inspected A4 PDF; missing/altered/mismatched inputs remain gated. Forty-two related tests pass. See power/THREE_PHASE_IFC.md for commands and attribution. Earlier standalone-only statements are historical.
 
-IFC-driven electrical project follow-up (2026-11-10): reuse existing IfcOpenShell/Manifold saved-solid inspection and pinned pandapower bridge. Thin snapshot/source adapter derives lengths without rebuilding either engine. Actual 80/50 to 40/25 m software control changes voltages; assumptions retain their source kind and failed current targets remain failed. See THREE_PHASE_IFC.md and its executed evidence.
+IFC-driven electrical project follow-up (2026-11-10): reuse existing IfcOpenShell/Manifold saved-solid inspection and pinned pandapower bridge. Thin snapshot/source adapter derives lengths without rebuilding either engine. Actual 80/50 to 40/25 m software control changes voltages; assumptions retain their source kind and failed current targets remain failed. See power/THREE_PHASE_IFC.md and its executed evidence.
 
-IFC-derived workflow follow-up (2026-11-10): compose the existing IfcOpenShell/Manifold inspector, source snapshot adapter, pandapower bridge, generic regulation evaluator and Graphviz/AutoCAD drawing path. No new engine/dependency introduced. Actual IFC-driven three-scenario runner reaches native output only for the conditional selected-rule pass. See THREE_PHASE_IFC.md for commands, failure controls and pending engineering scope.
+IFC-derived workflow follow-up (2026-11-10): compose the existing IfcOpenShell/Manifold inspector, source snapshot adapter, pandapower bridge, generic regulation evaluator and Graphviz/AutoCAD drawing path. No new engine/dependency introduced. Actual IFC-driven three-scenario runner reaches native output only for the conditional selected-rule pass. See power/THREE_PHASE_IFC.md for commands, failure controls and pending engineering scope.
 
-Electrical connection gap (2026-11-10): reuse installed IfcOpenShell 0.8.5 system.add_port, assign_system, connect_port and util.system APIs, plus existing native cable geometry/Manifold checks. Official IFC4 port nesting/distribution-board/system concepts were consulted. Thin graph correspondence and synthetic fixture code add no engine/dependency; LGPL/Apache attribution retained. Actual saved 3-board/2-cable/8-directed-arc check and failure controls are exercised. See ELECTRICAL_IFC_TOPOLOGY.md; logical common-node correspondence does not establish installed terminals, conductors or protection.
+Electrical connection gap (2026-11-10): reuse installed IfcOpenShell 0.8.5 system.add_port, assign_system, connect_port and util.system APIs, plus existing native cable geometry/Manifold checks. Official IFC4 port nesting/distribution-board/system concepts were consulted. Thin graph correspondence and synthetic fixture code add no engine/dependency; LGPL/Apache attribution retained. Actual saved 3-board/2-cable/8-directed-arc check and failure controls are exercised. See power/ELECTRICAL_IFC_TOPOLOGY.md; logical common-node correspondence does not establish installed terminals, conductors or protection.
 
-Electrical model-binding follow-up (2026-11-10): reuse existing file-digest, source-plan, saved-IFC and producer-pin mechanisms rather than another model comparison engine. The release contract is exact IFC plus cable-binding bytes, allowing identical copies and rejecting different revisions even when standalone geometry/graph checks pass. Actual two-model proof and fresh native workflow retained in ELECTRICAL_IFC_TOPOLOGY.md. This adds correspondence protection, not geometry authoring or engineering conformity.
+Electrical model-binding follow-up (2026-11-10): reuse existing file-digest, source-plan, saved-IFC and producer-pin mechanisms rather than another model comparison engine. The release contract is exact IFC plus cable-binding bytes, allowing identical copies and rejecting different revisions even when standalone geometry/graph checks pass. Actual two-model proof and fresh native workflow retained in power/ELECTRICAL_IFC_TOPOLOGY.md. This adds correspondence protection, not geometry authoring or engineering conformity.
 
-Circular cable gap (2026-11-10): pinned IfcOpenShell 0.8.5 has no ShapeBuilder revolution helper; use standard IFC4 IfcRevolvedAreaSolid entities through its existing API/kernel rather than custom tessellation or a new engine. Official IFC4 sweep/profile/axis definitions were consulted. Actual saved schema/EXPRESS and Manifold checks pass; independent volume, centroid and full rigid-placement bounds use analytic quarter-circle geometry. LGPL/Apache attribution retained. See CABLE_QUARTER_BENDS.md; the existing swept-disk failure remains unwaived.
+Circular cable gap (2026-11-10): pinned IfcOpenShell 0.8.5 has no ShapeBuilder revolution helper; use standard IFC4 IfcRevolvedAreaSolid entities through its existing API/kernel rather than custom tessellation or a new engine. Official IFC4 sweep/profile/axis definitions were consulted. Actual saved schema/EXPRESS and Manifold checks pass; independent volume, centroid and full rigid-placement bounds use analytic quarter-circle geometry. LGPL/Apache attribution retained. See power/CABLE_QUARTER_BENDS.md; the existing swept-disk failure remains unwaived.
 
-Cable bend requirement gap (2026-11-10): reuse the saved IfcOpenShell/Manifold geometry inspector, util.element property reader and existing source digests for a thin declared-limit comparison. Official Nexans product data was checked; separate installed/pulling values and unresolved radius datum prevent a universal inferred factor. A real-source mismatch fails; synthetic native comparison tests pass. No new engine, external dependency or vendor catalogue redistribution. See CABLE_BEND_LIMITS.md.
+Cable bend requirement gap (2026-11-10): reuse the saved IfcOpenShell/Manifold geometry inspector, util.element property reader and existing source digests for a thin declared-limit comparison. Official Nexans product data was checked; separate installed/pulling values and unresolved radius datum prevent a universal inferred factor. A real-source mismatch fails; synthetic native comparison tests pass. No new engine, external dependency or vendor catalogue redistribution. See power/CABLE_BEND_LIMITS.md.
 
-Bend-limit workflow follow-up (2026-11-10): compose the existing source-bound bend comparator, saved geometry, isolated numerical runtime and native drawing adapters through three_phase_bend_limits. No new engine/dependency. Source-backed copied-fixture metadata uses existing IfcOpenShell API, with a fresh model/study after revision. Actual scoped pass/fail/pending, artifact/source identity controls and positive native page evidence retained in CABLE_BEND_LIMITS.md.
+Bend-limit workflow follow-up (2026-11-10): compose the existing source-bound bend comparator, saved geometry, isolated numerical runtime and native drawing adapters through three_phase_bend_limits. No new engine/dependency. Source-backed copied-fixture metadata uses existing IfcOpenShell API, with a fresh model/study after revision. Actual scoped pass/fail/pending, artifact/source identity controls and positive native page evidence retained in power/CABLE_BEND_LIMITS.md.
 
-Electrical coordination gap (2026-11-10): reuse existing IfcOpenShell tree plus Manifold overlap/clearance tools and extract the already-executed route_obstacles append engine into shared obstacle_boxes. New thin ifc_obstacles input adapter avoids fabricating a water-route contract for generic source boxes. Native source/entity preservation and existing route regressions are retained. Actual clear/near/intrusion and unwaived legacy joint failure evidence is in CABLE_COORDINATION.md. No new kernel, dependency or broader engineering approval.
+Electrical coordination gap (2026-11-10): reuse existing IfcOpenShell tree plus Manifold overlap/clearance tools and extract the already-executed route_obstacles append engine into shared obstacle_boxes. New thin ifc_obstacles input adapter avoids fabricating a water-route contract for generic source boxes. Native source/entity preservation and existing route regressions are retained. Actual clear/near/intrusion and unwaived legacy joint failure evidence is in power/CABLE_COORDINATION.md. No new kernel, dependency or broader engineering approval.
 
-Continuous cable trial (2026-11-10): pinned IfcOpenShell 0.8.5 native add_boolean UNION merges the existing quarter revolution and a tangent extrusion. Saved schema/EXPRESS, single connected positive mesh, analytic volume/bounds/centroid passed without mesh repair or tolerance changes. No new engine/dependency. See CABLE_CONTINUITY_TRIAL.md; independent Axis, binding and general routing remain pending.
+Continuous cable trial (2026-11-10): pinned IfcOpenShell 0.8.5 native add_boolean UNION merges the existing quarter revolution and a tangent extrusion. Saved schema/EXPRESS, single connected positive mesh, analytic volume/bounds/centroid passed without mesh repair or tolerance changes. No new engine/dependency. See power/CABLE_CONTINUITY_TRIAL.md; independent Axis, binding and general routing remain pending.
 
-Composite Axis follow-up: reuse existing quarter_cable analytic correspondence and upstream standard IfcCompositeCurve segments, not a new route engine. Saved native probe plus six positive/mutation tests pass; ports/electrical workflow remain pending. See CABLE_CONTINUITY_TRIAL.md.
+Composite Axis follow-up: reuse existing quarter_cable analytic correspondence and upstream standard IfcCompositeCurve segments, not a new route engine. Saved native probe plus six positive/mutation tests pass; ports/electrical workflow remain pending. See power/CABLE_CONTINUITY_TRIAL.md.
 
-Continuous cable electrical follow-up: compose the existing quarter/straight inspector, native IfcOpenShell/Manifold validation, source-bound length derivation and declared bend comparator. No new engine. Four saved composite integration tests and ten existing bend-limit tests pass; source-driven authoring and solved/native drawing workflow remain pending. See CABLE_CONTINUITY_TRIAL.md.
+Continuous cable electrical follow-up: compose the existing quarter/straight inspector, native IfcOpenShell/Manifold validation, source-bound length derivation and declared bend comparator. No new engine. Four saved composite integration tests and ten existing bend-limit tests pass; source-driven authoring and solved/native drawing workflow remain pending. See power/CABLE_CONTINUITY_TRIAL.md.
 
-Continuous cable author follow-up: extend existing synthetic fixture author with standard IFC UNION and exact composite Axis through pinned IfcOpenShell; reuse length-source derivation and isolated pandapower. Actual source-driven native geometry plus fresh numerical study pass in continuous-cable-study-v2; seven continuity tests pass. No new dependency/engine or installation approval. See CABLE_CONTINUITY_TRIAL.md.
+Continuous cable author follow-up: extend existing synthetic fixture author with standard IFC UNION and exact composite Axis through pinned IfcOpenShell; reuse length-source derivation and isolated pandapower. Actual source-driven native geometry plus fresh numerical study pass in continuous-cable-study-v2; seven continuity tests pass. No new dependency/engine or installation approval. See power/CABLE_CONTINUITY_TRIAL.md.
 
-Continuous cable workflow follow-up: compose existing source demo, obstacle append, declared bend, native clash/clearance, workflow identity and AutoCAD/Graphviz adapters. Actual same-model positive reaches reopened DWG and inspected PDF; failed inside-radius target blocks drawing. Both integrity/delivery contexts pass. No new dependency or engine. See CABLE_CONTINUITY_TRIAL.md and continuous-cable-workflow evidence.
+Continuous cable workflow follow-up: compose existing source demo, obstacle append, declared bend, native clash/clearance, workflow identity and AutoCAD/Graphviz adapters. Actual same-model positive reaches reopened DWG and inspected PDF; failed inside-radius target blocks drawing. Both integrity/delivery contexts pass. No new dependency or engine. See power/CABLE_CONTINUITY_TRIAL.md and continuous-cable-workflow evidence.
 
-Cable route drawing gap: existing hollow-pipe route drawing assumes bore/wall labels and distinct IFC GUIDs per piece, so it cannot directly represent one continuous solid cable. Reuse the saved electrical geometry reader, pinned ezdxf, snapshot/reconcile and existing native AutoCAD/plot adapter through a thin single-cable projection adapter. Actual true ARC/LINE/OD drawing, native reopen and 1:20 PDF inspection pass; first text-spacing failure retained and corrected. Four projection and four existing native tests pass, one existing native test skips; separate native execution is actual. No new engine/dependency. See CABLE_ROUTE_DRAWINGS.md; workflow/installation release remains pending.
+Cable route drawing gap: existing hollow-pipe route drawing assumes bore/wall labels and distinct IFC GUIDs per piece, so it cannot directly represent one continuous solid cable. Reuse the saved electrical geometry reader, pinned ezdxf, snapshot/reconcile and existing native AutoCAD/plot adapter through a thin single-cable projection adapter. Actual true ARC/LINE/OD drawing, native reopen and 1:20 PDF inspection pass; first text-spacing failure retained and corrected. Four projection and four existing native tests pass, one existing native test skips; separate native execution is actual. No new engine/dependency. See power/CABLE_ROUTE_DRAWINGS.md; workflow/installation release remains pending.
 
-Cable route workflow follow-up: compose existing numerical producer/model bindings, rule ancestry, in-memory artifact pins, saved geometry reader and native route adapter; no new engine/dependency. Actual positive reaches reopened/inspected 1:20 route sheet; failed bend blocks; actual freshly executed artifact-tamper control refuses before drawing adapter. Seven new graph/identity/inventory tests and five original schematic workflow tests pass. See CABLE_ROUTE_DRAWINGS.md.
+Cable route workflow follow-up: compose existing numerical producer/model bindings, rule ancestry, in-memory artifact pins, saved geometry reader and native route adapter; no new engine/dependency. Actual positive reaches reopened/inspected 1:20 route sheet; failed bend blocks; actual freshly executed artifact-tamper control refuses before drawing adapter. Seven new graph/identity/inventory tests and five original schematic workflow tests pass. See power/CABLE_ROUTE_DRAWINGS.md.
 
-Cable obstacle projection gap: reuse ifc_obstacles source contracts, project-derived stable GUIDs, native IfcOpenShell box geometry and existing box_mesh validator through thin obstacle_projection. The existing water-route obstacle reader is XY/water-contract-specific, so do not invent that contract for cable views. Actual complete two-element native route drawing with explicit depth intervals passes; six new source/native/coverage plus eleven related tests pass. No new engine/dependency. See CABLE_ROUTE_DRAWINGS.md.
+Cable obstacle projection gap: reuse ifc_obstacles source contracts, project-derived stable GUIDs, native IfcOpenShell box geometry and existing box_mesh validator through thin obstacle_projection. The existing water-route obstacle reader is XY/water-contract-specific, so do not invent that contract for cable views. Actual complete two-element native route drawing with explicit depth intervals passes; six new source/native/coverage plus eleven related tests pass. No new engine/dependency. See power/CABLE_ROUTE_DRAWINGS.md.
 
-Cable saved-entity audit gap: reuse existing raw DXF group-67/visibility handling from route_drawing_qa and pinned ezdxf; the hollow-pipe per-piece leader/label contract cannot be fabricated for one continuous cable. A thin independent entity reader compares actual geometry/dimensions/text/identities with source-checked cable/box values, before and after native reopening. Actual 21-entity native trial and 21 distinct related tests pass. No new engine/dependency; font/layout and installation acceptance remain separate. See CABLE_ROUTE_DRAWINGS.md.
+Cable saved-entity audit gap: reuse existing raw DXF group-67/visibility handling from route_drawing_qa and pinned ezdxf; the hollow-pipe per-piece leader/label contract cannot be fabricated for one continuous cable. A thin independent entity reader compares actual geometry/dimensions/text/identities with source-checked cable/box values, before and after native reopening. Actual 21-entity native trial and 21 distinct related tests pass. No new engine/dependency; font/layout and installation acceptance remain separate. See power/CABLE_ROUTE_DRAWINGS.md.
 
-Lead/quarter/tail cable gap: extend existing pinned IfcOpenShell revolution/extrusion/UNION author and composite-curve reader; reuse analytic primitive properties, Manifold and pandapower adapters. No new engine/dependency. Global independently transformed pieces initially failed native manifold checks; common-local-frame Boolean plus one object placement passes compound rotation without mesh repair or tolerance changes. Actual three-piece study and 28 distinct related tests pass; physical route drawing still rejects the unsupported new shape. See CABLE_CONTINUITY_TRIAL.md.
+Lead/quarter/tail cable gap: extend existing pinned IfcOpenShell revolution/extrusion/UNION author and composite-curve reader; reuse analytic primitive properties, Manifold and pandapower adapters. No new engine/dependency. Global independently transformed pieces initially failed native manifold checks; common-local-frame Boolean plus one object placement passes compound rotation without mesh repair or tolerance changes. Actual three-piece study and 28 distinct related tests pass; physical route drawing still rejects the unsupported new shape. See power/CABLE_CONTINUITY_TRIAL.md.
 
-Lead-route drawing follow-up: reuse bounded native UNION leaf extraction, existing true-circle projector, ezdxf, independent saved auditor and guarded AutoCAD adapter. Add incoming axis/OD/dimension coverage while retaining the tail's unique scale-reference layer; no new engine/dependency. Actual three-piece/box positive reaches audited native DWG and inspected 1:20 PDF, failed bend blocks, and removal of lead axis is rejected. Twenty-nine distinct related tests pass. See CABLE_ROUTE_DRAWINGS.md.
+Lead-route drawing follow-up: reuse bounded native UNION leaf extraction, existing true-circle projector, ezdxf, independent saved auditor and guarded AutoCAD adapter. Add incoming axis/OD/dimension coverage while retaining the tail's unique scale-reference layer; no new engine/dependency. Actual three-piece/box positive reaches audited native DWG and inspected 1:20 PDF, failed bend blocks, and removal of lead axis is rejected. Twenty-nine distinct related tests pass. See power/CABLE_ROUTE_DRAWINGS.md.
 
-Rotated text-placement gap: reuse pinned ezdxf 1.4.5 font bounding boxes and existing route_drawing_qa LINE clipping. Official ezdxf docs explicitly limit text-boundary accuracy; retain approximate-box scope and actual native print review. Thin whole-box outward placement plus independent source-relative and text/graphic guards replaces a bad fixed insertion rule. Five new tests, ten saved-audit tests and one default three-piece regression pass; actual rotated native 1:25 sheet and audits pass. No new engine/dependency. See CABLE_ROUTE_DRAWINGS.md.
+Rotated text-placement gap: reuse pinned ezdxf 1.4.5 font bounding boxes and existing route_drawing_qa LINE clipping. Official ezdxf docs explicitly limit text-boundary accuracy; retain approximate-box scope and actual native print review. Thin whole-box outward placement plus independent source-relative and text/graphic guards replaces a bad fixed insertion rule. Five new tests, ten saved-audit tests and one default three-piece regression pass; actual rotated native 1:25 sheet and audits pass. No new engine/dependency. See power/CABLE_ROUTE_DRAWINGS.md.
 
-HK cable-table gap: reuse existing versioned regulations evaluator, pinned official-source fetch/hash checks, IfcOpenShell/Manifold saved cable geometry and numerical/model/artifact binding gates. Existing IDS/MCP information checks do not establish a sourced local-code radius comparison; add a thin method/adapter from visually inspected CoP 2025 25C(1)(h), not a new engine. Official fresh download matches pinned d69ae0c5 hash. Actual pass/tight/unknown/HV native and workflow controls, positive native schematic/PDF inspection and forty distinct tests pass. Manufacturer/no-damage/full conformity remain pending. See HK_CABLE_BENDS.md.
+HK cable-table gap: reuse existing versioned regulations evaluator, pinned official-source fetch/hash checks, IfcOpenShell/Manifold saved cable geometry and numerical/model/artifact binding gates. Existing IDS/MCP information checks do not establish a sourced local-code radius comparison; add a thin method/adapter from visually inspected CoP 2025 25C(1)(h), not a new engine. Official fresh download matches pinned d69ae0c5 hash. Actual pass/tight/unknown/HV native and workflow controls, positive native schematic/PDF inspection and forty distinct tests pass. Manufacturer/no-damage/full conformity remain pending. See power/HK_CABLE_BENDS.md.
 
-Combined HK physical-route release: compose existing declared product-limit comparator, native 3D coordination, source-pinned HK table and exact numerical/model/artifact gates; no new engine/dependency. One explicit synthetic selection record associates both limit and classification metadata. Actual positive native route/PDF, stricter-product-fail despite code-pass, and unknown-code despite product-pass controls behave correctly. Thirteen binding tests pass; real vendor and multi-document evidence/no-damage acceptance remain pending. See HK_CABLE_BENDS.md.
+Combined HK physical-route release: compose existing declared product-limit comparator, native 3D coordination, source-pinned HK table and exact numerical/model/artifact gates; no new engine/dependency. One explicit synthetic selection record associates both limit and classification metadata. Actual positive native route/PDF, stricter-product-fail despite code-pass, and unknown-code despite product-pass controls behave correctly. Thirteen binding tests pass; real vendor and multi-document evidence/no-damage acceptance remain pending. See power/HK_CABLE_BENDS.md.
 
-Separate cable evidence follow-up: reuse pinned IfcOpenShell property sets, existing source hashes and both native comparators; no new engine or dependency. A thin explicit classification hash field preserves the product-limit source independently, with absent-only legacy compatibility. Actual distinct-document native workflow passes; negative native evidence controls retain missing/mismatch rejection. Authenticating/extracting real vendor documents remains pending. See HK_CABLE_BENDS.md.
+Separate cable evidence follow-up: reuse pinned IfcOpenShell property sets, existing source hashes and both native comparators; no new engine or dependency. A thin explicit classification hash field preserves the product-limit source independently, with absent-only legacy compatibility. Actual distinct-document native workflow passes; negative native evidence controls retain missing/mismatch rejection. Authenticating/extracting real vendor documents remains pending. See power/HK_CABLE_BENDS.md.
 
 Rectangular elbow drawing intermediate evidence (2026-11-10): the existing pinned IfcOpenShell/ezdxf projection and independent saved-entity auditor now support bend-plane finite quarter elbows with three true ARC entities, radial end caps and source-linked radius/arc-length notes. Actual synthetic lead/bend/tail DXF has 18 entities. Eighteen drawing/audit tests pass, including chord, radius, hidden-arc and false-length rejection. Native DWG reopening and visual PDF acceptance for this curved sheet remain pending; no installation or full regulatory acceptance is claimed.
 
@@ -1246,39 +1246,39 @@ Rectangular elbow native delivery (2026-11-10): `examples/rectangular-air/elbow-
 
 Curved HK delivery (2026-11-10): scripts/run_rectangular_hk_fan_delivery.py --elbow composes existing fixed-section lead/quarter/tail binding, same-model clash, scoped HK fan rule and native drawing. Actual runs/rectangular-elbow-hk-delivery-v1 passes native pressure/coordination and positive fan comparison, then independently audits/reopens 18 drawing entities with a visually inspected 1:20 PDF. Exceeded power and unknown supply meaning block before drawing folders exist; all final reviews remain pending. Two delivery and six fan-binding tests pass. Explicit 2 m3/s, 15 m/s target and 3200/3201 W values are synthetic gate-test assumptions, not equipment/design recommendations. Evidence: docs/evidence/hk-fan-power/elbow-delivery.json. Real fitting K/product, motor/inventory, controls, installation detail, bend catalogue sizing and full Hong Kong acceptance remain pending. Reuses pinned upstream engines and existing adapters; no new engine/dependency.
 
-Rectangular fan operating point: existing bounded pump interpolation/solver hooks plus pinned fluids actual-area rectangular pressure engine now solve a sourced total-pressure curve for one level free-flow path; no new engine/dependency. Actual synthetic standalone/workflow and eight fan/nine core pump tests pass. Static curves, density mismatch, unsupported domains, extrapolation and inadequate flow/velocity cannot pass. Air power is distinct from electrical input. Broader pump-pattern regression has one host-blocked pandas/EPANET circulation test (16 pass). Native geometry/product/HK binding and full acceptance remain pending. See docs/RECTANGULAR_FAN.md and evidence/rectangular-air/fan-operating.json.
+Rectangular fan operating point: existing bounded pump interpolation/solver hooks plus pinned fluids actual-area rectangular pressure engine now solve a sourced total-pressure curve for one level free-flow path; no new engine/dependency. Actual synthetic standalone/workflow and eight fan/nine core pump tests pass. Static curves, density mismatch, unsupported domains, extrapolation and inadequate flow/velocity cannot pass. Air power is distinct from electrical input. Broader pump-pattern regression has one host-blocked pandas/EPANET circulation test (16 pass). Native geometry/product/HK binding and full acceptance remain pending. See air/RECTANGULAR_FAN.md and evidence/rectangular-air/fan-operating.json.
 
-See the [rectangular fan guide](RECTANGULAR_FAN.md) for the method, executed checks and applicability limits.
+See the [rectangular fan guide](air/RECTANGULAR_FAN.md) for the method, executed checks and applicability limits.
 
 Public real-brief intake: benchmarks/mit-4401-2018 now pins five official educational PDFs with separate attribution/CC-BY-NC-SA material notices, 21 preliminary obligation groups and classified facts/decisions/gaps. Existing document extraction/workflow_draft staged 41 interpretation tasks and 29 unacknowledged PDF layout/annotation reviews. Actual source-hash tampering and unreviewed execution controls reject. Only five selected pages have visual review; no models/simulation answers or completed independent designs are claimed. Reuses existing intake engines, no new dependency. See benchmark README and docs/evidence/document-intake/public-course-benchmark.json.
 
 Public course source QA: all 26 pages and annotation destinations were inspected, with 29 source-specific notes in benchmarks/mit-4401-2018/source-review.json. Reviewed-byte/issue/context-text guards permit only seven boilerplate context dispositions; 34 technical interpretation blockers remain. Actual unified CLI produces pending diagnosis and delivery-review without engineering acceptance; two source-loss controls pass. Pinned official archive inventory (305 files) contains matching five PDFs but no referenced GH/model/weather/workbook files; absence is limited to that archive. See archive-review.json and docs/evidence/document-intake/public-course-review.json.
 
-Concept massing reuses pinned IfcOpenShell 0.8.5, existing BIM authoring/box geometry inspection and Matplotlib preview through a thin explicit concept-space scope. No new dependency or geometry engine. Three actual public-brief variants and partial unified workflow executed; stable IDs, source/storey metadata/placement, geometry and fake-MEP rejection exercised. Course material attribution remains separate. See CONCEPT_SPACES.md and evidence/document-intake/public-concept-spaces.json.
+Concept massing reuses pinned IfcOpenShell 0.8.5, existing BIM authoring/box geometry inspection and Matplotlib preview through a thin explicit concept-space scope. No new dependency or geometry engine. Three actual public-brief variants and partial unified workflow executed; stable IDs, source/storey metadata/placement, geometry and fake-MEP rejection exercised. Course material attribution remains separate. See cad/CONCEPT_SPACES.md and evidence/document-intake/public-concept-spaces.json.
 
-Concept thermal-geometry handoff reuses existing saved-native thermal_binding.extract and thermal_geometry boxes/adjacency, with no new dependency. Actual three-model area/contact/WWR-target budgets and source-mutation controls pass; no windows or simulation authored. See CONCEPT_SPACES.md and evidence/document-intake/public-concept-thermal-geometry.json.
+Concept thermal-geometry handoff reuses existing saved-native thermal_binding.extract and thermal_geometry boxes/adjacency, with no new dependency. Actual three-model area/contact/WWR-target budgets and source-mutation controls pass; no windows or simulation authored. See cad/CONCEPT_SPACES.md and evidence/document-intake/public-concept-thermal-geometry.json.
 
-Public concept window layout reuses thermal_windows rectangle/fit/interzone/overlap engine through explicit geometry-only validation. No new dependencies; default simulation validation still requires sourced glazing. Actual 8/8/16 draft rectangles reconcile 40 percent WWR budgets; seven concept and one existing window-input tests pass. Native windows/simulation remain pending. See CONCEPT_SPACES.md.
+Public concept window layout reuses thermal_windows rectangle/fit/interzone/overlap engine through explicit geometry-only validation. No new dependencies; default simulation validation still requires sourced glazing. Actual 8/8/16 draft rectangles reconcile 40 percent WWR budgets; seven concept and one existing window-input tests pass. Native windows/simulation remain pending. See cad/CONCEPT_SPACES.md.
 
-Unified concept layout now extracts benchmark script composition into bsa.concept_layout and reuses it from an optional bim-task settings file. Settings plus native extraction/adjacency/window modules are inventoried; output hashes cover drafts. Actual public workflow three passes/34 pending and two new integration controls pass; no new dependency or completed simulation. See CONCEPT_SPACES.md.
+Unified concept layout now extracts benchmark script composition into bsa.concept_layout and reuses it from an optional bim-task settings file. Settings plus native extraction/adjacency/window modules are inventoried; output hashes cover drafts. Actual public workflow three passes/34 pending and two new integration controls pass; no new dependency or completed simulation. See cad/CONCEPT_SPACES.md.
 
-Native concept facade reuse: checked official IfcOpenShell geometry.add_wall_representation and feature.add_feature/add_filling documentation, then executed installed pinned 0.8.5 APIs. Existing LGPL attribution/lock remains applicable; no upstream source copied or new dependency added. Deliberately use explicit window-envelope boxes instead of default framed-window dimensions. Three variants/32 void groups pass saved schema, original-record, native through-hole/volume/corner/host checks; three tests pass. See CONCEPT_SPACES.md and evidence/document-intake/public-native-facades.json. Documentation inspected: https://docs.ifcopenshell.org/autoapi/ifcopenshell/api/feature/add_feature/index.html and https://docs.ifcopenshell.org/autoapi/ifcopenshell/api/feature/add_filling/index.html .
+Native concept facade reuse: checked official IfcOpenShell geometry.add_wall_representation and feature.add_feature/add_filling documentation, then executed installed pinned 0.8.5 APIs. Existing LGPL attribution/lock remains applicable; no upstream source copied or new dependency added. Deliberately use explicit window-envelope boxes instead of default framed-window dimensions. Three variants/32 void groups pass saved schema, original-record, native through-hole/volume/corner/host checks; three tests pass. See cad/CONCEPT_SPACES.md and evidence/document-intake/public-native-facades.json. Documentation inspected: https://docs.ifcopenshell.org/autoapi/ifcopenshell/api/feature/add_feature/index.html and https://docs.ifcopenshell.org/autoapi/ifcopenshell/api/feature/add_filling/index.html .
 
-Facade workflow integration composes existing native facade, BIM inheritance, IFC_ARTIFACTS and preview adapters; no new engine/dependency. Exact input inheritance, producer artifact pins and revised-IFC downstream identity are exercised in actual public workflow and mutation tests. See CONCEPT_SPACES.md and evidence/document-intake/public-facade-workflow.json.
+Facade workflow integration composes existing native facade, BIM inheritance, IFC_ARTIFACTS and preview adapters; no new engine/dependency. Exact input inheritance, producer artifact pins and revised-IFC downstream identity are exercised in actual public workflow and mutation tests. See cad/CONCEPT_SPACES.md and evidence/document-intake/public-facade-workflow.json.
 
 Reviewed work-plan application reuses existing document passage extraction, plan validation, unresolved-input gates and unified execution. No new dependency/classifier/model service. Exact source/text hashes and transactional candidate validation preserve full quotes; explicit planning_records enter workflow source inventory. Three guard tests and actual nine-pass/fourteen-pending public execution verify structure only, not semantic completeness or finished design. See evidence/document-intake/public-work-plan.json.
 
-Honeybee scene trial upgrades the earlier research-only row: pinned Honeybee Radiance 1.66.304 and 17 dependency versions installed in an isolated runtime, with AGPL worker/license notices. Official sensor-grid/writer API and installed source were checked; actual three saved-native IFC conversions produce HBJSON, punched RAD geometry, explicit optical properties and 42,000 total sensor points. Three controls pass. No Radiance execution, annual metrics or complete site scene claimed. See HONEYBEE_SCENE.md and evidence/document-intake/honeybee-scene.json. Official references: https://www.ladybug.tools/honeybee-radiance/docs/honeybee_radiance.writer.html and https://www.ladybug.tools/honeybee-radiance/docs/honeybee_radiance.sensorgrid.html .
+Honeybee scene trial upgrades the earlier research-only row: pinned Honeybee Radiance 1.66.304 and 17 dependency versions installed in an isolated runtime, with AGPL worker/license notices. Official sensor-grid/writer API and installed source were checked; actual three saved-native IFC conversions produce HBJSON, punched RAD geometry, explicit optical properties and 42,000 total sensor points. Three controls pass. No Radiance execution, annual metrics or complete site scene claimed. See lighting/HONEYBEE_SCENE.md and evidence/document-intake/honeybee-scene.json. Official references: https://www.ladybug.tools/honeybee-radiance/docs/honeybee_radiance.writer.html and https://www.ladybug.tools/honeybee-radiance/docs/honeybee_radiance.sensorgrid.html .
 
-Honeybee unified integration reuses the already executed isolated scene adapter, native facade producer and existing workflow/delivery gates; no new dependency. Actual three scenes inherit regenerated IFC hashes, full source-plan equality remains strict and runtime hashes are recorded separately. Missing runtime and replacement/source/artifact controls pass. See HONEYBEE_SCENE.md and evidence/document-intake/honeybee-workflow.json.
+Honeybee unified integration reuses the already executed isolated scene adapter, native facade producer and existing workflow/delivery gates; no new dependency. Actual three scenes inherit regenerated IFC hashes, full source-plan equality remains strict and runtime hashes are recorded separately. Missing runtime and replacement/source/artifact controls pass. See lighting/HONEYBEE_SCENE.md and evidence/document-intake/honeybee-workflow.json.
 
-Candidate climate context reuses already pinned Ladybug Core 0.45.0 EPW/Sunpath APIs plus existing annual_energy.read_weather; no new dependency or solar engine. Official EPW documentation and installed source were inspected. Actual hourly point-field rotation was measured and reconciled against source records; solar timestamps use explicit-year native datetime. Standalone and unified runs retain no-site/no-shading scope; nine tests pass. AGPL worker/retained licenses remain in adapters/honeybee-scene. See CLIMATE_CONTEXT.md and evidence/document-intake/climate-context.json. Official references: https://www.ladybug.tools/ladybug/docs/ladybug.epw.html and https://github.com/ladybug-tools/ladybug .
+Candidate climate context reuses already pinned Ladybug Core 0.45.0 EPW/Sunpath APIs plus existing annual_energy.read_weather; no new dependency or solar engine. Official EPW documentation and installed source were inspected. Actual hourly point-field rotation was measured and reconciled against source records; solar timestamps use explicit-year native datetime. Standalone and unified runs retain no-site/no-shading scope; nine tests pass. AGPL worker/retained licenses remain in adapters/honeybee-scene. See energy/CLIMATE_CONTEXT.md and evidence/document-intake/climate-context.json. Official references: https://www.ladybug.tools/ladybug/docs/ladybug.epw.html and https://github.com/ladybug-tools/ladybug .
 
-GIS reuse survey: official Chicago map/data endpoints distinguished from underlying historical syp8-uezg records; official Cook County 2022 height/ground metadata identified but geometry download fails TLS here. Do not infer heights from stories/Z_COORD. Chosen thin pyproj 3.7.2 / PROJ 9.5.1 plus parent Shapely 2.2.0 instead of a larger GeoPandas/OSMnx stack for the actual bounded polygon/projection gap. Native projection executes; exact 34-record snapshot, inverse/area/unit guards, cache replay and inspected map pass three tests. Licenses/notices pinned under adapters/gis-context. See GIS_CONTEXT.md and evidence/site-context/chicago-footprints.json. Official references: https://dev.socrata.com/docs/functions/intersects ; https://pyproj4.github.io/pyproj/stable/api/transformer.html ; https://gis.cookcountyil.gov/traditional/rest/services/buildingFootprint_2022/MapServer/0 ; https://www.arcgis.com/sharing/rest/content/items/7c4f47a3b32944e58c5f18652880fc05/info/metadata/metadata.xml?format=default&output=html .
+GIS reuse survey: official Chicago map/data endpoints distinguished from underlying historical syp8-uezg records; official Cook County 2022 height/ground metadata identified but geometry download fails TLS here. Do not infer heights from stories/Z_COORD. Chosen thin pyproj 3.7.2 / PROJ 9.5.1 plus parent Shapely 2.2.0 instead of a larger GeoPandas/OSMnx stack for the actual bounded polygon/projection gap. Native projection executes; exact 34-record snapshot, inverse/area/unit guards, cache replay and inspected map pass three tests. Licenses/notices pinned under adapters/gis-context. See cad/GIS_CONTEXT.md and evidence/site-context/chicago-footprints.json. Official references: https://dev.socrata.com/docs/functions/intersects ; https://pyproj4.github.io/pyproj/stable/api/transformer.html ; https://gis.cookcountyil.gov/traditional/rest/services/buildingFootprint_2022/MapServer/0 ; https://www.arcgis.com/sharing/rest/content/items/7c4f47a3b32944e58c5f18652880fc05/info/metadata/metadata.xml?format=default&output=html .
 
-Native facade section gap: existing pipe views do not calculate material cuts. Reused installed/pinned Trimesh 5.2.0 mesh_plane (MIT) plus existing IfcOpenShell/Shapely, ezdxf and native AutoCAD adapters instead of implementing intersection/CAD engines. Actual three concepts/all eight floors produce saved native sections, independently audited and AutoCAD-reopened DWGs and inspected A4 PDFs. Eight tests pass/one optional native test skips; actual native evidence is separate. Source cut area/below-window, saved mutation and output-path controls pass. See CONCEPT_SECTIONS.md and evidence/document-intake/native-concept-sections.json. Official API: https://trimesh.org/trimesh.intersections.html .
+Native facade section gap: existing pipe views do not calculate material cuts. Reused installed/pinned Trimesh 5.2.0 mesh_plane (MIT) plus existing IfcOpenShell/Shapely, ezdxf and native AutoCAD adapters instead of implementing intersection/CAD engines. Actual three concepts/all eight floors produce saved native sections, independently audited and AutoCAD-reopened DWGs and inspected A4 PDFs. Eight tests pass/one optional native test skips; actual native evidence is separate. Source cut area/below-window, saved mutation and output-path controls pass. See cad/CONCEPT_SECTIONS.md and evidence/document-intake/native-concept-sections.json. Official API: https://trimesh.org/trimesh.intersections.html .
 
-Unified section integration composes the existing tested mesh-section/native-CAD adapters and source inheritance; no new dependency. Exact regenerated IFC, settings/module/runtime pins and no-DXF-only release are exercised. Actual sixteen-pass/fourteen-pending public run delivers eight native sheets with image identity to reviewed finals; nineteen targeted tests pass. See CONCEPT_SECTIONS.md and evidence/document-intake/native-section-workflow.json.
+Unified section integration composes the existing tested mesh-section/native-CAD adapters and source inheritance; no new dependency. Exact regenerated IFC, settings/module/runtime pins and no-DXF-only release are exercised. Actual sixteen-pass/fourteen-pending public run delivers eight native sheets with image identity to reviewed finals; nineteen targeted tests pass. See cad/CONCEPT_SECTIONS.md and evidence/document-intake/native-section-workflow.json.
 
 Equivalent-round duct friction: bsa.duct_equivalent reuses pinned fluids 1.3.1 (MIT) Colebrook instead of implementing a friction solver. Thin SI conversion follows ASHRAE 2021 Fundamentals ch21 Eq25/Table3; actual rectangular velocity is retained separately for velocity criteria and fitting losses. Three tests execute published rounded diameter points, independent Colebrook residual and unsupported-input rejection. No new dependency. This callable is not yet a source-bound workflow or complete duct sizing/drawing acceptance. Source: https://handbook.ashrae.org/Handbooks/F21/SI/F21_Ch21/F21_Ch21_si.aspx .
 
@@ -1286,45 +1286,45 @@ Equivalent-round section screening now retains every supplied size and its veloc
 
 Terminal throw lookup: inspected installed fluids 1.3.1 numerics.interp (MIT); it clamps out-of-range inputs and assumes sorted finite data. bsa.terminal_throw adds explicit finite/ordering/range guards and maximum/minimum lookup with bracketing row indices, preserving unsupported points rather than clamping. Piecewise-linear throw interpolation is a declared approximation, not manufacturer certification or ADPI prediction. Three tests pass for endpoint/interior, both out-of-range directions and invalid input. Source-bound workflow/catalogue applicability and ADPI acceptance remain pending.
 
-Terminal lookup CLI now adds reviewed-JSON hash binding, unchanged-input checks, separate new outputs and explicit out-of-range exit 2. Reuses the same pinned engine; no new dependency. Seven terminal tests and ten related duct/label tests pass. Actual private 80-terminal, four-direction, maximum/minimum execution completes 640 bounded lookups; original-document transcription, characteristic-length applicability and ADPI acceptance remain separate reviews. See TERMINAL_THROW.md. This CLI is not yet a registered full assignment workflow.
+Terminal lookup CLI now adds reviewed-JSON hash binding, unchanged-input checks, separate new outputs and explicit out-of-range exit 2. Reuses the same pinned engine; no new dependency. Seven terminal tests and ten related duct/label tests pass. Actual private 80-terminal, four-direction, maximum/minimum execution completes 640 bounded lookups; original-document transcription, characteristic-length applicability and ADPI acceptance remain separate reviews. See air/TERMINAL_THROW.md. This CLI is not yet a registered full assignment workflow.
 
 Terminal lookup is now registered as workflow kind terminal_throw using the existing executor, input inventory and dependency gates. Catalogue changes invalidate run integrity; out-of-range lookups fail and block dependent tasks. Eighteen terminal/workflow tests pass. Actual private execution adds one passing lookup to the original fourteen pending interpretation tasks, retaining the complete brief. No new upstream engine or dependency; full assignment automation and ADPI acceptance remain incomplete.
 
-Equivalent-round batch schedules reuse bsa.duct_equivalent and pinned fluids 1.3.1 (MIT); no new engine or dependency. Explicit air/section/limit inputs produce hashed JSON and unit-labelled CSV, preserving failed criteria. Seven batch/physics tests and actual private 47-section execution pass. This is supplied-section recalculation, not network sizing or full workflow acceptance. See DUCT_SCHEDULE.md.
+Equivalent-round batch schedules reuse bsa.duct_equivalent and pinned fluids 1.3.1 (MIT); no new engine or dependency. Explicit air/section/limit inputs produce hashed JSON and unit-labelled CSV, preserving failed criteria. Seven batch/physics tests and actual private 47-section execution pass. This is supplied-section recalculation, not network sizing or full workflow acceptance. See air/DUCT_SCHEDULE.md.
 
 Registered duct_schedule reuses the unified executor and source/dependency gates. Actual combined private plan executes terminal lookup and 47-section schedule, while eight work packages remain pending. Twenty-six focused tests pass, including exceeded-limit downstream blocking and changed-source integrity. No new engine or dependency. Complete source applicability, network/geometry binding and assignment acceptance remain unresolved.
 
 Service-area allocation reuses installed Shapely 2.2.0 / GEOS 3.14.1 ordered voronoi_polygons, intersection and union_all; no Voronoi engine reimplementation or new dependency. Existing Shapely/GEOS notices remain applicable. bsa.service_areas.allocate accepts planar-metre GeoJSON boundary, terminal IDs/centres and separately supplied load area. It validates coverage, overlap and identity, and retains geometric versus allocated area. Three tests cover analytical asymmetric split, concavity/column exclusion and invalid centres. Three actual private 80-terminal variants replay and match prior trial allocations. This nearest-centre partition is a design assumption, not measured air coverage, spatial heat-load modelling or ADPI length. API reviewed: https://shapely.readthedocs.io/en/2.2.0/reference/shapely.voronoi_polygons.html .
 
-HK flexible connection length reuses the existing generic prescriptive-maximum rule engine and workflow dependency gates; no new engine/dependency. Official FSD 2/2023 PDF was fetched and hash-matched; selected clause 7.2 is separately scoped. Actual source-backed synthetic boundary/exceedance/missing-length controls execute. The actual private candidate stays pending; isolated downstream gate control also blocks. No installed-length or whole-HVAC compliance is inferred from planar routing. See HK_FLEX_LENGTH.md.
+HK flexible connection length reuses the existing generic prescriptive-maximum rule engine and workflow dependency gates; no new engine/dependency. Official FSD 2/2023 PDF was fetched and hash-matched; selected clause 7.2 is separately scoped. Actual source-backed synthetic boundary/exceedance/missing-length controls execute. The actual private candidate stays pending; isolated downstream gate control also blocks. No installed-length or whole-HVAC compliance is inferred from planar routing. See air/HK_FLEX_LENGTH.md.
 
 Rule-of-thumb air load input gap: inspected existing circulation_duty, whose validator is explicitly water-loop/EPANET bound, so it is not reused as an air-system solver. bsa.air_load.calculate adds only classified SI input checking and elementary total-load/sensible-fraction/constant-property heat balance; no new engine/dependency. Every quantity retains source and given/measured/assumed/secondary-transcription status. Three tests check independent energy balance, units/input rejection and overflow; actual private replay reproduces total thermal cooling and supply flow while room sensible-load and design acceptance remain false. Detailed load simulation stays with existing building-energy tools. Workflow/geometry-source binding remains pending.
 
-Air allocation composition reuses air_load and Shapely-backed service_areas, with no new engine/dependency. Eight focused tests include analytical layout-change propagation and conservation. Actual three-variant replay reconciles 240 terminal flows. Uniform allowance, nearest-centre partition and source applicability remain explicit assumptions; no inferred ADPI length or full design approval. See AIR_ALLOCATION.md.
+Air allocation composition reuses air_load and Shapely-backed service_areas, with no new engine/dependency. Eight focused tests include analytical layout-change propagation and conservation. Actual three-variant replay reconciles 240 terminal flows. Uniform allowance, nearest-centre partition and source applicability remain explicit assumptions; no inferred ADPI length or full design approval. See air/AIR_ALLOCATION.md.
 
 Air allocation now has a source-bound CLI with separate geometry hash, input classification retention and new-output protection. Nine focused tests and actual private 80-terminal execution pass; no new engine/dependency. Saved-source correspondence, downstream inherited flows and full workflow acceptance remain separate work.
 
-Unified air allocation and inherited terminal lookup reuse the existing source-bound executor, classified heat balance, Shapely allocation and fluids interpolation. No new dependency or engine. 42 focused tests and actual private 80-terminal / 640-case inherited execution pass; producer mutation, failed allocation, replacement turndown, identity and source-integrity controls execute. VAV/tree flow binding, sizing/drawing regeneration and full design acceptance remain pending. See AIR_ALLOCATION.md.
+Unified air allocation and inherited terminal lookup reuse the existing source-bound executor, classified heat balance, Shapely allocation and fluids interpolation. No new dependency or engine. 42 focused tests and actual private 80-terminal / 640-case inherited execution pass; producer mutation, failed allocation, replacement turndown, identity and source-integrity controls execute. VAV/tree flow binding, sizing/drawing regeneration and full design acceptance remain pending. See air/AIR_ALLOCATION.md.
 
-Terminal-to-tree flow gap: inspected bsa.network.validate/_calculate and rectangular_design. Their pressure-network contracts require physical/fluid/supply quantities unavailable to a pure identity binding, so no fabricated pressures or lengths were injected. Added only directed-tree membership/conservation glue in air_tree_flow, retaining pinned fluids 1.3.1 equivalent-round calculations in duct_schedule. No new engine/dependency. 45 focused tests and actual private 80-terminal/20-leaf/47-section inherited execution pass. This is declared prescribed-flow aggregation, not physical-network validation, sizing optimisation or fan selection. See AIR_ALLOCATION.md.
+Terminal-to-tree flow gap: inspected bsa.network.validate/_calculate and rectangular_design. Their pressure-network contracts require physical/fluid/supply quantities unavailable to a pure identity binding, so no fabricated pressures or lengths were injected. Added only directed-tree membership/conservation glue in air_tree_flow, retaining pinned fluids 1.3.1 equivalent-round calculations in duct_schedule. No new engine/dependency. 45 focused tests and actual private 80-terminal/20-leaf/47-section inherited execution pass. This is declared prescribed-flow aggregation, not physical-network validation, sizing optimisation or fan selection. See air/AIR_ALLOCATION.md.
 
-Unified candidate duct sizing reuses the already tested duct_equivalent.select_sizes / pinned fluids 1.3.1 (MIT), not a new optimiser or network engine. Inspected existing rectangular_design separately: its hydraulic-diameter pressure-network contract differs from this course equivalent-round section screen. Added only source/choice/result/CSV integration, retaining all rejected candidates and no-feasible failures. 52 focused tests and actual private 47 x 357 candidate run pass; selected sizes match the prior native-reconciled candidate. Native regeneration and full design/coordination remain pending. See DUCT_SCHEDULE.md.
+Unified candidate duct sizing reuses the already tested duct_equivalent.select_sizes / pinned fluids 1.3.1 (MIT), not a new optimiser or network engine. Inspected existing rectangular_design separately: its hydraulic-diameter pressure-network contract differs from this course equivalent-round section screen. Added only source/choice/result/CSV integration, retaining all rejected candidates and no-feasible failures. 52 focused tests and actual private 47 x 357 candidate run pass; selected sizes match the prior native-reconciled candidate. Native regeneration and full design/coordination remain pending. See air/DUCT_SCHEDULE.md.
 
-Single-line schedule update gap: inspected native_cad.convert (only CIRCLE/TEXT overlays, unsuitable for preserving the full supplied floor plan), cad_intake.export_dwg and existing private native scripts. Selected existing ezdxf 1.4.5 (MIT) entity/tag access plus guarded AutoCAD/Core Console and read-only reopen instead of another CAD engine. duct_sheet adds explicit source/centreline/TEXT bindings and saved-DXF correspondence. 53 focused tests pass; actual private 47-row/235-cell update reaches independently reopened DWG, 624-entity effective-attribute/vertex comparison and inspected PDF. This is fixed-centreline single-line schedule updating, not physical geometry or full acceptance. See DUCT_SHEET.md.
+Single-line schedule update gap: inspected native_cad.convert (only CIRCLE/TEXT overlays, unsuitable for preserving the full supplied floor plan), cad_intake.export_dwg and existing private native scripts. Selected existing ezdxf 1.4.5 (MIT) entity/tag access plus guarded AutoCAD/Core Console and read-only reopen instead of another CAD engine. duct_sheet adds explicit source/centreline/TEXT bindings and saved-DXF correspondence. 53 focused tests pass; actual private 47-row/235-cell update reaches independently reopened DWG, 624-entity effective-attribute/vertex comparison and inspected PDF. This is fixed-centreline single-line schedule updating, not physical geometry or full acceptance. See cad/DUCT_SHEET.md.
 
-Unified duct-sheet preparation reuses the existing duct_sheet/ezdxf adapter and workflow dependency/integrity checks, with no new engine or dependency. Exact producer hash inheritance avoids manually copied calculation results. 54 focused tests and an actual full-brief four-stage private run pass; changed/missing/failed producer and replacement inputs remain blocked. DXF preparation is separate from native/plot acceptance. See DUCT_SHEET.md.
+Unified duct-sheet preparation reuses the existing duct_sheet/ezdxf adapter and workflow dependency/integrity checks, with no new engine or dependency. Exact producer hash inheritance avoids manually copied calculation results. 54 focused tests and an actual full-brief four-stage private run pass; changed/missing/failed producer and replacement inputs remain blocked. DXF preparation is separate from native/plot acceptance. See cad/DUCT_SHEET.md.
 
-Repeatable native duct-sheet adapter composes existing guarded native_cad.execute, cad_intake.export_dwg and cad_sheet.plot/pdf_lines, using installed AutoCAD and pinned ezdxf/pypdf. cad_sheet gains enumerated A1 alongside A4; no new engine/dependency or arbitrary plot script input. Actual 624-entity native correspondence, 1:100 physical reference and inspected A1 PDF execute. 55 HVAC plus two CAD-sheet tests pass. Base semantics, nested blocks/XDATA and full engineering acceptance remain outside the explicit generated-layer comparison. See DUCT_SHEET.md.
+Repeatable native duct-sheet adapter composes existing guarded native_cad.execute, cad_intake.export_dwg and cad_sheet.plot/pdf_lines, using installed AutoCAD and pinned ezdxf/pypdf. cad_sheet gains enumerated A1 alongside A4; no new engine/dependency or arbitrary plot script input. Actual 624-entity native correspondence, 1:100 physical reference and inspected A1 PDF execute. 55 HVAC plus two CAD-sheet tests pass. Base semantics, nested blocks/XDATA and full engineering acceptance remain outside the explicit generated-layer comparison. See cad/DUCT_SHEET.md.
 
-Unified native duct sheets reuse the just-executed native adapter and existing runtime/source integrity, with exact inherited DXF pins. No new engine/dependency. Actual private five-stage full-brief run produces freshly reopened DWG and inspected A1 PDF, while unresolved requirements remain pending. 55 focused tests pass with missing runtime, changed producer and failed upstream controls. See DUCT_SHEET.md.
+Unified native duct sheets reuse the just-executed native adapter and existing runtime/source integrity, with exact inherited DXF pins. No new engine/dependency. Actual private five-stage full-brief run produces freshly reopened DWG and inspected A1 PDF, while unresolved requirements remain pending. 55 focused tests pass with missing runtime, changed producer and failed upstream controls. See cad/DUCT_SHEET.md.
 
-Calculation/drawing graph correspondence fixes a real binding gap using existing air_tree_flow membership and ezdxf line geometry; no new engine/dependency. Inherited result sections retain endpoints, and duct_sheet checks endpoint pairs plus consistent shared-node positions. 56 tests and actual 47-segment/48-node native replay pass; same-ID wrong connection and disconnected shared-node controls reject. This remains centreline graph evidence, not physical joint/3D acceptance. See DUCT_SHEET.md.
+Calculation/drawing graph correspondence fixes a real binding gap using existing air_tree_flow membership and ezdxf line geometry; no new engine/dependency. Inherited result sections retain endpoints, and duct_sheet checks endpoint pairs plus consistent shared-node positions. 56 tests and actual 47-segment/48-node native replay pass; same-ID wrong connection and disconnected shared-node controls reject. This remains centreline graph evidence, not physical joint/3D acceptance. See cad/DUCT_SHEET.md.
 
-Workflow-bound HVAC reporting reuses workflow.verify, existing structured calculation artifacts and Python html escaping; no new template engine/dependency. Existing private ReportLab rendering remains separate, rather than claimed as a generic PDF integration. 57 focused tests and an actual 320-direction/20-group/47-section/34-requirement HTML export execute. Full narrative/PDF and engineering acceptance remain pending. See HVAC_REPORT.md.
+Workflow-bound HVAC reporting reuses workflow.verify, existing structured calculation artifacts and Python html escaping; no new template engine/dependency. Existing private ReportLab rendering remains separate, rather than claimed as a generic PDF integration. 57 focused tests and an actual 320-direction/20-group/47-section/34-requirement HTML export execute. Full narrative/PDF and engineering acceptance remain pending. See air/HVAC_REPORT.md.
 
-HVAC PDF export reuses ReportLab 4.4.9 (BSD) and pypdf 7.0.0, promoting the previously exercised private layout approach into a bounded generated-report renderer. Installed dependencies Pillow 13.0.0 and charset-normalizer 3.5.2 are pinned; wheel licenses retained under adapters/reporting. Actual synthetic export and private 22-page/387-numeric-row/34-requirement export execute. Orphan headings in the first render were fixed, and all corrected pages visually inspected. Caller font is hashed and not redistributed. Full narrative and engineering acceptance remain separate. See HVAC_REPORT.md.
+HVAC PDF export reuses ReportLab 4.4.9 (BSD) and pypdf 7.0.0, promoting the previously exercised private layout approach into a bounded generated-report renderer. Installed dependencies Pillow 13.0.0 and charset-normalizer 3.5.2 are pinned; wheel licenses retained under adapters/reporting. Actual synthetic export and private 22-page/387-numeric-row/34-requirement export execute. Orphan headings in the first render were fixed, and all corrected pages visually inspected. Caller font is hashed and not redistributed. Full narrative and engineering acceptance remain separate. See air/HVAC_REPORT.md.
 
-Saved terminal-connection gap: reuse pinned ezdxf 1.4.5, cad_intake unit conversion and air_tree_flow identity/membership validation. Existing rigid duct_sheet checks do not bind leaf symbols or flexible lines, so a read-only thin matcher now reconciles scoped planar symbols/lines to the declared tree. No new geometry engine or dependency. Five controls and actual native-export inspection pass for 80 terminals, 20 groups and 47 rigid sections. Actual installation ports/length, annotations, 3D and rules remain pending. See AIR_TERMINAL_DRAWING.md.
+Saved terminal-connection gap: reuse pinned ezdxf 1.4.5, cad_intake unit conversion and air_tree_flow identity/membership validation. Existing rigid duct_sheet checks do not bind leaf symbols or flexible lines, so a read-only thin matcher now reconciles scoped planar symbols/lines to the declared tree. No new geometry engine or dependency. Five controls and actual native-export inspection pass for 80 terminals, 20 groups and 47 rigid sections. Actual installation ports/length, annotations, 3D and rules remain pending. See cad/AIR_TERMINAL_DRAWING.md.
 
 Terminal review source inheritance now reuses workflow.verify/local_path and the existing declared dependency chain. A thin post-run CLI resolves native export, allocation, project and binding without user-supplied replacements. Actual review and wrong-plan/task/output controls pass. No new engine or dependency; package/task registration and full physical acceptance remain pending.
 
@@ -1377,20 +1377,20 @@ scipy.stats.binom (Boost-backed) over a new probability implementation. Official
 API and private course model definitions inspected; actual minimum-integer tail
 calculation agrees with independent binomial summation. Classroom continuous
 approximation is retained as a distinct method. Production adapter, mixed-fixture
-IOP conversion and building applicability remain pending. See PLUMBING_DEMAND.md.
+IOP conversion and building applicability remain pending. See water/PLUMBING_DEMAND.md.
 
 Identical-appliance API now wraps pinned SciPy1.18.1 binom.isf/sf with explicit
 probability/flow/count/basis and minimal-tail checks. Four independent/boundary/input
 controls pass; no probability engine is rebuilt. Scoped mathematical output does not
 accept source declarations, mixed units or engineering minimum capacity. SciPy and
 NumPy are pinned in the demand optional dependency; existing license attribution
-extended. See PLUMBING_DEMAND.md.
+extended. See water/PLUMBING_DEMAND.md.
 
 Source-bound appliance study composes the existing binomial API and SHA256/source
 classification conventions, adding no engine or dependency. Actual pinned course
 example, unknown-model no-calculation branch and mutated-source rejection execute.
 CLI help and four numerical tests pass; project applicability/real surveys remain
-unverified. See PLUMBING_DEMAND.md.
+unverified. See water/PLUMBING_DEMAND.md.
 
 Drainage DU arithmetic gap: reuse standard math.fsum/sqrt alongside existing demand
 contracts; the actual classroom source provides the selected relation. No solver,
@@ -1402,13 +1402,13 @@ Source-bound DU study reuses existing wastewater arithmetic and the shared
 plumbing reference-pinning helper. Actual lecture-source execution and unknown/
 changed-source controls pass; original binomial wrapper rechecked. No engine or
 dependency added. Workflow registration, real building inventory and complete
-drainage acceptance remain pending. See PLUMBING_DEMAND.md.
+drainage acceptance remain pending. See water/PLUMBING_DEMAND.md.
 
 Demand workflow registration reuses both existing source-bound studies, generic
 executor/reference inventory and dependency gates; no new engine or dependency.
 Actual private two-method execution and six focused tests pass while full coursework
 review remains pending. Unknown/rejected scope blocks downstream work and source
-changes invalidate recorded integrity. See PLUMBING_DEMAND.md.
+changes invalidate recorded integrity. See water/PLUMBING_DEMAND.md.
 
 APP-164 floor-selection gap: the existing generic regulations engine supports
 maximum metrics but cannot derive floor bands or authenticate connection topology.
@@ -1498,7 +1498,7 @@ OpenMEP Revit fitting source and license/README are pinned at commit
 b172d526b91bdf818f602dfecbc92a3d77be9645; it requires Revit/Dynamo document/transaction
 services and is not installed/executed. Prefer upstream shape machinery plus thin
 wall/port QA glue; no new engine, dependency, loader or production claim. See
-MEP_FITTING_REUSE.md and adapters/openmep/research.json.
+air/MEP_FITTING_REUSE.md and adapters/openmep/research.json.
 
 Transition cavity research now reuses upstream transition/faceted-BREP APIs and
 native IFC Boolean DIFFERENCE, plus existing circular_geometry closed-wall and
@@ -1507,7 +1507,7 @@ is rebuilt. Actual saved schema/EXPRESS, analytic material volume, connected
 through-bore topology and filled-envelope negative control pass for a synthetic
 centred section-plane-offset model. Constant sheet-normal thickness, ports,
 products, pressure and actual project assembly remain unverified; see the public
-section-offset-wall probe evidence in MEP_FITTING_REUSE.md.
+section-offset-wall probe evidence in air/MEP_FITTING_REUSE.md.
 
 Transition assembly research composes the existing wall probe, rectangular duct
 author/verify, upstream system port/connect APIs and existing Manifold material
@@ -1525,7 +1525,7 @@ source geometry, ports and independent prism volume; no engine/dependency or
 upstream source body is rebuilt/vendored. Two native test methods cover two
 dimension/frame cases and rejected mutations; a source fixture saves/reopens with
 zero schema/EXPRESS issues. Variable sections, losses, products, assemblies and
-workflow release remain pending. See RECTANGULAR_TEES.md.
+workflow release remain pending. See air/RECTANGULAR_TEES.md.
 
 Rectangular tee assembly extension reuses the already pinned IfcOpenShell0.8.5
 rectangular hollow-profile author, system/connection/placement APIs, existing tee
@@ -1577,7 +1577,7 @@ actual candidate/source-component material intersections. The upstream engines
 and existing licenses/notices remain unchanged; no engine implementation is
 copied. The output is a standalone boundary-port span, not a merged saved network
 or inter-file logical connection. Installation/product/pressure acceptance remain
-pending. See DUCT_FITTING_SPANS.md.
+pending. See air/DUCT_FITTING_SPANS.md.
 
 Saved local duct chains reuse the installed IfcOpenShell0.8.5 append_asset
 implementation's owned-port/property/context copying and existing system APIs.
@@ -1590,7 +1590,7 @@ topology checks. Manifold3D3.5.4 verifies21 material pairs and connected four-en
 wall topology. Official isolated IfcMCP0.9 summary actually reports duct classes;
 the thin minimum-count contract now accepts those two classes, with executed
 positive and shortage controls. Native geometry and inventory scopes remain
-separate. See DUCT_FITTING_CHAINS.md and IFCMCP_TRIAL.md.
+separate. See air/DUCT_FITTING_CHAINS.md and bim/IFCMCP_TRIAL.md.
 
 Saved-chain flow/straight-friction analysis reuses the native source chain,
 existing duct_equivalent adapter and pinned fluids1.3.1 Colebrook/Darcy API.
@@ -1601,7 +1601,7 @@ saved port/source flows and native cross-sections; no network/friction engine or
 coefficient table is copied. The actual local case computes a separate saved
 straight contribution and retains eight null fitting-path coefficients and a null
 full pressure result. Method, product, pressure and regional scope remain explicit.
-See DUCT_CHAIN_ANALYSIS.md; existing third-party licenses/notices remain applicable.
+See air/DUCT_CHAIN_ANALYSIS.md; existing third-party licenses/notices remain applicable.
 
 Further rectangular-loss research executed the hash-pinned MIT
 [hvac-pressure0.1.1](https://pypi.org/project/hvac-pressure/0.1.1/) wheel through
@@ -1610,7 +1610,7 @@ angle/area queries silently clamp. Candidate metadata requires rounded tee
 entrance r/Wb=1 and two-parallel-side transitions, unlike the current sharp tee
 and two-dimension-changing tapers. Not adopted as a production dependency; no
 upstream code/table or publisher PDF is redistributed. Probe/archive/module/license
-hashes and executed observations are retained. See DUCT_CHAIN_ANALYSIS.md for
+hashes and executed observations are retained. See air/DUCT_CHAIN_ANALYSIS.md for
 exact pin, reproduction, source/edition and applicability limits.
 
 External fitting data studies now reuse pinned SciPy1.18.1
@@ -1622,14 +1622,14 @@ actual equal-section branch queries. MIT python-hvac commit
 94247560a667905bfbf67e45a58965a58254fce8 was inspected as another candidate;
 its sparse rectangular tee data and removed interp2d API prevent claiming a
 current verified integration. No candidate code/tables or publisher PDF is
-redistributed. See DUCT_FITTING_DATA.md for contracts and executed evidence.
+redistributed. See air/DUCT_FITTING_DATA.md for contracts and executed evidence.
 
 Fitting-data recovery reuses existing saved-chain/body fingerprints,IfcOpenShell
 property-set reading and workflow_status dependency grouping. It preserves full
 source-plan requirement records and saved assumed-construction classifications
 instead of building another requirements parser or inferring product data. Native
 requests,source/model mutation controls and actual recovery grouping execute;
-no upstream engine or licensed database is added. See DUCT_FITTING_DATA.md.
+no upstream engine or licensed database is added. See air/DUCT_FITTING_DATA.md.
 
 The official ASHRAE2021 sharp rectangular tee page42 explicitly cross-references
 page38's main table. Selected source cells stay private;the existing pinned
@@ -1638,7 +1638,7 @@ Existing IfcOpenShell world-placement APIs supply port-axis deflection;NumPy
 cross/dot and atan2 avoid a new geometry engine. Body/flow references remain
 source-bound,and source wall friction/interactions/installation stay unresolved.
 No upstream coefficient database or engine implementation is copied. See
-DUCT_FITTING_DATA.md and evidence/duct-main-loss-study.json.
+air/DUCT_FITTING_DATA.md and evidence/duct-main-loss-study.json.
 
 Transition quantity binding reuses the verified IfcOpenShell0.8.5 centred BRep
 authoring/inspection contract,NumPy ring data and existing source-chain checks.
@@ -1648,14 +1648,14 @@ quantities;three cases exceed candidate length-ratio support and one is bounded,
 without an engine run or coefficient/physical applicability claim. Official
 ASHRAE shape-conversion diagrams are not treated as these rectangular bodies.
 No new dependency or upstream implementation/database is copied. See
-DUCT_FITTING_DATA.md and evidence/duct-transition-quantities.json.
+air/DUCT_FITTING_DATA.md and evidence/duct-transition-quantities.json.
 
 Transition source flow guards reuse the saved native transition classifier and
 existing bounded SciPy table adapter. They compare explicit source coverage with
 native contraction/expansion/mixed geometry before numeric interpolation,without
 another flow or geometry engine. Native/reversed/mixed controls retain unknown
 coefficients for missing or incompatible declarations. No new dependency or
-coefficient database is introduced. See DUCT_FITTING_DATA.md.
+coefficient database is introduced. See air/DUCT_FITTING_DATA.md.
 
 Whole source-tree studies reuse delivery.context,duct_junction_review saved-native
 LINE/source correspondence and duct_equivalent with fluids1.3.1. Original adapter
@@ -1663,13 +1663,13 @@ glue enumerates declared paths and retains nominal centreline contributions;no
 network/friction engine or alternate geometry is rebuilt. Physical fitting trims,
 local losses and fan/boundary data are not inferred. Actual47-section/20-outlet
 execution and source mutation/shared-branch controls run. No new dependency or
-upstream implementation is copied. See DUCT_SYSTEM_PATHS.md.
+upstream implementation is copied. See air/DUCT_SYSTEM_PATHS.md.
 
 HVAC packaging now calls the existing duct_system_paths postprocessor after the
 new saved-native workflow;it does not recreate its graph/friction or source
 checks. Package-level controls verify exact source handoff,omission,stage failure
 and later source mutation without native/PDF mocks being treated as engineering
-evidence. No new engine/dependency is added. See HVAC_PACKAGE.md.
+evidence. No new engine/dependency is added. See air/HVAC_PACKAGE.md.
 
 Transition equal-angle screening reuses native saved-ring angle extraction and
 the existing bounded SciPy table-condition checks. Official ASHRAE2021 page20
@@ -1685,7 +1685,7 @@ workflow,requirements parser,solver or external CLI. Closed settings and explici
 host runtimes address omitted review flags without commands in document data.
 Source/setting mutation and incomplete-inventory controls execute separately from
 native evidence. No new engine,dependency or upstream implementation is copied.
-See HVAC_PROJECT.md for the source-pinned replay contract.
+See air/HVAC_PROJECT.md for the source-pinned replay contract.
 
 Preliminary coursework reviews reuse existing planning_records,input blockers,
 numerical producers,delivery template/audit and independent scalar arithmetic.
@@ -1693,7 +1693,7 @@ No new requirements parser,loss engine or simulation library is added. Readable
 audit sections reuse Python html escaping and native HTML details elements;
 source/evidence JSON and existing acceptance gates are unchanged. Actual source
 review,scoped assertions and native package evidence remain distinct from tests
-of review consistency. See COURSEWORK_SCOPE.md and DELIVERY_REVIEW.md.
+of review consistency. See workflow/COURSEWORK_SCOPE.md and workflow/DELIVERY_REVIEW.md.
 
 Saved-schedule equation review reuses the pinned fluids1.3.1 producer and existing
 delivery/junction native-source binding. Python math evaluates identities and
@@ -1734,7 +1734,7 @@ CAD/BIM engine is introduced. A thin argparse interface exposes source coverage
 templates and preservation of the original plan through a new output. Existing
 pinned MIT public documents,source review and credited decomposition supply the
 actual replay;no upstream material is recopied into distribution. See
-WORK_PLAN_HANDOFF.md and its executed evidence.
+workflow/WORK_PLAN_HANDOFF.md and its executed evidence.
 
 Diffuser operating points reuse existing fluids1.3.1 piecewise-linear
 interpolation,terminal_throw.evaluate and source/workflow binding. No new loss
@@ -1743,7 +1743,7 @@ tables already contain Ps/NC;the original rendered page supplies separately
 reviewed Pt columns and explicit NC conditions. The thin adapter preserves those
 columns,source provenance and exact inherited flows. NC interpolation is not
 implemented:published adjacent rows remain references only. No dependency or
-manufacturer document/table is added to distribution. See TERMINAL_PERFORMANCE.md.
+manufacturer document/table is added to distribution. See air/TERMINAL_PERFORMANCE.md.
 
 Terminal-performance packaging reuses the executed standalone adapter via its
 shared settings_inputs reader and existing hvac_package/hvac_project stages.
@@ -1759,7 +1759,7 @@ not another solver or CAD engine. Thin source-pinned orchestration adds planar
 panel and cardinal-ray diagnostics;it does not implement a jet simulation or
 automatic physical interpretation. No new upstream package or copied engine.
 Actual three-layout comparison retains original sources and unselected results.
-See AIR_LAYOUT_STUDY.md.
+See air/AIR_LAYOUT_STUDY.md.
 
 Planar terminal revision reuses existing ezdxf1.4.5 editing/serialization and
 air_terminal_drawing.inspect,air_tree_flow.aggregate,duct_sheet.snapshot. The
@@ -1768,7 +1768,7 @@ another CAD engine or live MCP interface. A thin adapter retains original
 rigid/VAV geometry and full entity snapshots,then feeds the existing native
 AutoCAD workflow. No dependency or upstream implementation is added/copied.
 Saved-DXF checks remain separate from fresh native reopening/plotting and full
-physical/engineering acceptance. See TERMINAL_LAYOUT_REVISION.md.
+physical/engineering acceptance. See air/TERMINAL_LAYOUT_REVISION.md.
 
 Whole-source straight backbone uses existing duct_junction_review and
 duct_system_paths source checks,then transforms selected source sections into
@@ -1778,7 +1778,7 @@ the temporary internal envelope from final export. Existing clash/Manifold3D
 checks expose retained untrimmed-node interference. No new geometry/kernel,
 fitting solver or dependency is introduced. This source bridge is distinct from
 the blocked FreeCAD/IfcMCP0.9 native geometry routes documented earlier,and does
-not complete physical connections or actual installation. See DUCT_BACKBONE_IFC.md.
+not complete physical connections or actual installation. See air/DUCT_BACKBONE_IFC.md.
 
 Finite-elbow source integration reuses duct_backbone_ifc.compile_model,
 bim/rectangular_geometry/rectangular_elbow native bodies and official
@@ -1786,7 +1786,7 @@ IfcOpenShell spatial/port operations. Thin source-radius and two-end budget
 logic fills the actual gap;there is no new bend kernel or inferred catalogue.
 Existing raw clash checks retain remaining failures. Actual47-straight/8-bend
 export and16 cap-matched IFC links execute;two specified-radius corners remain
-blocked. No new dependency or copied upstream source. See DUCT_ELBOW_BACKBONE.md.
+blocked. No new dependency or copied upstream source. See air/DUCT_ELBOW_BACKBONE.md.
 
 The first modular MOOSAS provider wraps the already executed upstream XML/GEO
 exchange rather than rewriting it. Contract validation reuses installed
@@ -1795,7 +1795,7 @@ schemas and thin core/provider glue preserve source/face checks and host/runtime
 isolation. Actual3-space and public2-space calls pass;disabled and MEP-only inputs
 remain unavailable/failed with no payload. Upstream Apache-2.0 pin/attribution and
 isolated dependency versions stay unchanged. This is not another engine,an
-accepted ordinary IFC loader or proven component replacement. See MODULES.md.
+accepted ordinary IFC loader or proven component replacement. See platform/MODULES.md.
 
 Spatial-provider substitution reuses the already pinned IfcOpenShell0.8.5
 (LGPL-3.0-or-later),thermal_binding.extract and existing space_contacts helper.
@@ -1804,7 +1804,7 @@ not a new geometry solver. A fixed subprocess keeps native imports outside the
 core. No dependency/source vendoring is added. Actual two-project switching
 matches full neutral payloads;both providers preserve failed zero-space inputs
 and disabled states. Shared extraction means this is interoperability evidence,
-not independent geometric corroboration. See MODULES.md.
+not independent geometric corroboration. See platform/MODULES.md.
 
 Workflow integration reuses workflow.execute/validate_plan/verify and existing
 requires_pass gates rather than adding a second DAG scheduler. A thin module
@@ -1812,7 +1812,7 @@ bridge discovers hashed request sources and trusted method schemas;host CLI
 selects compatible providers/runtimes. Existing module result verification runs
 before later tasks and during workflow verification. No new dependency or solver
 is added. Five actual native/MOOSAS scheduling scenarios retain independent
-execution and pending engineering acceptance. See MODULES.md.
+execution and pending engineering acceptance. See platform/MODULES.md.
 
 Neutral-to-annual inheritance reuses thermal_binding.validate_contract,
 thermal_geometry.boxes/adjacency and annual_energy.validate/run. The gap is a
@@ -1820,7 +1820,7 @@ source-verified geometry handoff into an already implemented analysis input,
 not another thermal engine. Explicit mapping/orientation and non-geometric
 template settings remain separate. No new package or upstream engine code is
 added. Actual MOOSAS/native preparations produce the same3-space input;host
-restrictions still prevent an actual inherited annual simulation. See MODULES.md.
+restrictions still prevent an actual inherited annual simulation. See platform/MODULES.md.
 
 Selection-aware diagnosis/review reuses workflow_status.diagnose,
 delivery.context/template/assess and modules.verify_result. The gap was binding
@@ -1828,7 +1828,7 @@ host provider overrides to source/method inputs,not another execution engine.
 A thin canonical selection record and verified module-state adapter preserve
 pending reviews and existing recovery-root grouping. No new dependency or
 upstream source is added. Eight actual source-bound review paths and single-task
-override regression controls execute;see MODULES.md.
+override regression controls execute;see platform/MODULES.md.
 
 Author-to-spatial inheritance reuses workflow.IFC_ARTIFACTS,bim.run and the
 existing module providers/thermal adapter. The gap is automatically binding a
@@ -1845,7 +1845,7 @@ not another rule engine or new legal thresholds. No new dependency,upstream
 source copying or legal interpretation is introduced. Each sourced fixture-W
 inventory and statutory-area/edition fact remains explicit. Six actual source-
 pinned workflow cases execute with current geometry and replay checks;see
-MODULES.md and evidence/spatial-lighting-rules.json.
+platform/MODULES.md and evidence/spatial-lighting-rules.json.
 
 The native IFC authoring provider wraps the existing bsa.bim CLI and pinned
 IfcOpenShell0.8.5 (LGPL-3.0-or-later) in an isolated subprocess. The gap is a common
@@ -1854,7 +1854,7 @@ downstream selection,not a new authoring engine. Existing circular/rectangular
 geometry code and native reopen checks remain unchanged/pinned. No dependency
 or upstream code is added/copied. Six actual authoring-to-consumer scenarios and
 source/frame/disable controls execute. Only one authoring implementation is
-verified;see MODULES.md and examples/modular-authoring-plan.json.
+verified;see platform/MODULES.md and examples/modular-authoring-plan.json.
 
 Model-artifact drawing integration reuses the existing ifc_views saved-profile
 reader,GUID/label checks,ifc_native guarded isolated Core Console save/reopen and
@@ -1863,7 +1863,7 @@ no drawing/CAD engine or native dependency is rebuilt/copied. Existing pinned
 IfcOpenShell,ezdxf and pypdf remain in use,with the installed licensed AutoCAD
 2027 host. Actual three-DWG/three-page plotting and all rendered-page inspections
 execute;centreline-only limitations and hydraulic/full design gaps remain.
-See examples/modular-drawing-plan.json and MODULES.md.
+See examples/modular-drawing-plan.json and platform/MODULES.md.
 
 The rectangular air-budget module directly calls the existing rectangular_network
 CLI/network budget with the already pinned fluids1.3.1 (Caleb Bell,MIT;installed
@@ -1871,7 +1871,7 @@ LICENSE.txt inspected). The gap is a typed analysis boundary and correct complet
 but-numerically-failed gating,not another solver or a substitute native simulation.
 No package/source vendoring or new engine is added. Raw branch/node reports stay
 available,common results are cross-checked,and independent native work continues
-through pressure/velocity/invalid/disabled controls. See MODULES.md and
+through pressure/velocity/invalid/disabled controls. See platform/MODULES.md and
 evidence/modular-air-budget.json.
 
 Saved-native budget binding reuses network_binding._prepare,
@@ -1880,7 +1880,7 @@ legacy combined runner that regenerates IFC. The gap is common-model/source
 resolution and typed binding evidence,not another geometry or friction solver.
 Existing fluids1.3.1 MIT and IfcOpenShell0.8.5 LGPL attribution/pins remain;no new
 dependency or upstream source is copied. Six actual straight/bend/failure/disable
-workflows and metadata/real-profile mismatch controls execute;see MODULES.md.
+workflows and metadata/real-profile mismatch controls execute;see platform/MODULES.md.
 
 Common-budget fan handoff reuses rectangular_fan_binding.verified_study/run,
 rectangular_fan.solve/run and existing pump bisection/interpolation machinery.
@@ -1888,7 +1888,7 @@ The gap is explicit inherited input identity and source/result replay,not a new
 fan solver,curve extraction or equipment selection engine. Optional network_input
 artifact references replace filename guesses. No new dependency or upstream
 source is copied. Seven actual workflows and legacy fan handoff/selection tests
-execute;synthetic curves do not establish real product suitability. See MODULES.md.
+execute;synthetic curves do not establish real product suitability. See platform/MODULES.md.
 
 The steady-water module wraps the existing bsa.epanet CLI/worker and evaluate
 routine,using pinned WNTR1.5.0/EPANET2.2 rather than adding another engine or
@@ -1898,7 +1898,7 @@ LICENSE.md was inspected:Revised BSD,with existing separate EPANET/native notice
 retained under third_party/licenses and THIRD_PARTY.md. No new dependency or
 upstream implementation is copied. Six actual workflows and60 targeted test
 invocations execute;native-model/jurisdiction consumers and full acceptance
-remain unfinished. See MODULES.md and evidence/modular-water-graph.json.
+remain unfinished. See platform/MODULES.md and evidence/modular-water-graph.json.
 
 Saved-native water integration directly calls existing water_binding.run,
 derive/reconcile,ifc_drawing.extract and the same EPANET worker/evaluator through
@@ -1943,11 +1943,11 @@ box checks are verified;actual2DWG/2page output is separately inspected.14 targe
 invocations:13pass,1optional native skip. The full route_annotations planner remains
 unintegrated into multiview end-on handling. See evidence/keyed-view-tags.json.
 
-Characteristic-length trace gap: reuse existing pinned Shapely2.2.0 nearest-point and polygon-ring operations inside air_layout_study. Existing allocation/throw engines and lengths remain;add geometric hit/control provenance only. No new dependency or physical jet solver. Ten tests and actual three-layout/960-direction replay execute;topology does not verify wall semantics,installation or ADPI applicability. See AIR_LAYOUT_STUDY.md.
+Characteristic-length trace gap: reuse existing pinned Shapely2.2.0 nearest-point and polygon-ring operations inside air_layout_study. Existing allocation/throw engines and lengths remain;add geometric hit/control provenance only. No new dependency or physical jet solver. Ten tests and actual three-layout/960-direction replay execute;topology does not verify wall semantics,installation or ADPI applicability. See air/AIR_LAYOUT_STUDY.md.
 
 Common rule-output gap: reuse pinned jsonschema validation and existing regulation/water-pipe evaluators plus saved-native producer verification. A thin RuleAssessment projection preserves exact IDs,source editions/clauses and original status;no new rules engine,source pack or dependency. Fresh IFC/EPANET/official-source workflow executes;full acceptance and jurisdiction-provider replacement remain pending.
 
-Registered rule-provider gap: wrap the existing module_water_rules consumer with the trusted modules registry,existing request/result validator and original rule replay. No new engine,dependency or rule interpretation. Official cache is an explicit repository-local host path. Fresh legacy/provider output equality and unavailable controls execute;workflow replacement and a second jurisdiction remain unfinished. See RULE_PROVIDER.md.
+Registered rule-provider gap: wrap the existing module_water_rules consumer with the trusted modules registry,existing request/result validator and original rule replay. No new engine,dependency or rule interpretation. Official cache is an explicit repository-local host path. Fresh legacy/provider output equality and unavailable controls execute;workflow replacement and a second jurisdiction remain unfinished. See networks/RULE_PROVIDER.md.
 
 Automatic rule dispatch gap: reuse existing module_water_rules task/dependency gates and registered provider runner. Optional trusted provider field materializes the exact upstream producer and keeps legacy plans unchanged. Existing verifier dispatches nested reports and delivery rechecks producer,basis,pack,source and disable identities. Actual enabled,disabled and failed-rule scenarios execute;no new engineering engine or jurisdiction pack.
 
@@ -1955,7 +1955,7 @@ Cross-project water scope conflict: reuse the existing verified producer binding
 
 Spatial retained-evidence gap: reuse existing source-pinned native/MOOSAS audit records and common jsonschema validation. Project exact GUID,origin,size,area and contacts during result rereading;check original source/process correspondence. No new geometry kernel or simulation engine. Actual3space native/pinned-MOOSAS runs match and schema-valid common-payload substitutions reject. Retained projection consistency is not independent geometry extraction or authenticated execution.
 
-Modular electrical gap: reuse existing engine.calculate and cli.run plus pinned ezdxf1.4.5,common request/result/jsonschema and workflow gates. No new electrical solver,ratings,physical model or rule defaults. Thin typed single-phase circuit adapter retains electrical kW/VA/current/voltage units and source replay. Actual1circuit/2circuit projects and pass/fail/disable gates execute;fault/native/jurisdiction acceptance remains pending. See MODULAR_ELECTRICAL.md.
+Modular electrical gap: reuse existing engine.calculate and cli.run plus pinned ezdxf1.4.5,common request/result/jsonschema and workflow gates. No new electrical solver,ratings,physical model or rule defaults. Thin typed single-phase circuit adapter retains electrical kW/VA/current/voltage units and source replay. Actual1circuit/2circuit projects and pass/fail/disable gates execute;fault/native/jurisdiction acceptance remains pending. See power/MODULAR_ELECTRICAL.md.
 
 Common electrical-to-rule gap: reuse electrical_paths.calculate_paths/bind_facts and existing regulations.evaluate/source_paths. Shared rule_assessment now projects both electrical and water scoped results without a new rule engine. Source replay must reproduce the inherited branch report before explicit radial feeders supply total-path metrics. Existing pack/official bytes unchanged;new numeric overrides reject. Actual pass/exceeded/unknown/missing controls execute. Initial consumer is CLI/API only;automatic provider/task gates remain unfinished.
 
@@ -1963,13 +1963,13 @@ Automatic common electrical rules gap: compose the existing module_electrical_ru
 
 Native common-electrical handoff: reuse pinned ezdxf1.4.5 (MIT) and existing native_cad isolated AutoCAD converter/plotter, with proprietary installed AutoCAD2027. No new CAD kernel or numerical engine. Add strict source/DXF audit and exact passing-rule lineage. Actual initial coincident-source plot failed visual review; staged explicit schematic layout fixes it without changing electrical calculations. Independent DWG reopen and corrected PDF visual review execute; physical routes and complete electrical acceptance remain pending. See evidence/module-electrical-native.json.
 
-Registered electrical rules: reuse existing module_electrical_rules plus the trusted modules runner and water_rules adapter pattern. No new engine or external dependency. Pin the same existing official bytes;execute direct/registered equality and unavailable/pending/fail controls. CLI/API boundary only;automatic registered workflow dispatch remains unfinished. See ELECTRICAL_RULE_PROVIDER.md.
+Registered electrical rules: reuse existing module_electrical_rules plus the trusted modules runner and water_rules adapter pattern. No new engine or external dependency. Pin the same existing official bytes;execute direct/registered equality and unavailable/pending/fail controls. CLI/API boundary only;automatic registered workflow dispatch remains unfinished. See power/ELECTRICAL_RULE_PROVIDER.md.
 
 Automatic registered electrical rules: reuse existing module runner,water-rule materialization pattern,electrical workflow gates and native_cad. No new third-party dependency/engine. Execute actual producer-to-registered-rule-to-DWG/PDF chain and four blocked controls. Reuse module_state diagnostics for registered water/electrical rules;no inferred physical repair. Source/disable/task identities remain verified. See evidence/electrical-rule-provider-workflow.json.
 
 Rule host-selection gap: extend the existing workflow_modules trusted override configuration and method/source pinning to the two existing registered rule adapters. Reuse their consumers,materialization,disable gates and module diagnostics;no new regulation engine,dependency or jurisdiction. Actual unchanged-plan enabled/disabled trials execute across electrical and saved-native HVAC water. Cross-domain selections reject. A second provider for either capability remains unfinished. See evidence/rule-host-selection.json.
 
-Common requirements gap: reuse existing workflow.validate_plan/plan_documents,documents.extract and pinned jsonschema4.26.0 through the trusted module runner. No new language/geometry/engineering engine. Inventory all source passages,declared obligations and unresolved inputs;verify complete source replay. Actual electrical/water/HVAC project inputs and fresh automatic project_start execute. Semantic interpretation and design binding remain unfinished. See REQUIREMENTS_MODULE.md.
+Common requirements gap: reuse existing workflow.validate_plan/plan_documents,documents.extract and pinned jsonschema4.26.0 through the trusted module runner. No new language/geometry/engineering engine. Inventory all source passages,declared obligations and unresolved inputs;verify complete source replay. Actual electrical/water/HVAC project inputs and fresh automatic project_start execute. Semantic interpretation and design binding remain unfinished. See workflow/REQUIREMENTS_MODULE.md.
 
 Common requirements consumption: reuse existing source-replaying requirements provider and workflow/delivery input and requirement matrices. A thin host binding pins the exact plan/result and preserves blockers before existing domain execution;no new semantic/numerical engine. Actual electrical/native-water/HVAC project runs and CLI trial execute. Same-byte wrong-plan,unavailable inventory,acceptance rewrites and stripped binding reject. Semantic design-input generation remains unfinished. See evidence/requirements-workflow-binding.json.
 
@@ -1984,19 +1984,19 @@ source reader, network.friction_factor and pinned fluids1.3.1 (MIT), common
 jsonschema contracts and workflow materialization/disable gates. No new solver
 or dependency. Exact source/model correspondence is retained; numerical case
 completion cannot clear physical-development, joint, fan or full acceptance.
-See MODULAR_STUB_FRICTION.md for executed cases and remaining scope.
+See air/MODULAR_STUB_FRICTION.md for executed cases and remaining scope.
 
 Straight-friction review visibility gap: reuse verified common friction payloads,
 module verifier and workflow_status diagnosis. No new solver, dependency or
 regulatory threshold. Project source-classified applicability/property/network
 review requests separately from numerical execution failures. See
-FRICTION_REVIEW_QUEUE.md for executed evidence and limitations.
+air/FRICTION_REVIEW_QUEUE.md for executed evidence and limitations.
 
 Engineering-review presentation gap: reuse delivery.assess/render and verified
 workflow_status requests, existing HTML escaping and source-bound review
 records. No new calculation, geometry engine, dependency or regulatory method.
 Preserve scoped reviewer assertions separately from engineering acceptance and
-retain original failure gates. See DELIVERY_REVIEW.md.
+retain original failure gates. See workflow/DELIVERY_REVIEW.md.
 
 Terminal physical-geometry gap: review official Krueger dimensional submittal
 and manufacturer Revit archive before another authoring adapter. Reuse existing
@@ -2005,14 +2005,14 @@ expressly limits dimensional use; nominal neck, actual dimension A and clear
 bore must stay distinct. Preserve proprietary attribution and local-only source
 bytes. Add a generic assumed-bore request using the existing verified payload
 review; no new solver or numerical substitution. See
-TERMINAL_PRODUCT_GEOMETRY_SOURCES.md.
+air/TERMINAL_PRODUCT_GEOMETRY_SOURCES.md.
 
 Saved RFA text-inspection gap: compare the native Revit inventory adapter
 (currently blocked by documented host signing policy) with read-only compound
 file inspection. Reuse pinned olefile0.47 and standard XML parsing for retained
 PartAtom text only. No custom structured-storage parser, geometry kernel or
 loader workaround. Preserve raw units and unverified default semantics. Native
-geometry, formulas and connectors remain pending. See RFA_METADATA.md.
+geometry, formulas and connectors remain pending. See bim/RFA_METADATA.md.
 
 Automatic terminal-count/position gap: reuse existing source-room balance,
 spatial_terminal_revision, air_allocation/service_areas, Shapely2.2.0 clipped
@@ -2021,7 +2021,7 @@ requires explicit manually authored centres; bounded grid enumeration adds
 proposals while retaining original area/flow/product sources. No new geometry
 engine, pressure solver or dependency. Existing DXF/native adapters produce the
 selected schematic; plot-window revision remains explicit. See
-AUTOMATIC_TERMINAL_SEARCH.md for executed evidence and remaining scope.
+air/AUTOMATIC_TERMINAL_SEARCH.md for executed evidence and remaining scope.
 
 Automatic candidate-to-BIM gap: extend the existing verified candidate-plan
 factory with explicit same-room template references; reuse existing IFC
@@ -2029,7 +2029,7 @@ envelope/inlet/stub authoring and inherited common-friction/coordination tasks.
 No new engine or dependency. New placements retain old parameter values as
 explicit design choices with original classifications separately pinned, not
 as new measurements. Preserve complete source tasks/requirements and rerun
-all downstream checks. See SPATIAL_TERMINAL_CANDIDATE_PLAN.md.
+all downstream checks. See air/SPATIAL_TERMINAL_CANDIDATE_PLAN.md.
 
 Single-command terminal iteration gap: reuse terminal search, verified full-plan
 factory, bsa.source-requirements, workflow.execute and workflow_status.diagnose.
@@ -2037,7 +2037,7 @@ The existing project_start handles conservative raw-source handoff and
 hvac_project repeats a configured package; neither performs this studied
 terminal-to-BIM iteration. Add orchestration and exact new-plan inventory
 rebinding, not another solver or dependency. No implicit geometry templates,
-provider substitution or acceptance transfer. See TERMINAL_ITERATION.md.
+provider substitution or acceptance transfer. See air/TERMINAL_ITERATION.md.
 
 Directed route-plane gap: retain the existing heading-state Dijkstra/heapq
 search and fixed-bore pressure optimizer; add sourced endpoint constraints and
@@ -2047,7 +2047,7 @@ and ezdxf projection. Existing signed-axis bodies already support these planes;
 no new engine or dependency is needed. Preserve the pinned dependencies and
 existing attribution/licenses. Legacy obstacle-height extrusion remains XY-only;
 full volumetric obstacle extraction is not implemented by this extension.
-See DIRECTED_ROUTE_PLANES.md for executed evidence and remaining limits.
+See air/DIRECTED_ROUTE_PLANES.md for executed evidence and remaining limits.
 
 Saved endpoint gap: existing product_alignment aligns one junction/connector
 bundle; connector_ports derives bidirectional CAD anchors. Neither derives a
@@ -2057,7 +2057,7 @@ product_alignment.aligned_placement's proper-rigid guard, native hollow
 extrusion parameters and route_optimize instead of adding a CAD or routing
 engine. New route_ports only binds these boundaries and checks saved endpoint
 correspondence. Existing IfcOpenShell/NumPy licenses and attribution remain
-unchanged; no new dependency. See SOURCE_PORT_ROUTING.md for exact supported
+unchanged; no new dependency. See air/SOURCE_PORT_ROUTING.md for exact supported
 sources and separate-IFC/physical-joint limitations.
 
 Same-file port-route gap: existing duct_fitting_chain merges a rectangular tee/
@@ -2069,7 +2069,7 @@ saved schema validation. Add exact source-preservation and local-chain checks
 rather than another BIM authoring engine. Read the installed upstream append
 API's unit and name-reuse contracts; require metre IFC4 and disable name-only
 reuse. Existing IfcOpenShell LGPL attribution/licensing remains unchanged; no
-new dependency. See JOINED_ROUTE.md for executed limits, including logical-only
+new dependency. See air/JOINED_ROUTE.md for executed limits, including logical-only
 interfaces and unchanged original pressure boundaries.
 
 Circular joined-material gap: retain existing IfcOpenShell mesh extraction,
@@ -2198,47 +2198,47 @@ MCP input-reference gap: reuse installed Git2.56.0.windows.4 ls-tree/cat-file ov
 
 MCP cross-discipline iteration gap: reuse existing pump_catalogue_iteration.run/verify and its ready-failure/source/ranking/whole-graph gates through the fixed JSON worker. No new solver, objective or repair framework; use actual workflow diagnosis and committed input references, with host-only native runtimes. Actual MCP positive excludes electrical-ineligible curve and reruns eight tasks; no-eligible stops with original evidence intact. Seven targeted tests and exact records: docs/evidence/mcp-pump-recovery.json.
 
-MCP artifact inspection gap: reuse delivery.context, workflow.verify, relative_file and the pinned SDK tool transport. A general filesystem MCP would omit requirement/source correspondence and expose unrecorded files; no new browser, audit engine, solver or dependency added. UTF-8/base64 returns exact bounded recorded bytes; engineering acceptance stays separate. See MCP_ARTIFACTS.md.
+MCP artifact inspection gap: reuse delivery.context, workflow.verify, relative_file and the pinned SDK tool transport. A general filesystem MCP would omit requirement/source correspondence and expose unrecorded files; no new browser, audit engine, solver or dependency added. UTF-8/base64 returns exact bounded recorded bytes; engineering acceptance stays separate. See workflow/MCP_ARTIFACTS.md.
 
-MCP delivery-review gap: reuse bsa.delivery.template/assess, existing source locators, fingerprints, dependency diagnosis and Boolean fact checks via the pinned SDK/fixed worker. A second review engine would duplicate existing gates; add no dependency and preserve all pending requirements and separate engineering acceptance. See MCP_DELIVERY.md.
+MCP delivery-review gap: reuse bsa.delivery.template/assess, existing source locators, fingerprints, dependency diagnosis and Boolean fact checks via the pinned SDK/fixed worker. A second review engine would duplicate existing gates; add no dependency and preserve all pending requirements and separate engineering acceptance. See workflow/MCP_DELIVERY.md.
 
-Recorded-deliverable visual inspection gap: reuse source_page.run/Poppler and pinned SDK ImageContent, surrounded by existing source-bound delivery audit and workflow/artifact identity. Source-page rendering alone lacks recorded-run linkage. No PDF writer, renderer engine or dependency added. Fresh public native coupled workflow and real client delivery execute; observe actual PNG separately and retain manual/full-engineering gates. See MCP_ARTIFACTS.md.
+Recorded-deliverable visual inspection gap: reuse source_page.run/Poppler and pinned SDK ImageContent, surrounded by existing source-bound delivery audit and workflow/artifact identity. Source-page rendering alone lacks recorded-run linkage. No PDF writer, renderer engine or dependency added. Fresh public native coupled workflow and real client delivery execute; observe actual PNG separately and retain manual/full-engineering gates. See workflow/MCP_ARTIFACTS.md.
 
-Multi-step recovery gap: reuse existing pump_catalogue_iteration.run/verify, workflow_status ready-task diagnosis and source-bound delivery/requirements replay. A generic agent framework would not establish engineering readiness or prevent ungrounded parameter edits; add only a bounded declared-policy controller, no numerical engine or dependency. Each step re-diagnoses the whole graph; unknown/no-feasible data stops without approving review. See RECOVERY_CONTROLLER.md.
+Multi-step recovery gap: reuse existing pump_catalogue_iteration.run/verify, workflow_status ready-task diagnosis and source-bound delivery/requirements replay. A generic agent framework would not establish engineering readiness or prevent ungrounded parameter edits; add only a bounded declared-policy controller, no numerical engine or dependency. Each step re-diagnoses the whole graph; unknown/no-feasible data stops without approving review. See workflow/RECOVERY_CONTROLLER.md.
 
-Mixed air/water recovery gap: dispatch existing circular-fan catalogue_iteration.run and catalogue_iteration_verify beside the existing pump handler. Reuse rectangular_fan_selection.mechanical_context for declared secondary source pins. Fan no-selection retains its actual revised failed replay; pump no-selection retains the original run. No solver, candidate parser, ranking engine or dependency added. Physical system coupling and real fan motor/product acceptance remain open. See RECOVERY_CONTROLLER.md.
+Mixed air/water recovery gap: dispatch existing circular-fan catalogue_iteration.run and catalogue_iteration_verify beside the existing pump handler. Reuse rectangular_fan_selection.mechanical_context for declared secondary source pins. Fan no-selection retains its actual revised failed replay; pump no-selection retains the original run. No solver, candidate parser, ranking engine or dependency added. Physical system coupling and real fan motor/product acceptance remain open. See workflow/RECOVERY_CONTROLLER.md.
 
-Durable test-execution evidence gap: reuse Python standard-library unittest TestResult callbacks and subprocess wait/return code, with direct stdout/stderr log and existing source hashing. A new CI/test framework would not recover an unobserved local terminal result. No engine/dependency/copied upstream implementation added; preserve skips, subtest/class errors, source changes and incomplete worker state. See DURABLE_CHECKS.md.
+Durable test-execution evidence gap: reuse Python standard-library unittest TestResult callbacks and subprocess wait/return code, with direct stdout/stderr log and existing source hashing. A new CI/test framework would not recover an unobserved local terminal result. No engine/dependency/copied upstream implementation added; preserve skips, subtest/class errors, source changes and incomplete worker state. See workflow/DURABLE_CHECKS.md.
 
-IFC replay storage/performance gap: inspect installed IfcOpenShell0.8.5 geometry iterator/HDF5 cache and ShapeBuilder implementations. Profiling identifies schema/EXPRESS workload, so do not adopt a mesh cache as a substitute. Reuse triangulated_face_set for the existing all-triangle elbow mesh; enforce triangle length, preserve exact coordinates/indices, keep full native/schema checks and legacy read support. Actual matched-source comparison and full air workflow: IFC_MESH_STORAGE.md.
+IFC replay storage/performance gap: inspect installed IfcOpenShell0.8.5 geometry iterator/HDF5 cache and ShapeBuilder implementations. Profiling identifies schema/EXPRESS workload, so do not adopt a mesh cache as a substitute. Reuse triangulated_face_set for the existing all-triangle elbow mesh; enforce triangle length, preserve exact coordinates/indices, keep full native/schema checks and legacy read support. Actual matched-source comparison and full air workflow: bim/IFC_MESH_STORAGE.md.
 
-AutoCAD-first priority imported from the user side conversation: source-review and pin dcc-mcp-autocad d2acd4859b5a724b6032bd3044684291972a26e2 and U-C4N/Autocad-MCP 6f6a538255ca9f885232e845ac32f10b4433fe3e, both inspected MIT licenses. No installation or native integration claimed. Core Console layout coverage is incomplete in the dcc inspection result; COM guards/dependency ranges still need isolated local tests. Same real DWG task, native reopen/plot/visual acceptance and private-workspace boundary govern adoption. See AUTOCAD_PRIORITY.md and evidence/autocad-reuse-review.json.
+AutoCAD-first priority imported from the user side conversation: source-review and pin dcc-mcp-autocad d2acd4859b5a724b6032bd3044684291972a26e2 and U-C4N/Autocad-MCP 6f6a538255ca9f885232e845ac32f10b4433fe3e, both inspected MIT licenses. No installation or native integration claimed. Core Console layout coverage is incomplete in the dcc inspection result; COM guards/dependency ranges still need isolated local tests. Same real DWG task, native reopen/plot/visual acceptance and private-workspace boundary govern adoption. See cad/AUTOCAD_PRIORITY.md and evidence/autocad-reuse-review.json.
 
-Actual AutoCAD same-source trial: dcc-mcp-autocad d2acd4859b5a724b6032bd3044684291972a26e2 installed separately with core0.20.36/server0.20.53, but _core import is host-policy blocked before native calls. Select an independent unmodified U-C4N EzdxfBackend at 6f6a538255ca9f885232e845ac32f10b4433fe3e instead, around the existing trusted native export. No blocked DLL is loaded or security policy changed. Real DWG handle/type/layer and three-layout correspondence executes; native writing/plot acceptance remains open. See AUTOCAD_SOURCE_PROVIDER.md.
+Actual AutoCAD same-source trial: dcc-mcp-autocad d2acd4859b5a724b6032bd3044684291972a26e2 installed separately with core0.20.36/server0.20.53, but _core import is host-policy blocked before native calls. Select an independent unmodified U-C4N EzdxfBackend at 6f6a538255ca9f885232e845ac32f10b4433fe3e instead, around the existing trusted native export. No blocked DLL is loaded or security policy changed. Real DWG handle/type/layer and three-layout correspondence executes; native writing/plot acceptance remains open. See cad/AUTOCAD_SOURCE_PROVIDER.md.
 
 
 AutoCAD schedule writing also reuses the exact MIT U-C4N backend above for bound
 TEXT edits and arrow LINE creation. Existing calculation/native engines remain.
 Actual same-task comparison, source preservation and native/visual results are
-recorded in docs/AUTOCAD_SCHEDULE_PROVIDER.md and its aggregate evidence.
+recorded in cad/AUTOCAD_SCHEDULE_PROVIDER.md and its aggregate evidence.
 
 
 The task-chain writer bridge reuses autocad_schedule, its exact pinned MIT backend,
 existing numerical replay and duct_sheet_native. Only source/producer binding and
 selection glue are added. Actual full-plan/native/visual evidence is recorded in
-AUTOCAD_WORKFLOW_PROVIDER.md; no additional engine/dependency is introduced.
+cad/AUTOCAD_WORKFLOW_PROVIDER.md; no additional engine/dependency is introduced.
 
 
 Supporting requirement evidence reuses the existing workflow/source inventory,
 HTML links and delivery path/hash audit. The actual gap was related-artifact
 discovery beside a broad primary requirement, not a missing engineering solver.
-No new upstream dependency is needed; see SUPPORTING_REQUIREMENT_EVIDENCE.md.
+No new upstream dependency is needed; see workflow/SUPPORTING_REQUIREMENT_EVIDENCE.md.
 
 
 Integrated HVAC replay uses the existing hvac_project/package, duct_system_paths,
 junction/terminal/ADPI reviews and ReportLab report flow with the pinned upstream
 writer. The gap was whole-package executed interoperability, not another engine.
-Fresh native and full report visual evidence is recorded in INTEGRATED_HVAC_REPLAY.md.
+Fresh native and full report visual evidence is recorded in air/INTEGRATED_HVAC_REPLAY.md.
 
 
 MCP HVAC project access wraps existing hvac_project/package and source-bound
@@ -2253,7 +2253,7 @@ SciPy1.18.1 optimize.milp (embedded HiGHS1.12.0), already installed/pinned throu
 the tee extra. Existing pump/tee catalogue glue does not solve both-end radius
 constraints; a thin binary-choice adapter avoids rebuilding an optimizer. Official
 SciPy MILP documentation was checked. Actual positive/infeasible/native/tamper
-results and retained failed coordination are in ELBOW_RADIUS_SELECTION.md.
+results and retained failed coordination are in air/ELBOW_RADIUS_SELECTION.md.
 
 
 Source coordination diagnosis reuses existing radius/native replay, clash.inspect
@@ -2261,7 +2261,7 @@ and actual IFC port ownership plus source junction incidents. The actual gap is
 a deduplicated source-node work list, not another collision/geometry engine.
 The existing tee-transition composer is only a candidate building block for
 unfinished nodes; no source-node authoring integration is claimed. See
-DUCT_COORDINATION_DIAGNOSIS.md for executed/negative evidence and retained failures.
+bim/DUCT_COORDINATION_DIAGNOSIS.md for executed/negative evidence and retained failures.
 
 
 Source tee compilation reuses the existing tee/centred-transition composer and
@@ -2270,7 +2270,7 @@ its one-dimension station convention did not match some explicit source inputs.
 A separately declared source-station path uses official ShapeBuilder.faceted_brep,
 not a replacement kernel; legacy mismatch rejection and independent material,
 bore, geometry and schema checks remain. Both-end budget/source-ray glue fills
-the actual gap. See SOURCE_TEE_CANDIDATES.md and RECTANGULAR_TRANSITIONS.md.
+the actual gap. See air/SOURCE_TEE_CANDIDATES.md and air/RECTANGULAR_TRANSITIONS.md.
 
 Source tee integration reuses the existing BIM author, rectangular native solid
 checks, reference-storey export, IFC representation/property fingerprints and
@@ -2279,21 +2279,21 @@ The actual gap is whole-source endpoint trimming and partial-network assembly;
 the existing local-chain solver requires a single connected tree and cannot
 represent the explicitly unfinished source nodes. The new adapter preserves
 those disconnected obligations instead of forcing artificial links. No new
-geometry engine or dependency is added. See SOURCE_TEE_NETWORK.md.
+geometry engine or dependency is added. See air/SOURCE_TEE_NETWORK.md.
 
 Four-arm junctions reuse pinned IfcOpenShell ShapeBuilder extrusions/Boolean API,
 native mesh/Manifold checks, tee dimension/source/frame guards and centred
 transition authoring. Official upstream junction discussion and geometry docs
 were checked; these do not establish an executed ready-made cross integration.
 The actual gap is the fourth source arm and native geometry/port/budget checks.
-No new kernel or dependency is added. See SOURCE_CROSS_CANDIDATES.md.
+No new kernel or dependency is added. See air/SOURCE_CROSS_CANDIDATES.md.
 
 Source cross network integration reuses the existing two-end source trim compiler,
 native BIM/backbone checks, source shape/property/frame snapshots, saved network
 inspector and official pinned IfcOpenShell asset/port APIs. The gap is combining
 four-arm source identities with already authored tees without double-consuming
 straight lengths or overwriting earlier tee trim provenance. No new engine or
-dependency is needed. See SOURCE_CROSS_NETWORK.md for actual scope/evidence.
+dependency is needed. See air/SOURCE_CROSS_NETWORK.md for actual scope/evidence.
 
 Adjacent source junctions do not fit the separate maximum-section core model.
 Existing tee/cross composers cannot represent a continuous multi-outlet trunk.
@@ -2301,7 +2301,7 @@ Official IfcOpenShell BRep/Boolean documentation and junction discussion were
 checked; the existing pinned ShapeBuilder/Boolean/port and Manifold APIs already
 supply the needed engines. A thin compound station/side-takeoff adapter adds
 explicit source binding and independent analytic volume/moment/topology checks;
-no new geometry kernel or dependency is introduced. See COMPOUND_JUNCTION.md.
+no new geometry kernel or dependency is introduced. See air/COMPOUND_JUNCTION.md.
 
 Compound network integration additionally reuses source_cross_network ancestry,
 the native BIM/backbone checks, source_tee_network fingerprints/inspection and
@@ -2316,7 +2316,7 @@ is source-bound native annular cap recovery/material matching and explicit
 nonvacuous-result reporting, not another proximity engine. Raw source policy and
 failures remain unchanged; numerical masks are classified assumptions. Earlier
 summary pair counts are corrected to IFC GUID identity, as documented in
-INTERFACE_CONTACTS.md; no dependency/kernel is added.
+bim/INTERFACE_CONTACTS.md; no dependency/kernel is added.
 
 Complete represented source-network analysis reuses the original selected-schedule
 handoff, duct_chain_analysis.boundary_paths, native material-cap recovery and
@@ -2324,7 +2324,7 @@ duct_equivalent with pinned MIT fluids 1.3.1 Colebrook/Darcy. Official fluids
 friction documentation was checked. The actual gap is complete stable-port
 source binding, independent downstream-demand accumulation and reconciliation
 of the explicitly absorbed common source section. No solver is rebuilt; full
-fitting/joint/boundary pressure remains unknown. See SOURCE_NETWORK_ANALYSIS.md.
+fitting/joint/boundary pressure remains unknown. See air/SOURCE_NETWORK_ANALYSIS.md.
 
 Full-network fitting data reuses duct_fitting_data's pinned SciPy interpolation,
 source/schema/sparse-cell/reference-port guards and transition quantity reader.
@@ -2332,7 +2332,7 @@ The gap is applying those existing capabilities to the complete source-bound
 network and explicit external project, with canonical native profile dimensions
 checked against independently extracted caps. The existing official 2021 source
 pages 38/42 were visually rechecked; private cells/PDFs remain undistributed.
-No new coefficient database/engine is adopted. See SOURCE_FITTING_DATA.md.
+No new coefficient database/engine is adopted. See air/SOURCE_FITTING_DATA.md.
 
 Rectangular bend queries reuse native IfcRevolvedAreaSolid/hollow-profile and
 saved circular Axis reading plus the existing pinned SciPy table engine. The
@@ -2340,33 +2340,33 @@ actual gap is source radial-width/radius/normal-height and hydraulic-Reynolds
 quantity binding, not another fitting solver. Official supplement page12 and
 ASHRAE fluid-flow convention were checked; correction grids remain private.
 No round-pipe diameter substitution, new engine or redistributed coefficient
-database is added. See DUCT_ELBOW_QUANTITIES.md.
+database is added. See air/DUCT_ELBOW_QUANTITIES.md.
 
-Transition family applicability reuses native transition quantities and the existing bounded fitting-table adapter; no new engine/dependency. ASHRAE2021 supplement pages19-20 were visually inspected; protected data remains private. See TRANSITION_FAMILY_CHECK.md.
+Transition family applicability reuses native transition quantities and the existing bounded fitting-table adapter; no new engine/dependency. ASHRAE2021 supplement pages19-20 were visually inspected; protected data remains private. See air/TRANSITION_FAMILY_CHECK.md.
 
 The eight transition source queries reuse the exact family guards and pinned
 SciPy1.18.1 bounded interpolator without a new engine. Protected ASHRAE2021
 Fitting4-4 data stays private, with tentative contraction caveats. Native/source
 replay, independent arithmetic and wrong-family null controls execute; see
-TRANSITION_SOURCE_QUERIES.md.
+air/TRANSITION_SOURCE_QUERIES.md.
 
 Transition end-straight friction reuses duct_equivalent and installed MIT
 Fluids1.3.1 Colebrook after native ring/port reconciliation. Official Fluids
 conical-method documentation and ASHRAE/SMACNA product descriptions were checked;
 no applicable unequal-angle rectangular CLI/MCP integration was established.
-No new engine, dataset or product purchase. See TRANSITION_END_STRAIGHTS.md.
+No new engine, dataset or product purchase. See air/TRANSITION_END_STRAIGHTS.md.
 
 Native-network MCP access reuses existing source_network_analysis,
 source_fitting_data, MCP SDK1.30.0 and isolated fixed-operation worker plumbing.
 The actual gap was access to these newer adapters, not another solver or MCP
 server. No new dependency, copied upstream implementation or native runtime.
-See MCP_NATIVE_NETWORK.md for protocol and real-project evidence.
+See workflow/MCP_NATIVE_NETWORK.md for protocol and real-project evidence.
 
 Fitting-request access reuses artifact_access.LIMIT, workspace/SHA rules and the
 existing fixed MCP worker. The gap was bounded reads of newer standalone native
 records, not another artifact engine. No new dependency or coefficient dataset.
 Native ancestry inspection stays separate from saved-byte reads; see
-MCP_FITTING_REQUESTS.md.
+workflow/MCP_FITTING_REQUESTS.md.
 
 Complete native-network plan projection reuses source_network_analysis.verify,
 IfcOpenShell tessellation, existing Shapely2.2.0/GEOS and ezdxf. Official union_all
@@ -2374,7 +2374,7 @@ precision behaviour was inspected. Existing rectangular_drawing requires a
 different source device schema and limited profiles; this adapter covers the
 actual saved compound network instead. Fixed numerical cleanup is independently
 bounded; no new geometry engine/library or native acceptance is claimed.
-See SOURCE_NETWORK_DRAWING.md.
+See cad/SOURCE_NETWORK_DRAWING.md.
 
 Native network contours extend existing ifc_native rather than adding another
 DWG engine: cad_overlay already snapshots LWPOLYLINE and AutoCAD export preserves
@@ -2382,20 +2382,20 @@ it. Existing Shapely2.2.0 validates scoped polygon topology, and NumPy scalars a
 normalized in this adapter before the unchanged numeric comparator. Real saved/
 reopened/re-exported DWG and fixed-scale inspected PDF execute. Shared overlay
 code, tolerances and historical source records remain unchanged. See
-NATIVE_NETWORK_CONTOURS.md.
+air/NATIVE_NETWORK_CONTOURS.md.
 
 Composed source-network delivery reuses source_network_drawing, existing IFC
 native save/reopen/export, cad_overlay snapshots, Shapely/IfcOpenShell and
 cad_sheet PDF-vector reading. The gap was manual stage/layout handoff, not a
 new drawing engine. Native-source contour reconstruction and model-reference
 remeasurement execute independently of saved success flags. No new dependency,
-source model change or publisher dataset. See SOURCE_NETWORK_DELIVERY.md.
+source model change or publisher dataset. See air/SOURCE_NETWORK_DELIVERY.md.
 
 Composed native-network MCP delivery reuses source_network_delivery and existing
 network_analysis_access, fixed worker/host settings and PDF source-page rendering.
 The access gap was AI-client invocation and artifact handoff, not a new solver,
 CAD engine or runtime. Existing MCP SDK1.30.0 and dependency notices apply. No
-new dependency or protected dataset. See MCP_SOURCE_NETWORK_DELIVERY.md.
+new dependency or protected dataset. See workflow/MCP_SOURCE_NETWORK_DELIVERY.md.
 
 Complete native parameter scheduling reuses verified source_fitting_data/native_case,
 source-network calculations and IfcOpenShell model identity/properties. The existing
@@ -2403,7 +2403,7 @@ straight-profile schedule and circular-context view-tag helpers were checked;
 compound fittings need a separate complete identity/port/path join, not a new
 solver or a copied engine. Native source replay and independent arithmetic/HTML
 checks execute. No new dependency or public coefficient database. See
-SOURCE_NETWORK_SCHEDULE.md.
+air/SOURCE_NETWORK_SCHEDULE.md.
 
 Finite network tag placement reuses view_tags, route_annotations, Shapely2.2.0
 and the existing pinned SciPy/NumPy/HiGHS runtime and notices. Existing circular
@@ -2411,33 +2411,33 @@ context labels cannot cover compound projected bodies; this thin adapter adds
 actual polygon/exposed-boundary candidates and finite binary selection. No new
 engine or dependency. Actual102-tag selection, independent saved/graphic audits
 and three tests execute; native/source/engineering acceptance remains pending.
-See SOURCE_NETWORK_TAGS.md.
+See air/SOURCE_NETWORK_TAGS.md.
 
 Native tag review reuses ifc_native save/reopen/geometry checks, cad_sheet PDF
 vector measurements and the original schedule/delivery ancestry verifiers.
 The gap is complete tagged-source/native binding, not a new CAD engine. Actual
 AutoCAD execution and inspected PDF are retained privately; ten scoped tests
 pass, including rehashed native geometry rejection. Existing dependency
-licenses/attribution remain unchanged. See SOURCE_NETWORK_TAGS.md.
+licenses/attribution remain unchanged. See air/SOURCE_NETWORK_TAGS.md.
 
 Composed tag delivery reuses source_network_tags, ifc_native and
 source_network_tag_review without changing their engines or source contracts.
 The gap is manual orchestration of already-tested finite placement/native/review
 stages. Existing SciPy/HiGHS, Shapely, ezdxf and AutoCAD runtime attribution/pins
-apply; no new dependency. See SOURCE_NETWORK_TAG_PIPELINE.md.
+apply; no new dependency. See air/SOURCE_NETWORK_TAG_PIPELINE.md.
 
 Tagged native MCP delivery reuses source_network_tag_pipeline, fixed mcp_worker
 operations, existing host path/runtime guards and source-page rendering. The
 gap is AI-client orchestration and artifact handoff, not a new engine. Existing
 pinned MCP SDK1.30.0 and CAD/scientific dependency notices apply. No new
-dependency or protected dataset. See MCP_TAGGED_NETWORK_DELIVERY.md.
+dependency or protected dataset. See workflow/MCP_TAGGED_NETWORK_DELIVERY.md.
 
 Source pressure evidence accounting reuses existing source_fitting_data native/
 source/table verification and duct_chain_analysis outlet paths. Existing fitting
 subtotals and MCP missing-request reads were checked first. The actual gap is
 independent per-path reconciliation plus shared missing-evidence coverage; no new
 solver, routing engine, correlation or dependency. Signed/null/parallel semantics
-and separate end-friction exclusion are retained. See SOURCE_PRESSURE_LEDGER.md.
+and separate end-friction exclusion are retained. See air/SOURCE_PRESSURE_LEDGER.md.
 
 The previously inspected python-hvac ConvergingTransitionA9B candidate now has
 a data-only bounded probe at commit94247560a667905bfbf67e45a58965a58254fce8.
@@ -2446,59 +2446,59 @@ code or copying its grid into public snapshots. Existing SciPy1.18.1 supplies
 bounded regular-grid interpolation per the official migration guide. This does
 not repair/execute the full package or establish physical applicability. Actual
 native wall angles/range screening is retained; no formal loss values are added.
-See CONTRACTION_CANDIDATE.md for attribution, use and evidence.
+See air/CONTRACTION_CANDIDATE.md for attribution, use and evidence.
 
 Signed reference review checked existing python-hvac convert_zeta and installed
 Fluids1.3.1 change_K_basis first. It reuses existing verified native velocity
 pressures and candidate/source replay with minimal pressure-invariance glue; no
 round diameter is invented for rectangular ports and no fitting engine or
-dependency is added. Original protected data stays private. See LOSS_REFERENCE.md.
+dependency is added. Original protected data stays private. See networks/LOSS_REFERENCE.md.
 
 The reference arithmetic correction reuses the same verified source/candidate
 chain and Python math; no solver/correlation/dependency is added. Reproduced
 absolute-floor and underflow errors in our adapter now reject explicitly, while
 true zeros remain valid. Historical method receipts are not rehashed. See
-LOSS_REFERENCE.md for scope and fresh replay evidence.
+networks/LOSS_REFERENCE.md for scope and fresh replay evidence.
 
 Pressure ledger MCP access reuses source_pressure_ledger, fixed isolated worker
 operations, artifact_access.LIMIT and existing inspected-hash pagination/read
 patterns. The gap is AI access to reconciled outlet/missing-evidence records, not
 a new pressure solver, source table or runtime. Pinned MCP SDK1.30.0 and existing
-scientific/native licenses apply. See MCP_PRESSURE_LEDGER.md.
+scientific/native licenses apply. See workflow/MCP_PRESSURE_LEDGER.md.
 
 The ledger correspondence correction keeps existing fitting/source replay and
 bounded MCP access. It fixes our subtotal tolerance and straight-identity joins;
 no solver, physical correlation, dependency or source table is introduced.
 Duplicate/unused definitions, tiny wrong totals and boolean counts now reject.
 Historical evidence remains unchanged; fresh client replay is required.
-See SOURCE_PRESSURE_LEDGER.md.
+See air/SOURCE_PRESSURE_LEDGER.md.
 
 Independent ledger topology checking reuses duct_chain_analysis.boundary_paths
 instead of implementing another graph traversal. The existing parent native
 replay already uses this helper; the gap is the ledger layer relying on cached
 paths without direct reconstruction. It now pins and executes the same method
 against source port/interface/span/boundary records. No new dependency or
-physical connection/loss acceptance. See SOURCE_PRESSURE_LEDGER.md.
+physical connection/loss acceptance. See air/SOURCE_PRESSURE_LEDGER.md.
 
 Local Codex startup reuses the existing38-tool BSA stdio server, installed
 Codex project-scoped configuration and its generated app-server protocol.
 Official OpenAI MCP docs and actual CLI/schema were checked first. The gap is
 manual server startup/runtime selection, not another AI or engineering engine.
 No new dependency, model turn or source dataset. Actual backend/live-chat
-read-only calls execute; see CODEX_LOCAL_SETUP.md.
+read-only calls execute; see platform/CODEX_LOCAL_SETUP.md.
 
 Explicit Codex runtime refresh now reuses MIT TOML Kit0.15.1 for preservation-
 aware editing, with stdlib TOML semantic validation, backups and atomic replace.
 Official OpenAI project-config docs and upstream PyPI documentation/license
 were checked first. The optional codex-setup extra pins the version; no upstream
 source is copied, and the MIT notice is retained. Executed real-profile update,
-actual Codex startup/read and seven controls pass. See CODEX_LOCAL_SETUP.md.
+actual Codex startup/read and seven controls pass. See platform/CODEX_LOCAL_SETUP.md.
 
 
 2026-11-14 remaining fitting screen: pinned python-hvac A11P data-only replay
 of13actualrevisedbranches adds zero support (1existingmatch,12sparsecells).
 NewRevit candidates prove angle-only injector/TODO fitting server. See
-[FITTING_UPSTREAM_SCREEN.md](FITTING_UPSTREAM_SCREEN.md) for pinned source
+[air/FITTING_UPSTREAM_SCREEN.md](air/FITTING_UPSTREAM_SCREEN.md) for pinned source
 inspections and decision to defer batch staged construction pending a valid
 combined-loss basis; no new dependency or accepted correlation.
 
@@ -2507,14 +2507,14 @@ User K-Select Agent Toolkit0.1.1/3eecd371 is now consumed through actual MCP
 stdio, with project-bound verify_result against existing112CFM native PDF.
 Seven request checks pass; original hash and actual rendered page inspected.
 No duplicate engine/MCP or bypass of blocked live dialog. Native/catalogue
-pressure mismatch and ADPI display-precision limits remain. See KSELECT_MCP_REUSE.md.
+pressure mismatch and ADPI display-precision limits remain. See air/KSELECT_MCP_REUSE.md.
 
 
 Terminal pressure diagnostic reuses the user MCP/native112/280/300CFM PDFs,
 existing Krueger catalogue parser, pinned fluids1.3.1 linear comparison and
 Decimal interval intersection. Nine source rows calibrate; three native points
 are held out. No production engine/dependency/correlation replaces existing
-methods. See TERMINAL_PRESSURE_ENVELOPE.md for source-rounding-only limits
+methods. See air/TERMINAL_PRESSURE_ENVELOPE.md for source-rounding-only limits
 and actual160case/960cell reconciliation.
 
 
@@ -2523,7 +2523,7 @@ air_terminal_drawing native geometry/flow correspondence, vav_schedule table
 authoring and duct_sheet_native AutoCAD save/reopen/plot. No new engine or
 dependency. Actual80line/140nativecell/140CSVcell reconciliation closes an old
 layout/table mismatch; not a registered MCP producer or full design acceptance.
-See RECENTERED_VAV_SCHEDULE.md.
+See air/RECENTERED_VAV_SCHEDULE.md.
 
 
 Recentered fitting rebase composes the existing source-node compiler, reduced
@@ -2547,7 +2547,7 @@ range guards and pypdf source extraction; independent Decimal replay confirms
 supported queries. Official LMHS tables, not a new solver, supply capacity and
 static-pressure data. Existing K-Select MCP only supports GRD, so no unexecuted
 VAV integration is claimed.160candidate/condition cases retain rejections;
-static values do not enter total-pressure ledger. See VAV_MANUFACTURER_CANDIDATES.md.
+static values do not enter total-pressure ledger. See air/VAV_MANUFACTURER_CANDIDATES.md.
 
 Finite VAV placement reuses obstacle_boxes native IFC/source preservation,
 box_geometry independent corner/volume checks, solid_clash Manifold booleans,
@@ -2557,7 +2557,7 @@ and external course output: add explicit host-workspace output and optional
 exact context ID, with no implicit context deletion/merge.10targeted tests pass;
 actual80boxes169elements and193entitynativeDWG execute. Source catalogue/IOM
 supply dimensions/recommendations; datum and both-side reservations are declared
-assumptions. No new engine/dependency/waiver. See VAV_EQUIPMENT_SPACE.md.
+assumptions. No new engine/dependency/waiver. See air/VAV_EQUIPMENT_SPACE.md.
 
 Actual rectangular/round inlet gap: unmodified pinned IfcOpenShell0.8.5 MEP
 helper executes20sourceprofiles but its fixed16vertex circle misses existing
@@ -2569,7 +2569,7 @@ through existing IFC CSG, canonical exact vertex identity, native ports and
 circle extrusions;40bodies80ports20links validate. No custom geometry kernel.
 Failed direct/large mesh conversions stay historical, not adopted. Native
 trimesh longitudinal sections/AutoCAD execute after raw silhouette union fails.
-See VAV_INLET_CONNECTIONS.md; no complete pressure, product or network adoption.
+See air/VAV_INLET_CONNECTIONS.md; no complete pressure, product or network adoption.
 
 Full inlet-tree composition reuses existing IFC asset append, native straight
 trimming/owned ports, source snapshots/tree validation, material-cap readers,
@@ -2580,10 +2580,10 @@ Actual129body277port128link tree and108rectangular/20circular caps pass. An exac
 extend it without fake rectangle dimensions. Both flow cases re-query oldtables
 and trace the actualfullgraph:31conditional/52unknown,not a fullpressure pass.
 Updated20casing/inlet datums and inspected native129bodysection execute; no new
-solver/dependency/MCP producer. See INTEGRATED_INLET_NETWORK.md.
+solver/dependency/MCP producer. See air/INTEGRATED_INLET_NETWORK.md.
 
 
-Source-based rectangle-to-round study: see [executed design and reuse decision](SOURCED_RECT_ROUND_TRANSITIONS.md). Existing pinned geometry/interpolation engines execute; surveyed python-hvac Reynolds-only A9C is not adopted for the three-axis source table.
+Source-based rectangle-to-round study: see [executed design and reuse decision](air/SOURCED_RECT_ROUND_TRANSITIONS.md). Existing pinned geometry/interpolation engines execute; surveyed python-hvac Reynolds-only A9C is not adopted for the three-axis source table.
 
 
 Nominal10-to8in branch reducer gap: existing pinned IfcOpenShell native revolved-solid API plus existing Manifold/nativeCAD/fluids/SciPy engines execute on80project reducers and80revised branches. No new dependency/engine or generic MCP capability claim. Source collar dimensions are distinct from nominal assumed clear bores;see [executed evidence and scope](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/EIGHT_INCH_BRANCH_CANDIDATE.md).
@@ -2610,44 +2610,44 @@ Constant-height tee geometry: existing native unequal-tee profile/CSG,rectangula
 Lasttwo sparsebranches: existing nativeCSG/unequalteeprofile/rectangular_transition,SciPy/ledger andAutoCAD adapters execute an opt-in440mmthroat,two45degreeoneplane construction inside originalreach. Actual149body network,16Decimalchecks and2assemblies/4nativeplan-sideviews execute.50mmcorestub is an internalcandidate target;actual118.913/53.021mm,not product approval. No newdependency/engine. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/COMPACT_BRANCH_STAGES.md).
 
 
-Unequal-angle taper follow-up: existing pinned rectangular_transition nativeCSG author,strictoneplane/equalangle readers,SciPy/pressureledger/IfcOpenShell/Manifold/AutoCAD adapters execute9two-stageassemblies onactual158body network. Primary4-4area4row is visually/native-text checked before boundedlookup;36freshqueries Decimalmatch. Sixassemblies shorten,three lengthen;9straight adjustments preserve equipment datums. Sourcecontractions remain tentative/interaction unaccepted. No newengine/dependency or genericMCPregistration. See SUPPORTED_TRANSITION_STAGES.md.
+Unequal-angle taper follow-up: existing pinned rectangular_transition nativeCSG author,strictoneplane/equalangle readers,SciPy/pressureledger/IfcOpenShell/Manifold/AutoCAD adapters execute9two-stageassemblies onactual158body network. Primary4-4area4row is visually/native-text checked before boundedlookup;36freshqueries Decimalmatch. Sixassemblies shorten,three lengthen;9straight adjustments preserve equipment datums. Sourcecontractions remain tentative/interaction unaccepted. No newengine/dependency or genericMCPregistration. See air/SUPPORTED_TRANSITION_STAGES.md.
 
 Constant-core pressure follow-up reuses existing saved native cap/profile readers,source_network_analysis,duct_fitting_data,source_pressure_ledger,rect-round source adapter and isolated AutoCAD pipeline on the actual164body model. Fresh114/4over118paths,3native detail views and184physical-body coordination execute. PrimaryAi/Mak2013PMC3872430 is flat-plate obstruction research,not matching branch geometry;no numerical interaction correction adopted. Component sensitivity uses separate internal common-inlet velocities and does not clear4production gaps. No new dependency/CFD engine introduced;read-only WSLprobe reports notinstalled. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/CONSTANT_JUNCTION_CORE.md).
 
-Actual80outlet3Dtrial: reuse pinned IfcOpenShell0.8.5 ShapeBuilder extrusion,IfcRevolvedAreaSolid hollow circle,independent native Axis and official mapped transforms;existing Manifold3.5.4,source prescribed_flows,round-reducer reader,AutoCAD/ezdxf and text-box/Shapely2.2.0STRtree adapters. A thin typed minor-round-bend reader adds no geometry/loss engine;11actual-model controls pass.77executed canonical meshes cover320rigid instances;bounded604body review avoids the failed14.7GBbulk-list strategy. FinalIFC shares whole ProductDefinitionShape assets;bare representation sharing failedWR11 and is not delivered. Existing MITpdf2plot99a8ee1 log/log calibration and isolated PyMuPDF1.26.7 execute on official TripleLock8in source:80max supported,80min outside visible support;per10ft axis preserved,no bend-angle correction inferred. No new dependency/runtime or separateKSelectMCP. See THREE_DIMENSIONAL_OUTLETS.md.
+Actual80outlet3Dtrial: reuse pinned IfcOpenShell0.8.5 ShapeBuilder extrusion,IfcRevolvedAreaSolid hollow circle,independent native Axis and official mapped transforms;existing Manifold3.5.4,source prescribed_flows,round-reducer reader,AutoCAD/ezdxf and text-box/Shapely2.2.0STRtree adapters. A thin typed minor-round-bend reader adds no geometry/loss engine;11actual-model controls pass.77executed canonical meshes cover320rigid instances;bounded604body review avoids the failed14.7GBbulk-list strategy. FinalIFC shares whole ProductDefinitionShape assets;bare representation sharing failedWR11 and is not delivered. Existing MITpdf2plot99a8ee1 log/log calibration and isolated PyMuPDF1.26.7 execute on official TripleLock8in source:80max supported,80min outside visible support;per10ft axis preserved,no bend-angle correction inferred. No new dependency/runtime or separateKSelectMCP. See air/THREE_DIMENSIONAL_OUTLETS.md.
 
-Actual logical equipment closure: official pinned IfcOpenShell0.8.5 root.reassign_class/system.add_port/connect_port/source placements join20VAV+20Jplenum candidates to the existing80downstream chains. Existing PTAC-specifichvac_devices adapter is unsuitable for VAVratings and is not substituted. Reuse prescribed_flows/boundary_paths/source_pressure_ledger on604products1287ports,with194conditional/264missing paths. Optional interface-evidence propagation prevents logical joins becoming certified physical caps;7actual controls and8existing tests plus20subtests execute. Existing CAD/font-box/Shapely/ezdxf engines deliver604GUID-linked native plan. No newpressure/geometry engine,dependency orKSelectMCP. See LOGICAL_SUPPLY_NETWORK.md.
+Actual logical equipment closure: official pinned IfcOpenShell0.8.5 root.reassign_class/system.add_port/connect_port/source placements join20VAV+20Jplenum candidates to the existing80downstream chains. Existing PTAC-specifichvac_devices adapter is unsuitable for VAVratings and is not substituted. Reuse prescribed_flows/boundary_paths/source_pressure_ledger on604products1287ports,with194conditional/264missing paths. Optional interface-evidence propagation prevents logical joins becoming certified physical caps;7actual controls and8existing tests plus20subtests execute. Existing CAD/font-box/Shapely/ezdxf engines deliver604GUID-linked native plan. No newpressure/geometry engine,dependency orKSelectMCP. See air/LOGICAL_SUPPLY_NETWORK.md.
 
 Smooth rigid branch gap: inspected installed pinned MIT fluids1.3.1 bend_rounded Rennels/Miller and official docs. Reuse existing native round-bend reader plus thin smooth_round_bend adapter;320actual bend evaluations and160terminal path reconstructions execute. Rennels has matching angle/R/D coverage;Miller not selected due sub10degree bends and unresolved disturbance lengths. Explicit roughness0 alternative recalculates160branch straights;arc friction included once. Three input rejection and matched-Re velocity-squared controls pass. Fresh354conditional/104missing percase;no installed flex/device/interaction/fullpressure acceptance. No newdependency. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/SMOOTH_RIGID_BEND_STUDY.md).
 
 VAVpressurestationfollowup: existing pinnedSDIOMPDF re-fetch matches heldsourceea1d801c;actualpage17Table6.A viewed and12/14VP/staticcolumns textchecked. Thin vav_operating_basis calls pinnedMITfluids1.3.1 interp;no pressureengine. Existing officialIfcOpenShellpset APIs add20source-boundcandidate baselines,40savedpropertyrows checked;all43,459originalentities unchanged/schema0.29conditionalpoints,11lowflowsoutsidepressuretable(noextrapolation,no controlrejection). Four domain/knot/typecontrols execute;velocity-plus-static baseline never inserted as two-plane totalpressureloss. No newdependency/KSelectMCP/CADexecution claimed. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/VAV_OPERATING_BASELINE.md).
 
-Terminalpressuregap: existing manufacturer_adpi catalogue reader + pinnedMITfluids1.3.1interp execute squared-flow pressure comparison on9reviewed8in source rows.14held-outPt/Pschecks compatible with declaredsource rounding;3domain/typecontrols. User toolkit0.1.1 report-verify actuallyrechecks2unchangednativePDFs;112CFM linear3.98757Pa versus squared3.64408Pa explains display mismatchunderexplicit0.01inwater roundingassumption,not softwareaccuracy/algorithmproof. Actual80endpointGUIDs×2flows160conditional budgets includeonePtboundaryload,neverPs+Pvagain. New adapterdoesnotreplaceoldADPI/pressureledgers. Plenumdatareviewrejectsfan7-1/ordinaryCrane tee asJ4outletsubstitutes;Illinoisprimaryfetch403(noequationsadopted). No newdependency/runtime/KSelectMCP. See TERMINAL_PRESSURE_BUDGET.md.
+Terminalpressuregap: existing manufacturer_adpi catalogue reader + pinnedMITfluids1.3.1interp execute squared-flow pressure comparison on9reviewed8in source rows.14held-outPt/Pschecks compatible with declaredsource rounding;3domain/typecontrols. User toolkit0.1.1 report-verify actuallyrechecks2unchangednativePDFs;112CFM linear3.98757Pa versus squared3.64408Pa explains display mismatchunderexplicit0.01inwater roundingassumption,not softwareaccuracy/algorithmproof. Actual80endpointGUIDs×2flows160conditional budgets includeonePtboundaryload,neverPs+Pvagain. New adapterdoesnotreplaceoldADPI/pressureledgers. Plenumdatareviewrejectsfan7-1/ordinaryCrane tee asJ4outletsubstitutes;Illinoisprimaryfetch403(noequationsadopted). No newdependency/runtime/KSelectMCP. See air/TERMINAL_PRESSURE_BUDGET.md.
 
-OpenJplenumconstructiongap: reuse pinnedofficialIfcOpenShell0.8.5ShapeBuilderextrude/nativeCSG/officialunassign-remove APIs,existingManifold3.5.4 closedmesh/connected-bore/primitiveboundschecks,trimeshcuts andAutoCAD/ezdxf. Thinlined_plenum_geometry buildscombinedmetal+linerwall withfouroutlets,no newkernel/solver.20actualmeshes/100caps,independentanalyticvolumes,five-mouthEuler/airprobes/schema0 pass. InitialorphanPDSfailurefixedwithofficialrepresentationcleanup;failedmodelpreservedprivate. SourceA2-10/11defaultliner/dimensionsviewed;0.8mmmetal/outsideW-H/unlinedcollar assumptions explicit.80externalcollarAABBs addnooverlapcandidate;priorcollisionproofonlyidentity/oldoccupiedboxhandoff,notremesh/clearanceacceptance. SixactualmaterialsectionsnativeDWGreopened/PDFviewed.80reducerjoints .254mIDversuscollar.250825mOD remainunverified. No newdependency/MCP orpressurelossclaimed. See OPEN_LINED_PLENUM.md.
+OpenJplenumconstructiongap: reuse pinnedofficialIfcOpenShell0.8.5ShapeBuilderextrude/nativeCSG/officialunassign-remove APIs,existingManifold3.5.4 closedmesh/connected-bore/primitiveboundschecks,trimeshcuts andAutoCAD/ezdxf. Thinlined_plenum_geometry buildscombinedmetal+linerwall withfouroutlets,no newkernel/solver.20actualmeshes/100caps,independentanalyticvolumes,five-mouthEuler/airprobes/schema0 pass. InitialorphanPDSfailurefixedwithofficialrepresentationcleanup;failedmodelpreservedprivate. SourceA2-10/11defaultliner/dimensionsviewed;0.8mmmetal/outsideW-H/unlinedcollar assumptions explicit.80externalcollarAABBs addnooverlapcandidate;priorcollisionproofonlyidentity/oldoccupiedboxhandoff,notremesh/clearanceacceptance. SixactualmaterialsectionsnativeDWGreopened/PDFviewed.80reducerjoints .254mIDversuscollar.250825mOD remainunverified. No newdependency/MCP orpressurelossclaimed. See air/OPEN_LINED_PLENUM.md.
 
-Collar/reducerfitgap: inspectedprimaryASHRAEconstruction/sealants andFoster32-19currentPDSR0519NP(actualpage2viewed,fd9011c4...),distinguishingmetalapplicationfromUL181flexclosure. No standardmanufacturedconnectorwithmatchedgeometryverified. Separatecustomsteppedcuff author reusesofficialIfcOpenShell0.8.5fullrevolution/wholePDSsharing/placement/realizingrelationship APIs,existingManifoldnative/primitivebounds/trimesh/Shapely/AutoCAD.2canonicalproductmeshes cover160properrigidinstances;160radialintervalchecks/insetairprobes/schema0 andactual4productDWGdetail/PDFexecute.25.4mmlap/0.8mmminimumwall/bondlineproxy remainassumptions;upstreamwall3.1875mmnotuniformgauge. No cure/fastener/leakage/pressure/manufacturerapprovalclaimed. No newdependency/MCP/solver. See STEPPED_CUFF_JOINTS.md.
+Collar/reducerfitgap: inspectedprimaryASHRAEconstruction/sealants andFoster32-19currentPDSR0519NP(actualpage2viewed,fd9011c4...),distinguishingmetalapplicationfromUL181flexclosure. No standardmanufacturedconnectorwithmatchedgeometryverified. Separatecustomsteppedcuff author reusesofficialIfcOpenShell0.8.5fullrevolution/wholePDSsharing/placement/realizingrelationship APIs,existingManifoldnative/primitivebounds/trimesh/Shapely/AutoCAD.2canonicalproductmeshes cover160properrigidinstances;160radialintervalchecks/insetairprobes/schema0 andactual4productDWGdetail/PDFexecute.25.4mmlap/0.8mmminimumwall/bondlineproxy remainassumptions;upstreamwall3.1875mmnotuniformgauge. No cure/fastener/leakage/pressure/manufacturerapprovalclaimed. No newdependency/MCP/solver. See air/STEPPED_CUFF_JOINTS.md.
 
-VAVstatic-to-totalgap: primary2012TerminalUnitEngineeringa2-7 pressuredefinitionPDF3bdcce59... actuallyviewed,2021LMHSstaticvalues independentlyDecimal-replayed withoutborrowingambiguousIOMDeltaVps column. Thinstatic_total_balance reuses loss_reference guards/pressureidentity;4tests3subtests execute signed/staticregain/seriescancellation andinputcontrols. ExistingMITfluids1.3.1interp/prescribed_flows/boundary_paths/source_pressure_ledger reconstructcurrent604product1287portcases.40fullyopen VAVterms withASSUMEDnativeupstream/candidateJentrytest-stationcorrespondence yield374conditional/84missing,notmanufacturerstation/controlledlossacceptance.140manufacturerunknownareas retained plus100separatecandidateareas.160terminalbudgets retainonecataloguePt. No newsolver/dependency/MCP orgeometrychange. See VAV_CANDIDATE_STATION_PRESSURE.md.
+VAVstatic-to-totalgap: primary2012TerminalUnitEngineeringa2-7 pressuredefinitionPDF3bdcce59... actuallyviewed,2021LMHSstaticvalues independentlyDecimal-replayed withoutborrowingambiguousIOMDeltaVps column. Thinstatic_total_balance reuses loss_reference guards/pressureidentity;4tests3subtests execute signed/staticregain/seriescancellation andinputcontrols. ExistingMITfluids1.3.1interp/prescribed_flows/boundary_paths/source_pressure_ledger reconstructcurrent604product1287portcases.40fullyopen VAVterms withASSUMEDnativeupstream/candidateJentrytest-stationcorrespondence yield374conditional/84missing,notmanufacturerstation/controlledlossacceptance.140manufacturerunknownareas retained plus100separatecandidateareas.160terminalbudgets retainonecataloguePt. No newsolver/dependency/MCP orgeometrychange. See air/VAV_CANDIDATE_STATION_PRESSURE.md.
 
-CFD convergence assessment reuses standard-library CSV/math and pinned SU2 history semantics. Actual three-study CLI replay and six controls execute; no new solver/dependency/MCP. See CFD_AIR_DOMAIN.md; numerical snapshots remain pending.
+CFD convergence assessment reuses standard-library CSV/math and pinned SU2 history semantics. Actual three-study CLI replay and six controls execute; no new solver/dependency/MCP. See simulation/CFD_AIR_DOMAIN.md; numerical snapshots remain pending.
 
 Actual current-model plan refresh reuses the existing pinned native/IFC stack: 764 GUIDs, saved DWG reopening and inspected plot, matching details and conditional calculations. No complete engineering acceptance. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/COORDINATED_SUPPLY_CANDIDATE.md).
 
 
-Native pressure backend: official blueCFD-Core 2024-1 / OpenFOAM12 build12-8e8552546d20 GPL3+ runs serial dummy Pstream from isolated runtime files extracted with official innoextract1.9 zlib/libpng. No system MPI or installer scripts. Existing Gmsh2.2 main/two-plenum meshes import without remeshing; writePrecision17 fixes coordinate collapse and all points exactly match source. Three native quality checks still fail in all cases. Thin standard-library log adapter rejects zero-exit failed checks; three tests and actual native log replay execute. No new CFD engine, mesh acceptance or pressure result. See OPENFOAM_IMPORT_PRECISION.md.
+Native pressure backend: official blueCFD-Core 2024-1 / OpenFOAM12 build12-8e8552546d20 GPL3+ runs serial dummy Pstream from isolated runtime files extracted with official innoextract1.9 zlib/libpng. No system MPI or installer scripts. Existing Gmsh2.2 main/two-plenum meshes import without remeshing; writePrecision17 fixes coordinate collapse and all points exactly match source. Three native quality checks still fail in all cases. Thin standard-library log adapter rejects zero-exit failed checks; three tests and actual native log replay execute. No new CFD engine, mesh acceptance or pressure result. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
-Pinned Gmsh4.15.2 constrained tetra-core optimization executes on actualfamily1 with explicit original interface; preservedprism/surface checks and nativeOpenFOAM review expose residualfailures. Netgen boundary change rejected. OpenFOAM12 nativeflowRateOutletVelocity and surfaceFieldValue execute singleoutlet200signedfluxsamples plus independent savedUdotSf; no newsolver ormultioutlet/physicalacceptance. See OPENFOAM_IMPORT_PRECISION.md.
+Pinned Gmsh4.15.2 constrained tetra-core optimization executes on actualfamily1 with explicit original interface; preservedprism/surface checks and nativeOpenFOAM review expose residualfailures. Netgen boundary change rejected. OpenFOAM12 nativeflowRateOutletVelocity and surfaceFieldValue execute singleoutlet200signedfluxsamples plus independent savedUdotSf; no newsolver ormultioutlet/physicalacceptance. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
-OpenFOAM12 prescribed-flow follow-up reuses exact officialtutorial mesh arrays and partitions only outletboundary57faces into30+27 for explicit1:2testtargets.600native steps/200signedwindow plus saved600UdotSf verify bothpatches. Thinstdlibflux-window guard has4targetedtests andactualreplay; wrongsplit/globalbalance andsignreversal rejected. No independentphysicalbranch/pressurevalidation. See OPENFOAM_IMPORT_PRECISION.md.
+OpenFOAM12 prescribed-flow follow-up reuses exact officialtutorial mesh arrays and partitions only outletboundary57faces into30+27 for explicit1:2testtargets.600native steps/200signedwindow plus saved600UdotSf verify bothpatches. Thinstdlibflux-window guard has4targetedtests andactualreplay; wrongsplit/globalbalance andsignreversal rejected. No independentphysicalbranch/pressurevalidation. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
-Native history gap: thinstdlibopenfoam_history parses exactpinned surfaceFieldValue columns and converts outwardvolume to inwardmass using explicitrho, retainingPaPt; existingcfd_convergence engine/thresholds reused unchanged. Three controls and frozenactual20sample replay execute, correctlyrejectpressure whileflow/masspass. No newsolver oracceptance. See OPENFOAM_IMPORT_PRECISION.md.
+Native history gap: thinstdlibopenfoam_history parses exactpinned surfaceFieldValue columns and converts outwardvolume to inwardmass using explicitrho, retainingPaPt; existingcfd_convergence engine/thresholds reused unchanged. Three controls and frozenactual20sample replay execute, correctlyrejectpressure whileflow/masspass. No newsolver oracceptance. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
-NativehistoryCLI reuses existingparser/cfd_convergence withoutthresholdchanges; hostproject containment/stablereads/sourcehashes/newoutput guards arethin orchestration. Five controls pass andactualfrozen200sample CLI matchespriorresults exactly (pressureFAIL). No solver, unitsinference orengineeringapproval added. See OPENFOAM_IMPORT_PRECISION.md.
+NativehistoryCLI reuses existingparser/cfd_convergence withoutthresholdchanges; hostproject containment/stablereads/sourcehashes/newoutput guards arethin orchestration. Five controls pass andactualfrozen200sample CLI matchespriorresults exactly (pressureFAIL). No solver, unitsinference orengineeringapproval added. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
-Wallresolutiongap: actualpinnednativefoamPostProcess/incompressibleFluid/yPlus executesonstable1050withoutchangingexistingfields. ExistingpinnedGmsh4.15.2BREP/layers/caps/exterior/verifier/coreoptimizer reused for40um17layer same-depthmesh. Aspectchecknowpasses but2qualitycategoriesremain; nativeportareasidentical. mapFieldsactualbundledsourcecheckedafterunsupportedcellVolumeWeight rejected; interpolate inverse-distance initialization pending, notconservative/pressureapproval. No newengine/dependency. See OPENFOAM_IMPORT_PRECISION.md.
+Wallresolutiongap: actualpinnednativefoamPostProcess/incompressibleFluid/yPlus executesonstable1050withoutchangingexistingfields. ExistingpinnedGmsh4.15.2BREP/layers/caps/exterior/verifier/coreoptimizer reused for40um17layer same-depthmesh. Aspectchecknowpasses but2qualitycategoriesremain; nativeportareasidentical. mapFieldsactualbundledsourcecheckedafterunsupportedcellVolumeWeight rejected; interpolate inverse-distance initialization pending, notconservative/pressureapproval. No newengine/dependency. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
-Native mapping follow-up: packaged mapFields inverse-distance interpolation now executes after target boundary-size validation; original six source field hashes unchanged and all mapped684730cell fields finite. Native postprocess recomputes Pt/yPlus rather than adopting interpolated derived fields. New-grid full-order screen fails; controlled higher-order-U/upwind-k-omega20step counterpart has no negative-k events and measured yPlus<1, but no full-window or engineering acceptance. Existing native engines only; no new dependency. See OPENFOAM_IMPORT_PRECISION.md.
+Native mapping follow-up: packaged mapFields inverse-distance interpolation now executes after target boundary-size validation; original six source field hashes unchanged and all mapped684730cell fields finite. Native postprocess recomputes Pt/yPlus rather than adopting interpolated derived fields. New-grid full-order screen fails; controlled higher-order-U/upwind-k-omega20step counterpart has no negative-k events and measured yPlus<1, but no full-window or engineering acceptance. Existing native engines only; no new dependency. See simulation/OPENFOAM_IMPORT_PRECISION.md.
 
 
 Course sizing gap: reuse the originalbrief-linked ductulator.com/metric/ V1.0.8
@@ -2656,29 +2656,29 @@ a websitecalculator, not a newlyintegrated open-sourceengine; allrightsreserved,
 noenginecodecopied, no dependency added. Existingfluids/csv/sourceboundlimits
 provide independent velocity/friction comparison and reportlab/pypdf produce
 the matchingreport. Airpropertyidentity and wholeprojectacceptance remainopen.
-See COURSEWORK_SCOPE.md.
+See workflow/COURSEWORK_SCOPE.md.
 
-General2DCADgap: existing discipline-specific writers and U-C4N schedule adapter cannot accept arbitrary declared symbol/dimension sheets. Reuse pinned ezdxf1.4.5 MIT native aligned-DIMENSION/render and block-reference APIs, checked official documentation and installed code, with existing guardedAutoCAD/export/PDFreference adapters. Thin drawing_document adds declarative fields/identity/source/layer/frame composition and independent native semantic comparison; no newgeometrykernel/dependency. Actual synthetic18entity and realcourse132entityDWG/PDF run. First multiplier100/labeloverlap trials rejected/corrected via actualvisualreview. Scope/remaining in DRAWING_DOCUMENT.md.
+General2DCADgap: existing discipline-specific writers and U-C4N schedule adapter cannot accept arbitrary declared symbol/dimension sheets. Reuse pinned ezdxf1.4.5 MIT native aligned-DIMENSION/render and block-reference APIs, checked official documentation and installed code, with existing guardedAutoCAD/export/PDFreference adapters. Thin drawing_document adds declarative fields/identity/source/layer/frame composition and independent native semantic comparison; no newgeometrykernel/dependency. Actual synthetic18entity and realcourse132entityDWG/PDF run. First multiplier100/labeloverlap trials rejected/corrected via actualvisualreview. Scope/remaining in cad/DRAWING_DOCUMENT.md.
 
-General2DMCPfollowup reuses officialMCP1.30.0 fixed-worker routing, host AutoCAD runtime, existing drawing_document author and cad_sheet PDF vectors. Adds no newserver/library/kernel. Independent source-document reconstruction checks DXF even after a forged artifact rehash; actual stored dimensions/blocks/layers and PDFreference reread withoutCADexecution. Seven targetedtests include actual stdio-native roundtrip; separate HVAC project actual132entity/twoDIM author+inspect execute and renderedpixels equal priorinspectedplot. Currentdesktopconnection not restarted/reloaded; no globalconfigchange. See DRAWING_DOCUMENT.md.
+General2DMCPfollowup reuses officialMCP1.30.0 fixed-worker routing, host AutoCAD runtime, existing drawing_document author and cad_sheet PDF vectors. Adds no newserver/library/kernel. Independent source-document reconstruction checks DXF even after a forged artifact rehash; actual stored dimensions/blocks/layers and PDFreference reread withoutCADexecution. Seven targetedtests include actual stdio-native roundtrip; separate HVAC project actual132entity/twoDIM author+inspect execute and renderedpixels equal priorinspectedplot. Currentdesktopconnection not restarted/reloaded; no globalconfigchange. See cad/DRAWING_DOCUMENT.md.
 
-Automaticviewlayoutgap: inspected officialsecnot/rectpackAPI/source, exacttag0.2.2==commit123d57e0ef22adb5ae5f09b435c69f0589f521d1,Apache2.0. PyPIsdist15e383505fdfbaeb55ec640a5825d9ca2ce89019a6cdd552d6e57ec36c68ba2a verified; pinnedinstalled9sourcehashes/exact-taglicense retained. Versionoptionalextra. Existingcad_text_layout checks intra-view approximate text boxes but has no viewpacker; existingGraphviz is graph-layout, not boundedCADviewpacking. Thin drawing_layout reusesrectpackMaxRects/ezdxfextents/drawing_document/nativeMCP. No packingengine rewritten. Three layout/five drawing/twoMCPtests pass, actualthreeviewBSE132entity2DIMMCPDWG/reopen/plotinspection execute. Unplacedviews rejected without changing scale; fonts/intra-view collisions remain scoped limitations. See DRAWING_DOCUMENT.md.
+Automaticviewlayoutgap: inspected officialsecnot/rectpackAPI/source, exacttag0.2.2==commit123d57e0ef22adb5ae5f09b435c69f0589f521d1,Apache2.0. PyPIsdist15e383505fdfbaeb55ec640a5825d9ca2ce89019a6cdd552d6e57ec36c68ba2a verified; pinnedinstalled9sourcehashes/exact-taglicense retained. Versionoptionalextra. Existingcad_text_layout checks intra-view approximate text boxes but has no viewpacker; existingGraphviz is graph-layout, not boundedCADviewpacking. Thin drawing_layout reusesrectpackMaxRects/ezdxfextents/drawing_document/nativeMCP. No packingengine rewritten. Three layout/five drawing/twoMCPtests pass, actualthreeviewBSE132entity2DIMMCPDWG/reopen/plotinspection execute. Unplacedviews rejected without changing scale; fonts/intra-view collisions remain scoped limitations. See cad/DRAWING_DOCUMENT.md.
 
-Existing-DWGtextrevisiongap: existing U-C4N source/schedule adapter already proves pinned DXF edits and block/paper preservation, but is bound to duct schedule inputs. Reuse ezdxf1.4.5 entity/TagCollector APIs and existing isolatedAutoCADexport/save/plot adapters for declarative TEXT before/after preconditions. No newCADengine/dependency. Initial nativeLISP trials unadopted (inline parse/loadrestriction), preserved privately, no securitysettings changed. Accepted existingDXFwriter path passes actual4609model-entity/4885record course trial with3approvednotes and allother entity/block/paper/style tags preserved; floatdelta2.91e-11withinexisting1e-7drawing-unit bound. Fourrevision/twoMCPtests pass including retainednativeDIMENSION/symbol fixture. Current scope ASCII unaligned unlockedmodelTEXT; arbitraryobjects/MTEXT/Unicode andengineering acceptance open. See DRAWING_DOCUMENT.md.
+Existing-DWGtextrevisiongap: existing U-C4N source/schedule adapter already proves pinned DXF edits and block/paper preservation, but is bound to duct schedule inputs. Reuse ezdxf1.4.5 entity/TagCollector APIs and existing isolatedAutoCADexport/save/plot adapters for declarative TEXT before/after preconditions. No newCADengine/dependency. Initial nativeLISP trials unadopted (inline parse/loadrestriction), preserved privately, no securitysettings changed. Accepted existingDXFwriter path passes actual4609model-entity/4885record course trial with3approvednotes and allother entity/block/paper/style tags preserved; floatdelta2.91e-11withinexisting1e-7drawing-unit bound. Fourrevision/twoMCPtests pass including retainednativeDIMENSION/symbol fixture. Current scope ASCII unaligned unlockedmodelTEXT; arbitraryobjects/MTEXT/Unicode andengineering acceptance open. See cad/DRAWING_DOCUMENT.md.
 
-Within-viewlabelgap: surveyed officialadjustText(text/display iterative) andtextalloc(directbox+line candidate allocation); onlyMITtextalloc1.2.4integrated. VerifiedPyPIwheel3c148a2d2eacffe7d83c44d00d81fd50186288ad801da9c8dacf02d840862f0b,4runtimehashes/exactdependencyversions/wheellicense retained. Thin drawing_labels feedsactualezdxfCADboxes to pinnedlower-levelallocator, reusesexisting route_annotations.path/route_drawing_qa clipping/nativeMCP. No newsolver/kernel/copyofpackingalgorithm. FourBSEsource-linkedlabels143entities/2DIM7leadersegments actuallysave/reopen/plot; tighterboundsunplacedlabelsrejected, initialdimension-crossingplotrejectedthenprotectednativeDIMtext+routedleaderscorrectedandactualcropviewed.14testsPASSno skip includingnativeMCP. OrdinaryLINEleaders/fontAABB/declaredobstacles remain scoped. See DRAWING_DOCUMENT.md.
+Within-viewlabelgap: surveyed officialadjustText(text/display iterative) andtextalloc(directbox+line candidate allocation); onlyMITtextalloc1.2.4integrated. VerifiedPyPIwheel3c148a2d2eacffe7d83c44d00d81fd50186288ad801da9c8dacf02d840862f0b,4runtimehashes/exactdependencyversions/wheellicense retained. Thin drawing_labels feedsactualezdxfCADboxes to pinnedlower-levelallocator, reusesexisting route_annotations.path/route_drawing_qa clipping/nativeMCP. No newsolver/kernel/copyofpackingalgorithm. FourBSEsource-linkedlabels143entities/2DIM7leadersegments actuallysave/reopen/plot; tighterboundsunplacedlabelsrejected, initialdimension-crossingplotrejectedthenprotectednativeDIMtext+routedleaderscorrectedandactualcropviewed.14testsPASSno skip includingnativeMCP. OrdinaryLINEleaders/fontAABB/declaredobstacles remain scoped. See cad/DRAWING_DOCUMENT.md.
 
-Current110body drawing reuses existing pinned IfcOpenShell native meshes, Shapely source_network_drawing.project and generic ezdxf/native CLI without a new engine/dependency. Actual native output301entities/110GUIDs/294contours and inspectedPDF prove coverage. NumPy coordinate normalization restores existing comparison tolerance; no engineering threshold changed. See DRAWING_DOCUMENT.md.
+Current110body drawing reuses existing pinned IfcOpenShell native meshes, Shapely source_network_drawing.project and generic ezdxf/native CLI without a new engine/dependency. Actual native output301entities/110GUIDs/294contours and inspectedPDF prove coverage. NumPy coordinate normalization restores existing comparison tolerance; no engineering threshold changed. See cad/DRAWING_DOCUMENT.md.
 
-Currentbranchdetailgap reuses installed pinned trimesh mesh_plane, IfcOpenShell world meshes/port placements, rectpack view packing and shared generic drawing CLI. Tenactualsidecuts/20GUIDs/10nativeDIM/615entities execute inAutoCAD; all10DIM independentlymatchnativeportseparations. ActualPDF inspected aftertitleoverlapcorrection; no newengine/dependency or pressureapproval. See DRAWING_DOCUMENT.md.
+Currentbranchdetailgap reuses installed pinned trimesh mesh_plane, IfcOpenShell world meshes/port placements, rectpack view packing and shared generic drawing CLI. Tenactualsidecuts/20GUIDs/10nativeDIM/615entities execute inAutoCAD; all10DIM independentlymatchnativeportseparations. ActualPDF inspected aftertitleoverlapcorrection; no newengine/dependency or pressureapproval. See cad/DRAWING_DOCUMENT.md.
 
-GenericIFCsectiongap: existing concept_section is facade/storey-bound; ifc_drawing and source_network_drawing project specific geometry/network workflows. Reuse their verified pinned IfcOpenShell0.8.5(LGPL)/trimesh5.2.0(MIT) mesh_plane/NumPy2.5.4 APIs with existing circular_geometry.configure, rectpack and generic drawing engines. Thinadapter adds explicit sourceSHA/GUID/orthonormalframe/nativeport dimension binding and regenerated inspection, not a new geometry engine. Two new controls/11relatedtests PASS plus actual10view/20product/10DIM MCP native trial. No new dependency/download. See DRAWING_DOCUMENT.md.
+GenericIFCsectiongap: existing concept_section is facade/storey-bound; ifc_drawing and source_network_drawing project specific geometry/network workflows. Reuse their verified pinned IfcOpenShell0.8.5(LGPL)/trimesh5.2.0(MIT) mesh_plane/NumPy2.5.4 APIs with existing circular_geometry.configure, rectpack and generic drawing engines. Thinadapter adds explicit sourceSHA/GUID/orthonormalframe/nativeport dimension binding and regenerated inspection, not a new geometry engine. Two new controls/11relatedtests PASS plus actual10view/20product/10DIM MCP native trial. No new dependency/download. See cad/DRAWING_DOCUMENT.md.
 
-GenericIFCprojectionfollowup reuses existing source_network_drawing.project and pinnedShapely2.2.0, not a new projection engine. Thinframe transform/outputadapter extends sectionrecipe with explicit projection kind. Actual110GUIDMCP/native plan and independent110mesh-bound checks execute; max4.71e-9m coordinateextentdifference. Twelve relatedtestsPASS; actualPDFviewed. No newdependencies. See DRAWING_DOCUMENT.md.
+GenericIFCprojectionfollowup reuses existing source_network_drawing.project and pinnedShapely2.2.0, not a new projection engine. Thinframe transform/outputadapter extends sectionrecipe with explicit projection kind. Actual110GUIDMCP/native plan and independent110mesh-bound checks execute; max4.71e-9m coordinateextentdifference. Twelve relatedtestsPASS; actualPDFviewed. No newdependencies. See cad/DRAWING_DOCUMENT.md.
 
-Actualsystemschematictrial reuses previously evaluatedGraphviz13.1.2 exactdot hash from three_phase_drawing, existingezdxfBezierflattening and genericnative drawing. Projectscript adapts nativeIFCportgraph/currentpressureledger; no newlayout engine/dependency or generalMCPschematicadapterclaim. 110nodes109arrowheads239reconciledports/5gapmarkers nativeverified, actualPDFinspected. See DRAWING_DOCUMENT.md.
+Actualsystemschematictrial reuses previously evaluatedGraphviz13.1.2 exactdot hash from three_phase_drawing, existingezdxfBezierflattening and genericnative drawing. Projectscript adapts nativeIFCportgraph/currentpressureledger; no newlayout engine/dependency or generalMCPschematicadapterclaim. 110nodes109arrowheads239reconciledports/5gapmarkers nativeverified, actualPDFinspected. See cad/DRAWING_DOCUMENT.md.
 
-Genericdeclaredsystemgraph gap: existing three_phase_drawing binds electrical study sources and is not a generic graph contract. Newthin drawing_graph reuses its evaluatedGraphviz13.1.2 exactDOTSHA and ezdxfBezier4P APIs plus genericdrawing/nativepipeline. Declared sourcehashes/nodeedgeidentity/boxlabel fit/host-onlyexe checks added; no layoutkernel copied/newdependency. Actual110node109edge MCP+native trial independentlyreconciledtoIFC, actualPDFviewed. EightrelatedtestsPASS. StoredGraphvizlayout replay isexplicitlynotGraphvizreexecution/authenticatedprovenance or automaticIFCinterpretation. See DRAWING_DOCUMENT.md.
+Genericdeclaredsystemgraph gap: existing three_phase_drawing binds electrical study sources and is not a generic graph contract. Newthin drawing_graph reuses its evaluatedGraphviz13.1.2 exactDOTSHA and ezdxfBezier4P APIs plus genericdrawing/nativepipeline. Declared sourcehashes/nodeedgeidentity/boxlabel fit/host-onlyexe checks added; no layoutkernel copied/newdependency. Actual110node109edge MCP+native trial independentlyreconciledtoIFC, actualPDFviewed. EightrelatedtestsPASS. StoredGraphvizlayout replay isexplicitlynotGraphvizreexecution/authenticatedprovenance or automaticIFCinterpretation. See cad/DRAWING_DOCUMENT.md.
 
 Currentlayoutpressuregap: rebase existing verified compact-branch-stages construction+rectangular pressure adapter onto current110source; reuse pinned IFC/nativeCSG/profile/Manifold/Decimal/SciPy and generic sourcebound section CLI. No newengine/dependency. Actual114body247port113link model preserves108shapes/21boundaries;113nativecaps/0intersections/113unwaivedlinkedcontacts,16Decimalqueries,6nativeDWGDIM andactualPDFexecute. Bothcases79conditional9gaps vs73/11. Originalprotected4-2page19visuallychecked; no rawsource redistribution. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/RECENTERED_COMPACT_BRANCHES.md).
 
@@ -2686,9 +2686,9 @@ Currentbullheadgap: reuse earlier verified area-sum construction/source5-33+4-2 
 
 Currentcrossgap: reuse earlier verified reduced-cross source5-35/5-23 and4-2 construction/pressure/profile engines. Reuse current two-stage-chain translation before trimmingactualstraights; no newkernel/dependency. Actual118bodies255ports117links,109unchangedshapes/21boundaryframes,117nativecaps0intersections/117unwaivedlinkedcontacts;10Decimalqueries and3nativeDWGDIM/actualPDF verified. Bothcases88conditional4gaps,allremainingnumericgapsoncompoundjunction. Source48diverginginstructionvisuallyrechecked. No noise/product/fullpressureapproval. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/RECENTERED_CROSS.md).
 
-NativeIFCtopologygap: existing source_network_analysis/private schematic scripts already use pinned IfcOpenShell0.8.5(LGPL) get_ports/get_port_element and native port relations. Thin drawing_ifc_graph binds those APIs to the existing general Graphviz/ezdxf/native renderer, with explicit selection/SOURCE-SINK guards, external-vs-open boundary records, source hashes and component CSV. No newtopology/layout engine/dependency. Actual118nodes255ports117links MCP/native execution; rawIFCRelNests/ConnectsPorts check,118savedlabels117arrowheads andactualPDFreview execute. Eleven relatedtestsPASS. Scope is connectivity,not geometry/pressure or automatic semantic interpretation. See DRAWING_DOCUMENT.md.
+NativeIFCtopologygap: existing source_network_analysis/private schematic scripts already use pinned IfcOpenShell0.8.5(LGPL) get_ports/get_port_element and native port relations. Thin drawing_ifc_graph binds those APIs to the existing general Graphviz/ezdxf/native renderer, with explicit selection/SOURCE-SINK guards, external-vs-open boundary records, source hashes and component CSV. No newtopology/layout engine/dependency. Actual118nodes255ports117links MCP/native execution; rawIFCRelNests/ConnectsPorts check,118savedlabels117arrowheads andactualPDFreview execute. Eleven relatedtestsPASS. Scope is connectivity,not geometry/pressure or automatic semantic interpretation. See cad/DRAWING_DOCUMENT.md.
 
-Repeated source IFC projection performance gap: existing pinned py-spy0.4.3 identified native create_shape and GEOS union work in own598product run. Existing forward geometry serialization and pinned IfcOpenShell/Shapely reused for per-compose exactgeometry/context/localnormal caches. No new kernel/dependency. Source inventory598products/182meshkeys/217projectionkeys; not completedbenchmark.14relatedtestsPASS; actualfullnative trialpending. Originalstrict cleanupbound kept; explicitrawretention view/GUIDsrecorded. See DRAWING_DOCUMENT.md.
+Repeated source IFC projection performance gap: existing pinned py-spy0.4.3 identified native create_shape and GEOS union work in own598product run. Existing forward geometry serialization and pinned IfcOpenShell/Shapely reused for per-compose exactgeometry/context/localnormal caches. No new kernel/dependency. Source inventory598products/182meshkeys/217projectionkeys; not completedbenchmark.14relatedtestsPASS; actualfullnative trialpending. Originalstrict cleanupbound kept; explicitrawretention view/GUIDsrecorded. See cad/DRAWING_DOCUMENT.md.
 
 Completed current full598product CLI trial: exact caches182native meshes/217projection builds per composition; AutoCAD save/reopen and independent source reconstruction/598GUID12,904contour coverage execute. Actual whole PDF/four raw regions reviewed;19related tests pass. Drawing-only .0001m/.05rad target explicitlysourcebound; defaultanalysisquality unchanged. Projected-roundoff area exclusions and four raw retained products recorded, not unqualifiedly accepted as fabricated geometry. No full pressure/ADPI acceptance or desktopreload. See evidence/current-full-network-drawing.json.
 
@@ -2702,7 +2702,7 @@ Actual native mesh-quality gap closed for one unlayered source plenum using pinn
 
 Layer-coverage false-positive gap: reuse pinned native OpenFOAM12 foamDictionary rather than adding a dictionary parser. Actual final layer field is read(case-cwd/relativepath workaround), and thin declared-count assess_layer_coverage separately rejects the real MeshOK/zero-layer result. Fourteen related tests including five new controls pass; native file/boundary/helper hashes retained. No new engine/dependency/MCP/height/area/yPlus or pressure acceptance. See evidence/plenum-layer-coverage-gate.json.
 
-Current source system milestone: existing IFC graph + Graphviz13.1.2/EPL2 + rectpack0.2.2/Apache2 + native AutoCAD adapters reused for three actual A1 sheets; 598 reopened labels and 80 flow strings independently matched. No port-routing prototype shipped. See CURRENT_SYSTEM_DRAWINGS.md and evidence/current-system-drawings.json.
+Current source system milestone: existing IFC graph + Graphviz13.1.2/EPL2 + rectpack0.2.2/Apache2 + native AutoCAD adapters reused for three actual A1 sheets; 598 reopened labels and 80 flow strings independently matched. No port-routing prototype shipped. See cad/CURRENT_SYSTEM_DRAWINGS.md and evidence/current-system-drawings.json.
 
 ADPI actual spatial gap: existing pinned SciPy1.18.1/BSD3 differential_evolution (source04134c8c..., licensef0f5c56...) reused through private project composition with existing Shapely2.2.0 allocation/source-ray and fluids1.3.1 catalogue/source-curve helpers. No new optimizer/dependency/general agent capability. Two bounded spatial families execute with fresh80cell allocations; final source-based9parameter refinement preserves exact area/flow but fails35terminals. Rejected, not extended/adopted/drawn. See evidence/adpi-spatial-layout.json.
 
@@ -2716,7 +2716,7 @@ Source-informed transient gap: official DOE2013 Beach/Prahl/Lange report07b071a5
 
 Native OpenFOAM12 extrudeMesh (GPL-3.0-or-later) now executes retained-core four-outlet extension on the actual quality-passed plenum. Thin private source-face mapping preserves original measurement stations; native full check passes. No replacement mesh engine/dependency or extended pressure acceptance. Pins and executed evidence: [outlet extension](evidence/plenum-outlet-extension.json).
 
-Fixed-step physical-time history diagnostics now reuse existing pinned NumPy2.5.4 trapezoidal quadrature through a small strict native reader. Actual five981-row project histories match24prior statistics; no new CFD engine or acceptance gate. See [scope](OPENFOAM_TRANSIENT.md).
+Fixed-step physical-time history diagnostics now reuse existing pinned NumPy2.5.4 trapezoidal quadrature through a small strict native reader. Actual five981-row project histories match24prior statistics; no new CFD engine or acceptance gate. See [scope](simulation/OPENFOAM_TRANSIENT.md).
 Explicit service partitions reuse pinned Shapely2.2.0/BSD-3-Clause clipping+union and existing air_load composition, adding ID/basis/partition validation rather than a new allocation engine. Python API only; unchanged CLI/MCP. Actual64candidate geometry+192area/flow values match independent strip calculation;11targeted tests pass. See [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/EXPLICIT_SERVICE_PARTITION.md).
 
 ### IfcOpenShell invalid-file cleanup

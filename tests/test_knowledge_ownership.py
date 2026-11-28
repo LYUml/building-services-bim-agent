@@ -114,7 +114,7 @@ class KnowledgeOwnershipTests(unittest.TestCase):
 
     def test_domain_methods_are_local_but_shared_orchestration_stays_global(self):
         self.baseline();actual=core.file_hash
-        for path,global_gate in [(ROOT/'src/bsa/knowledge/sources.py',False),(ROOT/'src/bsa/workflow.py',True)]:
+        for path,global_gate in [(ROOT/'src/bsa/knowledge/sources.py',False),(ROOT/'src/bsa/_workflow/workflow.py',True)]:
             def changed(p):return '0'*64 if Path(p)==path else actual(p)
             with patch.object(core,'file_hash',side_effect=changed):tasks=self.impact()
             self.assertTrue(tasks['library']['invalidated'])
@@ -152,7 +152,7 @@ class KnowledgeOwnershipTests(unittest.TestCase):
         self.save(self.f.manifest,self.f.data);self.baseline()
         paths=read_json(self.root/'baseline/workflow.json')['knowledge_input_ownership']['tasks']['library']
         self.assertIn(str(self.f.manifest),paths)
-        self.assertIn(str(ROOT/'src/bsa/reference_library.py'),paths)
+        self.assertIn(str(ROOT/'src/bsa/_platform/reference_library.py'),paths)
         self.f.data['sources'][0]['conditions']='Changed declared applicability; still not authenticated'
         self.save(self.f.manifest,self.f.data)
         tasks=self.impact();self.assertTrue(tasks['library']['invalidated'])

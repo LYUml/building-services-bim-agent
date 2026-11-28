@@ -18,7 +18,7 @@
       "kind": "local_standard_modifications",
       "index_url": "https://www.hkfsd.gov.hk/eng/fire_protection/notices/guidance.html",
       "reviewed_on": "2026-11-09",
-      "applicability_note": "Explicit project edition, FSD accommodation applicability and licensed-premises decision required. See docs/HK_EMERGENCY_LIGHTING.md."
+      "applicability_note": "Explicit project edition, FSD accommodation applicability and licensed-premises decision required. See docs/lighting/HK_EMERGENCY_LIGHTING.md."
     }
   },
   "rules": [

@@ -35,7 +35,7 @@ def execute(request,paths,runtime,out):
         p=upstream/name
         if name and p.is_file() and (p.suffix in ('.py','.json') or p.name in ('LICENSE','NOTICE')):pins[str(p)]=digest(p)
     script=ROOT/'scripts/moosas_space_exchange.py'
-    for p in (script,ROOT/'scripts/probe_moosas_ifc.py',Path(__file__),ROOT/'src/bsa/thermal_binding.py',ROOT/'src/bsa/thermal_geometry.py',ROOT/'src/bsa/annual_energy.py',ROOT/'src/bsa/box_geometry.py'):
+    for p in (script,ROOT/'scripts/probe_moosas_ifc.py',Path(__file__),ROOT/'src/bsa/_energy/thermal_binding.py',ROOT/'src/bsa/_energy/thermal_geometry.py',ROOT/'src/bsa/_energy/annual_energy.py',ROOT/'src/bsa/_bim/box_geometry.py'):
         pins[str(p.resolve())]=digest(p)
     command=[sys.executable,str(script),'--ifc',str(paths['ifc']),'--binding',str(paths['binding']),'--upstream',str(upstream),'--deps',str(deps),'--out',str(out/'exchange')]
     try:

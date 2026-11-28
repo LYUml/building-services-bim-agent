@@ -26,7 +26,7 @@ def external_inputs():return runtime.external_inputs()
 
 
 def methods():
-    files=[*Path(engine.__file__).parent.glob('*.py'),engine.PROJECT_SCHEMA,ROOT/'src/bsa/source_refs.py',ROOT/'src/bsa/engineering_data/model.py',ROOT/'src/bsa/verification_scope.py']
+    files=[*Path(engine.__file__).parent.glob('*.py'),engine.PROJECT_SCHEMA,ROOT/'src/bsa/_workflow/source_refs.py',ROOT/'src/bsa/engineering_data/model.py',ROOT/'src/bsa/_platform/verification_scope.py']
     return {str(p):file_hash(p) for p in files}
 
 

@@ -26,7 +26,7 @@ class TCFFanWorkflowTests(unittest.TestCase):
         diagnosis=(root/'workflow/diagnosis.json').read_text()
         self.assertIn('manufacturer performance tolerance',diagnosis)
         _,inputs=validate_plan(root/'plan.json');self.assertIn(root/'extraction/disjoint-paths.json',inputs)
-        self.assertIn(ROOT/'src/bsa/rectangular_fan.py',inputs)
+        self.assertIn(ROOT/'src/bsa/_air/rectangular_fan.py',inputs)
 
     def test_missing_runtime_stays_pending_without_generated_results(self):
         r=self.runner['run'](self.root/'missing',PDF,EXTRACTION)

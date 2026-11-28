@@ -88,7 +88,7 @@ class SpatialAirBalanceWorkflowTests(unittest.TestCase):
 
     def test_stripped_method_pins_and_rewritten_totals_reject(self):
         _,out=self.execute('tampered');path=out/'air-balance/air-balance.json';original=json.loads(path.read_text())
-        changed=copy.deepcopy(original);changed['inputs'].pop(str(ROOT/'src/bsa/air_load.py'));path.write_text(json.dumps(changed))
+        changed=copy.deepcopy(original);changed['inputs'].pop(str(ROOT/'src/bsa/_air/air_load.py'));path.write_text(json.dumps(changed))
         with self.assertRaisesRegex(ValueError,'Complete'):verify_balance(out/'air-balance')
         changed=copy.deepcopy(original);changed['calculation']['totals']['supply_flow_L_s']+=1;path.write_text(json.dumps(changed))
         with self.assertRaisesRegex(ValueError,'source replay'):verify_balance(out/'air-balance')

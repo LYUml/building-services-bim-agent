@@ -1,3 +1,4 @@
+from bsa import module_source
 import copy
 import json
 from pathlib import Path
@@ -61,7 +62,7 @@ class RectangularDesignTests(unittest.TestCase):
             self.assertTrue(verify(out)['integrity_pass'])
             inputs=json.loads((out/'workflow.json').read_text())['inputs']
             for name in ('rectangular_design','rectangular_network','network_design','network'):
-                self.assertIn(str(ROOT/f'src/bsa/{name}.py'),inputs)
+                self.assertIn(str(module_source(f'{name}.py')),inputs)
 
     def test_no_feasible_workflow_blocks_review_and_writes_no_selected_model(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:

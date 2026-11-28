@@ -1,3 +1,4 @@
+from bsa import module_source
 import copy
 import json
 from pathlib import Path
@@ -47,7 +48,7 @@ class DrawingWorkflowTests(unittest.TestCase):
     def test_source_and_method_pins_include_document_adapters(self):
         _,inputs=validate_plan(self.plan)
         for name in ['drawing_document.py','drawing_access.py','cad_sheet.py','native_cad.py']:
-            self.assertIn(ROOT/'src/bsa'/name,inputs)
+            self.assertIn(module_source(name),inputs)
         self.assertIn(self.root/'document.json',inputs)
 
     @unittest.skipUnless(DEFAULT_EXE.is_file(),'Requires actual AutoCAD save/reopen')

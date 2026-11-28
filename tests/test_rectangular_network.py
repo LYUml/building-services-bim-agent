@@ -76,8 +76,8 @@ class RectangularNetworkTests(unittest.TestCase):
             self.assertEqual([r['status'] for r in result['tasks']],['pass','pending'])
             self.assertTrue(verify(out)['integrity_pass'])
             inputs=json.loads((out/'workflow.json').read_text())['inputs']
-            self.assertIn(str(ROOT/'src/bsa/rectangular_network.py'),inputs)
-            self.assertIn(str(ROOT/'src/bsa/network.py'),inputs)
+            self.assertIn(str(ROOT/'src/bsa/_air/rectangular_network.py'),inputs)
+            self.assertIn(str(ROOT/'src/bsa/_networks/network.py'),inputs)
 
     def test_failed_budget_blocks_required_consumer(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:

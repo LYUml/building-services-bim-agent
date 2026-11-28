@@ -83,7 +83,7 @@ class RectangularFanTests(unittest.TestCase):
             for name in ('fan-project.json','fan-curve.json','fan-plan.json','fan-brief.md'):shutil.copyfile(EX/name,root/name)
             path=root/'fan-plan.json'
             _,inputs=validate_plan(path)
-            self.assertIn(ROOT/'src/bsa/pump.py',inputs)
+            self.assertIn(ROOT/'src/bsa/_water/pump.py',inputs)
             r=execute(path,root/'positive')
             self.assertEqual(r['tasks']['fan']['status'],'pass')
             self.assertEqual(r['tasks']['review']['status'],'pending')

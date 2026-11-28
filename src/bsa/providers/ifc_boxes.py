@@ -1,4 +1,5 @@
 """Native IFC provider for the common box-space contract;no MOOSAS runtime needed."""
+from bsa import module_source
 import json
 from pathlib import Path
 import subprocess
@@ -18,7 +19,7 @@ def validate_request(request):
 def execute(request,paths,runtime,out):
     script=ROOT/'scripts/ifc_box_exchange.py'
     methods=[script,ROOT/'scripts/moosas_space_exchange.py',ROOT/'scripts/probe_moosas_ifc.py',
-        *(ROOT/'src/bsa'/name for name in ('thermal_binding.py','thermal_geometry.py','annual_energy.py','box_geometry.py'))]
+        *(module_source(name) for name in ('thermal_binding.py','thermal_geometry.py','annual_energy.py','box_geometry.py'))]
     pins={str(p):digest(p) for p in methods}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     frame=out/'coordinate-frame.json';frame.write_text(json.dumps(request['coordinate_frame']),encoding='utf-8')

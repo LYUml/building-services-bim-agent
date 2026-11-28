@@ -24,6 +24,18 @@ def classify(path, policy):
         return "local"
     if any(fnmatchcase(part, pattern) for part in parts for pattern in policy["cache-names"]):
         return "cache"
+    boundaries = policy["module-root-files"]
+    if root == "docs" or parts[:2] == ["src", "bsa"]:
+        base = "docs" if root == "docs" else "src/bsa"
+        relative = parts[len(base.split("/")):]
+        if root == "docs" and relative and relative[0] in boundaries["assets"]:
+            return "source"
+        if len(relative) == 1 and relative[0] in boundaries["docs" if root == "docs" else "source"]:
+            return "source"
+        owned = {folder for folders in policy["modules"].values() for folder in folders}
+        if len(relative) >= 2 and f"{base}/{relative[0]}" in owned:
+            return "source"
+        return "unknown"
     if len(parts) == 1 and path in policy["root-files"]:
         return "source"
     if len(parts) > 1 and any(root in policy[group] for group in GROUPS):

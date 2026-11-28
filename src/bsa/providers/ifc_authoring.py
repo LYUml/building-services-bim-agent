@@ -1,4 +1,5 @@
 """Thin isolated provider for the existing native IfcOpenShell BIM authoring engine."""
+from bsa import module_source
 import importlib.metadata
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ def validate_request(request):
 
 def execute(request,paths,runtime,out):
     names=('bim.py','cli.py','engine.py','circular_geometry.py','circular_elbow.py','rectangular_geometry.py','rectangular_elbow.py')
-    pins={str(ROOT/'src/bsa'/name):digest(ROOT/'src/bsa'/name) for name in names}
+    pins={str(module_source(name)):digest(module_source(name)) for name in names}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if importlib.metadata.version('ifcopenshell')!='0.8.5':return outcome('unavailable','runtime_incompatible','Pinned IfcOpenShell0.8.5 required')

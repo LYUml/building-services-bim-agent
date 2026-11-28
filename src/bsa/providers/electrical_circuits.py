@@ -1,4 +1,5 @@
 """Thin common boundary around the existing conditional single-phase calculator."""
+from bsa import module_source
 import importlib.metadata
 from pathlib import Path
 from ..cli import digest
@@ -68,7 +69,7 @@ def verify_schematic(project,path):
 
 def execute(request,paths,runtime,out):
     from ..cli import run
-    pins={str(ROOT/'src/bsa'/n):digest(ROOT/'src/bsa'/n) for n in ('engine.py','cli.py')}
+    pins={str(module_source(n)):digest(module_source(n)) for n in ('engine.py','cli.py')}
     def failed(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if importlib.metadata.version('ezdxf')!='1.4.5':return failed('unavailable','runtime_incompatible','Pinned ezdxf1.4.5 required')
@@ -87,7 +88,7 @@ def verify_evidence(result,result_path):
     project_path=(request_path.parent/request['sources']['project']['path']).resolve();project=validate_project(read_json(project_path))
     folder=Path(result_path).parent/'analysis';report=read_json(folder/'calculations.json')
     for name in ('engine.py','cli.py'):
-        path=ROOT/'src/bsa'/name
+        path=module_source(name)
         if result['inputs'].get(str(path))!=digest(path):raise ValueError('Electrical method evidence differs')
     if report!=calculate(project):raise ValueError('Electrical retained result differs from source replay')
     verify_schematic(project,folder/'devices.dxf')

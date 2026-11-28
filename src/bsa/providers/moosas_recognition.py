@@ -45,7 +45,7 @@ def projection(request,paths,report):
 def execute(request,paths,runtime,out):
     pins={}
     def failed(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
-    for p in (ROOT/'scripts/probe_moosas_transform.py',ROOT/'scripts/probe_moosas_ifc.py',ROOT/'src/bsa/spatial_recognition_check.py',ROOT/'src/bsa/ifc_space_surfaces.py',ROOT/'src/bsa/solid_clash.py'):
+    for p in (ROOT/'scripts/probe_moosas_transform.py',ROOT/'scripts/probe_moosas_ifc.py',ROOT/'src/bsa/_bim/spatial_recognition_check.py',ROOT/'src/bsa/_bim/ifc_space_surfaces.py',ROOT/'src/bsa/_bim/solid_clash.py'):
         pins[str(p)]=digest(p)
     if not runtime.get('upstream') or not runtime.get('deps'):return failed('unavailable','runtime_missing','Explicit pinned upstream and isolated dependencies required')
     upstream,deps=(Path(runtime[k]).resolve() for k in ('upstream','deps'))

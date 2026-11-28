@@ -1,4 +1,5 @@
 """Existing saved-native IFC water binding exposed as a common analysis provider."""
+from bsa import module_source
 import importlib.metadata
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ ACCEPTANCE_SCOPE='Saved IFC hollow pipe/profile/port/selected-system agreement a
 METHODS=(*epanet_water.METHODS,'water_binding.py','ifc_drawing.py','circular_geometry.py','circular_elbow.py')
 
 
-def methods():return [ROOT/'scripts/water_saved_graph.py',Path(epanet_water.__file__),*[ROOT/'src/bsa'/n for n in METHODS]]
+def methods():return [ROOT/'scripts/water_saved_graph.py',Path(epanet_water.__file__),*[module_source(n) for n in METHODS]]
 
 
 def external_inputs():return epanet_water.external_inputs()

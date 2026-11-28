@@ -62,4 +62,4 @@ See docs/evidence/moosas-transform-probe.json for all four executed cases,
 including the default failure. This probe is not a registered common provider,
 DWG/RVT architectural recognizer,thermal-ready model or completed MEP design.
 KLEGB/MOOSAS remains Apache-2.0;see third_party/licenses/moosas.txt and
-docs/MOOSAS_MODULE_MAP.md for attribution and the fixed upstream commit.
+docs/workflow/MOOSAS_MODULE_MAP.md for attribution and the fixed upstream commit.

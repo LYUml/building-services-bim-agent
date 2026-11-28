@@ -30,5 +30,5 @@ normal sheet thickness. Product/gauge/fabrication/source interpretation and
 pressure acceptance remain separate. IFC/native CAD verification is downstream;
 the worker explicitly retains IFC_verified=false and design_accepted=false.
 
-See docs/VAV_INLET_CONNECTIONS.md for actual20case project execution and the
+See docs/air/VAV_INLET_CONNECTIONS.md for actual20case project execution and the
 separately verified native IFC/AutoCAD composition using these geometry outputs.
