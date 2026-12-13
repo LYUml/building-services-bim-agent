@@ -368,42 +368,56 @@ def optimize(groups, b):
     for i in reversed(range(count)):
         remaining[i] = remaining[i + 1] + max(z["priority"] for z in groups[i])
         minimum[i] = minimum[i + 1] + np.min([z["energy"] for z in groups[i]], axis=0)
+    # Compute a bound for a whole sibling set before visiting any children.
+    # Only expand states that can improve the incumbent. Counting discarded
+    # leaves as full states used to exhaust the budget on small residential jobs.
+    energies = [np.stack([q["energy"] for q in group]) for group in groups]
+    utilities = [np.asarray([q["priority"] for q in group]) for group in groups]
     best = -math.inf
     winners = []
     nodes = 0
+    evaluated = 0
+    complete = True
 
     def solve(depth, selected, load, score):
-        nonlocal best, winners, nodes
+        nonlocal best, winners, nodes, evaluated, complete
+        if nodes >= 350000:
+            complete = False
+            return
         nodes += 1
-        if nodes > 350000:
-            return
-        peak = 10 * math.log10((load + minimum[depth]).max())
-        ceiling = (
-            score + remaining[depth] + noise_score(peak, limit) - 200 * (peak > limit)
+        next_load = load + energies[depth]
+        trial = score + utilities[depth]
+        # Optimistic independent lower envelopes per receiver are safe even
+        # when no single remaining station attains every receiver minimum.
+        peak = 10.0 * np.log10(np.max(next_load + minimum[depth + 1], axis=1))
+        bounds = (
+            trial
+            + remaining[depth + 1]
+            + np.clip(limit - peak, 0.0, 20.0)
+            - 200 * (peak > limit)
         )
-        if ceiling <= best + 1e-10:
-            return
-        if depth == count:
-            best = ceiling
-            winners = selected
-            return
-        for cand in groups[depth]:
-            if nodes > 350000:
+        evaluated += len(bounds)
+        promising = np.flatnonzero(bounds > best + 1e-10)
+        for j in promising[np.argsort(-bounds[promising], kind="stable")]:
+            if not complete or bounds[j] <= best + 1e-10:
                 break
+            cand = groups[depth][j]
             if any(cand["footprint"].intersects(z["footprint"]) for z in selected):
                 continue
-            solve(
-                depth + 1,
-                selected + [cand],
-                load + cand["energy"],
-                score + cand["priority"],
-            )
+            if depth + 1 == count:
+                best = float(bounds[j])
+                winners = selected + [cand]
+                break
+            solve(depth + 1, selected + [cand], next_load[j], trial[j])
 
     solve(0, [], 0.0, 0.0)
     if not winners:
         raise ValueError("No compatible set of outdoor placements")
     return winners, dict(
-        states=nodes, search_complete=nodes <= 350000, stations=[len(g) for g in groups]
+        states=nodes,
+        evaluated=evaluated,
+        search_complete=complete,
+        stations=[len(g) for g in groups],
     )
 
 

@@ -272,3 +272,110 @@ def test_product_tables_cannot_disagree_on_large_neck(b):
             operating = perf.air(device, span, b)
             assert duty["external_pa"] == pytest.approx(operating["path_pa"])
             assert duty["t50_m"] == pytest.approx(operating["t50_m"])
+
+
+def test_receiver_search_against_exhaustive(b):
+    import itertools
+    from bsa.split_system import layout
+    import shapely as sh
+
+    rng = np.random.default_rng(72)
+    for _ in range(5):
+        groups = []
+        for i in range(4):
+            choices = []
+            for j in range(5):
+                x = i * 2 + rng.uniform(0, 1.7)
+                choices.append(
+                    dict(
+                        score=rng.uniform(65.0, 80.0),
+                        ok=True,
+                        energy=10 ** (rng.uniform(27.0, 50.0, 6) / 10),
+                        footprint=sh.box(x, 0, x + 1, 1),
+                    )
+                )
+            groups.append(choices)
+
+        def value(combo):
+            result = layout.floor_result(combo, b)
+            return result["quality"] - 200 * result["failed"]
+
+        opts = [
+            combo
+            for combo in itertools.product(*groups)
+            if not any(
+                a["footprint"].intersects(c["footprint"])
+                for a, c in itertools.combinations(combo, 2)
+            )
+        ]
+        best, proof = layout.optimize(groups, b)
+        assert proof["search_complete"]
+        assert value(best) == pytest.approx(max(map(value, opts)))
+
+
+def test_wall_through_tag_relocated_and_rechecked(tmp_path):
+    from bsa import drawing_document
+    from bsa.split_system import labels
+
+    common = dict(source="test geometry", classification="design_target")
+    entities = [
+        dict(
+            **common,
+            id="U1",
+            kind="polyline",
+            layer="H-UNIT",
+            closed=True,
+            points=[[98, 198], [102, 198], [102, 202], [98, 202]],
+        ),
+        dict(
+            **common,
+            id="W1",
+            kind="line",
+            layer="A-WALL",
+            start=[115, 160],
+            end=[115, 240],
+        ),
+        dict(
+            **common,
+            id="Z1",
+            kind="text",
+            layer="H-NOTE",
+            insert=[111, 199],
+            text="Z001",
+            emphasis="bold",
+            rotation=0,
+            height=2.55,
+        ),
+    ]
+    sheet = dict(
+        paper="A1",
+        scale=1,
+        title="Tag check",
+        number="M-001",
+        typeface="sans",
+        window=[0, 0, 836, 588],
+        reference_length=50,
+    )
+    source = dict(
+        schema="bsa.drawing-document/1",
+        source="test",
+        units="mm",
+        layers={e["layer"]: dict(color=7, lineweight=25) for e in entities},
+        blocks={},
+        entities=entities,
+        sheet=sheet,
+    )
+    before, _ = drawing_document.author(source)
+    assert labels.conflicts(before.modelspace(), sheet) == ["Z001"]
+    p = tmp_path / "test.dxf"
+    before.saveas(p)
+    with pytest.raises(ValueError, match="overlaps"):
+        labels.verify_export(p, sheet, ["Z001"])
+    placed = labels.place(source, {"Z1": "U1"})
+    assert placed["entities"][:2] == source["entities"][:2]
+    assert placed["entities"][-1]["id"] == "leader:Z1"
+    after, _ = drawing_document.author(placed)
+    after.saveas(p)
+    assert labels.verify_export(p, sheet, ["Z001"]) == 1
+    with pytest.raises(ValueError, match="Missing"):
+        labels.verify_export(p, sheet, ["Z001", "O001"])

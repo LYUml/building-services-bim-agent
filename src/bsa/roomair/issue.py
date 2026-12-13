@@ -131,6 +131,21 @@ def run(
             and result["native_audit"]["editable_entity_correspondence"]
         ):
             raise ValueError("Check sheet " + name)
+        if service:
+            from bsa.split_system.labels import verify_export
+
+            floor = next(
+                lv
+                for i, lv in enumerate(levels)
+                if name in (f"M-{i + 1:03d}", f"M-{i + 501:03d}")
+            )
+            prefixes = "UO" if name.startswith("M-5") else "ZO"
+            tags = [
+                prefix + r["key"][1:] for r in floor["rooms"] for prefix in prefixes
+            ]
+            verify_export(
+                d / name / "reopened/source-export.dxf", drawing_data["sheet"], tags
+            )
         artifacts[name] = result["dwg_sha256"]
         sheets.append(dict(sheet=name, reopened=True, plot=plot))
     file = d / "Performance.pdf"

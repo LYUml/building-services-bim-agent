@@ -13,7 +13,7 @@ def drawing(m, lv, idx, service, receipt, b):
     scale = next(
         q
         for q in (10, 15, 20, 25, 30, 40, 50)
-        if (run + 1.74) * 1000 / q < 200 and 1300 / q + 34 < height
+        if (run + 1.74) * 1000 / q < 192 and 1300 / q + 34 < height
     )
     number = f"M-{idx + 501:03d}"
     source = m["source"]
@@ -290,7 +290,13 @@ def drawing(m, lv, idx, service, receipt, b):
             text_height=3.3 * scale,
         )
         txt(x - 2 * iw * k + 2, y - 1.55, "U" + j, 2.9, True)
-        txt(x2 + 1.3, z(outdoor["xyz"][2]) - 1.5, "O" + j, 2.85, True)
+        txt(
+            x2 + spec["size_mm"][1] / scale + 2.5,
+            z(outdoor["xyz"][2]) - 1.5,
+            "O" + j,
+            2.85,
+            True,
+        )
         txt(
             16,
             top - height + 7,

@@ -178,6 +178,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         (802, "FLAG"),
     ]:
         text(x, 320, label, 3.25, True)
+    anchors = {}
     for i, r in enumerate(lv["rooms"]):
         k = r["key"]
         t = index[k]
@@ -287,11 +288,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
                     ax = x - (sx + rx) / 2
                     ay = y - (sy + ry) / 2
                     dist = math.hypot(ax, ay)
-                    pts = [
-                        world(x + ax / dist * ds, y + ay / dist * ds)
-                        for ds in [0.20, 0.50]
-                    ]
-                    put("line", "H-OUTDOOR", start=pts[0], end=pts[1])
+                    target_id = doc["entities"][-1]["id"]
                     h = max(2.55, min(3.25, 0.23 / f))
                     offset = max(0.85, 7 * f)
                     text(
@@ -301,6 +298,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
                         h,
                         True,
                     )
+                    anchors[doc["entities"][-1]["id"]] = target_id
         for key, ink, n in [
             ("U", "H-UNIT", 0),
             ("S", "H-SUPPLY", 2),
@@ -321,15 +319,17 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
                     0,
                 )
             else:
+                target_id = doc["entities"][-1]["id"]
                 h = min(3.25, 0.20 / f)
                 if split and h < 2.4:
                     h = 2.55
                     ux, uy = (x - x0) / f, (y - y0) / f
                     tx, ty = ux - ax / dist * 13, uy - ay / dist * 13
-                    line(ux, uy, tx + ax / dist * 6, ty + ay / dist * 6)
                     text(tx - 1.65 * h, ty - 0.5 * h, k, h, True)
                 else:
                     text((x - x0) / f - 1.65 * h, (y - y0) / f - 0.5 * h, k, h, True)
+                if split:
+                    anchors[doc["entities"][-1]["id"]] = target_id
     line(513, 161, 831, 161)
     text(524, 144, "04    Checks before installation", 5.6, True)
     for i, note in enumerate(
@@ -397,4 +397,8 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     )
     text(650, 31, f"HVAC    /    M-{idx + 1:03d}", 5.72, True)
     text(650, 17, "DESIGN REVIEW    /    ROOM SYSTEMS", 3.5, True)
+    if split:
+        from bsa.split_system.labels import place
+
+        return place(doc, anchors)
     return doc

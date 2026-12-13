@@ -1,0 +1,152 @@
+"""Drafting checks on device tags, in drawing millimetres at the plotted scale."""
+
+import math
+import json
+import re
+import ezdxf
+from ezdxf import bbox
+import shapely as sh
+
+from bsa import drawing_document
+from bsa.cad_text_layout import text_box
+from bsa.textalloc.candidates import generate_candidates
+
+
+def lines_or_box(e):
+    if e.dxftype() == "LINE":
+        return sh.LineString([e.dxf.start.xy, e.dxf.end.xy])
+    if e.dxftype() == "LWPOLYLINE":
+        pts = list(e.get_points("xy"))
+        return sh.LineString(pts + pts[:1] if e.closed else pts)
+    if e.dxftype() in ("TEXT", "DIMENSION"):
+        box = bbox.extents([e])
+        if box.has_data:
+            return sh.box(box.extmin.x, box.extmin.y, box.extmax.x, box.extmax.y)
+    return None
+
+
+def tag(e, sheet):
+    if e.dxftype() != "TEXT" or not re.fullmatch("[ZUO][0-9]{3,}", e.dxf.text):
+        return False
+    # Schedule cells repeat identifiers in a separate column.
+    return (
+        (e.dxf.insert.x - sheet["window"][0]) / sheet["scale"] < 458
+        if e.dxf.layer == "H-TEXT"
+        else e.dxf.layer == "H-NOTE"
+        and (e.dxf.insert.x - sheet["window"][0]) / sheet["scale"] < 513
+    )
+
+
+def conflicts(ms, sheet):
+    """Independent modelspace test including leaders and actual font boxes."""
+    entries = [(e, lines_or_box(e)) for e in ms]
+    tree = sh.STRtree([g for _, g in entries])
+    bad = []
+    for e, g in entries:
+        if tag(e, sheet):
+            hits = tree.query(g.buffer(0.4 * sheet["scale"]), predicate="intersects")
+            if any(entries[i][0] is not e for i in hits):
+                bad.append(e.dxf.text)
+    return bad
+
+
+def verify_export(file, sheet, expected):
+    ms = ezdxf.readfile(file).modelspace()
+    found = [e.dxf.text for e in ms if tag(e, sheet)]
+    if sorted(found) != sorted(expected):
+        raise ValueError("Missing or duplicated device tag on " + sheet["number"])
+    bad = conflicts(ms, sheet)
+    if bad:
+        raise ValueError(
+            "Tag overlaps reopened linework on "
+            + sheet["number"]
+            + " / "
+            + ", ".join(bad)
+        )
+    return len(found)
+
+
+def place(doc, anchors):
+    """Retain clear equipment tags. Place other tags on nearby, clear leaders."""
+    # Use the same JSON number types as the drawing-document interface.
+    doc = json.loads(json.dumps(doc, allow_nan=False))
+    native, _ = drawing_document.author(doc)
+    sheet = doc["sheet"]
+    s = sheet["scale"]
+    x0, y0 = sheet["window"][:2]
+    frame = sh.box(x0 + 12 * s, y0 + 88 * s, x0 + 505 * s, y0 + 510 * s)
+    drawn = {
+        e.get_xdata("BSA_DRAWING")[0].value: e
+        for e in native.modelspace()
+        if e.has_xdata("BSA_DRAWING")
+    }
+    fixed = {k: lines_or_box(e) for k, e in drawn.items() if k not in anchors}
+    tree = sh.STRtree(list(fixed.values()))
+    content = {e["id"]: e for e in doc["entities"]}
+    placed = []
+
+    def crowded(g):
+        return len(tree.query(g, predicate="intersects")) or any(
+            w.intersects(g) for w in placed
+        )
+
+    for key, target_id in anchors.items():
+        item = content[key]
+        src = sh.Polygon(content[target_id]["points"])
+        x, y = src.centroid.coords[0]
+        old = text_box(drawn[key])
+        a, b, u, v = old
+        w, h = u - a, v - b
+        first = sh.box(*old)
+        centre = first.centroid
+        # Do not hide a wall or a duct with a mask. Keep a clear band around the text.
+        candidates = generate_candidates(
+            w, h, x, y, 5 * s, 5 * s, 48 * s, 48 * s, 260, 0, None
+        )
+
+        def cost(row):
+            i, j, r, t = row
+            return math.hypot((i + r) * 0.5 - centre.x, (j + t) * 0.5 - centre.y)
+
+        options = [old, *sorted(candidates, key=cost)]
+        for rect in options:
+            label = sh.box(*rect)
+            keep = label.buffer(0.85 * s)
+            if not frame.covers(keep) or crowded(keep):
+                continue
+            if src.covers(keep):
+                leader = None
+            else:
+                if src.intersects(keep):
+                    continue
+                leader = sh.shortest_line(src, keep)
+                if leader.length < 0.2 * s:
+                    continue
+                # Other tags and the leader cannot occlude one another.
+                if any(leader.distance(g) < 0.65 * s for g in placed):
+                    continue
+            item["insert"] = [
+                round(float(shift + new - pos), 5)
+                for shift, new, pos in zip(
+                    item["insert"], rect[:2], old[:2], strict=True
+                )
+            ]
+            if leader:
+                start, end = leader.coords
+                doc["entities"].append(
+                    dict(
+                        id="leader:" + key,
+                        kind="line",
+                        layer="H-NOTE",
+                        classification="design_target",
+                        source=doc["source"],
+                        start=list(start),
+                        end=list(end),
+                    )
+                )
+                placed.append(leader)
+            placed.append(label)
+            break
+        else:
+            raise ValueError("No clear position for label " + item["text"])
+    return doc
