@@ -59,7 +59,7 @@ def catalogue():
     rows.append(('instrument air log','bsa coordination review-air-log','bsa_review_air_log',
                  'timestamped CSV, channel map and optional issued model','same-time supply and return, timing gaps and cooling traverse excursions'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
-                 'issued model and linked field evidence','point readings, supply and return balance, static, drainage and window checks'))
+                 'issued model and linked field evidence','field sheets, point readings, supply and return balance, static, drainage and window checks'))
     rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',
                  'survey, brief and unchanged native issue folder','room claims, reservation overlaps, comfort risks and reopened BCF'))
     rows.append(('read coordination topics','bsa coordination read-bcf','bsa_read_bcf',
@@ -129,7 +129,7 @@ def configure(sub):
     for key in ('record','mapping'):log.add_argument(key,type=Path)
     log.add_argument('--issued',type=Path)
     log.add_argument('--out',required=True,type=Path)
-    field=commands.add_parser('check-split-measurements',help='Compare linked cooling measurements with a reopened split issue')
+    field=commands.add_parser('check-split-measurements',help='Check cooling measurements or print blank field sheets from a reopened split issue')
     for key in ('model','brief','issued','measurements'):field.add_argument(key,type=Path)
     field.add_argument('--out',required=True,type=Path)
     field.add_argument('--record',type=Path)

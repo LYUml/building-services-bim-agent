@@ -155,7 +155,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_check_split_measurements(model:str,brief:str,issued:str,measurements:str,out:str,record:str|None=None,mapping:str|None=None)->dict[str,Any]:
-        """Check cooling readings against reopened UIDs. Include the original CSV and channel map for independent replay."""
+        """Check cooling readings against reopened UIDs. HVAC Setup includes a printable field book. Use the blank template for locations or the original CSV and channel map for replay."""
         return invoke("bsa.split_system.field.run",local(model),local(brief),local(issued),local(measurements),local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
 
     @server.tool(annotations=write)

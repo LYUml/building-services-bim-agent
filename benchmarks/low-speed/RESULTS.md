@@ -73,3 +73,9 @@ foreach ($name in 'case-1','case-2','case-3') {
 python benchmarks/low-speed/reissue.py $fresh "$fresh/audit.json"
 python -m pytest tests/test_roomair_reopen.py tests/test_low_speed_results.py
 ~~~
+
+## Installation and field sheets
+
+The corrective commit `20af8a2878c4732acaf0278836333dfee300281f` passed a separate clean Windows rehearsal with one unmodified Setup.cmd invocation, empty application profiles and caches, and existing licensed hosts. Candidate SHA256 was `3ec9072784e91a4d4c07b2070b25634db816071a753ed48eb3704cef9e38d290` with 3,941 verified committed files. The 114-tool transport check passed. The eight-room installer example reopened with 47 schedule members and two AutoCAD sheets. Both plots were inspected. The wide sheet margins and existing zero-flow schedule entries remain. The example tests installation only. The job's Revit process exited.
+
+The [field sheets](../../docs/workflow/SPLIT_MEASUREMENTS.md) were added after this rehearsal. Running the measurement command in a new directory against the above reissues produced 12, 9 and 17 pages respectively. Each sheet carries the source model and review hashes. All observations remain blank. These results have no blind-test credit.

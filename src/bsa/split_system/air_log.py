@@ -209,10 +209,9 @@ def check_log(t, doc, spec, summary, record_sha, template_sha):
     return concerns(summary)
 
 
-def excursions(summary, review):
+def excursion_targets(summary, review):
     """Flag individual excursions even where the reported mean meets a project target."""
     criteria = review["criteria"]
-    issues = []
     for name, channel in summary["channels"].items():
         lo, hi = channel["minimum"], channel["maximum"]
         if lo is None:
@@ -237,8 +236,14 @@ def excursions(summary, review):
             else:
                 continue
         if outside:
-            issues.append("Check individual samples at " + name)
-    return issues
+            yield name
+
+
+def excursions(summary, review):
+    return [
+        "Check individual samples at " + name
+        for name in excursion_targets(summary, review)
+    ]
 
 
 def concerns(summary):

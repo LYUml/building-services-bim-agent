@@ -2,6 +2,21 @@
 
 A fan chart predicts an operating point. An anemometer records local speed. Volume flow needs a flow instrument or a separate, justified area traverse. BSA keeps these quantities distinct.
 
+## Take the test locations to site
+
+With the HVAC installation, run the existing MCP tool `bsa_check_split_measurements` with the issued blank template before a visit. The equivalent command is
+
+~~~powershell
+bsa coordination check-split-measurements building.json brief.json issued issued/field-template.json --out stations
+~~~
+
+Open `stations/Field-checks.pdf` alongside `stations/field-review.json`. The PDF has the SHA256 of that review and the reopened RVT. The tool returns the PDF's path, digest and page count. A minimal installation without the reports profile can still run the JSON checks. Empty forms give a review result.
+
+* Locate S and R using the reopened terminal IDs. The room plan uses shared XY metres and positive Y up. Follow the leaders to the dots. The diagram is for location only. Use the table for setting out. Test IDs follow the original logger order. Indoor heights are relative to the finished floor.
+* Record temperature and speed at each position and the corresponding control temperature. Check supply and return against design and against each other. The twelve-point project test uses effective draft temperature (EDT) and point speed. It does not certify whole-room performance. Check the drain and downstream receptor separately.
+* Window positions use survey XYZ, including absolute survey elevation. Compare measured total sound including background to the project limit. The source-only centre prediction and the optional whole-window bound have distinct columns. Where source maxima occur at different positions the bound need not be attained.
+* Use a fresh output directory after testing. A Flag can appear even where the mean meets the criterion. It indicates an individual logged excursion. Check missing intervals, paired readings, instrument records and the full list of failures and pending items in the JSON. Do not fill missing observations with predictions.
+
 ## Link the log to the installation
 
 1. Keep the issued folder intact. Copy `logger-map.json` to a working file. It identifies the issued `field-template.json` by SHA-256. Confirm every target against the reopened IDs, XYZ coordinates and operating conditions. Traverse numbers start at 1 in the order of the template.

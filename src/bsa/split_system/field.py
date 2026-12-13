@@ -1,8 +1,11 @@
 """Cooling traverse and balancing records. Measurements remain separate from the forecast."""
 
 from datetime import date
+from hashlib import sha256
+from importlib.util import find_spec
 import json
 import math
+import os
 from pathlib import Path
 
 import shapely as sh
@@ -10,7 +13,6 @@ import shapely as sh
 from bsa import workspace
 from bsa.field import spaces
 from bsa.roomair.energy import sha
-from bsa.plant.issue import save
 
 CRITERIA = dict(
     flow_tolerance=0.10,
@@ -258,7 +260,8 @@ def run(model, brief, issued, measurements, out, record=None, mapping=None):
         raise ValueError("Changed issue inputs")
     from bsa.roomair import survey
 
-    t = template(survey.flatten(survey.prepare(m, b)), receipt, service, info["sha256"])
+    zones = list(survey.flatten(survey.prepare(m, b)))
+    t = template(zones, receipt, service, info["sha256"])
     result = assess(
         t, doc, service, b["split"]["window_dba"], hashes[7] if record else None
     )
@@ -284,12 +287,38 @@ def run(model, brief, issued, measurements, out, record=None, mapping=None):
     if hashes != list(map(sha, paths)):
         raise ValueError("Changed record during review")
     result["measurements_sha256"] = hashes[6]
-    out.mkdir(parents=True, exist_ok=False)
-    save(out / "field-review.json", result)
-    return dict(
+    # Retain the exact existing JSON bytes, including the system newline convention.
+    raw = (
+        json.dumps(result, allow_nan=False, indent=2).replace("\n", os.linesep).encode()
+    )
+    review = out / "field-review.json"
+    book = out / "Field-checks.pdf"
+    summary = dict(
         status=result["status"],
-        review=str(out / "field-review.json"),
+        review=str(review),
         failed=result["failed"],
         pending=len(result["pending"]),
         construction_approved=False,
     )
+    pdf = None
+    if find_spec("reportlab") and find_spec("pypdf"):
+        from .field_book import render
+
+        pdf, pages = render(
+            m["building"], zones, receipt, doc, service, result, sha256(raw).hexdigest()
+        )
+        summary.update(
+            field_book=str(book), field_book_sha256=sha256(pdf).hexdigest(), pages=pages
+        )
+    else:
+        summary.update(
+            field_book=None,
+            field_book_note="PDF requires the reports profile included with HVAC Setup.",
+        )
+    if hashes != list(map(sha, paths)):
+        raise ValueError("Changed record during field book preparation")
+    out.mkdir(parents=True, exist_ok=False)
+    review.write_bytes(raw)
+    if pdf:
+        book.write_bytes(pdf)
+    return summary
