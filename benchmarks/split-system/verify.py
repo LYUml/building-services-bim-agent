@@ -538,7 +538,7 @@ def audit(root):
     study = read(root / "frozen.json")["study"]
     judge = (
         HERE.parent / study / "judge.py"
-        if study in ("platform", "exposure", "operating")
+        if study in ("platform", "exposure", "operating", "low-speed")
         else HERE / "judge.py"
     )
     result = []

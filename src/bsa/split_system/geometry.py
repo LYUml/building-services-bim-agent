@@ -40,12 +40,37 @@ def geo(elements):
     )
 
 
+def service_grid(project):
+    """Refine the measured facade without removing an existing angle or station."""
+    pitch = project.get("station_pitch_mm", 100)
+    yaw = project.get("axis_step_deg", 15)
+    if type(pitch) is not int or pitch < 20 or 100 % pitch:
+        raise ValueError("Station pitch must divide 100 mm and be at least 20 mm")
+    if type(yaw) is not int or yaw < 3 or 15 % yaw:
+        raise ValueError("Axis step must divide 15 degrees and be at least 3 degrees")
+    angles = [0]
+    for a in range(yaw, 31, yaw):
+        angles.extend((-a, a))
+    return pitch, angles
+
+
+def stations(length, pitch):
+    # Preserve nominal coordinates even when floating point steps accumulate.
+    for start in np.arange(0.42, length - 0.41, 0.10):
+        yield float(start)
+        for step in range(pitch, 100, pitch):
+            value = float(start) + step / 1000
+            if value < length - 0.41 - 1e-10:
+                yield value
+
+
 def piers(r, scene, b):
     """Architectural service grid, snapped to stations along each external wall."""
     project = b["split"]
     back = project["back_from_inner_face_m"]
     access = project["access_side_m"]
     reach = project["discharge_m"]
+    pitch, angles = service_grid(project)
     result = []
     for e in r["edges"]:
         if not e["out"] or e["length"] < 0.85:
@@ -53,7 +78,7 @@ def piers(r, scene, b):
         a = e["a"]
         length = e["length"]
         along = [(y - x) / length for x, y in zip(a, e["b"])]
-        for station in np.arange(0.42, length - 0.41, 0.10):
+        for station in stations(length, pitch):
             base = at(a, along, 0, float(station))
             if scene["openings"].intersects(rectangle(base, along, -0.05, back, 0.445)):
                 continue
@@ -65,7 +90,7 @@ def piers(r, scene, b):
             )
             if cut.geom_type != "LineString" or not 0.09 <= cut.length <= 0.52:
                 continue
-            for angle in (0, -15, 15, -30, 30):
+            for angle in angles:
                 c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
                 u, v = along
                 axis = [u * c - v * s, u * s + v * c]

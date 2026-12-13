@@ -597,7 +597,10 @@ def resolve(m, b, choices=None, *, wind_hours=None):
                 current, work = joint.choose(
                     groups, b["split"]["window_dba"], minimize_wind=True
                 )
-            elif combined:
+            elif combined or (
+                "station_pitch_mm" in cfg
+                and all(any(c["ok"] for c in g) for g in groups)
+            ):
                 current, work = joint.choose(groups, b["split"]["window_dba"])
             else:
                 current, work = optimize(groups, b)

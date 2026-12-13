@@ -61,9 +61,19 @@ def quality(row, operating=False):
 def gate(data):
     frozen = data["frozen"]
     cases = frozen["cases"]
-    operating = frozen["study"] == "operating"
+    network = frozen["study"] == "low-speed"
+    operating = frozen["study"] == "operating" or network
     simultaneous = frozen["study"] == "exposure" or operating
-    if operating:
+    if network:
+        require(
+            [(c["use"], c["levels"]) for c in cases]
+            == [("office", 1), ("community", 1), ("housing", 4)]
+            and len({c["building"] for c in cases})
+            == len({c["case"] for c in cases})
+            == 3,
+            "low fan scope",
+        )
+    elif operating:
         require(
             [(c["use"], c["levels"]) for c in cases]
             == [("single", 1), ("mixed", 4), ("stack", 4)]
@@ -138,6 +148,20 @@ def gate(data):
                         z["terminal"] == "TMS20" for z in r["rooms"]
                     )
                     checks += r["windows"] * (1 + n)
+                if network:
+                    checks += 8 * n
+                    for z in r["rooms"]:
+                        clean, loaded = (
+                            z["low_fan"][key] for key in ("clean", "loaded")
+                        )
+                        require(
+                            0 < loaded["lps"] < clean["lps"] < z["lps"]
+                            and 0 < clean["fan_pa"] < loaded["fan_pa"]
+                            and len(loaded["trials"]) == len(clean["trials"]) == 3
+                            and z["low"]
+                            == min(z["rated_low"], *clean["trials"], *loaded["trials"]),
+                            "low network results",
+                        )
                 require(
                     len(r["rooms"]) == n
                     and r["checks"] == checks
@@ -147,6 +171,15 @@ def gate(data):
                 )
             x = r["delivery"]
             if x["completed"]:
+                if network:
+                    require(
+                        0
+                        <= x["wind"]["component_hours"]
+                        <= x["wind"]["opposing_hours"]
+                        <= x["wind"]["operating_hours"]
+                        <= 8760 * n,
+                        "modelled exposure",
+                    )
                 if operating:
                     require(
                         r["windows"] == r["window_count"]
@@ -244,7 +277,8 @@ def replay(data, paired):
         str(
             (
                 HERE.parent / data["frozen"]["study"]
-                if data["frozen"]["study"] in ("platform", "exposure", "operating")
+                if data["frozen"]["study"]
+                in ("platform", "exposure", "operating", "low-speed")
                 else HERE
             )
             / "judge.py"

@@ -13,6 +13,30 @@ LIMIT = 55
 B = {"split": {"window_dba": LIMIT}}
 
 
+def test_inter_room_conflicts_match_direct_pairs_with_mixed_heights():
+    rng = np.random.default_rng(30402)
+    groups = []
+    for group, n in enumerate((65, 68, 25, 2)):
+        items = []
+        for i in range(n):
+            x, y = rng.integers(0, 8, 2)
+            z = group * 1.5 if group > 1 else int(rng.integers(0, 4))
+            row = dict(footprint=sh.box(x, y, x + 1, y + 1), z_band=(z, z + 1))
+            if i == 0 and group == 0:
+                row.pop("z_band")
+            items.append(row)
+        groups.append(items)
+    rows = [(g, r) for g, items in enumerate(groups) for r in items]
+    expected = {
+        (i, j)
+        for j, (g, r) in enumerate(rows)
+        for i, (h, q) in enumerate(rows[:j])
+        if h != g and joint.overlap(r, q)
+    }
+    actual = list(joint.conflicts(groups))
+    assert expected == set(actual) and len(actual) == len(expected)
+
+
 def option(slot, z, score, power, ok=True):
     return dict(
         score=score,

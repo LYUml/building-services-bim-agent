@@ -83,6 +83,7 @@ async def operate(package, study):
                     "platform",
                     "exposure",
                     "operating",
+                    "low-speed",
                 ):
                     operation = "bsa_issue_room_air"
                     args["weather"] = "climate.epw"

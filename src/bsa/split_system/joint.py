@@ -19,6 +19,35 @@ def overlap(a, b):
     return a0 <= b1 and b0 <= a1 and a["footprint"].intersects(b["footprint"])
 
 
+def conflicts(groups):
+    """Find pairs from distinct rooms without materializing the within-room Cartesian product."""
+    start = 0
+    previous = []
+    for group in groups:
+        bands = [q.get("z_band", (-math.inf, math.inf)) for q in group]
+        low, high = min(lo for lo, hi in bands), max(hi for lo, hi in bands)
+        shapes = np.array([q["footprint"] for q in group], dtype=object)
+        bounds = sh.total_bounds(shapes)
+        for base, z0, z1, box, tree, other in previous:
+            if (
+                z0 > high
+                or low > z1
+                or any(bounds[k] > box[k + 2] or box[k] > bounds[k + 2] for k in (0, 1))
+            ):
+                continue
+            for offset in range(0, len(group), 64):
+                new, old = tree.query(
+                    shapes[offset : offset + 64], predicate="intersects"
+                )
+                for i, j in zip(new, old, strict=True):
+                    a, b = bands[offset + i]
+                    c, d = other[j]
+                    if a <= d and c <= b:
+                        yield base + int(j), start + offset + int(i)
+        previous.append((start, low, high, bounds, sh.STRtree(shapes), bands))
+        start += len(group)
+
+
 def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False):
     if not groups or not math.isfinite(limit) or tolerance <= 0 or max_calls < 1:
         raise ValueError("Check simultaneous source options and project limit")
@@ -47,17 +76,13 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False)
     lhs = [1.0] * n
     rhs = [1.0] * n
     # Intersect real plan footprints only when the elevation bands overlap.
-    shapes = [q["footprint"] for q in options]
-    i, j = sh.STRtree(shapes).query(shapes, predicate="intersects")
-    for a, b in zip(i, j, strict=True):
-        if a >= b or ids[a] == ids[b] or not overlap(options[a], options[b]):
-            continue
+    for a, b in conflicts(feasible):
         model_rows.extend([len(rhs)] * 2)
         model_cols.extend([a, b])
         model_vals.extend([1.0, 1.0])
         lhs.append(-np.inf)
         rhs.append(1.0)
-    conflicts = len(rhs) - n
+    conflict_count = len(rhs) - n
     if minimize_wind:
         # First optimize the integer count, with all windows and conflicts.
         # Only the tied minimum enters the usual quality comparison.
@@ -174,7 +199,7 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False)
         stations=list(map(len, feasible)),
         receiver_count=power.shape[1],
         constrained_receivers=len(included),
-        conflicts=conflicts,
+        conflicts=conflict_count,
         **(dict(minimum_unit_hours=minimum) if minimize_wind else {}),
         search_complete=gap <= tolerance,
         retained_score_gap_bound=max(gap, tolerance),

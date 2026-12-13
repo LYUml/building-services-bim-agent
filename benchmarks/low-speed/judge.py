@@ -4,6 +4,7 @@ from pathlib import Path
 from statistics import mean
 import math
 import runpy
+import shapely as sh
 
 HERE = Path(__file__).resolve().parent
 previous = runpy.run_path(str(HERE.parent / "operating/judge.py"))
@@ -52,6 +53,67 @@ def operating(item, choice, b):
     return dict(clean=point(0), loaded=point(b["split"]["filter_allowance_pa"]))
 
 
+def verify_bay(model, z, slot, out, cfg):
+    """Recover the station, yaw and clearances without using the survey generator."""
+    rot = slot["angle"]
+    if abs(rot) > 30 or rot % cfg["axis_step_deg"]:
+        raise ValueError("Invalid service angle")
+    x, y = slot["anchor"]
+    u, v = slot["along"]
+    anchor = complex(x, y)
+    axis = complex(u, v)
+    target = axis * complex(math.cos(math.radians(rot)), -math.sin(math.radians(rot)))
+
+    def on_grid(edge):
+        if not edge["out"]:
+            return False
+        a = complex(*edge["a"])
+        line = complex(*edge["b"]) - a
+        if abs(line) < 0.85 or abs(line / abs(line) - target) > 1e-7:
+            return False
+        t = (anchor - a) / target
+        station = (t.real - 0.42) * 1000 / cfg["station_pitch_mm"]
+        return (
+            abs(t.imag) < 1e-7
+            and abs(round(station) - station) < 1e-7
+            and -0.000001 <= station
+            and t.real <= abs(line) - 0.41 + 1e-7
+        )
+
+    if abs(abs(axis) - 1) > 1e-7 or not any(on_grid(e) for e in z["edges"]):
+        raise ValueError("Station not on exterior grid")
+
+    def corridor(a, c, half):
+        return sh.LineString([(x + v * d, y - u * d) for d in (a, c)]).buffer(
+            half, cap_style="flat"
+        )
+
+    route = corridor(-0.05, out, 0.22)
+    reserve = corridor(
+        cfg["back_from_inner_face_m"] - 0.20,
+        out + 0.373 + cfg["discharge_m"],
+        0.435 + cfg["access_side_m"],
+    )
+    receptor = corridor(cfg["air_break_m"], cfg["air_break_m"] + 0.15, 0.21)
+    for e in model["elements"]:
+        if e["floor"] != z["floor"]:
+            continue
+        shape = sh.from_wkt(e["wkt"])
+        if e["kind"] in (
+            "WINDOW",
+            "COLUMN",
+            "DOOR",
+            "ENTRANCE_DOOR",
+        ) and shape.intersects(route):
+            raise ValueError("Service strip obstructed")
+        if (
+            e["category"] in ("area", "separator", "opening")
+            and e["kind"] not in ("VOID", "OUTDOOR_VOID")
+            and (shape.intersects(reserve) or shape.intersects(receptor))
+        ):
+            raise ValueError("Outdoor space obstructed")
+
+
 def review(m, b, p, hashes):
     if not b["split"]["low_fan_network"]:
         raise ValueError("Expected L network")
@@ -64,6 +126,15 @@ def review(m, b, p, hashes):
         key = z["key"]
         v = grade["details"][key]
         choice = choices[key]
+        if "station_pitch_mm" in b["split"]:
+            spec = b["split"]
+            verify_bay(
+                m,
+                z,
+                m["mounts"][key][choice["mount"]],
+                choice.get("setback_m", spec["back_from_inner_face_m"]),
+                spec,
+            )
         points = operating(v, choice, b)
 
         def coverage(q):

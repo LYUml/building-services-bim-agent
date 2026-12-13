@@ -12,6 +12,8 @@ A normal issue includes the L check. To use both L conditions in the placement o
 
 The reduced-flow term uses the least coverage over rated-speed throws, both L operating points and three installation offsets. The solver excludes choices without bounded L intersections in this mode. The submitted design setting must still pass. No site measurements or hourly speed schedules are inferred.
 
+For a surveyed support grid set `split.station_pitch_mm` to 100, 50, 25 or 20 and `split.axis_step_deg` to 15, 5 or 3. Defaults are 100 and 15. The maximum rotation remains 30 degrees. Rebuild the architectural survey when these change. Station indices depend on both settings. Confirm the actual support grid, wall penetration, fall, service access and discharge direction before use. A denser grid can increase both computation and piping length.
+
 ## Retrospective replay
 
 The [rechecks](../../benchmarks/low-speed/retrospective.json) retained the architectural models and added the network option to the [earlier work order](../../benchmarks/operating/RESULTS.md). Each row compares the original decisions rescored under this new condition with a fresh MCP design. Coverage is the mean of the per-room worst visible fractions. Pipe length is for each refrigerant service separately.

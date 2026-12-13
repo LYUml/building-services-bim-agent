@@ -97,6 +97,8 @@ def record(case, row, paired, frozen):
             part.update(
                 terminal=q["terminal"], low=q["worst_low"], low_trials=q["low_trials"]
             )
+        if "low_fan" in q:
+            part.update(low_fan=q["low_fan"], rated_low=q["rated_low"])
         for k in (
             "indoor",
             "pair",
@@ -151,6 +153,7 @@ def collect(root, gate):
     assert frozen == read(paired / "frozen.json") and frozen["study"] in (
         "exposure",
         "operating",
+        "low-speed",
     )
     cases = {c["case"]: c for c in frozen["cases"]}
     setup = read(root / "clean/clean-release.json")

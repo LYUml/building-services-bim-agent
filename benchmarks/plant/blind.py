@@ -42,11 +42,20 @@ def frozen(revision):
 
 
 def sample(a):
-    if a.study in ("roomair", "split-system", "platform", "exposure", "operating"):
+    if a.study in (
+        "roomair",
+        "split-system",
+        "platform",
+        "exposure",
+        "operating",
+        "low-speed",
+    ):
         import sys
 
         sys.path.insert(0, str(HERE))
-        if a.study == "operating":
+        if a.study == "low-speed":
+            from low_cases import draw, source
+        elif a.study == "operating":
             from operating_cases import draw, source
         elif a.study == "exposure":
             from exposure_cases import draw, source
@@ -62,7 +71,7 @@ def sample(a):
         def inputs():
             for m in draw(a.archive, a.revision):
                 info = dict(site=m["site"], rooms=len(m["zones"]))
-                if a.study in ("exposure", "operating"):
+                if a.study in ("exposure", "operating", "low-speed"):
                     info.update(use=m["use"], levels=len(m["retrofit_levels"]))
                     if set(m["scope_ids"]) != {z["id"] for z in m["zones"]} or set(
                         m["retrofit_levels"]
@@ -222,13 +231,21 @@ if __name__ == "__main__":
             "platform",
             "exposure",
             "operating",
+            "low-speed",
         ],
         default="plant",
     )
     for flag in ("out", "archive", "bsa", "stock", "codex"):
         p.add_argument("--" + flag, type=Path, required=flag == "out")
     a = p.parse_args()
-    if a.study in ("roomair", "split-system", "platform", "exposure", "operating"):
+    if a.study in (
+        "roomair",
+        "split-system",
+        "platform",
+        "exposure",
+        "operating",
+        "low-speed",
+    ):
         HERE = HERE.parent / a.study
         PROMPT = HERE / "task.txt"
         BRIEF = HERE / "brief.json"
