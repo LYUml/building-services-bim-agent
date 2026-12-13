@@ -94,3 +94,22 @@ at every fitting, all schedule fields, all PDF hash references and all source id
 Use `python benchmarks/plant/operator_native.py $package $study` after grade. No repair
 of a submitted spec. Keep the same rejection for a failed proposal even if an independent
 product replay later succeeds.
+
+## Prospective station-search validation
+
+The second freeze `4f1a9ce` revealed an independent command failure on a recessed
+workshop plate. Keep all six answers, grades and operator outcomes at that revision.
+The replacement solver must also work when the developer invokes the installed
+`bsa_design_plant` command alone, with no interactive retries or edited specification.
+Use a fresh freeze, archive, isolated setup, and the unchanged sampling, brief, prompt,
+deadlines, numerical judge and native operator above. Exclude both previous sampling
+sets in previous-sites.json. A failed answer or missed native check stays failed.
+
+After anonymous grading, run the installed design tool on each original input, and
+compare all its chosen station coordinates, shaft, flows and bores to the submitted
+specification after unblinding. A byte-identical spec in the same model can share the
+recorded native issue. If it differs, issue the direct plan separately. Record direct
+results independently from the paired scores. Do not treat a program replay as
+additional blind evidence. Report length on jointly valid designs, along with maximum
+geometric reach and fan duty. Treat terminal reach as a constraint pending actual
+diffuser selection and throw verification.

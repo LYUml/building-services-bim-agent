@@ -206,3 +206,54 @@ def test_survey_origin_residual_never_changes_drawing_extents():
     m["outline"] = [[x + 0.05, y] for x, y in m["outline"]]
     with pytest.raises(ValueError, match="centred"):
         design.plan(m, b)
+
+
+def test_independent_station_recovery_and_economy():
+    # Synthetic mirrored setbacks exercise both sides of the shared supply/extract pair.
+    import math
+    import shapely as sh
+
+    m, b = pair()
+    b["terminal_distance_m"] = 6.7
+    for sign in (-1, 1):
+        m["outline"] = [
+            [sign * x, y]
+            for x, y in [
+                (-12, 5),
+                (-12, 0.7),
+                (-8.15, 0.7),
+                (-8.15, -5),
+                (12, -5),
+                (12, 5),
+                (-12, 5),
+            ]
+        ]
+        plan = design.plan(m, b)
+        assert len({o["spec"]["shaft_x"] for o in plan["options"]}) == 3
+        assert all(
+            o["max_reach_m"] <= b["terminal_distance_m"] for o in plan["options"]
+        )
+        # Nominal station and 640 mm uniform inset both put a fitting outside.
+        west = plan["spec"]["stations"][0 if sign == 1 else -1]
+        assert sign * west[0] >= -8.15 + 0.60 - 1e-5
+        p = sh.Polygon(m["outline"])
+        for k, t in plan["nodes"].items():
+            if k.startswith("J"):
+                x, y, _ = t["xyz"]
+                assert p.covers(sh.box(x - 0.6, y - 0.6, x + 0.6, y + 0.6))
+        assert math.isclose(
+            sum(d["m"] for d in plan["ducts"].values()), plan["length_m"]
+        )
+    m["outline"] = [[-10, -6], [10, -6], [10, 6], [-10, 6], [-10, -6]]
+    plan = design.plan(m, b)
+    control = {
+        "shaft_x": 0,
+        "stations": [[x, 3] for x in (-7.5, -2.5, 2.5, 7.5)],
+        "flow": plan["spec"]["flow"],
+    }
+    central = network.evaluate(m, b, control, plan["zones"], select=True)
+    assert plan["length_m"] < central["length_m"]
+    assert max(plan["plant"]["static_pa"]) <= max(central["plant"]["static_pa"])
+    b["terminal_distance_m"] = 1
+    with pytest.raises(ValueError, match="reachable station"):
+        design.plan(m, b)

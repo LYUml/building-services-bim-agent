@@ -1,3 +1,23 @@
+## Independent placement at recessed facades
+
+A separate direct MCP call at `4f1a9ce` failed on a recessed workshop. A uniform
+640 mm inset could put a junction beyond one face even where the terminal fit.
+Reused the existing Shapely and NumPy engines, the station fabrication interface and
+the network and pressure validators in [plant](../src/bsa/plant). No new third-party
+source or model output embedded. [stations.py](../src/bsa/plant/stations.py) checks
+opposing half-strip polygons and takeoff and outlet envelopes independently. It
+offers reach, central and compact arrangements at several shaft positions.
+The ranking uses length, surface, static pressure and displacement scaled by strip
+width and depth. These are screening heuristics. Supply throw and comfort are open.
+
+On previously seen inputs the new solver passed 69/69 checks on the three new plates
+and 92/92 on the four earlier plates, using the current independent judge. The new
+three proposals used 81.35, 20.77 and 56.68 m between duct faces.
+`tests/test_plant.py` passed seven tests including mirrored synthetic recesses, a
+shorter route against central stations at no increase in maximum static, and rejection
+of an impossible reach. The check made no change to the second frozen comparison.
+See [the next trial](../benchmarks/plant/PROTOCOL.md) for the independent replication.
+
 ## Native plant replication gate
 
 [First lock and post-run controls](evidence/plant-pilot.json). Revision
