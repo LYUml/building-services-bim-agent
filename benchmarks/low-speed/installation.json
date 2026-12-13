@@ -1,0 +1,217 @@
+{
+  "scope": "Post-reveal installation and deterministic replay only",
+  "setup": [
+    {
+      "revision": "20af8a2878c4732acaf0278836333dfee300281f",
+      "files": 3941,
+      "command": [
+        "Setup.cmd"
+      ],
+      "archive_sha256": "3ec9072784e91a4d4c07b2070b25634db816071a753ed48eb3704cef9e38d290",
+      "prior_tools_on_path": {
+        "python": null,
+        "py": null,
+        "git": null,
+        "pip": null,
+        "node": null,
+        "bsa": null
+      },
+      "empty_roaming_and_local_profiles": true,
+      "uses_installed_licensed_autodesk_hosts": true,
+      "exit_code": 0,
+      "tool_count": 114,
+      "matched_runtime_files": 75,
+      "rooms": 8,
+      "members": 47,
+      "sheets": 2,
+      "revit_exit_codes": [
+        0
+      ],
+      "example_rvt": "b6993ef9dd60aa52620ded2d1c2c440295add1937c3ef282baa297684ca90fc6",
+      "cad": [
+        {
+          "sheet": "M-HG_EG_FBOK-201",
+          "dwg_sha256": "f9906f30a965b083ff2224ea6f5469b694ebf2845ce91d1f862c693e1b3d6909",
+          "plot_sha256": "17ac39f6a4aee66b944258e28fa5717a969312242a0008f872e30ad38080245e",
+          "schedule_cells": 0,
+          "plan_notes": 10,
+          "scale": {
+            "paper_mm": [
+              1188.861111111111,
+              841.0222222222221
+            ],
+            "expected_mm": 1189.0000000000002,
+            "measured_mm": 1188.9316666666664
+          }
+        },
+        {
+          "sheet": "M-HG_EG_FBOK-601",
+          "dwg_sha256": "5e54cd9ced3a6e9aa9f24b6a2dcdba44634d8815eb82b7a1f5019e03c5b8f423",
+          "plot_sha256": "2ae6c977c1f3a2443214dee753520a66aa2d2a56e2b709212ed4e30d1c2afa65",
+          "schedule_cells": 282,
+          "plan_notes": 0,
+          "scale": {
+            "paper_mm": [
+              1188.861111111111,
+              841.0222222222221
+            ],
+            "expected_mm": 1189.0000000000002,
+            "measured_mm": 1188.9316666666664
+          }
+        }
+      ]
+    },
+    {
+      "revision": "eacbe3dbfbdf79ad35341b603d837eed5322d711",
+      "files": 3943,
+      "command": [
+        "Setup.cmd"
+      ],
+      "archive_sha256": "bb36a0417b460029bc7038e20d0caccbbe3340b5b6a6e14e7247ffccf502a0e7",
+      "prior_tools_on_path": {
+        "python": null,
+        "py": null,
+        "git": null,
+        "pip": null,
+        "node": null,
+        "bsa": null
+      },
+      "empty_roaming_and_local_profiles": true,
+      "uses_installed_licensed_autodesk_hosts": true,
+      "exit_code": 1,
+      "failure": "WinError 5 on rename of newly extracted EnergyPlus directory",
+      "runtime_recheck": {
+        "entries": 7957,
+        "source": "4136901f7e1708f6536d84278e26ad88b414c7efc905febf6d49c2539a36f3cd",
+        "version": "EnergyPlus, Version 25.2.0-cf7368216c"
+      }
+    },
+    {
+      "revision": "ff88343a3b1f11726f4fc199c0d1c0bc67866c37",
+      "files": 3943,
+      "command": [
+        "Setup.cmd"
+      ],
+      "archive_sha256": "66689f23ec3efb32e41c9acd7bc22abb08265f346afcec78d41327b20d31aca3",
+      "prior_tools_on_path": {
+        "python": null,
+        "py": null,
+        "git": null,
+        "pip": null,
+        "node": null,
+        "bsa": null
+      },
+      "empty_roaming_and_local_profiles": true,
+      "uses_installed_licensed_autodesk_hosts": true,
+      "exit_code": 0,
+      "tool_count": 114,
+      "matched_runtime_files": 76,
+      "rooms": 8,
+      "members": 47,
+      "sheets": 2,
+      "revit_exit_codes": [
+        0
+      ],
+      "example_rvt": "236639851058c6928a963a6c3506137d50c3d8a3f39f3cdc56d7803d5cb4bd90",
+      "cad": [
+        {
+          "sheet": "M-HG_EG_FBOK-201",
+          "dwg_sha256": "fe47681ed4feb6cf904b5f7cdbd6a0c7ff3af26f40a5106ece76e9f045fc2afe",
+          "plot_sha256": "ebcc401e43e8f7a87589499f6b0a8eaa9cd396dd1da71c191dda9695f5ea84e4",
+          "schedule_cells": 0,
+          "plan_notes": 10,
+          "scale": {
+            "paper_mm": [
+              1188.861111111111,
+              841.0222222222221
+            ],
+            "expected_mm": 1189.0000000000002,
+            "measured_mm": 1188.9316666666664
+          }
+        },
+        {
+          "sheet": "M-HG_EG_FBOK-601",
+          "dwg_sha256": "fc9f2160d32527a4f90911a3876b2ff08eaedd75eb598df7abe18f2515e148ba",
+          "plot_sha256": "00e0c87f98d83f0256e279e05014a38371180c81116746ff1b6fef5988c2cf85",
+          "schedule_cells": 282,
+          "plan_notes": 0,
+          "scale": {
+            "paper_mm": [
+              1188.861111111111,
+              841.0222222222221
+            ],
+            "expected_mm": 1189.0000000000002,
+            "measured_mm": 1188.9316666666664
+          }
+        }
+      ]
+    }
+  ],
+  "installed_predictions": [
+    {
+      "building": "523",
+      "checks": 654,
+      "quality": 91.39093807225453,
+      "sha256": "f53cb64781862703c33af50bc74789fbb0c5d19fec77b4350f5ec925cb04be63",
+      "same_bytes": true,
+      "seconds": 17.75
+    },
+    {
+      "building": "2925",
+      "checks": 682,
+      "quality": 86.51880639387775,
+      "sha256": "df8851ade33cf95643f433791596c1fe1f4072d32e62da8a21f93ba7fee818c9",
+      "same_bytes": true,
+      "seconds": 16.41
+    },
+    {
+      "building": "1050",
+      "checks": 1950,
+      "quality": 86.12898521627082,
+      "sha256": "aeb66c3cca650ca7076d7842e3a3a01b8d477a72de4f50ab77a8c3fea6c9b514",
+      "same_bytes": true,
+      "seconds": 114.77
+    }
+  ],
+  "same_field_books_and_reviews": true,
+  "visual_review": "Both installer plots inspected. Wide margins and existing zero flow rows on the schedule.",
+  "portable": {
+    "files": 101,
+    "books": [
+      {
+        "building": "523",
+        "rooms": 2,
+        "points": 24,
+        "windows": 175,
+        "pages": 12,
+        "review": "4246dde40146e91bf12fad87cc8c0c25744f1abefc46e94daca0ce34addb1b3c",
+        "book": "4f02ea4f83ee1a22c0f07548b38846561f143417b4dc9da253ff26307a971543",
+        "status": "review"
+      },
+      {
+        "building": "2925",
+        "rooms": 4,
+        "points": 48,
+        "windows": 87,
+        "pages": 9,
+        "review": "c9be7383dac52aef6decae65da83e81b465773b69bb3fe1d026f964d9ff37b32",
+        "book": "ee9d793ca9861bba80d4ea355c83c0e8413c2484dfade5b9db26392f79c43a34",
+        "status": "review"
+      },
+      {
+        "building": "1050",
+        "rooms": 8,
+        "points": 96,
+        "windows": 160,
+        "pages": 17,
+        "review": "9540cd382bdef3326aa88a404ab68bb8879e3e50399ac6e339cee682b7186478",
+        "book": "dd39e5dc22b35382957702b90afa5e6bcff08159286a755db965b5c21e349d20",
+        "status": "review"
+      }
+    ],
+    "release_credit": false,
+    "manifest": "2c046ba6434378320fca18c29043ba1d36c7e1efb388a4343a9adad29eeb8255",
+    "zip_sha256": "94f513d2dde078e93e4912c4402e984615c5d5774c90a566633659c5ee764153"
+  },
+  "release_credit": false
+}

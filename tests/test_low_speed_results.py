@@ -185,3 +185,51 @@ def test_full_reissue_preserves_the_failed_comparison_and_the_open_field_work():
         assert row["rating"]["other_warnings"] == 0
         assert row["rating"]["sql"] == row["annual"]["near_rating"]["sql"]
         assert row["rating"]["idf"] == row["annual"]["near_rating"]["idf"]
+
+
+def test_installer_recovery_and_printable_station_counts_do_not_override_the_gate(
+    tmp_path,
+):
+    declaration = read("installation")
+    reissued = read("reissued")
+    verify = runpy.run_path(str(STUDY / "verify_package.py"))
+    assert not declaration["release_credit"] and not read("evidence")["gate"]["ready"]
+    assert [s["exit_code"] for s in declaration["setup"]] == [0, 1, 0]
+    before, failed, last = declaration["setup"]
+    assert "WinError 5" in failed["failure"]
+    assert failed["runtime_recheck"]["entries"] == 7957
+    assert before["revision"].startswith("20af8a2") and last["revision"].startswith(
+        "ff88343"
+    )
+    assert len({v["archive_sha256"] for v in declaration["setup"]}) == 3
+    for run in (before, last):
+        assert run["command"] == ["Setup.cmd"] and not any(
+            run["prior_tools_on_path"].values()
+        )
+        assert (
+            run["empty_roaming_and_local_profiles"]
+            and run["uses_installed_licensed_autodesk_hosts"]
+        )
+        assert run["tool_count"] == 114 and run["revit_exit_codes"] == [0]
+        assert (
+            len(run["cad"]) == run["sheets"] == 2
+            and run["rooms"] == 8
+            and run["members"] == 47
+        )
+    assert declaration["same_field_books_and_reviews"]
+    portable = declaration["portable"]
+    assert not portable["release_credit"] and portable["manifest"] == verify["MANIFEST"]
+    assert sum(b["pages"] for b in portable["books"]) == 38
+    assert sum(b["windows"] for b in portable["books"]) == 422
+    for book, decision, case in zip(
+        portable["books"],
+        declaration["installed_predictions"],
+        reissued["issues"],
+        strict=True,
+    ):
+        assert book["building"] == decision["building"] == case["building"]
+        assert book["status"] == "review" and book["points"] == case["rooms"] * 12
+        assert decision["same_bytes"] and decision["checks"] == case["checks"]
+    (tmp_path / "SHA256.json").write_text("{}")
+    with pytest.raises(ValueError, match="published manifest"):
+        verify["verify"](tmp_path)
