@@ -19,6 +19,31 @@ def read(name):
     return json.loads((study / (name + ".json")).read_bytes())
 
 
+def test_installed_issues_are_reproductions_only():
+    verify = runpy.run_path(str(study / "verify_install.py"))["verify"]
+    verify(read("installed"))
+    for path, value in (
+        (("gate", "ready"), True),
+        (("candidate", "release_published"), True),
+        (("setup", "prior_tools_on_path", "python"), "prior"),
+        (("setup", "revit_exit_codes"), [1]),
+        (("inspection", 2, "only_digests"), False),
+        (("readback", "paired_credit"), True),
+        (("readback", "reissues", 0, "field_verified"), True),
+        (("readback", "reissues", 1, "drawings"), []),
+        (("readback", "reissues", 1, "automatic_plan"), "altered"),
+        (("readback", "reissues", 2, "rating", "warning_counts", "base"), 0),
+        (("readback", "reissues", 2, "kwh", "near_rating"), 0),
+    ):
+        data = read("installed")
+        node = data
+        for k in path[:-1]:
+            node = node[k]
+        node[path[-1]] = value
+        with pytest.raises(ValueError, match="Split evidence mismatch"):
+            verify(data)
+
+
 def test_actual_exposure_tie():
     record = read("evidence")
     result = gate(record)

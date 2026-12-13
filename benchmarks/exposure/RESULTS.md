@@ -43,6 +43,19 @@ The [additional sensitivity run](../../docs/workflow/SPLIT_RATING.md) used 2,430
 
 For exact replay of the retained original readbacks, use `python benchmarks/exposure/verify_ratings.py $root`. Each case folder contains the unmodified building and brief, with the new issue in `issued`. For a fresh comparison, copy the original inputs and common weather to a new external project root. Call `bsa_issue_room_air` for each case with model, brief, weather and out. Omit the proposal and refinement fields. Use `--save` with a fresh results path when checking new native files, since their file digests may differ.
 
+## Independent installation after the trial
+
+The [installation record](installed.json) covers commit `ddf6b7712bf2fac364dfdd1d5e06fbc2dae09392`. The source ZIP SHA256 is `9e27e57f7613ddfb75881b38b8392ad583d7e75b487ef82c368c4f527e3c2154`. One Setup.cmd invocation started with blank roaming and local profiles and no Python, py, pip, Node, Git or BSA on PATH. The existing workstation supplied licensed Revit and AutoCAD. The starter issue reopened with eight rooms, 47 scheduled members and two legible plots. The installed interpreter passed 117 selected tests across 19 modules.
+
+Three fresh calls to the installed MCP server received the frozen buildings, brief and weather without proposals. The 927 checks, three automatic plan hashes and four hourly simulation totals per building matched the development reissues. All three RVTs and 14 DWGs reopened. The dedicated Revit processes exited. Visual inspection covered all 14 plots and the changed report pages. Grayscale rendering at 0.65 scale matched on all plots and 36 of 43 report pages. Only file digests changed in the extracted text on the other seven pages. No scan flagged clipped or intersecting label interiors. The project measurements remain outstanding.
+
+Run the verifier without arguments for the public records. To check the three local ZIPs and independently replay the installed raw native evidence and EnergyPlus databases, use the command below. The two delivery archives contain six unaltered blind issues and three separate reproductions. Eleven negative controls in `tests/test_exposure_results.py` cover altered installation, inspection, field, design, energy and release claims. The original three ties still stand.
+
+~~~powershell
+$p = "$HOME/bsa-exposure"
+python benchmarks/exposure/verify_install.py --setup "$p/BSA-ddf6b77-Setup.zip" --review "$p/BSA-HVAC-Review.zip" --installed "$p/BSA-HVAC-Installed.zip" --raw "$p/rating/installed/full"
+~~~
+
 ## Independent checks after reveal
 
 The [published record](evidence.json) includes all simultaneous and individual outcomes. Rebuild it with [collect.py](collect.py) in the source checkout containing the post-trial tools, using the external folder containing paired, results.json, candidate.json, tools.json, clean and installer-plots.json. Replay the original submissions and native readbacks with the commands below. Without the paired folder the public verifier recomputes only the recorded gate.

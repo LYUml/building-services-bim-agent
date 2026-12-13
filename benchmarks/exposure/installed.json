@@ -1,0 +1,271 @@
+{
+  "candidate": {
+    "schema": "bsa.source-candidate/1",
+    "commit": "ddf6b7712bf2fac364dfdd1d5e06fbc2dae09392",
+    "version": "0.1.0b7",
+    "archive": "building-services-agent-source.zip",
+    "sha256": "9e27e57f7613ddfb75881b38b8392ad583d7e75b487ef82c368c4f527e3c2154",
+    "bytes": 26448925,
+    "uncompressed_bytes": 61442047,
+    "entries": 4306,
+    "verified_committed_members": 3880,
+    "git_version": "git version 2.56.0.windows.4",
+    "format": "git archive zip",
+    "release_published": false,
+    "design_accepted": false
+  },
+  "setup": {
+    "archive_sha256": "9e27e57f7613ddfb75881b38b8392ad583d7e75b487ef82c368c4f527e3c2154",
+    "command": [
+      "Setup.cmd"
+    ],
+    "exit_code": 0,
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "empty_roaming_and_local_profiles": true,
+    "uses_installed_licensed_autodesk_hosts": true,
+    "rooms": 8,
+    "sheets": 2,
+    "members": 47,
+    "revit_exit_codes": [
+      0
+    ],
+    "fresh_bridge_sha256": "3db268fe093df44938d1b032978807a64021849fc862565e9e74c41e3ee3d4b9",
+    "plots": [
+      {
+        "accepted": true,
+        "sha256": "644ffa932c37d476107477678f824612ce2932f3d221a474b16cdebf41d97a07",
+        "note": "The plan has readable airflow, diameter and room tags. The overall extent and title block fit the sheet."
+      },
+      {
+        "accepted": true,
+        "sha256": "d33faf9228c6e5a7790ac862a6ff0b697e1f16aca629410bf02a0df8950e876e",
+        "note": "Both equipment schedules fit. IDs, sections, L/s, velocities and title are legible. The source includes zero flow entries."
+      }
+    ]
+  },
+  "tests": {
+    "modules": [
+      "tests/test_cooling_basis.py",
+      "tests/test_exposure_gate.py",
+      "tests/test_exposure_results.py",
+      "tests/test_joint_split.py",
+      "tests/test_air_log.py",
+      "tests/test_split_system.py",
+      "tests/test_roomair.py",
+      "tests/test_roomair_evidence.py",
+      "tests/test_spatial_review.py",
+      "tests/test_mcp_server.py",
+      "tests/test_mcp_startup.py",
+      "tests/test_mcp_response_channel.py",
+      "tests/test_mcp_drawing_document.py",
+      "tests/test_mcp_annual_energy.py",
+      "tests/test_plant.py",
+      "tests/test_ifc_port_bcf.py",
+      "tests/test_bootstrap.py",
+      "tests/test_energy_setup.py",
+      "tests/test_codex_setup.py"
+    ],
+    "result": "117 passed in 125.21s (0:02:05)"
+  },
+  "readback": {
+    "frozen": "82d692816d5d4fe36a0ee852ab3c9a1e08f5b4a3",
+    "paired_credit": false,
+    "construction_approved": false,
+    "reissues": [
+      {
+        "case": "case-1",
+        "building": "18360",
+        "checks": 50,
+        "automatic_plan": "5f2d621fd0dae1700090d5fd52c2f3205951d5ef2318aa1407ca4f5fb72694e4",
+        "model": "e093ae6206ec44418274f487ca97559d0b7e5efb596d82fcce97894aa47c5a52",
+        "drawings": [
+          "6f9df1a44106d0ebfbfba39fb1dd0e3388e2ae507fac2a895a18b566d9603651",
+          "54e98a102d4d9fa686ee02b8271e5529f9c1a45ea7594a99eb3731185dd3d668"
+        ],
+        "plots": [
+          "67acf13b4bbe46436a6fa6041dada721f9cda9cc25cb03e61f367defb1bc0f7b",
+          "514be4bccbcfd3e5e074ba9375534536933b08fd26219a0de783b3aba89538d9"
+        ],
+        "pages": 12,
+        "report": "c9b39ea636841e59bc3b2488d10fb43752c7cbaba70e1a4dcaaccc40ea3c66d0",
+        "kwh": {
+          "base": 2061.155,
+          "alternative": 2059.937,
+          "reference": 1953.928,
+          "near_rating": 2053.551
+        },
+        "rating": {
+          "delta_kwh": -7.603972,
+          "warning_counts": {
+            "base": 1,
+            "near_rating": 0
+          },
+          "other_warnings": 1,
+          "review": [],
+          "idf": "9299e35a626436bf9017c5b9dad4d4a217229da2118237c4a2d54cceec8ef3aa",
+          "sql": "bae7c790d934b2707800e36ea71701528f4d491c4713b610526441b041c04205"
+        },
+        "review_required": true,
+        "field_verified": false
+      },
+      {
+        "case": "case-2",
+        "building": "18507",
+        "checks": 380,
+        "automatic_plan": "24b4f433e86e263d970c21e8b17c1cfcb1a2b6b8a6fc0386b560f5739d2869f0",
+        "model": "511d50f6ed80843fafad0f859c32f4c270a6e35900b68b780ef6083f86dcaa6b",
+        "drawings": [
+          "7d2e3e117b511bd7ac6daa8256f57f37f8fabeace9860def768d7817889cc809",
+          "337e1ce62006c6e0942b7438ba6b8e381c5461ab847845fe43052c9d02524ecf",
+          "4f4d0836ac36c5aaa1f4614fb91b1e7c8885c3ef2c930841e5a70117a76517b8",
+          "3b20398c86060a94707dfb04d944b2486dd1afb1a83e5a27bc2b43dc8dd4ebe8",
+          "10c1e008d9ebfa787fd9bedb8d2edcd085feb4fab6a878908a813ce1b1ad05e5",
+          "9abb915780ca3775fcedfadd3e2304738e9f176311cd5c517c1029c3c8daff3f"
+        ],
+        "plots": [
+          "7f5dccd85afb7809c35ec2c2d2b2660b7277fcfecae60cb9a1d33f3defa046f2",
+          "43620816b338e0a6b0ee6cda018af0b68f217b5951acddaf6148dc0cfbede029",
+          "7750c17a85bc402108f1387e457e49ac95608f6ee6ca0dfae45eb0178b5035c9",
+          "6cb72bde4e7883086766c92b069494d9693ff936ebb1d62966551aba2897d120",
+          "90ca44ca45613feb189b09a5ab3084cf8f155c4f6f1ea868373f5ad5881e2931",
+          "3e7bf49223a7c9336ca57d2c7584801ae44d7975c0a43ab5d353686a861aa01f"
+        ],
+        "pages": 15,
+        "report": "0baf117f6e89168297502b2ee772087761b0bba206cf6cfafa18254fa884ade2",
+        "kwh": {
+          "base": 19052.482,
+          "alternative": 19137.522,
+          "reference": 18105.473,
+          "near_rating": 18986.362
+        },
+        "rating": {
+          "delta_kwh": -66.120353,
+          "warning_counts": {
+            "base": 9,
+            "near_rating": 0
+          },
+          "other_warnings": 1,
+          "review": [],
+          "idf": "45f7106323074f5baa088ece6267da3a6eee631ad411ef122e1f79411718cad9",
+          "sql": "6e339eef013d1ba97f039854fbd079f4c969d7fc0b19f0e8317822358fb531a4"
+        },
+        "review_required": true,
+        "field_verified": false
+      },
+      {
+        "case": "case-3",
+        "building": "17151",
+        "checks": 497,
+        "automatic_plan": "e61d0f0890d7471723608ff060165aa72de84d327d2e0f6f37dd70f54e782242",
+        "model": "139dc9257aa423d00503933c700c6ab5bf93ca618c5c0a74cb14438933a0d29a",
+        "drawings": [
+          "0454478bdfc1ae92c22d69277e7af836cbd59b4dc672cceafd15ff5162152dc8",
+          "9fe1c622c5d0b8c1ac94ac0437306b1b5c0419b2d3be69ea30560166dca081c8",
+          "34e2af371e8d74ca58daa74d7e9b9c9a96c6a293e85f79f17e5ab2e62b21d6f8",
+          "bca3c6000f46b66f55ad5ce6253b56c97a124012b2752746b5c1f842d4adc79c",
+          "eb6bf7b1ace4df3b3b674c0201978b2a0d1c0186d802b9757679c00daae80834",
+          "3a971c089a8cb6e2d2c27ba888507b580cd640df59ed971a272d6e35f34add76"
+        ],
+        "plots": [
+          "221e3ad97fd38dec23dda4cf4ec20fc5ed07875d670504f700fce6c03669664a",
+          "764c88f6157c3cea5da7a5584d2050fc4f9810e3fd141509ad17076e732ad1fe",
+          "487dbb5d765b2a314adc1476caadc522d1d153e1490659032b254866c405ff3f",
+          "5e0f99c87131ea7a5aabeb62bfad49edd0fad525b41c1f6dc5563f29eaf978cf",
+          "2413ae57139a4fd1539e35082a58dfe21be28e81b384b286e158894a5ee7df3d",
+          "2ccbf53bafb45f9c9aeb19cc6d8acd76085286eec22f7351d406d317452595b2"
+        ],
+        "pages": 16,
+        "report": "bbbcdffae797777484cc6ffb0962574542117b3388f797fca226d449ca984eda",
+        "kwh": {
+          "base": 24931.915,
+          "alternative": 25057.296,
+          "reference": 23610.241,
+          "near_rating": 24847.28
+        },
+        "rating": {
+          "delta_kwh": -84.634924,
+          "warning_counts": {
+            "base": 12,
+            "near_rating": 0
+          },
+          "other_warnings": 0,
+          "review": [],
+          "idf": "22b6202c4e42622412561d6c824fecbad99e22ea587354e5bb23a3515b6d47d6",
+          "sql": "5195c115a0a98c0811fc8740662c2f911d0a88b85253c9b36e402b9b2f9f1c19"
+        },
+        "review_required": true,
+        "field_verified": false
+      }
+    ]
+  },
+  "inspection": [
+    {
+      "case": 1,
+      "changed": [
+        [
+          "Performance.pdf",
+          [
+            6,
+            12
+          ]
+        ]
+      ],
+      "alerts": {},
+      "only_digests": true,
+      "reviewed": true
+    },
+    {
+      "case": 2,
+      "changed": [
+        [
+          "Performance.pdf",
+          [
+            6,
+            15
+          ]
+        ]
+      ],
+      "alerts": {},
+      "only_digests": true,
+      "reviewed": true
+    },
+    {
+      "case": 3,
+      "changed": [
+        [
+          "Performance.pdf",
+          [
+            6,
+            7,
+            16
+          ]
+        ]
+      ],
+      "alerts": {},
+      "only_digests": true,
+      "reviewed": true
+    }
+  ],
+  "gate": {
+    "setup": true,
+    "passed": 3,
+    "wins": 0,
+    "valid_pairs": 3,
+    "mean": {
+      "bsa": 87.790846,
+      "stock": 87.790846
+    },
+    "ready": false
+  },
+  "archives": {
+    "review": "a0012748c58498fe18e74edf23211b8cd162c39584441e4987ed325c534cf10f",
+    "installed": "c02dfd4debc14c143fac8376b2ee8e3a72abac872f653305599f5da5921c6af8"
+  }
+}
