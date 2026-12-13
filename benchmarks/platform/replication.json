@@ -1,0 +1,57 @@
+[
+  {
+    "case": "case-1",
+    "design_command_success": true,
+    "arms_identical": true,
+    "matches_command": true,
+    "direct": {
+      "failed": 0,
+      "worst_dba": 37.028127507075055,
+      "quality": 93.70827894389436,
+      "states": 189,
+      "search_complete": true,
+      "stations": [
+        188
+      ]
+    },
+    "blind_quality": 93.70827894389436
+  },
+  {
+    "case": "case-2",
+    "design_command_success": true,
+    "arms_identical": true,
+    "matches_command": true,
+    "direct": {
+      "failed": 0,
+      "worst_dba": 43.19328255223886,
+      "quality": 86.83971533519963,
+      "states": 225,
+      "search_complete": true,
+      "stations": [
+        24,
+        100
+      ]
+    },
+    "blind_quality": 86.83971533519963
+  },
+  {
+    "case": "case-3",
+    "design_command_success": true,
+    "arms_identical": true,
+    "matches_command": false,
+    "direct": {
+      "failed": 0,
+      "worst_dba": 42.14981200897845,
+      "quality": 88.5784301460572,
+      "states": 350001,
+      "search_complete": false,
+      "stations": [
+        88,
+        80,
+        100,
+        80
+      ]
+    },
+    "blind_quality": 88.60363937194145
+  }
+]

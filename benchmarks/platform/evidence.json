@@ -1,0 +1,1482 @@
+{
+  "frozen": {
+    "study": "platform",
+    "revision": "2022c9f5f43fa13527150e80cf36ab5b37b5e90e",
+    "archive": "3b7915ecd5bf8e492a3e78c598b74123",
+    "task": "d0c02c47bfea1ca55335a809b14a0c59da0f5f20a391f8946af3b24807cc3657",
+    "brief": "b3c0ec41e3f6330b8e6dc7721dfea5c841980ed60e335bfbf723b156f6f6f635",
+    "cases": [
+      {
+        "case": "case-1",
+        "building": "18235",
+        "input": "9a0f843fff79322a3f5cbfa9bb20e824dd9607ba8e99d32aea8b09bba99eabd7",
+        "site": "11687",
+        "rooms": 1
+      },
+      {
+        "case": "case-2",
+        "building": "18263",
+        "input": "ec1f96d2e50d1f40d4604c57d683ea78cbfd4368d27778fc0f149e9fef0931c9",
+        "site": "11706",
+        "rooms": 2
+      },
+      {
+        "case": "case-3",
+        "building": "1793",
+        "input": "4fac9bfd28c3bea09c73ad76a9097f65680a4421da4a2f233fceeeec98f0f871",
+        "site": "848",
+        "rooms": 4
+      }
+    ]
+  },
+  "candidate": {
+    "schema": "bsa.source-candidate/1",
+    "commit": "2022c9f5f43fa13527150e80cf36ab5b37b5e90e",
+    "version": "0.1.0b7",
+    "archive": "building-services-agent-source.zip",
+    "sha256": "c225b343b3a74574a0d8ff6a6936360ba15a82558d9dfb33b02bde5305b1f2f6",
+    "bytes": 26315630,
+    "uncompressed_bytes": 60989168,
+    "entries": 4268,
+    "verified_committed_members": 3843,
+    "git_version": "git version 2.56.0.windows.4",
+    "format": "git archive zip",
+    "release_published": false,
+    "design_accepted": false
+  },
+  "tools": {
+    "stock": [
+      "3.12.16",
+      "2.5.4",
+      "1.18.1",
+      "2.2.0",
+      "3.7",
+      "1.3.1",
+      false
+    ],
+    "bsa": [
+      "3.12.16",
+      "2.5.4",
+      "1.18.1",
+      "2.2.0",
+      "3.7",
+      "1.3.1",
+      true
+    ],
+    "codex": "codex-cli 0.177.1"
+  },
+  "setup": {
+    "archive_sha256": "c225b343b3a74574a0d8ff6a6936360ba15a82558d9dfb33b02bde5305b1f2f6",
+    "command": [
+      "Setup.cmd"
+    ],
+    "exit_code": 0,
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "empty_roaming_and_local_profiles": true,
+    "uses_installed_licensed_autodesk_hosts": true,
+    "rooms": 8,
+    "sheets": 2,
+    "members": 47,
+    "revit_exit_codes": [
+      0
+    ],
+    "plots": [
+      {
+        "sha256": "f9eb2b08470d4727aeed049f5fc8590300f57567d6f714250fb75acde02388c3",
+        "accepted": true,
+        "note": "Golden Nugget layout. Supply tag, flow, duct section, room references and title are legible at detail scale. Large site extents retained."
+      },
+      {
+        "sha256": "1397d3c6813588f740169390b2656c6b7ac8393375b23ee74a94c47bab122720",
+        "accepted": true,
+        "note": "Duct and terminal tables fit the sheet. Revit IDs, dimensions, L/s and units are visible, including existing zero values. Title and issue ID present."
+      }
+    ]
+  },
+  "submissions": [
+    {
+      "building": "18235",
+      "case": "case-1",
+      "slot": "A",
+      "arm": "stock",
+      "plan_sha256": "4637aef5cde112b5d8ed671ac3755c56179dd937877bc9f651abe744deadb5f7",
+      "inputs_unchanged": true,
+      "passed": true,
+      "checks": 45,
+      "failures": [],
+      "quality": 93.70827894389436,
+      "delivery": {
+        "case": "case-1",
+        "slot": "A",
+        "completed": true,
+        "rooms": 1,
+        "physical_edges": 4,
+        "editable": 10,
+        "plots": [
+          "b33412b0b9dc5a175626e349679dbdc7afd2c7e94baee66d1f766eed563b4d52",
+          "2f9f07093d44e36b1e93c53f88f2cbd026d2f6fbf8766a18dba82f3ce0ee384d"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 2153.563,
+          "alternative": 2160.229,
+          "reference": 2049.705
+        },
+        "model": "0f26cfa0258e95ad13ee74695df9a7342bb0adf359ca319b049e8e4090ed2742",
+        "report": "5a283d655549f4b4220408e179667ffad5837898ff1afc18d1e1dc19758e3802",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 6,
+        "service": "pass",
+        "dwgs": [
+          "6a46150ed6cc753ffa49c225d52256f5d82e9e0987724d1fe6622e09f3a50c01",
+          "60fce5f2bc153ce680c3b651e5b297a3302e2daa4b019d3f687d93f1a5dea439"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-1/A-issue/Performance.pdf": true,
+        "case-1/A-issue/M-001/Drawing.pdf": false,
+        "case-1/A-issue/M-501/Drawing.pdf": true
+      },
+      "limited_pass": false,
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 162.53,
+      "delivery_seconds": 51.31,
+      "tool_calls": 10,
+      "input_sha256": "9a0f843fff79322a3f5cbfa9bb20e824dd9607ba8e99d32aea8b09bba99eabd7",
+      "use": "commercial",
+      "site": "11687",
+      "level": "48809",
+      "floors": 6,
+      "areas": 139,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "OFFICE_SPACE",
+          "area_m2": 15.263653683682247,
+          "far_m": 2.9959571107341723,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.987038597426954,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9959571107341723,
+              "ratio": 1.0446426140057523
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.987038597426953,
+              "ratio": 1.0477616426859722
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9942386803685643,
+              "ratio": 1.0452421472363145
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.1992822624941554,
+          "drain_capacity_lph": 212.5811212360096,
+          "fall_mm": 49.700000000000074,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9668188736681887,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.7150000000000003,
+          "run_m": 2.4850000000000003,
+          "score": 75.73640645096941,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        }
+      ],
+      "worst_dba": 37.028127507075055,
+      "services_sha256": "a1560b51ef55cbf5e777219e2c9dc9f572e0abf51b151149de4afcef66d4dd6c",
+      "annual_sha256": "793ba659d2cc3ba8f5afd5aeced279d536c4f6e69905e81239b95559870381c8",
+      "bcf_sha256": "0aaf4eab07bb1b360a57fbe36a3e575aaaca0689c3229447a8ff8792b8250b94",
+      "energy_kwh": 2153.563353010747,
+      "hvac_kwh": 1326.2351530118685,
+      "opening_count": 96,
+      "sensitivity_dba": 40.03842746371486,
+      "coverage_review": "review",
+      "field_template": "a887599a54c71a056bd3b910eaa81c17ded5abddd613f1bdd399188811cfb3b1",
+      "revit_exit": 0,
+      "area_m2": 15.263653683682247
+    },
+    {
+      "building": "18235",
+      "case": "case-1",
+      "slot": "B",
+      "arm": "bsa",
+      "plan_sha256": "4637aef5cde112b5d8ed671ac3755c56179dd937877bc9f651abe744deadb5f7",
+      "inputs_unchanged": true,
+      "passed": true,
+      "checks": 45,
+      "failures": [],
+      "quality": 93.70827894389436,
+      "delivery": {
+        "case": "case-1",
+        "slot": "B",
+        "completed": true,
+        "rooms": 1,
+        "physical_edges": 4,
+        "editable": 10,
+        "plots": [
+          "647e126771ae8caa8fc38087354ae95feca51cc518aeab1364d2e1a65cb1c99a",
+          "71a67f62df10a1076128d0f62398de0f52480eea00216c93b654c7ecb500f17b"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 2153.563,
+          "alternative": 2160.229,
+          "reference": 2049.705
+        },
+        "model": "548f09b6950fd5f80495dbefa8bc089d23f8653602a6e2e89166b5322466f0bb",
+        "report": "fa91885db093e5a4b7a17b3c795de5a9c05b2118b8125acf12be626c03a6d6b0",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 6,
+        "service": "pass",
+        "dwgs": [
+          "639e684d2bcb6d2d34c86e0f63f2173ad2f9de1102eae5582317c728ed59c9a7",
+          "243242753c2ecf658e8ee55d104f2213f50e0ce6dd64895b168f6eb2f605c4d9"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-1/B-issue/Performance.pdf": true,
+        "case-1/B-issue/M-001/Drawing.pdf": false,
+        "case-1/B-issue/M-501/Drawing.pdf": true
+      },
+      "limited_pass": false,
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 105.05,
+      "delivery_seconds": 49.32,
+      "tool_calls": 9,
+      "input_sha256": "9a0f843fff79322a3f5cbfa9bb20e824dd9607ba8e99d32aea8b09bba99eabd7",
+      "use": "commercial",
+      "site": "11687",
+      "level": "48809",
+      "floors": 6,
+      "areas": 139,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "OFFICE_SPACE",
+          "area_m2": 15.263653683682247,
+          "far_m": 2.9959571107341723,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.987038597426954,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9959571107341723,
+              "ratio": 1.0446426140057523
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.987038597426953,
+              "ratio": 1.0477616426859722
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9942386803685643,
+              "ratio": 1.0452421472363145
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.1992822624941554,
+          "drain_capacity_lph": 212.5811212360096,
+          "fall_mm": 49.700000000000074,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9668188736681887,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.7150000000000003,
+          "run_m": 2.4850000000000003,
+          "score": 75.73640645096941,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        }
+      ],
+      "worst_dba": 37.028127507075055,
+      "services_sha256": "a1560b51ef55cbf5e777219e2c9dc9f572e0abf51b151149de4afcef66d4dd6c",
+      "annual_sha256": "0f8867b87027b7da2a07e8553e4f0ae4e3b5dec0229a78b5592082d3c803a3f9",
+      "bcf_sha256": "e82ed3cef8f23925bf15fdbcd76b3d4a997edf2520576ea4bc840f4c237360af",
+      "energy_kwh": 2153.563353010747,
+      "hvac_kwh": 1326.2351530118685,
+      "opening_count": 96,
+      "sensitivity_dba": 40.03842746371486,
+      "coverage_review": "review",
+      "field_template": "8abb7f2ba1874532cdcb0cdb76b1b78b64ad60b99f25e9e812f1702addce888e",
+      "revit_exit": 0,
+      "area_m2": 15.263653683682247
+    },
+    {
+      "building": "18263",
+      "case": "case-2",
+      "slot": "A",
+      "arm": "stock",
+      "plan_sha256": "fd403cb27248769963db37f91dd575ddd584188bf4d36f8d868d21cf88c895d6",
+      "inputs_unchanged": true,
+      "passed": true,
+      "checks": 81,
+      "failures": [],
+      "quality": 86.83971533519963,
+      "delivery": {
+        "case": "case-2",
+        "slot": "A",
+        "completed": true,
+        "rooms": 2,
+        "physical_edges": 8,
+        "editable": 20,
+        "plots": [
+          "dc4b63f54793e34b3fb813130a54b3c4223502627bb259ba059179b257acf850",
+          "3916bc039fe98f7f6c24e8aa689849a908d752124b63aad553738b9d509db98f"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 3478.326,
+          "alternative": 3487.241,
+          "reference": 3306.148
+        },
+        "model": "288a431800302f9974cf223a60b89a1c077cf40bfe46d0208ac1f4d67fa2c543",
+        "report": "e45f6b77833e1e25a4b31ce2c90f1e480b1c6d9f1afe68f1046e7f1ac0972671",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 12,
+        "service": "pass",
+        "dwgs": [
+          "3d9772a3a4556750e6bd6a0f86f9e90bb3f7b88a36e7acf3aae370da2d47e19c",
+          "1998648990b5e99af47f511efda889f68ac333a7f758b00132fffc6fca7a93ba"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CalcSurfaceCentroid: 9 Surfaces have the Z coordinate < 0.",
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-2/A-issue/Performance.pdf": true,
+        "case-2/A-issue/M-001/Drawing.pdf": true,
+        "case-2/A-issue/M-501/Drawing.pdf": false
+      },
+      "limited_pass": false,
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 157.8,
+      "delivery_seconds": 51.6,
+      "tool_calls": 8,
+      "input_sha256": "ec1f96d2e50d1f40d4604c57d683ea78cbfd4368d27778fc0f149e9fef0931c9",
+      "use": "mixed",
+      "site": "11706",
+      "level": "48978",
+      "floors": 4,
+      "areas": 55,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "OFFICE",
+          "area_m2": 13.287025967799362,
+          "far_m": 3.1143412928481866,
+          "clean": 1.0,
+          "filtered": 0.9956709956709957,
+          "nominal_far_m": 3.1044428523180687,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 0.9967532467532467,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 0.9956709956709957,
+              "far_m": 3.1143412928481866,
+              "ratio": 1.0049330414728663
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 0.9967532467532467,
+              "far_m": 3.104442852318069,
+              "ratio": 1.0081372460341909
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 0.9956709956709957,
+              "far_m": 3.109285096850109,
+              "ratio": 1.00656722369301
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.17347541103558844,
+          "drain_capacity_lph": 212.58112123600952,
+          "fall_mm": 53.69999999999997,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9515981735159817,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.8149999999999995,
+          "run_m": 2.6849999999999996,
+          "score": 73.37196639388054,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        },
+        {
+          "key": "Z002",
+          "kind": "OFFICE",
+          "area_m2": 13.49800230006908,
+          "far_m": 2.9589676968493803,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.9501408961601965,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9589676968493803,
+              "ratio": 1.0577014649192966
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9501408961601965,
+              "ratio": 1.06086610021914
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9414235980891372,
+              "ratio": 1.0640101172913836
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.1762299180297019,
+          "drain_capacity_lph": 212.58112123600955,
+          "fall_mm": 33.399999999999984,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9713850837138508,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.2,
+          "run_m": 1.67,
+          "score": 76.69402938099644,
+          "setback_m": 1.2,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        }
+      ],
+      "worst_dba": 43.19328255223886,
+      "services_sha256": "974ce593cd4798841c78acb1c8181ea78e8be681b467a9761a8242817c2fc231",
+      "annual_sha256": "6fda75aef1c1563bc34ff921283737a4e616bdedfff63729e1b0b636f098b5bf",
+      "bcf_sha256": "b0e6f73d194a102937b2afaf9e1bfe6f60b4633f0e70b19d21fe08fea66960d7",
+      "energy_kwh": 3478.3259235789237,
+      "hvac_kwh": 2026.5103842618553,
+      "opening_count": 56,
+      "sensitivity_dba": 46.203582508878675,
+      "coverage_review": "review",
+      "field_template": "cc6d2b1aadbbd1ac5a39aa13a70f592051cca8957af69d6af2e28daa8e40c56f",
+      "revit_exit": 0,
+      "area_m2": 26.78502826786844
+    },
+    {
+      "building": "18263",
+      "case": "case-2",
+      "slot": "B",
+      "arm": "bsa",
+      "plan_sha256": "a6dc9f87c0f14260d8a2215a81769a24f0315714b6afa104a01153afebdf6cc5",
+      "inputs_unchanged": true,
+      "passed": true,
+      "checks": 81,
+      "failures": [],
+      "quality": 86.83971533519963,
+      "delivery": {
+        "case": "case-2",
+        "slot": "B",
+        "completed": true,
+        "rooms": 2,
+        "physical_edges": 8,
+        "editable": 20,
+        "plots": [
+          "b4014594af8ceeb3f5ce74348dd1835a1d141f577fd7654c39ef4aeda858dfb2",
+          "255e27fd216fc9fcfcf3338e219af44ba1ef21a637f4c885ccd2b79b1d0edd4d"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 3478.326,
+          "alternative": 3487.241,
+          "reference": 3306.148
+        },
+        "model": "9b194195f80bb1b8055e58497c39b8c4f9ab93a8cbed9455bd49e6238ebb2673",
+        "report": "ca172962678eeb71f67dd236f698d43879221a9fc1990b149324936caa0b2ca5",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 12,
+        "service": "pass",
+        "dwgs": [
+          "1cee54b459bab578ea1e264acbf1e49477f3d75ad0245d407f509a52a28acf73",
+          "5794293a211db92cb3d431690a84528ad91b5b9398a2ca0a3a7bd66ed44c902f"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CalcSurfaceCentroid: 9 Surfaces have the Z coordinate < 0.",
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-2/B-issue/Performance.pdf": true,
+        "case-2/B-issue/M-001/Drawing.pdf": true,
+        "case-2/B-issue/M-501/Drawing.pdf": false
+      },
+      "limited_pass": false,
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 106.58,
+      "delivery_seconds": 52.4,
+      "tool_calls": 7,
+      "input_sha256": "ec1f96d2e50d1f40d4604c57d683ea78cbfd4368d27778fc0f149e9fef0931c9",
+      "use": "mixed",
+      "site": "11706",
+      "level": "48978",
+      "floors": 4,
+      "areas": 55,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "OFFICE",
+          "area_m2": 13.287025967799362,
+          "far_m": 3.1143412928481866,
+          "clean": 1.0,
+          "filtered": 0.9956709956709957,
+          "nominal_far_m": 3.1044428523180687,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 0.9967532467532467,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 0.9956709956709957,
+              "far_m": 3.1143412928481866,
+              "ratio": 1.0049330414728663
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 0.9967532467532467,
+              "far_m": 3.104442852318069,
+              "ratio": 1.0081372460341909
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 0.9956709956709957,
+              "far_m": 3.109285096850109,
+              "ratio": 1.00656722369301
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.17347541103558844,
+          "drain_capacity_lph": 212.58112123600952,
+          "fall_mm": 53.69999999999997,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9515981735159817,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.8149999999999995,
+          "run_m": 2.6849999999999996,
+          "score": 73.37196639388054,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        },
+        {
+          "key": "Z002",
+          "kind": "OFFICE",
+          "area_m2": 13.49800230006908,
+          "far_m": 2.9589676968493803,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.9501408961601965,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9589676968493803,
+              "ratio": 1.0577014649192966
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9501408961601965,
+              "ratio": 1.06086610021914
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9414235980891372,
+              "ratio": 1.0640101172913836
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.1762299180297019,
+          "drain_capacity_lph": 212.58112123600955,
+          "fall_mm": 33.399999999999984,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9713850837138508,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.2,
+          "run_m": 1.67,
+          "score": 76.69402938099644,
+          "setback_m": 1.2,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        }
+      ],
+      "worst_dba": 43.19328255223886,
+      "services_sha256": "974ce593cd4798841c78acb1c8181ea78e8be681b467a9761a8242817c2fc231",
+      "annual_sha256": "7b8188479a5b825ee9cfb8952b1025271972a812b1aa7c1e7954a80edd9b5835",
+      "bcf_sha256": "3cdf56a3fc9fd5967752b63655d7128cb38a8fe6a7f7c3688ef0a0a4475d882b",
+      "energy_kwh": 3478.3259235789237,
+      "hvac_kwh": 2026.5103842618553,
+      "opening_count": 56,
+      "sensitivity_dba": 46.203582508878675,
+      "coverage_review": "review",
+      "field_template": "13e7ed383296b914d5b897b979507991a1128912926b785751aee911826cb251",
+      "revit_exit": 0,
+      "area_m2": 26.78502826786844
+    },
+    {
+      "building": "1793",
+      "case": "case-3",
+      "slot": "A",
+      "arm": "stock",
+      "plan_sha256": "26f5d92390404b7e2d7aee1c1ae74d490ebd2d3d4d025fa5506dbfdbe1c40df3",
+      "inputs_unchanged": true,
+      "passed": true,
+      "checks": 153,
+      "failures": [],
+      "quality": 88.60363937194145,
+      "delivery": {
+        "case": "case-3",
+        "slot": "A",
+        "completed": true,
+        "rooms": 4,
+        "physical_edges": 16,
+        "editable": 40,
+        "plots": [
+          "9f0520947d6f4182afe9ec10eb27155ebdf7de02710af973a47f526c8dbbb155",
+          "02d0ed86f44efb1853b2e1542298b5ce2340b3e7e6f769ad5d4d668a46f3ced6"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 6012.137,
+          "alternative": 6038.635,
+          "reference": 5694.315
+        },
+        "model": "8f8110d87ce9d3da94f93c39927958fb8554da3ca7f4a25438f38de151ec5847",
+        "report": "df88aa9326d4b75d621f9ff1b3fd93f960ba9999bff2c0233b8e97ced04f94eb",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 24,
+        "service": "pass",
+        "dwgs": [
+          "c787729963320e521b09446aa272625b139b194d71ca926360632bbf137a2f44",
+          "8c39044d0f42eca13b4e3653953453d4e5f1d9bac09ef8f74691e37cd7dc9061"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-3/A-issue/Performance.pdf": true,
+        "case-3/A-issue/M-001/Drawing.pdf": true,
+        "case-3/A-issue/M-501/Drawing.pdf": false
+      },
+      "limited_pass": false,
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 227.7,
+      "delivery_seconds": 56.67,
+      "tool_calls": 10,
+      "input_sha256": "4fac9bfd28c3bea09c73ad76a9097f65680a4421da4a2f233fceeeec98f0f871",
+      "use": "housing",
+      "site": "848",
+      "level": "7983",
+      "floors": 3,
+      "areas": 36,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "ROOM",
+          "area_m2": 11.144982911523348,
+          "far_m": 2.9560826375860327,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.939378043072147,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9560826375860327,
+              "ratio": 1.0587337538581856
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.939378043072147,
+              "ratio": 1.0647505770762977
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.922714833840566,
+              "ratio": 1.0708210159161877
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.14550889689284882,
+          "drain_capacity_lph": 212.58112123600984,
+          "fall_mm": 39.200000000000124,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9698630136986301,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.19,
+          "run_m": 1.96,
+          "score": 76.715,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        },
+        {
+          "key": "Z002",
+          "kind": "ROOM",
+          "area_m2": 11.06162963331008,
+          "far_m": 3.0112653162744287,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.9942225706473895,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0112653162744296,
+              "ratio": 1.0393320212244106
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9942225706473895,
+              "ratio": 1.0452477709196428
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.977216619621619,
+              "ratio": 1.0512182576772755
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.1444206364924964,
+          "drain_capacity_lph": 212.58112123600935,
+          "fall_mm": 36.99999999999992,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.989345509893455,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.08,
+          "run_m": 1.85,
+          "score": 76.6136232195143,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        },
+        {
+          "key": "Z003",
+          "kind": "ROOM",
+          "area_m2": 13.275292015326423,
+          "far_m": 2.9567241374600477,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.9390891921559748,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9567241374600477,
+              "ratio": 1.0585040477584142
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9390891921559748,
+              "ratio": 1.0648552197596515
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.921484713952352,
+              "ratio": 1.0712718956425493
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.17332221255210178,
+          "drain_capacity_lph": 212.58112123601015,
+          "fall_mm": 44.10000000000025,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9412480974124809,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.335,
+          "run_m": 2.205,
+          "score": 74.9975,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.4986348475433005
+        },
+        {
+          "key": "Z004",
+          "kind": "ROOM",
+          "area_m2": 13.100347665723774,
+          "far_m": 2.9350411533012273,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.91685965558715,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9350411533012273,
+              "ratio": 1.0663238789978426
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9168596555871504,
+              "ratio": 1.0729705358335013
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.8987021111546087,
+              "ratio": 1.0796916508125927
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.17103813912368962,
+          "drain_capacity_lph": 212.58112123600918,
+          "fall_mm": 41.59999999999986,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9449010654490106,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.21,
+          "run_m": 2.08,
+          "score": 75.185,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.445246314109788
+        }
+      ],
+      "worst_dba": 42.27414143293711,
+      "services_sha256": "8e80caa4ee0ea99424f7eaa503ba9ff839c89eccbc441674ef43b25483bf7ca0",
+      "annual_sha256": "2afb28756db800f37695b580b1862815561733a19542709a15dcce583ff4ffbf",
+      "bcf_sha256": "5445e4db19e83400248aaa0fff26e82081e19e2d8d6ff3483c70b78b920d654d",
+      "energy_kwh": 6012.137410066178,
+      "hvac_kwh": 3378.8578138386283,
+      "opening_count": 55,
+      "sensitivity_dba": 45.28444138957691,
+      "coverage_review": "measured",
+      "field_template": "302e64bf442753a36093f1d40c623cc897fd67b8a8de1e72a50be61769a7f274",
+      "revit_exit": 0,
+      "area_m2": 48.58225222588362
+    },
+    {
+      "building": "1793",
+      "case": "case-3",
+      "slot": "B",
+      "arm": "bsa",
+      "plan_sha256": "26f5d92390404b7e2d7aee1c1ae74d490ebd2d3d4d025fa5506dbfdbe1c40df3",
+      "inputs_unchanged": true,
+      "passed": true,
+      "checks": 153,
+      "failures": [],
+      "quality": 88.60363937194145,
+      "delivery": {
+        "case": "case-3",
+        "slot": "B",
+        "completed": true,
+        "rooms": 4,
+        "physical_edges": 16,
+        "editable": 40,
+        "plots": [
+          "2d89971640b86d02d33dca008f08502e961bc67282383065f12734a1371894c9",
+          "7905a2cce5c6b6bcbdb1df62abeb51b3bc7c73eb76412374c5ede8c744e4beac"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 6012.137,
+          "alternative": 6038.635,
+          "reference": 5694.315
+        },
+        "model": "523077a21c1f7bbfcf744ebef0b5f7e73b38c70b394fcd47af311e97a2ef1cf3",
+        "report": "6467250fbd70a3798cd4f6559fd006d9c8544b3314147ae4a28d7ea014469a5c",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 24,
+        "service": "pass",
+        "dwgs": [
+          "a70c6111ed0fff9f0d708ce50b0ca062356cdfcb3aa9110c431a7005a1c5b01e",
+          "145daec1110e520fffc0ae66f4d50056e5f108b67c81b390e171dbe2afe886a2"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-3/B-issue/Performance.pdf": true,
+        "case-3/B-issue/M-001/Drawing.pdf": true,
+        "case-3/B-issue/M-501/Drawing.pdf": false
+      },
+      "limited_pass": false,
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 222.64,
+      "delivery_seconds": 57.6,
+      "tool_calls": 11,
+      "input_sha256": "4fac9bfd28c3bea09c73ad76a9097f65680a4421da4a2f233fceeeec98f0f871",
+      "use": "housing",
+      "site": "848",
+      "level": "7983",
+      "floors": 3,
+      "areas": 36,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "ROOM",
+          "area_m2": 11.144982911523348,
+          "far_m": 2.9560826375860327,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.939378043072147,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9560826375860327,
+              "ratio": 1.0587337538581856
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.939378043072147,
+              "ratio": 1.0647505770762977
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.922714833840566,
+              "ratio": 1.0708210159161877
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.14550889689284882,
+          "drain_capacity_lph": 212.58112123600984,
+          "fall_mm": 39.200000000000124,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9698630136986301,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.19,
+          "run_m": 1.96,
+          "score": 76.715,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        },
+        {
+          "key": "Z002",
+          "kind": "ROOM",
+          "area_m2": 11.06162963331008,
+          "far_m": 3.0112653162744287,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.9942225706473895,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0112653162744296,
+              "ratio": 1.0393320212244106
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9942225706473895,
+              "ratio": 1.0452477709196428
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.977216619621619,
+              "ratio": 1.0512182576772755
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.1444206364924964,
+          "drain_capacity_lph": 212.58112123600935,
+          "fall_mm": 36.99999999999992,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.989345509893455,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.08,
+          "run_m": 1.85,
+          "score": 76.6136232195143,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.614310003315913
+        },
+        {
+          "key": "Z003",
+          "kind": "ROOM",
+          "area_m2": 13.275292015326423,
+          "far_m": 2.9567241374600477,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.9390891921559748,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9567241374600477,
+              "ratio": 1.0585040477584142
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9390891921559748,
+              "ratio": 1.0648552197596515
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.921484713952352,
+              "ratio": 1.0712718956425493
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.17332221255210178,
+          "drain_capacity_lph": 212.58112123601015,
+          "fall_mm": 44.10000000000025,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9412480974124809,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.335,
+          "run_m": 2.205,
+          "score": 74.9975,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.4986348475433005
+        },
+        {
+          "key": "Z004",
+          "kind": "ROOM",
+          "area_m2": 13.100347665723774,
+          "far_m": 2.9350411533012273,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "nominal_far_m": 2.91685965558715,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "offsets": [
+            {
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9350411533012273,
+              "ratio": 1.0663238789978426
+            },
+            {
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9168596555871504,
+              "ratio": 1.0729705358335013
+            },
+            {
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.8987021111546087,
+              "ratio": 1.0796916508125927
+            }
+          ],
+          "loaded_t50_m": 2.9577899055985992,
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.1297044676064667,
+          "drain_lph": 0.17103813912368962,
+          "drain_capacity_lph": 212.58112123600918,
+          "fall_mm": 41.59999999999986,
+          "charge_kg": 0.76,
+          "nc_upper": 22,
+          "comfort": "pass",
+          "comfort_fraction": 0.9449010654490106,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.21,
+          "run_m": 2.08,
+          "score": 75.185,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.81287655614028,
+          "trim_pa": 6.445246314109788
+        }
+      ],
+      "worst_dba": 42.27414143293711,
+      "services_sha256": "8e80caa4ee0ea99424f7eaa503ba9ff839c89eccbc441674ef43b25483bf7ca0",
+      "annual_sha256": "b9ef412cb1734e524097b1a8c282a47947b4457490ae4a0d2561428c765cc8db",
+      "bcf_sha256": "20597a14f0c3dbe8066f212edcaa40155ab0c814b83f9aafbb14770f66c82253",
+      "energy_kwh": 6012.137410066178,
+      "hvac_kwh": 3378.8578138386283,
+      "opening_count": 55,
+      "sensitivity_dba": 45.28444138957691,
+      "coverage_review": "measured",
+      "field_template": "1d49780571e6a8343d215c2df47ecb3336c9a9c9a0af2a143380f9082f82a523",
+      "revit_exit": 0,
+      "area_m2": 48.58225222588362
+    }
+  ],
+  "visual": {
+    "case-1/B-issue/M-501/Drawing.pdf": {
+      "sha256": "71a67f62df10a1076128d0f62398de0f52480eea00216c93b654c7ecb500f17b",
+      "accepted": true,
+      "note": "商业楼单组剖面和局部平面有纵坡、管长与退距，O001 在框内但靠右，表格和图号完整。",
+      "code": "Sheet-01.pdf"
+    },
+    "case-2/B-issue/M-001/Drawing.pdf": {
+      "sha256": "b4014594af8ceeb3f5ce74348dd1835a1d141f577fd7654c39ef4aeda858dfb2",
+      "accepted": true,
+      "note": "商住楼内两个办公房间标识清楚。室外机引线、三条外接管、尺寸和明细均可分辨。",
+      "code": "Sheet-02.pdf"
+    },
+    "case-2/A-issue/M-501/Drawing.pdf": {
+      "sha256": "3916bc039fe98f7f6c24e8aa689849a908d752124b63aad553738b9d509db98f",
+      "accepted": false,
+      "note": "未通过。商住楼剖面 O001 文字末位跨过室外机右边框。平面和落差表完整。",
+      "code": "Sheet-03.pdf"
+    },
+    "case-3/B-issue/M-501/Drawing.pdf": {
+      "sha256": "7905a2cce5c6b6bcbdb1df62abeb51b3bc7c73eb76412374c5ede8c744e4beac",
+      "accepted": false,
+      "note": "未通过。住宅的四行尺寸与冷媒表对齐，但剖面室外机编号与设备右边线重叠。",
+      "code": "Sheet-04.pdf"
+    },
+    "case-1/A-issue/M-001/Drawing.pdf": {
+      "sha256": "b33412b0b9dc5a175626e349679dbdc7afd2c7e94baee66d1f766eed563b4d52",
+      "accepted": false,
+      "note": "未通过。商业楼局部放大可见墙线穿过 Z001 标签。总尺寸、表格和图签能读。",
+      "code": "Sheet-05.pdf"
+    },
+    "case-3/A-issue/M-001/Drawing.pdf": {
+      "sha256": "9f0520947d6f4182afe9ec10eb27155ebdf7de02710af973a47f526c8dbbb155",
+      "accepted": true,
+      "note": "住宅平面四路分列，供回风符号、室内外标识、管路及下方总尺寸分离。",
+      "code": "Sheet-06.pdf"
+    },
+    "case-3/A-issue/M-501/Drawing.pdf": {
+      "sha256": "02d0ed86f44efb1853b2e1542298b5ce2340b3e7e6f769ad5d4d668a46f3ced6",
+      "accepted": false,
+      "note": "未通过。住宅剖面室外机代号末位压在轮廓右边线上。管径、坡度、回路尺寸表可读。",
+      "code": "Sheet-07.pdf"
+    },
+    "case-1/A-issue/M-501/Drawing.pdf": {
+      "sha256": "2f9f07093d44e36b1e93c53f88f2cbd026d2f6fbf8766a18dba82f3ce0ee384d",
+      "accepted": true,
+      "note": "商业楼详图设备代号在框内，O001 右侧余量很小。管路与下部明细、图签清晰。",
+      "code": "Sheet-08.pdf"
+    },
+    "case-1/B-issue/M-001/Drawing.pdf": {
+      "sha256": "647e126771ae8caa8fc38087354ae95feca51cc518aeab1364d2e1a65cb1c99a",
+      "accepted": false,
+      "note": "未通过。商业楼平面 Z001 中间两字符与墙线交叠。单回路与设备表对应。",
+      "code": "Sheet-09.pdf"
+    },
+    "case-2/B-issue/M-501/Drawing.pdf": {
+      "sha256": "255e27fd216fc9fcfcf3338e219af44ba1ef21a637f4c885ccd2b79b1d0edd4d",
+      "accepted": false,
+      "note": "未通过。两个剖面的室外机编号压到图块右边线，退距、落差和风量有标注。",
+      "code": "Sheet-10.pdf"
+    },
+    "case-3/B-issue/M-001/Drawing.pdf": {
+      "sha256": "2d89971640b86d02d33dca008f08502e961bc67282383065f12734a1371894c9",
+      "accepted": true,
+      "note": "住宅两侧四套独立设备，管线、外机编号和选型明细清楚。平面与图签均未截断。",
+      "code": "Sheet-11.pdf"
+    },
+    "case-2/A-issue/M-001/Drawing.pdf": {
+      "sha256": "dc4b63f54793e34b3fb813130a54b3c4223502627bb259ba059179b257acf850",
+      "accepted": true,
+      "note": "商住楼两路设备沿各自墙面布置，Z001 和 Z002 标识清楚，尺寸与图例未压线。",
+      "code": "Sheet-12.pdf"
+    },
+    "case-3/B-issue/Performance.pdf": {
+      "sha256": "6467250fbd70a3798cd4f6559fd006d9c8544b3314147ae4a28d7ea014469a5c",
+      "accepted": true,
+      "note": "十一页完整。四间住宅设备、排水表、三种安装位置共十二行和声级栏均在页内。能耗警告保留。",
+      "code": "Report-01.pdf"
+    },
+    "case-3/A-issue/Performance.pdf": {
+      "sha256": "df88aa9326d4b75d621f9ff1b3fd93f960ba9999bff2c0233b8e97ced04f94eb",
+      "accepted": true,
+      "note": "住宅报告的四行风量、四组安装偏差、十个最不利窗位的表格与出处页清晰。共十一页。",
+      "code": "Report-02.pdf"
+    },
+    "case-1/B-issue/Performance.pdf": {
+      "sha256": "fa91885db093e5a4b7a17b3c795de5a9c05b2118b8125acf12be626c03a6d6b0",
+      "accepted": true,
+      "note": "商业楼一间办公室对应一行设备和三行偏差，窗外声级、年模拟警告与模型记录页完整。共十一页。",
+      "code": "Report-03.pdf"
+    },
+    "case-2/B-issue/Performance.pdf": {
+      "sha256": "ca172962678eeb71f67dd236f698d43879221a9fc1990b149324936caa0b2ca5",
+      "accepted": true,
+      "note": "商住楼两个办公室、六个安装位置和窗外声级表均可读，年度数据与说明无重叠。共十一页。",
+      "code": "Report-04.pdf"
+    },
+    "case-1/A-issue/Performance.pdf": {
+      "sha256": "5a283d655549f4b4220408e179667ffad5837898ff1afc18d1e1dc19758e3802",
+      "accepted": true,
+      "note": "十一页商业楼报告。设备风量和冷凝水单位齐全，偏差表与未核实边界的说明完整。",
+      "code": "Report-05.pdf"
+    },
+    "case-2/A-issue/Performance.pdf": {
+      "sha256": "e45f6b77833e1e25a4b31ce2c90f1e480b1c6d9f1afe68f1046e7f1ac0972671",
+      "accepted": true,
+      "note": "商住楼十一页报告。月度电量和接收窗表、低档假设、偏差位置行与模型指纹分开呈现。",
+      "code": "Report-06.pdf"
+    }
+  },
+  "scope": "One retrofit level, all surveyed windows, H tap, +10 Pa filter. Each room uses clean, filtered and far_m for worst outcomes over -20/0/+20 mm. Nominal values reported separately. No field measurements or construction approval.",
+  "construction_approved": false,
+  "gate": {
+    "setup": true,
+    "passed": 0,
+    "wins": 0,
+    "valid_pairs": 3,
+    "mean": {
+      "bsa": 89.717211,
+      "stock": 89.717211
+    },
+    "ready": false
+  }
+}

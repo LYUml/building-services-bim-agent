@@ -1,0 +1,77 @@
+{
+  "command": "Setup.cmd",
+  "setup_sec": 488.4,
+  "archive_sha256": "c225b343b3a74574a0d8ff6a6936360ba15a82558d9dfb33b02bde5305b1f2f6",
+  "modules": {
+    "src/bsa/spatial_review/bimcraft.py": "fc699d2f3eedc2765904593e43fdda309cf5676437d957c4c7e5c1d97237c126",
+    "src/bsa/spatial_review/pascal.py": "b6f30d09a4289af9a6dc91be75cb4462262dd708a5206142c69bfffdf74af824",
+    "src/bsa/spatial_review/ddc.py": "d296aacb6175c7716d45d599dc384e908c971dbd01b330c4cc576a1acb0070f3",
+    "src/bsa/spatial_review/text2bim.py": "8217972721fcb249eb51021b1893e43b24a495ab620208bc357e1d67e1b36d53",
+    "src/bsa/split_system/sound.py": "ce43fc1bd6647512293228438df6f28720dba60092677d1fd64211fcc949d9f4",
+    "src/bsa/split_system/upstream.json": "fa1008d4605f26c7a56ecf288a4f90e0a871f3cea109b98477bfc670558628a0",
+    "src/bsa/split_system/field.py": "ad8c60d683d5b6b285d95497859a2c791c6b302e795ca9d7908b78c88cc90041",
+    "src/bsa/split_system/layout.py": "368e7cc05883a3fef2b96232709ad01c9b4787edbd0248099591399af31480b2",
+    "src/bsa/split_system/audit.py": "69edabc4fee849d7679866e57428fad137b8078b976c944c38aaa77dcf6742d7",
+    "src/bsa/split_system/catalogue.json": "e07394a4263567cbab140ea035edc462084195875d17b79e6b85da4e08c65cc9"
+  },
+  "mcp": {
+    "tool_count": 111,
+    "worker_operation_count": 106,
+    "exact_route_coverage": true,
+    "unknown_fields_rejected": true
+  },
+  "ifc": [
+    "clinic-hvac",
+    "duplex-mep"
+  ],
+  "energyplus_archive_sha256": "4136901f7e1708f6536d84278e26ad88b414c7efc905febf6d49c2539a36f3cd",
+  "openstudio": "3.11.0",
+  "tests": [
+    "tests/test_split_system.py",
+    "tests/test_roomair.py",
+    "tests/test_roomair_evidence.py",
+    "tests/test_spatial_review.py",
+    "tests/test_mcp_server.py",
+    "tests/test_mcp_startup.py",
+    "tests/test_mcp_response_channel.py",
+    "tests/test_mcp_drawing_document.py",
+    "tests/test_mcp_annual_energy.py",
+    "tests/test_plant.py",
+    "tests/test_ifc_port_bcf.py",
+    "tests/test_bootstrap.py",
+    "tests/test_energy_setup.py",
+    "tests/test_codex_setup.py"
+  ],
+  "pytest": "86 passed in 117.61s (0:01:57)",
+  "development_mcp_software_controls": {
+    "empty": {
+      "status": "review",
+      "failed": [],
+      "pending": 55
+    },
+    "positive": {
+      "status": "pass",
+      "failed": [],
+      "pending": 0
+    },
+    "negative": {
+      "status": "fail",
+      "failed": [
+        "Z001 cooling distribution",
+        "Z002 supply",
+        "Z002 static",
+        "Z002 imbalance",
+        "Z002 drain_test_ok",
+        "Z002 receptor_verified",
+        "Receiver o49"
+      ],
+      "pending": 0
+    },
+    "gap": {
+      "status": "review",
+      "failed": [],
+      "pending": 3
+    }
+  },
+  "controls_note": "Synthetic records on a separate two-room development issue. No site evidence."
+}

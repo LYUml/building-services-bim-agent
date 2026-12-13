@@ -1,0 +1,891 @@
+{
+  "scope": "Virtual checks after visual lock. One offset at a time, one filter allowance at a time. No change to the frozen grades.",
+  "results": [
+    {
+      "case": "case-1",
+      "slot": "A",
+      "evaluated": true,
+      "filter": [
+        {
+          "pa": 0.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            145.0
+          ],
+          "min_fraction": 1.0,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 5.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            141.302
+          ],
+          "min_fraction": 0.974494,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 10.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            137.813
+          ],
+          "min_fraction": 0.950434,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 15.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            134.522
+          ],
+          "min_fraction": 0.927735,
+          "mean_coverage": 0.998119,
+          "min_coverage": 0.998119
+        },
+        {
+          "pa": 20.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            131.304
+          ],
+          "min_fraction": 0.905547,
+          "mean_coverage": 0.994356,
+          "min_coverage": 0.994356
+        }
+      ],
+      "placement": [
+        {
+          "mm": -20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": -15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": -10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": -5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 0,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        }
+      ],
+      "level_db": 37.0281,
+      "directivity_four_db": 40.0384
+    },
+    {
+      "case": "case-1",
+      "slot": "B",
+      "evaluated": true,
+      "filter": [
+        {
+          "pa": 0.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            145.0
+          ],
+          "min_fraction": 1.0,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 5.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            141.302
+          ],
+          "min_fraction": 0.974494,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 10.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            137.813
+          ],
+          "min_fraction": 0.950434,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 15.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            134.522
+          ],
+          "min_fraction": 0.927735,
+          "mean_coverage": 0.998119,
+          "min_coverage": 0.998119
+        },
+        {
+          "pa": 20.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            131.304
+          ],
+          "min_fraction": 0.905547,
+          "mean_coverage": 0.994356,
+          "min_coverage": 0.994356
+        }
+      ],
+      "placement": [
+        {
+          "mm": -20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": -15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": -10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": -5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 0,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        },
+        {
+          "mm": 20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0
+          }
+        }
+      ],
+      "level_db": 37.0281,
+      "directivity_four_db": 40.0384
+    },
+    {
+      "case": "case-2",
+      "slot": "A",
+      "evaluated": true,
+      "filter": [
+        {
+          "pa": 0.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            145.0,
+            145.0
+          ],
+          "min_fraction": 1.0,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 5.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            141.302,
+            141.302
+          ],
+          "min_fraction": 0.974494,
+          "mean_coverage": 0.999459,
+          "min_coverage": 0.998918
+        },
+        {
+          "pa": 10.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            137.813,
+            137.813
+          ],
+          "min_fraction": 0.950434,
+          "mean_coverage": 0.997835,
+          "min_coverage": 0.995671
+        },
+        {
+          "pa": 15.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            134.522,
+            134.522
+          ],
+          "min_fraction": 0.927735,
+          "mean_coverage": 0.99513,
+          "min_coverage": 0.99026
+        },
+        {
+          "pa": 20.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            131.304,
+            131.304
+          ],
+          "min_fraction": 0.905547,
+          "mean_coverage": 0.990825,
+          "min_coverage": 0.984848
+        }
+      ],
+      "placement": [
+        {
+          "mm": -20,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": -15,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": -10,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": -5,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 0,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.996753,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 5,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.996753,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 10,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.996753,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 15,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 20,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        }
+      ],
+      "level_db": 43.1933,
+      "directivity_four_db": 46.2036
+    },
+    {
+      "case": "case-2",
+      "slot": "B",
+      "evaluated": true,
+      "filter": [
+        {
+          "pa": 0.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            145.0,
+            145.0
+          ],
+          "min_fraction": 1.0,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 5.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            141.302,
+            141.302
+          ],
+          "min_fraction": 0.974494,
+          "mean_coverage": 0.999459,
+          "min_coverage": 0.998918
+        },
+        {
+          "pa": 10.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            137.813,
+            137.813
+          ],
+          "min_fraction": 0.950434,
+          "mean_coverage": 0.997835,
+          "min_coverage": 0.995671
+        },
+        {
+          "pa": 15.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            134.522,
+            134.522
+          ],
+          "min_fraction": 0.927735,
+          "mean_coverage": 0.99513,
+          "min_coverage": 0.99026
+        },
+        {
+          "pa": 20.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            131.304,
+            131.304
+          ],
+          "min_fraction": 0.905547,
+          "mean_coverage": 0.990825,
+          "min_coverage": 0.984848
+        }
+      ],
+      "placement": [
+        {
+          "mm": -20,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": -15,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": -10,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": -5,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 0,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.996753,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 5,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.996753,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 10,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.996753,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 15,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        },
+        {
+          "mm": 20,
+          "failures": [],
+          "coverage": {
+            "Z001": 0.995671,
+            "Z002": 1.0
+          }
+        }
+      ],
+      "level_db": 43.1933,
+      "directivity_four_db": 46.2036
+    },
+    {
+      "case": "case-3",
+      "slot": "A",
+      "evaluated": true,
+      "filter": [
+        {
+          "pa": 0.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            145.0,
+            145.0,
+            145.0,
+            145.0
+          ],
+          "min_fraction": 1.0,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 5.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            141.302,
+            141.302,
+            141.302,
+            141.302
+          ],
+          "min_fraction": 0.974494,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 10.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            137.813,
+            137.813,
+            137.813,
+            137.813
+          ],
+          "min_fraction": 0.950434,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 15.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            134.522,
+            134.522,
+            134.522,
+            134.522
+          ],
+          "min_fraction": 0.927735,
+          "mean_coverage": 0.999674,
+          "min_coverage": 0.998696
+        },
+        {
+          "pa": 20.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            131.304,
+            131.304,
+            131.304,
+            131.304
+          ],
+          "min_fraction": 0.905547,
+          "mean_coverage": 0.997567,
+          "min_coverage": 0.996089
+        }
+      ],
+      "placement": [
+        {
+          "mm": -20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": -15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": -10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": -5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 0,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        }
+      ],
+      "level_db": 42.2741,
+      "directivity_four_db": 45.2844
+    },
+    {
+      "case": "case-3",
+      "slot": "B",
+      "evaluated": true,
+      "filter": [
+        {
+          "pa": 0.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            145.0,
+            145.0,
+            145.0,
+            145.0
+          ],
+          "min_fraction": 1.0,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 5.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            141.302,
+            141.302,
+            141.302,
+            141.302
+          ],
+          "min_fraction": 0.974494,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 10.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            137.813,
+            137.813,
+            137.813,
+            137.813
+          ],
+          "min_fraction": 0.950434,
+          "mean_coverage": 1.0,
+          "min_coverage": 1.0
+        },
+        {
+          "pa": 15.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            134.522,
+            134.522,
+            134.522,
+            134.522
+          ],
+          "min_fraction": 0.927735,
+          "mean_coverage": 0.999674,
+          "min_coverage": 0.998696
+        },
+        {
+          "pa": 20.0,
+          "passed": true,
+          "failures": [],
+          "supply_lps": [
+            131.304,
+            131.304,
+            131.304,
+            131.304
+          ],
+          "min_fraction": 0.905547,
+          "mean_coverage": 0.997567,
+          "min_coverage": 0.996089
+        }
+      ],
+      "placement": [
+        {
+          "mm": -20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": -15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": -10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": -5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 0,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 5,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 10,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 15,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        },
+        {
+          "mm": 20,
+          "failures": [],
+          "coverage": {
+            "Z001": 1.0,
+            "Z002": 1.0,
+            "Z003": 1.0,
+            "Z004": 1.0
+          }
+        }
+      ],
+      "level_db": 42.2741,
+      "directivity_four_db": 45.2844
+    }
+  ]
+}
