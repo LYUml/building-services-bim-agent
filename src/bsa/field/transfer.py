@@ -125,6 +125,7 @@ def transfers(elements, rooms, duties, air):
             corrections.append(
                 dict(
                     **c,
+                    mark="T" + str(len(corrections) + 1),
                     additional_free_cm2=cm2,
                     design_m3h=amount / SCALE,
                     approval_required=True,

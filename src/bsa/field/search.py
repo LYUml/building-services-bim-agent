@@ -251,7 +251,7 @@ def zone_targets(rooms, air):
         if p.is_empty:
             continue
         lo, bot, hi, top = p.bounds
-        grid = point_grid(p, max(0.29, max(hi - lo, top - bot) / 22))
+        grid = point_grid(p, max(0.13, max(hi - lo, top - bot) / 42))
         result[r["id"]] = grid
     return result
 

@@ -12,6 +12,14 @@ from bsa import workspace
 from . import loads, routes, spaces, search
 
 
+def wall_fractions(d):
+    """Keep end strips and sample between them, independent of wall rotation."""
+    count = min(32, max(1, math.ceil((d - 1) / 0.21)))
+    return sorted(
+        {0.5, 0.24, 0.76, *[(0.50 + (d - 1) * j / count) / d for j in range(count + 1)]}
+    )
+
+
 def coil_candidates(room, openings):
     p = room["p"]
     candidates = []
@@ -21,7 +29,7 @@ def coil_candidates(room, openings):
             if d < 1:
                 continue
             dx, dy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
-            for t in (0.5, 0.24, 0.76, 0.5 / d, 1 - 0.5 / d):
+            for t in wall_fractions(d):
                 if d * min(t, 1 - t) < 0.49:
                     continue
                 pt = Point(a[0] + d * t * dx - 0.21 * dy, a[1] + d * t * dy + 0.21 * dx)

@@ -23,6 +23,7 @@ def drawing(model, brief, plan, index):
         "H-NOTE": (7, 18),
         "H-GRID": (8, 13),
         "H-DIM": (7, 18),
+        "H-TRANSFER": (6, 35),
     }
     doc = dict(
         schema="bsa.drawing-document/1",
@@ -110,6 +111,17 @@ def drawing(model, brief, plan, index):
     def view(p, shift=0):
         return [(p[0] * 1000 - ox) / scale + shift, (p[1] * 1000 - oy) / scale]
 
+    # Optional legacy proposals may have no measured XY or sized transfer provision.
+    record = u.get("transfer")
+    corrections = record.get("proposed_openings") if isinstance(record, dict) else None
+    proposals = [
+        c
+        for c in (corrections if isinstance(corrections, list) else [])
+        if isinstance(c, dict)
+        and c.get("mark")
+        and c.get("xy")
+        and c.get("additional_free_cm2")
+    ]
     for shift in [0, 408]:
         a, by = view([x0, y0], shift)
         c, ty = view([x1, y1], shift)
@@ -175,6 +187,9 @@ def drawing(model, brief, plan, index):
                 continue
             add("polyline", layer, points=[pt(*v) for v in coords], closed=False)
             paths.append((coords[-1], mark if not shift else "P" + mark[1:], layer))
+        if not shift:
+            for proposal in proposals:
+                paths.append((view(proposal["xy"]), proposal["mark"], "H-TRANSFER"))
         if u.get("hub"):
             hx, hy = view(u["hub"], shift)
             add("circle", "H-INTERFACE", center=pt(hx, hy), radius=0.41 * 1000)
@@ -332,6 +347,14 @@ def drawing(model, brief, plan, index):
         3.75,
         True,
     )
+    if proposals:
+        cells = [
+            "%s   %g cm2" % (t["mark"], t["additional_free_cm2"]) for t in proposals
+        ]
+        note = "TRANSFER    /    Verify free area    /    " + "      ".join(cells[:5])
+        if len(cells) > 5:
+            note += "    /    See schedule"
+        text(342, 41, note, 3.15, True)
     line(5, 52, 831, 52)
     text(
         14,

@@ -1,3 +1,27 @@
+## Residential drawing replay and editable air quantities
+
+Further development on the same three former residential cases samples usable wall strips at
+up to 32 intervals and refines the air terminal grid in `field/design.py` and `field/search.py`.
+The wall-opening and minimum-distance filters remain in force. `field/transfer.py` assigns
+local T marks to proposals. Both the coordination drawing and report now use those identifiers.
+No third-party code was added. This follows the earlier assisted-routing reuse record below.
+
+The existing 503 independent checks passed again. 963, 17042 and 2085 used 164.14, 69.57
+and 91.17 m respectively, 324.88 m total with 17 turns. The three IFC readbacks found
+147 segments, 294 connections and zero schema errors. All 14 floor-unit DWGs reopened
+in AutoCAD. Reviewed all 14 A1 plots, matched 19 T marks and free areas in native exports,
+and balanced each room within 0.01 m³/h using the transfer ledger. Survey and approval of
+the free paths are still open. The three field cases are now development material.
+
+Revit 2027 development controls used a dedicated duplicate of the retail rig. Changing a
+terminal type could create an unmarked fitting. The reviewer now names the unknown neighbour.
+AssignedFlow rejected a write on a fixed connector. The existing Autodesk API integration now
+binds the connector flow to an editable instance parameter. The saved control retained 12115 m³/h
+at VS2 while BS11 and BS21 changed from 1810 and 1795 to 1795 and 1810 m³/h.
+Physical disconnection at S11, a false label at S11 and equal-total swapped duties each failed
+review after reopening. Job processes exited normally. These controls test the checker independently
+of the blind design submissions. `tests/test_plant.py` covers missing references and locked duties.
+
 ## Physical supply and extract from rooftop plant
 
 The earlier dwelling workflow stops at a service interface. The new `bsa.plant` package uses a

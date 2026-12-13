@@ -126,3 +126,34 @@ def test_unroutable_transfer_is_a_design_failure():
     m, b = fixture()
     b["air"]["protected_ids"] = ["a"]
     assert any("insufficient transfer" in msg for msg in design.plan(m, b)["failures"])
+
+
+def test_transfer_identifier_and_sized_proposal_reach_the_plan():
+    from bsa.field import sheet
+
+    m, b = fixture()
+    b["air"]["door_free_mm"] = 8
+    p = design.plan(m, b)
+    proposals = p["units"][0]["transfer"]["proposed_openings"]
+    assert proposals and proposals[0]["mark"] == "T1"
+    doc = sheet.drawing(m, b, p, 0)
+    values = [e["text"] for e in doc["entities"] if e["kind"] == "text"]
+    assert any(e["layer"] == "H-TRANSFER" for e in doc["entities"])
+    for candidate in proposals:
+        assert candidate["mark"] in values
+        assert any(
+            str(candidate["additional_free_cm2"]) + " cm2" in val for val in values
+        )
+
+
+def test_wall_strip_search_keeps_end_clearance():
+    for width in (1.0, 1.22, 1.8, 4.8, 20.0):
+        positions = [
+            x * width
+            for x in design.wall_fractions(width)
+            if min(x, 1 - x) * width >= 0.49
+        ]
+        assert max(positions) <= width - 0.49 and min(positions) >= 0.49
+        assert len(positions) <= 36
+        if 1.22 <= width < 6:
+            assert max(y - x for x, y in zip(positions, positions[1:])) <= 0.211

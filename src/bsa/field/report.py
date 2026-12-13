@@ -55,7 +55,7 @@ def transfer_notes(t):
         )
     ):
         area = ", ".join(
-            f"{q['door']} {q.get('kind', '')} {q['additional_free_cm2']} cm2"
+            f"{q.get('mark', '')} {q['door']} {q.get('kind', '')} {q['additional_free_cm2']} cm2"
             for q in rows
         )
         return status, "Additional free area   /   " + area
