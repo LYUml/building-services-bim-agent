@@ -5,6 +5,12 @@ description: Develop and validate native Revit MEP adapters, inspect saved pipe 
 
 # Revit MEP integration
 
+For a standalone HVAC submission call `bsa_reopen_hvac` with the saved same-version
+RVT, a new output folder and the issued DWGs. Compare the original hashes and
+inspect physical ports without using the submitter's element list. Separate family
+flow assignments from instantaneous directions. Verify linked models, change
+behaviour, calculations and plots separately.
+
 For the Pacific Residence L1 recirculating cooling exercise, call `bsa_survey_air_floor` with
 the authorised standalone building, level and family from `benchmarks/residential/order.json`.
 Pass its floor.json and the brief to `bsa_issue_residential_air` with a fresh output directory.

@@ -77,7 +77,25 @@ def trace(system, receipt):
                 ]
                 if len(matches) != 1:
                     raise ValueError(f"Broken pipe connection {obj} to {other}")
+                if obj == peer:
+                    check_flow_direction(s, peer, key, matches[0])
     return n
+
+
+def check_flow_direction(pipe, equipment, mark, observed):
+    """Equipment connector settings. An unforced pipe curve may be bidirectional."""
+    if pipe["service"] not in ("G", "L", "C") or equipment not in (pipe["a"], pipe["b"]):
+        raise ValueError(f"Unknown pipe endpoint {equipment} on {mark}")
+    expected = "Bidirectional"
+    if pipe["service"] == "C":
+        expected = "Out" if equipment == pipe["a"] else "In"
+    if observed.get("assigned_direction") != expected or (
+        pipe["service"] == "C" and observed.get("direction") != expected
+    ):
+        raise ValueError(
+            f"Pipe direction {equipment} on {mark} requires {expected}, "
+            f"assigned {observed.get('assigned_direction')}, instantaneous {observed.get('direction')}"
+        )
 
 
 def review(model, b, levels, system, rows, receipt):

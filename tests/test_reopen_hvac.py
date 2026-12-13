@@ -1,0 +1,275 @@
+"""Independent physical checks and host boundary tests without writing Autodesk files."""
+
+from pathlib import Path
+import runpy
+
+import pytest
+from bsa import revit_services as capture
+from bsa.split_system.audit import check_flow_direction
+
+check = runpy.run_path(
+    str(
+        Path(__file__).resolve().parents[1]
+        / "benchmarks"
+        / "independent-hvac"
+        / "ports.py"
+    )
+)
+examine = check["examine"]
+
+
+@pytest.fixture
+def model():
+    items = {}
+
+    def part(k, role="MechanicalEquipment", kind="FamilyInstance", **options):
+        items[k] = dict(
+            id=len(items) + 1,
+            unique_id=k,
+            mark=k,
+            role=role,
+            native_class=kind,
+            connectors=[],
+            grouped=False,
+            pinned=False,
+            **options,
+        )
+
+    def join(a, b, system, xyz, domain="DomainHvac", classification=None):
+        air = domain == "DomainHvac"
+        indices = {k: len(items[k]["connectors"]) for k in [a, b]}
+        for owner, peer, flow in [(a, b, "Out"), (b, a, "In")]:
+            ref = dict(
+                owner_unique_id=peer,
+                connector_id=indices[peer],
+                domain=domain,
+                origin_m=xyz[:],
+                connector_type="End",
+                api_connected_to=True,
+                reciprocal_reference=True,
+                separation_m=0,
+            )
+            direction = flow if air or "Condensate" in system else "Out"
+            items[owner]["connectors"].append(
+                dict(
+                    id=indices[owner],
+                    domain=domain,
+                    origin_m=xyz[:],
+                    connector_type="End",
+                    physically_connected=True,
+                    classification=classification or system,
+                    system=system,
+                    shape="Round",
+                    diameter_mm=200 if air else 20,
+                    direction=direction,
+                    assigned_direction=direction
+                    if air or "Condensate" in system
+                    else "Bidirectional",
+                    flow_m3h=180 if air else None,
+                    references=[ref],
+                )
+            )
+
+    part("AH")
+    part("S", "DuctTerminal")
+    part("R", "DuctTerminal")
+    for mark, a, b, service, x in [
+        ("D1", "AH", "S", "SupplyAir", 0),
+        ("D2", "R", "AH", "ReturnAir", 2),
+    ]:
+        y = 1 if not x else -1
+        axis = [[x, 0, 3], [x + y, 0, 3]]
+        part(
+            mark,
+            "DuctCurves",
+            "Duct",
+            axis_m=axis,
+            diameter_mm=200,
+            flow_m3h=180,
+            length_m=1,
+        )
+        join(a, mark, service, axis[0])
+        join(mark, b, service, axis[1])
+    part("OU")
+    part("Drain")
+    for idx, (key, system, target) in enumerate(
+        [("G", "Gas", "OU"), ("L", "Liquid", "OU"), ("C", "Condensate", "Drain")]
+    ):
+        start, end = [0, idx, 3], [1, idx, 2.98 if key == "C" else 3]
+        part(
+            key,
+            "PipeCurves",
+            "Pipe",
+            diameter_mm=20,
+            length_m=1.0002 if key == "C" else 1,
+            axis_m=[start, end],
+        )
+        join("AH", key, system, start, "DomainPiping", "OtherPipe")
+        join(key, target, system, end, "DomainPiping", "OtherPipe")
+    return items
+
+
+def run(model):
+    return examine(
+        dict(
+            schema="reopened-services/1",
+            frame="shared",
+            units="metres",
+            elements=list(model.values()),
+        )
+    )
+
+
+def test_tree_and_reversible_pipe(model):
+    r = run(model)
+    assert (r["status"], r["connections"], r["ports"]) == ("pass", 10, 20)
+    assert r["paths"] == {"S": ["S", "D1", "AH"], "R": ["R", "D2", "AH"]}
+    assert r["flow_m3h"] == {"SupplyAir": 180, "ReturnAir": 180}
+    assert r["lines"][0]["fall"] == pytest.approx(0.02)
+    assert r["lines"][1]["instantaneous"] == ["Out", "Out"]
+    assert r["lines"][1]["assigned"] == ["Bidirectional"] * 2
+
+
+@pytest.mark.parametrize(
+    "owner, index, field, value, reason",
+    [
+        ("S", 0, "references", [], "unconnected or ambiguous port"),
+        ("D1", 1, "diameter_mm", 160, "section differs from curve"),
+        ("D1", 0, "direction", "Out", "unbalanced air"),
+        ("D2", 1, "flow_m3h", 140, "flow differs from duct"),
+        ("S", 0, "origin_m", [1.1, 0, 3], "separated or inconsistent endpoints"),
+        (
+            "Drain",
+            0,
+            "assigned_direction",
+            "Bidirectional",
+            "condensate must leave indoor unit and enter receiver",
+        ),
+        (
+            "Drain",
+            0,
+            "direction",
+            "Out",
+            "condensate must leave indoor unit and enter receiver",
+        ),
+        ("OU", 1, "assigned_direction", "Out", "reversible line has fixed direction"),
+    ],
+)
+def test_port_faults(model, owner, index, field, value, reason):
+    model[owner]["connectors"][index][field] = value
+    result = run(model)
+    assert result["status"] == "fail"
+    assert reason in {e["reason"] for e in result["errors"]}
+
+
+def test_missing_and_extra_families(model):
+    del model["S"]
+    model["Drain"]["mark"] = None
+    model["R"]["connectors"][0]["references"][0]["api_connected_to"] = False
+    result = run(model)
+    assert result["status"] == "fail"
+    assert {
+        "missing reciprocal physical endpoint",
+        "missing or ambiguous mark",
+        "API relation not confirmed",
+        "no complete terminal routes",
+    } <= {e["reason"] for e in result["errors"]}
+
+
+def test_unknown_assignments_cannot_pass(model):
+    model["OU"]["connectors"][0]["assigned_direction"] = None
+    r = run(model)
+    assert (
+        r["status"] == "pending"
+        and r["pending"][0]["reason"] == "missing assigned pipe direction"
+    )
+
+
+def test_gravity_fall_from_both_physical_endpoints(model):
+    c = model["Drain"]["connectors"][0]
+    p = model["C"]["connectors"][1]
+    for x in (c, p, c["references"][0], p["references"][0]):
+        x["origin_m"][2] = 3.02
+    model["C"]["axis_m"][1][2] = 3.02
+    assert "insufficient gravity fall" in {e["reason"] for e in run(model)["errors"]}
+
+
+@pytest.mark.parametrize(
+    "service,which,required",
+    [
+        ("C", "a", "Out"),
+        ("C", "b", "In"),
+        ("G", "a", "Bidirectional"),
+        ("L", "b", "Bidirectional"),
+    ],
+)
+def test_production_direction(service, which, required):
+    s = {"a": "U", "b": "T", "service": service}
+    values = {
+        "assigned_direction": required,
+        "direction": required if service == "C" else "Out",
+    }
+    check_flow_direction(s, s[which], "line", values)
+    for other in [None, "Out", "In", "Bidirectional"]:
+        if other != required:
+            with pytest.raises(ValueError, match="direction"):
+                check_flow_direction(
+                    s, s[which], "line", dict(values, assigned_direction=other)
+                )
+    if service == "C":
+        with pytest.raises(ValueError, match="direction"):
+            check_flow_direction(
+                s, s[which], "line", dict(values, direction="Bidirectional")
+            )
+
+
+def test_job_closes_after_read_error(monkeypatch, tmp_path):
+    model = tmp_path / "draft.rvt"
+    model.write_bytes(b"test")
+    folder = tmp_path / "review"
+    folder.mkdir()
+    closed = []
+
+    def start(d, exe, runner, job, reader):
+        assert Path(job["model"]).parent == folder and Path(job["model"]) != model
+        assert not any(
+            token in reader for token in (".SaveAs(", ".Save(", "DB.Transaction(")
+        )
+        return 17
+
+    def failure(*args, **kwargs):
+        raise ValueError("native fault")
+
+    monkeypatch.setattr(capture.revit_batch, "start", start)
+    monkeypatch.setattr(capture.revit_batch, "wait", failure)
+    monkeypatch.setattr(
+        capture.revit_batch, "wait_for_exit", lambda proc, timeout: closed.append(proc)
+    )
+    with pytest.raises(ValueError, match="native fault"):
+        capture.observe(model, folder, "revit", "runner")
+    assert (
+        closed == [17]
+        and model.read_bytes() == b"test"
+        and not (folder / "reopen.json").exists()
+    )
+
+
+def test_sources_checked_before_launch(tmp_path, monkeypatch):
+    monkeypatch.setattr(capture.workspace, "intake_output", lambda d: True)
+    monkeypatch.setattr(capture.workspace, "allowed", lambda p: True)
+    monkeypatch.setattr(capture, "observe", lambda *a: pytest.fail("early launch"))
+    bad = tmp_path / "notes.txt"
+    bad.write_text("invalid")
+    target = tmp_path / "out"
+    for kw in [
+        {},
+        {"drawings": [bad, bad]},
+        {"drawings": [bad]},
+        {"drawings": [bad] * 33},
+    ]:
+        with pytest.raises(ValueError):
+            capture.run(bad, target, revit="x", runner="x", **kw)
+    assert not target.exists()
+    target.mkdir()
+    with pytest.raises(ValueError, match="new project"):
+        capture.run(bad, target, revit="x", runner="x")

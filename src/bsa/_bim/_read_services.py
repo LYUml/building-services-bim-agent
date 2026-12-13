@@ -1,0 +1,222 @@
+"""Fixed read-only Revit command. Read the reopened document without a proposed inventory."""
+
+# ruff: noqa: F821
+import json
+import os
+import traceback
+from Autodesk.Revit import DB
+
+app = __revit__.Application
+BIP = DB.BuiltInParameter
+BIC = DB.BuiltInCategory
+domains = (DB.Domain.DomainHvac, DB.Domain.DomainPiping)
+physical = (DB.ConnectorType.End, DB.ConnectorType.Curve, DB.ConnectorType.Physical)
+roles = {
+    int(getattr(BIC, "OST_" + k)): k
+    for k in (
+        "DuctCurves",
+        "FlexDuctCurves",
+        "DuctFitting",
+        "DuctAccessory",
+        "DuctTerminal",
+        "MechanicalEquipment",
+        "PipeCurves",
+        "FlexPipeCurves",
+        "PipeFitting",
+        "PipeAccessory",
+        "MechanicalEquipmentSet",
+    )
+    if hasattr(BIC, "OST_" + k)
+}
+
+
+def xyz(p):
+    pos = doc.ActiveProjectLocation.GetProjectPosition(p)
+    return [float(v) * 0.3048 for v in (pos.EastWest, pos.NorthSouth, pos.Elevation)]
+
+
+def ref(c, r):
+    return dict(
+        owner_unique_id=r.Owner.UniqueId,
+        connector_id=int(r.Id),
+        origin_m=xyz(r.Origin),
+        connector_type=r.ConnectorType.ToString(),
+        domain=r.Domain.ToString(),
+        separation_m=c.Origin.DistanceTo(r.Origin) * 0.3048,
+        api_connected_to=c.IsConnectedTo(r),
+        reciprocal_reference=any(
+            s.Owner.Id == c.Owner.Id and s.Id == c.Id for s in r.AllRefs
+        ),
+    )
+
+
+def port(c):
+    air = c.Domain == DB.Domain.DomainHvac
+    data = dict(
+        id=int(c.Id),
+        domain=c.Domain.ToString(),
+        connector_type=c.ConnectorType.ToString(),
+        origin_m=xyz(c.Origin),
+        shape=c.Shape.ToString(),
+        direction=c.Direction.ToString(),
+        physically_connected=c.IsConnected,
+        references=[
+            ref(c, r)
+            for r in c.AllRefs
+            if r.Owner.Id != c.Owner.Id
+            and r.ConnectorType in physical
+            and r.Domain in domains
+        ],
+    )
+    if c.Shape == DB.ConnectorProfileType.Round:
+        data["diameter_mm"] = c.Radius * 609.6
+    elif c.Shape in (DB.ConnectorProfileType.Rectangular, DB.ConnectorProfileType.Oval):
+        data["width_mm"] = c.Width * 304.8
+        data["height_mm"] = c.Height * 304.8
+    for name, getter in [
+        (
+            "assigned_direction",
+            lambda: c.AssignedFlowDirection.ToString()
+            if isinstance(c.Owner, DB.FamilyInstance)
+            else None,
+        ),
+        ("flow_m3h", lambda: c.Flow * (3600.0 * 0.3048**3)),
+        ("system", lambda: c.MEPSystem.Name if c.MEPSystem else None),
+        (
+            "classification",
+            lambda: (c.DuctSystemType if air else c.PipeSystemType).ToString(),
+        ),
+    ]:
+        try:
+            data[name] = getter()
+        except Exception:
+            data[name] = None
+    return data
+
+
+def text(e, name):
+    p = e.get_Parameter(name)
+    return p.AsString() if p and p.HasValue else None
+
+
+def describe(e):
+    role = roles.get(int(e.Category.Id.Value)) if e.Category else None
+    curve = isinstance(e, DB.MEPCurve)
+    if curve or isinstance(e, DB.FabricationPart):
+        cm = e.ConnectorManager
+    elif isinstance(e, DB.FamilyInstance):
+        cm = e.MEPModel.ConnectorManager if e.MEPModel else None
+    else:
+        cm = None
+    cs = (
+        []
+        if cm is None
+        else [
+            c
+            for c in cm.Connectors
+            if c.Domain in domains and c.ConnectorType in physical
+        ]
+    )
+    if not (role or cs):
+        return None
+    symbol = doc.GetElement(e.GetTypeId())
+    item = dict(
+        unique_id=e.UniqueId,
+        id=int(e.Id.Value),
+        mark=text(e, BIP.ALL_MODEL_MARK),
+        comment=text(e, BIP.ALL_MODEL_INSTANCE_COMMENTS),
+        role=role,
+        category=e.Category.Name if e.Category else None,
+        native_class=e.GetType().Name,
+        family=symbol.FamilyName if isinstance(symbol, DB.ElementType) else None,
+        type_name=text(symbol, BIP.SYMBOL_NAME_PARAM) if symbol else None,
+        pinned=e.Pinned,
+        grouped=e.GroupId != DB.ElementId.InvalidElementId,
+        connector_manager_available=cm is not None,
+        connectors=[port(c) for c in cs],
+    )
+    if isinstance(e.Location, DB.LocationPoint):
+        item["origin_m"] = xyz(e.Location.Point)
+    elif isinstance(e.Location, DB.LocationCurve):
+        line = e.Location.Curve
+        item["length_m"] = line.Length * 0.3048
+        item["axis_m"] = [xyz(p) for p in line.Tessellate()]
+    if curve:
+        for label, bip, factor in [
+            ("flow_m3h", BIP.RBS_DUCT_FLOW_PARAM, 3600.0 * 0.3048**3),
+            ("flow_m3h", BIP.RBS_PIPE_FLOW_PARAM, 3600.0 * 0.3048**3),
+            ("diameter_mm", BIP.RBS_CURVE_DIAMETER_PARAM, 304.8),
+            ("diameter_mm", BIP.RBS_PIPE_DIAMETER_PARAM, 304.8),
+            ("width_mm", BIP.RBS_CURVE_WIDTH_PARAM, 304.8),
+            ("height_mm", BIP.RBS_CURVE_HEIGHT_PARAM, 304.8),
+        ]:
+            p = e.get_Parameter(bip)
+            if p and p.HasValue:
+                item[label] = p.AsDouble() * factor
+    return item
+
+
+def inventory():
+    items, views, links = [], [], []
+    for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
+        if isinstance(e, DB.View):
+            if not e.IsTemplate and e.ViewType.ToString() in (
+                "FloorPlan",
+                "CeilingPlan",
+                "Section",
+                "Schedule",
+                "DrawingSheet",
+                "DraftingView",
+            ):
+                views.append(
+                    dict(id=int(e.Id.Value), name=e.Name, kind=e.ViewType.ToString())
+                )
+        elif isinstance(e, DB.RevitLinkInstance):
+            links.append(int(e.Id.Value))
+        else:
+            record = describe(e)
+            if record is not None:
+                items.append(record)
+    return dict(
+        schema="reopened-services/1",
+        units="metres",
+        frame="shared",
+        elements=items,
+        views=views,
+        link_instances=links,
+        revit_build=app.VersionBuild,
+        revit_version=app.VersionNumber,
+        warnings=[
+            dict(
+                message=w.GetDescriptionText(),
+                ids=[int(x.Value) for x in w.GetFailingElementIds()],
+            )
+            for w in doc.GetWarnings()
+        ],
+    )
+
+
+try:
+    info = DB.BasicFileInfo.Extract(JOB["model"])
+    try:
+        if info.IsWorkshared or info.Format != app.VersionNumber:
+            raise ValueError("Use a standalone RVT saved by the current host version")
+    finally:
+        info.Dispose()
+    doc = app.OpenDocumentFile(JOB["model"])
+    try:
+        if (
+            doc.IsFamilyDocument
+            or doc.IsWorkshared
+            or doc.IsModelInCloud
+            or os.path.normcase(doc.PathName) != os.path.normcase(JOB["model"])
+        ):
+            raise ValueError("Wrong document or unsupported document kind")
+        result = inventory()
+    finally:
+        doc.Close(False)
+except Exception:
+    result = dict(error=traceback.format_exc())
+with open(JOB["output"] + ".tmp", "w", encoding="utf8") as f:
+    json.dump(result, f, allow_nan=False)
+os.rename(JOB["output"] + ".tmp", JOB["output"])

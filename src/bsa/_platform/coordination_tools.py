@@ -72,6 +72,8 @@ def catalogue():
                  'open shell or named IFC floor, brief and optional simulation EPW','loads, air networks, pressure, common control and revisions'))
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
                  'shell or named IFC floor, brief, optional proposal and simulation EPW','reopened editable RVT, DWGs, performance report and audit'))
+    rows.append(('native HVAC readback','bsa coordination reopen-hvac','bsa_reopen_hvac',
+                 'standalone RVT and optional DWGs','independent Revit port inventory and AutoCAD exports from private copies'))
     rows.append(('shared air issue review','bsa coordination review-plant','bsa_review_plant',
                  'original IFC, brief and unchanged issue directory','read-only route, drawing, annual trial and decision replay'))
     rows.append(('dwelling IFC and mechanical sheets','bsa coordination issue-building','bsa_issue_building',
@@ -146,6 +148,10 @@ def configure(sub):
     reader=commands.add_parser('read-bcf',help='Read referenced BCF selections and resolve IFC or Revit identities')
     reader.add_argument('archive',type=Path)
     for key in ('out','receipt','ifc'):reader.add_argument('--'+key,type=Path,required=key=='out')
+    inspect_hvac=commands.add_parser('reopen-hvac',help='Inspect independent copies of a standalone RVT and optional DWGs')
+    inspect_hvac.add_argument('model',type=Path)
+    for key in ('out','revit','runner','autocad'):inspect_hvac.add_argument('--'+key,type=Path,required=key!='autocad')
+    inspect_hvac.add_argument('--dwg',type=Path,action='append',default=[])
     review_plant=commands.add_parser('review-plant',help='Recheck a shared IFC issue using its existing native receipts and simulation files')
     for key in ('model','brief','issued'):review_plant.add_argument(key,type=Path)
     for operation in ('design-plant','issue-plant','design-room-air','issue-room-air'):
@@ -295,6 +301,9 @@ def dispatch(args):
     elif args.operation=='design-room-air':
         from .roomair.design import run
         result=run(args.model,args.brief,args.out,revise_from=args.revise_from)
+    elif args.operation=='reopen-hvac':
+        from .revit_services import run
+        result=run(args.model,args.out,revit=args.revit,runner=args.runner,drawings=args.dwg,autocad=args.autocad)
     elif args.operation=='review-plant':
         from .plant.bank_review import run
         result=run(args.model,args.brief,args.issued)

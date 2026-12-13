@@ -2,7 +2,7 @@
 # ruff: noqa: F821
 
 
-def water_port(f, entry):
+def water_port(f, entry, equipment):
     kind, loc, axis, dia = entry
     normal = DB.XYZ(0.0, axis[0], axis[1]).Normalize()
     face = solid(f, [normal.X, normal.Y, normal.Z], loc, [0.048, 0.048], 0.022)
@@ -10,6 +10,17 @@ def water_port(f, entry):
         f, DB.Plumbing.PipeSystemType.OtherPipe, face
     )
     c.get_Parameter(BIP.CONNECTOR_RADIUS).Set(dia / 609.6)
+    # A heat pump changes refrigerant direction between operating modes.
+    direction = DB.FlowDirectionType.Bidirectional
+    if kind == "C":
+        direction = (
+            DB.FlowDirectionType.In
+            if equipment == "airbreak"
+            else DB.FlowDirectionType.Out
+        )
+    p = c.get_Parameter(BIP.RBS_PIPE_FLOW_DIRECTION_PARAM)
+    if p.AsInteger() != int(direction) and not p.Set(int(direction)):
+        raise ValueError("Cannot assign port direction " + equipment + " " + kind)
 
 
 def pipe_ends(e):
@@ -139,6 +150,12 @@ def inspect_water(doc, ids):
                     xyz=coord(c.Origin, doc),
                     mm=c.Radius * 609.6,
                     connected=c.IsConnected,
+                    direction=c.Direction.ToString(),
+                    assigned_direction=(
+                        c.AssignedFlowDirection.ToString()
+                        if isinstance(e, DB.FamilyInstance)
+                        else None
+                    ),
                     owners=links,
                 )
             )

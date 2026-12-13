@@ -1,0 +1,171 @@
+{
+  "shared_original": {
+    "status": "pass",
+    "errors": [],
+    "pending": [],
+    "objects": 160,
+    "ports": 312,
+    "connections": 156,
+    "flow_m3h": {
+      "ReturnAir": 5940.0,
+      "SupplyAir": 5940.0
+    },
+    "duct_m": 152.53,
+    "model_sha256": "b71d0a5f00f5511f184498a44c0fb20fe214353acb38339dd83581e57945ca23",
+    "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+    "capture_sha256": "182daff6689b7f7aeec74b59ede7c9b9906e92be8b0dbecda85da2beb1e860a5",
+    "warnings": 0,
+    "links": 0,
+    "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+    "trace_sha256": "746368bca190a634b350d9f3240ba6c2877e2780f526a09017b5acd9d1dc1b67",
+    "terminal_paths": 34,
+    "service_lines": 0,
+    "dwg_sha256": [
+      "b2c1df0bb176bfbdade3c0cf3af9f34a35a6809458f802148993bc66956d4452",
+      "32a61feb3945b11caa728e671942e1cd126b2cecea548f534f120035c4fc5886",
+      "6542bf16371ea911ddeb9c1895ab0625dedd9627c647e78c453acb8e52012719"
+    ],
+    "linear_dimensions": 18,
+    "text_items": 857
+  },
+  "shared_changed": {
+    "status": "pass",
+    "errors": [],
+    "pending": [],
+    "objects": 204,
+    "ports": 400,
+    "connections": 200,
+    "flow_m3h": {
+      "ReturnAir": 6678.0,
+      "SupplyAir": 6678.0
+    },
+    "duct_m": 155.27,
+    "model_sha256": "c4b91591d07e92c0f562f61b085129823dd0a52c17c44bf2a772eb61ca902d9d",
+    "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+    "capture_sha256": "48507e0aeca1ab632855738c94d37cf0c8a18c4ce5efce6d6de4b2cd4351187a",
+    "warnings": 0,
+    "links": 0,
+    "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+    "trace_sha256": "084fb5332d64fab8323ed0f0569a3ecbb145a3c5b84620ec7989881e5d54969a",
+    "terminal_paths": 42,
+    "service_lines": 0,
+    "dwg_sha256": [
+      "a41b1ef8a5f589ff25c0a5fcb77a3cd10fb2ca555ba26712305bd1eb9a0851c7",
+      "0221d371d8b61d644e46e16bdf2a539b77f0322a5fd0363e296110568ca603a6",
+      "0eae6a7eedac454ba54d9e1558f3fa808457baeeacc8744bc1612eda97fb1bdc"
+    ],
+    "linear_dimensions": 18,
+    "text_items": 951
+  },
+  "split_before_fix": {
+    "status": "fail",
+    "errors": [
+      {
+        "id": 941111,
+        "mark": "C001",
+        "reason": "condensate must leave indoor unit and enter receiver"
+      },
+      {
+        "id": 941114,
+        "mark": "C002",
+        "reason": "condensate must leave indoor unit and enter receiver"
+      },
+      {
+        "id": 941117,
+        "mark": "C003",
+        "reason": "condensate must leave indoor unit and enter receiver"
+      },
+      {
+        "id": 941120,
+        "mark": "C004",
+        "reason": "condensate must leave indoor unit and enter receiver"
+      }
+    ],
+    "pending": [],
+    "objects": 40,
+    "ports": 80,
+    "connections": 40,
+    "flow_m3h": {
+      "ReturnAir": 2937.6,
+      "SupplyAir": 2937.6
+    },
+    "duct_m": 1.2,
+    "model_sha256": "fbfa171f42c8a72abe0d73e4c11130cfc386c28b70221a61b40f3d43d11fc3f0",
+    "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+    "capture_sha256": "a04275dbdcba0e184ab682e2b9cc741a7c23d96be7a66f51f2ca2c629f3d08f9",
+    "warnings": 0,
+    "links": 0,
+    "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+    "trace_sha256": "ddb19e7dcd29998a36222971213593d961ac40fbde17225bb96c7a12e1327644",
+    "terminal_paths": 8,
+    "service_lines": 12,
+    "dwg_sha256": [
+      "c5dc8aceeaf6905736d26b970d3b1c173103ad780bdc362efd4779c5f58bf9cc",
+      "f58eda6558ad2c5b0a13be3565db71578e4fe93061b6ffd62de0fd5364abfce8",
+      "a856a6567be0e09c2fed7a9d09a71c5b213bfc956f251d23e3b54dc029fa54bb",
+      "699d692f698cb16691e03fe9a142c4ef02df3b401225ec30674ee0a0c3977360"
+    ],
+    "linear_dimensions": 14,
+    "text_items": 503
+  },
+  "split_original": {
+    "status": "pass",
+    "errors": [],
+    "pending": [],
+    "objects": 40,
+    "ports": 80,
+    "connections": 40,
+    "flow_m3h": {
+      "ReturnAir": 2512.8,
+      "SupplyAir": 2512.8
+    },
+    "duct_m": 1.2,
+    "model_sha256": "5b6aa1366c3fd5e5a93059791f16f156e627e4a7415bd2353351fe463d6fd38e",
+    "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+    "capture_sha256": "e4f6fd63d5cb3486e6f2a6ddd155fefe45b64eef2d739ba869d506a4835e3d37",
+    "warnings": 0,
+    "links": 0,
+    "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+    "trace_sha256": "4e8f123ce4a6a705e97deaa3b7540b599783cac8d4d24dc5e04346b43f9f3436",
+    "terminal_paths": 8,
+    "service_lines": 12,
+    "dwg_sha256": [
+      "758b11be4cf9f20d1d391d891455e3dde0c8ca702c3db420603dff98b7f30102",
+      "86df1aaa9f91d41867c2f2e2d1b2e01b0c263a8494e7940c1614371b0e772003",
+      "fc8cc86f0553be12ee5e6071e5fbc42a57b70b57d304c43766ff5ae2f86f06d8",
+      "520cf03fa7b6cbda61c971ecc584faeeef4e99b95aa8be7b96dc639372279b17"
+    ],
+    "linear_dimensions": 14,
+    "text_items": 503
+  },
+  "split_changed": {
+    "status": "pass",
+    "errors": [],
+    "pending": [],
+    "objects": 40,
+    "ports": 80,
+    "connections": 40,
+    "flow_m3h": {
+      "ReturnAir": 2937.6,
+      "SupplyAir": 2937.6
+    },
+    "duct_m": 1.2,
+    "model_sha256": "0aa3b5d1b95f5bb60ce47dd5fb05d8f4c14c685d0b73518e394c96851682aa34",
+    "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+    "capture_sha256": "fb0cfd3d09f5f4f42cf9c10bc153bc414a70afdb77613223aed8941fd85a439d",
+    "warnings": 0,
+    "links": 0,
+    "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+    "trace_sha256": "c6fa1b8c07cb7b9445ffe85431a1717fc72716a1ef729bef015bbb29d073c4cd",
+    "terminal_paths": 8,
+    "service_lines": 12,
+    "dwg_sha256": [
+      "f517c7486050734b96dbcb72de59a424537976e11f85c00b5efe735b7ad6d34c",
+      "c3e39039024da2cfc98fc4b38d7b57a5551185c4d27f43434b6d2ef7cb657cca",
+      "2444e0701c2923265234bc45328038ad1d55b5238e57d91ed525b586ba0dc228",
+      "56a181d43336efe8556681476053e7b0393f3522a03b51985a9170d254ce8bdd"
+    ],
+    "linear_dimensions": 14,
+    "text_items": 503
+  }
+}

@@ -182,7 +182,7 @@ def family(doc, name, item):
                 )
             for entry in ports:
                 if len(entry) == 4:
-                    water_port(f, entry)
+                    water_port(f, entry, kind)
                 else:
                     port(f, entry)
 

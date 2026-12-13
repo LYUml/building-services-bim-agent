@@ -13,6 +13,32 @@ Before selecting projects, freeze a committed candidate with all four spatial in
 5. Reopen RVT and DWG in the actual hosts in each round. Check physical and editable service components, routes, clearance, sources and terminals, measured dimensions, duty, pressure, commissioning status, schedule quantities, plot scale, labelling and report consistency. Perform anonymous visual review. Seal all independent results before revealing the mappings. Keep separate the observed, declared, simulated and unresolved conditions.
 6. Retain the existing minimum of three accepted BSA deliveries, at least two valid pairs, at least two engineering wins and superior means across accepted pairs and overall. Require both rounds. Freeze additional, domain-specific materiality thresholds and disqualifying regressions before the draw. A rounded numerical edge alone, invalid opponent, incomplete host access or shorter runtime cannot establish an engineering win. Report quality, completeness, change integrity, trade-offs and elapsed time separately.
 
+## Independent host readback
+
+From the [native readback entry](../../docs/workflow/COORDINATION_TOOLS.md#reopen-a-standalone-hvac-submission) open each locked RVT with its DWGs in sheet order. Use a separate fresh destination for each submission. The host operator only sees the RVT and DWG paths. Keep all model and drawing digests from the initial lock outside the submission. Check those digests against the files and keep the operator output in the review workspace. Then run this separate check, which has no BSA imports.
+
+```text
+python benchmarks/independent-hvac/ports.py CAPTURE Air.rvt M-101/Drawing.dwg M-501/Drawing.dwg M-601/Drawing.dwg
+```
+
+Substitute the actual filenames in capture order. Add `--summary` for a trace digest and counts. Exit 2 indicates failed or outstanding physical checks. Save full traces for review. The examiner matches both ends, owner and port IDs, physical references, direction, system, size and origin. It checks curve endpoints and flow, follows each terminal to a serving unit, and compares both reversible lines and the gravity drain. This profile expects marked, balanced air trees, straight two-ended runs, terminal categories and dedicated point-to-point split connections. Use the words Gas, Liquid and Condensate in English system names for this profile. The 0.5 mm position, 0.05 mm section, 0.05 m³/h connection and 0.1 m³/h junction tolerances and 1% slope floor are study criteria. The AutoCAD census uses millimetre model space. Independently reconcile the task scope, expected equipment and routing, required slope, actual bores, drawings, submitted plots, calculations and reports. A fully omitted system cannot be discovered from a connector graph alone.
+
+The [development captures](reopened-ports.json) used Revit 2027.3 and AutoCAD Core Console. All five dedicated review processes exited and there were no Revit warnings. For the split examples use M-001, M-101, M-102 and M-501. The JSON counts all model-space text including frame text.
+
+| Reopened submission | Objects | Ports | Terminal paths | Supply and return each m³/h | DWGs | Linear dimensions | Physical result |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Shared, 39 people | 160 | 312 | 34 | 5,940 | 3 | 18 | Pass |
+| Shared, 45 people | 204 | 400 | 42 | 6,678 | 3 | 18 | Pass |
+| Previous split revision | 40 | 80 | 8 | 2,937.6 | 4 | 14 | Four drain direction errors |
+| Reissued split baseline | 40 | 80 | 8 | 2,512.8 | 4 | 14 | Pass |
+| Reissued split revision | 40 | 80 | 8 | 2,937.6 | 4 | 14 | Pass |
+
+For the [one-minute office exercise](office-change.json) replayed both designs and issues from the same original IFC and briefs, giving the changed design the new first issue as `revise_from`. Used both room-air reviews and `compare(before, after, 60)` in [the independent checker](check_office_change.py). Only generated file hashes changed in the numerical record. All eight drawings rendered identically to the reviewed plots, as did 44 of the 49 report pages. Visually checked the five pages carrying revised hashes. AutoCAD PDFs still give duplicate PageMode notices. Office 201 changes from three to seven occupants. Its air duty increases from 145 to 263 L/s, duct diameter from 254 to 355.6 mm and gas tube from 9.525 to 12.7 mm. Ten physical items change, thirty are retained and modelled annual facility electricity rises by 341.989 kWh. Actual refrigerant operation and downstream drainage after the proposed air break remain unverified.
+
+### Clean installation before the reader change
+
+For development revision `69d36baccd04d835f9c0db68ffbf86feb3e38152` built source archive SHA-256 `4385c9bf59ec9cfed2d762845a1d4232b74683f34ba6adc31d20cf54cda826d0`. Ran [clean_release.py](../whole-floor/clean_release.py) on Windows with Setup.cmd once in empty application profiles, no existing command-line dependencies on PATH and installed commercial hosts. All 4,026 unpacked files matched. Revit reopened the eight-room example with 47 schedule members and exited successfully. Reviewed both AutoCAD plots. The plan has substantial empty space and heavy lines. Replayed the two shared studies with the installed MCP. This installation predates the new readback command and cannot qualify a later release.
+
 ## Annual control in partitioned offices
 
 This is a development regression on the same KIT floor used below. Start with the original and changed briefs under “Shared air in partitioned offices”. Apply `with_simulation` in [check_shared_air.py](check_shared_air.py) to each and write `annual-base/brief.json` and `annual-change/brief.json`. Only the occupancy of office 304 changes, from three to nine. Place the [Zurich Affoltern TMYx 2009–2023 EPW](https://climate.onebuilding.org/WMO_Region_6_Europe/CHE_Switzerland/ZH_Zurich/CHE_ZH_Zurich.Affoltern.066640_TMYx.2009-2023.zip) at `station.epw` alongside `institute.ifc`. The digest and imposed conditions are in [annual-settings.json](annual-settings.json). This comparison climate does not identify the site.

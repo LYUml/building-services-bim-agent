@@ -1,5 +1,21 @@
 # BIM and CAD coordination tools
 
+## Reopen a standalone HVAC submission
+
+Use `bsa_reopen_hvac` with project paths `model`, `out` and an optional ordered list `drawings`. Configure Revit, the pinned runner and AutoCAD Core Console at server start. Use a new destination for every capture. For a trusted standalone RVT saved in the installed version, the tool opens a private copy and closes it without saving. It records all supported air and piping elements, including unmarked equipment, and collects ports independently of the author's element list. Each supplied DWG is opened on a separate copy in AutoCAD. Compare the file digests with the locked submission.
+
+Example from PowerShell with the installed CLI and a selected project root
+
+```powershell
+$root = $env:BSA_PROJECT_ROOT
+$hosts = (Get-Content .\.bsa\setup-result.json -Raw | ConvertFrom-Json).floor_hosts
+& .\.bsa\venv\Scripts\bsa.exe coordination reopen-hvac "$root\issued\Air.rvt" --out "$root\inspection" --revit $hosts.revit --runner $hosts.runner --autocad $hosts.autocad --dwg "$root\issued\M-101\Drawing.dwg" --dwg "$root\issued\M-501\Drawing.dwg"
+```
+
+`services.json` uses shared coordinates in metres, sizes in millimetres and native design flows in m³/h. On a family connector compare the assigned direction with the intended service. The instantaneous direction can vary with the system, even when the assignment is bidirectional. Unavailable assignments remain null. Check drainage by both slope and connector direction. Repeat for all issued sheets, up to 32 per capture.
+
+Read `reopen.json` together with the detailed observations and CAD exports. Linked contents, field performance, operational readiness, plot approval and engineering compliance remain outside this inventory. Unpinned elements alone cannot prove a successful edit. See the [physical review procedure](../../benchmarks/independent-hvac/README.md#independent-host-readback).
+
 For room groups on a named IFC floor see [shared air](SHARED_AIR.md).
 It covers common air units, outdoor and return balance, annual controls, native
 issue and read-only review of the retained design decisions.

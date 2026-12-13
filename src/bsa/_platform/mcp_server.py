@@ -187,6 +187,14 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         """Size ducted splits from raw IFC or surveyed JSON. Pass revise_from to recheck a previous native issue and minimise changed installations. A scope hold returns review with no plan."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None)
 
+    @server.tool(annotations=write)
+    def bsa_reopen_hvac(model:str,out:str,drawings:list[str]|None=None)->dict[str,Any]:
+        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Capture air and pipe ports and native CAD exports without loading a proposed design. Writes a new project folder. No visual or engineering verdict."""
+        if not (revit and pyrevit_runner and (not drawings or options.get("autocad"))):
+            raise ValueError("Select Revit and its runner at server start. Add AutoCAD for DWG readback.")
+        return invoke("bsa.revit_services.run",local(model),local(out),drawings=[local(p) for p in drawings or []],
+                      revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"))
+
     @server.tool(annotations=read)
     def bsa_review_plant(model:str,brief:str,issued:str)->dict[str,Any]:
         """Read-only replay of a named IFC shared-air issue. Verify existing RVT and DWG receipts, calculations, annual SQL and reported selection. Does not launch hosts or approve construction."""
