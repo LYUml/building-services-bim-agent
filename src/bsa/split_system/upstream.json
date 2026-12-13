@@ -1,4 +1,15 @@
 {
+  "ifc2plan": {
+    "project": "https://github.com/datarefinerylab/ifc2plan",
+    "revision": "ece4ca2ab7f6d10f81e03c3f062f306de14fa904",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "a8cfc4f0de3845b4b966f3e5177e02f6655206c54bc3a0ece99c8b9b06f9d8d2",
+      "src/ifc2plan/geometry_engine.py": "fc9e8a7b667e10ed003d680e9747b151d7351597460729fbfc92326a6f479a88",
+      "src/ifc2plan/ifc_processor.py": "ea99374877a0fafc5420a867c0f3d2d6d70d9c69417b15462850eae037ebbc64"
+    },
+    "changes": "Adapted _assemble_with_holes, filled_opening and box_polygon in ifc_section.py. Explicit world SI mesh cuts, reject ambiguous voids, duplicate rings and invalid shells. Enclose only door and window bodies where a filled opening is absent. Preserve product and void identities."
+  },
   "acoustic-toolbox": {
     "project": "https://github.com/MitchellAcoustics/acoustic-toolbox",
     "revision": "df035ef0914c4aa84a084b384be54dd7b2cc1cda",

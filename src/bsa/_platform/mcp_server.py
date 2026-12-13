@@ -144,6 +144,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_survey_ifc_air(model:str,out:str,brief:str|None=None)->dict[str,Any]:
+        """Read explicit IFC room GUIDs, wall sections and openings. An optional source-bound brief prepares building.json for room air design."""
+        return invoke("bsa.split_system.ifc_survey.run",local(model),local(out),brief=local(brief) if brief else None)
+
+    @server.tool(annotations=write)
     def bsa_review_air_log(record:str,mapping:str,out:str,issued:str|None=None)->dict[str,Any]:
         """Pair same-time airflows, flag gaps and optionally check a cooling traverse against an issued model."""
         return invoke("bsa.split_system.air_log.run",local(record),local(mapping),local(out),issued=local(issued) if issued else None)

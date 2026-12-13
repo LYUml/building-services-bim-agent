@@ -88,6 +88,8 @@ def run(
         "Readback": digest(d / "reopened.json"),
         "Annual": digest(d / "energy/annual.json"),
     }
+    if "ifc_sha256" in m:
+        artifacts["IFC"] = m["ifc_sha256"]
     from bsa.spatial_review import review
 
     if service:
@@ -150,6 +152,11 @@ def run(
             verify_export(
                 d / name / "reopened/source-export.dxf", drawing_data["sheet"], tags
             )
+            if "ifc_sha256" in m:
+                sheet.verify_ifc_text(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"], m, floor, name.startswith("M-5"),
+                )
         artifacts[name] = result["dwg_sha256"]
         sheets.append(dict(sheet=name, reopened=True, plot=plot))
     file = d / "Performance.pdf"
@@ -158,6 +165,11 @@ def run(
     )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
+    if "ifc_sha256" in m and not all(
+        token in text
+        for token in [m["ifc_sha256"], *(r["guid"] for r in m["ifc_rooms"].values())]
+    ):
+        raise ValueError("IFC references missing from performance report")
     if "near_rating" in data:
         case = data["near_rating"]
         study = data["cooling_basis"]

@@ -94,7 +94,8 @@ def drawing(m, lv, idx, service, receipt, b):
     txt(
         319,
         576,
-        "BUILDING  " + str(m["building"]) + "    /    FLOOR  " + str(lv["id"]),
+        "BUILDING  " + str(m["building"]) + "    /    FLOOR  "
+        + str(m.get("ifc_floors", {}).get(lv["id"], lv["id"])),
         3.6,
         True,
     )
@@ -334,20 +335,11 @@ def drawing(m, lv, idx, service, receipt, b):
     ]:
         line(x, 66, x + 24, 66, ink)
         txt(x + 28, 64, label, 3.65)
-    txt(
-        15,
-        33,
-        source
-        + "    /    Swiss Dwellings v3    /    Matthias Standfest et al., Archilyse AG    /    CC BY 4.0",
-        3.4,
-        True,
-    )
-    txt(
-        108,
-        20,
-        "Derived survey sections    /    https://creativecommons.org/licenses/by/4.0/    /    Mechanical design assumptions subject to verification.",
-        3.18,
-    )
+    from bsa.roomair.sheet import source_note
+
+    source_label, note = source_note(m, services=True)
+    txt(15, 33, source_label, 3.4, True)
+    txt(108, 20, note, 3.18)
     txt(
         108,
         10,

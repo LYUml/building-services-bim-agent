@@ -579,6 +579,23 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                 sea,
                 True,
             )
+    if "ifc_rooms" in m:
+        for start in range(0, len(rooms), 15):
+            page(
+                "IFC room and opening references",
+                "Compare the source room names and GUIDs with the design keys on the plans and the reopened room numbers.",
+            )
+            xs = [40, 90, 214, 286, 390, 470, 548]
+            row(125, xs, ["Zone", "Storey", "Room", "Use", "Area m2", "Windows", "IfcSpace GlobalId"], True)
+            for i, z in enumerate(rooms[start:start + 15]):
+                r = m["ifc_rooms"][z["id"]]
+                row(150 + 21 * i, xs, [
+                    z["key"], m["ifc_floors"][z["floor"]], r["number"], z["kind"],
+                    f"{z['net_area_m2']:.2f}", len(r["windows"]), r["guid"],
+                ])
+            txt(36, 482, "Spaces use mid-height sections and body heights. Confirm changes in profile and structure above the ceiling.", 10, ink)
+            txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")
+            txt(36, 528, "Original IFC SHA-256    " + m["ifc_sha256"], 10, sea)
     page(
         "Model and calculation records",
         "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",

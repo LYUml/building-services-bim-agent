@@ -52,6 +52,8 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('IFC rooms and facade openings','bsa coordination survey-ifc-air','bsa_survey_ifc_air',
+                 'architectural IFC and optional split brief with a room schedule','metric rooms, voids, unresolved geometry and HVAC design input'))
     rows.append(('instrument air log','bsa coordination review-air-log','bsa_review_air_log',
                  'timestamped CSV, channel map and optional issued model','same-time supply and return, timing gaps and cooling traverse excursions'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
@@ -117,6 +119,10 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    ifc_air=commands.add_parser('survey-ifc-air',help='Survey an IFC building for partitioned HVAC design')
+    ifc_air.add_argument('model',type=Path)
+    ifc_air.add_argument('--brief',type=Path)
+    ifc_air.add_argument('--out',type=Path,required=True)
     log=commands.add_parser('review-air-log',help='Check instrument CSV data and optionally bind it to a reopened issue')
     for key in ('record','mapping'):log.add_argument(key,type=Path)
     log.add_argument('--issued',type=Path)
@@ -251,6 +257,9 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='survey-ifc-air':
+        from .split_system.ifc_survey import run
+        result=run(args.model,args.out,brief=args.brief)
     elif args.operation=='review-air-log':
         from .split_system.air_log import run
         result=run(args.record,args.mapping,args.out,issued=args.issued)

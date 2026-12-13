@@ -5,6 +5,50 @@ import shapely as sh
 from bsa.field.spaces import polygon
 
 
+def source_note(m, services=False):
+    if "ifc_sha256" in m:
+        return (
+            m["source"] + "    /    IFC    /    " + m["ifc_sha256"][:16],
+            m["credit"],
+        )
+    return (
+        m["source"]
+        + "    /    Swiss Dwellings v3    /    Matthias Standfest et al., Archilyse AG    /    CC BY 4.0",
+        "Derived survey sections    /    https://creativecommons.org/licenses/by/4.0/    /    Mechanical design assumptions subject to verification."
+        if services
+        else "Adapted survey and proposed HVAC    /    https://creativecommons.org/licenses/by/4.0/    /    Verify heights and grid north on site",
+    )
+
+
+def verify_ifc_text(export, sheet, model, level, services):
+    """Read the reopened sheet in paper coordinates, including each room's own row."""
+    import ezdxf
+
+    records = ezdxf.readfile(export).modelspace().query("TEXT")
+    x0, y0 = sheet["window"][:2]
+    cells = {
+        (
+            round((t.dxf.insert.x - x0) / sheet["scale"], 2),
+            round((t.dxf.insert.y - y0) / sheet["scale"], 2),
+        ): t.dxf.text
+        for t in records
+    }
+    header = "BUILDING" if services else "IFC SURVEY"
+    if not all(s in cells.values() for s in source_note(model, services)) or not any(
+        t.startswith(header) and model["building"] in t for t in cells.values()
+    ):
+        raise ValueError("Reopened IFC source labels")
+    if not services:
+        step = min(14, 145 / len(level["rooms"]))
+        for i, room in enumerate(level["rooms"]):
+            y = round(522 - step * (i + 1), 2)
+            if (
+                cells.get((524, y)) != room["key"]
+                or cells.get((549, y)) != model["ifc_rooms"][room["id"]]["number"]
+            ):
+                raise ValueError("Reopened IFC room mapping " + room["key"])
+
+
 def drawing(m, lv, idx, rows, a, annual, coordination=None):
     els = [
         e
@@ -125,11 +169,11 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         line(5, y, 831, y)
     line(513, 80, 513, 571)
     line(638, 5, 638, 47)
-    text(
-        336, 576, "SWISS DWELLINGS     /     BUILDING " + str(m["building"]), 3.55, True
-    )
+    header = "IFC SURVEY" if "ifc_sha256" in m else "SWISS DWELLINGS"
+    text(336, 576, header + "     /     BUILDING " + str(m["building"]), 3.55, True)
     text(671, 576, "ROOM CONDITIONING     /     REVIEW", 3.4, True)
-    text(15, 551, f"01    Room layout    /    Level {idx + 1:02d}", 8, True)
+    title = m.get("ifc_floors", {}).get(lv["id"], f"Level {idx + 1:02d}")
+    text(15, 551, "01    Room layout    /    " + title, 8, True)
     text(
         15,
         539,
@@ -148,7 +192,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     index = {t["key"]: t for t in rows}
     labels = [
         (524, "ID"),
-        (549, "USE"),
+        (549, "IFC ROOM" if "ifc_rooms" in m else "USE"),
         (607, "m2"),
         (633, "COOL"),
         (660, "HEAT"),
@@ -214,7 +258,8 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             labels,
             [
                 k,
-                r["kind"].replace("_", " "),
+                m["ifc_rooms"][r["id"]]["number"]
+                if "ifc_rooms" in m else r["kind"].replace("_", " "),
                 f"{r['net_area_m2']:.1f}",
                 round(t["cooling_w"]),
                 round(t["heating_w"]),
@@ -375,20 +420,9 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     ]:
         line(x, 65, x + 19, 65, ink)
         text(x + 24, 63, title, 3.7)
-    text(
-        15,
-        33,
-        m["source"]
-        + "    /    Swiss Dwellings v3    /    Matthias Standfest et al., Archilyse AG    /    CC BY 4.0",
-        3.55,
-        True,
-    )
-    text(
-        116,
-        20,
-        "Adapted survey and proposed HVAC    /    https://creativecommons.org/licenses/by/4.0/    /    Verify heights and grid north on site",
-        3.15,
-    )
+    source_label, note = source_note(m)
+    text(15, 33, source_label, 3.55, True)
+    text(116, 20, note, 3.15)
     text(
         116,
         10,
