@@ -1,3 +1,21 @@
+## Frozen replication and direct product replay
+
+[Per-answer checks](evidence/plant-replication.json) at `4f1a9ce` cover three existing
+Berlin shells. The inferred open plates, occupancy and new roof plant were study
+conditions. Codex with BSA and stock Codex both passed 69/69. Six native RVTs,
+14 DWGs and 44 report pages were checked, with 96 physical terminal routes.
+Cumulative design time was 629.25 versus 889.32 seconds. Duct lengths totalled
+172.6212 and 179.7353 m. The workshop required an agent-authored solution after
+the direct BSA command rejected a box. The office layout was also adjusted.
+
+[The revised command](workflow/ROOFTOP_HVAC.md) was then invoked without a submitted
+proposal at `5a8ff2b`. Three replays passed 69/69, reopening all three models, seven
+new DWGs and 22 report pages. These are known cases. No host edits or UI interventions
+during either set of jobs. The independent [route check](../benchmarks/plant/trace_control.py)
+uses standard Python only. It walks reopened port observations and checks ordered
+pressures, direction and balance. It also rejected four altered records on a
+development model. This extra check did not alter the anonymous grades.
+
 ## Independent placement at recessed facades
 
 A separate direct MCP call at `4f1a9ce` failed on a recessed workshop. A uniform

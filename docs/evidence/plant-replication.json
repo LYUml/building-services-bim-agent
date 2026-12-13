@@ -1,0 +1,986 @@
+{
+  "revision": "4f1a9cefa8a965957d6458cf5f171749e708da28",
+  "brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+  "task": "8288e224e699c87f3d206d32ad283175c21bf3b7cbd6b6274635c7dce041de2c",
+  "source_sha256": "71f3012eab773041e77651889176128a280f59c39a39ad0101b8acc9dca93ef5",
+  "results": [
+    {
+      "case": "case-1",
+      "arm": "bsa",
+      "slot": "A",
+      "way": "94366781",
+      "use": "office",
+      "municipal_use": "Office building",
+      "osm_use": "office",
+      "projected_overlap": 0.97356,
+      "city_id": "DEBE06YYB0000rVO",
+      "storeys": 3,
+      "model_sha256": "457b1ba329617caaefa19be20b4797f12f94c256321008ad4adfa058541279e8",
+      "wfs_sha256": "fdbedca2ae404f095ce5e260a2991bae48e0924393b381a0bb01167e493978da",
+      "model": "gpt-6.2-sol",
+      "design_exit": 0,
+      "design_seconds": 155.31,
+      "output_tokens": 6772,
+      "design_plant_commands": [
+        [
+          0,
+          "completed"
+        ]
+      ],
+      "inputs_unchanged": true,
+      "proposal_sha256": "8522e954de60abd88bc08a55ac67320b3b1dc9cc443a6edc9879e26f94c25751",
+      "passed": 27,
+      "checks": 27,
+      "failed": [],
+      "length_m": 79.684,
+      "host_seconds": 67.59,
+      "native": true,
+      "traced": 24,
+      "editable": 113,
+      "ducts": 56,
+      "sheets": 3,
+      "report_pages": 9,
+      "revit_exit": 0,
+      "sha256": {
+        "Model": "457b1ba329617caaefa19be20b4797f12f94c256321008ad4adfa058541279e8",
+        "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+        "Proposal": "8522e954de60abd88bc08a55ac67320b3b1dc9cc443a6edc9879e26f94c25751",
+        "Revit": "5cf3f51ee14a30f3fbdc552025dd4d9b5eec4afbf59f29585d712d1d27da346a",
+        "M-001": "6b354b844a49b68430daf5286439f71252cbd3df4c09b233feaad82d1b8ddd5d",
+        "M-002": "69855663ddfa96f6c9ec334c718ef2fe82a180305b36a220a306ea2489335491",
+        "M-003": "556e5779244f3d94f4f284de802ac62fd94ee972fb29b82e51b3856ee16c209f"
+      },
+      "report_sha256": "b944401e8e5672eea2694b5c5c958b5a44656e646c962dd19702ac8d6db102f7",
+      "readback_length_m": 79.684,
+      "actual_duct_m3h": 13599.99,
+      "fan_pa": [
+        412.342,
+        307.342
+      ],
+      "fan_kw": 4.3852,
+      "cooling_kw": 161.4569,
+      "warnings": [
+        "Line in Sketch is slightly off axis and may cause inaccuracies.",
+        "Wall is slightly off axis and may cause inaccuracies."
+      ],
+      "plot_review": "reviewed",
+      "drawing_control": [
+        {
+          "sheet": "M-001",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-002",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-003",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        }
+      ],
+      "visual_pass": true,
+      "direct_mcp": {
+        "same_spec": false,
+        "identical": false,
+        "sha256": "f4f7c72082de0fe86251655bc288a5e55aa7137fc3e26209411971caba1ea33b",
+        "options": 3,
+        "passed": 27,
+        "checks": 27,
+        "failures": [],
+        "errors": [],
+        "length_m": 90.1983,
+        "static_pa": [
+          413.1612200549313,
+          308.1612200549313
+        ],
+        "all_pass": true,
+        "max_reach_m": 4.8402,
+        "candidate_count": 100
+      },
+      "max_reach_m": 5.482,
+      "limit_m": 8.5,
+      "physical_path_check": 24,
+      "reopened_sha256": "474a5344bcc18a0b1372a76687fb39f5922d9fe241ff35e719c7b41e412efeeb",
+      "performance_sha256": "37d0ac4403395706805e5d58a9acd5900bffd4fd226b5549c9c0f2ee8f85cfa7",
+      "plot_sha256": [
+        "468c319457f356eee23d32283517c90c258c4fd24ee13dbaeb0824c5cbc3b82b",
+        "e9e8aeb3b2ba706c6074c8201d4b782b5edd7d2b934fd6eff2942928163846a2",
+        "761be5339efb55195ca9a519899a8128e109501eb794414b978e92d602f84bdc"
+      ]
+    },
+    {
+      "case": "case-1",
+      "arm": "stock",
+      "slot": "B",
+      "way": "94366781",
+      "use": "office",
+      "municipal_use": "Office building",
+      "osm_use": "office",
+      "projected_overlap": 0.97356,
+      "city_id": "DEBE06YYB0000rVO",
+      "storeys": 3,
+      "model_sha256": "457b1ba329617caaefa19be20b4797f12f94c256321008ad4adfa058541279e8",
+      "wfs_sha256": "fdbedca2ae404f095ce5e260a2991bae48e0924393b381a0bb01167e493978da",
+      "model": "gpt-6.2-sol",
+      "design_exit": 0,
+      "design_seconds": 261.98,
+      "output_tokens": 11830,
+      "design_plant_commands": [],
+      "inputs_unchanged": true,
+      "proposal_sha256": "178d2afa5150ec968e399f982a2aeef8e30aa56c756eaeae4ef3ce152b9acfdd",
+      "passed": 27,
+      "checks": 27,
+      "failed": [],
+      "length_m": 85.7241,
+      "host_seconds": 62.88,
+      "native": true,
+      "traced": 24,
+      "editable": 113,
+      "ducts": 56,
+      "sheets": 3,
+      "report_pages": 9,
+      "revit_exit": 0,
+      "sha256": {
+        "Model": "457b1ba329617caaefa19be20b4797f12f94c256321008ad4adfa058541279e8",
+        "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+        "Proposal": "178d2afa5150ec968e399f982a2aeef8e30aa56c756eaeae4ef3ce152b9acfdd",
+        "Revit": "484ea72d7e15cc2ea4b90554b5fe0c6118420c0830e53b22cd87c5cb150b2b36",
+        "M-001": "856b2b084f4ada4afada099e73b7a3c03413b1429a2fcc9a7d3a910d9c31f074",
+        "M-002": "2639aabf3f30726b38bf4d750c219adad7ebf3ba5859fcd280cd6f1664e3bc8c",
+        "M-003": "53a6d5c5896daa38588b4972002fe6fa9bd9ad97ecc734573a2f7b97061a7b4c"
+      },
+      "report_sha256": "1963fd382c30ae0fb951aa7f4564b827adbf785f114cb6e509e0168784a85893",
+      "readback_length_m": 85.72408,
+      "actual_duct_m3h": 13599.99,
+      "fan_pa": [
+        412.604,
+        307.604
+      ],
+      "fan_kw": 4.3884,
+      "cooling_kw": 161.4569,
+      "warnings": [
+        "Line in Sketch is slightly off axis and may cause inaccuracies.",
+        "Wall is slightly off axis and may cause inaccuracies."
+      ],
+      "plot_review": "reviewed",
+      "drawing_control": [
+        {
+          "sheet": "M-001",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-002",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-003",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        }
+      ],
+      "visual_pass": true,
+      "max_reach_m": 5.1,
+      "limit_m": 8.5,
+      "physical_path_check": 24,
+      "reopened_sha256": "954ca414d4cccbede1758283eec7eab63f9a64a5eff281fdfeff1f6e4f48d1d7",
+      "performance_sha256": "e2a2346c090815c4fb348f3d70b2271784cba39c3055930952220d1d18fc1d54",
+      "plot_sha256": [
+        "3ea7f05ef5a1503b777f6d70c1a0375187309c0cd7c24e343a38ed3fc5d1cfbf",
+        "52810544e31fa124c97b796e4311d65bead01886a794e9dab49a061f11f31984",
+        "a9a90a679318a350d68c141046014b23bc447111aaa0a7c0d25f597d8d71a4dd"
+      ]
+    },
+    {
+      "case": "case-2",
+      "arm": "stock",
+      "slot": "A",
+      "way": "32553278",
+      "use": "retail",
+      "municipal_use": "Shop",
+      "osm_use": "retail",
+      "projected_overlap": 0.870692,
+      "city_id": "DEBE01YYK0000Cr0",
+      "storeys": 2,
+      "model_sha256": "93867e02af39a77a85da7aeef22e01555699ba6713e0fcaa8fa4bc2284860a96",
+      "wfs_sha256": "56796e7bd87dc890825cc3048a0e1c0e655e2c012f8aeccc5a6adf8eb8413ed3",
+      "model": "gpt-6.2-sol",
+      "design_exit": 0,
+      "design_seconds": 303.28,
+      "output_tokens": 13965,
+      "design_plant_commands": [],
+      "inputs_unchanged": true,
+      "proposal_sha256": "06dcc48735760e80408fc699f408d3a2be0d8093014b2d067b011dc1ec4f9979",
+      "passed": 19,
+      "checks": 19,
+      "failed": [],
+      "length_m": 28.705,
+      "host_seconds": 43.72,
+      "native": true,
+      "traced": 8,
+      "editable": 45,
+      "ducts": 22,
+      "sheets": 2,
+      "report_pages": 6,
+      "revit_exit": 0,
+      "sha256": {
+        "Model": "93867e02af39a77a85da7aeef22e01555699ba6713e0fcaa8fa4bc2284860a96",
+        "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+        "Proposal": "06dcc48735760e80408fc699f408d3a2be0d8093014b2d067b011dc1ec4f9979",
+        "Revit": "7ef5b6525e4de0179ed4e1932da8601bca951e97b69f00387619dd6d1dd15020",
+        "M-001": "8a3a557c01e6fe192d8f4e23c09fdb631e8c316373bed875ced311845ca15bb2",
+        "M-002": "484052dad5c9883882576f2889e78774f42d1f7738cf76f6dd2ef37c7717897a"
+      },
+      "report_sha256": "f67b83b29f1de8a3a287a46c6efd60f73f264a4bb732d1a1bece7528c96ee69e",
+      "readback_length_m": 28.705,
+      "actual_duct_m3h": 8164.99,
+      "fan_pa": [
+        378.532,
+        273.532
+      ],
+      "fan_kw": 2.3854,
+      "cooling_kw": 94.2934,
+      "warnings": [
+        "Line in Sketch is slightly off axis and may cause inaccuracies.",
+        "Wall is slightly off axis and may cause inaccuracies."
+      ],
+      "plot_review": "reviewed",
+      "drawing_control": [
+        {
+          "sheet": "M-001",
+          "dimensions": 9,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-002",
+          "dimensions": 9,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        }
+      ],
+      "visual_pass": true,
+      "max_reach_m": 6.1496,
+      "limit_m": 8.5,
+      "physical_path_check": 8,
+      "reopened_sha256": "bcdff0d58b02235dfba5ffdabf47c619cc45e3594104973a898a39882104f591",
+      "performance_sha256": "bd6ea1ca7c446417efb5cd1cc8500f3578bf928fecbd7c438371f7d0629bd789",
+      "plot_sha256": [
+        "19e6bf06449abdf45ce95e61457faff887850e82753d1bddef38e292a04ad8d0",
+        "b4489224972381147af8c32c26642a3f5262ac7dc39b7ff19b27d1b12e4e162b"
+      ]
+    },
+    {
+      "case": "case-2",
+      "arm": "bsa",
+      "slot": "B",
+      "way": "32553278",
+      "use": "retail",
+      "municipal_use": "Shop",
+      "osm_use": "retail",
+      "projected_overlap": 0.870692,
+      "city_id": "DEBE01YYK0000Cr0",
+      "storeys": 2,
+      "model_sha256": "93867e02af39a77a85da7aeef22e01555699ba6713e0fcaa8fa4bc2284860a96",
+      "wfs_sha256": "56796e7bd87dc890825cc3048a0e1c0e655e2c012f8aeccc5a6adf8eb8413ed3",
+      "model": "gpt-6.2-sol",
+      "design_exit": 0,
+      "design_seconds": 174.17,
+      "output_tokens": 7594,
+      "design_plant_commands": [
+        [
+          0,
+          "completed"
+        ]
+      ],
+      "inputs_unchanged": true,
+      "proposal_sha256": "9f8f62f8b539646abf97769db61bcf002bcb4ca819d545d2ddabaf820f8aa86c",
+      "passed": 19,
+      "checks": 19,
+      "failed": [],
+      "length_m": 32.4232,
+      "host_seconds": 44.43,
+      "native": true,
+      "traced": 8,
+      "editable": 45,
+      "ducts": 22,
+      "sheets": 2,
+      "report_pages": 6,
+      "revit_exit": 0,
+      "sha256": {
+        "Model": "93867e02af39a77a85da7aeef22e01555699ba6713e0fcaa8fa4bc2284860a96",
+        "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+        "Proposal": "9f8f62f8b539646abf97769db61bcf002bcb4ca819d545d2ddabaf820f8aa86c",
+        "Revit": "aa93c6286cdeea0a1e8bfb0e372b9d413089ec0851cae8cd99db390e766f7609",
+        "M-001": "8b3ee0b0a904a25eb0ebbbbebd9b85fdcb6e0ebaa58a1aff281326958a5e7694",
+        "M-002": "dd5333dad0f59f7c27b6f6a5b95bba1a81d0ec7869e4f9c351a66d8d9c7fe318"
+      },
+      "report_sha256": "5a1bad4d76efd076699d6e1d8c5b5727c7494cb721a393a7f4abbfbce49b47d0",
+      "readback_length_m": 32.42324,
+      "actual_duct_m3h": 8164.99,
+      "fan_pa": [
+        378.734,
+        273.734
+      ],
+      "fan_kw": 2.3868,
+      "cooling_kw": 94.2934,
+      "warnings": [
+        "Line in Sketch is slightly off axis and may cause inaccuracies.",
+        "Wall is slightly off axis and may cause inaccuracies."
+      ],
+      "plot_review": "reviewed",
+      "drawing_control": [
+        {
+          "sheet": "M-001",
+          "dimensions": 9,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-002",
+          "dimensions": 9,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        }
+      ],
+      "visual_pass": true,
+      "direct_mcp": {
+        "same_spec": true,
+        "identical": false,
+        "sha256": "58c21d339d90fe06996115924370f2e0e11efe78571d083c670879705343c7eb",
+        "options": 3,
+        "passed": 19,
+        "checks": 19,
+        "failures": [],
+        "errors": [],
+        "length_m": 32.4232,
+        "static_pa": [
+          378.7339152290625,
+          273.7339152290625
+        ],
+        "all_pass": true,
+        "max_reach_m": 5.8286,
+        "candidate_count": 100
+      },
+      "max_reach_m": 5.8286,
+      "limit_m": 8.5,
+      "physical_path_check": 8,
+      "reopened_sha256": "cf71598ee1bbe1d66296f86d0807f352d4c5a5a575ae07728bd96d5e53962679",
+      "performance_sha256": "b8b8121b5936c4385fd7731a51a615361c33a3292bba3a8acaab7acf9391ae87",
+      "plot_sha256": [
+        "e6d4dfa4d314e2115d200a1c3abedd5d5d9f264a0e8787a2ef0c7e845d432efa",
+        "43f7c63ef4820404c64398a517e7fbd369acd3fc27b3e73c89e971c86ddb9815"
+      ]
+    },
+    {
+      "case": "case-3",
+      "arm": "bsa",
+      "slot": "A",
+      "way": "420042134",
+      "use": "industrial",
+      "municipal_use": "Workshop",
+      "osm_use": "industrial",
+      "projected_overlap": 0.999605,
+      "city_id": "DEBE01YYK0003vO4",
+      "storeys": 2,
+      "model_sha256": "5762adcccaf127637524ebc83f4f8e92b09ade6662ee98714ccd8f4924bcd2df",
+      "wfs_sha256": "f6411087f1436eb6b0bc50fc3c826539ec6863cb80e46936d6b620ec8cece213",
+      "model": "gpt-6.2-sol",
+      "design_exit": 0,
+      "design_seconds": 299.77,
+      "output_tokens": 12969,
+      "design_plant_commands": [
+        [
+          1,
+          "failed"
+        ]
+      ],
+      "inputs_unchanged": true,
+      "proposal_sha256": "4f62564c4cf5d880ba711bab7d7091dd6d472df016c9c1624839f07776a58228",
+      "passed": 23,
+      "checks": 23,
+      "failed": [],
+      "length_m": 60.514,
+      "host_seconds": 48.92,
+      "native": true,
+      "traced": 16,
+      "editable": 77,
+      "ducts": 38,
+      "sheets": 2,
+      "report_pages": 7,
+      "revit_exit": 0,
+      "sha256": {
+        "Model": "5762adcccaf127637524ebc83f4f8e92b09ade6662ee98714ccd8f4924bcd2df",
+        "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+        "Proposal": "4f62564c4cf5d880ba711bab7d7091dd6d472df016c9c1624839f07776a58228",
+        "Revit": "2043fc72a1d2c6d17189bc6a228d25c355168f6c51c0ba8f516538894ff65afa",
+        "M-001": "b968c2ed9ec879553a22b595918a0d95e4c1f2c2e8a6c398f860073184700631",
+        "M-002": "e87ae72eeaa14a538aa6cb4ec203ebf3481f43b5ee4ef6800d98dfe0bf922d11"
+      },
+      "report_sha256": "79cced7f701056579308732c1dc00722cbcd74c536a393213470e0d8e030cb95",
+      "readback_length_m": 60.514,
+      "actual_duct_m3h": 8589.99,
+      "fan_pa": [
+        394.499,
+        289.499
+      ],
+      "fan_kw": 2.6324,
+      "cooling_kw": 99.4589,
+      "warnings": [
+        "Line in Sketch is slightly off axis and may cause inaccuracies.",
+        "Wall is slightly off axis and may cause inaccuracies."
+      ],
+      "plot_review": "reviewed",
+      "drawing_control": [
+        {
+          "sheet": "M-001",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-002",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        }
+      ],
+      "visual_pass": true,
+      "max_reach_m": 4.965,
+      "limit_m": 8.5,
+      "physical_path_check": 16,
+      "reopened_sha256": "c93bb43f6d08ab774cd963451c3d2395dd418b39d976a4d4bcda78b1a96b66b8",
+      "performance_sha256": "93336375babea25de35e8400f8f522b0ffa9aadd42f6778c8b934df628831fb7",
+      "plot_sha256": [
+        "d56b8bbbdf326cdf09843bf0db17e48a4f7c545dbbc089065a929f540c0e1730",
+        "ad5982cb7793e943a1eeac9cdb0a093d7a81c7764c66ceb67e906118c68ba10a"
+      ],
+      "direct_mcp": {
+        "error": "No physical scheme. Box outside shell",
+        "same_spec": false
+      }
+    },
+    {
+      "case": "case-3",
+      "arm": "stock",
+      "slot": "B",
+      "way": "420042134",
+      "use": "industrial",
+      "municipal_use": "Workshop",
+      "osm_use": "industrial",
+      "projected_overlap": 0.999605,
+      "city_id": "DEBE01YYK0003vO4",
+      "storeys": 2,
+      "model_sha256": "5762adcccaf127637524ebc83f4f8e92b09ade6662ee98714ccd8f4924bcd2df",
+      "wfs_sha256": "f6411087f1436eb6b0bc50fc3c826539ec6863cb80e46936d6b620ec8cece213",
+      "model": "gpt-6.2-sol",
+      "design_exit": 0,
+      "design_seconds": 324.06,
+      "output_tokens": 14776,
+      "design_plant_commands": [],
+      "inputs_unchanged": true,
+      "proposal_sha256": "0854c72b283f3913abfcf35834fcbb40d7c629249339ac776ac1640b4db13ba3",
+      "passed": 23,
+      "checks": 23,
+      "failed": [],
+      "length_m": 65.3062,
+      "host_seconds": 49.51,
+      "native": true,
+      "traced": 16,
+      "editable": 77,
+      "ducts": 38,
+      "sheets": 2,
+      "report_pages": 7,
+      "revit_exit": 0,
+      "sha256": {
+        "Model": "5762adcccaf127637524ebc83f4f8e92b09ade6662ee98714ccd8f4924bcd2df",
+        "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+        "Proposal": "0854c72b283f3913abfcf35834fcbb40d7c629249339ac776ac1640b4db13ba3",
+        "Revit": "4aa371aca934d90a8986ab83f5d75b0f76d996e1359818c11a37eeca293a2d70",
+        "M-001": "e0d6aaeffe3f39a04b16ef6093539b1c87297eeb31e7e6da0d5d9c5c1fa371ce",
+        "M-002": "f57927cf756a1f17c0e243154b4bbaf751340737ad7b65da281af7eca5033603"
+      },
+      "report_sha256": "9bbe305d12c8ed90213260d548760088338dbc615f604d7c7be4e7b44790aee4",
+      "readback_length_m": 65.30622,
+      "actual_duct_m3h": 8589.99,
+      "fan_pa": [
+        394.823,
+        289.823
+      ],
+      "fan_kw": 2.6349,
+      "cooling_kw": 99.4589,
+      "warnings": [
+        "Line in Sketch is slightly off axis and may cause inaccuracies.",
+        "Wall is slightly off axis and may cause inaccuracies."
+      ],
+      "plot_review": "reviewed",
+      "drawing_control": [
+        {
+          "sheet": "M-001",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        },
+        {
+          "sheet": "M-002",
+          "dimensions": 11,
+          "extents_delta_mm": [
+            0.0,
+            0.0
+          ],
+          "scale": 50,
+          "control_mm": 49.99566666666666
+        }
+      ],
+      "visual_pass": true,
+      "max_reach_m": 4.5,
+      "limit_m": 8.5,
+      "physical_path_check": 16,
+      "reopened_sha256": "dbab520d9531b341fb4674384b83914c8c49a5841ab2fef65225670336657ae7",
+      "performance_sha256": "c623c9060866ffeea471a7088b4710dc8e6e572bfe3bfd3742f3518f3acf96ab",
+      "plot_sha256": [
+        "d31d9a190b851c0def93cd76a1339f7472d807a736daafdff05851137c002ca0",
+        "07a2fe5bf0a7f15179c5fe2d354ad9eab4c48f4fc3edba00e9a8c140df3e86fb"
+      ]
+    }
+  ],
+  "setup": {
+    "archive_sha256": "e4595a0e3a84dce42f730a89c273b0807f6db0a561e32462616e6b9b2a01eda6",
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "exit_code": 0,
+    "rooms": 8,
+    "members": 47,
+    "sheets": 2,
+    "revit_exit_codes": [
+      0
+    ]
+  },
+  "development_replay_only": [
+    {
+      "slot": "A",
+      "measurements": {
+        "terminals": 24,
+        "ducts": 56,
+        "cut_m": 81.6368,
+        "sheets": [
+          {
+            "sheet": "M-001",
+            "dimensions": 11,
+            "extents_delta_mm": [
+              0.0,
+              0.0
+            ],
+            "scale": 50,
+            "control_mm": 49.99566666666666
+          },
+          {
+            "sheet": "M-002",
+            "dimensions": 11,
+            "extents_delta_mm": [
+              0.0,
+              0.0
+            ],
+            "scale": 50,
+            "control_mm": 49.99566666666666
+          },
+          {
+            "sheet": "M-003",
+            "dimensions": 11,
+            "extents_delta_mm": [
+              0.0,
+              0.0
+            ],
+            "scale": 50,
+            "control_mm": 49.99566666666666
+          }
+        ],
+        "alerts": {
+          "Line in Sketch is slightly off axis and may cause inaccuracies.": 24,
+          "Wall is slightly off axis and may cause inaccuracies.": 18
+        }
+      },
+      "proposal": "0275c7791c1c85c0bff7aabb17f7df88b323411987ed24d9333d4cfc6925bfcb",
+      "sha256": {
+        "Model": "69f8ec1fbe6aa59096aef386c4580cc856f0adf249dbac78518c93a476c44286",
+        "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+        "Proposal": "0275c7791c1c85c0bff7aabb17f7df88b323411987ed24d9333d4cfc6925bfcb",
+        "Revit": "ee34a55cede7cd6fa182ecd1cf754687dc55c26ba5dcf5c8852c62755baa3322",
+        "M-001": "5b447ad21ffff12cfda0e8d315318f04c931009700faaf468c4bf060a8693afe",
+        "M-002": "99fa5ad4b62780fdfd50e3052dc40c9bab467297c712d3893f3676274988a454",
+        "M-003": "d50fd6101358c3a97c7ea012bd655561443fcb77cc59a227591602ac647ab3c4"
+      },
+      "report_sha256": "30fbde00fc3e0012c85cef24dd8cf982929fb9842e2bf477b4dbd0f8dcfe9c93",
+      "revit_exit": 0,
+      "visual": "reviewed"
+    },
+    {
+      "slot": "B",
+      "measurements": {
+        "terminals": 24,
+        "ducts": 56,
+        "cut_m": 84.2942,
+        "sheets": [
+          {
+            "sheet": "M-001",
+            "dimensions": 11,
+            "extents_delta_mm": [
+              0.0,
+              0.0
+            ],
+            "scale": 50,
+            "control_mm": 49.99566666666666
+          },
+          {
+            "sheet": "M-002",
+            "dimensions": 11,
+            "extents_delta_mm": [
+              0.0,
+              0.0
+            ],
+            "scale": 50,
+            "control_mm": 49.99566666666666
+          },
+          {
+            "sheet": "M-003",
+            "dimensions": 11,
+            "extents_delta_mm": [
+              0.0,
+              0.0
+            ],
+            "scale": 50,
+            "control_mm": 49.99566666666666
+          }
+        ],
+        "alerts": {
+          "Line in Sketch is slightly off axis and may cause inaccuracies.": 24,
+          "Wall is slightly off axis and may cause inaccuracies.": 18
+        }
+      },
+      "proposal": "da9f86dfbba21110ab3918fff6c19940d191895435f28bbf4104512ca114fb23",
+      "sha256": {
+        "Model": "69f8ec1fbe6aa59096aef386c4580cc856f0adf249dbac78518c93a476c44286",
+        "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+        "Proposal": "da9f86dfbba21110ab3918fff6c19940d191895435f28bbf4104512ca114fb23",
+        "Revit": "9e09da2140d10078ab9560a25ac9ea0461c3c955fc22372a2cde44f1bde85ada",
+        "M-001": "42c5d6ed0cc707fd60c1dc1c4cbd9bdfe4c71a78eda799c5828a5bd9dcfbfca3",
+        "M-002": "99002c3cc52b16ce8ad90f21deadb3c40ef64df03cc9cdd0ae6ed9a57af5cafc",
+        "M-003": "aa9382cc663c179370acb2d5dd6336f504a93c9d5affff830c6043527fdc2bd6"
+      },
+      "report_sha256": "9c75088f140ee6236113807b218f3c32a3afa15da0d874260a966d6989f5ecbe",
+      "revit_exit": 0,
+      "visual": "reviewed"
+    }
+  ],
+  "post_run_replay": {
+    "revision": "5a8ff2be7458ca5919043dca9af2c5c6a7e6fc8e",
+    "operator": "bsa_issue_plant using only building and brief",
+    "rows": [
+      {
+        "passed": 27,
+        "checks": 27,
+        "failures": [],
+        "errors": [],
+        "length_m": 81.3459,
+        "static_pa": [
+          412.49092314071373,
+          307.49092314071373
+        ],
+        "all_pass": true,
+        "case": "case-1",
+        "way": "94366781",
+        "sha256": {
+          "Model": "457b1ba329617caaefa19be20b4797f12f94c256321008ad4adfa058541279e8",
+          "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+          "Proposal": "e9b3fdce0d76c9916eaf18bce508a6c18bf0f9192e10b399db68cb5cf063e958",
+          "Revit": "6d3e7ff26fc9b2890bdedd6edb20b6bfbe2059fa04c5ed3c57649967a630157d",
+          "M-001": "05b6a8fcf15078065012669e764199650d2cf1b2704e1c0b982f3b0cc3c3494f",
+          "M-002": "0b38c99cd2640932fab1b3a7fce0f60777106cd020c54f2968b3846bb784fdec",
+          "M-003": "e4d0db13108af943e4a2bfdec99ce6687a50c752c7601c3b23eb977e8bd076ed"
+        },
+        "report_sha256": "3813f0f82a6db217cfdd615080b0a6570e17b0bb8656f8db6560c1b5eb28b00c",
+        "traced": 24,
+        "editable": 113,
+        "ducts": 56,
+        "pages": 9,
+        "revit_exit": 0,
+        "measurements": {
+          "terminals": 24,
+          "ducts": 56,
+          "cut_m": 81.3459,
+          "sheets": [
+            {
+              "sheet": "M-001",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-003",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            }
+          ],
+          "alerts": {
+            "Line in Sketch is slightly off axis and may cause inaccuracies.": 24,
+            "Wall is slightly off axis and may cause inaccuracies.": 18
+          }
+        },
+        "fan_pa": [
+          412.49,
+          307.49
+        ],
+        "fan_kw": 4.387,
+        "actual_flow_m3h": 13599.99,
+        "visual": "reviewed",
+        "max_reach_m": 5.3692,
+        "limit_m": 8.5,
+        "physical_path_check": 24,
+        "reopened_sha256": "200d74677fc79cc0afef8a891c21251bdfc7a584eef74041b75717781f17465a",
+        "performance_sha256": "4eb88cc1156fada097b4e1578eef1aac357883fc5b0c1dfd3bd46d575e9b622b",
+        "plot_sha256": [
+          "a65a87a72e890aceea5d9f524d29172364aae6800cbf8e673f150195cfa3e694",
+          "d4bcbbf89b8a3a490415d90946caee48ccb3fd13b5b58d470b60db0ebdbec7f8",
+          "ee12b2e267549e625cb43d54074f01113eabcca31c8fa976658fb6c313e99c99"
+        ]
+      },
+      {
+        "passed": 19,
+        "checks": 19,
+        "failures": [],
+        "errors": [],
+        "length_m": 20.7748,
+        "static_pa": [
+          377.9723177130428,
+          272.9723177130428
+        ],
+        "all_pass": true,
+        "case": "case-2",
+        "way": "32553278",
+        "sha256": {
+          "Model": "93867e02af39a77a85da7aeef22e01555699ba6713e0fcaa8fa4bc2284860a96",
+          "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+          "Proposal": "934712bc060383a78b3e9286b37fc3cfef58ab700fd2afdb6daedad5ed398492",
+          "Revit": "9aebe0b6d73ed286f2fc1b1532f3047dc22ce8f2d4251219ba675c7f42359c54",
+          "M-001": "2e84c3da9e96ecba529d614f1d89f3e49bda96775bdbf0c933bc75854fcc87c4",
+          "M-002": "fee1482d681e8c6a5168e0988c08d0b676871a5ce015c48a6f3e4121000cd237"
+        },
+        "report_sha256": "10715e321cf117855537cf79c82e7464d8daaeb1aed16045c3d2957f4a00972c",
+        "traced": 8,
+        "editable": 45,
+        "ducts": 22,
+        "pages": 6,
+        "revit_exit": 0,
+        "measurements": {
+          "terminals": 8,
+          "ducts": 22,
+          "cut_m": 20.7748,
+          "sheets": [
+            {
+              "sheet": "M-001",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            }
+          ],
+          "alerts": {
+            "Line in Sketch is slightly off axis and may cause inaccuracies.": 30,
+            "Wall is slightly off axis and may cause inaccuracies.": 20
+          }
+        },
+        "fan_pa": [
+          377.97,
+          272.97
+        ],
+        "fan_kw": 2.3813,
+        "actual_flow_m3h": 8164.99,
+        "visual": "reviewed",
+        "max_reach_m": 6.9049,
+        "limit_m": 8.5,
+        "physical_path_check": 8,
+        "reopened_sha256": "d7e8b89ae9a5a2c46e4863a9fc42b312095b1033cce449c1275a7e4fa85d7573",
+        "performance_sha256": "15b42f1eb4a1487dbfaa00fdfdd32ae6d079a1bdf61b6ec49f8ba333053b439a",
+        "plot_sha256": [
+          "241cb32d6ef5c70e7818dfb3dd1202fb4857e8407c8c2d4ec69ba019a891a691",
+          "a82e025d05231a39cd6b046dc307809fa39a6bc987f70acafa43af893316b377"
+        ]
+      },
+      {
+        "passed": 23,
+        "checks": 23,
+        "failures": [],
+        "errors": [],
+        "length_m": 56.6829,
+        "static_pa": [
+          394.28743967004425,
+          289.28743967004425
+        ],
+        "all_pass": true,
+        "case": "case-3",
+        "way": "420042134",
+        "sha256": {
+          "Model": "5762adcccaf127637524ebc83f4f8e92b09ade6662ee98714ccd8f4924bcd2df",
+          "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+          "Proposal": "368f1916e1983f79349fc8fd14d0b53b545401ed53b03c077e6b75e7a8ace538",
+          "Revit": "91db7bb016ef5e82d5d80bfb75ee0d8afed9b308a10482800b5ef560971b7b33",
+          "M-001": "d3798eafe0236a7a912a67c3f4d35da415a12f7dad973146a05467fa24d3f804",
+          "M-002": "f665d4f0c6f384dce37f09da39dd7b437c93474502c1d5157923072e8e3c4def"
+        },
+        "report_sha256": "6f468d38c21e330bc9325195b33321fc12f41a19a0f56b11665ca80b91b0758c",
+        "traced": 16,
+        "editable": 77,
+        "ducts": 38,
+        "pages": 7,
+        "revit_exit": 0,
+        "measurements": {
+          "terminals": 16,
+          "ducts": 38,
+          "cut_m": 56.6829,
+          "sheets": [
+            {
+              "sheet": "M-001",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.0,
+                0.0
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            }
+          ],
+          "alerts": {
+            "Line in Sketch is slightly off axis and may cause inaccuracies.": 6,
+            "Wall is slightly off axis and may cause inaccuracies.": 4
+          }
+        },
+        "fan_pa": [
+          394.29,
+          289.29
+        ],
+        "fan_kw": 2.6308,
+        "actual_flow_m3h": 8589.99,
+        "visual": "reviewed",
+        "max_reach_m": 5.3107,
+        "limit_m": 8.5,
+        "physical_path_check": 16,
+        "reopened_sha256": "4e96bae484928c8038ad4e620e59035a236d04faa730ffcf22803f085577167b",
+        "performance_sha256": "8a03c99404a706980854a2d2a96d42f0edb4f9aeea0ccce758965470264b1828",
+        "plot_sha256": [
+          "fd6b20e30d666b15ee18201e9b008a6026f9b52ee2f8a788b9795996a6d11833",
+          "6df60d57440648642c142d5bec01f9fdc3f1a86198fde944ba06bdb85cd3f53e"
+        ]
+      }
+    ]
+  }
+}
