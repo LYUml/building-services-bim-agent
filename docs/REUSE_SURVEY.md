@@ -1,3 +1,34 @@
+## Generalising assisted residential repairs
+
+The 2026-12-13 development replay uses the former [paired inputs and unchanged checks](../benchmarks/field/RESULTS.md).
+The author's own BSA-assisted scratch work from that run informed this change.
+Case 3 route.py (SHA-256 `8765a6395f0336ad703d371376b50deffccab9f2e1622f85f9db332adf3c6ed9`)
+and finalise.py (`a15b94136b700e5d17256abb7a35bceee73076772eb7a1bb0357a2eb95f7ccf8`)
+supply the vectorised visibility and adjacency sampling in `bsa.field.search`.
+Case 2 refine.py (`dc164c86667432f57b779c7f42995c3d2b830f5473c2fe55936ab4cf173bda45`)
+informed endpoint variation. No case IDs, plans, input geometry or sampled answers are embedded.
+BSA now tests several hub placements, a bounded neighbourhood of the retrieved seed, usable wall strips,
+and inset visibility vertices. Exact branch envelopes are checked against other branches in each service plane.
+The 2.85 m search limit and strip dimensions are coordination heuristics. Throw and coverage need review.
+
+`bsa.field.transfer` uses integer min-cost flow on the existing pinned NetworkX engine. It prices door
+adaptations, inferred open passages and possible internal grilles separately. It then rechecks the rounded
+additional free areas on a fresh capacity calculation. Obstructed, protected and unexplained gaps cannot
+supply a new path. Provide known protected room, wall and door IDs in `air.protected_ids`.
+All added paths need a survey and fire, acoustic and structural agreement. No new downstream licence.
+
+| MCP bsa_design_building, then benchmarks/field/judge.py | Checks | Branches | m | Turns | Projected residual m³/h |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 963 | 130/130 | 40 | 170.51 | 13 | 0 |
+| 17042 | 162/162 | 48 | 81.37 | 0 | 0 |
+| 2085 | 211/211 | 59 | 95.71 | 8 | 0 |
+
+The 347.59 m sum includes both hydronic legs. The middle case is still 1.89 m longer than stock.
+The earlier 408.37 m assisted design had five fewer bends. The 503 prior checks do not score transfer.
+Supplementary tests cover blocked paths, openings, protection, missing evidence and balance.
+Ran `python -m pytest -q tests/test_field_design.py tests/test_field_issue.py tests/test_field_physics.py` (11 passed).
+These are in-sample design regressions. The original blinded results are unchanged.
+
 ## Dwelling field study results and reproducible checks
 
 The [frozen study](../benchmarks/field/RESULTS.md) and [redacted invocation and issue evidence](evidence/dwelling-field.json)

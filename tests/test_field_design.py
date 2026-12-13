@@ -90,3 +90,39 @@ def test_checked_index_and_units():
     )
     assert routes.factor(2400, 0.001)[1] == "transition allowance"
     assert routes.factor(1500, 0.001)[0] == pytest.approx(64 / 1500)
+
+
+def test_adjacent_rooms_need_evidence_and_fire_review():
+    m, b = fixture()
+    el = spaces.parse(m)["A"]
+    a, other = el[:2]
+    duties = {"a": ("S", 105), "b": ("E", 105)}
+    air = b["air"]
+
+    def check(*extra):
+        return routes.transfers([a, other, *extra], [a, other], duties, air)
+
+    assert check()["remaining_m3h"] == 105
+    wall = dict(el[-1], id="wall", kind="WALL", p=box(0, 4, 4, 4.1))
+    t = check(wall)
+    assert t["shortfall_m3h"] == 105 and t["remaining_m3h"] == 0
+    assert t["approval_required"] and len(t["proposed_openings"]) == 1
+    p = t["proposed_openings"][0]
+    assert p["wall_ids"] == ["wall"] and p["additional_free_cm2"] == 195
+    assert t["projected_transfers"] == [
+        dict(origin="a", destination="b", opening=p["door"], flow_m3h=105)
+    ]
+    air["protected_ids"] = ["wall"]
+    assert check(wall)["remaining_m3h"] == 105
+    air["protected_ids"] = []
+    assert check(dict(wall, kind="SHAFT"))["remaining_m3h"] == 105
+    other["p"] = box(0, 4, 4, 8)
+    assert check()["proposed_openings"][0]["kind"] == "verify clear passage"
+    air["door_ms"] = 0
+    assert check()["remaining_m3h"] == 105
+
+
+def test_unroutable_transfer_is_a_design_failure():
+    m, b = fixture()
+    b["air"]["protected_ids"] = ["a"]
+    assert any("insufficient transfer" in msg for msg in design.plan(m, b)["failures"])

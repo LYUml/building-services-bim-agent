@@ -40,7 +40,7 @@ def transfer_notes(t):
         ("%.1f m3/h short" % remaining) if number(remaining) else "pending verification"
     )
     status = (
-        "Before improvements   %.1f m3/h short    |    Residual   %s    |    Verify each door before changes."
+        "Before improvements   %.1f m3/h short    |    Residual   %s    |    Verify openings and fire separation."
         % (t["shortfall_m3h"], residual)
     )
     rows = t.get("proposed_openings")
@@ -54,7 +54,10 @@ def transfer_notes(t):
             for q in rows
         )
     ):
-        area = ", ".join(f"{q['door']}  {q['additional_free_cm2']} cm2" for q in rows)
+        area = ", ".join(
+            f"{q['door']} {q.get('kind', '')} {q['additional_free_cm2']} cm2"
+            for q in rows
+        )
         return status, "Additional free area   /   " + area
     return (
         status,

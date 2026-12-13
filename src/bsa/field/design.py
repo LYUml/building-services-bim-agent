@@ -5,12 +5,11 @@ import json
 import math
 from pathlib import Path
 from itertools import pairwise
-from collections import defaultdict
 
 import shapely as sh
 from shapely.geometry import Point, LineString
 from bsa import workspace
-from . import loads, routes, spaces
+from . import loads, routes, spaces, search
 
 
 def coil_candidates(room, openings):
@@ -22,7 +21,7 @@ def coil_candidates(room, openings):
             if d < 1:
                 continue
             dx, dy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
-            for t in (0.5, 0.24, 0.76):
+            for t in (0.5, 0.24, 0.76, 0.5 / d, 1 - 0.5 / d):
                 if d * min(t, 1 - t) < 0.49:
                     continue
                 pt = Point(a[0] + d * t * dx - 0.21 * dy, a[1] + d * t * dy + 0.21 * dx)
@@ -52,12 +51,16 @@ def hubs(rooms, jobs, air):
         ]
         if room["kind"] in {"CORRIDOR", "STOREROOM", "ENTRANCE"}:
             points += spaces.endpoints(poly, 4, 0.45, 1.15)
+        for target in jobs:
+            points.append(
+                sh.Point(sh.shortest_line(Point(target["end"]), inner).coords[-1])
+            )
         for q in points:
             if q.distance(poly.boundary) < air["hub_clear_m"] or any(
                 q.distance(Point(j["end"])) < 0.72 for j in jobs
             ):
                 continue
-            if any(q.distance(p) < 0.35 for _, p in options):
+            if any(q.distance(p) < 0.235 for _, p in options):
                 continue
             options.append(
                 (
@@ -65,60 +68,13 @@ def hubs(rooms, jobs, air):
                     + (
                         0
                         if room["kind"] in {"CORRIDOR", "STOREROOM", "ENTRANCE"}
-                        else 2
+                        else 0.9
                     ),
                     q,
                 )
             )
-    return [spaces.xy(q) for _, q in sorted(options, key=lambda x: x[0])][:6]
-
-
-def layout(hub, area, jobs, coil_points, coils, brief, reverse):
-    categories = defaultdict(list)
-    for j in jobs:
-        categories[j["service"]].append(j)
-    for r in coils:
-        key = r["id"]
-        loc = min(
-            coil_points[key],
-            key=lambda q: q.distance(Point(hub))
-            + (100 if q.distance(Point(hub)) < 0.7 else 0),
-        )
-        flow = r["water_ls"]
-        for role in ("F", "R"):
-            categories[role].append(
-                dict(
-                    room=key,
-                    end=spaces.xy(loc),
-                    flow=flow,
-                    bore_mm=routes.size(flow, True, brief["water"]),
-                    service=role,
-                )
-            )
-    branches = []
-    errors = []
-    for role, group in categories.items():
-        if role == "R":
-            for r in [r for r in branches if r["service"] == "F"]:
-                branches.append(dict(r, service="R"))
-            continue
-        paths, missing = routes.distribute(hub, area, group, brief, reverse)
-        branches += paths
-        errors += missing
-    metrics = routes.score(branches, brief, errors)
-    critical = metrics["critical_pa"]
-    merit = (
-        metrics["cost_index"]
-        + 0.2 * metrics["turns"]
-        + 0.1 * (critical["S"] + critical["E"])
-        + 0.001 * critical["water"]
-    )
-    return dict(
-        hub=hub,
-        order="far" if reverse else "near",
-        objective=round(merit, 4),
-        **metrics,
-    ), branches
+    options.sort(key=lambda x: x[0])
+    return [spaces.xy(q) for _, q in options[:14]]
 
 
 def dwelling(elements, rooms, faces, model, b, base, roof):
@@ -190,22 +146,13 @@ def dwelling(elements, rooms, faces, model, b, base, roof):
         failures.append("no heat recovery unit at duty")
     transfer = routes.transfers(elements, rooms, duties, air)
     if transfer["shortfall_m3h"] > 0.01:
-        review.append("provide transfer opening for door shortfall")
+        review.append(
+            "verify transfer opening, fire and acoustic separation before use"
+        )
+    if transfer["remaining_m3h"] > 0.01:
+        failures.append("insufficient transfer path")
     choices = hubs(rooms, jobs, air) if jobs else []
-    proposals = []
-    for hub in choices:
-        metrics, branches = layout(hub, area, jobs, coils, thermal, b, False)
-        if metrics["failures"]:
-            retry = layout(hub, area, jobs, coils, thermal, b, True)
-            if (len(retry[0]["failures"]), retry[0]["objective"]) < (
-                len(metrics["failures"]),
-                metrics["objective"],
-            ):
-                metrics, branches = retry
-        proposals.append((metrics, branches))
-        if sum(not p[0]["failures"] for p in proposals) >= 3:
-            break
-    proposals.sort(key=lambda p: (len(p[0]["failures"]), p[0]["objective"]))
+    proposals = search.proposals(choices, area, rooms, jobs, coils, thermal, b)
     top, branches = (
         proposals[0]
         if proposals
