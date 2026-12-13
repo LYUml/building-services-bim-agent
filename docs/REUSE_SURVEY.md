@@ -1,3 +1,41 @@
+## Physical supply and extract from rooftop plant
+
+The earlier dwelling workflow stops at a service interface. The new `bsa.plant` package uses a
+packaged all-outdoor-air heat pump with balanced sensible heat recovery. It is scoped to open-floor
+refurbishments. No recirculating, process, combustion, smoke-control or wet distribution service is inferred.
+
+* [ht/hx.py](https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/ht/hx.py#L322-L329)
+  by Caleb Bell, MIT, revision `85e0ee686ec91b35919925fd31d73d140a9de135`.
+  Adapted only the independent counterflow branch for the two balanced streams in `recovery.py`.
+  Retained the unmodified notice in `ht.LICENSE` and both original SHA-256 values and changes in
+  [upstream.json](../src/bsa/plant/upstream.json). Tested unity, unequal capacity rates and invalid states.
+  No third-party equipment tables. Reused BSA's existing PsychroLib moist-air code and the pinned
+  fluids Colebrook engine. Inputs in [brief.json](../benchmarks/plant/brief.json) are trial project conditions.
+* Native ducts, editable fitting and terminal families, real supply, return and weather systems, walls,
+  pierced slabs, views and schedule are issued via the installed Revit API and pinned private runner.
+  [native.py](../src/bsa/plant/native.py) compiles data for the fixed command in `_revit.py`.
+  [readback.py](../src/bsa/plant/readback.py) validates both physical references, direction, flow,
+  size, origin, edit rollback, tags and every terminal path against the submitted design.
+  AutoCAD remains the existing drawing-document adapter. No host binary redistributed.
+* Development shell [OSM way 118861198](https://www.openstreetmap.org/way/118861198),
+  © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
+  Height and floor count from [Berlin Environmental Atlas](https://daten.berlin.de/datensaetze/gebaudehohen-umweltatlas-wfs-d918088d),
+  dl-de-zero 2.0. Geodata and native files are separate from the source licence.
+  Floor spacing, new penetrations, site access and roof capacity need confirmation.
+* A development probe with two connected ends gave zero flow until a mechanical system and calculated
+  source were assigned. The first full trial exposed a return main with the right quantity and wrong
+  classification. Rebuilding with explicit system types resolved it. A dedicated development instance
+  required one Windows accessibility acknowledgement of off-axis outline warnings. The private command
+  now journals those warnings and IDs, rolls back errors and rejects unexpected warnings at review.
+  An early plotted title collided with the frame. The revised layout passed both plot inspections.
+* 2026-12-13, MCP `bsa_design_plant` then `bsa_issue_plant`, two occupied floors, 8 zones,
+  12115 m³/h, 77 editable objects, 38 physical ducts, 16 complete paths, two native DWG reopenings
+  and seven PDF pages read back. Both 50 mm controls measured 49.996 mm. The job exited with code zero.
+  RVT SHA-256 `6101a59ceb2e753569517e7d698bbd321fc836e0b32e70ef806f5a0100dd7f62`.
+  Performance PDF SHA-256 `5b6e22c6fff4e26d739ffe5cd773e65be1d4cadb94478454dcc4516069d49755`.
+  Regression command `python -m pytest tests/test_plant.py`. The physical readback and plot
+  results do not certify the building, fittings or products.
+
 ## Generalising assisted residential repairs
 
 The 2026-12-13 development replay uses the former [paired inputs and unchanged checks](../benchmarks/field/RESULTS.md).

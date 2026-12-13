@@ -1,0 +1,155 @@
+import copy
+import hashlib
+import json
+from pathlib import Path
+import pytest
+
+from bsa.plant import (
+    design,
+    duty,
+    recovery,
+    readback,
+    network,
+    issue,
+    sheet,
+    performance,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def pair():
+    return (
+        dict(
+            building="Trial",
+            source="Trial specimen",
+            attribution="Design study",
+            use="office",
+            storeys=3,
+            height_m=12.0,
+            outline=[[-9, -6], [9, -6], [9, 6], [6, 6], [6, 5.5], [-9, 5.5], [-9, -6]],
+        ),
+        json.loads((ROOT / "benchmarks/plant/brief.json").read_bytes()),
+    )
+
+
+def test_counterflow():
+    notice = Path(recovery.__file__).with_name("ht.LICENSE")
+    meta = json.loads(notice.with_name("upstream.json").read_bytes())
+    assert (
+        hashlib.sha256(notice.read_bytes()).hexdigest() == meta["sha256"]["LICENSE.txt"]
+    )
+    assert recovery.effectiveness(2.0, 1) == pytest.approx(2 / 3)
+    assert recovery.effectiveness(2.0, 0.5) == pytest.approx(0.774600327)
+    for n, c in [(-1, 0.5), (2, 1.1), (float("nan"), 0.5)]:
+        with pytest.raises(ValueError):
+            recovery.effectiveness(n, c)
+
+
+def test_recompute_and_stale_inputs():
+    m, b = pair()
+    a = design.plan(m, b)
+    assert len(a["options"]) == 3 and len(a["paths"]) == 24
+    assert len({opt["spec"]["shaft_x"] for opt in a["options"]}) == 3
+    assert a["plant"]["heating_coil_kw"] < a["plant"]["frost_bypass_heat_kw"]
+    assert a["plant"]["q"] == sum(x["q"] for x in a["zones"])
+    assert a["ducts"]["VS1"]["q"] == sum(z["q"] for z in a["zones"][:4])
+    assert a["ducts"]["VE3"]["q"] == a["plant"]["q"]
+    assert a["plant"]["fan_electric_kw"][0] == pytest.approx(
+        a["plant"]["q"] * a["plant"]["static_pa"][0] / 3600000 / b["fan_eff"]
+    )
+    assert all(abs(a["balance_pa"][k]) < 0.01 for k in a["critical"])
+    a["input_sha256"] = ["x", "y"]
+    with pytest.raises(ValueError, match="differ"):
+        issue.validated(m, b, a, ["z", "y"])
+    a["spec"]["flow"][0] += 5
+    a["spec"]["flow"][1] -= 5
+    with pytest.raises(ValueError, match="Flow"):
+        issue.validated(m, b, a, ["x", "y"])
+    b["profiles"]["office"][0] += 10
+    assert duty.zones(m, b)[0]["q"] > a["zones"][0]["q"]
+    b["access_m"] = 2
+    with pytest.raises(ValueError, match="service envelope"):
+        design.plan(m, b)
+
+
+def specimen(m, a):
+    items = {}
+    labels = []
+    for k, t in a["nodes"].items():
+        items[k] = dict(uid=k, mark=k, pinned=False, ports=[], xyz=t["xyz"])
+        if t["kind"] == "terminal":
+            d = a["ducts"]["B" + k]
+            labels.append(f"{k} D{d['mm']} {d['q']} m3/h")
+    for k, d in a["ducts"].items():
+        items[k] = dict(
+            uid=k,
+            mark=k,
+            pinned=False,
+            ports=[],
+            system="AT-" + d["system"],
+            q=d["q"],
+            mm=d["mm"],
+            m=d["m"],
+        )
+        for u, v, w in ((d["a"], k, "start"), (k, d["b"], "end")):
+            for key, owner, direction in ((u, v, "Out"), (v, u, "In")):
+                items[key]["ports"].append(
+                    dict(
+                        owners=[owner],
+                        direction=direction,
+                        connected=True,
+                        flow=d["q"],
+                        mm=d["mm"],
+                        xyz=d[w],
+                    )
+                )
+    n = m["storeys"]
+    return dict(
+        items=items,
+        labels=labels,
+        views=list(range(n + 2)),
+        warnings=[],
+        alerts=[],
+        editable=len(items),
+        walls=6 * n + 4,
+        floors=n + 2,
+        fields=["Mark", "System", "Diameter", "Flow", "Length"],
+    )
+
+
+def test_physical_break_wrong_classification_and_wrong_distribution(tmp_path):
+    m, b = pair()
+    a = design.plan(m, b)
+    data = specimen(m, a)
+    r = readback.audit(m, b, a, data)
+    assert r["traced"] == 24
+    assert (
+        performance.publish(tmp_path / "performance.pdf", m, b, a["zones"], r, {}) > 5
+    )
+    for i in range(m["storeys"]):
+        issue.drawing_document.validate(sheet.drawing(m, b, r, i))
+    for fault in ("break", "system", "aggregate", "label"):
+        observed = copy.deepcopy(data)
+        if fault == "break":
+            observed["items"]["VE1"]["ports"][0]["owners"] = []
+        if fault == "system":
+            observed["items"]["VE1"]["system"] = "AT-S"
+        if fault == "label":
+            observed["labels"].pop()
+        if fault == "aggregate":
+            observed["items"]["BS11"]["q"] -= 10
+            observed["items"]["BS12"]["q"] += 10
+        with pytest.raises(ValueError, match="Reopened"):
+            readback.audit(m, b, a, observed)
+
+
+def test_footprint_and_access_are_constraints():
+    m, b = pair()
+    a = design.plan(m, b)
+    a["spec"]["stations"][1][0] = a["spec"]["shaft_x"]
+    with pytest.raises(ValueError):
+        network.evaluate(m, b, a["spec"], a["zones"])
+    m["height_m"] = 9.0
+    with pytest.raises(ValueError, match="clearance"):
+        design.plan(m, b)

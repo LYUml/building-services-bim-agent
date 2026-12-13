@@ -52,6 +52,10 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('open floor air system','bsa coordination design-plant','bsa_design_plant',
+                 'metric open floor shell and design brief','terminal duties, twin shafts, pressure comparison and rooftop loads'))
+    rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
+                 'open floor shell, brief and optional fixed proposal','reopened editable RVT, DWGs, performance report and audit'))
     rows.append(('dwelling IFC and mechanical sheets','bsa coordination issue-building','bsa_issue_building',
                  'metric geometry, brief and optional existing plan','IFC port readback, performance PDF, editable sheets and optional DWG inspection'))
     rows.append(('whole dwelling design days and distribution','bsa coordination design-building','bsa_design_building',
@@ -101,6 +105,12 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    for operation in ('design-plant','issue-plant'):
+        plant=commands.add_parser(operation,help='Open-floor air system with rooftop recovery, risers and terminals')
+        for key in ('model','brief'):plant.add_argument(key,type=Path)
+        plant.add_argument('--out',required=True,type=Path)
+        if operation=='issue-plant':
+            for key in ('proposal','revit','runner','autocad'):plant.add_argument('--'+key,type=Path,required=key!='proposal')
     drawings=commands.add_parser('issue-building',help='Create a dwelling IFC, design-day report and apartment drawings')
     for key in ('model','brief'):drawings.add_argument(key,type=Path)
     for key in ('out','proposal','autocad'):drawings.add_argument('--'+key,type=Path,required=key=='out')
@@ -211,6 +221,12 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='design-plant':
+        from .plant.design import run
+        result=run(args.model,args.brief,args.out)
+    elif args.operation=='issue-plant':
+        from .plant.issue import run
+        result=run(args.model,args.brief,args.out,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad)
     elif args.operation=='issue-building':
         from .field.issue import run
         result=run(args.model,args.brief,args.out,proposal=args.proposal,autocad=args.autocad)

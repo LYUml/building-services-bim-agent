@@ -29,6 +29,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'terminal_product':'run', 'report_sheets':'fan lighting','storey_schedule':'run','storey_connections':'compare',
     'public_floor':'issue', 'storey_issue':'run',
     'air_survey':'survey',
+    'plant.design':'run','plant.issue':'run',
     'field.design':'run',
     'field.issue':'run',
     'residential_design':'design',

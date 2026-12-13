@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/CalebBell/ht",
+  "revision": "85e0ee686ec91b35919925fd31d73d140a9de135",
+  "sha256": {
+    "ht/hx.py": "ec3d6a9d296328b2754efe250a3019d3ccba03efc04bf613e730a52720d7ca5c",
+    "LICENSE.txt": "0066a88479661eb03701a3e1f9c32be428779a5f4ad7b6bbed7d6bc1fa36f7c4"
+  },
+  "licence": "MIT (ht.LICENSE)",
+  "modifications": "recovery.py retains the counterflow equations only. Positive flow, finite NTU and heat capacity ratio guards at call boundary. See tests/test_plant.py."
+}

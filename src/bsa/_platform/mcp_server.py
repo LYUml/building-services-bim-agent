@@ -144,6 +144,19 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_design_plant(model:str,brief:str,out:str)->dict[str,Any]:
+        """Rank rooftop air systems and size paired risers and terminal branches from a metric open-floor shell."""
+        return invoke("bsa.plant.design.run",local(model),local(brief),local(out))
+
+    @server.tool(annotations=write)
+    def bsa_issue_plant(model:str,brief:str,out:str,proposal:str|None=None)->dict[str,Any]:
+        """Issue an open-floor air system. Read back native RVT, DWGs and performance PDF. Visual review remains required."""
+        if not (revit and pyrevit_runner and options.get("autocad")):
+            raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
+        return invoke("bsa.plant.issue.run",local(model),local(brief),local(out),
+                      proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
+
+    @server.tool(annotations=write)
     def bsa_issue_building(model:str,brief:str,out:str,proposal:str|None=None,native_sheet:bool=True)->dict[str,Any]:
         """Issue and reopen dwelling IFC, prepare a report and optionally reopen and plot DWGs. Review required."""
         if native_sheet and not options.get("autocad"):

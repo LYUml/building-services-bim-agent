@@ -1,0 +1,90 @@
+{
+  "basis": "Proposed open-plan conversion. Trial project criteria, verify by survey and local review. Identical floors to roof datum. No internal partitions, hazardous exhaust or process loads. New rooftop packaged heat-pump AHU and dedicated shaft space. All occupied floors served.",
+  "hints": "Supply outdoor air throughout. Equal general extract to a separated heat-recovery path. All weather, construction properties and service clearances are design assumptions.",
+  "profiles": {
+    "office": [
+      16,
+      3,
+      1.2
+    ],
+    "retail": [
+      21,
+      5,
+      1.8
+    ],
+    "industrial": [
+      20,
+      2,
+      1
+    ]
+  },
+  "profile_units": [
+    "internal sensible W/m2",
+    "latent W/m2",
+    "minimum outdoor L/s/m2"
+  ],
+  "pressure_pa": 101325,
+  "cool_c": 25,
+  "heat_c": 20,
+  "summer_c": 33,
+  "winter_c": -7,
+  "glazing": 0.3,
+  "u_wall": 0.42,
+  "u_glass": 1.5,
+  "u_roof": 0.3,
+  "u_floor": 0.38,
+  "solar_w_m2_glass": 95,
+  "ach": 0.25,
+  "rho": 1.2,
+  "cp": 1006,
+  "supply_c": 14,
+  "heat_supply_c": 34,
+  "latent_j_kg": 2500000,
+  "summer_w": 0.014,
+  "room_w": 0.0098,
+  "supply_w": 0.0075,
+  "margin": 1.1,
+  "ua_w_k": 6200,
+  "fan_eff": 0.62,
+  "unit_pa": [
+    285,
+    180
+  ],
+  "terminal_pa": 45,
+  "roughness_mm": 0.09,
+  "kinematic_viscosity": 0.0000151,
+  "exit_k": 0.55,
+  "duct_mm": [
+    200,
+    224,
+    250,
+    280,
+    315,
+    355,
+    400,
+    450,
+    500,
+    560,
+    630,
+    710,
+    800,
+    900,
+    1000
+  ],
+  "velocity_ms": {
+    "weather": 7,
+    "shaft": 7,
+    "main": 5.5,
+    "runout": 4
+  },
+  "max_pa_m": 1.65,
+  "min_clear_m": 2.25,
+  "fan_budget_pa": 550,
+  "access_m": 1,
+  "weather_spacing_m": 7,
+  "terminal_distance_m": 8.5,
+  "slab_m": 0.16,
+  "shaft_gap_m": 0.1,
+  "wall_m": 0.16,
+  "limit_notes": "No claims about equipment ratings, fire strategy, roof capacity, air quality, comfort, code compliance, acoustic limits, humidity control or annual energy."
+}
