@@ -1,0 +1,87 @@
+{
+  "candidate": {
+    "schema": "bsa.source-candidate/1",
+    "commit": "f0eb367d95a03ab8819d3bb114fc22ed75d5ecd9",
+    "version": "0.1.0b7",
+    "archive": "building-services-agent-source.zip",
+    "sha256": "b931053d2bb4d10c0df04499ac06efb3d0f6e9042baac77db84091c570b23b03",
+    "bytes": 26582752,
+    "uncompressed_bytes": 61856322,
+    "entries": 4343,
+    "verified_committed_members": 3916,
+    "git_version": "git version 2.56.0.windows.4",
+    "format": "git archive zip",
+    "release_published": false,
+    "design_accepted": false
+  },
+  "setup": {
+    "archive_sha256": "b931053d2bb4d10c0df04499ac06efb3d0f6e9042baac77db84091c570b23b03",
+    "command": [
+      "Setup.cmd"
+    ],
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "empty_roaming_and_local_profiles": true,
+    "uses_installed_licensed_autodesk_hosts": true,
+    "exit_code": 0,
+    "rooms": 8,
+    "members": 47,
+    "sheets": 2,
+    "revit_exit_codes": [
+      0
+    ],
+    "fresh_bridge_sha256": "3db268fe093df44938d1b032978807a64021849fc862565e9e74c41e3ee3d4b9",
+    "plots": [
+      {
+        "accepted": true,
+        "sha256": "860c5fa5cfcec826e5f9191d7d9f042cbfd3849e8e8fd61d5a92e78f334c1e71",
+        "note": "Plan readable. Checked D125 and D180 at 41.67 L/s near the existing stair. Wide margins."
+      },
+      {
+        "accepted": true,
+        "sha256": "610c14110fb2ccaa7bfd63c42a2b51ee6d8ae2bdf2fd046447dc4734ac1e1924",
+        "note": "Schedule fits. Inspected flow, size, area and velocity columns. Zero-flow entries in the example need review."
+      }
+    ]
+  },
+  "tools": 114,
+  "verified_package_files": {
+    "split_system": 30,
+    "plant": 14,
+    "roomair": 14,
+    "spatial_review": 12
+  },
+  "tool": "bsa_optimize_outdoor_wind",
+  "protect_modes": true,
+  "proposals": [
+    {
+      "case": "case-3",
+      "proposal": "0a6d612c0059b7a3c2f277948cfc8227ab63acb0a1af39be722a45df2479e125",
+      "comparison": "552cfa6828f0c8d33c9fc43c19303df4f8b26c94795524942eef05071f2a5cfb",
+      "seconds": 15.516,
+      "unit_hours": 497
+    },
+    {
+      "case": "case-2",
+      "proposal": "9ac2360a13ae2915c2f865ee36ba0e91666660da1f14d50314d33f8c934fc3c6",
+      "comparison": "f5250088fe5d0364d34e0828541cee02b3c410747364cc45cc5bd0ebb610ad98",
+      "seconds": 40.156,
+      "unit_hours": 0
+    },
+    {
+      "case": "case-1",
+      "proposal": "55aef8863ac1d76bc0d6974f0c60c3ce8d0e2cf1e7beaf8ab255b1bf3df5d45a",
+      "comparison": "85f11462adf42e1201a71c93211d498b09b8d2132acc114e9113c03faa66b57e",
+      "seconds": 25.39,
+      "unit_hours": 84
+    }
+  ],
+  "paired_credit": false,
+  "scope": "The installed MCP read three earlier issues. Each option and proposal matched development output. Native comparison remains in wind.json."
+}
