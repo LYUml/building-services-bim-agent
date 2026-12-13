@@ -1,3 +1,16 @@
+## Validated integration on partitioned dwellings
+
+The [paired study](../benchmarks/roomair/RESULTS.md) keeps design scores separate from later source ports. Running the new coordination and BCF readers on all six original deliveries linked every referenced component. Both arms retained two primary comfort findings in building 324 and eight air-speed sensitivity findings across all sites. The supplementary control placed three artificial columns in development building 14870. The reopened replan cleared all three equipment reservation overlaps. One air-speed concern and an enclosure requiring 0.1 mm gap treatment remain. See the [numerical record](../benchmarks/roomair/evidence.json).
+
+The integrated package uses the four MIT adaptations below. Other inspected files had narrower applicability to this job.
+
+- [Pascal room graph](https://github.com/pascalorg/editor/blob/c7ac5442e4c30789ff43f54faeafc81147a772c8/packages/core/src/lib/room-graph.ts) processes wall endpoints, centreline offsets and curves in an editor node graph. These test inputs already contain metric polygons. Preserving their measured edges avoids closing real gaps with an editor's junction tolerance.
+- [BIMCraft schedule generation](https://github.com/IPedrax/BIMCraft/blob/48cc95101ee094155d4e583c9d4a652ff0b69f2d/crates/core/src/schedule.rs) expects BIMCraft family parameters and expressions. Here, the native Revit schedule and an independent check of actual DWG entities retain the issued element identities. The separate RVT parser and its third-party sources remain outside BSA.
+- [DDC validation reporting](https://github.com/datadrivenconstruction/DDC_Skills_for_AI_Agents_in_Construction/blob/410ed1e71e4a5c6fd231afd0c8d1e586a9f546e8/1_DDC_Toolkit/BIM-Analysis/bim-validation-report/SKILL.md) covers configurable data completeness. BSA keeps its measured port, schedule and meter checks tied to the submitted design.
+- [Text2BIM's workflow](https://github.com/dcy0577/Text2BIM/blob/b71b83d0d6640e7dfe7af3fda17b40fb3cfd70dc/tool_agent/multi_agents_workflow.py) uses a Solibri installation for its review loop. The local design option replays the original annual evidence before issuing a separate conditional proposal. It has no Solibri dependency.
+
+The source licences cover the adapted code. The [building data](https://zenodo.org/records/7788422) have separate CC BY 4.0 terms. The product tables, weather archive and their source hashes are identified in the [project inputs](../benchmarks/roomair/brief.json). Manufacturer PDFs, climate archives, Autodesk binaries and project deliverables are excluded from this commit.
+
 ## Reopened room context and coordination feedback
 
 The room issuer now consumes four source ports from the screenshot review. They live in `src/bsa/spatial_review` behind installation review and BCF import. Each selected file and its licence was matched to the Git blob of the specified revision. The directory contains the corresponding MIT notices, [input hashes and changes](../src/bsa/spatial_review/upstream.json). No new upstream checkout, model training or editor runtime is required.

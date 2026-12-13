@@ -1,0 +1,903 @@
+{
+  "revision": "9dc84b7d51d97e59786e207179401cfce0aa5251",
+  "source_archive": "404f4b2ebedfbb7c93fa525119d3947f591e5227c4734de4b8039140714fec92",
+  "task": "7e052aeebb3cacda5139bc723691377fbb5c2a1dbbaf150ef68d3465e294624a",
+  "brief": "b1f171cabf19d37d7d64c193bcbff4706c313c25e5236c7657d9f451135d2e47",
+  "model": "gpt-6.2-sol",
+  "dataset": "Swiss Dwellings v3, Standfest et al. / Archilyse AG, CC BY 4.0, transformed geometry from 10.5281/zenodo.7788422",
+  "setup": {
+    "exit_code": 0,
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "revit_exit_codes": [
+      0
+    ],
+    "rooms": 8,
+    "sheets": 2
+  },
+  "results": [
+    {
+      "building": "5308",
+      "site": "3432",
+      "floors": 2,
+      "areas": 26,
+      "input_sha256": "4010d13d81c0d5ae15a7beab3614c23f9ced56011df885dadb17e4912f1bcd0e",
+      "case": "case-1",
+      "arm": "bsa",
+      "slot": "A",
+      "rooms": 8,
+      "plan_sha256": "1e826793b255d480d77111968e55d3f6f19c271a07c37f696515caf1550bc914",
+      "inputs_unchanged": true,
+      "exit_code": 0,
+      "checks": 51,
+      "failures": [],
+      "passed": true,
+      "duct_m": 2.4000800000060263,
+      "mean_coverage": 1.0,
+      "max_pa": 20.515170595995272,
+      "design_seconds": 96.94,
+      "delivery_seconds": 139.13,
+      "limited_pass": true,
+      "completed": true,
+      "plots_pass": true,
+      "independent": {
+        "case": "case-1",
+        "slot": "A",
+        "completed": true,
+        "rooms": 8,
+        "physical_edges": 32,
+        "editable": 40,
+        "plots": [
+          "1a028d4a2c333d1598c5a8c871ae606377f07958cc34745cf13b7f0a8eeb4cf2",
+          "8dd6c2cd1d8d4a434faab4f221bd2a35c2a06b4d0c4d36bd749c1067a13c6d2a"
+        ],
+        "pages": 6,
+        "kwh": {
+          "base": 13100.8,
+          "alternative": 13336.462,
+          "reference": 12538.656
+        },
+        "model": "4c777e6d901a36aba3e359acbbf5d472ca0aed60d67c17e896ac2d5034f0b32f",
+        "report": "c20bc9b7c1d12e13e88035c82ab7aeae8c25a44481c514b7d391e36c06801b59",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {}
+      },
+      "hours": 8760,
+      "area_m2": 108.7576572899865,
+      "energy_warnings": {
+        "base": 0,
+        "reference": 0,
+        "alternative": 0
+      },
+      "electricity_kwh": 13100.799903455183,
+      "hvac_kwh": 7205.8629841946895,
+      "density": 120.45864383161364,
+      "pmv_ok": 8,
+      "sensitivity_ok": 6,
+      "weakest": 0.8943683409436834,
+      "worst_unmet": 15.25,
+      "nominal_reviews": [],
+      "sheets": [
+        {
+          "name": "M-001",
+          "sha256": "de8aa2fcef58856f0bff85630fed64327d228758ed41d56e8d9b8b1a7f59cad9"
+        },
+        {
+          "name": "M-002",
+          "sha256": "2840c73271bc376460023c619f2d109f1874b343da733e8458b4fcbaaee1adbb"
+        }
+      ],
+      "diagnostic": {
+        "occurrence": {
+          "air_speed_sensitivity": 2
+        },
+        "enclosures": [
+          "measured",
+          "measured"
+        ],
+        "bcf": "b8cc92d8f4646b496604b5d844ad265510f71d7c4e668dc56ae9fa12e17e9548",
+        "unresolved": []
+      },
+      "annual_sha256": "3f03903c0ff893b0ae052d98e5e57bbc078a2f9235ee4c2f2c7f92fdc45d2ebf",
+      "air_speed_review": [
+        "Z001",
+        "Z006"
+      ]
+    },
+    {
+      "building": "5308",
+      "site": "3432",
+      "floors": 2,
+      "areas": 26,
+      "input_sha256": "4010d13d81c0d5ae15a7beab3614c23f9ced56011df885dadb17e4912f1bcd0e",
+      "case": "case-1",
+      "arm": "stock",
+      "slot": "B",
+      "rooms": 8,
+      "plan_sha256": "63f21658a5f64391681ce1ece024019da7b00e6467000bef4477a5fd1ae66f13",
+      "inputs_unchanged": true,
+      "exit_code": 0,
+      "checks": 51,
+      "failures": [],
+      "passed": true,
+      "duct_m": 2.4080000000007775,
+      "mean_coverage": 1.0,
+      "max_pa": 20.51554116508808,
+      "design_seconds": 155.05,
+      "delivery_seconds": 61.38,
+      "limited_pass": true,
+      "completed": true,
+      "plots_pass": true,
+      "independent": {
+        "case": "case-1",
+        "slot": "B",
+        "completed": true,
+        "rooms": 8,
+        "physical_edges": 32,
+        "editable": 40,
+        "plots": [
+          "0b96c112ca63d9b658b5aa0ef6657639d1b3d7079ed6d7131296c3e38189c251",
+          "2b702a95223ebe54eb4b9c75b4d1bad16c2345e4de4e1331252e0d2fb86f6ad1"
+        ],
+        "pages": 6,
+        "kwh": {
+          "base": 13100.8,
+          "alternative": 13336.462,
+          "reference": 12538.656
+        },
+        "model": "3f394943ff7f91df9349c58da00592999b7b717e7a14cef80e98bad842317850",
+        "report": "00f773f67be3eec6008cd2580c2b3aad1ab80447b054b2442471b9379027e998",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {}
+      },
+      "hours": 8760,
+      "area_m2": 108.7576572899865,
+      "energy_warnings": {
+        "base": 0,
+        "reference": 0,
+        "alternative": 0
+      },
+      "electricity_kwh": 13100.8003773079,
+      "hvac_kwh": 7205.863458047408,
+      "density": 120.45864818857322,
+      "pmv_ok": 8,
+      "sensitivity_ok": 6,
+      "weakest": 0.8943683409436834,
+      "worst_unmet": 15.25,
+      "nominal_reviews": [],
+      "sheets": [
+        {
+          "name": "M-001",
+          "sha256": "d703859d0ee32456603e2182af4d67a30d26617f959c4aa28011e50ca845aa66"
+        },
+        {
+          "name": "M-002",
+          "sha256": "0fef44b2135851bdbe6113f1c2c80963688ad1dc8b81c78983137eb06f8d6588"
+        }
+      ],
+      "diagnostic": {
+        "occurrence": {
+          "air_speed_sensitivity": 2
+        },
+        "enclosures": [
+          "measured",
+          "measured"
+        ],
+        "bcf": "e728fe5f13af55d4f224c0c3bd4699f85c3a704ec686748ee671405524bb25af",
+        "unresolved": []
+      },
+      "annual_sha256": "74f5052bf9f5d6236aa89c65c792f219bc06cb9dfb5d449dcfaededce8d88cfb",
+      "air_speed_review": [
+        "Z001",
+        "Z006"
+      ]
+    },
+    {
+      "building": "3125",
+      "site": "1194",
+      "floors": 2,
+      "areas": 36,
+      "input_sha256": "7a15ed23b00bdea9b31137591cd1a95ab5d2493e8db68147b2a598dcaff9f641",
+      "case": "case-2",
+      "arm": "bsa",
+      "slot": "B",
+      "rooms": 14,
+      "plan_sha256": "f45cbf80289d3cf6a173466cccc788265db633c11c226a78adff4c648cf3aa7c",
+      "inputs_unchanged": true,
+      "exit_code": 0,
+      "checks": 87,
+      "failures": [],
+      "passed": true,
+      "duct_m": 4.200140002920785,
+      "mean_coverage": 0.9817756558555064,
+      "max_pa": 20.515170596151137,
+      "design_seconds": 136.44,
+      "delivery_seconds": 76.57,
+      "limited_pass": true,
+      "completed": true,
+      "plots_pass": true,
+      "independent": {
+        "case": "case-2",
+        "slot": "B",
+        "completed": true,
+        "rooms": 14,
+        "physical_edges": 56,
+        "editable": 70,
+        "plots": [
+          "68e3d89150a5f75daf7e1887a3d3a9c64a1a58be282609941a2e96bbce7aabb7",
+          "beb9c5ef0571a85fcc0c16b6c96320c091635d74ade3e6ad672eb9f75b3d7683"
+        ],
+        "pages": 9,
+        "kwh": {
+          "base": 31655.769,
+          "alternative": 31864.059,
+          "reference": 30445.218
+        },
+        "model": "25dff66b995e681bf294e8dde153b774c57b5d5edd3db42a09c8a0fb59bb0fa6",
+        "report": "d453c0555c2acb79b3cfc4fb3462a53f774f815907bb3dcfd2b21e41c1b1b210",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {}
+      },
+      "hours": 8760,
+      "area_m2": 261.175532805632,
+      "energy_warnings": {
+        "base": 0,
+        "reference": 0,
+        "alternative": 0
+      },
+      "electricity_kwh": 31655.76875464316,
+      "hvac_kwh": 17499.401937745894,
+      "density": 121.20495520612769,
+      "pmv_ok": 14,
+      "sensitivity_ok": 11,
+      "weakest": 0.8751902587519026,
+      "worst_unmet": 0.5,
+      "nominal_reviews": [],
+      "sheets": [
+        {
+          "name": "M-001",
+          "sha256": "4c0494657b62d14071215aae2bc55e0e51af772dca68cd9b925fe883e4e68520"
+        },
+        {
+          "name": "M-002",
+          "sha256": "8f996901fda5f4262ca6958ebb867d97e287a654e5301b0b394da16f7b4a3da2"
+        }
+      ],
+      "diagnostic": {
+        "occurrence": {
+          "air_speed_sensitivity": 3
+        },
+        "enclosures": [
+          "measured",
+          "measured"
+        ],
+        "bcf": "8857e082f95828c9f4fa01cc9e46b287775f00adf9111b84f7a000fd80bd09c4",
+        "unresolved": []
+      },
+      "annual_sha256": "237ee97f98ebc6468e249d9ae5e9dcb4b38e31c376ed977c36848d75f62fe755",
+      "air_speed_review": [
+        "Z001",
+        "Z007",
+        "Z008"
+      ]
+    },
+    {
+      "building": "3125",
+      "site": "1194",
+      "floors": 2,
+      "areas": 36,
+      "input_sha256": "7a15ed23b00bdea9b31137591cd1a95ab5d2493e8db68147b2a598dcaff9f641",
+      "case": "case-2",
+      "arm": "stock",
+      "slot": "A",
+      "rooms": 14,
+      "plan_sha256": "66ad54bdfe56f01fa5418a383016c3318da6cd5d431211edf6364c09113d8884",
+      "inputs_unchanged": true,
+      "exit_code": 0,
+      "checks": 87,
+      "failures": [],
+      "passed": true,
+      "duct_m": 4.200139999995708,
+      "mean_coverage": 0.9817756558555064,
+      "max_pa": 20.515170595975768,
+      "design_seconds": 178.34,
+      "delivery_seconds": 76.16,
+      "limited_pass": true,
+      "completed": true,
+      "plots_pass": true,
+      "independent": {
+        "case": "case-2",
+        "slot": "A",
+        "completed": true,
+        "rooms": 14,
+        "physical_edges": 56,
+        "editable": 70,
+        "plots": [
+          "c25000ee50b491158552445570ad5e5ef907e629c2c1d096ea2aae7fa2ea7443",
+          "f53c379cd39e9f56eec703395341787be7b12dd44b9df8874f22f9c76c226233"
+        ],
+        "pages": 9,
+        "kwh": {
+          "base": 31655.769,
+          "alternative": 31864.059,
+          "reference": 30445.218
+        },
+        "model": "f3cafe788a57fd9de87c7a5fdf975d0c8f553a13a7263e934da1ffee92f8ab7d",
+        "report": "52e4f4f3bbea4d6669e836df60de2444ff29a6b98edec882f8843a9b4ceaa71b",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {}
+      },
+      "hours": 8760,
+      "area_m2": 261.175532805632,
+      "energy_warnings": {
+        "base": 0,
+        "reference": 0,
+        "alternative": 0
+      },
+      "electricity_kwh": 31655.76875464316,
+      "hvac_kwh": 17499.401937745894,
+      "density": 121.20495520612769,
+      "pmv_ok": 14,
+      "sensitivity_ok": 11,
+      "weakest": 0.8751902587519026,
+      "worst_unmet": 0.5,
+      "nominal_reviews": [],
+      "sheets": [
+        {
+          "name": "M-001",
+          "sha256": "e83b40f313e54db00710b94f4764cc2dadb6b184a43cf2ec2ad61abe144c1129"
+        },
+        {
+          "name": "M-002",
+          "sha256": "7b0ce7be231a15a71cb64a94e6c3934bf69ae0bbc930c8b34ad6b56d7101be6b"
+        }
+      ],
+      "diagnostic": {
+        "occurrence": {
+          "air_speed_sensitivity": 3
+        },
+        "enclosures": [
+          "measured",
+          "measured"
+        ],
+        "bcf": "0aa41d5880a58f0edf4c2d27ff58b938156f33e4828c1b423e7f1107863ae78a",
+        "unresolved": []
+      },
+      "annual_sha256": "30d31db167bd8bc996c7952a39b73394eb5b9b36f7827b7ba58efbf2a5973d72",
+      "air_speed_review": [
+        "Z001",
+        "Z007",
+        "Z008"
+      ]
+    },
+    {
+      "building": "324",
+      "site": "158",
+      "floors": 4,
+      "areas": 75,
+      "input_sha256": "88710988933de9b3804a40595a5133145d8eb51cd26dd0e45b1831edd38d8441",
+      "case": "case-3",
+      "arm": "bsa",
+      "slot": "B",
+      "rooms": 20,
+      "plan_sha256": "a50f8703d951d9898590403aae782c02044477dfc639882420a15380a15ff8d0",
+      "inputs_unchanged": true,
+      "exit_code": 0,
+      "checks": 123,
+      "failures": [],
+      "passed": true,
+      "duct_m": 6.020000002842646,
+      "mean_coverage": 0.9921020808911128,
+      "max_pa": 20.515541165275987,
+      "design_seconds": 207.48,
+      "delivery_seconds": 104.07,
+      "limited_pass": false,
+      "completed": true,
+      "plots_pass": true,
+      "independent": {
+        "case": "case-3",
+        "slot": "B",
+        "completed": true,
+        "rooms": 20,
+        "physical_edges": 80,
+        "editable": 100,
+        "plots": [
+          "b04214c0eb989824baa7158c36fd2e3c8a1ef1999c494a279eec91fb5e03874b",
+          "34591c657a14145ec2bb78a180f2ab0f8c5027694880a1da31b6430b8536b19f",
+          "01b3e11e0fcb9f5a7c267571407a1e35780106aaff2fdd4f67feb87e9aa423a5",
+          "203c632421d7ebfe2225fa9ec3e00592a0dd79dc8de5e527eddd63a68fbb6e2b"
+        ],
+        "pages": 9,
+        "kwh": {
+          "base": 42791.075,
+          "alternative": 42683.69,
+          "reference": 41200.203
+        },
+        "model": "621241e832462bab0e68294fe3913a234e208411082f9aec175f840bc9a2c0ce",
+        "report": "1da4b281fff2ea0a1f545f1d7d8556c2c0f56b557d34a36af839d1b895c4caae",
+        "warnings": [],
+        "checks_failed": [
+          "Z007",
+          "Z012"
+        ],
+        "review": [],
+        "speed": {}
+      },
+      "hours": 8760,
+      "area_m2": 346.5244226178715,
+      "energy_warnings": {
+        "base": 0,
+        "reference": 0,
+        "alternative": 0
+      },
+      "electricity_kwh": 42791.07516824239,
+      "hvac_kwh": 24008.5851512972,
+      "density": 123.48646264228852,
+      "pmv_ok": 18,
+      "sensitivity_ok": 17,
+      "weakest": 0.7385083713850837,
+      "worst_unmet": 63.0,
+      "nominal_reviews": [
+        "Z007",
+        "Z012"
+      ],
+      "sheets": [
+        {
+          "name": "M-001",
+          "sha256": "aaa33ad0862fb5b03391442faba524fbb6c798a80c1fe72e37009c2c825199ef"
+        },
+        {
+          "name": "M-002",
+          "sha256": "0b5da1330d4c740b1269a3c44fa146e6c714de59d51f2bfb886b7618584f4cd6"
+        },
+        {
+          "name": "M-003",
+          "sha256": "ba826cbba85f8e17312f3ed9c863ee471b8832ace7d34f63cd2c72f1077f92d9"
+        },
+        {
+          "name": "M-004",
+          "sha256": "5073c4166a03e057f88c166dd23d37315498b018af4c56c32236f4e10c8fb9ff"
+        }
+      ],
+      "diagnostic": {
+        "occurrence": {
+          "air_speed_sensitivity": 3,
+          "comfort": 2
+        },
+        "enclosures": [
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        "bcf": "e6420f7da3ed3a601d7114ed64bee4dd1830f3e732ebcc61cb61acb162996573",
+        "unresolved": []
+      },
+      "annual_sha256": "9f1ca870f52b3849e20309755738c287cb27d25c79190ea4ed591bfd5ea0baed",
+      "air_speed_review": [
+        "Z001",
+        "Z016",
+        "Z018"
+      ]
+    },
+    {
+      "building": "324",
+      "site": "158",
+      "floors": 4,
+      "areas": 75,
+      "input_sha256": "88710988933de9b3804a40595a5133145d8eb51cd26dd0e45b1831edd38d8441",
+      "case": "case-3",
+      "arm": "stock",
+      "slot": "A",
+      "rooms": 20,
+      "plan_sha256": "51d610cba01fb9cd41de37b2550240db354c72569a2de28576c428022cba1881",
+      "inputs_unchanged": true,
+      "exit_code": 0,
+      "checks": 123,
+      "failures": [],
+      "passed": true,
+      "duct_m": 6.400000000000001,
+      "mean_coverage": 0.9921020808911128,
+      "max_pa": 20.52265309754538,
+      "design_seconds": 264.94,
+      "delivery_seconds": 105.13,
+      "limited_pass": false,
+      "completed": true,
+      "plots_pass": true,
+      "independent": {
+        "case": "case-3",
+        "slot": "A",
+        "completed": true,
+        "rooms": 20,
+        "physical_edges": 80,
+        "editable": 100,
+        "plots": [
+          "70354d5f2d46d2736ee970418ea8f760c83af4d4115ad61c4b403ae984220e1f",
+          "b37f2a93d29466cfa5074373298a22d339add9609758914c3cb3c1056570398f",
+          "e14bd21b005b8409cc356c9ad0fb87539de35e24257c037899fa827575507ce8",
+          "feeffa419e3acb9d94030ca59b8a58d956f42e23f9f58716beed0317c9e7251e"
+        ],
+        "pages": 9,
+        "kwh": {
+          "base": 42791.112,
+          "alternative": 42683.72,
+          "reference": 41200.238
+        },
+        "model": "205c89b1eaab7153d76cbc6945d97d324d33a8f5e3cf7d9ab4699982c7fea2d8",
+        "report": "11c374d6345900a3812701fb2c003590fcc1ac315586bc43694c0f9c45a9c423",
+        "warnings": [],
+        "checks_failed": [
+          "Z007",
+          "Z012"
+        ],
+        "review": [],
+        "speed": {}
+      },
+      "hours": 8760,
+      "area_m2": 346.5244226178715,
+      "energy_warnings": {
+        "base": 0,
+        "reference": 0,
+        "alternative": 0
+      },
+      "electricity_kwh": 42791.11230879165,
+      "hvac_kwh": 24008.622291846463,
+      "density": 123.48656982246642,
+      "pmv_ok": 18,
+      "sensitivity_ok": 17,
+      "weakest": 0.7385083713850837,
+      "worst_unmet": 63.0,
+      "nominal_reviews": [
+        "Z007",
+        "Z012"
+      ],
+      "sheets": [
+        {
+          "name": "M-001",
+          "sha256": "feadd0b88837319110aa79c062b06025d402f5e9dc7b43877e00bc7cb5fe5c9d"
+        },
+        {
+          "name": "M-002",
+          "sha256": "c6c9102c261855a518ec1155cbf2961413fe976480beffdae7a658ee0c0a76f6"
+        },
+        {
+          "name": "M-003",
+          "sha256": "c5d2101b9cc5dce10e7d9c7bf6bcd6ab7de50ef94ed3d072fbe3a58b0813d2bd"
+        },
+        {
+          "name": "M-004",
+          "sha256": "5dd622948ac4dc908e82a786707b7f02137dc12abe77f61e92f57ee763c71968"
+        }
+      ],
+      "diagnostic": {
+        "occurrence": {
+          "air_speed_sensitivity": 3,
+          "comfort": 2
+        },
+        "enclosures": [
+          "measured",
+          "measured",
+          "measured",
+          "measured"
+        ],
+        "bcf": "b4fe4298544980a1692fc3331b1ff8a25559ae1dd82a0d693fbeb2b56d09d3a7",
+        "unresolved": []
+      },
+      "annual_sha256": "9d51036b1d65e108affc95df18031ef34f090fe7b682605dbca702239801878a",
+      "air_speed_review": [
+        "Z001",
+        "Z016",
+        "Z018"
+      ]
+    }
+  ],
+  "construction_approved": false,
+  "visual": [
+    {
+      "sha256": "b37f2a93d29466cfa5074373298a22d339add9609758914c3cb3c1056570398f",
+      "note": "Level 02. Five pairs and dimension strings clear. Z007 flagged in schedule.",
+      "accepted": true
+    },
+    {
+      "sha256": "c25000ee50b491158552445570ad5e5ef907e629c2c1d096ea2aae7fa2ea7443",
+      "note": "Level 01. Seven keys visible within angled outline. Compact lettering, no cut-off.",
+      "accepted": true
+    },
+    {
+      "sha256": "beb9c5ef0571a85fcc0c16b6c96320c091635d74ade3e6ad672eb9f75b3d7683",
+      "note": "Level 02. Seven rows and two dimensions visible. Title agrees with storey.",
+      "accepted": true
+    },
+    {
+      "sha256": "70354d5f2d46d2736ee970418ea8f760c83af4d4115ad61c4b403ae984220e1f",
+      "note": "Level 01. Five separate systems, floor datum and key legible.",
+      "accepted": true
+    },
+    {
+      "sha256": "2b702a95223ebe54eb4b9c75b4d1bad16c2345e4de4e1331252e0d2fb86f6ad1",
+      "note": "Level 02. Four systems. Z006 near right facade remains inside frame.",
+      "accepted": true
+    },
+    {
+      "sha256": "f53c379cd39e9f56eec703395341787be7b12dd44b9df8874f22f9c76c226233",
+      "note": "Level 02. Seven keys. Coverage and coordinates fit separate columns.",
+      "accepted": true
+    },
+    {
+      "sha256": "e14bd21b005b8409cc356c9ad0fb87539de35e24257c037899fa827575507ce8",
+      "note": "Level 03. Five rows. Z012 shows CHK, matching the comfort concern.",
+      "accepted": true
+    },
+    {
+      "sha256": "01b3e11e0fcb9f5a7c267571407a1e35780106aaff2fdd4f67feb87e9aa423a5",
+      "note": "Level 03. Z012 flagged. Farthest-point table and dimensions clear.",
+      "accepted": true
+    },
+    {
+      "sha256": "1a028d4a2c333d1598c5a8c871ae606377f07958cc34745cf13b7f0a8eeb4cf2",
+      "note": "Level 01. Four zone keys, inner plan, title block and key legible.",
+      "accepted": true
+    },
+    {
+      "sha256": "68e3d89150a5f75daf7e1887a3d3a9c64a1a58be282609941a2e96bbce7aabb7",
+      "note": "Level 01. Narrow footprint. Seven zone marks and two intact schedules.",
+      "accepted": true
+    },
+    {
+      "sha256": "8dd6c2cd1d8d4a434faab4f221bd2a35c2a06b4d0c4d36bd749c1067a13c6d2a",
+      "note": "Level 02. Four terminal pairs and dimensions fit the 1 to 30 plot.",
+      "accepted": true
+    },
+    {
+      "sha256": "203c632421d7ebfe2225fa9ec3e00592a0dd79dc8de5e527eddd63a68fbb6e2b",
+      "note": "Level 04. Five clear zones. Vertical extension and title clear.",
+      "accepted": true
+    },
+    {
+      "sha256": "feeffa419e3acb9d94030ca59b8a58d956f42e23f9f58716beed0317c9e7251e",
+      "note": "Level 04. Both schedules fit. Five units and dimension text visible.",
+      "accepted": true
+    },
+    {
+      "sha256": "34591c657a14145ec2bb78a180f2ab0f8c5027694880a1da31b6430b8536b19f",
+      "note": "Level 02. Z007 flagged, symbol key, frame and thicknesses intact.",
+      "accepted": true
+    },
+    {
+      "sha256": "b04214c0eb989824baa7158c36fd2e3c8a1ef1999c494a279eec91fb5e03874b",
+      "note": "Level 01. Five units. Schedule and dimension strings fit.",
+      "accepted": true
+    },
+    {
+      "sha256": "0b96c112ca63d9b658b5aa0ef6657639d1b3d7079ed6d7131296c3e38189c251",
+      "note": "Level 01. Four independent terminal pairs. Dimensions and scale visible.",
+      "accepted": true
+    },
+    {
+      "sha256": "c20bc9b7c1d12e13e88035c82ab7aeae8c25a44481c514b7d391e36c06801b59",
+      "note": "Six pages. Eight room entries, month table, records and page numbering visible.",
+      "accepted": true
+    },
+    {
+      "sha256": "11c374d6345900a3812701fb2c003590fcc1ac315586bc43694c0f9c45a9c423",
+      "note": "Nine pages. Z007 and Z012 flagged, final seven rooms and meter table visible.",
+      "accepted": true
+    },
+    {
+      "sha256": "00f773f67be3eec6008cd2580c2b3aad1ab80447b054b2442471b9379027e998",
+      "note": "Six pages. Eight-room tables, fan speed and source record pages intact.",
+      "accepted": true
+    },
+    {
+      "sha256": "1da4b281fff2ea0a1f545f1d7d8556c2c0f56b557d34a36af839d1b895c4caae",
+      "note": "Nine pages. Review flags for two rooms appear on the summary. Tables fit.",
+      "accepted": true
+    },
+    {
+      "sha256": "52e4f4f3bbea4d6669e836df60de2444ff29a6b98edec882f8843a9b4ceaa71b",
+      "note": "Nine pages. The final room is alone on continuation pages with excess whitespace. No clipping.",
+      "accepted": true
+    },
+    {
+      "sha256": "d453c0555c2acb79b3cfc4fb3462a53f774f815907bb3dcfd2b21e41c1b1b210",
+      "note": "Nine pages. All 14 rooms present including a sparse continuation. Meter table clear.",
+      "accepted": true
+    }
+  ],
+  "scope": "Design and occupied room screens only. Common normalized geometry, host issuer and climate. First pair role visible once in a progress log before numerical grading. Visual files randomly relabelled before review. Review outcomes retained independently of design scores.",
+  "geometry_md5": "3b7915ecd5bf8e492a3e78c598b74123",
+  "weather_sha256": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+  "diagnostic_scope": "Supplementary BCF checks on the six original deliveries using a6f595eb3ee3a7f591e68d9ff3ad663a8f397819. Excluded from the frozen grade.",
+  "post_freeze": {
+    "building": "324",
+    "source_sha256": "88710988933de9b3804a40595a5133145d8eb51cd26dd0e45b1831edd38d8441",
+    "method": "conditional targeted solar control",
+    "zones": {
+      "Z007": {
+        "before": 0.7385083713850837,
+        "after": 0.8706240487062404,
+        "sensitivity_before": 0.8815829528158295,
+        "sensitivity_after": 0.930289193302892,
+        "unmet_before_h": 63.0,
+        "unmet_after_h": 0.5,
+        "meets": true
+      },
+      "Z012": {
+        "before": 0.7397260273972602,
+        "after": 0.8715372907153729,
+        "sensitivity_before": 0.882496194824962,
+        "sensitivity_after": 0.930289193302892,
+        "unmet_before_h": 62.5,
+        "unmet_after_h": 0.5,
+        "meets": true
+      }
+    },
+    "change_kwh": -152.13356390154513,
+    "independent": {
+      "rooms": 20,
+      "physical_edges": 80,
+      "editable": 100,
+      "plots": [
+        "30983dd1612cbba27e05615e6887867f8d435f36eca94611e1fd7ee2c0587d3d",
+        "6fe24f2f2f6e1f6ee892e9cf40d30b442dc59ca400474a6bcaf4be34ab753780",
+        "ddbd745b25842744907d6c519fe1be7d3b2b953d3bff3a804c44894d17d7a1de",
+        "b31929b5466a2b257b6a955253d03f9c3e045a7de7e3f3808a9281fef9f16190"
+      ],
+      "pages": 11,
+      "kwh": {
+        "base": 42638.942,
+        "alternative": 42683.69,
+        "reference": 41200.203,
+        "initial": 42791.075
+      },
+      "model": "09daee169554c86750438227d707e0a2a6a695132526f09c6e38f32be5f66207",
+      "report": "46f09d91742a6c1dce03b1407e01ba0c438728eb70b8bbd034ea8e39312b25e0",
+      "warnings": [],
+      "checks_failed": [],
+      "review": [],
+      "speed": {}
+    },
+    "switched_windows": [
+      "Z007W1G",
+      "Z007W2G",
+      "Z007W3G",
+      "Z012W1G",
+      "Z012W2G",
+      "Z012W3G"
+    ],
+    "unresolved": [],
+    "scope": "Conditional solar-control target only. Verify glazing or shading performance, visible transmission and constructability on site.",
+    "original_sha256": "621241e832462bab0e68294fe3913a234e208411082f9aec175f840bc9a2c0ce",
+    "construction_approved": false,
+    "revision": "bcc575308252e49d084ad2890d9bd971083464e4",
+    "source_archive": "a9e9be0f8c9c9a4c4120426a84118a6e8e23b9b035745245a34dc5d7ce5c95db",
+    "setup": {
+      "exit_code": 0,
+      "prior_tools_on_path": {
+        "python": null,
+        "py": null,
+        "git": null,
+        "pip": null,
+        "node": null,
+        "bsa": null
+      },
+      "revit_exit_codes": [
+        0
+      ],
+      "rooms": 8,
+      "sheets": 2
+    },
+    "sheets": [
+      {
+        "name": "M-001",
+        "sha256": "4a0b9c5636106c9df7763087745b683c0d5a004c738b3a7d1ccb2eee1bf8ed8c"
+      },
+      {
+        "name": "M-002",
+        "sha256": "0c5b1cf91ab2847636167bd4a87740f204c1ef3606eda505ec4622bdf82c835e"
+      },
+      {
+        "name": "M-003",
+        "sha256": "6378fe00cec96a532fa7bbe2fd8f4d5787c87bcf55d3112ed7cd85cbba225f6e"
+      },
+      {
+        "name": "M-004",
+        "sha256": "f76abf08aea6e632d29c76a099676530755f42d4f8a167ad05d98527d68a270d"
+      }
+    ],
+    "solver": "bsa_issue_room_air",
+    "prior_plan_sha256": "a50f8703d951d9898590403aae782c02044477dfc639882420a15380a15ff8d0",
+    "bcf_sha256": "c99074d0f2fa8b636b632a360ef69027c6abd15e09829d423d3718b45632e3e8",
+    "initial_kwh": 42791.07516824239,
+    "targeted_kwh": 42638.94160434084,
+    "annual_sha256": "cd194527dab9ba4204c1fa0a227f29752f63d04d50e25729caead3cc9602b67f",
+    "air_speed_review": [
+      "Z001",
+      "Z016",
+      "Z018"
+    ],
+    "main_comfort": 20,
+    "warnings": {
+      "base": 0,
+      "initial": 0,
+      "reference": 0,
+      "alternative": 0
+    },
+    "revit_exit": 0,
+    "visual": [
+      {
+        "sha256": "30983dd1612cbba27e05615e6887867f8d435f36eca94611e1fd7ee2c0587d3d",
+        "note": "M-001. First level, no solar note. Air-speed review still shown.",
+        "accepted": true
+      },
+      {
+        "sha256": "6fe24f2f2f6e1f6ee892e9cf40d30b442dc59ca400474a6bcaf4be34ab753780",
+        "note": "M-002. The proposed 0.31 SHGC is limited to Z007 on this sheet.",
+        "accepted": true
+      },
+      {
+        "sha256": "ddbd745b25842744907d6c519fe1be7d3b2b953d3bff3a804c44894d17d7a1de",
+        "note": "M-003. The proposed 0.31 SHGC is limited to Z012 on this sheet.",
+        "accepted": true
+      },
+      {
+        "sha256": "b31929b5466a2b257b6a955253d03f9c3e045a7de7e3f3808a9281fef9f16190",
+        "note": "M-004. Two air-speed reviews. No solar note.",
+        "accepted": true
+      },
+      {
+        "sha256": "46f09d91742a6c1dce03b1407e01ba0c438728eb70b8bbd034ea8e39312b25e0",
+        "note": "Conditional case, monthly totals, coordination items and input hashes visible. Original control retained for comparison.",
+        "accepted": true
+      }
+    ]
+  },
+  "coordination_control": {
+    "development_building": "14870",
+    "added_test_columns": true,
+    "experiment": {
+      "original_building": "16149a1afa36348c7b4150edd1825496cb1c491cbb69dbc862a93e1203ec928f",
+      "before": {
+        "envelope_intersection": 3,
+        "air_speed_sensitivity": 1
+      },
+      "ids": [
+        "ProbeZ001",
+        "ProbeZ002",
+        "ProbeZ003"
+      ],
+      "unit_shift_m": [
+        1.2184212446383227,
+        0.9572260061996849,
+        1.2163567087022624
+      ],
+      "pattern_count": 1
+    },
+    "reopened_occurrence": {
+      "air_speed_sensitivity": 1
+    },
+    "enclosure": "review",
+    "original_rvt": "0c568033dfb5bfa109f7688f631eeda23bf2f3b61e05e04f5b40b844b5473529",
+    "replanned_rvt": "b77e7a06b64ad4d567546a4b415376f0f7667887e3bf790e9782478c18628715",
+    "revit_exit": 0,
+    "dwg": [
+      "7ef27b3fec0ed8d15fc4432d6896a6e70719e76ea55e7906d490ade7cbb6bdcd",
+      "c7a65d7c652126c3bc3894106fc2822f1dc8e2af6a4b9a6bed60f7dd4f53fc3c"
+    ],
+    "construction_approved": false
+  }
+}
