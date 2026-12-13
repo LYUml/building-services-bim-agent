@@ -53,7 +53,7 @@ def catalogue():
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
     rows.append(('instrument air log','bsa coordination review-air-log','bsa_review_air_log',
-                 'timestamped CSV, channel map and optional issued model','sample counts, timing gaps, readings and an optional linked traverse'))
+                 'timestamped CSV, channel map and optional issued model','same-time supply and return, timing gaps and cooling traverse excursions'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
                  'issued model and linked field evidence','point readings, supply and return balance, static, drainage and window checks'))
     rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',

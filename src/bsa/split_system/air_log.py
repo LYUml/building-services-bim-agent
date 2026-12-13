@@ -10,6 +10,7 @@ from pathlib import Path
 from bsa import workspace
 from bsa.plant.issue import save
 from bsa.roomair.energy import sha
+from .coincident import Coincident
 from .sound import dbmean
 
 # Quantity, SI display unit, multiplier, offset. Volume and point speed are distinct.
@@ -66,7 +67,7 @@ def read_map(path):
     return m
 
 
-def reduce_log(record, spec):
+def reduce_log(record, spec, *, service=None):
     seconds, tolerance = spec.get("interval_s"), spec.get("tolerance_s")
     if (
         not all(
@@ -93,6 +94,9 @@ def reduce_log(record, spec):
         len(set(items)) != len(items) for items in (fields, keys)
     ):
         raise ValueError("Expected unique channels and targets")
+    simultaneous = Coincident(
+        {ch["target"]: UNITS[ch["unit"]][1] for ch in columns}, service
+    )
     series = [[] for _ in keys]
     gaps = []
     first = prev = None
@@ -126,6 +130,7 @@ def reduce_log(record, spec):
                         dict(after=prev.isoformat(), before=now.isoformat(), seconds=dt)
                     )
             prev = now
+            values = {}
             for v, index, ch in zip(series, positions[1:], columns, strict=True):
                 sample = r[index].strip()
                 if not sample:
@@ -139,6 +144,8 @@ def reduce_log(record, spec):
                 ):
                     raise ValueError(f"Invalid {kind} sample on line {reader.line_num}")
                 v.append(x)
+                values[ch["target"]] = x
+            simultaneous.add(now.isoformat(), values)
     if count < 2:
         raise ValueError("At least two timestamps required")
     rows = {}
@@ -164,6 +171,7 @@ def reduce_log(record, spec):
         tolerance_s=tolerance,
         gaps=gaps,
         channels=rows,
+        simultaneous=simultaneous.result(),
         unmapped_columns=[n for n in header if n not in fields],
         note="Available samples only. No gap filling. Equal-duration energy mean for dBA, sample mean for other channels. Check instrument accuracy, timing and placement independently.",
     )
@@ -239,6 +247,12 @@ def concerns(summary):
         reasons.append("Sampling interval outside the declared tolerance")
     if summary["first"][:10] != summary["last"][:10]:
         reasons.append("Select a single test date to verify calibration")
+    for k, paired in summary["simultaneous"]["flow"].items():
+        if paired.get("above_limit"):
+            reasons.append("Check simultaneous supply and return at " + k)
+    for k, traverse in summary["simultaneous"]["cooling"].items():
+        if traverse["below_limit"]:
+            reasons.append("Check simultaneous cooling distribution at " + k)
     reasons.extend(
         "Incomplete channel " + k
         for k, v in summary["channels"].items()
@@ -270,7 +284,16 @@ def run(record, mapping, out, issued=None):
         raise ValueError("Use project files and a new output folder")
     hashes = list(map(sha, paths))
     spec = read_map(mapping)
-    summary = reduce_log(record, spec)
+    service = None
+    if issued:
+        info = json.loads(paths[3].read_bytes())["sha256"]
+        if [info[k] for k in ("Traverse", "Revit", "Readback", "Services")] != [
+            hashes[2],
+            *hashes[4:],
+        ]:
+            raise ValueError("Changed issue or template")
+        service = json.loads(paths[6].read_bytes())
+    summary = reduce_log(record, spec, service=service)
     summary.update(
         record_sha256=hashes[0],
         map_sha256=hashes[1],
@@ -279,12 +302,6 @@ def run(record, mapping, out, issued=None):
         construction_approved=False,
     )
     if issued:
-        info = json.loads(paths[3].read_bytes())["sha256"]
-        if [info[k] for k in ("Traverse", "Revit", "Readback", "Services")] != [
-            hashes[2],
-            *hashes[4:],
-        ]:
-            raise ValueError("Changed issue or template")
         original = json.loads(paths[2].read_bytes())
         if any(
             original["basis"][k] != info[k]

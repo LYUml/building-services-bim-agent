@@ -24,6 +24,14 @@ Run in the selected project with the installed CLI. Use project-relative paths w
 | static_pa | Pa, kPa | Pa |
 | dba | dBA | Equal-duration energy mean in dBA |
 
+## Read simultaneous checks
+
+For each channel pair named `<id>/supply_lps` and `<id>/return_lps`, read `simultaneous.flow` in air-log.json or `air_log.simultaneous.flow` in field-review.json. BSA converts both to L/s before taking supply minus return. The mean signed difference can conceal opposite excursions. The mean absolute difference and the largest absolute departure retain those events. The peak record keeps its sign, both readings and the first time the peak occurred. A row with either reading absent contributes to the incomplete count only.
+
+The issued cooling check applies the project imbalance tolerance to each pair. The simultaneous distribution screen needs the control temperature and all twelve temperature and speed pairs at the same instant. It records complete and incomplete rows separately, the count below the project fraction and the worst timestamp with one-based point numbers. The same point equation is used for both the averaged and instantaneous screens. Sequential handheld readings do not establish a simultaneous traverse. Check the sampling method, clock alignment and calibration before interpreting these results.
+
+An isolated excursion changes a passing average to review. A failed average remains a failure. A system-level supply and return difference by itself cannot establish leakage or fan failure. Outside air, exhaust, pressure control and the instrument locations matter. Without the issued project the tool reports the differences with no acceptance limit.
+
 ## Replay a public instrument log
 
 Download `AAU_air_speed_50_percent_load_period.csv` from [the AAU data release](https://zenodo.org/records/21262042) into a project folder. From a repository checkout with the development interpreter, run the command below with the host-selected project root. Choose a fresh output directory. The check validates the exact file and independently recomputes all 16 channels.
@@ -38,4 +46,10 @@ To check volume flow and pressure, use `dataset__2023_09_02__2023_10_04.csv` fro
 
 ~~~powershell
 python benchmarks/split-system/check_office_flow.py "$env:BSA_PROJECT_ROOT/dataset__2023_09_02__2023_10_04.csv" "$env:BSA_PROJECT_ROOT/fan-test"
+~~~
+
+For simultaneous flows, use [Ghalamsiah, Figshare v3](https://doi.org/10.6084/m9.figshare.29297999.v3). In `Public_ScientificData_AHUFaults/01_RBC-ASHRAE1312/Real/Summer/20070823`, keep the original baseline.csv and RetFan_Fail.csv together. The checker takes the intervals when the supply fan is on in both logs and recalculates the signed and absolute means and signed peak independently.
+
+~~~powershell
+python benchmarks/split-system/check_ers_flow.py "$env:BSA_PROJECT_ROOT/20070823" "$env:BSA_PROJECT_ROOT/ers-test"
 ~~~

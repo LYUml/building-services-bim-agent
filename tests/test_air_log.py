@@ -164,3 +164,62 @@ def test_log_review_cannot_claim_site_pass(tmp_path, monkeypatch):
         air_log.run(f, path, tmp_path.parent / "outside")
     with pytest.raises(ValueError):
         field.run(f, path, out, f, tmp_path / "test", mapping=path)
+
+
+def test_pair_only_same_timestamp_and_apply_project_limit_only_when_bound(tmp_path):
+    p = log(
+        tmp_path,
+        "2024-06-01 15:00:00,388.8,92\n2024-06-01 15:00:10,331.2,108\n"
+        "2024-06-01 15:00:20,,101\n2024-06-01 15:00:30,356.4,\n",
+        "time,q,r",
+    )
+    m = mapping()
+    m["channels"][1:] = [dict(column="r", unit="L/s", target="Z001/return_lps")]
+    raw = air_log.reduce_log(p, m)["simultaneous"]["flow"]["Z001"]
+    assert raw["samples"] == raw["incomplete"] == 2
+    assert raw["mean_signed_lps"] == pytest.approx(0)
+    assert raw["mean_absolute_lps"] == pytest.approx(16)
+    assert abs(raw["peak"]["difference_lps"]) == pytest.approx(16)
+    assert "limit_lps" not in raw
+    service = {"rooms": {"Z001": {"air": {"target_lps": 100}}}}
+    checked = air_log.reduce_log(p, m, service=service)
+    assert checked["simultaneous"]["flow"]["Z001"]["above_limit"] == 2
+    assert "Check simultaneous supply and return at Z001" in air_log.concerns(checked)
+    # No pairing across different rows or between sensors of different dimensions.
+    p = log(tmp_path, "2024-06-01 15:00:00,,108\n2024-06-01 15:00:10,360,\n", "time,q,r")
+    absent = air_log.reduce_log(p, m, service=service)["simultaneous"]["flow"]["Z001"]
+    assert absent["samples"] == 0 and absent["mean_signed_lps"] is None
+    assert absent["peak"] is None
+    m["channels"][1]["unit"] = "m/s"
+    assert air_log.reduce_log(p, m)["simultaneous"]["flow"] == {}
+
+
+def test_synchronous_traverse_detects_hidden_excursion_without_filling(tmp_path):
+    template = dict(
+        rooms={"Z001": {"traverse": [{} for _ in range(12)]}}, windows={}
+    )
+    m = air_log.suggested(template, "T")
+    m.update(interval_s=60, tolerance_s=0)
+    rows = []
+    for i in range(3):
+        row = [f"2025-02-01T11:0{i}:00", "105", "95", "40", "24"]
+        for j in range(12):
+            temperature = (22, 26, 24)[i] if j < 3 else 24
+            row.extend([str(temperature), "" if (i, j) == (2, 10) else "0.15"])
+        rows.append(",".join(row))
+    p = log(
+        tmp_path,
+        "\n".join(rows),
+        ",".join(["timestamp", *(c["column"] for c in m["channels"])]),
+    )
+    service = {"rooms": {"Z001": {"air": {"target_lps": 100}}}}
+    result = air_log.reduce_log(p, m, service=service)
+    assert result["channels"]["Z001/2/temperature_c"]["average"] == 24
+    assert result["simultaneous"]["flow"]["Z001"]["above_limit"] == 0
+    c = result["simultaneous"]["cooling"]["Z001"]
+    assert c["samples"] == c["below_limit"] == 2 and c["incomplete"] == 1
+    assert c["worst"] == dict(
+        time="2025-02-01T11:00:00", fraction=0.75, outside=[1, 2, 3]
+    )
+    assert "Check simultaneous cooling distribution at Z001" in air_log.concerns(result)
+    assert air_log.reduce_log(p, m)["simultaneous"]["cooling"] == {}

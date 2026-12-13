@@ -23,6 +23,13 @@ CRITERIA = dict(
 )
 
 
+def draft_check(temperature, control, speed):
+    """Apply the same project screen to a point or a simultaneous sample."""
+    draft = temperature - control - 8 * (speed - 0.15)
+    lo, hi = CRITERIA["edt_c"]
+    return draft, lo <= draft <= hi and speed < CRITERIA["max_air_speed_ms_exclusive"]
+
+
 def traverse(room):
     # Four separated interior quadrant points, three heights above the room floor.
     poly = spaces.polygon(room).buffer(-0.6)
@@ -134,15 +141,19 @@ def assess(t, doc, service, limit, evidence=None):
         pa = number(v["static_pa"], -500, 5000)
         control = number(v["control_c"], 0, 50)
         for name, x, target, tol in (
-            ("supply", s, q, 0.1 * q),
-            ("return", ret, q, 0.1 * q),
-            ("static", pa, a["fan_pa"], 5),
+            ("supply", s, q, CRITERIA["flow_tolerance"] * q),
+            ("return", ret, q, CRITERIA["flow_tolerance"] * q),
+            ("static", pa, a["fan_pa"], CRITERIA["static_tolerance_pa"]),
         ):
             if x is None:
                 missing.append(k + " " + name)
             elif abs(x - target) > tol:
                 fails.append(k + " " + name)
-        if s is not None and ret is not None and abs(s - ret) > 0.1 * q:
+        if (
+            s is not None
+            and ret is not None
+            and abs(s - ret) > CRITERIA["imbalance_fraction"] * q
+        ):
             fails.append(k + " imbalance")
         for label in ("drain_test_ok", "receptor_verified"):
             if v[label] is False:
@@ -157,12 +168,12 @@ def assess(t, doc, service, limit, evidence=None):
             temp = number(f["temperature_c"], 0, 60)
             if None in (control, temp, vel):
                 continue
-            draft = temp - control - 8 * (vel - 0.15)
+            draft, in_band = draft_check(temp, control, vel)
             edt.append(
                 dict(
                     xyz_m=p["xyz_m"],
                     edt_c=draft,
-                    in_band=-1.5 <= draft <= 1 and vel < 0.35,
+                    in_band=in_band,
                 )
             )
         band = None
@@ -170,7 +181,7 @@ def assess(t, doc, service, limit, evidence=None):
             missing.append(k + " incomplete traverse")
         else:
             band = sum(u["in_band"] for u in edt) / len(edt)
-            if band < 0.80:
+            if band < CRITERIA["min_in_band"]:
                 fails.append(k + " cooling distribution")
         rows[k] = dict(
             target_lps=q,
@@ -260,9 +271,9 @@ def run(model, brief, issued, measurements, out, record=None, mapping=None):
         ):
             raise ValueError("Changed field template")
         spec = read_map(mapping)
-        summary = reduce_log(record, spec)
+        summary = reduce_log(record, spec, service=service)
         result["pending"].extend(check_log(t, doc, spec, summary, hashes[7], hashes[9]))
-        result["pending"].extend(excursions(summary,result))
+        result["pending"].extend(excursions(summary, result))
         result["air_log"] = dict(summary, map_sha256=hashes[8], record_sha256=hashes[7])
     elif record:
         result["pending"].append(

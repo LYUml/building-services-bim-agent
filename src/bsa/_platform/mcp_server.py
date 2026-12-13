@@ -145,7 +145,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_review_air_log(record:str,mapping:str,out:str,issued:str|None=None)->dict[str,Any]:
-        """Reduce a timestamped instrument CSV, flag gaps and optionally populate a copy of an issued traverse."""
+        """Pair same-time airflows, flag gaps and optionally check a cooling traverse against an issued model."""
         return invoke("bsa.split_system.air_log.run",local(record),local(mapping),local(out),issued=local(issued) if issued else None)
 
     @server.tool(annotations=write)
