@@ -2,6 +2,7 @@
 
 import json
 import math
+from functools import lru_cache
 import numpy as np
 import shapely as sh
 from fluids.numerics import interp
@@ -137,7 +138,40 @@ def positions(p, radius, span):
             break
 
 
-def performance(r, b, device, coords, *, terminal="TMRA"):
+def throw_grid(p):
+    a, bottom, x, y = p.bounds
+    u, v = np.meshgrid(np.arange(a + 0.06, x, 0.12), np.arange(bottom + 0.06, y, 0.12))
+    pts = np.column_stack([u.ravel(), v.ravel()])
+    return pts[sh.contains_xy(p, *pts.T)]
+
+
+class SightGrid:
+    """Reuse a room's sight lines across fan speeds and exterior setbacks."""
+
+    def __init__(self, p):
+        self.room = p
+        self.points = pts = throw_grid(p)
+        pts.setflags(write=False)
+        convex = p.equals(p.convex_hull)
+        sight = p.buffer(0.00001)
+        sh.prepare(sight)
+
+        @lru_cache(maxsize=24)
+        def visible(x, y):
+            if convex and sh.contains_xy(p, x, y):
+                mask = np.ones(len(pts), dtype=bool)
+            else:
+                origins = np.broadcast_to([x, y], pts.shape)
+                mask = sh.covers(
+                    sight, sh.linestrings(np.stack([origins, pts], axis=1))
+                )
+            mask.setflags(write=False)
+            return mask
+
+        self.visible = visible
+
+
+def performance(r, b, device, coords, *, terminal="TMRA", sight=None):
     if b.get("split"):
         from bsa.split_system.terminals import check
 
@@ -158,14 +192,12 @@ def performance(r, b, device, coords, *, terminal="TMRA"):
     far = max(math.dist((sx, sy), pt) for pt in sh.get_coordinates(p))
     near = c.distance(p.boundary)
     # Intersect in plan and exclude points behind recesses. This is not ADPI.
-    a, bottom, x, y = p.bounds
-    u, v = np.meshgrid(np.arange(a + 0.06, x, 0.12), np.arange(bottom + 0.06, y, 0.12))
-    pts = np.column_stack([u.ravel(), v.ravel()])
-    pts = pts[sh.contains_xy(p, *pts.T)]
-    visible = sh.covers(
-        p.buffer(0.00001),
-        sh.linestrings(np.stack([np.tile([sx, sy], (len(pts), 1)), pts], axis=1)),
-    )
+    if sight is None:
+        sight = SightGrid(p)
+    elif sight.room != p:
+        raise ValueError("Sight grid belongs to a different room")
+    pts = sight.points
+    visible = sight.visible(sx, sy)
     distance = np.hypot(pts[:, 0] - sx, pts[:, 1] - sy)
     cover = float(np.mean(visible & (distance <= t50)))
     ratio = t50 / far

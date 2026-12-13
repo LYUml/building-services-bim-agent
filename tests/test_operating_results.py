@@ -68,3 +68,29 @@ def test_relaxation_on_rotated_window_and_alternative_throw():
     for span in b["split"]["spans_m"]:
         q = bound["operating_reaches"](b["devices"][0], b, span)
         assert q == pytest.approx([3.241252, 3.155016, 2.806987], abs=1e-5)
+
+
+def test_post_trial_design_replay_keeps_all_decisions():
+    paired = read("evidence")["submissions"][::2]
+    for r, a in zip(paired, read("automatic"), strict=True):
+        assert r["arm"] == "bsa" and a["case"] == r["case"]
+        assert a["exit"] == 0 and a["passed"] and a["choices_equal"]
+        assert a["submitted_sha256"] == r["plan_sha256"]
+        assert a["quality"] == r["quality"] and a["checks"] == r["checks"]
+
+
+def test_heat_pump_spectrum_check_does_not_certify_a_different_product(tmp_path):
+    checker = runpy.run_path(str(ROOT / "operating/check_hp_power.py"))
+    data = read("hp_power")
+    assert data["sha256"] == checker["HASH"]
+    assert (
+        data["rows_100_to_6300_hz"] + data["rows_100_to_10000_hz"]
+        == 6 * data["records"]
+    )
+    assert not (data["eligible_for_equipment_transfer"] or data["site_verified"])
+    assert set(data["spectrum_minus_stated_db_by_row"]) == {"171"}
+    assert set(data["five_faces_minus_overall_db_by_row"]) == {"147", "171", "249"}
+    wrong = tmp_path / "different.xlsm"
+    wrong.write_bytes(b"unrelated")
+    with pytest.raises(ValueError, match="edition"):
+        checker["read"](wrong)

@@ -47,3 +47,7 @@ python benchmarks/split-system/verify_evidence.py --evidence benchmarks/operatin
 python benchmarks/operating/audit.py $trial "$trial/replay-audit.json"
 python benchmarks/exposure/ceiling.py $trial "$trial/replay-ceiling.json"
 ```
+
+## Engineering follow-up outside the blind comparison
+
+After release was held, we profiled the failed invocations' inputs and improved the [search bound](../../src/bsa/split_system/shadows.py). In three empty project folders we ran `bsa coordination design-room-air building.json brief.json --out plan.json` once each with the development code. We supplied only the two frozen inputs and compared the choices with both locked plans after exit. The [automatic replay](automatic.json) retained all choices and passed all 2,399 independent checks in 22.828, 39.750 and 20.344 s respectively. The original installed command separately completed the first case in 493.953 s with a byte-identical full plan. Timings are local observations under concurrent load. The blank nonzero exits inside the paired sessions alone do not identify their cause. No credit was added.

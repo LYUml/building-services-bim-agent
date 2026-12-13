@@ -1,0 +1,35 @@
+[
+  {
+    "case": "case-1",
+    "exit": 0,
+    "seconds": 22.828,
+    "sha256": "c7eb1ddea6282cae90d5b59a74c155b542727138260a861d9b376049df3e9161",
+    "submitted_sha256": "274a491d6518859eb80af87cb12864fea723d66d7ca57bf97a6dc79bfcf0ed6e",
+    "checks": 184,
+    "choices_equal": true,
+    "passed": true,
+    "quality": 89.30045628253325
+  },
+  {
+    "case": "case-2",
+    "exit": 0,
+    "seconds": 39.75,
+    "sha256": "0382d9c32c1535fad8a71976d43bc8fae3f5218e48b8786beca8c81fbfbb955c",
+    "submitted_sha256": "bfce23ceb50cf877aaa93bfc8c8614b39712e1a411c16ba8bf2ee953a96f53a9",
+    "checks": 896,
+    "choices_equal": true,
+    "passed": true,
+    "quality": 87.97777402116277
+  },
+  {
+    "case": "case-3",
+    "exit": 0,
+    "seconds": 20.344,
+    "sha256": "d3964bc59d9304f56c38655937bb54f51eb58ccd8d87f040ffaf41f3c34511de",
+    "submitted_sha256": "9f07a5b5d37330658610ceb87d4cfcba0c2147a3b6a1a516b6c2d387fb567abb",
+    "checks": 1319,
+    "choices_equal": true,
+    "passed": true,
+    "quality": 85.83852272705901
+  }
+]

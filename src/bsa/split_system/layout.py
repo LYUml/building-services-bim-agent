@@ -5,23 +5,24 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import design
-from . import geometry, intake, performance, sound, joint, terminals
+from . import geometry, intake, performance, sound, joint, terminals, shadows
 from .installation import installation
 
 
-def grid(p):
-    a, b, c, d = p.bounds
-    x, y = np.meshgrid(np.arange(a + 0.06, c, 0.12), np.arange(b + 0.06, d, 0.12))
-    points = np.column_stack([x.ravel(), y.ravel()])
-    return points[sh.contains_xy(p, *points.T)]
+grid = design.throw_grid
 
 
-def coverage(p, points, src, radii, stable=False):
+def coverage(p, points, src, radii, stable=False, *, sight=None):
     origin = np.broadcast_to(src, points.shape)
     near = np.sum((points - origin) ** 2, axis=1)
-    visible = sh.covers(
-        p.buffer(0.00001), sh.linestrings(np.stack([origin, points], axis=1))
-    )
+    if sight is None:
+        visible = sh.covers(
+            p.buffer(0.00001), sh.linestrings(np.stack([origin, points], axis=1))
+        )
+    else:
+        if points is not sight.points or sight.room != p:
+            raise ValueError("Mismatched visibility samples")
+        visible = sight.visible(*src)
     if stable:
         # Round both independently to the same physical precision before the inclusive test.
         distance = np.rint(1e6 * np.sqrt(near))
@@ -54,7 +55,7 @@ def _receiver_energy(xyz, prod, cfg, project):
     return 10 ** (levels / 10)
 
 
-def select(zone, b, slot, choice, scene, windows, *, energy=None):
+def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
     key = zone["key"]
     load = design.duty(zone, b)
     device = design.choose(load, b)
@@ -83,7 +84,7 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None):
     width = max(0.9, device[7] * 0.001 + 0.15)
     geometry.check_geometry(zone, scene, slot, coords, width, step)
     model = choice.get("terminal", "TMRA")
-    details = design.performance(zone, b, device, coords, terminal=model)
+    details = design.performance(zone, b, device, coords, terminal=model, sight=sight)
     t = dict(
         key=key,
         room=zone["id"],
@@ -119,9 +120,14 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None):
     ) or not math.isclose(fan["t50_m"], t["t50_m"], abs_tol=1e-5):
         raise ValueError("Inconsistent reference data " + key)
     p = spaces.polygon(zone)
-    samples = grid(p)
+    samples = grid(p) if sight is None else sight.points
     dirty = coverage(
-        p, samples, coords[:2], [fan["dirty_t50_m"]], stable=bool(tolerance)
+        p,
+        samples,
+        coords[:2],
+        [fan["dirty_t50_m"]],
+        stable=bool(tolerance),
+        sight=sight,
     )[0]
     clean, loaded, far = t["coverage"], dirty, t["max_distance_m"]
     low = None
@@ -149,7 +155,7 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None):
             ):
                 raise ValueError("Drain tolerance " + key)
             reach, restricted, *extra = coverage(
-                p, samples, point[:2], radii, stable=True
+                p, samples, point[:2], radii, stable=True, sight=sight
             )
             dist = max(math.dist(pt, point[:2]) for pt in sh.get_coordinates(p))
             ratio = fan["t50_m"] / dist
@@ -213,7 +219,7 @@ def floor_result(items, b):
     )
 
 
-def bounds(points, slot, offset, depths, radius):
+def bounds(points, slot, offset, depths, radius, blocked=None):
     """Upper coverage along one rail. Each point yields one closed interval of depths."""
     tangent = np.asarray(slot["along"])
     delta = points - np.asarray(slot["anchor"])
@@ -226,9 +232,20 @@ def bounds(points, slot, offset, depths, radius):
     enters = np.searchsorted(depths, centre[ok] - half, side="left")
     leaves = np.searchsorted(depths, centre[ok] + half, side="right")
     size = len(depths) + 1
-    return np.cumsum(
-        np.bincount(enters, minlength=size) - np.bincount(leaves, minlength=size)
-    )[:-1] / len(points)
+    counts = np.bincount(enters, minlength=size) - np.bincount(leaves, minlength=size)
+    if blocked is not None:
+        ids, first, last = blocked
+        within = ok[ids]
+        keys = ids[within]
+        half = np.sqrt(radicand[keys])
+        lo = np.maximum(centre[keys] - half, first[within])
+        hi = np.minimum(centre[keys] + half, last[within])
+        mask = lo <= hi
+        counts -= np.bincount(np.searchsorted(depths, lo[mask], "left"), minlength=size)
+        counts += np.bincount(
+            np.searchsorted(depths, hi[mask], "right"), minlength=size
+        )
+    return np.cumsum(counts)[:-1] / len(points)
 
 
 def options(zone, slots, els, windows, b):
@@ -265,7 +282,9 @@ def _options(zone, slots, scene, windows, b, model, device):
     prod = performance.DATA["devices"][device[0]]
     limit = b["limits"]
     p = spaces.polygon(zone)
-    pts = grid(p)
+    sight = design.SightGrid(p)
+    pts = sight.points
+    walls = shadows.blockers(p, pts)
     verts = sh.get_coordinates(p)
     width = max(0.9, device[7] * 0.001 + 0.15)
     fans = {}
@@ -328,6 +347,14 @@ def _options(zone, slots, scene, windows, b, model, device):
                 side = sign * span / 2
                 org = np.asarray(slot["anchor"]) + np.array([u, v]) * side
                 sources = org + depths[:, None] * [-v, u]
+                blocked = shadows.hidden(
+                    walls,
+                    pts,
+                    org,
+                    np.array([-v, u]),
+                    depths[0] - tolerance,
+                    depths[-1] + tolerance,
+                )
                 farthest = np.zeros(len(depths))
                 nominal = np.ones(len(depths))
                 loaded = np.ones(len(depths))
@@ -341,7 +368,7 @@ def _options(zone, slots, scene, windows, b, model, device):
                         radius = fan[tag]
                         if tolerance:
                             radius = (round(1e6 * radius) + 0.5) / 1e6
-                        return bounds(pts, slot, side, depths + delta, radius)
+                        return bounds(pts, slot, side, depths + delta, radius, blocked)
 
                     nominal = np.minimum(nominal, screen("t50_m"))
                     loaded = np.minimum(loaded, screen("dirty_t50_m"))
@@ -413,7 +440,16 @@ def _options(zone, slots, scene, windows, b, model, device):
                 if model != "TMRA" or "terminal_models" in b["split"] or "ifc" in b:
                     choice["terminal"] = model
                 try:
-                    item = select(zone, b, slot, choice, scene, windows, energy=energy)
+                    item = select(
+                        zone,
+                        b,
+                        slot,
+                        choice,
+                        scene,
+                        windows,
+                        energy=energy,
+                        sight=sight,
+                    )
                 except ValueError:
                     continue
                 if best is None or (item["ok"], item["score"]) > (

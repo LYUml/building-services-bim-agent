@@ -1,0 +1,20 @@
+{
+  "source": "https://heatpumpingtechnologies.org/project63/database/",
+  "workbook": "Database CETIAT-AIT-EMPA-IBP 2026.oct.16.xlsm",
+  "sha256": "6dca1bfb9905376145f2149c9dbdb9b3eb82e3ae9ae2666eb4f8a106b6e6f1d9",
+  "records": 49,
+  "rows_100_to_6300_hz": 73,
+  "rows_100_to_10000_hz": 221,
+  "rows_below_minus_50_db": 17,
+  "screen_db": 0.1,
+  "spectrum_minus_stated_db_by_row": {
+    "171": 0.24706
+  },
+  "five_faces_minus_overall_db_by_row": {
+    "147": 0.42807,
+    "171": 0.41461,
+    "249": -2.42965
+  },
+  "eligible_for_equipment_transfer": false,
+  "site_verified": false
+}
