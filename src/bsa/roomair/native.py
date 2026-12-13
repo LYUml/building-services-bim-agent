@@ -217,7 +217,7 @@ def check_diffuser(node, record):
         raise ValueError("Reopened inlet clearance " + record["mark"])
 
 
-def audit(a, rooms, rows, b, receipt):
+def verify_air(a, rooms, receipt, *, shared=False):
     items = receipt["items"]
     if (
         set(items) != set(a["nodes"]) | set(a["ducts"])
@@ -264,7 +264,9 @@ def audit(a, rooms, rows, b, receipt):
                     or len(o["ports"]) != 1
                 ):
                     raise ValueError("Terminal " + k)
-            elif len(o["ports"]) != 2:
+            elif len(o["ports"]) != (
+                sum(k in (d["a"], d["b"]) for d in a["ducts"].values()) if shared else 2
+            ):
                 raise ValueError("Unit " + k)
     for name, d in a["ducts"].items():
         row = items[name]
@@ -293,6 +295,11 @@ def audit(a, rooms, rows, b, receipt):
                 ]
                 if len(ok) != 1:
                     raise ValueError("Physical port " + x + " to " + y)
+    return items, survey
+
+
+def audit(a, rooms, rows, b, receipt):
+    items, survey = verify_air(a, rooms, receipt)
     measured = []
     labels = []
     for r, t in zip(rooms, rows, strict=True):

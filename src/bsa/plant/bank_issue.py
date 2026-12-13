@@ -1,0 +1,183 @@
+"""Reissue and verify a shared-air IFC proposal from the original design inputs."""
+
+from .bank_space import context
+
+
+def physical_model(model, level, plan):
+    lv = context(model, level, plan)
+    lv["air_openings"] = [c for v in plan["banks"] for c in v["cuts"]]
+    rows = {k: r for v in plan["banks"] for k, r in v["rooms"].items()}
+    for room in lv["boundaries"]:
+        row = rows[room["key"]]
+        p = row["duty"]["program"]
+        room["program"] = (
+            "People %d / OA minimum %.3f L/s / Supply and extract %.1f L/s"
+            % (p["people"], p["outdoor_lps"], row["flow_lps"])
+        )
+        room["kind"] = p["use"]
+    return dict(
+        nodes={
+            k: v for bank in plan["banks"] for k, v in bank["network"]["nodes"].items()
+        },
+        ducts={
+            k: v for bank in plan["banks"] for k, v in bank["network"]["ducts"].items()
+        },
+        levels=[lv],
+    )
+
+
+def audit(model, b, a, plan, receipt):
+    import copy
+    import math
+    from bsa.roomair.native import verify_air
+    from . import bank_rooms, bank_graph, pressure
+
+    items, survey = verify_air(a, model["zones"], receipt, shared=True)
+    context = a["levels"][0]
+    if receipt["warnings"] or receipt["alerts"]:
+        raise ValueError(
+            "Check native air warnings "
+            + str((receipt["warnings"] + receipt["alerts"])[:2])
+        )
+    if any(
+        not abs(survey["areas"][r["key"]] - r["net_area_m2"]) < 0.01
+        for r in model["zones"]
+    ):
+        raise ValueError("Reopened room area")
+    if survey["program"] != {
+        r["key"]: [r["kind"], r["program"]] for r in context["boundaries"]
+    }:
+        raise ValueError("Reopened occupancy or duty")
+    cuts = context["air_openings"]
+    if len(cuts) != len(survey["air_openings"]):
+        raise ValueError("Reopened opening count")
+    for cut in cuts:
+        width = cut["opening_m"]
+        readings = survey["air_openings"].get(cut["duct"])
+        if (
+            not readings
+            or not math.dist(readings, [width, width, 0.0, cut["depth_m"]]) < 0.0002
+        ):
+            raise ValueError("Wall section " + cut["duct"])
+    labels = []
+    for key, n in a["nodes"].items():
+        if n["kind"] == "terminal":
+            r = items["B" + key]
+            labels.append(f"{key} D{r['mm']:g} {items[key]['airflow']:g} m3/h")
+    if sorted(labels) != sorted(" ".join(s.split()) for s in receipt["labels"]):
+        raise ValueError("Reopened terminal labels")
+    air = bank_rooms.conditions(b)
+    banks = copy.deepcopy(plan["banks"])
+    for bank in banks:
+        net = bank["network"]
+        for key, d in net["ducts"].items():
+            o = items[key]
+            net["ducts"][key] = pressure.resized(
+                dict(d, q=o["q"], m=o["m"]), o["mm"], air
+            )
+        for key, node in net["nodes"].items():
+            node["xyz"] = items[key]["xyz"]
+        original = bank.pop("performance")
+        unit = next(u for u in air["units"] if u["id"] == bank["unit"])
+        live = bank_graph.performance(
+            net, air, unit, bank["supply_c"], bank["heat_supply_c"]
+        )
+        for s in "SE":
+            actual = live["sides"][s]
+            expected = original["sides"][s]
+            if actual["paths"] != expected["paths"] or any(
+                abs(actual["path_pa"][k] - v) > 0.02
+                for k, v in expected["path_pa"].items()
+            ):
+                raise ValueError("Reopened pressure drift " + bank["tag"] + s)
+        bank["revision"] = {k: original[k] for k in ("initial_pa", "changes")}
+        bank["performance"] = live
+    return dict(
+        banks=banks,
+        traced=len(labels),
+        checked=len(items),
+        openings=len(cuts),
+        field_verified=False,
+    )
+
+
+def run(model, brief, out, *, proposal, revit, runner, autocad):
+    import json
+    from pathlib import Path
+    from bsa import drawing_document, workspace
+    from . import bank_sheet, bank_report, banks, native
+    from .issue import digest, save
+
+    m, level, b, hashes, d = banks.inputs(model, brief, out)
+    design = banks.plan(m, b, hashes)
+    if proposal:
+        if not workspace.allowed(proposal):
+            raise ValueError("Select the original shared air proposal")
+        old = json.loads(Path(proposal).read_text(encoding="utf-8-sig"))
+        if old != json.loads(json.dumps(design, allow_nan=False)):
+            raise ValueError("Shared air proposal or project inputs changed")
+    a = physical_model(m, level, design)
+    d.mkdir(parents=True, exist_ok=False)
+    save(d / "plan.json", design)
+    receipt, status = native.author(m, b, a, d, revit, runner)
+    if status != 0:
+        raise ValueError("Check Revit process exit")
+    live = audit(m, b, a, design, receipt)
+    save(d / "performance.json", live)
+    artifacts = dict(
+        Model=hashes[0],
+        Brief=hashes[1],
+        Proposal=digest(d / "plan.json"),
+        Revit=digest(d / "Air.rvt"),
+        Readback=digest(d / "reopened.json"),
+        Duties=digest(d / "performance.json"),
+    )
+    sheets = []
+    for generate in (bank_sheet.floor, bank_sheet.section):
+        document = generate(m, level, live)
+        name = document["sheet"]["number"]
+        source = d / (name + ".json")
+        save(source, document)
+        result = drawing_document.run(source, d / name, autocad=Path(autocad))
+        plot = result["plot"]
+        if not (
+            result["native_reopen_pass"]
+            and plot["dwg_unchanged"]
+            and plot["pdf_reference_pass"]
+        ):
+            raise ValueError("Check native shared air drawing " + name)
+        cells = bank_sheet.verify(document, d / name / "reopened/source-export.dxf")
+        artifacts[name] = result["dwg_sha256"]
+        sheets.append(dict(sheet=name, reopened=True, text_count=cells, plot=plot))
+    report = d / "Performance.pdf"
+    pages = bank_report.publish(report, m, b, design, live, artifacts)
+    if list(map(digest, (model, brief))) != hashes:
+        raise ValueError("Shared air source changed during issue")
+    result = dict(
+        building=m["building"],
+        sha256=artifacts,
+        report_sha256=digest(report),
+        pages=pages,
+        revit_exit=status,
+        traced=live["traced"],
+        checked=live["checked"],
+        openings=live["openings"],
+        sheets=sheets,
+        zones=len(m["zones"]),
+        units=len(live["banks"]),
+        host_warnings=[],
+        visual_review="pending",
+        construction_approved=False,
+        measured_airflow=False,
+    )
+    save(d / "issue.json", result)
+    return dict(
+        issue=str(d / "issue.json"),
+        traced=live["traced"],
+        checked=live["checked"],
+        openings=live["openings"],
+        dwg_reopened=len(sheets),
+        report_pages=pages,
+        visual_review="pending",
+        construction_approved=False,
+    )

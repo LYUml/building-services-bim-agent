@@ -111,7 +111,7 @@ def validate(program, rooms):
             raise ValueError("Missing use profile for " + r["id"])
 
 
-def requirements(room, b):
+def requirements(room, b, *, central=False):
     prog = b["room_program"]
     override = prog["rooms"].get(room["id"], {})
     name = override.get("use", room["kind"])
@@ -120,7 +120,17 @@ def requirements(room, b):
     area = room["net_area_m2"]
     count = override.get("people", math.ceil(area / p["m2_person"]))
     rate, flows = outdoor_air(area, area * room["h"], count, oa)
-    fan = rate * 0.001 * oa["fan_pa"] / oa["fan_efficiency"]
+    if central:
+        fans = dict(
+            ventilation_system="Central outdoor air with balanced general extract"
+        )
+    else:
+        fans = dict(
+            fan_each_w=rate * 0.001 * oa["fan_pa"] / oa["fan_efficiency"],
+            fan_pa=oa["fan_pa"],
+            fan_efficiency=oa["fan_efficiency"],
+            ventilation_system="External balanced supply and exhaust during occupied hours",
+        )
     return dict(
         use=name,
         people=count,
@@ -132,10 +142,7 @@ def requirements(room, b):
         method=oa["method"],
         components_lps=flows,
         outdoor_lps=rate,
-        fan_each_w=fan,
-        fan_pa=oa["fan_pa"],
-        fan_efficiency=oa["fan_efficiency"],
-        ventilation_system="External balanced supply and exhaust during occupied hours",
+        **fans,
         field_verified=False,
     )
 

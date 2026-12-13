@@ -79,6 +79,10 @@ def plan(m, b):
 
 
 def run(model, brief, out):
+    if str(model).lower().endswith(".ifc"):
+        from . import banks
+
+        return banks.run(model, brief, out)
     inputs, hashes, d = files(model, brief, out)
     result = plan(*inputs)
     result["input_sha256"] = hashes

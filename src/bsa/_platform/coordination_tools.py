@@ -145,7 +145,7 @@ def configure(sub):
     reader.add_argument('archive',type=Path)
     for key in ('out','receipt','ifc'):reader.add_argument('--'+key,type=Path,required=key=='out')
     for operation in ('design-plant','issue-plant','design-room-air','issue-room-air'):
-        plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Open-floor air system with rooftop recovery, risers and terminals')
+        plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Shared supply and extract from an open-floor shell or named IFC floor with a shared_air brief')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
         plant.add_argument('--out',required=True,type=Path)
         if operation in ('design-room-air','issue-room-air'):

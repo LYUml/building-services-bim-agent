@@ -509,7 +509,8 @@ def views(doc, levels):
         view.Name = "Air Distribution - " + lv.Name
         view.ViewTemplateId = DB.ElementId.InvalidElementId
         view.Discipline = DB.ViewDiscipline.Mechanical
-        view.Scale = 75
+        shared = "levels" in JOB and JOB["levels"][i].get("air_openings")
+        view.Scale = 50 if shared else 75
         view.DetailLevel = DB.ViewDetailLevel.Fine
         vr = view.GetViewRange()
         plane = DB.PlanViewPlane
@@ -541,6 +542,8 @@ def views(doc, levels):
                 if key.startswith("R"):
                     continue
                 label = "{}   D{:g}\r{:g} m3/h".format("Z" + key[1:], d["mm"], d["q"])
+                if shared:
+                    label = "{} D{:g}\r{:g} m3/h".format(key, d["mm"], d["q"])
                 loc = pt(item["label"])
             note = doc.GetDefaultElementTypeId(DB.ElementTypeGroup.TextNoteType)
             DB.TextNote.Create(doc, view.Id, loc, label, note)

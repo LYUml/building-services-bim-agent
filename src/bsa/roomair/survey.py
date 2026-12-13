@@ -83,9 +83,9 @@ def envelope(r, occupied, windows, *, physical=None):
     )
 
 
-def prepare(m, b):
+def prepare(m, b, *, scoped=False):
     levels = []
-    scope = set(m["scope_ids"]) if b.get("split") else None
+    scope = set(m["scope_ids"]) if scoped or b.get("split") else None
     if scope is not None and (not scope or len(scope) != len(m["scope_ids"])):
         raise ValueError("List distinct source rooms to retrofit")
     floors = spaces.parse(m)
@@ -174,7 +174,7 @@ def prepare(m, b):
         from .program import validate
 
         if scope is None:
-            raise ValueError("Use a scoped split brief for the occupied-room model")
+            raise ValueError("Use a scoped brief for the occupied-room model")
         validate(b["room_program"], flatten(levels))
     return levels
 

@@ -189,12 +189,12 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_design_plant(model:str,brief:str,out:str)->dict[str,Any]:
-        """Rank rooftop air systems and size paired risers and terminal branches from a metric open-floor shell."""
+        """Size shared supply and extract. Use a metric open-floor shell or a named IFC floor and shared_air brief for aligned rooms."""
         return invoke("bsa.plant.design.run",local(model),local(brief),local(out))
 
     @server.tool(annotations=write)
     def bsa_issue_plant(model:str,brief:str,out:str,proposal:str|None=None)->dict[str,Any]:
-        """Issue an open-floor air system. Read back native RVT, DWGs and performance PDF. Visual review remains required."""
+        """Issue shared air from an open-floor shell or named IFC floor. Check reopened RVT, DWGs and PDF. Visual review remains required."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.plant.issue.run",local(model),local(brief),local(out),

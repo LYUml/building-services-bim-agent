@@ -12,7 +12,7 @@ from bsa.field.design import files
 from .survey import prepare, flatten
 
 
-def duty(r, b):
+def duty(r, b, *, central_outdoor=False):
     params = b["loads"]
     a = r["net_area_m2"]
     gl = r["glass_m2"]
@@ -32,12 +32,17 @@ def duty(r, b):
     heat = ua * (heating(r, b) - params["cold_c"])
     evidence = {}
     if "room_program" in b:
-        from .program import design_gains
+        from .program import design_gains, requirements
 
-        gains = design_gains(r, b)
-        sens += gains["sensible_w"] + gains["outdoor_sensible_w"]
-        wet += gains["latent_w"] + gains["outdoor_latent_w"]
-        heat += gains["outdoor_heating_w"]
+        if central_outdoor:
+            gains = requirements(r, b, central=True)
+            sens += gains["sensible_w"]
+            wet += gains["latent_w"]
+        else:
+            gains = design_gains(r, b)
+            sens += gains["sensible_w"] + gains["outdoor_sensible_w"]
+            wet += gains["latent_w"] + gains["outdoor_latent_w"]
+            heat += gains["outdoor_heating_w"]
         evidence["program"] = gains
     if min(sens, wet, heat) <= 0 or not math.isfinite(sens + wet + heat):
         raise ValueError("Invalid project conditions")

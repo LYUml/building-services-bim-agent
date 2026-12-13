@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Titus",
+  "product": "OMNI 24 x 24 in, 8 in round neck, steel, border type 3 full face",
+  "performance": "https://www.titus-hvac.com/file/890/OMNIperf_diffusers_2017.pdf#page=1",
+  "performance_sha256": "c5f7a2602bee2d6022d17b385b31ab254d4b4efa875c85c371112eeadd65443f",
+  "drawing": "https://www.titus-hvac.com/file/295/OMNI-SUB.pdf#page=1",
+  "drawing_sha256": "1ec13a189cae550af9839dcb291359c91211596be5285c84b7875786156fd78a",
+  "conditions": "F125, 24-inch module. Horizontal isothermal ceiling throw. F126 assumes 10 dB room absorption. NC below 10 bounded by 10. Selected range only.",
+  "columns": ["cfm", "T150_ft", "T100_ft", "T50_ft", "total_inwg", "NC_upper"],
+  "rows": [[140,2,3,6,0.018,10],[175,2,4,7,0.028,10],[209,3,4,9,0.040,10],[244,3,5,10,0.055,12],[279,4,6,12,0.072,17]],
+  "submittal": "OMNI 1.0, 11-9-20, sheet 1, border type 3, top detail",
+  "inches": {"A":24,"B":8,"C":1.25,"D":3.75,"E":18,"projection":0.25,"face_reduction":0.25,"neck_reduction":0.125}
+}

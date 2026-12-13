@@ -1,0 +1,262 @@
+{
+  "ifc": {
+    "building": "KIT Institute",
+    "source": "KIT IFC Examples / AC20-Institute-Var-2.ifc",
+    "credit": "Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT). HVAC study.",
+    "scope": {
+      "storey": "2. Obergeschoss",
+      "uses": {
+        "Buero": "OFFICE"
+      },
+      "exclude": {
+        "Flur": "Existing corridor systems retained within this development study",
+        "WC": "Separate sanitary exhaust outside the office study"
+      },
+      "match": "first_word",
+      "source": "Development task. Select named room uses by the project glossary. No surveyed occupation."
+    }
+  },
+  "kinds": [
+    "ROOM",
+    "BEDROOM",
+    "LIVING_ROOM",
+    "LIVING_DINING",
+    "OFFICE",
+    "DINING",
+    "OFFICE_SPACE",
+    "MEETING_ROOM",
+    "TEACHING_ROOM",
+    "WORKSHOP",
+    "SALESROOM",
+    "OPEN_PLAN_OFFICE"
+  ],
+  "limits": {
+    "free_m": 2.1,
+    "terminal_wall_m": 0.3,
+    "k": 1.6,
+    "return_pa": 5,
+    "friction_factor": 0.023,
+    "min_t50_ratio": 0.68,
+    "max_t50_ratio": 1.6,
+    "minimum_coverage": 0.82,
+    "maximum_speed": 4
+  },
+  "room_program": {
+    "basis": "assumption",
+    "source": "Assumed office gains and minimum outdoor air. The central plant handles outdoor air.",
+    "uses": {
+      "OFFICE": {
+        "m2_person": 12,
+        "sensible_w_person": 70,
+        "latent_w_person": 45,
+        "outdoor": {
+          "method": "Sum",
+          "lps_person": 5,
+          "lps_m2": 0.3,
+          "fixed_lps": 0,
+          "ach": 0,
+          "fan_pa": 100,
+          "fan_efficiency": 0.5
+        }
+      }
+    },
+    "rooms": {}
+  },
+  "loads": {
+    "wall": 0.55,
+    "glass": 1.6,
+    "roof": 0.32,
+    "base": 0.38,
+    "ach": 0.7,
+    "rho": 1.2,
+    "cp": 1006,
+    "hot_c": 33,
+    "cold_c": -7,
+    "cool_c": 24,
+    "heat_c": 23.0,
+    "internal_w_m2": 11,
+    "solar_glass_w_m2": 86.0,
+    "latent_w_m2": 0,
+    "delta_w": 0.004,
+    "latent_heat": 2500000,
+    "margin": 1.1
+  },
+  "scope": "Condition each selected space with paired supply and general extract on dedicated full outdoor air circuits.",
+  "origin": "KIT example. Development assumptions only, no monitored building or fan performance.",
+  "shared_air": {
+    "pressure_pa": 101325,
+    "room_w": 0.0098,
+    "supply_w": 0.0075,
+    "fan_eff": 0.62,
+    "unit_pa": [
+      285,
+      180
+    ],
+    "roughness_mm": 0.09,
+    "kinematic_viscosity": 1.51e-05,
+    "exit_k": 0.55,
+    "duct_mm": [
+      200,
+      224,
+      250,
+      280,
+      315,
+      355,
+      400,
+      450,
+      500,
+      560,
+      630,
+      710,
+      800,
+      900,
+      1000
+    ],
+    "velocity_ms": {
+      "weather": 7,
+      "shaft": 7,
+      "main": 5.5,
+      "runout": 4
+    },
+    "max_pa_m": 1.65,
+    "availability": "Development assumption. External platforms and new wall openings permitted for study, subject to review.",
+    "outside_setback_m": 1.6,
+    "hood_offset_m": 1.3,
+    "terminal_nc": 20,
+    "terminal_pa": 14,
+    "terminal_spacing_m": 1.2,
+    "return_pa": 6,
+    "fan_budget_pa": 525,
+    "fan_reserve_pa": 30,
+    "clearance_m": 0.02,
+    "opening_head_m": 0.05,
+    "opening_margin_m": 0.035,
+    "minimum_weather_spacing_m": 3.1,
+    "heat_supply_c": 34,
+    "peak_tolerance_k": 1.0,
+    "design_supply_c": [
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "step_lps": 5,
+    "units": [
+      {
+        "id": "A",
+        "cabinet_m": [
+          2.5,
+          4.1,
+          1.9
+        ],
+        "basis": "assumption",
+        "source": "Illustrative packaged AHU envelope and fan targets for development. No product rating.",
+        "limits_m3h": 1500,
+        "cooling_kw": 20,
+        "heat_kw": 23,
+        "ua_w_k": 1000,
+        "fan_curves": {
+          "basis": "design_path_pa",
+          "source": "Development project curves. Verify equipment.",
+          "S": [
+            [
+              0,
+              470
+            ],
+            [
+              0.4166666666666667,
+              390
+            ]
+          ],
+          "E": [
+            [
+              0,
+              340
+            ],
+            [
+              0.4166666666666667,
+              270
+            ]
+          ]
+        }
+      },
+      {
+        "id": "B",
+        "cabinet_m": [
+          2.5,
+          4.1,
+          1.9
+        ],
+        "basis": "assumption",
+        "source": "Illustrative packaged AHU envelope and fan targets for development. No product rating.",
+        "limits_m3h": 2250,
+        "cooling_kw": 30,
+        "heat_kw": 33,
+        "ua_w_k": 1550,
+        "fan_curves": {
+          "basis": "design_path_pa",
+          "source": "Development project curves. Verify equipment.",
+          "S": [
+            [
+              0,
+              495
+            ],
+            [
+              0.625,
+              415
+            ]
+          ],
+          "E": [
+            [
+              0,
+              340
+            ],
+            [
+              0.625,
+              270
+            ]
+          ]
+        }
+      },
+      {
+        "id": "C",
+        "cabinet_m": [
+          2.5,
+          4.1,
+          1.9
+        ],
+        "basis": "assumption",
+        "source": "Illustrative packaged AHU envelope and fan targets for development. No product rating.",
+        "limits_m3h": 3000,
+        "cooling_kw": 40,
+        "heat_kw": 44,
+        "ua_w_k": 2200,
+        "fan_curves": {
+          "basis": "design_path_pa",
+          "source": "Development project curves. Verify equipment.",
+          "S": [
+            [
+              0,
+              515
+            ],
+            [
+              0.8333333333333334,
+              435
+            ]
+          ],
+          "E": [
+            [
+              0,
+              340
+            ],
+            [
+              0.8333333333333334,
+              270
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

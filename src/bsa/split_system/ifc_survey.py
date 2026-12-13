@@ -142,7 +142,7 @@ def drawing_label(value, fallback, length):
     return value
 
 
-def assemble(data, brief, scope):
+def architecture(data, brief, scope):
     cfg = brief["ifc"]
     if not isinstance(scope, dict) or not scope or set(scope) - data["rooms"].keys():
         raise ValueError("Select existing IFC space GUIDs")
@@ -172,6 +172,11 @@ def assemble(data, brief, scope):
             **(dict(wall_boundaries=r["wall_boundaries"]) if "wall_boundaries" in r else {}),
         )
         m["ifc_floors"][r["floor"]] = drawing_label(r["storey"], r["floor"], 28)
+    return m
+
+
+def assemble(data, brief, scope):
+    m = architecture(data, brief, scope)
     if not brief.get("split"):
         raise ValueError("An explicit split retrofit brief is required")
     survey_model = intake(m, brief)

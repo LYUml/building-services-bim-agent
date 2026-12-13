@@ -1,0 +1,272 @@
+"""Default shared supply and extract design for a named, aligned IFC office floor."""
+
+from collections import Counter
+from functools import lru_cache
+import json
+from pathlib import Path
+import re
+
+from bsa import workspace
+from bsa.field import spaces
+from bsa.split_system.ifc_survey import survey
+from . import bank_graph, bank_rooms, wenta
+from .issue import digest, save
+
+
+def inputs(model, brief, out):
+    files = [Path(p).resolve() for p in (model, brief)]
+    d = Path(out).resolve()
+    if (
+        not all(workspace.allowed(p) for p in files)
+        or not workspace.intake_output(d)
+        or d.exists()
+    ):
+        raise ValueError("Use a new project output")
+    hashes = list(map(digest, files))
+    b = json.loads(files[1].read_text(encoding="utf-8-sig"))
+    data = survey(files[0], hashes[0])
+    if hashes != list(map(digest, files)):
+        raise ValueError("Changed building or brief")
+    data["brief_sha256"] = hashes[1]
+    m, level = bank_rooms.intake(data, b)
+    return m, level, b, hashes, d
+
+
+def validate_products(air):
+    units = air["units"]
+    if not units or len({u["id"] for u in units}) != len(units):
+        raise ValueError("Provide unique AHU targets or selections")
+    for u in units:
+        if (
+            not re.fullmatch(r"[a-zA-Z0-9._-]{1,20}", u["id"])
+            or u["basis"] not in ("brief", "assumption", "catalogue")
+            or not u["source"].strip()
+            or len(u["cabinet_m"]) != 3
+        ):
+            raise ValueError("Identify AHU capacity, source and basis")
+        for k in ("limits_m3h", "cooling_kw", "heat_kw", "ua_w_k"):
+            wenta.number(u[k], k, positive=True)
+        for x in u["cabinet_m"]:
+            wenta.number(x, "cabinet size", positive=True)
+        if min(u["cabinet_m"]) < 0.7:
+            raise ValueError("AHU clearance")
+    for k in ("outside_setback_m", "hood_offset_m"):
+        wenta.number(air[k], k, positive=True)
+
+
+def balance(rooms, temp, air, select):
+    """Raise flows only where required to overlap the winter temperature intervals."""
+    rows = {r["key"]: select(r["key"], temp, 0) for r in rooms}
+    changes = []
+    tolerance = air["peak_tolerance_k"]
+    for _ in range(1 + len(rows) * 4):
+        needs = {k: r["heating_supply_c"] for k, r in rows.items()}
+        maximum = min(needs.values()) + 2 * tolerance
+        worst = max(needs, key=needs.get)
+        if needs[worst] <= maximum + 1e-8:
+            return rows, changes
+        r = rows[worst]
+        new = r["flow_lps"] * (needs[worst] - air["heat_c"]) / (maximum - air["heat_c"])
+        revised = select(worst, temp, new)
+        if revised["flow_lps"] <= r["flow_lps"]:
+            raise ValueError("No winter control improvement " + worst)
+        changes.append(
+            dict(
+                key=worst,
+                reason="shared winter supply",
+                before_lps=r["flow_lps"],
+                after_lps=revised["flow_lps"],
+                before_c=needs[worst],
+                after_c=revised["heating_supply_c"],
+            )
+        )
+        rows[worst] = revised
+    raise ValueError("No common winter control range")
+
+
+def controls(rows, b, air):
+    """Recompute CAV supply resets at estimated peaks and at the sizing margin."""
+    results = {}
+    for label, margin in (("design", b["loads"]["margin"]), ("peak", 1.0)):
+        cold = {}
+        hot = {}
+        for key, r in rows.items():
+            c = air["rho"] * air["cp"] * r["flow_lps"] * 0.001
+            cold[key] = air["cool_c"] - margin * r["duty"]["sensible_w"] / c
+            hot[key] = air["heat_c"] + margin * r["duty"]["heating_w"] / c
+
+        def point(request, target):
+            common = (min(request.values()) + max(request.values())) / 2
+            deviation = max(abs(t - common) for t in request.values())
+            if deviation > air["peak_tolerance_k"] + 1e-7:
+                raise ValueError("Outside common supply range")
+            return dict(
+                supply_c=common,
+                deviation_k=deviation,
+                room_c={k: target + common - t for k, t in request.items()},
+            )
+
+        results[label] = dict(
+            cooling=point(cold, air["cool_c"]), heating=point(hot, air["heat_c"])
+        )
+    return results
+
+
+def choose_bank(tag, rooms, sign, air, b, select, scene):
+    from .bank_space import coordinate_height, penetrations
+
+    trials = []
+    rejects = Counter()
+    for temp in sorted(set(air["design_supply_c"])):
+        try:
+            rows, changes = balance(rooms, temp, air, select)
+            reset = controls(rows, b, air)
+        except ValueError as err:
+            rejects[str(err)] += 1
+            continue
+        heat = max(r["heating_supply_c"] for r in rows.values())
+        for unit in air["units"]:
+            try:
+                if (
+                    sum(r["flow_lps"] for r in rows.values()) * 3.6
+                    > unit["limits_m3h"] + 1e-7
+                ):
+                    raise ValueError("Volume range")
+                net = bank_graph.topology(tag, rooms, sign, rows, air, unit)
+                result = bank_graph.performance(net, air, unit, temp, heat, select=True)
+                fitted, heights = coordinate_height(net, rooms, rows, air)
+                cuts = penetrations(net, rooms, scene, air)
+            except ValueError as err:
+                rejects[str(err)] += 1
+                continue
+            plant = result["plant"]
+            metrics = dict(
+                q=plant["q"],
+                cooling=plant["cooling_coil_kw"],
+                fan_w=sum(plant["fan_electric_kw"]) * 1000,
+                area=result["surface_m2"],
+                length=result["length_m"],
+                equipment=unit["limits_m3h"],
+            )
+            trials.append(
+                dict(
+                    tag=tag,
+                    sign=sign,
+                    unit=unit["id"],
+                    supply_c=temp,
+                    heat_supply_c=heat,
+                    rooms=fitted,
+                    heights=heights,
+                    controls=reset,
+                    metrics=metrics,
+                    airflow_changes=changes,
+                    network=net,
+                    performance=result,
+                    cuts=cuts,
+                )
+            )
+    if not trials:
+        raise ValueError(tag + " / " + " | ".join(sorted(rejects)[:5]))
+    chosen = min(trials, key=lambda t: rank([t]))
+    chosen["alternatives"] = [
+        dict(**v["metrics"], unit=v["unit"], supply_c=v["supply_c"]) for v in trials
+    ]
+    chosen["rejected"] = dict(rejects)
+    return chosen
+
+
+def rank(banks):
+    # Require all project limits first. Minimise outdoor volume, then installed
+    # envelope, design fan input and duct area. Do not equate these with annual cost.
+    return tuple(
+        round(sum(bank["metrics"][k] for bank in banks), 5)
+        for k in ("q", "equipment", "fan_w", "area", "length")
+    )
+
+
+def plan(model, b, hashes):
+    air = bank_rooms.conditions(b)
+    validate_products(air)
+    rooms = {r["key"]: r for r in model["zones"]}
+    scene = spaces.parse(model)[model["zones"][0]["floor"]]
+
+    @lru_cache(maxsize=512)
+    def select(key, temp, minimum):
+        return bank_rooms.layout(rooms[key], air, b, temp, floor_lps=minimum)
+
+    chosen = []
+    options = []
+    for i, band in enumerate(bank_rooms.groups(rooms.values())):
+        variants = []
+        held = []
+        for parts in bank_rooms.partitions(band):
+            try:
+                banks = [
+                    choose_bank(
+                        "%02d%s" % (i + 1, "W" if sign == 1 else "E"),
+                        group,
+                        sign,
+                        air,
+                        b,
+                        select,
+                        scene,
+                    )
+                    for sign, group in parts
+                ]
+            except ValueError as exc:
+                held.append(str(exc))
+                continue
+            variants.append(banks)
+        if not variants:
+            raise ValueError(
+                "No supported service route for "
+                + ", ".join(r["key"] for r in band)
+                + " / "
+                + (" / ".join(sorted(set(held))[:3]) or "no exterior end")
+            )
+        best = min(variants, key=rank)
+        chosen.extend(best)
+        options.append(
+            dict(
+                selected=[list(v["rooms"]) for v in best],
+                alternatives=[
+                    dict(groups=[list(v["rooms"]) for v in banks], metrics=rank(banks))
+                    for banks in variants
+                ],
+                held=held,
+            )
+        )
+    if Counter(k for t in chosen for k in t["rooms"]) != Counter(rooms.keys()):
+        raise ValueError("Incomplete shared-air coverage")
+    from .bank_space import check_spacing
+
+    check_spacing(chosen, air)
+    return dict(
+        schema="bsa.shared-air/1",
+        input_sha256=hashes,
+        building=model["building"],
+        scope=model["ifc_scope"],
+        banks=chosen,
+        groups=options,
+        metrics_order=["m3h", "installed_m3h", "fan_w", "barrel_m2", "length_m"],
+        metrics=rank(chosen),
+        construction_approved=False,
+        measured_airflow=False,
+    )
+
+
+def run(model, brief, out):
+    m, level, b, hashes, d = inputs(model, brief, out)
+    result = plan(m, b, hashes)
+    d.parent.mkdir(exist_ok=True, parents=True)
+    save(d, result)
+    return dict(
+        plan=str(d),
+        zones=len(m["zones"]),
+        flow_m3h=result["metrics"][0],
+        units=len(result["banks"]),
+        outlets=sum(
+            r["count"] for bank in result["banks"] for r in bank["rooms"].values()
+        ),
+        construction_approved=False,
+    )

@@ -1,0 +1,336 @@
+{
+  "affected_rooms": [
+    "301",
+    "302",
+    "303",
+    "304",
+    "305"
+  ],
+  "base": {
+    "coil_kw": 66.223464,
+    "ducts": 76,
+    "fan_kw": 1.57274,
+    "minimum_outdoor_lps": 284.496,
+    "openings": 34,
+    "people": 39,
+    "physical_objects": 156,
+    "report": "ea6ce829be88d633375506257f60c4262128dd2fd1a407a83504c242e37652ae",
+    "reserve_pa": 30.5111,
+    "rooms": {
+      "301": {
+        "bank": "01W",
+        "flow_lps": 125.0,
+        "marks": [
+          "016A"
+        ],
+        "people": 3
+      },
+      "302": {
+        "bank": "01W",
+        "flow_lps": 120.0,
+        "marks": [
+          "001A"
+        ],
+        "people": 3
+      },
+      "303": {
+        "bank": "01W",
+        "flow_lps": 120.0,
+        "marks": [
+          "002A"
+        ],
+        "people": 3
+      },
+      "304": {
+        "bank": "01W",
+        "flow_lps": 120.0,
+        "marks": [
+          "003A"
+        ],
+        "people": 3
+      },
+      "305": {
+        "bank": "01W",
+        "flow_lps": 120.0,
+        "marks": [
+          "004A"
+        ],
+        "people": 3
+      },
+      "306": {
+        "bank": "01E",
+        "flow_lps": 120.0,
+        "marks": [
+          "009A"
+        ],
+        "people": 3
+      },
+      "307": {
+        "bank": "01E",
+        "flow_lps": 125.0,
+        "marks": [
+          "010A"
+        ],
+        "people": 3
+      },
+      "308": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "015A"
+        ],
+        "people": 1
+      },
+      "309": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "014A"
+        ],
+        "people": 2
+      },
+      "310": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "013A"
+        ],
+        "people": 2
+      },
+      "311": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "012A"
+        ],
+        "people": 2
+      },
+      "312": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "011A"
+        ],
+        "people": 2
+      },
+      "315": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "008A"
+        ],
+        "people": 2
+      },
+      "316": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "007A"
+        ],
+        "people": 2
+      },
+      "317": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "006A"
+        ],
+        "people": 2
+      },
+      "318": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "005A"
+        ],
+        "people": 2
+      },
+      "319": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "017A"
+        ],
+        "people": 1
+      }
+    },
+    "sha256": {
+      "Brief": "e06b5b9999221564cf4e08bd19d8e67ee52ab23058e50da1291b9ff68c371543",
+      "Duties": "05242804da8ca4132bc1cc03ffb140b9281c139751010e14cf6816fcf9597bee",
+      "M-101": "560d4244a86bfb332d3c3bfd033a49ef9ecc2412626f62a2eda87d95ffac2e79",
+      "M-501": "9fb114862b78d2155f0290c7fd3d0f25e70a10eda3469e9d85a4acda364acd4e",
+      "Model": "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c",
+      "Proposal": "4dad18b2f0cc17e4e87e9c2ca69c18e716734004afea69939127d4656db96ac3",
+      "Readback": "a396b51365d1abb49d541fa66dcd6df475c9c9237af3bdcf5fb40ae9e450bf68",
+      "Revit": "89e57ee826a809f5d549ddce0424e85e2c8f69751a9b6c84d0d379490663b935"
+    },
+    "supply_m3h": 5940.0,
+    "terms": 34
+  },
+  "changed": {
+    "coil_kw": 74.318158,
+    "ducts": 92,
+    "fan_kw": 1.81944,
+    "minimum_outdoor_lps": 314.496,
+    "openings": 34,
+    "people": 45,
+    "physical_objects": 188,
+    "report": "e9ae2c9a0515bf58c8739493cf90ef6a2e1b9a2576ae6ffcb90c2c51643b2a57",
+    "reserve_pa": 30.4074,
+    "rooms": {
+      "301": {
+        "bank": "01W",
+        "flow_lps": 170.0,
+        "marks": [
+          "016A",
+          "016B"
+        ],
+        "people": 3
+      },
+      "302": {
+        "bank": "01W",
+        "flow_lps": 160.0,
+        "marks": [
+          "001A",
+          "001B"
+        ],
+        "people": 3
+      },
+      "303": {
+        "bank": "01W",
+        "flow_lps": 160.0,
+        "marks": [
+          "002A",
+          "002B"
+        ],
+        "people": 3
+      },
+      "304": {
+        "bank": "01W",
+        "flow_lps": 200.0,
+        "marks": [
+          "003A",
+          "003B"
+        ],
+        "people": 9
+      },
+      "305": {
+        "bank": "01E",
+        "flow_lps": 120.0,
+        "marks": [
+          "004A"
+        ],
+        "people": 3
+      },
+      "306": {
+        "bank": "01E",
+        "flow_lps": 120.0,
+        "marks": [
+          "009A"
+        ],
+        "people": 3
+      },
+      "307": {
+        "bank": "01E",
+        "flow_lps": 125.0,
+        "marks": [
+          "010A"
+        ],
+        "people": 3
+      },
+      "308": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "015A"
+        ],
+        "people": 1
+      },
+      "309": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "014A"
+        ],
+        "people": 2
+      },
+      "310": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "013A"
+        ],
+        "people": 2
+      },
+      "311": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "012A"
+        ],
+        "people": 2
+      },
+      "312": {
+        "bank": "03E",
+        "flow_lps": 80.0,
+        "marks": [
+          "011A"
+        ],
+        "people": 2
+      },
+      "315": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "008A"
+        ],
+        "people": 2
+      },
+      "316": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "007A"
+        ],
+        "people": 2
+      },
+      "317": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "006A"
+        ],
+        "people": 2
+      },
+      "318": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "005A"
+        ],
+        "people": 2
+      },
+      "319": {
+        "bank": "02W",
+        "flow_lps": 80.0,
+        "marks": [
+          "017A"
+        ],
+        "people": 1
+      }
+    },
+    "sha256": {
+      "Brief": "56157b1e90c3fbfc64d585e89969458cf5057d81fd55cf1444669be058c86018",
+      "Duties": "8e2ac45ed9e80d8515adfadc2bb66f0aa9dc716db43e5ffbbebf95ce0b637072",
+      "M-101": "7499118d2b12073e89aac45873ad98bb8829e90d7a95fa7b91e60f12c3ee42c9",
+      "M-501": "192bee444cbadd99e53d46f0e58753176dfc879c4d0bcca2f3e8860860dea464",
+      "Model": "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c",
+      "Proposal": "22aa80a9357e30f5baa742dd04a199e4f12f40b0844a0bd954b6bf8a5d6cf469",
+      "Readback": "2b205c9dd8154218235f48d035ea3f65daf4fbfa44b63e33cb794bbc4495bfa2",
+      "Revit": "cdd34a21e239ba0faeb16d51c31b746b61e14d91893edfd3dea19d86698bb7b5"
+    },
+    "supply_m3h": 6678.0,
+    "terms": 42
+  },
+  "retained_north_objects": 90
+}

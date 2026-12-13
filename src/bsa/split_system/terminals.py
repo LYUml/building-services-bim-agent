@@ -33,7 +33,11 @@ def models(b):
 
 def assembly(mm, box=BOX_M, *, name="TMS20"):
     """BSA side-entry plenum proposal. The bottom outlet has its own nominal bore."""
-    dim = {k: round(v * 25.4, 6) for k, v in PANELS[name]["inches"].items()}
+    return plenum(PANELS[name]["inches"], mm, box, name)
+
+
+def plenum(inches, mm, box, name):
+    dim = {k: round(v * 25.4, 6) for k, v in inches.items()}
     # The OMNI detail measures D from the tee and E across the plaque.
     # The TMS detail measures D overall and E below the tee.
     above = dim["D"] if "projection" in dim else round(dim["D"] - dim["E"], 6)

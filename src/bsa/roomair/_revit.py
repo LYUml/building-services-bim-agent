@@ -165,6 +165,58 @@ def room_enclosure(doc, levels):
             tag(model, model.ApplicationDataId)
 
 
+def air_openings(doc, cuts):
+    """Measure two clear spans and the adjacent uncut wall depth on reopened solids."""
+    walls = []
+    for item in collect(doc, DB.DirectShape):
+        if item.ApplicationId == "BSA" and item.ApplicationDataId.endswith(" WALL"):
+            for obj in item.get_Geometry(DB.Options()):
+                if isinstance(obj, DB.Solid) and obj.Volume > 0:
+                    box = obj.GetBoundingBox()
+                    corners = [box.Transform.OfPoint(v) for v in (box.Min, box.Max)]
+                    walls.append((obj, corners))
+    result = {}
+    angle = JOB.get("project_angle", 0)
+
+    def point(x, y, z):
+        return pt(
+            [
+                x * math.cos(angle) - y * math.sin(angle),
+                x * math.sin(angle) + y * math.cos(angle),
+                z,
+            ]
+        )
+
+    def thickness(a, b):
+        length = 0.0
+        line = DB.Line.CreateBound(a, b)
+        for obj, corners in walls:
+            if min(v.Z for v in corners) > max(a.Z, b.Z) or max(
+                v.Z for v in corners
+            ) < min(a.Z, b.Z):
+                continue
+            hit = obj.IntersectWithCurve(line, DB.SolidCurveIntersectionOptions())
+            for i in range(hit.SegmentCount):
+                length += hit.GetCurveSegment(i).Length * 0.3048
+            hit.Dispose()
+        return length
+
+    for cut in cuts:
+        x, y, z = cut["centre_m"]
+        width = cut["opening_m"]
+        span = width + 0.02
+        depth = cut["depth_m"] / 2 + 0.02
+        result[cut["duct"]] = [
+            span - thickness(point(x, y - span / 2, z), point(x, y + span / 2, z)),
+            span - thickness(point(x, y, z - span / 2), point(x, y, z + span / 2)),
+            thickness(point(x - depth, y, z), point(x + depth, y, z)),
+            thickness(
+                point(x - depth, y - span / 2, z), point(x + depth, y - span / 2, z)
+            ),
+        ]
+    return result
+
+
 def room_check(doc):
     rooms = (
         DB.FilteredElementCollector(doc)
@@ -199,4 +251,7 @@ def room_check(doc):
         result["control"] = control
     if JOB.get("project_angle"):
         result["frame"] = read_frame(doc)
+    cuts = [c for lv in JOB["levels"] for c in lv.get("air_openings", [])]
+    if cuts:
+        result["air_openings"] = air_openings(doc, cuts)
     return result

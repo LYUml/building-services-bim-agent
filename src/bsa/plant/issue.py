@@ -36,6 +36,18 @@ def validated(m, b, submitted, hashes):
 
 
 def run(model, brief, out, *, proposal=None, revit, runner, autocad):
+    if Path(model).suffix.lower() == ".ifc":
+        from . import bank_issue
+
+        return bank_issue.run(
+            model,
+            brief,
+            out,
+            proposal=proposal,
+            revit=revit,
+            runner=runner,
+            autocad=autocad,
+        )
     (m, b), hashes, d = files(model, brief, out)
     if proposal:
         if not workspace.allowed(proposal):
