@@ -8,7 +8,7 @@ from .bank_sheet import pairs
 
 
 def publish(path, m, b, plan, live, hashes):
-    canvas = Canvas(str(path), pagesize=(842, 595))
+    canvas = Canvas(path if hasattr(path, "write") else str(path), pagesize=(842, 595))
     canvas.setTitle("Air service study | " + m["building"])
     canvas.setAuthor("Building Services BIM Agent")
     navy = "#14354A"
@@ -145,7 +145,18 @@ def publish(path, m, b, plan, live, hashes):
             "Confirm field air balance, acoustic paths, frost control, drainage, fire and smoke provisions. This study cannot authorise penetrations.",
         ]
     ):
+        if "annual" in live:
+            line = line.replace(
+                "Annual energy remains open.", "See annual study and M-601."
+            )
         text(36, 393 + 25 * i, line, 10, False, warning if i in (2, 5) else ink)
+
+    if "annual" in live:
+        from . import bank_annual_report
+
+        bank_annual_report.pages(
+            page, text, row, metric, checks, m, b, live, teal, warning
+        )
 
     if mixed:
         page(
@@ -516,8 +527,8 @@ def publish(path, m, b, plan, live, hashes):
     )
     text(36, 346, "SHA-256    /    Inputs and reopened deliverables", 15, True, navy)
     for j, (k, v) in enumerate(hashes.items()):
-        text(36, 377 + 24 * j, k, 9, True)
-        text(140, 377 + 24 * j, v, 9)
+        text(36, 377 + 21 * j, k, 9, True)
+        text(140, 377 + 21 * j, v, 9)
         checks.append(v)
     canvas.save()
     reader = PdfReader(path)

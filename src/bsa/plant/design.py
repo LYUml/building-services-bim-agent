@@ -78,11 +78,13 @@ def plan(m, b):
     )
 
 
-def run(model, brief, out):
+def run(model, brief, out, *, weather=None):
     if str(model).lower().endswith(".ifc"):
         from . import banks
 
-        return banks.run(model, brief, out)
+        return banks.run(model, brief, out, weather=weather)
+    if weather is not None:
+        raise ValueError("Shared air simulation requires a named IFC floor")
     inputs, hashes, d = files(model, brief, out)
     result = plan(*inputs)
     result["input_sha256"] = hashes

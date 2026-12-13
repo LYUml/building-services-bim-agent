@@ -14,14 +14,16 @@ from .issue import digest, save
 
 
 def inputs(model, brief, out):
-    files = [Path(p).resolve() for p in (model, brief)]
     d = Path(out).resolve()
-    if (
-        not all(workspace.allowed(p) for p in files)
-        or not workspace.intake_output(d)
-        or d.exists()
-    ):
+    if not workspace.intake_output(d) or d.exists():
         raise ValueError("Use a new project output")
+    return (*load_source(model, brief), d)
+
+
+def load_source(model, brief):
+    files = [Path(p).resolve() for p in (model, brief)]
+    if not all(workspace.allowed(p) for p in files):
+        raise ValueError("Select project inputs")
     hashes = list(map(digest, files))
     b = json.loads(files[1].read_text(encoding="utf-8-sig"))
     data = survey(files[0], hashes[0])
@@ -29,7 +31,7 @@ def inputs(model, brief, out):
         raise ValueError("Changed building or brief")
     data["brief_sha256"] = hashes[1]
     m, level = bank_rooms.intake(data, b)
-    return m, level, b, hashes, d
+    return m, level, b, hashes
 
 
 def validate_products(air):
@@ -112,7 +114,7 @@ def controls(rows, b, air):
     return results
 
 
-def choose_bank(tag, rooms, sign, air, b, select, scene):
+def choose_bank(tag, rooms, sign, air, b, select, scene, *, heaters=frozenset()):
     from .bank_space import coordinate_height, penetrations
 
     trials = []
@@ -133,6 +135,10 @@ def choose_bank(tag, rooms, sign, air, b, select, scene):
                 ):
                     raise ValueError("Volume range")
                 net = bank_graph.topology(tag, rooms, sign, rows, air, unit)
+                if targets := heaters.intersection(rows):
+                    from .bank_trim import install
+
+                    install(net, air["electric_trim"], rows, targets, air)
                 result = bank_graph.performance(net, air, unit, temp, heat, select=True)
                 fitted, heights = coordinate_height(net, rooms, rows, air)
                 cuts = penetrations(net, rooms, scene, air)
@@ -184,15 +190,20 @@ def rank(banks):
     )
 
 
-def plan(model, b, hashes):
+def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
     air = bank_rooms.conditions(b)
     validate_products(air)
     rooms = {r["key"]: r for r in model["zones"]}
+    flow_floors = flow_floors or {}
+    if not (set(heaters) | set(flow_floors)) <= set(rooms):
+        raise ValueError("Unknown revised room")
     scene = spaces.parse(model)[model["zones"][0]["floor"]]
 
     @lru_cache(maxsize=512)
     def select(key, temp, minimum):
-        return bank_rooms.layout(rooms[key], air, b, temp, floor_lps=minimum)
+        return bank_rooms.layout(
+            rooms[key], air, b, temp, floor_lps=max(minimum, flow_floors.get(key, 0))
+        )
 
     chosen = []
     options = []
@@ -210,6 +221,7 @@ def plan(model, b, hashes):
                         b,
                         select,
                         scene,
+                        heaters=heaters,
                     )
                     for sign, group in parts
                 ]
@@ -255,13 +267,32 @@ def plan(model, b, hashes):
     )
 
 
-def run(model, brief, out):
+def run(model, brief, out, *, weather=None):
     m, level, b, hashes, d = inputs(model, brief, out)
     result = plan(m, b, hashes)
+    details = {}
+    if "simulation" in b or weather is not None:
+        from . import bank_feedback
+
+        study = d.with_name(d.name + ".study")
+        if not workspace.intake_output(study):
+            raise ValueError("Use a new project comparison folder")
+        exe = bank_feedback.prepare(b, weather)
+        result, record = bank_feedback.compare(
+            m, b, hashes, result, study, weather, exe
+        )
+        if result is None:
+            return bank_feedback.hold(study)
+        if list(map(digest, (model, brief))) != hashes:
+            raise ValueError("Shared air inputs changed")
+        details = dict(
+            comparison=str(study / "comparison.json"), selected=record["selected"]
+        )
     d.parent.mkdir(exist_ok=True, parents=True)
     save(d, result)
     return dict(
         plan=str(d),
+        **details,
         zones=len(m["zones"]),
         flow_m3h=result["metrics"][0],
         units=len(result["banks"]),

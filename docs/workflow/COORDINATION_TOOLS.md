@@ -1,5 +1,9 @@
 # BIM and CAD coordination tools
 
+For room groups on a named IFC floor see [shared air](SHARED_AIR.md).
+It covers common air units, outdoor and return balance, annual controls, native
+issue and read-only review of the retained design decisions.
+
 For a complete storey already open in Revit, call `bsa_read_revit_storey` with the active
 project copy, its process ID, the exact level and the architectural document title for
 linked rooms. The signed local bridge traverses every result page. The tool checks

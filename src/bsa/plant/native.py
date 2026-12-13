@@ -34,7 +34,7 @@ def payload(m, b, a, out, templates):
             normal[axis] = math.copysign(1.0, loc[axis])
             role = item["kind"]
             preset = role == "terminal" or role == "AHU" and d["system"] in ("OA", "EA")
-            direction = (2 if outgoing else 1) if role != "joint" else 0
+            direction = (2 if outgoing else 1) if role not in ("joint", "heater") else 0
             ports.append(
                 [
                     normal,

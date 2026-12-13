@@ -84,7 +84,7 @@ def horizontal_faces(edges):
     return cells
 
 
-def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
+def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
     config = b["simulation"]
     params = b["loads"]
     lines = []
@@ -96,7 +96,8 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
 
     put("Version", 25.2)
     put("SimulationControl", "No", "No", "No", "No", "Yes")
-    put("Building", "Room heat pumps", 0, "Suburbs", 0.04, 0.4, "FullExterior", 45, 6)
+    system = "Room heat pumps" if shared is None else "Shared air"
+    put("Building", system, 0, "Suburbs", 0.04, 0.4, "FullExterior", 45, 6)
     put("Timestep", zone_steps(b))
     put("Site:Location", "Station", *site)
     put(
@@ -162,12 +163,27 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             0.60,
         )
         put("Construction", "SolarTarget", "Selective")
-    put(
-        "HVACTemplate:Thermostat", "Control", "", params["heat_c"], "", params["cool_c"]
-    )
     settings = b.get("_room_heat_c", {})
-    for key, value in sorted(settings.items()):
-        put("HVACTemplate:Thermostat", key + "Control", "", value, "", params["cool_c"])
+    if shared is None:
+        put(
+            "HVACTemplate:Thermostat",
+            "Control",
+            "",
+            params["heat_c"],
+            "",
+            params["cool_c"],
+        )
+        for key, value in sorted(settings.items()):
+            put(
+                "HVACTemplate:Thermostat",
+                key + "Control",
+                "",
+                value,
+                "",
+                params["cool_c"],
+            )
+    elif settings or cooling is not None or "room_program" not in b:
+        raise ValueError("Shared air requires room gains and common setpoints")
 
     def surface(zone, name, kind, exposed, coords):
         condition = "Outdoors" if exposed else "Adiabatic"
@@ -278,7 +294,9 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             0,
         )
         if "room_program" in b:
-            program.objects(put, k, program.requirements(r, b))
+            program.objects(
+                put, k, program.requirements(r, b, central=shared is not None)
+            )
         else:
             put(
                 "OtherEquipment",
@@ -294,6 +312,10 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
                 0,
                 0,
             )
+        if shared is not None:
+            if t["key"] != k:
+                raise ValueError("Shared air room order")
+            continue
         row = next(q for q in b["devices"] if q[0] == t["indoor"])
         rate = t["q_lps"] / 1000
         capacity, shr = row[2], round(row[3] / row[2], 7)
@@ -340,6 +362,8 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             0,
             0,
         )
+    if shared is not None:
+        shared(put)
     put("Output:SQLite", "SimpleAndTabular")
     if "control_study" in b:
         for mode in ("Heating", "Cooling"):
@@ -351,20 +375,26 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             )
     put("Output:Table:SummaryReports", "AnnualBuildingUtilityPerformanceSummary")
     if "room_program" in b:
-        for code in (program.FLOW, program.POWER, program.SENSIBLE, program.LATENT):
+        codes = [program.SENSIBLE, program.LATENT]
+        if shared is None:
+            codes = [program.FLOW, program.POWER, *codes]
+        for code in codes:
             put("Output:Variable", "*", code, "Hourly")
-    for code in [
+    room_variables = [
         "Zone Mean Air Temperature",
         "Zone Mean Radiant Temperature",
         "Zone Air Relative Humidity",
         "Zone Heating Setpoint Not Met Time",
         "Zone Cooling Setpoint Not Met Time",
+    ]
+    plant_variables = [
         "Cooling Coil Total Cooling Energy",
         "Heating Coil Heating Energy",
         "Cooling Coil Electricity Energy",
         "Heating Coil Electricity Energy",
         "Fan Electricity Energy",
-    ]:
+    ]
+    for code in room_variables + (plant_variables if shared is None else []):
         put("Output:Variable", "*", code, "Hourly")
     for met in [
         "Electricity:Facility",
@@ -374,6 +404,12 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
         "InteriorLights:Electricity",
         "InteriorEquipment:Electricity",
     ]:
+        if shared is not None and met in {
+            "Heating:Electricity",
+            "Cooling:Electricity",
+            "Fans:Electricity",
+        }:
+            continue
         for freq in ["Hourly", "Monthly", "RunPeriod"]:
             put("Output:Meter", met, freq)
     return "\n".join(lines) + "\n"
@@ -432,7 +468,7 @@ def fixed_flow(expanded, rates):
     return "\n".join(result) + "\n"
 
 
-def execute(out, epw, exe, text):
+def execute(out, epw, exe, text, *, expand=True):
     import json
     from bsa import energy_completion
 
@@ -443,21 +479,20 @@ def execute(out, epw, exe, text):
     out.mkdir(parents=True, exist_ok=False)
     (out / "in.idf").write_text(text, encoding="ascii")
     shutil.copyfile(epw, out / "climate.epw")
-    shutil.copyfile(exe.with_name("Energy+.idd"), out / "Energy+.idd")
     with (out / "engine.log").open("w", encoding="utf8") as fp:
-        subprocess.run(
-            [exe.with_name("ExpandObjects.exe")],
-            cwd=out,
-            stdout=fp,
-            stderr=subprocess.STDOUT,
-            timeout=90,
-            check=True,
-        )
-        (out / "Energy+.idd").unlink()
-        (out / "model.idf").write_text(
-            fixed_flow((out / "expanded.idf").read_text(), specified(text)),
-            encoding="ascii",
-        )
+        if expand:
+            shutil.copyfile(exe.with_name("Energy+.idd"), out / "Energy+.idd")
+            subprocess.run(
+                [exe.with_name("ExpandObjects.exe")],
+                cwd=out,
+                stdout=fp,
+                stderr=subprocess.STDOUT,
+                timeout=90,
+                check=True,
+            )
+            (out / "Energy+.idd").unlink()
+            text = fixed_flow((out / "expanded.idf").read_text(), specified(text))
+        (out / "model.idf").write_text(text, encoding="ascii")
         job = subprocess.run(
             [exe, "-w", "climate.epw", "model.idf"],
             cwd=out,

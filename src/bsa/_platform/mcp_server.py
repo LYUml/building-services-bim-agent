@@ -187,17 +187,23 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         """Size ducted splits from raw IFC or surveyed JSON. Pass revise_from to recheck a previous native issue and minimise changed installations. A scope hold returns review with no plan."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None)
 
-    @server.tool(annotations=write)
-    def bsa_design_plant(model:str,brief:str,out:str)->dict[str,Any]:
-        """Size shared supply and extract. Use a metric open-floor shell or a named IFC floor and shared_air brief for aligned rooms."""
-        return invoke("bsa.plant.design.run",local(model),local(brief),local(out))
+    @server.tool(annotations=read)
+    def bsa_review_plant(model:str,brief:str,issued:str)->dict[str,Any]:
+        """Read-only replay of a named IFC shared-air issue. Verify existing RVT and DWG receipts, calculations, annual SQL and reported selection. Does not launch hosts or approve construction."""
+        return invoke("bsa.plant.bank_review.run",local(model),local(brief),local(issued))
 
     @server.tool(annotations=write)
-    def bsa_issue_plant(model:str,brief:str,out:str,proposal:str|None=None)->dict[str,Any]:
-        """Issue shared air from an open-floor shell or named IFC floor. Check reopened RVT, DWGs and PDF. Visual review remains required."""
+    def bsa_design_plant(model:str,brief:str,out:str,weather:str|None=None)->dict[str,Any]:
+        """Size shared air on a shell or named IFC floor. For an IFC simulation brief supply the project EPW as weather to revise the design and check every room."""
+        return invoke("bsa.plant.design.run",local(model),local(brief),local(out),weather=local(weather) if weather else None)
+
+    @server.tool(annotations=write)
+    def bsa_issue_plant(model:str,brief:str,out:str,proposal:str|None=None,weather:str|None=None)->dict[str,Any]:
+        """Issue shared air, reopen RVT and DWGs and produce a report. With a simulation brief, pass an EPW as weather to optimise before writing and replay after reopening. Review plots."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.plant.issue.run",local(model),local(brief),local(out),
+                      weather=local(weather) if weather else None,
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)

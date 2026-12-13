@@ -90,6 +90,19 @@ def audit(model, b, a, plan, receipt):
             )
         for key, node in net["nodes"].items():
             node["xyz"] = items[key]["xyz"]
+        if "simulation" in b:
+            for k, r in bank["rooms"].items():
+                live_flow = (
+                    sum(
+                        items[mark]["airflow"]
+                        for mark, zone in net["roles"].items()
+                        if zone == k and mark.startswith("S")
+                    )
+                    / 3.6
+                )
+                if abs(live_flow - r["flow_lps"]) > 0.01:
+                    raise ValueError("Reopened room airflow " + k)
+                r["flow_lps"] = live_flow
         if "air_balance" in net:
             from .mixing import confirm
 
@@ -118,7 +131,7 @@ def audit(model, b, a, plan, receipt):
     )
 
 
-def run(model, brief, out, *, proposal, revit, runner, autocad):
+def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
     import json
     from pathlib import Path
     from bsa import drawing_document, workspace
@@ -127,6 +140,19 @@ def run(model, brief, out, *, proposal, revit, runner, autocad):
 
     m, level, b, hashes, d = banks.inputs(model, brief, out)
     design = banks.plan(m, b, hashes)
+    simulated = "simulation" in b or weather is not None
+    if simulated:
+        from . import bank_feedback
+
+        exe = bank_feedback.prepare(b, weather)
+        study = d / "study"
+        design, record = bank_feedback.compare(
+            m, b, hashes, design, study, weather, exe
+        )
+        if design is None:
+            return bank_feedback.hold(study)
+        if list(map(digest, (model, brief))) != hashes:
+            raise ValueError("Design inputs changed before authoring")
     if proposal:
         if not workspace.allowed(proposal):
             raise ValueError("Select the original shared air proposal")
@@ -134,12 +160,29 @@ def run(model, brief, out, *, proposal, revit, runner, autocad):
         if old != json.loads(json.dumps(design, allow_nan=False)):
             raise ValueError("Shared air proposal or project inputs changed")
     a = physical_model(m, level, design)
-    d.mkdir(parents=True, exist_ok=False)
+    if not simulated:
+        d.mkdir(parents=True, exist_ok=False)
     save(d / "plan.json", design)
     receipt, status = native.author(m, b, a, d, revit, runner)
     if status != 0:
         raise ValueError("Check Revit process exit")
     live = audit(m, b, a, design, receipt)
+    details = {}
+    if simulated:
+        simulation = bank_feedback.replay(
+            d / "annual", m["zones"], design, live, b, weather, exe, record
+        )
+        live["annual"] = simulation
+        live["comparison"] = record
+        details = dict(
+            comparison=str(study / "comparison.json"),
+            selected=record["selected"],
+            annual_status=simulation["status"],
+            hvac_kwh=simulation["hvac_kwh"],
+            worst_unmet_h=simulation["worst_unmet_h"],
+            min_comfort=simulation["min_comfort"],
+            min_sensitivity=simulation["min_sensitivity"],
+        )
     save(d / "performance.json", live)
     artifacts = dict(
         Model=hashes[0],
@@ -150,7 +193,10 @@ def run(model, brief, out, *, proposal, revit, runner, autocad):
         Duties=digest(d / "performance.json"),
     )
     sheets = []
-    for generate in (bank_sheet.floor, bank_sheet.section):
+    generators = [bank_sheet.floor, bank_sheet.section]
+    if simulated:
+        generators.append(bank_sheet.controls)
+    for generate in generators:
         document = generate(m, level, live)
         name = document["sheet"]["number"]
         source = d / (name + ".json")
@@ -186,10 +232,20 @@ def run(model, brief, out, *, proposal, revit, runner, autocad):
         visual_review="pending",
         construction_approved=False,
         measured_airflow=False,
+        **(
+            dict(
+                annual_proof=digest(d / "annual/proof.json"),
+                comparison_sha256=digest(study / "comparison.json"),
+                selected=record["selected"],
+            )
+            if simulated
+            else {}
+        ),
     )
     save(d / "issue.json", result)
     return dict(
         issue=str(d / "issue.json"),
+        **details,
         traced=live["traced"],
         checked=live["checked"],
         openings=live["openings"],

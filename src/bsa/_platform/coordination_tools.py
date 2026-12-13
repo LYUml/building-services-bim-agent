@@ -68,10 +68,12 @@ def catalogue():
                  'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
                  'IFC or surveyed rooms, product brief, EPW and optional proposal','native room circuits, DWGs, hourly checks and performance report'))
-    rows.append(('open floor air system','bsa coordination design-plant','bsa_design_plant',
-                 'metric open floor shell and design brief','terminal duties, twin shafts, pressure comparison and rooftop loads'))
+    rows.append(('shared air design','bsa coordination design-plant','bsa_design_plant',
+                 'open shell or named IFC floor, brief and optional simulation EPW','loads, air networks, pressure, common control and revisions'))
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
-                 'open floor shell, brief and optional fixed proposal','reopened editable RVT, DWGs, performance report and audit'))
+                 'shell or named IFC floor, brief, optional proposal and simulation EPW','reopened editable RVT, DWGs, performance report and audit'))
+    rows.append(('shared air issue review','bsa coordination review-plant','bsa_review_plant',
+                 'original IFC, brief and unchanged issue directory','read-only route, drawing, annual trial and decision replay'))
     rows.append(('dwelling IFC and mechanical sheets','bsa coordination issue-building','bsa_issue_building',
                  'metric geometry, brief and optional existing plan','IFC port readback, performance PDF, editable sheets and optional DWG inspection'))
     rows.append(('whole dwelling design days and distribution','bsa coordination design-building','bsa_design_building',
@@ -144,10 +146,14 @@ def configure(sub):
     reader=commands.add_parser('read-bcf',help='Read referenced BCF selections and resolve IFC or Revit identities')
     reader.add_argument('archive',type=Path)
     for key in ('out','receipt','ifc'):reader.add_argument('--'+key,type=Path,required=key=='out')
+    review_plant=commands.add_parser('review-plant',help='Recheck a shared IFC issue using its existing native receipts and simulation files')
+    for key in ('model','brief','issued'):review_plant.add_argument(key,type=Path)
     for operation in ('design-plant','issue-plant','design-room-air','issue-room-air'):
         plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Shared supply and extract from an open-floor shell or named IFC floor with a shared_air brief')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
         plant.add_argument('--out',required=True,type=Path)
+        if operation in ('design-plant','issue-plant'):
+            plant.add_argument('--weather',type=Path,help='Project EPW for a named IFC shared air simulation brief')
         if operation in ('design-room-air','issue-room-air'):
             plant.add_argument('--revise-from',type=Path,help='Replan changed inputs while retaining compliant installations from this split issue')
         if operation=='issue-room-air':
@@ -289,12 +295,15 @@ def dispatch(args):
     elif args.operation=='design-room-air':
         from .roomair.design import run
         result=run(args.model,args.brief,args.out,revise_from=args.revise_from)
+    elif args.operation=='review-plant':
+        from .plant.bank_review import run
+        result=run(args.model,args.brief,args.issued)
     elif args.operation=='design-plant':
         from .plant.design import run
-        result=run(args.model,args.brief,args.out)
+        result=run(args.model,args.brief,args.out,weather=args.weather)
     elif args.operation=='issue-plant':
         from .plant.issue import run
-        result=run(args.model,args.brief,args.out,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad)
+        result=run(args.model,args.brief,args.out,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad,weather=args.weather)
     elif args.operation=='issue-building':
         from .field.issue import run
         result=run(args.model,args.brief,args.out,proposal=args.proposal,autocad=args.autocad)
@@ -380,6 +389,8 @@ def dispatch(args):
             raise ValueError('Use --autocad on fitting creation')
         result=process(args.source,args.out,args.cadquery_python,action=args.action,autocad=args.autocad)
     print(json.dumps(result,indent=2))
+    if args.operation in ('design-plant','issue-plant') and result.get('status')=='hold':
+        return 2
     if args.operation=='review-air-design':
         return 0 if result['status']=='pass' else 2
     return 2 if args.operation in ('rooms','module') and result['execution']['status']!='completed' else 0

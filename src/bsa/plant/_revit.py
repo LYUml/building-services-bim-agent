@@ -163,6 +163,7 @@ def family(doc, name, item):
         def populate():
             cat = {
                 "joint": DB.BuiltInCategory.OST_DuctFitting,
+                "heater": DB.BuiltInCategory.OST_DuctAccessory,
                 "terminal": DB.BuiltInCategory.OST_DuctTerminal,
             }
             if kind in cat:
@@ -299,7 +300,7 @@ def mount(doc, levels, symbols):
                 continue
             for k, loc in [("a", "start"), ("b", "end")]:
                 kind = JOB["nodes"][d[k]]["kind"]
-                if kind == "joint":
+                if kind in ("joint", "heater"):
                     continue
                 if kind == "terminal" or (kind == "AHU" and s in ("OA", "EA")):
                     members.Insert(endpoint(d, k, loc))

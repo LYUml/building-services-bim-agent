@@ -246,6 +246,10 @@ def floor(m, level, measured):
                     page.text(
                         xx - 10, yy - 5, "%.0f" % bank["performance"]["plant"]["q"], 3.3
                     )
+                elif n["kind"] == "heater":
+                    page.line(xx - 1.5, yy, xx + 1.5, yy, "H-UNIT")
+                    page.line(xx, yy - 1.5, xx, yy + 1.5, "H-UNIT")
+                    page.text(xx - 17.5, yy - 1.2, k, 2.55, True)
                 elif n["kind"] == "hood":
                     page.text(xx - 2.6, yy - 1, k[:2], 2.6, True)
                     if mixed:
@@ -457,3 +461,132 @@ def verify(doc, path):
             + str(list((required - found) or (found - required))[:2])
         )
     return sum(found.values())
+
+
+def controls(m, level, measured):
+    """Electrical allowances, air settings and simulated evidence in the native set."""
+    page = Page(m, "M-601", "01    Room controls and terminal heat", 1, (0, 0))
+    annual = measured["annual"]
+    page.text(
+        14,
+        538,
+        "Control schedule    /    Match HT tags to M-101    /    Hourly averages from a design simulation    /    Confirm all products and settings on site.",
+    )
+    numbers = {r["key"]: m["ifc_rooms"][r["id"]]["number"] for r in level["rooms"]}
+    data = []
+    heat = []
+    for bank in measured["banks"]:
+        for k, r in bank["rooms"].items():
+            t = annual["zones"][k]
+            net = bank["network"]
+            tags = sorted(
+                tag
+                for tag, n in net["nodes"].items()
+                if n.get("room") == k and n["kind"] == "heater"
+            )
+            for name in tags:
+                n = net["nodes"][name]
+                leg = "B" + n["terminal"]
+                heat.append(
+                    [
+                        name,
+                        numbers[k],
+                        n["terminal"],
+                        "%.0f" % n["heater_w"],
+                        "%g" % n["loss_pa"],
+                        "%g" % net["ducts"][leg]["mm"],
+                        "%.0f" % net["ducts"][leg]["q"],
+                        "%.2f" % net["ducts"][leg]["velocity_ms"],
+                    ]
+                )
+            data.append(
+                [
+                    numbers[k],
+                    k,
+                    t["unit"],
+                    str(t["people"]),
+                    str(r["count"]),
+                    "%.1f" % (t["supply_lps"] * 3.6),
+                    "%.1f" % (t["min_on_lps"] * 3.6),
+                    "  ".join(tags) or "-",
+                    "%.0f" % t["trim_w"],
+                    "%.1f" % t["trim_kwh"],
+                    "%.2f" % t["unmet_h"],
+                    "%.1f%%" % (t["comfort"]["fraction"] * 100),
+                    "%.1f%%" % (t["sensitivity"]["fraction"] * 100),
+                ]
+            )
+    if len(data) > 18 or len(heat) > 10:
+        raise ValueError("Paginate shared control schedule")
+    page.table(
+        14,
+        508,
+        804,
+        [0, 54, 107, 173, 223, 265, 338, 402, 508, 570, 633, 689, 750],
+        [
+            "ROOM",
+            "ZONE",
+            "UNIT",
+            "PAX",
+            "QTY",
+            "SUPPLY",
+            "OA SET",
+            "TERMINAL HEAT",
+            "SUM W",
+            "kWh",
+            "UNMET h",
+            "BASE",
+            "CHECK",
+        ],
+        sorted(data),
+        12,
+    )
+    page.text(
+        14,
+        269,
+        "QTY per air stream. SUPPLY and OA SET in m3/h. kWh for local electric heat only. UNMET counts occupied hours outside heating or cooling limits.",
+        3.5,
+    )
+    page.text(
+        14,
+        256,
+        "BASE and CHECK show simultaneous PMV and PPD compliance at %.2f and %.2f m/s respectively. Confirm air speeds and distribution by measurement."
+        % (annual["vr_ms"], annual["sensitivity_ms"]),
+        3.5,
+    )
+    page.line(6, 241, 830, 241)
+    page.text(14, 220, "02    In-line electric heaters", 6, True)
+    if heat:
+        page.table(
+            14,
+            201,
+            400,
+            [0, 60, 119, 178, 218, 256, 303, 356],
+            ["MARK", "ROOM", "OUTLET", "W", "Pa", "D mm", "m3/h", "m/s"],
+            sorted(heat),
+            12,
+        )
+    else:
+        page.text(14, 197, "No local electric heaters proposed.", 4)
+    page.line(425, 49, 425, 241)
+    page.text(440, 220, "03    Operating targets", 6, True)
+    for i, s in enumerate(
+        [
+            "Each unit uses a common discharge temperature and fixed room volumes.",
+            "Local heat modulates within the room setpoint band. The AHU reheats separately.",
+            "Refer to the controls report for the simulated sequence and annual demand.",
+            "Check electrical feeds, flow interlocks, temperature limits, access and fire provisions.",
+            "Confirm straight lengths, heater loss and duct supports with the selected supplier.",
+            "Illustrative equipment envelope only. No construction or product approval.",
+        ]
+    ):
+        page.text(440, 195 - i * 20, s, 4)
+    page.text(
+        440,
+        65,
+        "Annual HVAC estimate for the selected rooms    /    %.1f kWh electric"
+        % annual["hvac_kwh"],
+        4,
+        True,
+    )
+    return page.doc

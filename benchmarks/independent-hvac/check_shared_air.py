@@ -127,7 +127,7 @@ def check_project(folder, zones, b):
         require(abs(math.dist(a["xyz"], c["xyz"]) - r["m"]) < 0.001, "spool " + k)
         speed, grad, local = reference["loss"](config, r["q"], r["mm"])
         require(
-            grad < 1.651 and speed <= {"M": 5.5, "B": 4, "D": 7}[k[0]] + 0.001,
+            grad < 1.651 and speed <= {"M": 5.5, "B": 4, "U": 4, "D": 7}[k[0]] + 0.001,
             "speed or gradient " + k,
         )
         loss[k] = grad * r["m"] + local
@@ -248,6 +248,20 @@ def check_project(folder, zones, b):
                         for (a, u), (c, v) in zip(data, data[1:])
                         if a <= flow <= c
                     )
+                extras = [n for n in chain if n.startswith("HT")]
+                if extras:
+                    require(
+                        i == 0
+                        and extras == ["HT" + mark]
+                        and "electric_trim" in config,
+                        "heater path",
+                    )
+                    require(
+                        chain[-5:]
+                        == ["JS" + mark, "US" + mark, "HT" + mark, "BS" + mark, k],
+                        "trim order",
+                    )
+                    face += config["electric_trim"]["loss_pa"]
                 pa[k] = [285, 180][i] + sum(loss[e] for e in edges) + face
             perf = bank["performance"]
             cap = points["fan_curves"][side]
@@ -411,7 +425,11 @@ def check_project(folder, zones, b):
                 require(got == [want], "weather label " + k)
 
     def cellrow(code, key, idx, offsets, expected):
-        match = [(x, y) for x, y, name in plans[code] if name == key]
+        match = [
+            (x, y)
+            for x, y, name in plans[code]
+            if name == key and (code != "M-601" or abs(x - 14 - offsets[idx]) < 0.01)
+        ]
         require(len(match) == 1, "DWG key " + key)
         x, y = match[0]
         for col, want in zip(offsets, expected, strict=True):
@@ -474,7 +492,13 @@ def check_project(folder, zones, b):
             and abs(cell(365) - 1000 * depth) < 0.1,
             "opening dimensions " + code,
         )
+    extra = {}
+    if "simulation" in b:
+        from check_shared_annual import audit
+
+        extra["annual"] = audit(d, issue, report, plans, register, raw, cellrow, text)
     return dict(
+        **extra,
         sha256=drawings,
         report=issue["report_sha256"],
         people=sum(v["people"] for v in zones.values()),
@@ -515,12 +539,33 @@ def with_return(task):
     return changed
 
 
-def main(root, mixed=False):
+def with_simulation(task):
+    b = with_return(task)
+    config = read(Path(__file__).with_name("annual-settings.json"))
+    b["scope"] = config.pop("scope")
+    b["simulation"] = config.pop("simulation")
+    b["shared_air"].update(config)
+    return b
+
+
+def main(root, mixed=False, simulate=False):
     a, z = ("return-base", "return") if mixed else ("base", "changed")
+    if simulate:
+        a, z = "annual-base", "annual-change"
     b = read(root / a / "brief.json")
     c = read(root / z / "brief.json")
     original = read(Path(__file__).with_name("shared-air.json"))
-    require(b == (with_return(original) if mixed else original), "original task")
+    require(
+        b
+        == (
+            with_simulation(original)
+            if simulate
+            else with_return(original)
+            if mixed
+            else original
+        ),
+        "original task",
+    )
     allowed = json.loads(json.dumps(b))
     allowed["room_program"]["rooms"] = {
         "a180167": {"source": "Revised brief", "people": 9}
@@ -583,7 +628,11 @@ def main(root, mixed=False):
 if __name__ == "__main__":
     print(
         json.dumps(
-            main(Path(sys.argv[1]), "--return-air" in sys.argv[2:]),
+            main(
+                Path(sys.argv[1]),
+                "--return-air" in sys.argv[2:],
+                "--annual" in sys.argv[2:],
+            ),
             indent=2,
             sort_keys=True,
         )

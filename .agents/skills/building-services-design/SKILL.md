@@ -15,6 +15,12 @@ Use `bsa coordination providers` for the installed analysis and exchange provide
 The [coordination guide](../../../docs/workflow/COORDINATION_TOOLS.md) includes
 source-backed examples, native file checks and the supported scope of each task.
 
+For an aligned IFC floor with a shared air brief, use `bsa_design_plant` and
+`bsa_issue_plant`. Include the project EPW as `weather` for annual control and
+branch revisions. Preserve holds, compare failed options and replay the delivered
+files with `bsa_review_plant`. See [shared air](../../../docs/workflow/SHARED_AIR.md)
+for evidence, operating assumptions and the boundary of this workflow.
+
 When a model library is available, use `bsa_extract_model_case` with a stable
 project key across revisions and disciplines. Search other projects with
 `bsa_find_model_cases` before proposing room layouts. Inspect the source room,

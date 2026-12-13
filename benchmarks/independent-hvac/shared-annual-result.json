@@ -1,0 +1,566 @@
+{
+  "annual-base": {
+    "annual": {
+      "checker": "4.8.1",
+      "selected": "selective",
+      "trials": {
+        "original": {
+          "failed": [
+            "Z005",
+            "Z006",
+            "Z007",
+            "Z008",
+            "Z011",
+            "Z012",
+            "Z013",
+            "Z014",
+            "Z015",
+            "Z016",
+            "Z017"
+          ],
+          "worst_unmet_h": 1727.8333333333321,
+          "min_hours": [
+            2259,
+            996
+          ],
+          "hvac_kwh": 16963.275
+        },
+        "reset": {
+          "failed": [
+            "Z015",
+            "Z017"
+          ],
+          "worst_unmet_h": 1336.9166666666665,
+          "min_hours": [
+            2458,
+            1267
+          ],
+          "hvac_kwh": 17021.302
+        },
+        "flow": {
+          "failed": [
+            "Z005",
+            "Z006",
+            "Z007",
+            "Z008",
+            "Z011",
+            "Z012",
+            "Z013",
+            "Z014",
+            "Z015",
+            "Z016",
+            "Z017"
+          ],
+          "worst_unmet_h": 1562.249999999999,
+          "min_hours": [
+            2344,
+            1072
+          ],
+          "hvac_kwh": 17297.241
+        },
+        "trim": {
+          "failed": [
+            "Z015",
+            "Z017"
+          ],
+          "worst_unmet_h": 9.249999999999998,
+          "min_hours": [
+            2878,
+            1837
+          ],
+          "hvac_kwh": 17325.56
+        },
+        "modulate": {
+          "failed": [
+            "Z015",
+            "Z017"
+          ],
+          "worst_unmet_h": 9.249999999999998,
+          "min_hours": [
+            3002,
+            2342
+          ],
+          "hvac_kwh": 17745.693
+        },
+        "selective": {
+          "failed": [],
+          "worst_unmet_h": 9.249999999999998,
+          "min_hours": [
+            3002,
+            2666
+          ],
+          "hvac_kwh": 17983.035
+        }
+      },
+      "readback": {
+        "failed": [],
+        "worst_unmet_h": 9.249999999999998,
+        "min_hours": [
+          3002,
+          2666
+        ],
+        "hvac_kwh": 17983.034
+      },
+      "heaters": [
+        "HT015A",
+        "HT017A"
+      ]
+    },
+    "sha256": {
+      "Model": "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c",
+      "Brief": "e4243a19ff7b0dc4869994c622d55da6c9afc380f51755c1b7e654148ae5972d",
+      "Proposal": "c57c9f92c7a80f2a24d16ac3f93c1d62ae11c6b3b61ee404a33193eabf9768e0",
+      "Revit": "b71d0a5f00f5511f184498a44c0fb20fe214353acb38339dd83581e57945ca23",
+      "Readback": "25e46f5c37a21b24070824adbc06d66c1e3c459170f5fbda542016c9d4cd9ed0",
+      "Duties": "427ed35d4485eec82128f06c96db30ed7badb41640a77ebee787f122cd0b9cc3",
+      "M-101": "b2c1df0bb176bfbdade3c0cf3af9f34a35a6809458f802148993bc66956d4452",
+      "M-501": "32a61feb3945b11caa728e671942e1cd126b2cecea548f534f120035c4fc5886",
+      "M-601": "6542bf16371ea911ddeb9c1895ab0625dedd9627c647e78c453acb8e52012719"
+    },
+    "report": "eb4bc653460444777c793081d98c7910ed9a151b5b9d3e77d5f5e7b9c3b81ec1",
+    "people": 39,
+    "rooms": {
+      "301": {
+        "flow_lps": 125.0,
+        "people": 3,
+        "marks": [
+          "016A"
+        ],
+        "bank": "01W"
+      },
+      "302": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "001A"
+        ],
+        "bank": "01W"
+      },
+      "303": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "002A"
+        ],
+        "bank": "01W"
+      },
+      "307": {
+        "flow_lps": 125.0,
+        "people": 3,
+        "marks": [
+          "010A"
+        ],
+        "bank": "01E"
+      },
+      "306": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "009A"
+        ],
+        "bank": "01E"
+      },
+      "305": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "004A"
+        ],
+        "bank": "01E"
+      },
+      "304": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "003A"
+        ],
+        "bank": "01E"
+      },
+      "319": {
+        "flow_lps": 80.0,
+        "people": 1,
+        "marks": [
+          "017A"
+        ],
+        "bank": "02W"
+      },
+      "318": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "005A"
+        ],
+        "bank": "02W"
+      },
+      "317": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "006A"
+        ],
+        "bank": "02W"
+      },
+      "316": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "007A"
+        ],
+        "bank": "02W"
+      },
+      "315": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "008A"
+        ],
+        "bank": "02W"
+      },
+      "308": {
+        "flow_lps": 80.0,
+        "people": 1,
+        "marks": [
+          "015A"
+        ],
+        "bank": "03E"
+      },
+      "309": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "014A"
+        ],
+        "bank": "03E"
+      },
+      "310": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "013A"
+        ],
+        "bank": "03E"
+      },
+      "311": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "012A"
+        ],
+        "bank": "03E"
+      },
+      "312": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "011A"
+        ],
+        "bank": "03E"
+      }
+    },
+    "terms": 34,
+    "ducts": 78,
+    "physical_objects": 160,
+    "openings": 34,
+    "outdoor_m3h": 1073.0,
+    "fan_kw": 1.529755,
+    "coil_kw": 44.263678,
+    "reserve_pa": 36.963,
+    "minimum_outdoor_lps": 284.496,
+    "supply_m3h": 5940.0
+  },
+  "annual-change": {
+    "annual": {
+      "checker": "4.8.1",
+      "selected": "selective",
+      "trials": {
+        "original": {
+          "failed": [
+            "Z003",
+            "Z005",
+            "Z006",
+            "Z007",
+            "Z008",
+            "Z011",
+            "Z012",
+            "Z013",
+            "Z014",
+            "Z015",
+            "Z016",
+            "Z017"
+          ],
+          "worst_unmet_h": 2057.5833333333358,
+          "min_hours": [
+            2259,
+            996
+          ],
+          "hvac_kwh": 18943.444
+        },
+        "reset": {
+          "failed": [
+            "Z001",
+            "Z002",
+            "Z015",
+            "Z016",
+            "Z017"
+          ],
+          "worst_unmet_h": 1403.4999999999986,
+          "min_hours": [
+            2458,
+            1267
+          ],
+          "hvac_kwh": 18995.831
+        },
+        "heat-flow": {
+          "failed": [
+            "Z003",
+            "Z005",
+            "Z006",
+            "Z007",
+            "Z008",
+            "Z010",
+            "Z011",
+            "Z012",
+            "Z013",
+            "Z014",
+            "Z015",
+            "Z016",
+            "Z017"
+          ],
+          "worst_unmet_h": 2045.0833333333362,
+          "min_hours": [
+            2344,
+            1072
+          ],
+          "hvac_kwh": 20085.562
+        },
+        "trim": {
+          "failed": [
+            "Z001",
+            "Z002",
+            "Z015",
+            "Z016",
+            "Z017"
+          ],
+          "worst_unmet_h": 9.249999999999998,
+          "min_hours": [
+            2877,
+            1837
+          ],
+          "hvac_kwh": 20340.735
+        },
+        "modulate": {
+          "failed": [
+            "Z015",
+            "Z017"
+          ],
+          "worst_unmet_h": 9.249999999999998,
+          "min_hours": [
+            2991,
+            2342
+          ],
+          "hvac_kwh": 22308.898
+        },
+        "selective": {
+          "failed": [],
+          "worst_unmet_h": 9.249999999999998,
+          "min_hours": [
+            2991,
+            2666
+          ],
+          "hvac_kwh": 22546.254
+        }
+      },
+      "readback": {
+        "failed": [],
+        "worst_unmet_h": 9.249999999999998,
+        "min_hours": [
+          2991,
+          2666
+        ],
+        "hvac_kwh": 22546.253
+      },
+      "heaters": [
+        "HT001A",
+        "HT001B",
+        "HT002A",
+        "HT002B",
+        "HT015A",
+        "HT016A",
+        "HT016B",
+        "HT017A"
+      ]
+    },
+    "sha256": {
+      "Model": "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c",
+      "Brief": "1cedcfea60e0ca366a5ec39e0a50d4716499e669873a9a88e60d23b1ef9514ee",
+      "Proposal": "123674eb38ff28663fba7707c82b03d2420b8dd0fcc42dc576a36f653b691df8",
+      "Revit": "c4b91591d07e92c0f562f61b085129823dd0a52c17c44bf2a772eb61ca902d9d",
+      "Readback": "123f5c2f911051eadfd1c4d4a99f9f609be35c9eaa854dc331829b07827d20f7",
+      "Duties": "8d37e07d5fada45977a09fb83e5dbe0548463e8bdc463463f68aa215f09d6529",
+      "M-101": "a41b1ef8a5f589ff25c0a5fcb77a3cd10fb2ca555ba26712305bd1eb9a0851c7",
+      "M-501": "0221d371d8b61d644e46e16bdf2a539b77f0322a5fd0363e296110568ca603a6",
+      "M-601": "0eae6a7eedac454ba54d9e1558f3fa808457baeeacc8744bc1612eda97fb1bdc"
+    },
+    "report": "2bd169978d80ffded597de64c7f781c871094f4a1449862e0637d3b2e34e24b3",
+    "people": 45,
+    "rooms": {
+      "301": {
+        "flow_lps": 170.0,
+        "people": 3,
+        "marks": [
+          "016A",
+          "016B"
+        ],
+        "bank": "01W"
+      },
+      "302": {
+        "flow_lps": 160.0,
+        "people": 3,
+        "marks": [
+          "001A",
+          "001B"
+        ],
+        "bank": "01W"
+      },
+      "303": {
+        "flow_lps": 160.0,
+        "people": 3,
+        "marks": [
+          "002A",
+          "002B"
+        ],
+        "bank": "01W"
+      },
+      "304": {
+        "flow_lps": 200.0,
+        "people": 9,
+        "marks": [
+          "003A",
+          "003B"
+        ],
+        "bank": "01W"
+      },
+      "307": {
+        "flow_lps": 125.0,
+        "people": 3,
+        "marks": [
+          "010A"
+        ],
+        "bank": "01E"
+      },
+      "306": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "009A"
+        ],
+        "bank": "01E"
+      },
+      "305": {
+        "flow_lps": 120.0,
+        "people": 3,
+        "marks": [
+          "004A"
+        ],
+        "bank": "01E"
+      },
+      "319": {
+        "flow_lps": 80.0,
+        "people": 1,
+        "marks": [
+          "017A"
+        ],
+        "bank": "02W"
+      },
+      "318": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "005A"
+        ],
+        "bank": "02W"
+      },
+      "317": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "006A"
+        ],
+        "bank": "02W"
+      },
+      "316": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "007A"
+        ],
+        "bank": "02W"
+      },
+      "315": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "008A"
+        ],
+        "bank": "02W"
+      },
+      "308": {
+        "flow_lps": 80.0,
+        "people": 1,
+        "marks": [
+          "015A"
+        ],
+        "bank": "03E"
+      },
+      "309": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "014A"
+        ],
+        "bank": "03E"
+      },
+      "310": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "013A"
+        ],
+        "bank": "03E"
+      },
+      "311": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "012A"
+        ],
+        "bank": "03E"
+      },
+      "312": {
+        "flow_lps": 80.0,
+        "people": 2,
+        "marks": [
+          "011A"
+        ],
+        "bank": "03E"
+      }
+    },
+    "terms": 42,
+    "ducts": 100,
+    "physical_objects": 204,
+    "openings": 34,
+    "outdoor_m3h": 1397.0,
+    "fan_kw": 1.778935,
+    "coil_kw": 50.495397,
+    "reserve_pa": 30.0492,
+    "minimum_outdoor_lps": 314.496,
+    "supply_m3h": 6678.0
+  },
+  "retained_north_objects": 94,
+  "affected_rooms": [
+    "301",
+    "302",
+    "303",
+    "304"
+  ]
+}

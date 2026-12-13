@@ -1,0 +1,65 @@
+{
+  "simulation": {
+    "station": "Zurich Affoltern 066640 TMYx 2009-2023, imposed comparison climate. No site weather inference.",
+    "epw_sha256": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+    "shgc": 0.35,
+    "light_w_m2": 4,
+    "equipment_w_m2": 7,
+    "base_cooling_cop": 3,
+    "base_heating_cop": 2.75,
+    "awake_hours": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "gain_fraction_off": 0.3,
+    "met": 1.1,
+    "vr_ms": 0.1,
+    "summer_clo": 0.6,
+    "winter_clo": 1,
+    "sensitivity_ms": 0.2,
+    "pmv_limit": 0.5,
+    "ppd_limit": 10,
+    "unmet_h_limit": 120,
+    "comfort_fraction": 0.8,
+    "operating_hours": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "zone_timesteps_per_hour": 12,
+    "notes": "Development study. Common supply at constant volume. Ideal coils with face and bypass control. Constant heating and cooling COP, electric resistance at terminals. No part-load map or site evidence."
+  },
+  "electric_trim": {
+    "source": "Development allowance for modulating inline electric heat. Verify hardware and controls.",
+    "basis": "assumption",
+    "size_m": [
+      0.37,
+      0.3,
+      0.32
+    ],
+    "each_w": 500,
+    "loss_pa": 8,
+    "min_ms": 1.5,
+    "straight_diameters": 1.0,
+    "max_outlet_c": 34
+  },
+  "coil_bypass": true,
+  "scope": "Supply and return general office air. Balanced outdoor and relief air with an internal mixing box. No transfer between banks. Evaluate idealised coil bypass and selective electric terminal heat under the stated assumptions."
+}

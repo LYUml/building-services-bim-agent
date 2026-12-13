@@ -35,7 +35,7 @@ def validated(m, b, submitted, hashes):
     return dict(zones=zones, **expected)
 
 
-def run(model, brief, out, *, proposal=None, revit, runner, autocad):
+def run(model, brief, out, *, proposal=None, revit, runner, autocad, weather=None):
     if Path(model).suffix.lower() == ".ifc":
         from . import bank_issue
 
@@ -43,11 +43,14 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad):
             model,
             brief,
             out,
+            weather=weather,
             proposal=proposal,
             revit=revit,
             runner=runner,
             autocad=autocad,
         )
+    if weather is not None:
+        raise ValueError("Shared air simulation requires a named IFC floor")
     (m, b), hashes, d = files(model, brief, out)
     if proposal:
         if not workspace.allowed(proposal):

@@ -192,6 +192,13 @@ def objects(put, k, p):
             0,
             0,
         )
+    if "fan_each_w" not in p:
+        if (
+            p.get("ventilation_system")
+            != "Central outdoor air with balanced general extract"
+        ):
+            raise ValueError("Missing ventilation system")
+        return
     put(
         "ZoneVentilation:DesignFlowRate",
         k + "Outdoor",
