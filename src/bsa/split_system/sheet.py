@@ -219,14 +219,15 @@ def drawing(m, lv, idx, service, receipt, b):
         k = 1000 / scale
         x = 18 + (0.90 if spec["size_mm"][0] < 800 else 1.30) * k
         # Same scale and orientation as the section. Separate plan paths retain port offset.
+        sleeve_note = ""
+        if "sleeve" in result:
+            length = result["sleeve"]["longest_m"]
+            sleeve_note = f" / Wall path max {1000 * length:.0f} mm"
         txt(
             240,
             top - 3,
-            "PLAN    /    U"
-            + j
-            + "   to   O"
-            + j
-            + f"    /    Setback {result.get('setback_m', b['split']['back_from_inner_face_m']):.3f} m",
+            f"PLAN / U{j} to O{j} / Setback {result.get('setback_m', b['split']['back_from_inner_face_m']):.3f} m"
+            + sleeve_note,
             3.5,
             True,
         )

@@ -4,7 +4,7 @@ import math
 from bsa.field import spaces
 from .performance import DATA
 from .installation import check_room
-from . import sound
+from . import facade, sound
 
 
 def close(value, target, tolerance=0.0002):
@@ -83,7 +83,10 @@ def trace(system, receipt):
 def review(model, b, levels, system, rows, receipt):
     n = trace(system, receipt)
     by = {r["key"]: r for r in rows}
+    if set(system.get("service_routes", {})) != set(by):
+        raise ValueError("Incomplete survey routes for reopened split services")
     source = spaces.parse(model)
+    survey = facade.Survey(source)
     acoustic = {}
     results = {}
     combined = b["split"].get("all_storeys") and len(levels) > 1
@@ -104,25 +107,31 @@ def review(model, b, levels, system, rows, receipt):
                 air_m3s=product["air_m3s"],
                 cooling_lwa=product["cooling_lwa"],
             )
-            if system.get("service_routes") and (
-                b["split"].get("setout_tolerance_m") or b["split"].get("platforms_m")
+            route = system["service_routes"][t["key"]]
+            slot = route["slot"]
+            u, v = slot["along"]
+            x, y = slot["anchor"]
+            # Back face recovered from installed pipe endpoint, independent of shell width.
+            q = n["L" + j]["end"]
+            back = (q[0] - x) * v - (q[1] - y) * u
+            if not close(
+                back,
+                slot.get("setback_m", b["split"]["back_from_inner_face_m"]),
+                0.0002,
             ):
-                route = system["service_routes"][t["key"]]
-                slot = route["slot"]
-                u, v = slot["along"]
-                x, y = slot["anchor"]
-                # Back face recovered from installed pipe endpoint, independent of shell width.
-                q = n["L" + j]["end"]
-                back = (q[0] - x) * v - (q[1] - y) * u
-                if not close(
-                    back,
-                    slot.get("setback_m", b["split"]["back_from_inner_face_m"]),
-                    0.0002,
-                ):
-                    raise ValueError("Reopened platform setback " + name)
-                metrics["setback_m"] = back
-                if "stress" in route:
-                    metrics["stress"] = route["stress"]
+                raise ValueError("Reopened platform setback " + name)
+            metrics["setback_m"] = back
+            metrics["sleeve"] = survey.check(
+                room,
+                dict(slot, setback_m=back),
+                b["split"],
+                [v / 1000 for v in product["size_mm"]],
+                n[name]["xyz"][2],
+                n["C" + j]["end"][2],
+                q[2] + 0.06,
+            )
+            if "stress" in route:
+                metrics["stress"] = route["stress"]
             results[t["key"]] = metrics
             units[name] = dict(
                 xyz=metrics["outdoor_xyz"], cooling_lwa=metrics["cooling_lwa"]

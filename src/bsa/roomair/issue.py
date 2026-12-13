@@ -99,6 +99,7 @@ def run(
     from bsa.spatial_review import review
 
     if service:
+        from bsa.split_system import facade
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
         from bsa.split_system import wind, low_speed
@@ -168,6 +169,15 @@ def run(
                 name.startswith("M-5"),
             )
             if name.startswith("M-5"):
+                plot["heading_gap_mm"] = facade.verify_plot(
+                    d / name / "Drawing.pdf", floor, service["rooms"]
+                )
+                facade.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    service["rooms"],
+                )
                 low_speed.verify_sheet(
                     d / name / "reopened/source-export.dxf",
                     drawing_data["sheet"],
@@ -203,6 +213,7 @@ def run(
     if data.get("project_frame") and frame.note(data["project_frame"]) not in text:
         raise ValueError("Performance report survey orientation")
     if service:
+        facade.verify_report(text, service["rooms"])
         wind.verify_report(text, service["wind"])
         low_speed.verify_report(text, service["rooms"])
     if any(t.get("terminal") == "TMS20" for t in measured):

@@ -1,5 +1,6 @@
 """Report only the measured installation and separate it from model and field conditions."""
 
+from . import facade
 from .performance import DATA
 from .terminals import TMS
 from reportlab.lib.colors import HexColor
@@ -7,6 +8,41 @@ from reportlab.lib.colors import HexColor
 
 def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
     served = service["rooms"]
+    if all("sleeve" in served[t["key"]] for t in rows):
+        for first in range(0, len(rows), 12):
+            page(
+                facade.TITLE,
+                "Surveyed wall paths along the pipe axis across the full 430 mm opening. Elevations use reopened pipe ends and the design tolerance.",
+            )
+            cols = [41, 101, 230, 315, 412, 504, 597, 691]
+            row(
+                119,
+                cols,
+                [
+                    "Room",
+                    "Host references",
+                    "Levels",
+                    "Low m",
+                    "High m",
+                    "Min mm",
+                    "Max mm",
+                    "Rack m",
+                ],
+                True,
+            )
+            for i, t in enumerate(rows[first : first + 12]):
+                key = t["key"]
+                row(145 + 22 * i, cols, facade.fields(key, served[key]))
+            txt(37, 438, "Coordination limits", 13, rust, True)
+            for i, line in enumerate(
+                [
+                    "Levels gives the survey storey count for outdoor and drain access checks. Rack gives the setback from the inner face.",
+                    "Wall paths follow the service angle. The longest path is marked on the service plan. Allow separately for end projections and seals.",
+                    "Source footprints are extruded over their recorded heights. Confirm beams, slabs, overhangs and hidden services on site.",
+                    "Obtain structural, fire and weatherproofing approvals before drilling. Check platform support and discharge conditions separately.",
+                ]
+            ):
+                txt(37, 465 + i * 17, line, 10, ink)
     if any(t.get("terminal") == "TMS20" for t in rows):
         for first in range(0, len(rows), 10):
             page(

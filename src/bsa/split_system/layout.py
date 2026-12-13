@@ -5,7 +5,7 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import design
-from . import geometry, intake, performance, sound, joint, terminals, shadows
+from . import facade, geometry, intake, performance, sound, joint, terminals, shadows
 from .installation import installation
 
 
@@ -116,6 +116,16 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
         prod, length, length, unit["xyz"][2] - liquid["start"][2] + 0.045
     )
     drain = job["pipes"]["C" + j]
+    if "survey" in scene:
+        t["sleeve"] = scene["survey"].check(
+            zone,
+            slot,
+            cfg,
+            unit["size"],
+            unit["xyz"][2],
+            drain["end"][2],
+            liquid["end"][2] + 0.06,
+        )
     cd = performance.drainage(
         math.dist(drain["start"][:2], drain["end"][:2]),
         drain["start"][2] - drain["end"][2],
@@ -258,9 +268,11 @@ def bounds(points, slot, offset, depths, radius, blocked=None):
     return np.cumsum(counts)[:-1] / len(points)
 
 
-def options(zone, slots, els, windows, b):
+def options(zone, slots, els, windows, b, *, survey=None):
     device = design.choose(design.duty(zone, b), b)
     scene = geometry.geo(els)
+    if survey is not None:
+        scene["survey"] = survey
     plans = {}
     errors = []
     for model in terminals.models(b):
@@ -319,6 +331,12 @@ def _options(zone, slots, scene, windows, b, model, device):
     tolerance = b["split"].get("setout_tolerance_m", 0.0)
     for i, slot in enumerate(slots):
         backs = slot.get("setbacks_m", [b["split"]["back_from_inner_face_m"]])
+        if "survey" in scene:
+            # Reject an impossible upper sleeve or condenser once, before
+            # testing every span, sense, depth and terminal on that bay.
+            backs = scene["survey"].racks(zone, slot, b["split"], prod, backs)
+            if not backs:
+                continue
         candidates = []
         for span, low, high in slot["depths"]:
             if span not in fans:
@@ -566,6 +584,7 @@ def resolve(m, b, choices=None, *, wind_hours=None):
     ):
         raise ValueError("Recompute the supplied facade grid from the survey")
     els = spaces.parse(m)
+    survey = facade.Survey(els)
     zones = prepared["zones"]
     if choices is not None and (
         not isinstance(choices, list)
@@ -582,7 +601,14 @@ def resolve(m, b, choices=None, *, wind_hours=None):
         batch = zones if combined else [z for z in zones if z["floor"] == floor]
         if choices is None:
             groups = [
-                options(z, prepared["mounts"][z["key"]], els[z["floor"]], windows, b)
+                options(
+                    z,
+                    prepared["mounts"][z["key"]],
+                    els[z["floor"]],
+                    windows,
+                    b,
+                    survey=survey,
+                )
                 for z in batch
             ]
             if wind_hours is not None:
@@ -606,7 +632,10 @@ def resolve(m, b, choices=None, *, wind_hours=None):
                 current, work = optimize(groups, b)
         else:
             current = []
-            scenes = {k: geometry.geo(els[k]) for k in {z["floor"] for z in batch}}
+            scenes = {
+                k: dict(geometry.geo(els[k]), survey=survey)
+                for k in {z["floor"] for z in batch}
+            }
             for z in batch:
                 v = next(q for q in choices if q["key"] == z["key"])
                 slots = prepared["mounts"][z["key"]]

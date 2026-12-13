@@ -3,7 +3,8 @@
 import math
 import shapely as sh
 from bsa.roomair.native import loops
-from .geometry import at, rectangle
+from .geometry import at
+from .facade import reservation, sleeve
 from .performance import DATA, refrigerant, drainage, air
 
 
@@ -90,13 +91,7 @@ def installation(room, row, slot, depth, sense, b):
             od_mm=od,
             service=service,
         )
-    reserve = rectangle(
-        a,
-        axis,
-        cfg["back_from_inner_face_m"] - 0.20,
-        walls + d + cfg["discharge_m"],
-        w / 2 + cfg["access_side_m"],
-    )
+    reserve = reservation(dict(slot, setback_m=walls), [w, d, h], cfg)
     return dict(
         units=units,
         pipes=pipes,
@@ -162,7 +157,7 @@ def compile_job(a, rooms, rows, routes, b):
             (
                 low,
                 center + 0.105,
-                rectangle(slot["anchor"], slot["along"], -0.12, 0.7, 0.215),
+                sleeve(slot),
             )
         )
         equipment.update(segments["units"])

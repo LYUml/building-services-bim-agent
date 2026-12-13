@@ -1,0 +1,161 @@
+{
+  "scope": "Development only. Swiss Dwellings v3 building 523 from the prior trial and one controlled adjacent-storey service obstruction. No new blind score.",
+  "origin": "https://zenodo.org/records/7788422",
+  "credit": "Matthias Standfest et al. / Archilyse AG, CC BY 4.0. Metric excerpt, selected retrofit rooms and controlled geometry change.",
+  "inputs": {
+    "obstruction": {
+      "id": "fixture-overhang",
+      "category": "separator",
+      "kind": "COLUMN",
+      "z": 8.14,
+      "h": 0.75,
+      "wkt": "POLYGON ((16.31100859016995 10.18982510437497, 16.31100859016995 10.27982510437497, 16.221008590169948 10.27982510437497, 16.221008590169948 10.18982510437497, 16.31100859016995 10.18982510437497))",
+      "floor": "49038",
+      "unit": "",
+      "usage": ""
+    },
+    "prior_design_rejection": "Exterior reservation O001 intersects fixture-overhang"
+  },
+  "trials": [
+    {
+      "overhang": false,
+      "checks": 654,
+      "sha256": {
+        "Model": "c8f4ab04bfa95716cc562fdf73d77c99f110dab776b2f6ed7285c5007a78b70c",
+        "Brief": "cdcce603af7b9181b8f88dff6ccad8c71453855f84ecb8772059f6305fbead33",
+        "Proposal": "af16d9788598d8cb1593042e82bcb97849cf1646a0f9f18a01835396e335ceee",
+        "Revit": "65050bffa07896b9bc7bd4dbbe597bd7f6a607d34e502907d6afc8fdcd78c1bd",
+        "Readback": "48d1abd3e01e5078f376122d58d8c2528aa50b8b3faa69a7e7bede7eae812352",
+        "Annual": "cadef2fe007f729e48010fe1ca6aa674c7bd7356ee12f67baa65410040555ea3",
+        "Services": "d237ad628631d88b68e556270d4aaf893eda108602292826867737d2526d5a1b",
+        "M-001": "a3eb7c662ee5717e56331690fd3bfd8d7096ce0ea4fa879a3103b89384c254a8",
+        "M-501": "658b8e84d3c08e65a4396dbaf86c671258e024052a972ee026fefef48d201e59",
+        "report": "3bf348fc5b55dbcb2a439269ca4cdd97dbf853dd947cc9c2a3c24c4bbb66f019"
+      },
+      "revit_exit": 0,
+      "editable": 20,
+      "air_edges": 4,
+      "service_edges": 12,
+      "host_warnings": [],
+      "plot_gaps_mm": {
+        "Z001": 13.009068128797743,
+        "Z002": 13.009068128797743
+      },
+      "reopened_dwgs": 2,
+      "pages": 16,
+      "kwh": 4406.346663644263,
+      "cooling_bound_dba": 38.708881353929556,
+      "field_verified": false,
+      "rooms": {
+        "Z001": {
+          "refrigerant_each_m": 2.469999999999996,
+          "drain_plan_m": 1.3400000000000014,
+          "fall_mm": 26.799999999999713,
+          "setback_m": 1.799999999999998,
+          "sleeve": {
+            "host_ids": [
+              "s1370"
+            ],
+            "shortest_m": 0.5280218999999999,
+            "longest_m": 0.5280219,
+            "band_m": [
+              8.022799999999998,
+              8.285
+            ],
+            "storeys_checked": 3
+          },
+          "reduced_reach": 0.9808383233532935
+        },
+        "Z002": {
+          "refrigerant_each_m": 2.494999999999999,
+          "drain_plan_m": 2.2649999999999983,
+          "fall_mm": 45.29999999999923,
+          "setback_m": 0.9000000000000017,
+          "sleeve": {
+            "host_ids": [
+              "s1370"
+            ],
+            "shortest_m": 0.52,
+            "longest_m": 0.52,
+            "band_m": [
+              8.004299999999999,
+              8.285
+            ],
+            "storeys_checked": 3
+          },
+          "reduced_reach": 0.8934828311142257
+        }
+      }
+    },
+    {
+      "overhang": true,
+      "checks": 654,
+      "sha256": {
+        "Model": "306ee257f89e62f4346c20dd713a7d42d166ef8d64e687ed02a51c772e232d05",
+        "Brief": "cdcce603af7b9181b8f88dff6ccad8c71453855f84ecb8772059f6305fbead33",
+        "Proposal": "f9270bd2dfd705ec64bb416e3cd37738f01621f46ccfa2f079c0f5028223d75f",
+        "Revit": "b791baedd4c0ff3b57a1118f01817ec3c34f061303f53a01d190aa572aefb626",
+        "Readback": "9604f15522650bd6f6cca675d013d1b5a947d0865ff3ede1a4815e02a24903ee",
+        "Annual": "ac7105ea9260de7a476d198a0fa3c8130934fe6ce63cce54a05ec054dfb45baa",
+        "Services": "5fbbd485e5b89628864a799ca68ef1ce9dbc668822f591e18da9711213de8a2a",
+        "M-001": "0d9146dc68d7ec749e9f5e2a581f3a62013c04d2f3a499c04250b019c5a18d31",
+        "M-501": "0213331a0a313b08dcff7f78e3c12da6888a8de0e279e94c93e0e993f07e5724",
+        "report": "0baa39a2873a3f97f9e6abda9c98ec930ca69cb708972031463d95eecaf6e57e"
+      },
+      "revit_exit": 0,
+      "editable": 20,
+      "air_edges": 4,
+      "service_edges": 12,
+      "host_warnings": [],
+      "plot_gaps_mm": {
+        "Z001": 13.009068128797743,
+        "Z002": 13.009068128797743
+      },
+      "reopened_dwgs": 2,
+      "pages": 16,
+      "kwh": 4406.346663644263,
+      "cooling_bound_dba": 39.82674059874874,
+      "field_verified": false,
+      "rooms": {
+        "Z001": {
+          "refrigerant_each_m": 1.5699999999999983,
+          "drain_plan_m": 1.3400000000000014,
+          "fall_mm": 26.799999999999713,
+          "setback_m": 0.9000000000000002,
+          "sleeve": {
+            "host_ids": [
+              "s1370"
+            ],
+            "shortest_m": 0.5280218999999999,
+            "longest_m": 0.5280219,
+            "band_m": [
+              8.022799999999998,
+              8.285
+            ],
+            "storeys_checked": 3
+          },
+          "reduced_reach": 0.9808383233532935
+        },
+        "Z002": {
+          "refrigerant_each_m": 2.355000000000001,
+          "drain_plan_m": 2.125000000000001,
+          "fall_mm": 42.500000000000426,
+          "setback_m": 0.9000000000000008,
+          "sleeve": {
+            "host_ids": [
+              "s1370"
+            ],
+            "shortest_m": 0.5280218999999999,
+            "longest_m": 0.5280219,
+            "band_m": [
+              8.007099999999998,
+              8.285
+            ],
+            "storeys_checked": 3
+          },
+          "reduced_reach": 0.8927820602662929
+        }
+      }
+    }
+  ]
+}
