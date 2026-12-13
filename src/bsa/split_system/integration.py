@@ -39,7 +39,11 @@ def replay(m, b, levels, rooms, a, rows, receipt):
         t["balanced_pa"] = air["fan_pa"]
         p = spaces.polygon(r)
         air["dirty_coverage"] = layout.coverage(
-            p, layout.grid(p), t["coords"][:2], [air["dirty_t50_m"]]
+            p,
+            layout.grid(p),
+            t["coords"][:2],
+            [air["dirty_t50_m"]],
+            stable=bool(b["split"].get("setout_tolerance_m")),
         )[0]
         t["services"] = detail
     return measured, service

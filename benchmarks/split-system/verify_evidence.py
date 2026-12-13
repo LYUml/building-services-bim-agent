@@ -101,7 +101,12 @@ def gate(data):
             if r["passed"]:
                 require(
                     len(r["rooms"]) == n
-                    and r["checks"] == 3 + 11 * n
+                    and r["checks"]
+                    == (
+                        3 * (3 + 12 * n)
+                        if frozen["study"] == "platform"
+                        else 3 + 11 * n
+                    )
                     and not r["failures"]
                     and r["inputs_unchanged"],
                     "technical checks",
@@ -184,7 +189,16 @@ def gate(data):
 def replay(data, paired):
     import runpy
 
-    judge = runpy.run_path(str(HERE / "judge.py"))["review"]
+    judge = runpy.run_path(
+        str(
+            (
+                HERE.parent / "platform"
+                if data["frozen"]["study"] == "platform"
+                else HERE
+            )
+            / "judge.py"
+        )
+    )["review"]
     verify = runpy.run_path(str(HERE / "verify.py"))["verify"]
     require(read(paired / "frozen.json") == data["frozen"], "trial lock")
     for r in data["submissions"]:

@@ -16,12 +16,16 @@ def grid(p):
     return points[sh.contains_xy(p, *points.T)]
 
 
-def coverage(p, points, src, radii):
+def coverage(p, points, src, radii, stable=False):
     origin = np.broadcast_to(src, points.shape)
     near = np.sum((points - origin) ** 2, axis=1)
     visible = sh.covers(
         p.buffer(0.00001), sh.linestrings(np.stack([origin, points], axis=1))
     )
+    if stable:
+        # Round both independently to the same physical precision before the inclusive test.
+        distance = np.rint(1e6 * np.sqrt(near))
+        return [float((visible & (distance <= round(1e6 * r))).mean()) for r in radii]
     return [float((visible & (near <= r * r)).mean()) for r in radii]
 
 
@@ -46,11 +50,20 @@ def select(zone, b, slot, choice, scene, windows):
     if (choice["indoor"], choice["outdoor"]) != tuple(device[:2]):
         raise ValueError("Equipment mismatch " + key)
     step, span, sense = choice["depth_m"], choice["span_m"], choice["sense"]
+    cfg = b["split"]
+    tolerance = cfg.get("setout_tolerance_m", 0.0)
+    back = choice.get("setback_m", cfg["back_from_inner_face_m"])
+    if cfg.get("survey_bays_only") and abs(round(step * 200) - step * 200) > 1e-6:
+        raise ValueError("Use the 5 mm project setting grid " + key)
+    if back not in slot.get("setbacks_m", [cfg["back_from_inner_face_m"]]):
+        raise ValueError("Unavailable external platform " + key)
+    slot = dict(slot, setback_m=back)
     if (
         type(sense) is not int
         or sense not in [-1, 1]
         or not any(
-            span == v and lo - 1e-7 <= step <= hi + 1e-7 for v, lo, hi in slot["depths"]
+            span == v and lo + tolerance - 1e-7 <= step <= hi - tolerance + 1e-7
+            for v, lo, hi in slot["depths"]
         )
     ):
         raise ValueError("Outside service bay " + key)
@@ -93,12 +106,53 @@ def select(zone, b, slot, choice, scene, windows):
     ) or not math.isclose(fan["t50_m"], t["t50_m"], abs_tol=1e-5):
         raise ValueError("Inconsistent reference data " + key)
     p = spaces.polygon(zone)
-    dirty = coverage(p, grid(p), coords[:2], [fan["dirty_t50_m"]])[0]
-    score = float(
-        row_score(
-            t["coverage"], dirty, t["max_distance_m"] / fan["dirty_t50_m"], length
+    samples = grid(p)
+    dirty = coverage(
+        p, samples, coords[:2], [fan["dirty_t50_m"]], stable=bool(tolerance)
+    )[0]
+    clean, loaded, far = t["coverage"], dirty, t["max_distance_m"]
+    robust = t["geometry_screen"]
+    if tolerance:
+        trials = []
+        for change in (-tolerance, 0.0, tolerance):
+            actual = step + change
+            point = geometry.points(slot, actual, span, sense)
+            geometry.check_geometry(zone, scene, slot, point, width, actual)
+            performance.refrigerant(
+                prod, length + change, length + change, ref["lift_m"]
+            )
+            if (
+                drain["end"][2] - 0.06 - change * cfg["drain_grade"]
+                < zone["z"] + b["limits"]["free_m"]
+            ):
+                raise ValueError("Drain tolerance " + key)
+            reach, restricted = coverage(
+                p, samples, point[:2], [fan["t50_m"], fan["dirty_t50_m"]], stable=True
+            )
+            dist = max(math.dist(pt, point[:2]) for pt in sh.get_coordinates(p))
+            ratio = fan["t50_m"] / dist
+            trials.append(
+                dict(
+                    offset_m=change,
+                    clean=reach,
+                    loaded=restricted,
+                    far_m=dist,
+                    ratio=ratio,
+                )
+            )
+        clean = min(z["clean"] for z in trials)
+        loaded = min(z["loaded"] for z in trials)
+        far = max(z["far_m"] for z in trials)
+        limits = b["limits"]
+        robust = clean >= limits["minimum_coverage"] and all(
+            limits["min_t50_ratio"] <= v["ratio"] <= limits["max_t50_ratio"]
+            for v in trials
         )
-    )
+        route["stress"] = dict(
+            trials=trials, clean=clean, loaded=loaded, far_m=far, passed=robust
+        )
+        t["stress"] = route["stress"]
+    score = float(row_score(clean, loaded, far / fan["dirty_t50_m"], length))
     xyz = unit["xyz"]
     dist, levels = sound.contribution(
         xyz, prod["cooling_lwa"], [w["xyz"] for w in windows], b["split"]["directivity"]
@@ -110,7 +164,7 @@ def select(zone, b, slot, choice, scene, windows):
         quality=score,
         services=dict(air=fan, refrigerant=ref, condensate=cd, outdoor_xyz=xyz),
     )
-    ok = t["geometry_screen"] and fan["status"] == "pass" and cd["status"] == "pass"
+    ok = robust and fan["status"] == "pass" and cd["status"] == "pass"
     return dict(
         choice=choice,
         row=t,
@@ -171,36 +225,63 @@ def options(zone, slots, els, windows, b):
         for s in {item[0] for slot in slots for item in slot["depths"]}
     }
     plans = []
+    safe = p.difference(scene["inside"]).buffer(-max(0.51, width / 2) + 1e-6)
+    sh.prepare(safe)
+    tolerance = b["split"].get("setout_tolerance_m", 0.0)
     for i, slot in enumerate(slots):
+        backs = slot.get("setbacks_m", [b["split"]["back_from_inner_face_m"]])
         candidates = []
         for span, low, high in slot["depths"]:
             fan = fans[span]
             beginning = max(
-                low,
-                prod["min_m"]
-                + width / 2
-                - b["split"]["back_from_inner_face_m"]
-                + 0.00001,
+                low + tolerance,
+                prod["min_m"] + tolerance + width / 2 - max(backs) + 0.00001,
             )
             # Five-millimetre set-out increments. Avoid a candidate-by-grid distance matrix.
             depths = (
-                np.arange(math.ceil(beginning * 200 - 1e-7), round(high * 200) + 1)
+                np.arange(
+                    math.ceil(beginning * 200 - 1e-7),
+                    math.floor((high - tolerance) * 200 + 1e-7) + 1,
+                )
                 / 200
             )
             if not len(depths):
                 continue
             u, v = slot["along"]
+            if b["split"].get("survey_bays_only"):
+                candidates_ok = np.ones(len(depths), dtype=bool)
+                for shift in (-tolerance, 0.0, tolerance):
+                    axis = np.array(slot["anchor"]) + (depths + shift)[:, None] * [
+                        -v,
+                        u,
+                    ]
+                    for side in (-span / 2, 0.0, span / 2):
+                        candidates_ok &= sh.contains_xy(
+                            safe, *(axis + np.array([u, v]) * side).T
+                        )
+                depths = depths[candidates_ok]
+                if not len(depths):
+                    continue
             for sign in (-1, 1):
                 side = sign * span / 2
                 org = np.asarray(slot["anchor"]) + np.array([u, v]) * side
                 sources = org + depths[:, None] * [-v, u]
                 farthest = np.zeros(len(depths))
-                for pt in verts:
-                    farthest = np.maximum(farthest, np.hypot(*(sources - pt).T))
-                nominal, loaded = [
-                    bounds(pts, slot, side, depths, fan[k])
-                    for k in ("t50_m", "dirty_t50_m")
-                ]
+                nominal = np.ones(len(depths))
+                loaded = np.ones(len(depths))
+                for delta in (-tolerance, 0.0, tolerance) if tolerance else (0.0,):
+                    at = sources + np.array([-v, u]) * delta
+                    for pt in verts:
+                        farthest = np.maximum(farthest, np.hypot(*(at - pt).T))
+
+                    def screen(tag):
+                        radius = fan[tag]
+                        if tolerance:
+                            radius = (round(1e6 * radius) + 0.5) / 1e6
+                        return bounds(pts, slot, side, depths + delta, radius)
+
+                    nominal = np.minimum(nominal, screen("t50_m"))
+                    loaded = np.minimum(loaded, screen("dirty_t50_m"))
                 candidates.append(
                     [
                         depths,
@@ -229,33 +310,42 @@ def options(zone, slots, els, windows, b):
             & (clean / far >= limit["min_t50_ratio"])
             & (clean / far <= limit["max_t50_ratio"])
         )
-        best = None
-        for k in np.argsort(-upper - 100 * ok, kind="stable"):
-            if best is not None and (bool(ok[k]), upper[k] + 1e-9) < (
-                best["ok"],
-                best["score"],
-            ):
-                break
-            choice = dict(
-                key=zone["key"],
-                mount=i,
-                span_m=float(span[k]),
-                depth_m=float(depth[k]),
-                sense=int(sense[k]),
-                indoor=device[0],
-                outdoor=device[1],
-            )
-            try:
-                item = select(zone, b, slot, choice, scene, windows)
-            except ValueError:
-                continue
-            if best is None or (item["ok"], item["score"]) > (
-                best["ok"],
-                best["score"],
-            ):
-                best = item
-        if best is not None:
-            plans.append(best)
+        # For a fixed bay the acoustic footprint depends only on the rack.
+        # Try all approved setbacks. A deeper rack may enable a shorter indoor run.
+        order = np.argsort(-upper - 100 * ok, kind="stable")
+        for back in backs:
+            best = None
+            penalty = 1.5 * (back - b["split"]["back_from_inner_face_m"])
+            for k in order:
+                if best is not None and (bool(ok[k]), upper[k] - penalty + 1e-9) < (
+                    best["ok"],
+                    best["score"],
+                ):
+                    break
+                if depth[k] - width / 2 + back - tolerance < prod["min_m"] + 0.00001:
+                    continue
+                choice = dict(
+                    key=zone["key"],
+                    mount=i,
+                    span_m=float(span[k]),
+                    depth_m=float(depth[k]),
+                    sense=int(sense[k]),
+                    indoor=device[0],
+                    outdoor=device[1],
+                )
+                if "setbacks_m" in slot:
+                    choice["setback_m"] = back
+                try:
+                    item = select(zone, b, slot, choice, scene, windows)
+                except ValueError:
+                    continue
+                if best is None or (item["ok"], item["score"]) > (
+                    best["ok"],
+                    best["score"],
+                ):
+                    best = item
+            if best is not None:
+                plans.append(best)
     if not plans:
         raise ValueError("No feasible facade route " + zone["id"])
     return plans

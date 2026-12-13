@@ -102,12 +102,31 @@ def review(model, b, levels, system, rows, receipt):
                 air_m3s=product["air_m3s"],
                 cooling_lwa=product["cooling_lwa"],
             )
+            if system.get("service_routes") and (
+                b["split"].get("setout_tolerance_m") or b["split"].get("platforms_m")
+            ):
+                route = system["service_routes"][t["key"]]
+                slot = route["slot"]
+                u, v = slot["along"]
+                x, y = slot["anchor"]
+                # Back face recovered from installed pipe endpoint, independent of shell width.
+                q = n["L" + j]["end"]
+                back = (q[0] - x) * v - (q[1] - y) * u
+                if not close(
+                    back,
+                    slot.get("setback_m", b["split"]["back_from_inner_face_m"]),
+                    0.0002,
+                ):
+                    raise ValueError("Reopened platform setback " + name)
+                metrics["setback_m"] = back
+                if "stress" in route:
+                    metrics["stress"] = route["stress"]
             results[t["key"]] = metrics
             units[name] = dict(
                 xyz=metrics["outdoor_xyz"], cooling_lwa=metrics["cooling_lwa"]
             )
         acoustic[level["id"]] = sound.review(
-            units, sound.receivers(source[level["id"]]), b["split"]
+            units, sound.survey_windows(source, level["id"], b["split"]), b["split"]
         )
     return dict(
         rooms=results,
@@ -119,6 +138,7 @@ def review(model, b, levels, system, rows, receipt):
         status="pass"
         if all(
             q["air"]["status"] == q["condensate"]["status"] == "pass"
+            and q.get("stress", {}).get("passed", True)
             for q in results.values()
         )
         and all(s["status"] == "pass" for s in acoustic.values())

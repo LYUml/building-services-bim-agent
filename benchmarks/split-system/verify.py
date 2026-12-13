@@ -62,6 +62,21 @@ def verify(folder, m, b, grade):
             "condenser " + k,
         )
         air = svc["rooms"][k]["air"]
+        if "setback_m" in q:
+            row = svc["rooms"][k]
+            require(close(row["setback_m"], q["setback_m"]), "rack " + k)
+            stress = row["stress"]
+            require(
+                all(
+                    close(stress[a], q[c])
+                    for a, c in (
+                        ("clean", "worst_clean"),
+                        ("loaded", "worst_filtered"),
+                        ("far_m", "worst_distance_m"),
+                    )
+                ),
+                "installation tolerance " + k,
+            )
         require(
             close(air["dirty_lps"], q["loaded_lps"])
             and close(air["trim_pa"], q["trim_pa"]),
@@ -215,6 +230,16 @@ def verify(folder, m, b, grade):
                 ],
                 "equipment schedule " + k,
             )
+            if "setback_m" in q:
+                require(
+                    any(
+                        "PLAN" in txt
+                        and "U" + j in txt
+                        and f"Setback {q['setback_m']:.3f} m" in txt
+                        for txt in t
+                    ),
+                    "rack tag " + k,
+                )
             h = t.index(k)
             require(
                 t[h + 1 : h + 4]
@@ -243,12 +268,35 @@ def verify(folder, m, b, grade):
         ),
         "services report",
     )
+    if b["split"].get("setout_tolerance_m"):
+        require("Installation sensitivity" in txt, "installation report")
+        for k, q in detail.items():
+            require(
+                all(
+                    value in txt
+                    for value in (
+                        f"{q['setback_m']:.3f}",
+                        f"{100 * q['worst_clean']:.2f}%",
+                        f"{100 * q['worst_filtered']:.2f}%",
+                        f"{q['worst_distance_m']:.3f}",
+                    )
+                ),
+                "reported stress " + k,
+            )
     require(
         not read(folder / "field-template.json")["measured"]
         and not svc["field_verified"]
         and not svc["construction_approved"],
         "measurement boundary",
     )
+    if "windows" in grade:
+        n_window = grade["windows"]
+        require(
+            "Installation sensitivity" in txt
+            and f"Top ten of {n_window} window centres" in txt
+            and len(read(folder / "field-template.json")["windows"]) == n_window,
+            "stack exposure report",
+        )
     bc = read(folder / "Coordination/review.json")
     require(
         bc["bcf_sha256"] == doc["BCF"]
@@ -282,6 +330,12 @@ def verify(folder, m, b, grade):
 
 
 def audit(root):
+    study = read(root / "frozen.json")["study"]
+    judge = (
+        HERE.parent / "platform" / "judge.py"
+        if study == "platform"
+        else HERE / "judge.py"
+    )
     result = []
     for entry in read(root / "anonymous.json"):
         case, slot = entry["case"], entry["slot"]
@@ -300,7 +354,7 @@ def audit(root):
             "submitted hashes",
         )
         m, b = map(read, orig)
-        grade = runpy.run_path(str(HERE / "judge.py"))["review"](
+        grade = runpy.run_path(str(judge))["review"](
             m, b, read(folder / "plan.json"), required
         )
         require(all(entry[k] == v for k, v in grade.items()), "grade changed")

@@ -193,3 +193,82 @@ def test_interval_upper_bound():
             - 0.86 * np.array([0.6, 0.8])
         )
         assert curve[i] == np.mean(np.linalg.norm(pts - loc, axis=1) <= 3.0)
+
+
+def test_precision_of_visible_reach():
+    import shapely as sh
+    from bsa.split_system.layout import coverage
+
+    p = sh.box(-1, -1, 3, 3)
+    points = np.array([[2 + 4e-16, 0], [2 + 1e-6, 0]])
+    assert coverage(p, points, (0, 0), [2.0], stable=True) == [0.5]
+    assert coverage(p, points, (0, 0), [2 - 4e-16], stable=True) == [0.5]
+
+
+def test_all_glazing_including_other_floors(b):
+    import shapely as sh
+
+    by = {
+        i: [dict(kind="WINDOW", id=i, p=sh.box(x - 1, -0.1, x + 1, 0.1), z=z, h=1.5)]
+        for i, x, z in [("low", 15, 0), ("high", 0, 3)]
+    }
+    cfg = b["split"]
+    assert len(sound.survey_windows(by, "low", cfg)) == 1
+    cfg["all_storeys"] = True
+    windows = sound.survey_windows(by, "low", cfg)
+    assert [w["level"] for w in windows] == ["low", "high"]
+    assert (
+        sound.review({"O": dict(xyz=[0, -1, 2.65], cooling_lwa=58)}, windows, cfg)[
+            "critical"
+        ]
+        == "high"
+    )
+
+
+def test_large_pair_needs_the_farther_platform():
+    from bsa.split_system import layout, geometry
+
+    b = json.loads((ROOT / "benchmarks/platform/brief.json").read_bytes())
+    b["loads"]["internal_w_m2"] = 110
+    z = dict(
+        key="Z001",
+        id="r",
+        net_area_m2=16,
+        glass_m2=6,
+        h=3,
+        facade_m=4,
+        base=0,
+        roof=0,
+        z=0,
+        index=1,
+        floor="a",
+        wkt="POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))",
+    )
+    slot = dict(
+        anchor=[2, 0], along=[1, 0], setbacks_m=[0.9, 1.8], depths=[[1.84, 2, 2.10]]
+    )
+    windows = [dict(id="w", xyz=[1, 0.3, 2])]
+    plans = layout.options(z, [slot], [], windows, b)
+    assert len(plans) == 1
+    q = plans[0]["choice"]
+    assert q["indoor"] == "FDXM50F9" and q["setback_m"] == 1.8
+    assert len(plans[0]["route"]["stress"]["trials"]) == 3
+    for patch, reason in [
+        ({"depth_m": 2.01}, "Outside service bay"),
+        ({"depth_m": 2.021}, "setting grid"),
+        ({"setback_m": 1.5}, "platform"),
+    ]:
+        with pytest.raises(ValueError, match=reason):
+            layout.select(z, b, slot, dict(q, **patch), geometry.geo([]), windows)
+
+
+def test_product_tables_cannot_disagree_on_large_neck(b):
+    from bsa.roomair import design
+
+    assert [x[3] for x in perf.DATA["tmra"]["355.6"]] == [10, 13, 15, 17]
+    for device in b["devices"]:
+        for span in (1.72, 2.32):
+            duty = design.hydraulic(device, span, b)
+            operating = perf.air(device, span, b)
+            assert duty["external_pa"] == pytest.approx(operating["path_pa"])
+            assert duty["t50_m"] == pytest.approx(operating["t50_m"])

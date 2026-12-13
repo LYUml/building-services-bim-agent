@@ -6,8 +6,9 @@ from reportlab.lib.colors import HexColor
 
 def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
     served = service["rooms"]
-    for start in range(0, len(rows), 9):
-        chunk = rows[start : start + 9]
+    batch = 6 if b["split"].get("setout_tolerance_m") else 9
+    for start in range(0, len(rows), batch):
+        chunk = rows[start : start + batch]
         page(
             "Outdoor equipment and routes",
             "Editable service runs from reopened connectors. Local coordinates and line lengths in m. Cooling charge and condensate values are design checks.",
@@ -204,12 +205,68 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             ]
         ):
             txt(37, 483 + 16 * i, line, 10, ink)
+        if b["split"].get("setout_tolerance_m"):
+            tol = 1000 * b["split"]["setout_tolerance_m"]
+            page(
+                "Installation sensitivity",
+                "Check nominal placement and both indoor set-out displacements. Outdoor rack and surveyed windows held fixed.",
+            )
+            cols = [41, 100, 197, 282, 365, 448, 536, 624, 710]
+            row(
+                121,
+                cols,
+                [
+                    "ID",
+                    "Rack m",
+                    "Shift mm",
+                    "Clean",
+                    "Loaded",
+                    "Far m",
+                    "T50 / far",
+                    "ODU",
+                    "Review",
+                ],
+                True,
+            )
+            for i, t in enumerate(chunk):
+                data = served[t["key"]]
+                for j, w in enumerate(data["stress"]["trials"]):
+                    row(
+                        146 + i * 55 + j * 15,
+                        cols,
+                        [
+                            t["key"] if j == 0 else "",
+                            f"{data['setback_m']:.3f}" if not j else "",
+                            f"{w['offset_m'] * 1000:+.0f}",
+                            f"{100 * w['clean']:.2f}%",
+                            f"{100 * w['loaded']:.2f}%",
+                            f"{w['far_m']:.3f}",
+                            f"{w['ratio']:.3f}",
+                            data["outdoor"] if j == 0 else "",
+                            ("OK" if data["stress"]["passed"] else "CHECK")
+                            if j == 0
+                            else "",
+                        ],
+                    )
+            for j, line in enumerate(
+                [
+                    f"Rack setback from inside face along the service axis. Increase indoor depth by {tol:g} mm for positive shift. Check access, sleeves, drain fall and reach.",
+                    "Shown shifts are discrete project checks. Confirm intermediate construction positions, structural support and actual wall thickness.",
+                    "The lowest clean and loaded reach fractions and longest throw path inform selection. The circuit dimensions and annual model use the nominal setting.",
+                    "Reach compares distances to one micrometre for reproducibility. This rounding does not specify installation accuracy.",
+                ]
+            ):
+                txt(37, 469 + j * 18, line, 10, ink)
     for floor, v in service["noise"].items():
         page(
             "Cooling noise at the facade",
-            "Level "
-            + floor
-            + "    /    Combined sound pressure at the ten most exposed window centres. Full contributions are recorded in services.json.",
+            f"Source floor {floor}   /   Top ten of {len(v['receivers'])} window centres   /   "
+            + (
+                "All surveyed storeys"
+                if b["split"].get("all_storeys")
+                else "Source storey only"
+            )
+            + "   /   See services.json for individual contributions.",
         )
         critical = v["critical"]
         txt(36, 131, "Critical window     " + critical, 14, ink, True)
@@ -225,7 +282,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             169,
             [41, 167, 301, 416, 535, 681],
             [
-                "Receiver",
+                "Window / floor" if b["split"].get("all_storeys") else "Receiver",
                 "Nearest m",
                 "Loudest unit",
                 "Unit dBA",
@@ -241,7 +298,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 at,
                 [41, 167, 301, 416, 535, 681],
                 [
-                    w["id"],
+                    w["id"] + (" / " + w["level"] if "level" in w else ""),
                     f"{w['nearest_m']:.2f}",
                     loud,
                     f"{w['sources_dba'][loud]:.2f}",

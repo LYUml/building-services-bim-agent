@@ -213,7 +213,17 @@ def drawing(m, lv, idx, service, receipt, b):
         k = 1000 / scale
         x = 18 + (0.90 if spec["size_mm"][0] < 800 else 1.30) * k
         # Same scale and orientation as the section. Separate plan paths retain port offset.
-        txt(240, top - 3, "PLAN    /    U" + j + "   to   O" + j, 3.5, True)
+        txt(
+            240,
+            top - 3,
+            "PLAN    /    U"
+            + j
+            + "   to   O"
+            + j
+            + f"    /    Setback {result.get('setback_m', b['split']['back_from_inner_face_m']):.3f} m",
+            3.5,
+            True,
+        )
         txt(182, top - 3, "SECTION", 3.5, True)
         line(228, top + 1, 228, top - height + 15)
         w = 0.9 if spec["size_mm"][0] < 800 else 1.30
@@ -236,7 +246,7 @@ def drawing(m, lv, idx, service, receipt, b):
         ):
             yy = mid_plan + offset * k
             line(start, yy, stop, yy, ink)
-        plane = end - b["split"]["back_from_inner_face_m"] * k
+        plane = end - result.get("setback_m", b["split"]["back_from_inner_face_m"]) * k
         for t in (-1, 1):
             line(
                 plane, mid_plan + t * 0.22 * k, plane, mid_plan + t * 0.47 * k, "A-WALL"
@@ -265,7 +275,7 @@ def drawing(m, lv, idx, service, receipt, b):
             spec["size_mm"][2] / scale,
         )
         rect(x3, z(cond["end"][2] - 0.08), 0.13 * k, 0.16 * k)
-        wall = x2 - b["split"]["back_from_inner_face_m"] * k
+        wall = x2 - result.get("setback_m", b["split"]["back_from_inner_face_m"]) * k
         line(wall, z(mid + 0.114), wall, z(mid + 0.228), "A-WALL")
         line(wall, z(mid - 0.30), wall, z(cond["end"][2] - 0.06), "A-WALL")
         line(x, z(gas["start"][2]), x2, z(gas["end"][2]), "P-PAIR")
@@ -294,7 +304,12 @@ def drawing(m, lv, idx, service, receipt, b):
     for i, msg in enumerate(
         [
             f"Cooling noise at {noise['critical']}    {noise['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
-            "All listed units operating. Confirm ambient level, reflections, vibration and acoustic treatment.",
+            (
+                "All surveyed floors."
+                if b["split"].get("all_storeys")
+                else "This floor only."
+            )
+            + " All units operating. Confirm ambient level, reflections, vibration and vibration isolation.",
             "Outdoor access and discharge are reserved. Verify bracket, structure and safe maintenance access.",
             "The service opening is proposed. Survey the wall and confirm fire and weather sealing.",
             "Verify pipe insulation, R32 application limits, pump batch flow and receptor capacity before installation.",

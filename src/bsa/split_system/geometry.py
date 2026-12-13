@@ -89,9 +89,27 @@ def piers(r, scene, b):
                     )
                 ):
                     continue
-                result.append(
-                    dict(anchor=base, along=axis, angle=angle, wall_m=cut.length)
-                )
+                bay = dict(anchor=base, along=axis, angle=angle, wall_m=cut.length)
+                if project.get("platforms_m"):
+                    bay["setbacks_m"] = [
+                        d
+                        for d in project["platforms_m"]
+                        if not scene["outer"].intersects(
+                            rectangle(
+                                base,
+                                axis,
+                                back - 0.20,
+                                d + 0.373 + reach,
+                                0.435 + access,
+                            )
+                        )
+                        and not scene["openings"].intersects(
+                            rectangle(base, axis, -0.05, d, 0.22)
+                        )
+                    ]
+                    if not bay["setbacks_m"]:
+                        continue
+                result.append(bay)
     return result
 
 

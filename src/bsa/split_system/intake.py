@@ -68,13 +68,36 @@ def stations(room, scene, b):
 
 def intake(m, b):
     levels = survey.prepare(m, b)
+    cfg = b["split"]
+    if cfg.get("all_storeys") and len(levels) != 1:
+        raise ValueError("All-storey receiver study needs one active source floor")
+    distances = cfg.get("platforms_m", [])
+    if "platforms_m" in cfg and (
+        not distances
+        or sorted(set(distances)) != distances
+        or distances[0] != cfg["back_from_inner_face_m"]
+        or not all(0.90 <= x <= 2.0 for x in distances)
+    ):
+        raise ValueError("Survey supported rack setbacks in ascending metres")
+    if not 0 <= cfg.get("setout_tolerance_m", 0) <= 0.10:
+        raise ValueError("Check installation tolerance")
     by = spaces.parse(m)
     mounts = {}
     glazing = {}
     for level in levels:
         els = by[level["id"]]
         scene = g.geo(els)
-        glazing[level["id"]] = sound.receivers(els)
+        glazing[level["id"]] = sound.survey_windows(by, level["id"], cfg)
         for room in level["rooms"]:
-            mounts[room["key"]] = stations(room, scene, b)
+            if cfg.get("survey_bays_only"):
+                spans = cfg["spans_m"]
+                if not spans or any(not 1.72 <= v <= 2.32 for v in spans):
+                    raise ValueError("Check admissible air terminal separation")
+                # Architecture-only survey. No indoor terminal or preferred depth in the input.
+                mounts[room["key"]] = [
+                    dict(slot, depths=[[v, 1.10, 7.40] for v in spans])
+                    for slot in g.piers(room, scene, b)
+                ]
+            else:
+                mounts[room["key"]] = stations(room, scene, b)
     return dict(m, zones=survey.flatten(levels), mounts=mounts, receivers=glazing)

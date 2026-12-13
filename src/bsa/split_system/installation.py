@@ -17,7 +17,7 @@ def installation(room, row, slot, depth, sense, b):
     axis = slot["along"]
     # The supply axis is local +X. A side face points outwards on either handed unit.
     yaw = math.atan2(axis[1] * sense, axis[0] * sense)
-    walls = cfg["back_from_inner_face_m"]
+    walls = slot.get("setback_m", cfg["back_from_inner_face_m"])
     drain = cfg["air_break_m"]
     top = room["h"] + room["z"]
     center = top - 0.22
@@ -93,7 +93,7 @@ def installation(room, row, slot, depth, sense, b):
     reserve = rectangle(
         a,
         axis,
-        walls - 0.20,
+        cfg["back_from_inner_face_m"] - 0.20,
         walls + d + cfg["discharge_m"],
         w / 2 + cfg["access_side_m"],
     )
@@ -168,6 +168,7 @@ def compile_job(a, rooms, rows, routes, b):
         equipment.update(segments["units"])
         pipes.update(segments["pipes"])
         a["nodes"][name]["pipe_ports"] = segments["ports"]
+        a.setdefault("service_routes", {})[r["key"]] = route
     for level, cuts in zip(a["levels"], clearances, strict=True):
         cut_clearances(level, cuts)
     a["services"] = dict(equipment=equipment, pipes=pipes)

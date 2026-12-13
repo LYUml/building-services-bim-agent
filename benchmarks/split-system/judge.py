@@ -85,7 +85,7 @@ def fan(d, span, b, test):
     return lo, trim, line(term, q, 3) * 0.3048, line(term, lo, 3) * 0.3048
 
 
-def review(m, b, p, hashes):
+def review(m, b, p, hashes, *, installation=False):
     failures = []
     checks = 0
     key = "plan"
@@ -159,11 +159,21 @@ def review(m, b, p, hashes):
         )
         width, thick, _ = np.array(prod["size_mm"]) / 1000
         out = cfg["back_from_inner_face_m"]
+        if installation:
+            out = v.get("setback_m", out)
+            test(
+                out in bay["setbacks_m"]
+                and abs(round(depth * 200) - depth * 200) < 1e-6,
+                "rack or setting grid",
+            )
         top = z["z"] + z["h"]
         point = [*map(float, a + n * (out + thick / 2)), top - cfg["condenser_drop_m"]]
         half = width / 2 + cfg["access_side_m"]
         reserve = sh.LineString(
-            [a + (out - 0.20) * n, a + (out + thick + cfg["discharge_m"]) * n]
+            [
+                a + (cfg["back_from_inner_face_m"] - 0.20) * n,
+                a + (out + thick + cfg["discharge_m"]) * n,
+            ]
         ).buffer(half, cap_style="flat")
         test(
             all(prior.disjoint(reserve) for prior in reservations), "outdoor separation"
@@ -212,7 +222,17 @@ def review(m, b, p, hashes):
             poly.buffer(0.00001),
         )
         clean, filtered = [
-            float(np.mean(visible & (dist <= rad))) for rad in (nominal, dirty)
+            float(
+                np.mean(
+                    visible
+                    & (
+                        (np.round(dist * 1e6) <= round(rad * 1e6))
+                        if installation
+                        else (dist <= rad)
+                    )
+                )
+            )
+            for rad in (nominal, dirty)
         ]
         far = max(math.dist(sx, pt) for pt in poly.exterior.coords)
         test(
@@ -244,6 +264,8 @@ def review(m, b, p, hashes):
             + 15 * min(1, dirty / far)
             + 15 * max(0, 1 - length / 10),
         )
+        if installation:
+            detail[key].update(far_m=far, t50_loaded_m=dirty, setback_m=out)
     peak = 10 * math.log10(max(sum(sources)))
     key = "all"
     test(peak <= cfg["window_dba"], "receiver")

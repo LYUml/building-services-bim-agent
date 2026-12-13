@@ -59,7 +59,16 @@ def hydraulic(device, span, b):
     limits = b["limits"]
     q = device[5]
     d = device[8] * 0.001
-    t50, terminal = diffuser(q, device[8], b["tmra"])
+    table = b["tmra"]
+    if b.get("split"):
+        # One product row for duty point, pressure and throw at both filter states.
+        from bsa.split_system.performance import DATA
+
+        table = {
+            diameter: [[v[0], v[3], v[4]] for v in rows]
+            for diameter, rows in DATA["tmra"].items()
+        }
+    t50, terminal = diffuser(q, device[8], table)
     length = span - 0.52 - 0.9
     v = q * 0.001 / (math.pi * d * d / 4)
     pressure = (

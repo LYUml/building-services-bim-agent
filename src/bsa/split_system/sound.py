@@ -42,6 +42,12 @@ def receivers(elements):
     ]
 
 
+def survey_windows(by, level, cfg):
+    if not cfg.get("all_storeys"):
+        return receivers(by[level])
+    return [dict(w, level=floor) for floor, els in by.items() for w in receivers(els)]
+
+
 def review(units, windows, limits):
     if not units or not windows:
         return {"status": "review", "reason": "Receiver or source missing"}
@@ -84,5 +90,11 @@ def review(units, windows, limits):
         margin_db=float(limit - combined[worst]),
         doubled_directivity_dba=float(combined[worst] + 10 * np.log10(2)),
         minimum_distance_m=float(distances.min()),
-        scope="All selected outdoor units at nominal cooling power. Same-level glazing. No screening credit. Check reflections, near-field, ambient noise, tonal content and other levels on site.",
+        scope="All selected outdoor units at nominal cooling power. "
+        + (
+            "All surveyed storeys."
+            if limits.get("all_storeys")
+            else "Same-level glazing."
+        )
+        + " No screening credit. Check reflections, near-field, ambient noise, tones and unobserved neighbours.",
     )

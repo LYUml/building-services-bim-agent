@@ -42,11 +42,13 @@ def frozen(revision):
 
 
 def sample(a):
-    if a.study in ("roomair", "split-system"):
+    if a.study in ("roomair", "split-system", "platform"):
         import sys
 
         sys.path.insert(0, str(HERE))
-        if a.study == "split-system":
+        if a.study == "platform":
+            from platform_cases import draw, source
+        elif a.study == "split-system":
             from source_cases import draw, source
         else:
             from sample import draw, source
@@ -201,12 +203,14 @@ if __name__ == "__main__":
     p.add_argument("action", choices=["sample", "work", "grade"])
     p.add_argument("revision")
     p.add_argument(
-        "--study", choices=["plant", "roomair", "split-system"], default="plant"
+        "--study",
+        choices=["plant", "roomair", "split-system", "platform"],
+        default="plant",
     )
     for flag in ("out", "archive", "bsa", "stock", "codex"):
         p.add_argument("--" + flag, type=Path, required=flag == "out")
     a = p.parse_args()
-    if a.study in ("roomair", "split-system"):
+    if a.study in ("roomair", "split-system", "platform"):
         HERE = HERE.parent / a.study
         PROMPT = HERE / "task.txt"
         BRIEF = HERE / "brief.json"
