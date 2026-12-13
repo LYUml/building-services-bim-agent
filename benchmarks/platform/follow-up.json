@@ -1,0 +1,368 @@
+{
+  "source": {
+    "schema": "bsa.source-candidate/1",
+    "commit": "5e3e07f7eacb2058f76f06a5fc86ba9a6de1c87f",
+    "version": "0.1.0b7",
+    "archive": "building-services-agent-source.zip",
+    "sha256": "da3a936cbed956d277c68e6a8fd39be97d4a885dbd0366e063f1df850829c35d",
+    "bytes": 26337506,
+    "uncompressed_bytes": 61084411,
+    "entries": 4275,
+    "verified_committed_members": 3850,
+    "git_version": "git version 2.56.0.windows.4",
+    "format": "git archive zip",
+    "release_published": false,
+    "design_accepted": false
+  },
+  "clean_install": {
+    "archive_sha256": "da3a936cbed956d277c68e6a8fd39be97d4a885dbd0366e063f1df850829c35d",
+    "command": [
+      "Setup.cmd"
+    ],
+    "exit_code": 0,
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "empty_roaming_and_local_profiles": true,
+    "uses_installed_licensed_autodesk_hosts": true,
+    "rooms": 8,
+    "sheets": 2,
+    "members": 47,
+    "revit_exit_codes": [
+      0
+    ],
+    "plots": [
+      {
+        "sha256": "d97e7e6400eaf524168d321abb2def2dace5779988193a8878d4acea5120f061",
+        "accepted": true,
+        "note": "Golden Nugget sheet and plan retained. Checked tag leader, L/s, diameter and project block."
+      },
+      {
+        "sha256": "476d6e016264a000f84f67709dbae52cfeb1de6958e42a0bfabda7e5d18ef37a",
+        "accepted": true,
+        "note": "Both tables and title fit. Terminal identifiers, section, airflow and units visible at detail scale."
+      }
+    ],
+    "seconds": 489.8
+  },
+  "clean_tests": "88 passed in 129.78s (0:02:09)",
+  "frozen": "2022c9f5f43fa13527150e80cf36ab5b37b5e90e",
+  "checks": [
+    {
+      "case": "case-1",
+      "building": "18235",
+      "identical_choices": true,
+      "setup_commit": "5e3e07f7eacb2058f76f06a5fc86ba9a6de1c87f",
+      "solver": {
+        "failed": 0,
+        "worst_dba": 37.028127507075055,
+        "quality": 93.70827894389436,
+        "states": 1,
+        "evaluated": 188,
+        "search_complete": true,
+        "stations": [
+          188
+        ]
+      },
+      "checks": 45,
+      "tag_count": {
+        "M-001": 2,
+        "M-501": 2
+      },
+      "exit_code": 0,
+      "report": "45c3638196a6f3c2631ddd06eac72c3a9fa6b2bfdc9f77f881a7c78c6a43d65d",
+      "sha256": {
+        "Model": "9a0f843fff79322a3f5cbfa9bb20e824dd9607ba8e99d32aea8b09bba99eabd7",
+        "Brief": "b3c0ec41e3f6330b8e6dc7721dfea5c841980ed60e335bfbf723b156f6f6f635",
+        "Proposal": "f9d4bdc5aa7110aae8cd6732ff5e4bb9ca5d5341c51321245faa59719e0ec807",
+        "Revit": "186aad17092fbd4c2551bcaf1740d57f4d829c7d29e3ca56553db87cf8261acc",
+        "Readback": "bea0b678de1d573bac192c9ed36cfe5fb067ef9c1172855d0ad95877efa3ebe3",
+        "Annual": "7901b720395a5f45656a16656a98fe37070fae37b1b58740127121772ed97cf6",
+        "Services": "a1560b51ef55cbf5e777219e2c9dc9f572e0abf51b151149de4afcef66d4dd6c",
+        "Traverse": "3626ddf90e5981021059c17e148e8beffd1be647f94bd1a88ac602ce5bf29777",
+        "BCF": "9d05085c191ea65fa5d65aa1a853f725fd1c8f52460dc287380b4ed92dfb00b4",
+        "M-001": "3054064d22555f1f34301e40d879312c63355948129f8fcaef3247d6a6dc2186",
+        "M-501": "4c7578ac43f95d6d627d8e22dc97111d7a7c4b3a25f00d975f7aeb1ef2c64189"
+      },
+      "plan_sha256": "f9d4bdc5aa7110aae8cd6732ff5e4bb9ca5d5341c51321245faa59719e0ec807",
+      "area_m2": 15.263653683682247,
+      "delivery": {
+        "rooms": 1,
+        "physical_edges": 4,
+        "editable": 10,
+        "plots": [
+          "b7703a6377428ca23541a3bd971528a073dcb0fbfb6bd9d5e02a1b833d756d47",
+          "c838ad207d19a19b054528c9e2d9b780b71c675db44dcd94281cce1a511496be"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 2153.563,
+          "alternative": 2160.229,
+          "reference": 2049.705
+        },
+        "model": "186aad17092fbd4c2551bcaf1740d57f4d829c7d29e3ca56553db87cf8261acc",
+        "report": "45c3638196a6f3c2631ddd06eac72c3a9fa6b2bfdc9f77f881a7c78c6a43d65d",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 6,
+        "service": "pass",
+        "dwgs": [
+          "3054064d22555f1f34301e40d879312c63355948129f8fcaef3247d6a6dc2186",
+          "4c7578ac43f95d6d627d8e22dc97111d7a7c4b3a25f00d975f7aeb1ef2c64189"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false,
+        "completed": true
+      },
+      "visual": {
+        "case-1/issued/M-001/Drawing.pdf": {
+          "accepted": true,
+          "note": "商业楼的 Z001 通过引线标注在墙线外，室内外机及送回风符号可以分辨。总尺寸与设备表未裁切。",
+          "sha256": "b7703a6377428ca23541a3bd971528a073dcb0fbfb6bd9d5e02a1b833d756d47"
+        },
+        "case-1/issued/M-501/Drawing.pdf": {
+          "accepted": true,
+          "note": "剖面 O001 与右边线分离，单管长 2715 mm。局部平面和落差表完整。",
+          "sha256": "c838ad207d19a19b054528c9e2d9b780b71c675db44dcd94281cce1a511496be"
+        },
+        "case-1/issued/Performance.pdf": {
+          "accepted": true,
+          "note": "十一页检查完成。一组设备、三种安装偏差、窗外声级和模拟警告齐全。",
+          "sha256": "45c3638196a6f3c2631ddd06eac72c3a9fa6b2bfdc9f77f881a7c78c6a43d65d"
+        }
+      }
+    },
+    {
+      "case": "case-2",
+      "building": "18263",
+      "identical_choices": true,
+      "setup_commit": "5e3e07f7eacb2058f76f06a5fc86ba9a6de1c87f",
+      "solver": {
+        "failed": 0,
+        "worst_dba": 43.19328255223886,
+        "quality": 86.83971533519963,
+        "states": 3,
+        "evaluated": 224,
+        "search_complete": true,
+        "stations": [
+          24,
+          100
+        ]
+      },
+      "checks": 81,
+      "tag_count": {
+        "M-001": 4,
+        "M-501": 4
+      },
+      "exit_code": 0,
+      "report": "f01bd1e38b9c1de35e38c9e8601cab26d87c7be1696a26e042063d98428af9da",
+      "sha256": {
+        "Model": "ec1f96d2e50d1f40d4604c57d683ea78cbfd4368d27778fc0f149e9fef0931c9",
+        "Brief": "b3c0ec41e3f6330b8e6dc7721dfea5c841980ed60e335bfbf723b156f6f6f635",
+        "Proposal": "13c8d277592a07b47c08360c937eaed02376be7b0b9f09cf9ad2ecb6dff8de26",
+        "Revit": "5190d85b2e0bafa0f09a087a28936330728870a09531810f257504356fc3bc59",
+        "Readback": "9021b8435543e04789dbb4ff87fd311655399a85725adb53c41b377e0884b666",
+        "Annual": "48eba11a5d7dc0b174c37644c45836d8a38b729d514b1766ade4bd66c6dea037",
+        "Services": "974ce593cd4798841c78acb1c8181ea78e8be681b467a9761a8242817c2fc231",
+        "Traverse": "b9bc474526708ee41e6e7c4c42dde144ffe5d9b7d871902c4362492786600575",
+        "BCF": "c3a3272f923265d2f1ecca50da2c25d158887db2f2e0ce6499bb22c2871fa472",
+        "M-001": "0b939b03f64f18b53dbab5e62e5c6f5935664f3736eea41f4e7d35344042e4ef",
+        "M-501": "bf2d949ca26fe045c4e01c4c23fd364ba59b27d22308a84aec99a053be29620c"
+      },
+      "plan_sha256": "13c8d277592a07b47c08360c937eaed02376be7b0b9f09cf9ad2ecb6dff8de26",
+      "area_m2": 26.78502826786844,
+      "delivery": {
+        "rooms": 2,
+        "physical_edges": 8,
+        "editable": 20,
+        "plots": [
+          "dd3673296e9637ba3fb2a3860befdbc2e0a4a7d45444e49b39ed3d4d1f572475",
+          "ba614d871319e252bc490c4e4e927a6822d29523ad4bb2707d1404bd644d0cf3"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 3478.326,
+          "alternative": 3487.241,
+          "reference": 3306.148
+        },
+        "model": "5190d85b2e0bafa0f09a087a28936330728870a09531810f257504356fc3bc59",
+        "report": "f01bd1e38b9c1de35e38c9e8601cab26d87c7be1696a26e042063d98428af9da",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 12,
+        "service": "pass",
+        "dwgs": [
+          "0b939b03f64f18b53dbab5e62e5c6f5935664f3736eea41f4e7d35344042e4ef",
+          "bf2d949ca26fe045c4e01c4c23fd364ba59b27d22308a84aec99a053be29620c"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CalcSurfaceCentroid: 9 Surfaces have the Z coordinate < 0.",
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false,
+        "completed": true
+      },
+      "visual": {
+        "case-2/issued/M-001/Drawing.pdf": {
+          "accepted": true,
+          "note": "两套办公区设备的编号和室外机引线清楚，送回风与管线符号可以分别辨认。",
+          "sha256": "dd3673296e9637ba3fb2a3860befdbc2e0a4a7d45444e49b39ed3d4d1f572475"
+        },
+        "case-2/issued/M-501/Drawing.pdf": {
+          "accepted": true,
+          "note": "两台室外机的代号均在轮廓之外，退距、两组尺寸、接水点与坡降标注清楚。",
+          "sha256": "ba614d871319e252bc490c4e4e927a6822d29523ad4bb2707d1404bd644d0cf3"
+        },
+        "case-2/issued/Performance.pdf": {
+          "accepted": true,
+          "note": "十一页完整。两条设备记录、六个安装偏差位置、窗位、能耗和警告说明清晰。",
+          "sha256": "f01bd1e38b9c1de35e38c9e8601cab26d87c7be1696a26e042063d98428af9da"
+        }
+      }
+    },
+    {
+      "case": "case-3",
+      "building": "1793",
+      "identical_choices": true,
+      "setup_commit": "5e3e07f7eacb2058f76f06a5fc86ba9a6de1c87f",
+      "solver": {
+        "failed": 0,
+        "worst_dba": 42.27414143293711,
+        "quality": 88.60363937194145,
+        "states": 12858,
+        "evaluated": 1063888,
+        "search_complete": true,
+        "stations": [
+          88,
+          80,
+          100,
+          80
+        ]
+      },
+      "checks": 153,
+      "tag_count": {
+        "M-001": 8,
+        "M-501": 8
+      },
+      "exit_code": 0,
+      "report": "79311d151a6bc9e41ea733b9c8839b96be7f85697e8eabaa70fd0db89a5a4f2d",
+      "sha256": {
+        "Model": "4fac9bfd28c3bea09c73ad76a9097f65680a4421da4a2f233fceeeec98f0f871",
+        "Brief": "b3c0ec41e3f6330b8e6dc7721dfea5c841980ed60e335bfbf723b156f6f6f635",
+        "Proposal": "ba357662f4d8717b2b8d46cba11f74e19b3cd67e48a07a23a4c27c079ac75fdc",
+        "Revit": "059ba50ecd8e32c69a8c8675da976016dc38238ad4277a11095febe73780ef3d",
+        "Readback": "d8a1cbdb1192b573fb469436f87d167c6ecaf049763abcba2025f286905a9b3b",
+        "Annual": "d80c3f1bfef2e413323e965be89901c58c3f4fe50bbb51e8ea36d1c492e854dd",
+        "Services": "8e80caa4ee0ea99424f7eaa503ba9ff839c89eccbc441674ef43b25483bf7ca0",
+        "Traverse": "677c80b6e27ce4aceb77748718663133402796e9f39c9dd62ae1103898a3ef17",
+        "BCF": "a4070597371682f5ce7e856a26e88082866329bce577e441593f322c6fa898e4",
+        "M-001": "ef5d78898ef927c5ea60920d5dbb1f87c70a7300b1ad63cc4ad6671cfe7425b2",
+        "M-501": "70981076ae81502ecb70fa0b2e683880dbd63d0b383d93d09df0ebe0f414b888"
+      },
+      "plan_sha256": "ba357662f4d8717b2b8d46cba11f74e19b3cd67e48a07a23a4c27c079ac75fdc",
+      "area_m2": 48.58225222588362,
+      "delivery": {
+        "rooms": 4,
+        "physical_edges": 16,
+        "editable": 40,
+        "plots": [
+          "0f5bc798fca89d1e0c9c23edbf87a969148af572f64b0c766ade87d1b8b40ad1",
+          "e11f8f91a2924096abc2c453fe5d54e8b682bc48671b53134ecf3a97b3d4229b"
+        ],
+        "pages": 11,
+        "kwh": {
+          "base": 6012.137,
+          "alternative": 6038.635,
+          "reference": 5694.315
+        },
+        "model": "059ba50ecd8e32c69a8c8675da976016dc38238ad4277a11095febe73780ef3d",
+        "report": "79311d151a6bc9e41ea733b9c8839b96be7f85697e8eabaa70fd0db89a5a4f2d",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "pipe_edges": 24,
+        "service": "pass",
+        "dwgs": [
+          "ef5d78898ef927c5ea60920d5dbb1f87c70a7300b1ad63cc4ad6671cfe7425b2",
+          "70981076ae81502ecb70fa0b2e683880dbd63d0b383d93d09df0ebe0f414b888"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false,
+        "completed": true
+      },
+      "visual": {
+        "case-3/issued/M-001/Drawing.pdf": {
+          "accepted": true,
+          "note": "住宅四组风口、室内机和外机代号均能逐一辨认。整体尺寸、明细和图签均在框内。",
+          "sha256": "0f5bc798fca89d1e0c9c23edbf87a969148af572f64b0c766ade87d1b8b40ad1"
+        },
+        "case-3/issued/M-501/Drawing.pdf": {
+          "accepted": true,
+          "note": "四个剖面的 O001 至 O004 均避开设备轮廓。放大核对三根管路、冷媒长度和排水尺寸。",
+          "sha256": "e11f8f91a2924096abc2c453fe5d54e8b682bc48671b53134ecf3a97b3d4229b"
+        },
+        "case-3/issued/Performance.pdf": {
+          "accepted": true,
+          "note": "十一页完整。四组十二行安装偏差、风机数据、噪声表、年度警告与计算记录均能阅读。",
+          "sha256": "79311d151a6bc9e41ea733b9c8839b96be7f85697e8eabaa70fd0db89a5a4f2d"
+        }
+      }
+    }
+  ],
+  "release_published": false,
+  "construction_approved": false,
+  "scope": "Post-blind replication on previously seen inputs using the installed design and issue command. Unchanged design choices, new plotted labels. No score revision. No site measurements.",
+  "later_geometry_commit": "ef73c0fb24a5a0cdeb22178e1f0017cc04f1e2f4",
+  "field": [
+    {
+      "case": "case-1",
+      "status": "review",
+      "pending": 105,
+      "stations": 12,
+      "windows": 96
+    },
+    {
+      "case": "case-2",
+      "status": "review",
+      "pending": 71,
+      "stations": 24,
+      "windows": 56
+    },
+    {
+      "case": "case-3",
+      "status": "review",
+      "pending": 82,
+      "stations": 48,
+      "windows": 55
+    }
+  ],
+  "archive_check": {
+    "name": "BSA-Platform-Acceptance.zip",
+    "sha256": "6a3ace695571f1c0be057084a74bf4d9a8256fae8a8229d321b861fdb75790f9",
+    "bytes": 108325268
+  }
+}
