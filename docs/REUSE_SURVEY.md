@@ -1,3 +1,29 @@
+## Native plant replication gate
+
+[First lock and post-run controls](evidence/plant-pilot.json). Revision
+`ea9865f411640bc2ef1061a9ec545d43064c27f1` was installed with a clean Setup.cmd.
+The first independent referee clipped some west facade at a nominal strip edge. Its raw
+counts are invalid evidence for a superiority claim. Recalculation for both arms found a
+15 m³/h building deficit in the stock office plan. Five of the six original plans issued.
+The industrial OSM tag conflicted with a municipal office record for site 125208759.
+An industrial supplemental pair was locked separately before running either group.
+Both supplemental operators stopped at a 2.76 mm endpoint-sum offset. Its BSA design
+command failed, and Codex provided its own plan. No submitted answer was overwritten.
+
+The [replication protocol](../benchmarks/plant/PROTOCOL.md) excludes all 41 distinct ways
+queried during this selection. It requires evidence for actual use, local geometry translation
+before computing orientation, and independent area and facade closure checks. `plant.sheet`
+now dimensions the two actual extrema. Native drawing errors in the first run reached
+1.31 mm. A fresh two-floor control showed 0.00 mm at both extremes after correction.
+The revised package binds instance airflow, compares symmetric endpoint setbacks and checks
+schedule completeness. The retail control measured 71.7954 m between duct faces, including
+weather and shaft segments. Both revised AutoCAD plots were visually inspected.
+
+The three physical controls in `benchmarks/plant/controls.py` ran on the revised development
+model. The equivalent safe operator and a second DWG-to-RVT check are retained in
+`benchmarks/plant/operator_native.py` and `supplementary_readback.py`.
+The recalculation and controls are separate from the frozen design grades.
+
 ## Residential drawing replay and editable air quantities
 
 Further development on the same three former residential cases samples usable wall strips at

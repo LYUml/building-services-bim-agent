@@ -23,9 +23,12 @@ def expected(m, b):
     inside, moist, oa = b["profiles"][m["use"]]
     rows = {}
     for level in range(1, n + 1):
+        accounted_area = accounted_facade = 0.0
         for j in range(C):
-            left = L * (j / C - 0.5)
-            right = left + L / C
+            # The extreme strips end at measured extent, including any small
+            # residue from georeferencing. Never cut a facade off at nominal L/2.
+            left = L * (j / C - 0.5) if j else p.bounds[0]
+            right = L * ((j + 1) / C - 0.5) if j + 1 < C else p.bounds[2]
             cut = sh.box(left, -W, right, W)
             a = p.intersection(cut).area
             facade = 0.0
@@ -37,6 +40,8 @@ def expected(m, b):
                     else max(0.0, min(X, right) - max(x, left)) / (X - x)
                 )
                 facade += h * fraction * math.dist(u, v)
+            accounted_area += a
+            accounted_facade += facade
             loss = b["u_floor"] * (level == 1) + b["u_roof"] * (level == n)
             mass = b["ach"] * h * a * b["rho"] / 3600
             coeff = (
@@ -62,6 +67,11 @@ def expected(m, b):
             rows[str(level) + str(j + 1)] = dict(
                 cool_w=cool, wet_w=wet, heat_w=heat, q=q
             )
+        if (
+            abs(accounted_area - p.area) > 1e-6
+            or abs(accounted_facade - p.length * h) > 1e-5
+        ):
+            raise ValueError("Reference missed area or exterior surface")
     return p, L, W, n, h, C, rows
 
 
@@ -103,7 +113,12 @@ def circuit(b, base, spec):
             raise ValueError("Station geometry")
         for sign in (-1, 1):
             zone = p.intersection(
-                sh.box(start, min(0, sign * W), end, max(0, sign * W))
+                sh.box(
+                    start if j else p.bounds[0],
+                    min(0, sign * W),
+                    end if j + 1 < C else p.bounds[2],
+                    max(0, sign * W),
+                )
             )
             if not p.covers(
                 sh.box(x - 0.46, sign * y - 0.46, x + 0.46, sign * y + 0.46)

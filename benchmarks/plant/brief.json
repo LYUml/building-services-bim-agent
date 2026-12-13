@@ -16,6 +16,11 @@
       20,
       2,
       1
+    ],
+    "education": [
+      22,
+      6,
+      2.5
     ]
   },
   "profile_units": [
@@ -52,7 +57,7 @@
   ],
   "terminal_pa": 45,
   "roughness_mm": 0.09,
-  "kinematic_viscosity": 0.0000151,
+  "kinematic_viscosity": 1.51e-05,
   "exit_k": 0.55,
   "duct_mm": [
     200,

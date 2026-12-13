@@ -80,6 +80,7 @@ def specimen(m, a):
         items[k] = dict(uid=k, mark=k, pinned=False, ports=[], xyz=t["xyz"])
         if t["kind"] == "terminal":
             d = a["ducts"]["B" + k]
+            items[k].update(airflow=d["q"], writable_flow=True)
             labels.append(f"{k} D{d['mm']} {d['q']} m3/h")
     for k, d in a["ducts"].items():
         items[k] = dict(
@@ -129,8 +130,12 @@ def test_physical_break_wrong_classification_and_wrong_distribution(tmp_path):
     )
     for i in range(m["storeys"]):
         issue.drawing_document.validate(sheet.drawing(m, b, r, i))
-    for fault in ("break", "system", "aggregate", "label"):
+    for fault in ("break", "system", "aggregate", "label", "unknown", "locked"):
         observed = copy.deepcopy(data)
+        if fault == "unknown":
+            observed["items"]["S11"]["ports"][0]["owners"] = [None]
+        if fault == "locked":
+            observed["items"]["S11"]["writable_flow"] = False
         if fault == "break":
             observed["items"]["VE1"]["ports"][0]["owners"] = []
         if fault == "system":
@@ -179,3 +184,25 @@ def test_independent_plant_referee_rejects_thermal_and_duct_faults():
         assert ref(m, b, p, hashes)["failures"] == ["coil"]
         del p["spec"]["mm"]["ME11"]
         assert "distribution network" in ref(m, b, p, hashes)["failures"]
+
+
+def test_survey_origin_residual_never_changes_drawing_extents():
+    m, b = pair()
+    m["outline"] = [[x - 0.0015, y - 0.0011] for x, y in m["outline"]]
+    p = design.plan(m, b)
+    import runpy
+
+    ref = runpy.run_path(str(ROOT / "benchmarks" / "plant" / "judge.py"))["review"]
+    p["input_sha256"] = ["shell", "brief"]
+    assert ref(m, b, p, p["input_sha256"])["all_pass"]
+    assert sum(z["area_m2"] for z in p["zones"]) == pytest.approx(208.5 * 3)
+    doc = sheet.drawing(m, b, p, 0)
+    import math
+
+    dims = [
+        math.dist(e["p1"], e["p2"]) for e in doc["entities"] if e["kind"] == "dimension"
+    ]
+    assert dims[:2] == pytest.approx([18000, 12000])
+    m["outline"] = [[x + 0.05, y] for x, y in m["outline"]]
+    with pytest.raises(ValueError, match="centred"):
+        design.plan(m, b)

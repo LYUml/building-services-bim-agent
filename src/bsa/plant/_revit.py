@@ -124,7 +124,19 @@ def port(f, entry):
         c.get_Parameter(BIP.RBS_DUCT_FLOW_CONFIGURATION_PARAM).Set(1 if q else 0)
         f.Regenerate()
         if q:
-            c.get_Parameter(BIP.RBS_DUCT_FLOW_PARAM).Set(q / factor)
+            # Bind the actual physical connector, so each terminal's operating
+            # point can be edited on the placed instance without a type swap.
+            label = {"OA": "Outdoor intake flow", "EA": "Exhaust discharge flow"}.get(
+                service, "Design airflow"
+            )
+            fm = f.FamilyManager
+            fp = fm.AddParameter(
+                label, DB.GroupTypeId.MechanicalAirflow, DB.SpecTypeId.AirFlow, True
+            )
+            fm.AssociateElementParameterToFamilyParameter(
+                c.get_Parameter(BIP.RBS_DUCT_FLOW_PARAM), fp
+            )
+            fm.Set(fp, q / factor)
 
 
 def family(doc, name, item):
@@ -307,6 +319,12 @@ def inspect(doc, ids):
             )
         else:
             row.update(xyz=coord(e.Location.Point))
+            duty_param = e.LookupParameter("Design airflow")
+            if duty_param:
+                row.update(
+                    airflow=duty_param.AsDouble() * factor,
+                    writable_flow=not duty_param.IsReadOnly,
+                )
         data[key] = row
     test = DB.Transaction(doc, "Check editable identifiers then roll back")
     test.Start()
@@ -483,7 +501,7 @@ def views(doc, levels):
         row = next((t for t in fields if t.ParameterId == DB.ElementId(pid)), None)
         if row:
             schedule.Definition.AddField(row)
-    if schedule.Definition.GetFieldCount() < 4:
+    if schedule.Definition.GetFieldCount() != 5:
         raise ValueError("Schedule fields missing")
 
 

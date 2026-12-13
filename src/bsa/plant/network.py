@@ -170,7 +170,12 @@ def validate(m, b, spec, zones):
             raise ValueError("Invalid station or shaft setback")
         for side in (1, -1):
             half = p.intersection(
-                sh.box(a, 0 if side == 1 else -W, c, W if side == 1 else 0)
+                sh.box(
+                    a if j else p.bounds[0],
+                    0 if side == 1 else -W,
+                    c if j + 1 < count else p.bounds[2],
+                    W if side == 1 else 0,
+                )
             )
             if (
                 max(math.dist(pt, (tx, ty * side)) for pt in sh.get_coordinates(half))

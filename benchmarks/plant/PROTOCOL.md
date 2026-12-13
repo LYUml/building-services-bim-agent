@@ -70,3 +70,27 @@ and plot unchanged with passing scale and visual checks. Re-read the PDF and ver
 file identities and paths. Keep anonymous native outcomes before reporting the arm mapping. A building
 passes the scoped trial only when all independent checks and native gates pass. Preserve failed attempts
 and manual interventions. Review of actual products, fire strategy and local compliance remains mandatory.
+
+## Prospective replication after the first referee error
+
+The first lock, `ea9865f`, is retained in Git. Its initial grader used the nominal left
+strip edge, missing some western facade where large UTM coordinates left a small origin
+residual. Its automatic operator also required closer centring than one supplemental model
+provided. A mapped industrial use conflicted with the municipal record on one of the three
+original cases. Preserve these attempts, including both sets of scores. They are development
+evidence once recalculated. No reuse of these sites for a new blind comparison.
+
+For the replication, exclude all development IDs and **every** previously queried way in
+previous-sites.json before ranking. Compute the local frame near the origin and recentre
+on the actual extrema. Both source systems must support the use. A general commercial tag
+may be refined by a specific municipal use. Try office, retail and industrial in that order.
+Only if a class has no eligible match, use an education facility converted to open learning space.
+Retain exactly the first three eligible, different use classes. The earlier terms, operating
+limits, installed host path and equal prompt still apply. The independent reference now
+accounts for total floor area and exterior length on every storey and includes both extreme
+edges. Cross-check the model-space dimensions from the native AutoCAD export against the
+actual outline to 0.1 mm, terminal boxes and text against physical RVT ports, mass continuity
+at every fitting, all schedule fields, all PDF hash references and all source identities.
+Use `python benchmarks/plant/operator_native.py $package $study` after grade. No repair
+of a submitted spec. Keep the same rejection for a failed proposal even if an independent
+product replay later succeeds.

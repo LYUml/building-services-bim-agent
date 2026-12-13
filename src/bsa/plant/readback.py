@@ -34,7 +34,9 @@ def audit(m, b, a, receipt):
         "missing enclosure or plate",
     )
     check(
-        len(receipt["views"]) == m["storeys"] + 2 and len(receipt["fields"]) >= 4,
+        len(receipt["views"]) == m["storeys"] + 2
+        and len(receipt["fields"]) == 5
+        and len(set(receipt["fields"])) == 5,
         "sheet",
         "views or schedule",
     )
@@ -49,6 +51,12 @@ def audit(m, b, a, receipt):
             check(math.dist(nodes[k]["xyz"], r["xyz"]) < 0.001, k, "device position")
             if nodes[k]["kind"] == "terminal":
                 exp = ducts["B" + k]
+                check(
+                    r.get("writable_flow") is True
+                    and abs(r["airflow"] - exp["q"]) < 0.1,
+                    k,
+                    "editable terminal duty",
+                )
                 label = f"{k} D{int(exp['mm'])} {int(exp['q'])} m3/h"
                 check(
                     any(" ".join(t.split()) == label for t in receipt["labels"]),
@@ -61,15 +69,31 @@ def audit(m, b, a, receipt):
         check(len(r["ports"]) == required, k, "port count")
         for edge in r["ports"]:
             owners = edge["owners"]
-            check(edge["connected"] and len(owners) == 1, k, "physical break")
-            if len(owners) == 1 and edge["direction"] == "Out":
+            valid = (
+                edge["connected"]
+                and len(owners) == 1
+                and isinstance(owners[0], str)
+                and owners[0] in items
+            )
+            check(
+                valid,
+                k,
+                "unregistered physical neighbour"
+                if edge["connected"]
+                else "physical break",
+            )
+            if valid and edge["direction"] == "Out":
                 network.add_edge(k, owners[0])
     for k, d in ducts.items():
         if k not in items:
             continue
         o = items[k]
         check(o["system"] == "AT-" + d["system"], k, "system membership")
-        check(abs(o["q"] - d["q"]) < 0.1, k, "duct duty")
+        check(
+            abs(o["q"] - d["q"]) < 0.1,
+            k,
+            "duct duty %.2f vs %.2f m3/h" % (o["q"], d["q"]),
+        )
         check(
             abs(o["mm"] - d["mm"]) < 0.1 and abs(o["m"] - d["m"]) < 0.001,
             k,
@@ -116,6 +140,17 @@ def audit(m, b, a, receipt):
             "weather-to-terminal trace",
         )
     if faults:
+        priority = (
+            "physical break",
+            "unregistered physical neighbour",
+            "duct duty",
+            "annotation missing",
+        )
+        faults.sort(
+            key=lambda s: next(
+                (i for i, v in enumerate(priority) if v in s), len(priority)
+            )
+        )
         raise ValueError("Reopened RVT / " + " | ".join(faults[:16]))
     performance = metrics(b, readings, a["paths"])
     return dict(

@@ -12,13 +12,25 @@ def plan(m, b):
     flow = [r["q"] for r in zones]
     candidates = []
     errors = set()
-    for offset in (0, -0.45, 0.45, -0.8, 0.8):
-        for pitch in (0.22, 0.25, 0.28):
-            for skew in (0, 0.28, -0.28):
+    # The ends of each main and the runouts both change material quantities.
+    # Include a compact envelope without moving inner pairs towards the shaft.
+    step = min(
+        0.45,
+        max(0.02, (L / 2 - 4.65) * 0.45),
+        max(0.02, (L / (2 * count) - 1.24) * 0.8),
+    )
+    for offset in (0, -step, step, -0.8, 0.8):
+        for y in sorted({max(2.06, W / 4 - d) for d in (0, 0.3, 0.6, 0.82)}):
+            for skew, inset in ((0, 0), (0.28, 0), (-0.28, 0), (0, 0.34), (0, 0.64)):
                 stations = [
                     [
-                        round((j + 0.5 - count / 2) * L / count + skew, 5),
-                        round(max(2.08, W * pitch), 5),
+                        round(
+                            (j + 0.5 - count / 2) * L / count
+                            + skew
+                            + (inset if j == 0 else -inset if j == count - 1 else 0),
+                            5,
+                        ),
+                        round(y, 5),
                     ]
                     for j in range(count)
                 ]

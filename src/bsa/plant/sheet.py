@@ -5,8 +5,9 @@ import math
 
 def drawing(m, b, r, i):
     src = m["source"]
-    L = max(x for x, y in m["outline"]) * 2
-    W = max(y for x, y in m["outline"]) * 2
+    xs, ys = zip(*m["outline"])
+    L = max(xs) - min(xs)
+    W = max(ys) - min(ys)
     scale = next(
         s
         for s in [25, 40, 50, 60, 75, 100, 125, 150]
@@ -125,10 +126,8 @@ def drawing(m, b, r, i):
         points=[pt(*xy(v)) for v in m["outline"][:-1]],
         closed=True,
     )
-    a = 272 - L * f / 2
-    c = 544 - a
-    low = 352 - W * f / 2
-    high = 704 - low
+    a, low = xy((min(xs), min(ys)))
+    c, high = xy((max(xs), max(ys)))
     dim((a, low), (c, low), -17)
     dim((a, high), (a, low), -17)
     terms = []

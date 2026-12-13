@@ -10,6 +10,11 @@ from bsa.field.physics import (
 )
 
 
+# The end strips already include this survey-coordinate allowance. Keep
+# the design grid at the supplied origin and dimension the exact envelope.
+END_ALLOWANCE_M = 0.01
+
+
 def shell(m, b):
     p = sh.Polygon(m["outline"])
     x, y, X, Y = p.bounds
@@ -19,8 +24,8 @@ def shell(m, b):
         or p.area <= 0
         or not isinstance(n, int)
         or not 2 <= n <= 6
-        or abs(x + X) > 0.002
-        or abs(y + Y) > 0.002
+        or abs(x + X) >= END_ALLOWANCE_M
+        or abs(y + Y) >= END_ALLOWANCE_M
         or not 4.5 <= Y <= X + 0.002
         or X > 16
         or not 3 <= m["height_m"] / n <= 7
@@ -75,9 +80,10 @@ def zones(m, b):
     for i in range(n):
         for j in range(count):
             strip = sh.box(
-                L * (j / count - 0.5) - (0.01 if not j else 0),
+                L * (j / count - 0.5) - (END_ALLOWANCE_M if not j else 0),
                 -W,
-                L * ((j + 1) / count - 0.5) + (0.01 if j == count - 1 else 0),
+                L * ((j + 1) / count - 0.5)
+                + (END_ALLOWANCE_M if j == count - 1 else 0),
                 W,
             )
             shape = p.intersection(strip)

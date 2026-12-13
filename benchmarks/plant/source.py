@@ -79,7 +79,7 @@ class Sites(osmium.SimpleHandler):
                 self.sites.append(s)
 
 
-TYPES = ["office", "industrial", "retail", "commercial"]
+TYPES = ["office", "industrial", "retail", "commercial", "university", "school"]
 
 
 def candidates(path, development=True):
@@ -118,13 +118,22 @@ def municipal(s, cache):
 
 def normal(s, iou, f):
     p = sh.Polygon(s["xy"])
-    coords = np.array(p.minimum_rotated_rectangle.exterior.coords)
+    # Work near zero to avoid cancellation at projected northings of several million metres.
+    origin = p.centroid
+    local = affine.translate(p, -origin.x, -origin.y)
+    mr = local.minimum_rotated_rectangle
+    coords = np.array(mr.exterior.coords)
     v = max(np.diff(coords, axis=0), key=lambda a: np.linalg.norm(a))
     if v[0] < 0:
         v = -v
     rot = float(np.degrees(np.arctan2(v[1], v[0])))
-    c = p.minimum_rotated_rectangle.centroid
+    c = sh.Point(origin.x + mr.centroid.x, origin.y + mr.centroid.y)
     q = affine.rotate(affine.translate(p, -c.x, -c.y), -rot, origin=(0, 0))
+    u, v, U, V = q.bounds
+    dx, dy = (u + U) / 2, (v + V) / 2
+    q = affine.translate(q, -dx, -dy)
+    delta = affine.rotate(sh.Point(dx, dy), rot, origin=(0, 0))
+    c = sh.Point(c.x + delta.x, c.y + delta.y)
     return dict(
         building=str(s["id"]),
         use=s["cat"],
@@ -147,7 +156,7 @@ def normal(s, iou, f):
 
 URL = "https://download.geofabrik.de/europe/germany/berlin/berlin-261212.osm.pbf"
 CHECKSUM = "71f3012eab773041e77651889176128a280f59c39a39ad0101b8acc9dca93ef5"
-USES = ["office", "retail", "industrial"]
+USES = ["office", "retail", "industrial", "education"]
 
 
 def rank(record, revision, goal):
@@ -175,7 +184,6 @@ def eligibility(s, overlap, f, goal):
             "garage",
             "hospital",
             "religious",
-            "school",
             "station",
             "bank",
             "police",
@@ -188,12 +196,15 @@ def eligibility(s, overlap, f, goal):
         )
     ):
         return "use"
-    if goal != s["cat"] and not any(
+    if goal == "retail" and "workshop" in k:
+        return "use"
+    if not any(
         word in k
         for word in {
-            "office": ("office",),
+            "office": ("office", "administration building"),
             "industrial": ("workshop", "production", "industrial building", "factory"),
-            "retail": ("shop", "store", "market"),
+            "retail": ("shop", "store", "market", "retail"),
+            "education": ("university", "higher education", "school", "educational"),
         }[goal]
     ):
         return "use"
@@ -208,11 +219,19 @@ def draw(archive, folder, revision):
             raise ValueError("Check Berlin source identity")
     cache = folder / "municipal"
     cache.mkdir(exist_ok=True)
-    pool = candidates(archive, False)
+    old = json.loads(Path(__file__).with_name("previous-sites.json").read_bytes())
+    pool = [c for c in candidates(archive, False) if c["id"] not in old["screened"]]
     seen = []
     rejects = []
     for category in USES:
-        choices = [s for s in pool if s["cat"] in (category, "commercial")]
+        if len(seen) >= 3:
+            break
+        tags = (
+            ("school", "university")
+            if category == "education"
+            else (category, "commercial")
+        )
+        choices = [s for s in pool if s["cat"] in tags]
         choices.sort(key=lambda x: (x["cat"] != category, rank(x, revision, category)))
         for s in choices:
             p = sh.Polygon(s["xy"])
@@ -237,5 +256,5 @@ def draw(archive, folder, revision):
             yield model, receipt
             rejects = []
             break
-        else:
-            raise ValueError("No eligible building for " + category)
+    if len(seen) < 3:
+        raise ValueError("Fewer than three eligible use classes")

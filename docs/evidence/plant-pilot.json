@@ -1,0 +1,723 @@
+{
+  "archive": "7a0d2e5d29c3a6e53062bc63e0d4d3664b1f2bcebd38a62fee106c73711cf24a",
+  "controls": {
+    "baseline": "ef598301ec9d08db808f15e493241b4d897ea47c53fa3ff2da30405aaa19e8d1",
+    "revit_exit": 0,
+    "controls": {
+      "break": {
+        "messages": [
+          "S11 / physical break",
+          "BS11 / physical break"
+        ],
+        "duct_m3h": {
+          "VS2": 9259.21,
+          "BS11": 1045.79,
+          "BS21": 1795.0
+        },
+        "model": "3c7cddad2fb932b0b71d64c5980214855eb89403d413834fa980efc07d27c28a"
+      },
+      "label": {
+        "messages": [
+          "S11 / annotation missing"
+        ],
+        "duct_m3h": {
+          "VS2": 12115.0,
+          "BS11": 1810.0,
+          "BS21": 1795.0
+        },
+        "model": "a72f1a73393c27cc40bbef813a0432b59c0fde80f523bdc1a2a90399a9e6579b"
+      },
+      "swap": {
+        "messages": [
+          "BS11 / duct duty",
+          "BS21 / duct duty"
+        ],
+        "duct_m3h": {
+          "VS2": 12115.0,
+          "BS11": 1795.0,
+          "BS21": 1810.0
+        },
+        "model": "4581f66a6b6e14a60cbacdf99dba1c504977e4477b0bdfb2938e13230ab58c81"
+      }
+    }
+  },
+  "shield": "Public source identities and aggregate checks only. Separate scores are post-run diagnostics.",
+  "studies": [
+    {
+      "revision": "ea9865f411640bc2ef1061a9ec545d43064c27f1",
+      "brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+      "task": "8288e224e699c87f3d206d32ad283175c21bf3b7cbd6b6274635c7dce041de2c",
+      "source_sha256": "71f3012eab773041e77651889176128a280f59c39a39ad0101b8acc9dca93ef5",
+      "results": [
+        {
+          "case": "case-1",
+          "arm": "stock",
+          "slot": "A",
+          "way": "109221225",
+          "use": "office",
+          "municipal_use": "Office building",
+          "osm_use": "office",
+          "projected_overlap": 0.993591,
+          "city_id": "DEBE07YY90000MUy",
+          "storeys": 3,
+          "model_sha256": "ddaee8f2e0128a54bf80104fbf7dbbdc1d9611bba39e496824bdad573e45047e",
+          "wfs_sha256": "981c16ed25cd0ebfca931f54bcbdfaa6bbaad0d62cb42e5549ea70d5db8c156a",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 322.25,
+          "output_tokens": 14591,
+          "design_plant_commands": [],
+          "inputs_unchanged": true,
+          "proposal_sha256": "3f58f892fdaf0fdecb9b1b82ecd80e5871ba3d1bc9dced2cbd85f73e77f40b0d",
+          "passed": 27,
+          "checks": 27,
+          "failed": [],
+          "length_m": 100.474,
+          "host_seconds": 0.84,
+          "native": false,
+          "regrade": {
+            "passed": 14,
+            "failures": [
+              "distribution",
+              "zone 11",
+              "zone 21",
+              "zone 31",
+              "alternatives",
+              "distribution network",
+              "intake",
+              "supply static",
+              "supply input",
+              "extract static",
+              "extract input",
+              "heating_coil_kw",
+              "frost_bypass_heat_kw"
+            ],
+            "length_m": null
+          },
+          "host_failed_reason": "Error executing tool bsa_issue_plant: ValueError: Flow or zone count differs from required design duties"
+        },
+        {
+          "case": "case-1",
+          "arm": "bsa",
+          "slot": "B",
+          "way": "109221225",
+          "use": "office",
+          "municipal_use": "Office building",
+          "osm_use": "office",
+          "projected_overlap": 0.993591,
+          "city_id": "DEBE07YY90000MUy",
+          "storeys": 3,
+          "model_sha256": "ddaee8f2e0128a54bf80104fbf7dbbdc1d9611bba39e496824bdad573e45047e",
+          "wfs_sha256": "981c16ed25cd0ebfca931f54bcbdfaa6bbaad0d62cb42e5549ea70d5db8c156a",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 227.77,
+          "output_tokens": 9880,
+          "design_plant_commands": [
+            [
+              0,
+              "completed"
+            ]
+          ],
+          "inputs_unchanged": true,
+          "proposal_sha256": "1e39162d7b5551748fe290333e3869f712381fa7da5458ede7ec9c5afa5bf2e0",
+          "passed": 14,
+          "checks": 27,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "zone 31",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 75.41,
+          "native": true,
+          "regrade": {
+            "passed": 27,
+            "failures": [],
+            "length_m": 120.5573
+          },
+          "traced": 24,
+          "editable": 113,
+          "ducts": 56,
+          "sheets": 3,
+          "report_pages": 9,
+          "revit_exit": 0,
+          "sha256": {
+            "Model": "ddaee8f2e0128a54bf80104fbf7dbbdc1d9611bba39e496824bdad573e45047e",
+            "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+            "Proposal": "1e39162d7b5551748fe290333e3869f712381fa7da5458ede7ec9c5afa5bf2e0",
+            "Revit": "dab1c054b9cc272917e712caeccfcc8a5282fc607fae8bb4b46af67a63eb1d24",
+            "M-001": "65cbcf15ec8d42839f27b94b7392f7880cacee1321a4ac34d40c4e82223fe4bd",
+            "M-002": "9cb8978f156a6f200023aaaa5cbf141268397188dbb579dc4fd66418e413def6",
+            "M-003": "9c6a486206c571a531ddaea0a79afe8168837d0601dc33338267b77e95aa243c"
+          },
+          "report_sha256": "8cd94a9cfc9f449057c2f21b722446a94bf39b77d2237980650845e78e8b1117",
+          "readback_length_m": 120.55727,
+          "actual_duct_m3h": 15399.99,
+          "fan_pa": [
+            408.279,
+            303.279
+          ],
+          "fan_kw": 4.9095,
+          "cooling_kw": 184.1232,
+          "warnings": [
+            "Line in Sketch is slightly off axis and may cause inaccuracies.",
+            "Wall is slightly off axis and may cause inaccuracies."
+          ],
+          "plot_review": "reviewed",
+          "drawing_control": [
+            {
+              "sheet": "M-001",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.15,
+                0.08
+              ],
+              "scale": 60,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.15,
+                0.08
+              ],
+              "scale": 60,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-003",
+              "dimensions": 11,
+              "extents_delta_mm": [
+                0.15,
+                0.08
+              ],
+              "scale": 60,
+              "control_mm": 49.99566666666666
+            }
+          ]
+        },
+        {
+          "case": "case-2",
+          "arm": "stock",
+          "slot": "A",
+          "way": "113574803",
+          "use": "retail",
+          "municipal_use": "Shop",
+          "osm_use": "retail",
+          "projected_overlap": 0.994108,
+          "city_id": "DEBE01YYK00043RW",
+          "storeys": 2,
+          "model_sha256": "55a2cad4c2dee07defa1e34ed2e7326a12e31996ab42173ea2c0f3755769bd69",
+          "wfs_sha256": "cf232514ba244276ca1695d6a555e4949268ce482d36e26cf6053e1a87a24bd5",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 257.64,
+          "output_tokens": 11445,
+          "design_plant_commands": [],
+          "inputs_unchanged": true,
+          "proposal_sha256": "e6d88dd42be0191fbc9b06251e1d16d67d77c881940803d669803263efb03e47",
+          "passed": 5,
+          "checks": 19,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "recovery",
+            "coil",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 53.07,
+          "native": true,
+          "regrade": {
+            "passed": 19,
+            "failures": [],
+            "length_m": 37.361
+          },
+          "traced": 8,
+          "editable": 45,
+          "ducts": 22,
+          "sheets": 2,
+          "report_pages": 6,
+          "revit_exit": 0,
+          "sha256": {
+            "Model": "55a2cad4c2dee07defa1e34ed2e7326a12e31996ab42173ea2c0f3755769bd69",
+            "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+            "Proposal": "e6d88dd42be0191fbc9b06251e1d16d67d77c881940803d669803263efb03e47",
+            "Revit": "da7619e82f11b70f0e4252faa9ceb7a847e312b5448941aad39d80d392080eb7",
+            "M-001": "e66260e9ea684dc15566334c5daf239dabf016b2277dbdbc6fa44a3e78410957",
+            "M-002": "cee36abbb782daa591d33fd0535a76f410f08f323942110d18987b1615d35330"
+          },
+          "report_sha256": "5c66505a35c30f32beb4f926885be80a86ea73cc4b41d052ece2892f96081a5f",
+          "readback_length_m": 37.361,
+          "actual_duct_m3h": 8024.99,
+          "fan_pa": [
+            381.346,
+            276.346
+          ],
+          "fan_kw": 2.3647,
+          "cooling_kw": 92.5957,
+          "warnings": [
+            "Line in Sketch is slightly off axis and may cause inaccuracies.",
+            "Wall is slightly off axis and may cause inaccuracies."
+          ],
+          "plot_review": "reviewed",
+          "drawing_control": [
+            {
+              "sheet": "M-001",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.24,
+                1.31
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.24,
+                1.31
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            }
+          ]
+        },
+        {
+          "case": "case-2",
+          "arm": "bsa",
+          "slot": "B",
+          "way": "113574803",
+          "use": "retail",
+          "municipal_use": "Shop",
+          "osm_use": "retail",
+          "projected_overlap": 0.994108,
+          "city_id": "DEBE01YYK00043RW",
+          "storeys": 2,
+          "model_sha256": "55a2cad4c2dee07defa1e34ed2e7326a12e31996ab42173ea2c0f3755769bd69",
+          "wfs_sha256": "cf232514ba244276ca1695d6a555e4949268ce482d36e26cf6053e1a87a24bd5",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 190.66,
+          "output_tokens": 8415,
+          "design_plant_commands": [
+            [
+              0,
+              "completed"
+            ]
+          ],
+          "inputs_unchanged": true,
+          "proposal_sha256": "3d15dcf89bce9ae74f43c68598756ef2a64d6ce5c694e5db3f2d7730bec4cd95",
+          "passed": 5,
+          "checks": 19,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "recovery",
+            "coil",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 52.52,
+          "native": true,
+          "regrade": {
+            "passed": 19,
+            "failures": [],
+            "length_m": 33.653
+          },
+          "traced": 8,
+          "editable": 45,
+          "ducts": 22,
+          "sheets": 2,
+          "report_pages": 6,
+          "revit_exit": 0,
+          "sha256": {
+            "Model": "55a2cad4c2dee07defa1e34ed2e7326a12e31996ab42173ea2c0f3755769bd69",
+            "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+            "Proposal": "3d15dcf89bce9ae74f43c68598756ef2a64d6ce5c694e5db3f2d7730bec4cd95",
+            "Revit": "b5b8000753e3b29c799e77efdc45bc81389e87ee178891b2fd333815f207eb8f",
+            "M-001": "8cef5b9b99b831ec8d565291b5031e465f93361906e85e8412a55c9c82f1c24f",
+            "M-002": "abfe73e651fc1f3c9172698292d51ee7e148a52cdb55c612597c813a1379941d"
+          },
+          "report_sha256": "3f9534aa92e9f26dd3daa36fe6200a14548923fa363d02f4d7f1b9f784f2cfba",
+          "readback_length_m": 33.653,
+          "actual_duct_m3h": 8024.99,
+          "fan_pa": [
+            380.419,
+            275.419
+          ],
+          "fan_kw": 2.358,
+          "cooling_kw": 92.5957,
+          "warnings": [
+            "Line in Sketch is slightly off axis and may cause inaccuracies.",
+            "Wall is slightly off axis and may cause inaccuracies."
+          ],
+          "plot_review": "reviewed",
+          "drawing_control": [
+            {
+              "sheet": "M-001",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.24,
+                1.31
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.24,
+                1.31
+              ],
+              "scale": 50,
+              "control_mm": 49.99566666666666
+            }
+          ]
+        },
+        {
+          "case": "case-3",
+          "arm": "stock",
+          "slot": "A",
+          "way": "125208759",
+          "use": "industrial",
+          "municipal_use": "Office building",
+          "osm_use": "industrial",
+          "projected_overlap": 0.984197,
+          "city_id": "DEBE01YYK0002T8J",
+          "storeys": 2,
+          "model_sha256": "4107afec6a0f507b43ae3eec8359275b6aec1a3a7be276908b7ec77683090c81",
+          "wfs_sha256": "d85d9747fb02b1fd7b44fb3139eb68e0f92adbc07f2d5ecf90932090ff3ba3f2",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 255.45,
+          "output_tokens": 11533,
+          "design_plant_commands": [],
+          "inputs_unchanged": true,
+          "proposal_sha256": "173a3039427d02df7731aea61e76e81bf960cef7861a040727fbc4a03f8efe5b",
+          "passed": 5,
+          "checks": 19,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "recovery",
+            "coil",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 49.82,
+          "native": true,
+          "regrade": {
+            "passed": 19,
+            "failures": [],
+            "length_m": 24.757
+          },
+          "traced": 8,
+          "editable": 45,
+          "ducts": 22,
+          "sheets": 2,
+          "report_pages": 6,
+          "revit_exit": 0,
+          "sha256": {
+            "Model": "4107afec6a0f507b43ae3eec8359275b6aec1a3a7be276908b7ec77683090c81",
+            "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+            "Proposal": "173a3039427d02df7731aea61e76e81bf960cef7861a040727fbc4a03f8efe5b",
+            "Revit": "7bb987ef118583ce2251c3633f1059e850961aee900b00a70d39f5654d5d0233",
+            "M-001": "1ec8b94f69be93497649c7dade7aef88edf3213c7fd99718d035fe11438b7eea",
+            "M-002": "987bf343092a6fb431dd5d0be34ab412c9cf73a6238ad01be5fcf3ec0886813b"
+          },
+          "report_sha256": "3fed86cdddd3244eed89ee9fc626b79caf0236b187556ccd9c29705c3bb4ce11",
+          "readback_length_m": 24.757,
+          "actual_duct_m3h": 6570.0,
+          "fan_pa": [
+            379.82,
+            274.82
+          ],
+          "fan_kw": 1.927,
+          "cooling_kw": 75.0752,
+          "warnings": [
+            "Line in Sketch is slightly off axis and may cause inaccuracies.",
+            "Wall is slightly off axis and may cause inaccuracies."
+          ],
+          "plot_review": "reviewed",
+          "drawing_control": [
+            {
+              "sheet": "M-001",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.59,
+                0.2
+              ],
+              "scale": 40,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.59,
+                0.2
+              ],
+              "scale": 40,
+              "control_mm": 49.99566666666666
+            }
+          ]
+        },
+        {
+          "case": "case-3",
+          "arm": "bsa",
+          "slot": "B",
+          "way": "125208759",
+          "use": "industrial",
+          "municipal_use": "Office building",
+          "osm_use": "industrial",
+          "projected_overlap": 0.984197,
+          "city_id": "DEBE01YYK0002T8J",
+          "storeys": 2,
+          "model_sha256": "4107afec6a0f507b43ae3eec8359275b6aec1a3a7be276908b7ec77683090c81",
+          "wfs_sha256": "d85d9747fb02b1fd7b44fb3139eb68e0f92adbc07f2d5ecf90932090ff3ba3f2",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 151.73,
+          "output_tokens": 6707,
+          "design_plant_commands": [
+            [
+              0,
+              "completed"
+            ]
+          ],
+          "inputs_unchanged": true,
+          "proposal_sha256": "ffc7abebcdf60c425e4083eb1f770a8e56061012d497bef03e8857e12e144b6e",
+          "passed": 5,
+          "checks": 19,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "recovery",
+            "coil",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 48.77,
+          "native": true,
+          "regrade": {
+            "passed": 19,
+            "failures": [],
+            "length_m": 31.557
+          },
+          "traced": 8,
+          "editable": 45,
+          "ducts": 22,
+          "sheets": 2,
+          "report_pages": 6,
+          "revit_exit": 0,
+          "sha256": {
+            "Model": "4107afec6a0f507b43ae3eec8359275b6aec1a3a7be276908b7ec77683090c81",
+            "Brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+            "Proposal": "ffc7abebcdf60c425e4083eb1f770a8e56061012d497bef03e8857e12e144b6e",
+            "Revit": "6b44d2deb8957a9e64e5d5c133458258af499083f3c95e6f71671b5262295122",
+            "M-001": "0f721c6a57a3753a302a156255021a211b5e7a49a161682adf3461abeb3b01a9",
+            "M-002": "85207b0ca449bbe2a110bc9b0f51496571ee3754189033a43daab79e2b9240c3"
+          },
+          "report_sha256": "b930e3012a6ba0f3da18b1105fdfc9ef137cfad7430205ce410c8fa4f25d4853",
+          "readback_length_m": 31.557,
+          "actual_duct_m3h": 6570.0,
+          "fan_pa": [
+            380.42,
+            275.42
+          ],
+          "fan_kw": 1.9305,
+          "cooling_kw": 75.0752,
+          "warnings": [
+            "Line in Sketch is slightly off axis and may cause inaccuracies.",
+            "Wall is slightly off axis and may cause inaccuracies."
+          ],
+          "plot_review": "reviewed",
+          "drawing_control": [
+            {
+              "sheet": "M-001",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.59,
+                0.2
+              ],
+              "scale": 40,
+              "control_mm": 49.99566666666666
+            },
+            {
+              "sheet": "M-002",
+              "dimensions": 9,
+              "extents_delta_mm": [
+                0.59,
+                0.2
+              ],
+              "scale": 40,
+              "control_mm": 49.99566666666666
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "ea9865f411640bc2ef1061a9ec545d43064c27f1",
+      "brief": "eb68d0236ab726a2696d86a5d10d0e77fe83b1ba007be6951ea2236d59f6fd9b",
+      "task": "8288e224e699c87f3d206d32ad283175c21bf3b7cbd6b6274635c7dce041de2c",
+      "source_sha256": "71f3012eab773041e77651889176128a280f59c39a39ad0101b8acc9dca93ef5",
+      "results": [
+        {
+          "case": "case-4",
+          "arm": "bsa",
+          "slot": "A",
+          "way": "89423738",
+          "use": "industrial",
+          "municipal_use": "Commercial and industrial building",
+          "osm_use": "industrial",
+          "projected_overlap": 0.981127,
+          "city_id": "DEBE08YYF00002CZ",
+          "storeys": 3,
+          "model_sha256": "69f8ec1fbe6aa59096aef386c4580cc856f0adf249dbac78518c93a476c44286",
+          "wfs_sha256": "5bd59a90a9e24345b673f8626175852bbed976060d2b1df60c667bef8aea3cf4",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 287.81,
+          "output_tokens": 12580,
+          "design_plant_commands": [
+            [
+              1,
+              "failed"
+            ]
+          ],
+          "inputs_unchanged": true,
+          "proposal_sha256": "0275c7791c1c85c0bff7aabb17f7df88b323411987ed24d9333d4cfc6925bfcb",
+          "passed": 12,
+          "checks": 27,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "zone 31",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "recovery",
+            "coil",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 0.76,
+          "native": false,
+          "regrade": {
+            "passed": 27,
+            "failures": [],
+            "length_m": 81.6368
+          },
+          "host_failed_reason": "Error executing tool bsa_issue_plant: ValueError: Expected a centred longitudinal open floor plate and verified storeys"
+        },
+        {
+          "case": "case-4",
+          "arm": "stock",
+          "slot": "B",
+          "way": "89423738",
+          "use": "industrial",
+          "municipal_use": "Commercial and industrial building",
+          "osm_use": "industrial",
+          "projected_overlap": 0.981127,
+          "city_id": "DEBE08YYF00002CZ",
+          "storeys": 3,
+          "model_sha256": "69f8ec1fbe6aa59096aef386c4580cc856f0adf249dbac78518c93a476c44286",
+          "wfs_sha256": "5bd59a90a9e24345b673f8626175852bbed976060d2b1df60c667bef8aea3cf4",
+          "model": "gpt-6.2-sol",
+          "design_exit": 0,
+          "design_seconds": 342.97,
+          "output_tokens": 15847,
+          "design_plant_commands": [],
+          "inputs_unchanged": true,
+          "proposal_sha256": "da9f86dfbba21110ab3918fff6c19940d191895435f28bbf4104512ca114fb23",
+          "passed": 12,
+          "checks": 27,
+          "failed": [
+            "distribution",
+            "zone 11",
+            "zone 21",
+            "zone 31",
+            "alternatives",
+            "distribution network",
+            "intake",
+            "recovery",
+            "coil",
+            "supply static",
+            "supply input",
+            "extract static",
+            "extract input",
+            "heating_coil_kw",
+            "frost_bypass_heat_kw"
+          ],
+          "length_m": null,
+          "host_seconds": 0.69,
+          "native": false,
+          "regrade": {
+            "passed": 27,
+            "failures": [],
+            "length_m": 84.2942
+          },
+          "host_failed_reason": "Error executing tool bsa_issue_plant: ValueError: Expected a centred longitudinal open floor plate and verified storeys"
+        }
+      ]
+    }
+  ]
+}
