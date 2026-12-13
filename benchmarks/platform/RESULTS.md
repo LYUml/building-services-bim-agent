@@ -36,8 +36,22 @@ This is a regression on seen cases. It does not add three new wins. [Follow-up e
 
 The installed bsa_issue_room_air MCP tool was called once per isolated project with the architecture, brief and fixed EPW, omitting both proposal and refine_from. The search completed on the retained candidates in each case. It reproduced the submitted choices without supplementary agent adjustment. Housing compared 1,063,888 candidate bounds across 12,858 expanded states. Three rebuilt RVTs, six reopened AutoCAD drawings, three eleven-page performance reports and nine annual simulations passed the scoped review. I checked the full plots and the label areas at higher magnification. All 28 plan and section tags passed the post-reopen font-box and identity check. Per-room air and service connectivity, editable counts and all three scenario electricity totals per building agreed with both original arms. All dedicated Revit exits were zero.
 
-The separate continuous-clearance change at `ef73c0f` postdates that archive. It was tested by re-solving the same inputs through MCP and replaying all three stored Revit readbacks through the updated compilation and audit functions. Service values and window sound were unchanged. This newer source did not undergo a separate clean installation.
+The separate continuous-clearance change at `ef73c0f` postdates that archive. It was first tested by re-solving the same inputs through MCP and replaying all three stored Revit readbacks through the updated compilation and audit functions. Service values and window sound were unchanged. The subsequent installation check below includes this change.
 
 The field tool returned review on each blank template. The local inspection bundle includes blank room traverses at 84 points, 207 window positions and the original pre-repair sheets alongside the regenerated deliveries. Those printable sheets are supplementary review aids. No commissioning evidence is inferred. Generic coil warnings, ventilation assumptions, platform and penetration approval and downstream drainage still require engineering review.
 
 Run `python benchmarks/platform/verify_followup.py` to compare both sets of evidence. With the local inspection archive add `--archive $zip` to check the archive, file hashes and design choices for all nine deliveries. Eight altered records were rejected, covering the tag count, building, score, site test status, plotted file, build, annual energy and attempted release flag.
+
+## Installed continuous clearance check
+
+The [second installation record](candidate-check.json) identifies the tested source at `d681858f42b358a4feee52c8f4d3316e515baef2`. The archive SHA-256 is `99ed46f5eafb5875547acb2fcb0a6a61e2f7c4aabca462cfe153b8672cec9e9d`. Setup.cmd completed in 482.1 seconds using fresh directories, profiles and caches on the existing Autodesk host machine. I checked both starter plots. The 89 selected tests passed with the installed interpreter, including the EnergyPlus run.
+
+Three fresh calls to `bsa_issue_room_air` received the same architectural inputs, briefs and EPW without earlier proposals. All three scoped issues passed the post-blind checks. The reopened models contained 70 editable objects, 28 physical air connections and 42 service connections. Review covered all six plots, 28 labels and 33 report pages. Empty field templates remained pending at 84 indoor positions and 207 windows. The original two arms remain tied. Neither the repeated installations nor the drawings repaired after unmasking enter the release gate.
+
+For the negative control the installed `bsa coordination issue-room-air` command received a copy of the housing decisions with the Z004 depth changed from 1.860 to 1.855 m. The command returned exit code 2 with a blocked access warning and created no issue directory. The independent check found 509.971579 mm against the required 510 mm. The retained setting provides 512.471579 mm.
+
+From the repository root, verify the local archives together with the following command. Omit both options for the public records alone. The earlier inspection archive also remains verifiable with `--archive`. The checker identifies the bundle by its digest and checks the embedded records, inputs, drawings, reports and design decisions. For the newer bundle it reconstructs the shortened proposal and checks its digest. Twelve additional negative controls were rejected, including the wrong installation, altered depth, changed clearance and a fabricated rejection outcome.
+
+~~~powershell
+python benchmarks/platform/verify_followup.py --archive "$HOME/bsa-platform/BSA-HVAC-Review.zip" --setup "$HOME/bsa-platform/BSA-d681858-Setup.zip"
+~~~

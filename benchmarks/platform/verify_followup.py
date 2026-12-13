@@ -1,4 +1,4 @@
-"""Verify the post-blind records, optionally checking all nine supplied deliveries."""
+"""Verify both post-blind installations and optionally the matched local archives."""
 
 from pathlib import Path
 import argparse
@@ -123,10 +123,69 @@ def verify(data, study, limits):
     require(wins < 2, "ceiling finding")
 
 
+def verify_clearance(data, previous, limits):
+    # Compare the installed CLI rejection to the independently derived near miss.
+    require(
+        data["geometry_commit"] == previous["later_geometry_commit"]
+        and data["source"]["commit"] != previous["source"]["commit"]
+        and data["source"]["sha256"] != previous["source"]["sha256"]
+        and data["clean_tests"].startswith("89 passed in ")
+        and not data["source"]["release_published"]
+        and not data["source"]["design_accepted"],
+        "clearance build",
+    )
+    control = data["rejected_shortcut"]
+    room = control["room"]
+    [housing] = [b for b in limits if b["building"] == "1793"]
+    [trial] = housing["rejected_shortcuts"]
+    require(
+        control["rejected"] is True
+        and control["output_absent"] is True
+        and room == trial["key"]
+        and control["tried_depth_m"] == trial["depth_m"]
+        and control["clearance_mm"] == trial["mm"] < control["required_mm"] == 510
+        and min(housing["min_wall_clearances_mm"][room]) >= control["required_mm"],
+        "continuous clearance",
+    )
+
+
 def verify_bundle(archive, data, study):
     require(sha(archive) == data["archive_check"]["sha256"], "local archive digest")
     with zipfile.ZipFile(archive) as bundle:
         require(bundle.testzip() is None, "archive CRC")
+        require(json.loads(bundle.read("evidence.json")) == study, "blind record")
+        # The first archive predates its separate blank-template readback.
+        omitted = {"archive_check"}
+        if "later_geometry_commit" in data:
+            omitted.add("field")
+        require(
+            json.loads(bundle.read("recheck.json"))
+            == {k: v for k, v in data.items() if k not in omitted},
+            "embedded installation record",
+        )
+        if "rejected_shortcut" in data:
+            control = data["rejected_shortcut"]
+            plan = json.loads(bundle.read("case-3/bsa/plan.json"))
+            trial = {
+                k: plan[k]
+                for k in (
+                    "building",
+                    "input_sha256",
+                    "construction_approved",
+                    "choices",
+                )
+            }
+            [unit] = [c for c in trial["choices"] if c["key"] == control["room"]]
+            require(
+                round(unit["depth_m"] - 0.005, 6) == control["tried_depth_m"], "step"
+            )
+            unit["depth_m"] = control["tried_depth_m"]
+            # Match the original Windows proposal file byte for byte.
+            payload = json.dumps(trial, indent=2).replace("\n", "\r\n").encode()
+            require(
+                hashlib.sha256(payload).hexdigest() == control["proposal_sha256"],
+                "rejected proposal",
+            )
 
         def check(name, digest):
             require(hashlib.sha256(bundle.read(name)).hexdigest() == digest, name)
@@ -160,16 +219,28 @@ def verify_bundle(archive, data, study):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path)
+    parser.add_argument("--setup", type=Path, help="Matching Setup.cmd source ZIP")
     args = parser.parse_args()
-    proof = read(HERE / "follow-up.json")
+    previous = read(HERE / "follow-up.json")
+    current = read(HERE / "candidate-check.json")
     study = read(HERE / "evidence.json")
-    verify(proof, study, read(HERE / "ceiling.json"))
+    limits = read(HERE / "ceiling.json")
+    verify(previous, study, limits)
+    verify(current, study, limits)
+    verify_clearance(current, previous, limits)
+    proof = current
+    if args.archive and sha(args.archive) == previous["archive_check"]["sha256"]:
+        proof = previous
+    if args.setup:
+        require(sha(args.setup) == proof["source"]["sha256"], "matching source ZIP")
     if args.archive:
         verify_bundle(args.archive, proof, study)
     print(
         json.dumps(
             dict(
                 reopened_followups=3,
+                setup_commit=proof["source"]["commit"],
+                setup_checked=bool(args.setup),
                 archive_checked=bool(args.archive),
                 field_verified=False,
                 original_gate=study["gate"],

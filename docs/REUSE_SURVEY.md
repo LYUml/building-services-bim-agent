@@ -1,5 +1,7 @@
 ## True room clearance
 
+The [installed source check](../benchmarks/platform/RESULTS.md#installed-continuous-clearance-check) covers the change in the actual Setup.cmd package. Three fresh MCP issues reproduced the selected placements and passed native reopening and visual checks. The installed command rejected the 509.971579 mm clearance before issuing a model. No field measurements were supplied.
+
 The [independent grid bound](../benchmarks/platform/ceiling.py) exposed a 0.028 mm shortfall hidden by a polygonal cap. The [clearance test](../src/bsa/split_system/geometry.py) uses line-to-boundary distance and column distance from the existing Shapely runtime. No new upstream code or data are included. The software test checks a wall normal between polygon vertices, exact contact with the allowed clearance, and the recorded Z004 near miss through the project solver. The installed solver's unchanged valid choices were confirmed separately through development MCP. See the [frozen study and later diagnostics](../benchmarks/platform/RESULTS.md).
 
 ## Readable room tags and complete rack search
