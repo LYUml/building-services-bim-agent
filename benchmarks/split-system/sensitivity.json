@@ -1,0 +1,300 @@
+[
+  {
+    "case": "case-1",
+    "slot": "A",
+    "applicable": true,
+    "filter_pa": {
+      "0.0": {
+        "score": 83.491201,
+        "failures": [],
+        "min_delivery": 1.0,
+        "min_cover": 0.958723,
+        "mean_cover": 0.959461
+      },
+      "2.5": {
+        "score": 82.942632,
+        "failures": [],
+        "min_delivery": 0.986936,
+        "min_cover": 0.948817,
+        "mean_cover": 0.94898
+      },
+      "5.0": {
+        "score": 82.50899,
+        "failures": [],
+        "min_delivery": 0.974494,
+        "min_cover": 0.940561,
+        "mean_cover": 0.941536
+      },
+      "7.5": {
+        "score": 81.936037,
+        "failures": [],
+        "min_delivery": 0.962447,
+        "min_cover": 0.928453,
+        "mean_cover": 0.929954
+      },
+      "10.0": {
+        "score": 81.247684,
+        "failures": [],
+        "min_delivery": 0.950434,
+        "min_cover": 0.913594,
+        "mean_cover": 0.915061
+      }
+    },
+    "depth_20mm": {
+      "total": 9,
+      "passed": 9,
+      "failed_checks": {},
+      "min_valid": 82.436579,
+      "max_valid": 82.50899
+    }
+  },
+  {
+    "case": "case-1",
+    "slot": "B",
+    "applicable": true,
+    "filter_pa": {
+      "0.0": {
+        "score": 83.491052,
+        "failures": [],
+        "min_delivery": 1.0,
+        "min_cover": 0.958723,
+        "mean_cover": 0.959461
+      },
+      "2.5": {
+        "score": 82.942483,
+        "failures": [],
+        "min_delivery": 0.986936,
+        "min_cover": 0.948817,
+        "mean_cover": 0.94898
+      },
+      "5.0": {
+        "score": 82.508841,
+        "failures": [],
+        "min_delivery": 0.974494,
+        "min_cover": 0.940561,
+        "mean_cover": 0.941536
+      },
+      "7.5": {
+        "score": 81.935888,
+        "failures": [],
+        "min_delivery": 0.962447,
+        "min_cover": 0.928453,
+        "mean_cover": 0.929954
+      },
+      "10.0": {
+        "score": 81.247536,
+        "failures": [],
+        "min_delivery": 0.950434,
+        "min_cover": 0.913594,
+        "mean_cover": 0.915061
+      }
+    },
+    "depth_20mm": {
+      "total": 9,
+      "passed": 9,
+      "failed_checks": {},
+      "min_valid": 82.436431,
+      "max_valid": 82.508841
+    }
+  },
+  {
+    "case": "case-2",
+    "slot": "A",
+    "applicable": true,
+    "filter_pa": {
+      "0.0": {
+        "score": 92.345441,
+        "failures": [],
+        "min_delivery": 1.0,
+        "min_cover": 0.998767,
+        "mean_cover": 0.999383
+      },
+      "2.5": {
+        "score": 92.212022,
+        "failures": [],
+        "min_delivery": 0.986936,
+        "min_cover": 0.998456,
+        "mean_cover": 0.998611
+      },
+      "5.0": {
+        "score": 92.110689,
+        "failures": [],
+        "min_delivery": 0.974494,
+        "min_cover": 0.998456,
+        "mean_cover": 0.998611
+      },
+      "7.5": {
+        "score": 91.972035,
+        "failures": [],
+        "min_delivery": 0.962447,
+        "min_cover": 0.996139,
+        "mean_cover": 0.997453
+      },
+      "10.0": {
+        "score": 91.806631,
+        "failures": [],
+        "min_delivery": 0.950434,
+        "min_cover": 0.992278,
+        "mean_cover": 0.995522
+      }
+    },
+    "depth_20mm": {
+      "total": 9,
+      "passed": 6,
+      "failed_checks": {
+        "Z001 service bay": 3
+      },
+      "min_valid": 92.059523,
+      "max_valid": 92.110689
+    }
+  },
+  {
+    "case": "case-2",
+    "slot": "B",
+    "applicable": true,
+    "filter_pa": {
+      "0.0": {
+        "score": 92.331931,
+        "failures": [],
+        "min_delivery": 1.0,
+        "min_cover": 0.998767,
+        "mean_cover": 0.998997
+      },
+      "2.5": {
+        "score": 92.212025,
+        "failures": [],
+        "min_delivery": 0.986936,
+        "min_cover": 0.998456,
+        "mean_cover": 0.998611
+      },
+      "5.0": {
+        "score": 92.110692,
+        "failures": [],
+        "min_delivery": 0.974494,
+        "min_cover": 0.998456,
+        "mean_cover": 0.998611
+      },
+      "7.5": {
+        "score": 91.972038,
+        "failures": [],
+        "min_delivery": 0.962447,
+        "min_cover": 0.996139,
+        "mean_cover": 0.997453
+      },
+      "10.0": {
+        "score": 91.806634,
+        "failures": [],
+        "min_delivery": 0.950434,
+        "min_cover": 0.992278,
+        "mean_cover": 0.995522
+      }
+    },
+    "depth_20mm": {
+      "total": 9,
+      "passed": 6,
+      "failed_checks": {
+        "Z001 service bay": 3
+      },
+      "min_valid": 92.059515,
+      "max_valid": 92.110692
+    }
+  },
+  {
+    "case": "case-3",
+    "slot": "A",
+    "applicable": true,
+    "filter_pa": {
+      "0.0": {
+        "score": 84.685519,
+        "failures": [],
+        "min_delivery": 1.0,
+        "min_cover": 0.978981,
+        "mean_cover": 0.992994
+      },
+      "2.5": {
+        "score": 84.517391,
+        "failures": [],
+        "min_delivery": 0.986936,
+        "min_cover": 0.970064,
+        "mean_cover": 0.990021
+      },
+      "5.0": {
+        "score": 84.411758,
+        "failures": [],
+        "min_delivery": 0.974494,
+        "min_cover": 0.966242,
+        "mean_cover": 0.988747
+      },
+      "7.5": {
+        "score": 84.059209,
+        "failures": [],
+        "min_delivery": 0.962447,
+        "min_cover": 0.952866,
+        "mean_cover": 0.984289
+      },
+      "10.0": {
+        "score": 83.768774,
+        "failures": [],
+        "min_delivery": 0.950434,
+        "min_cover": 0.94586,
+        "mean_cover": 0.981589
+      }
+    },
+    "depth_20mm": {
+      "total": 27,
+      "passed": 27,
+      "failed_checks": {},
+      "min_valid": 84.365208,
+      "max_valid": 84.411758
+    }
+  },
+  {
+    "case": "case-3",
+    "slot": "B",
+    "applicable": true,
+    "filter_pa": {
+      "0.0": {
+        "score": 84.685519,
+        "failures": [],
+        "min_delivery": 1.0,
+        "min_cover": 0.978981,
+        "mean_cover": 0.992994
+      },
+      "2.5": {
+        "score": 84.517391,
+        "failures": [],
+        "min_delivery": 0.986936,
+        "min_cover": 0.970064,
+        "mean_cover": 0.990021
+      },
+      "5.0": {
+        "score": 84.404327,
+        "failures": [],
+        "min_delivery": 0.974494,
+        "min_cover": 0.965605,
+        "mean_cover": 0.988535
+      },
+      "7.5": {
+        "score": 84.059209,
+        "failures": [],
+        "min_delivery": 0.962447,
+        "min_cover": 0.952866,
+        "mean_cover": 0.984289
+      },
+      "10.0": {
+        "score": 83.768774,
+        "failures": [],
+        "min_delivery": 0.950434,
+        "min_cover": 0.94586,
+        "mean_cover": 0.981589
+      }
+    },
+    "depth_20mm": {
+      "total": 27,
+      "passed": 27,
+      "failed_checks": {},
+      "min_valid": 84.365208,
+      "max_valid": 84.404327
+    }
+  }
+]

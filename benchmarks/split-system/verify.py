@@ -43,6 +43,7 @@ def verify(folder, m, b, grade):
         and len(ids) == 6 * n,
         "native identities",
     )
+    coverage_errors = []
     required = {}
     for k, q in detail.items():
         j = k[1:]
@@ -63,10 +64,14 @@ def verify(folder, m, b, grade):
         air = svc["rooms"][k]["air"]
         require(
             close(air["dirty_lps"], q["loaded_lps"])
-            and close(air["dirty_coverage"], q["filtered"])
             and close(air["trim_pa"], q["trim_pa"]),
             "delivered flow " + k,
         )
+        # Retain a failed issue, then continue checking its drawings and meters.
+        if not close(air["dirty_coverage"], q["filtered"]):
+            coverage_errors.append(
+                dict(key=k, submitted=q["filtered"], reopened=air["dirty_coverage"])
+            )
         for mark, kind, od, nominal, to in (
             ("C", "Condensate", 26, 20, "T"),
             ("L", "Liquid", p["liquid_mm"], p["liquid_mm"], "O"),
@@ -268,6 +273,11 @@ def verify(folder, m, b, grade):
         )
     ):
         metrics["checks_failed"].append("native service or conflict review")
+    if coverage_errors:
+        metrics["coverage_errors"] = coverage_errors
+        metrics["checks_failed"].extend(
+            "loaded reach " + v["key"] for v in coverage_errors
+        )
     return metrics
 
 

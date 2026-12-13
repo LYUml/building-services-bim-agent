@@ -1,0 +1,237 @@
+"""Recompute the published candidate decision and optionally replay every original native readback."""
+
+from __future__ import annotations
+import json
+import argparse
+import hashlib
+import math
+import statistics
+from pathlib import Path
+from collections import Counter
+
+HERE = Path(__file__).resolve().parent
+
+
+def read(path):
+    return json.loads(path.read_bytes().decode("utf-8-sig"))
+
+
+def sha(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def require(ok, what):
+    if not ok:
+        raise ValueError("Split evidence mismatch " + what)
+
+
+def quality(row):
+    if not row["passed"]:
+        return 0.0
+    scores = []
+    for z in row["rooms"]:
+        require(
+            0 <= z["clean"] <= 1
+            and 0 <= z["filtered"] <= 1
+            and z["length_m"] > 0
+            and z["far_m"] > 0,
+            "reach",
+        )
+        pts = (
+            15 * z["clean"]
+            + 35 * z["filtered"]
+            + 15 * min(1, z["loaded_t50_m"] / z["far_m"])
+            + 15 * max(0, 1 - z["length_m"] / 10)
+        )
+        require(abs(pts - z["score"]) < 0.0001, "room score")
+        scores.append(pts)
+    score = statistics.mean(scores) + min(20, max(0, 55 - row["worst_dba"]))
+    require(abs(row["quality"] - score) < 0.0001, "building score")
+    return score
+
+
+def gate(data):
+    frozen = data["frozen"]
+    cases = frozen["cases"]
+    rows = data["submissions"]
+    setup = data["setup"]
+    installed = bool(
+        setup.get("exit_code") == 0
+        and setup["revit_exit_codes"]
+        and not any(setup["revit_exit_codes"])
+        and setup["empty_roaming_and_local_profiles"]
+        and not any(setup["prior_tools_on_path"].values())
+        and setup["archive_sha256"] == data["candidate"]["sha256"]
+        and setup["plots"]
+        and len(setup["plots"]) == setup["sheets"]
+        and all(x["accepted"] for x in setup["plots"])
+    )
+    require(
+        data["candidate"]["commit"] == frozen["revision"]
+        and len(cases) == len({e["site"] for e in cases}) == 3
+        and len(rows) == 6,
+        "frozen count",
+    )
+    require(
+        len({r["model"] for r in rows}) == 1
+        and data["tools"]["stock"][:-1] == data["tools"]["bsa"][:-1]
+        and not data["tools"]["stock"][-1]
+        and data["tools"]["bsa"][-1],
+        "isolated runtime",
+    )
+    plots = Counter()
+    valid = []
+    all_scores = []
+    passed = []
+    for c in cases:
+        pair = [r for r in rows if r["case"] == c["case"]]
+        require(
+            len(pair) == 2
+            and {r["slot"] for r in pair} == {"A", "B"}
+            and {r["arm"] for r in pair} == {"bsa", "stock"},
+            "pair",
+        )
+        n = c["rooms"]
+        case = {}
+        for r in pair:
+            require(
+                r["input_sha256"] == c["input"] and r["building"] == c["building"],
+                "input",
+            )
+            if r["passed"]:
+                require(
+                    len(r["rooms"]) == n
+                    and r["checks"] == 3 + 11 * n
+                    and not r["failures"]
+                    and r["inputs_unchanged"],
+                    "technical checks",
+                )
+            x = r["delivery"]
+            if x["completed"]:
+                require(
+                    x["editable"] == n * 10
+                    and x["physical_edges"] == 4 * n
+                    and x["pipe_edges"] == 6 * n
+                    and len(x["plots"]) == len(x["dwgs"]) == 2
+                    and not x["field_verified"],
+                    "installation",
+                )
+                plots.update([x["report"], *x["plots"]])
+                require(
+                    len(r["visual"]) == 3
+                    and all(
+                        data["visual"][k]["accepted"] == v
+                        for k, v in r["visual"].items()
+                    ),
+                    "visual ratings",
+                )
+                require(
+                    math.isclose(x["kwh"]["base"], r["energy_kwh"], abs_tol=0.001),
+                    "annual",
+                )
+                require(
+                    len(r["rooms"]) == n
+                    and (
+                        x["review"]
+                        or x["checks_failed"]
+                        or all(
+                            w["comfort"] == "pass" and w["unmet_h"] <= 120
+                            for w in r["rooms"]
+                        )
+                    ),
+                    "primary criteria",
+                )
+            accepted = bool(
+                r["passed"]
+                and x["completed"]
+                and not x["review"]
+                and not x["checks_failed"]
+                and all(r["visual"].values())
+            )
+            require(accepted == r["limited_pass"], "issue decision")
+            if r["arm"] == "bsa":
+                passed.append(accepted and r["exit_code"] == 0)
+            case[r["arm"]] = quality(r)
+        delta = case["bsa"] - case["stock"]
+        if all(r["passed"] for r in pair):
+            valid.append(delta)
+        all_scores.append(case)
+    require(
+        plots == Counter(v["sha256"] for v in data["visual"].values())
+        and all(v["note"].strip() for v in data["visual"].values()),
+        "visual records",
+    )
+    means = {a: statistics.mean(q[a] for q in all_scores) for a in ("bsa", "stock")}
+    wins = sum(round(q["bsa"], 2) > round(q["stock"], 2) for q in all_scores)
+    ready = (
+        installed
+        and all(passed)
+        and wins >= 2
+        and len(valid) >= 2
+        and sum(valid) > 0
+        and means["bsa"] > means["stock"]
+    )
+    return dict(
+        setup=installed,
+        passed=sum(passed),
+        wins=wins,
+        valid_pairs=len(valid),
+        mean={k: round(v, 6) for k, v in means.items()},
+        ready=ready,
+    )
+
+
+def replay(data, paired):
+    import runpy
+
+    judge = runpy.run_path(str(HERE / "judge.py"))["review"]
+    verify = runpy.run_path(str(HERE / "verify.py"))["verify"]
+    require(read(paired / "frozen.json") == data["frozen"], "trial lock")
+    for r in data["submissions"]:
+        case = paired / r["case"]
+        src = case / "inputs"
+        submitted = case / (r["slot"] + "-plan.json")
+        if r["plan_sha256"] is None:
+            require(not r["passed"] and not r["delivery"]["completed"], "missing plan")
+            continue
+        require(sha(submitted) == r["plan_sha256"], "proposal hash")
+        hashes = [sha(src / f) for f in ("building.json", "brief.json")]
+        require(
+            hashes == [r["input_sha256"], data["frozen"]["brief"]], "building and brief"
+        )
+        if not r["delivery"]["completed"]:
+            continue
+        folder = case / (r["slot"] + "-issue")
+        require(
+            sha(folder / "plan.json") == sha(submitted)
+            and sha(folder / "energy/annual.json") == r["annual_sha256"]
+            and sha(folder / "services.json") == r["services_sha256"],
+            "delivered source",
+        )
+        m, b = read(src / "building.json"), read(src / "brief.json")
+        grade = judge(m, b, read(submitted), hashes)
+        require(
+            r["passed"] == grade["passed"]
+            and math.isclose(grade["quality"], r["quality"], abs_tol=0.00001),
+            "anonymous grade",
+        )
+        result = verify(folder, m, b, grade)
+        require(
+            dict(case=r["case"], slot=r["slot"], completed=True, **result)
+            == r["delivery"],
+            "readback",
+        )
+        print("Replayed", r["case"], r["slot"])
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--paired", type=Path)
+    p.add_argument("--evidence", type=Path, default=HERE / "evidence.json")
+    args = p.parse_args()
+    data = read(args.evidence)
+    check = gate(data)
+    require(check == data["gate"], "qualification")
+    if args.paired:
+        replay(data, args.paired)
+    print(json.dumps(check))
