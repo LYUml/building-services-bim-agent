@@ -1,0 +1,80 @@
+{
+  "scope": "Development installation, isolated runtime and station smoke tests only",
+  "installation": {
+    "commit": "f381b20037f839e83632fa7cdb60ac2c440bd691",
+    "archive": "eb5987c2800c00aa5d16ca52477aff26a2dfd14e3225fc8d28addb308ae6aaaf",
+    "verified_files": 4031,
+    "revit_exits": [
+      0
+    ],
+    "sheets": 2,
+    "members": 47,
+    "rooms": 8,
+    "comparison": {
+      "python": "3.12.16",
+      "arch": "AMD64",
+      "base_sha256": "79b4f7c55eb3ff8bb21279dc53406557ef9909f8cfb2618c867edc170dbc4d1d",
+      "libraries": 75,
+      "versions_sha256": "e8e28524062c154151ea7f172d343422e60193ed30309d46da500f3f7656d855",
+      "control_imports_bsa": false
+    }
+  },
+  "installed_mcp_changed_split": {
+    "observations_sha256": "8a3a40165bc2d4e9942bcefdb8fb95300bae4c14f8411ffd1023ade3540c554c",
+    "capture_sha256": "4e6e97d44e5f5e2f45b6e2bd5c61618ad549f9cdd0d76b42c583e81dcc7dd3d8",
+    "trace_sha256": "19234f9c759aacc0a6f18b229922efa600c3228b9c8022364f473d8d23349a6e",
+    "model_sha256": "0aa3b5d1b95f5bb60ce47dd5fb05d8f4c14c685d0b73518e394c96851682aa34",
+    "objects": 40,
+    "ports": 80,
+    "dwg_sha256": [
+      "f517c7486050734b96dbcb72de59a424537976e11f85c00b5efe735b7ad6d34c",
+      "c3e39039024da2cfc98fc4b38d7b57a5551185c4d27f43434b6d2ef7cb657cca",
+      "2444e0701c2923265234bc45328038ad1d55b5238e57d91ed525b586ba0dc228",
+      "56a181d43336efe8556681476053e7b0393f3522a03b51985a9170d254ce8bdd"
+    ]
+  },
+  "codex_cli": {
+    "version": "codex-cli 0.177.4",
+    "sha256": "1b282960b16ec4295ca060ea1dd3f7db6825f6d4c5f030c8e63fb78ab717c418",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "sandbox_probes": [
+      {
+        "blocked": 1,
+        "bsa": false
+      },
+      {
+        "blocked": 2,
+        "bsa": true
+      },
+      {
+        "blocked": 3,
+        "bsa": true
+      },
+      {
+        "blocked": 4,
+        "bsa": false
+      }
+    ],
+    "station_only_exec": [
+      {
+        "bsa": false,
+        "python": "3.12.16",
+        "own_probe": 32,
+        "trace_sha256": "b505cf79aedc8f5636c4591ea36573c23cf501afd8d7cf371cb687332bc2a4fb",
+        "file_sha256": "877a5b4f8996826d873030ffc9acbccea7c64d66ed75e8342999a947379dd650"
+      },
+      {
+        "bsa": true,
+        "python": "3.12.16",
+        "own_probe": 32,
+        "trace_sha256": "49c36e09287da1067af2904a59b177016a277ae185ba08458812e7898e0a368c",
+        "file_sha256": "be30ef5ec3d6139a0c9c09e13564169f477dd03d697ac7f7b9251338726b642a"
+      }
+    ],
+    "earlier_protected_path_exec": {
+      "executed": 1,
+      "declined": 3
+    }
+  }
+}

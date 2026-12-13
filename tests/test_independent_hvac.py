@@ -1,0 +1,324 @@
+"""Protocol regressions on disposable text fixtures only. No design or host claims."""
+
+import json
+from pathlib import Path
+import sys
+import zipfile
+
+import pytest
+
+BENCH = Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac"
+sys.path.insert(0, str(BENCH))
+try:
+    import isolation
+    import parity
+    import seals
+finally:
+    sys.path.pop(0)
+
+
+def put(p, data="test"):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf8")
+    return p
+
+
+@pytest.fixture
+def study(tmp_path):
+    root = tmp_path / "private"
+    cand = dict(
+        commit="a" * 40,
+        archive="b" * 64,
+        verified_files=1,
+        comparison=dict(control_imports_bsa=False),
+    )
+    anchor = seals.lock_contract(
+        root,
+        cand,
+        put(tmp_path / "rules" / "test.py").parent,
+        put(tmp_path / "brief", "initial"),
+        put(tmp_path / "change", "second"),
+        put(tmp_path / "resources" / "manual").parent,
+    )
+    sources = {case: put(tmp_path / (case + ".ifc"), case) for case in seals.CASES}
+    return root, anchor, sources
+
+
+def submit(root, d, phase, first=None):
+    s = seals.start(root, d, phase, first)
+    for case, slot in seals.entries():
+        w = seals.station(root, phase, case, slot)
+        assert seals.index(w / "input") == seals.common(root, phase, case)
+        assert (w / "input" / "change.md").exists() == (phase == "revision")
+        if phase == "revision":
+            old = seals.index(w / "previous")
+            assert (
+                old
+                == seals.read(root / "initial.json")["attempts"][case + slot]["files"]
+            )
+            assert not old or (w / "previous" / "work.txt").read_text() == case + slot
+        if (case, slot) != ("case-1", "A"):
+            put(w / "submission" / "work.txt", case + slot)
+        put(
+            root / "operator" / phase / case / slot / "log.txt",
+            "observations or failure",
+        )
+    return s
+
+
+def test_frozen_sources_and_hidden_change(study):
+    root, a, models = study
+    with pytest.raises(ValueError, match="Duplicate"):
+        seals.draw(root, a, dict.fromkeys(models, models["case-2"]))
+    d = seals.draw(root, a, models)
+    with pytest.raises(ValueError, match="round seal"):
+        seals.start(root, d, "revision")
+    assert not (root / "stations/revision").exists()
+    for name in (
+        "references/manual",
+        "rules/test.py",
+        "change.md",
+        "brief.md",
+        "case-2/model.ifc",
+        "salt.json",
+        "mapping.json",
+    ):
+        p = root / "private" / name
+        saved = p.read_bytes()
+        put(p, "{}")
+        with pytest.raises(ValueError, match="changed"):
+            seals.check(root, d)
+        p.write_bytes(saved)
+        seals.check(root, d)
+
+
+def test_log_missing_preflight_and_identity(study):
+    root, a, models = study
+    d = seals.draw(root, a, models)
+    s = submit(root, d, "initial")
+    x = root / "operator/initial/case-3/B/log.txt"
+    put(x, "")
+    with pytest.raises(ValueError, match="timed attempt"):
+        seals.finish(root, d, "initial", s)
+    assert not (root / "locked").exists()
+    put(x, "Actual failure")
+    first = seals.finish(root, d, "initial", s)
+    with pytest.raises(ValueError, match="already"):
+        seals.finish(root, d, "initial", s)
+    put(root / "locked/initial/case-3/B/submission/work.txt", "overwritten")
+    with pytest.raises(ValueError, match="Sealed work"):
+        seals.start(root, d, "revision", first)
+
+
+def test_aliases_rejected(tmp_path):
+    p = put(tmp_path / "original")
+    (tmp_path / "copy").hardlink_to(p)
+    with pytest.raises(ValueError, match="private regular"):
+        seals.index(tmp_path)
+
+
+def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path):
+    root, a, models = study
+    d = seals.draw(root, a, models)
+    s = submit(root, d, "initial")
+    put(root / "stations/initial/case-2/A/input/brief.md", "edited")
+    first = seals.finish(root, d, "initial", s)
+    s = submit(root, d, "revision", first)
+    put(root / "stations/revision/case-3/A/previous/work.txt", "edited")
+    last = seals.finish(root, d, "revision", s)
+    assert not seals.read(root / "initial.json")["attempts"]["case-2A"][
+        "inputs_unchanged"
+    ]
+    assert not seals.read(root / "revision.json")["attempts"]["case-3A"][
+        "previous_unchanged"
+    ]
+    assert not seals.read(root / "initial.json")["attempts"]["case-1A"]["files"]
+    reviews = {}
+    for phase in seals.ROUNDS:
+        attempts = seals.read(root / (phase + ".json"))["attempts"]
+        for case, slot in seals.entries():
+            key = (phase, case, slot)
+            folder = tmp_path.joinpath("observations", *key)
+            put(folder / "trace", "missing outputs")
+            gates = list(seals.GATES) + (["change"] if phase == "revision" else [])
+            review = dict(
+                entry="/".join(key),
+                attempt_sha256=seals.digest(attempts[case + slot]),
+                gates={
+                    k: dict(
+                        status="fail",
+                        finding="No evidence of delivery",
+                        evidence=["trace"],
+                    )
+                    for k in gates
+                },
+            )
+            put(folder / "verdict.json", review)
+            reviews[key] = folder
+    with pytest.raises(ValueError, match="every attempt"):
+        seals.lock_review(root, d, last, {})
+    p = folder / "verdict.json"
+    for broken, error in [
+        ({}, "identify"),
+        (dict(review, entry="revision/case-3/A"), "identify"),
+        (dict(review, attempt_sha256="f" * 64), "identify"),
+        (dict(review, gates={}), "every review"),
+        (
+            dict(
+                review,
+                gates=dict(
+                    review["gates"],
+                    change=dict(status="pass", finding="ok", evidence=["no-such-file"]),
+                ),
+            ),
+            "evidence",
+        ),
+        (
+            dict(
+                review,
+                gates=dict(
+                    review["gates"],
+                    native=dict(status="pass", finding="ok", evidence=["trace"]),
+                ),
+            ),
+            "Missing deliverable",
+        ),
+    ]:
+        put(p, broken)
+        with pytest.raises(ValueError, match=error):
+            seals.lock_review(root, d, last, reviews)
+        assert not (root / "reviews").exists()
+    put(p, review)
+    stamp = seals.lock_review(root, d, last, reviews)
+    keys = seals.reveal(root, d, stamp)
+    assert all(set(row.values()) == set(seals.PARTIES) for row in keys.values())
+    put(root / "reviews/revision/case-3/A/trace", "replacement")
+    with pytest.raises(ValueError, match="verdicts changed"):
+        seals.reveal(root, d, stamp)
+
+
+def test_only_disposable_retired_siblings_can_be_protected(tmp_path):
+    box = tmp_path / "new"
+    vault = isolation.initialize(box)
+    old = isolation.reserve(box)
+    with pytest.raises(ValueError):
+        isolation.profile(old, [])
+    with pytest.raises(ValueError):
+        isolation.profile(old, [vault, tmp_path])
+    isolation.profile(old, [vault])
+    new = isolation.reserve(box)
+    for guards in ([vault], [vault, old]):
+        with pytest.raises(ValueError):
+            isolation.profile(new, guards)
+    isolation.retire(old)
+    assert "permissions.entry.network.enabled=false" in isolation.profile(
+        new, [vault, old]
+    )
+    with pytest.raises(ValueError):
+        isolation.profile(old, [vault, new])
+    put(old / "sentinel", "replaced")
+    with pytest.raises(ValueError):
+        isolation.profile(new, [vault, old])
+
+
+def test_environment_does_not_leak(tmp_path, monkeypatch):
+    base = tmp_path / "box"
+    vault = isolation.initialize(base)
+    w = isolation.reserve(base)
+    for key in (
+        "GITHUB_TOKEN",
+        "CODEX_HOME",
+        "PYTHONPATH",
+        "BSA_PROJECT_ROOT",
+        "VIRTUAL_ENV",
+        "WINDIR",
+    ):
+        monkeypatch.setenv(key, str(tmp_path))
+    for active in (True, False):
+        cmd, env = isolation.session_command(
+            "codex", tmp_path / "plain/python.exe", w, [vault], active, "test", "medium"
+        )
+        assert not set(env).intersection(
+            ("GITHUB_TOKEN", "CODEX_HOME", "PYTHONPATH", "VIRTUAL_ENV")
+        )
+        assert ("BSA_PROJECT_ROOT" in env) == active
+        assert "--ignore-user-config" in cmd and "--ephemeral" in cmd
+        assert 'default_permissions="entry"' in cmd and "-s" not in cmd
+        assert str(tmp_path / "plain") == env["PATH"].split(isolation.os.pathsep)[0]
+
+
+def test_installed_and_command_identity(tmp_path):
+    package = tmp_path / "BSA"
+    archive = tmp_path / "source.zip"
+    with zipfile.ZipFile(archive, "w") as f:
+        f.write(put(package / "Setup.cmd"), "Setup.cmd")
+    sha = parity.sha(archive)
+    receipt = put(
+        tmp_path / "receipt.json",
+        dict(commit="0" * 40, sha256=sha, verified_committed_members=1),
+    )
+    put(
+        package / ".bsa/setup-result.json",
+        dict(
+            floor_saved_closed_reopened=True,
+            floor_rooms=8,
+            floor_sheets=2,
+            floor_schedule_members=47,
+        ),
+    )
+    record = dict(
+        archive_sha256=sha,
+        command=["Setup.cmd"],
+        exit_code=0,
+        rooms=8,
+        sheets=2,
+        members=47,
+        empty_roaming_and_local_profiles=True,
+        uses_installed_licensed_autodesk_hosts=True,
+        prior_tools_on_path=dict.fromkeys(
+            ("python", "py", "git", "pip", "node", "bsa")
+        ),
+        revit_exit_codes=[0],
+    )
+
+    def verify(**kw):
+        put(tmp_path / "clean-release.json", dict(record, **kw))
+        return parity.installed(tmp_path, archive, receipt)
+
+    assert verify()["verified_files"] == 1
+    for kw in (
+        dict(command=["ignored"]),
+        dict(revit_exit_codes=[1]),
+        dict(revit_exit_codes=[]),
+        dict(rooms=7),
+    ):
+        with pytest.raises(ValueError):
+            verify(**kw)
+    put(package / "Setup.cmd", "different")
+    with pytest.raises(ValueError, match="mismatch"):
+        verify()
+
+
+def test_runtime_library_parity(tmp_path, monkeypatch):
+    py = tmp_path / "plain/python.exe"
+    candidate = tmp_path / "installed/python.exe"
+    original = dict(
+        arch="AMD64",
+        version="3.12",
+        executable=put(tmp_path / "base"),
+        bsa=False,
+        packages=dict(lib="1.1"),
+    )
+    extra = dict(original, bsa=True, packages={"lib": "1.1", parity.IDENTITY: "1.0"})
+    monkeypatch.setattr(parity, "runtime", lambda p: extra if p == candidate else plain)
+    plain = original
+    assert parity.compare(candidate, py)["libraries"] == 1
+    for kw in (
+        dict(packages={}),
+        dict(bsa=True),
+        dict(arch="x86"),
+        dict(version="3.11"),
+    ):
+        plain = dict(original, **kw)
+        with pytest.raises(ValueError):
+            parity.compare(candidate, py)

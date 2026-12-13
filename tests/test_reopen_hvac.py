@@ -273,3 +273,29 @@ def test_sources_checked_before_launch(tmp_path, monkeypatch):
     target.mkdir()
     with pytest.raises(ValueError, match="new project"):
         capture.run(bad, target, revit="x", runner="x")
+
+
+def test_observation_hash_orders_only_unordered_api_collections(model):
+    from copy import deepcopy
+
+    data = dict(
+        elements=list(model.values()),
+        views=[dict(id=4), dict(id=2)],
+        link_instances=[25, 21],
+        warnings=[dict(ids=[7, 6]), dict(ids=[8])],
+    )
+    snapshot = deepcopy(data)
+    modified = deepcopy(data)
+    for rows in modified.values():
+        rows.reverse()
+    for item in modified["elements"]:
+        item["connectors"].reverse()
+    modified["warnings"][1]["ids"].reverse()
+    key = check["observations"]
+    assert key(data) == key(modified)
+    assert data == snapshot
+    model["C"]["axis_m"].reverse()
+    assert key(data) != key(snapshot)
+    model["C"]["axis_m"].reverse()
+    model["AH"]["connectors"][0]["flow_m3h"] += 0.01
+    assert key(data) != key(snapshot)

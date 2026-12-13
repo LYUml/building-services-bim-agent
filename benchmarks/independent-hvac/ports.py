@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
+from copy import deepcopy
 import hashlib
 import json
 import math
@@ -26,6 +27,27 @@ def read(p):
 def digest(p):
     with p.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def canonical_sha256(data):
+    raw = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(raw.encode("utf8")).hexdigest()
+
+
+def observations(capture):
+    """Normalize unordered API collections only. Preserve route and coordinate order."""
+    data = deepcopy(capture)
+    data["elements"].sort(key=lambda row: row["unique_id"])
+    for item in data["elements"]:
+        item["connectors"].sort(key=lambda c: c["id"])
+        for c in item["connectors"]:
+            c["references"].sort(key=reference)
+    data["views"].sort(key=lambda row: row["id"])
+    data["link_instances"].sort()
+    for row in data["warnings"]:
+        row["ids"].sort()
+    data["warnings"].sort(key=canonical_sha256)
+    return canonical_sha256(data)
 
 
 def reference(c):
@@ -416,6 +438,7 @@ def verify(out, model, sheets):
         model_sha256=m["sha256"],
         reader_sha256=m["reader_sha256"],
         capture_sha256=m["capture_sha256"],
+        observations_sha256=observations(capture),
         warnings=m["warnings"],
         links=m["links"],
         sheets=drawings(out, evidence["sheets"], sheets),
