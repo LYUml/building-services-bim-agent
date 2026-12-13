@@ -67,6 +67,9 @@ def solid(fam, n, center, size, depth):
     normal = DB.XYZ(*n)
     u = DB.XYZ.BasisY if abs(n[2]) > 0.5 else DB.XYZ.BasisZ
     v = normal.CrossProduct(u)
+    if abs(u.DotProduct(normal)) > 1e-7:
+        u = v.CrossProduct(normal).Normalize()
+        v = v.Normalize()
     start = pt(center) - normal.Multiply(depth / 0.3048)
     half = size[0] / 2 / 0.3048
     other = size[1] / 2 / 0.3048
@@ -152,15 +155,19 @@ def family(doc, name, item):
             if kind in cat:
                 f.OwnerFamily.FamilyCategory = f.Settings.Categories.get_Item(cat[kind])
             f.FamilyManager.NewType(name)
+            shrink = 0.0 if kind in ("outdoor", "airbreak") else 0.024
             solid(
                 f,
                 [0.0, 0.0, 1.0],
-                [0.0, 0.0, size[2] / 2.0 - 0.012],
-                [size[1] - 0.024, size[0] - 0.024],
-                size[2] - 0.024,
+                [0.0, 0.0, size[2] / 2.0 - shrink / 2.0],
+                [size[1] - shrink, size[0] - shrink],
+                size[2] - shrink,
             )
             for entry in ports:
-                port(f, entry)
+                if len(entry) == 4:
+                    water_port(f, entry)
+                else:
+                    port(f, entry)
 
         transaction(f, "Duct connectors", populate)
         f.SaveAs(os.path.join(folder, name + ".rfa"))
@@ -285,6 +292,8 @@ def mount(doc, levels, symbols):
         system = doc.Create.NewMechanicalSystem(base, members, systems[s])
         system.Name = "AT-" + circuit
         doc.Regenerate()
+    if JOB.get("pipes"):
+        mount_water(doc, levels, objs)
     return identify(doc, objs)
 
 
@@ -292,6 +301,8 @@ def inspect(doc, ids):
     data = {}
     for key, uid in ids.items():
         e = doc.GetElement(uid)
+        if JOB.get("pipes") and key[:1] in ["O", "T", "G", "L", "C"]:
+            continue
         ports = []
         for c in placed(e):
             owners = [
@@ -371,7 +382,8 @@ def inspect(doc, ids):
         items=data,
         fields=fields,
         labels=labels,
-        editable=len(ids),
+        editable=len(data),
+        services=inspect_water(doc, ids) if JOB.get("pipes") else None,
         alerts=alerts,
         walls=collect(doc, DB.Wall).GetElementCount(),
         floors=collect(doc, DB.Floor).GetElementCount(),

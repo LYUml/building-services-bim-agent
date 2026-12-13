@@ -46,6 +46,7 @@ bsa = "bsa.cli:main"
 bsa-mcp = "bsa.mcp_server:main"
 
 [tool.setuptools.package-data]
+"bsa.split_system" = ["*.json", "*.LICENSE"]
 "bsa.spatial_review" = ["*.json", "*.LICENSE"]
 "bsa.roomair" = ["*.json", "*.LICENSE"]
 "bsa.plant" = ["*.json", "*.LICENSE"]

@@ -9,6 +9,8 @@ from bsa import revit_batch
 def payload(m, b, a, out, templates):
     nodes = {k: dict(v) for k, v in a["nodes"].items()}
     families = {}
+    if "services" in a:
+        nodes.update(a["services"]["equipment"])
     for name, item in nodes.items():
         ports = []
         for d in a["ducts"].values():
@@ -43,7 +45,12 @@ def payload(m, b, a, out, templates):
                     direction,
                 ]
             )
-        family = [item["kind"], item["size"], sorted(ports)]
+        ports.extend(item.get("pipe_ports", []))
+        family = [
+            item["kind"],
+            item["size"],
+            sorted(ports, key=str) if item.get("pipe_ports") else sorted(ports),
+        ]
         key = next(
             (k for k, v in families.items() if v == family),
             "AT-%s-%03d" % (item["kind"], len(families) + 1),
@@ -53,6 +60,7 @@ def payload(m, b, a, out, templates):
     return dict(
         nodes=nodes,
         families=families,
+        pipes=a.get("services", {}).get("pipes", {}),
         ducts=a["ducts"],
         **(
             dict(levels=a["levels"], storeys=len(a["levels"]) - 1)
@@ -91,6 +99,11 @@ def author(m, b, a, out, revit, runner):
         extra = Path(__file__).parents[1] / "roomair" / "_revit.py"
         script = script.replace(
             "def run():", extra.read_text(encoding="utf8") + "\n\ndef run():"
+        )
+    if job["pipes"]:
+        extension = Path(__file__).parents[1] / "split_system" / "_revit.py"
+        script = script.replace(
+            "def run():", extension.read_text(encoding="utf8") + "\n\ndef run():"
         )
     proc = revit_batch.start(out / "host", revit, runner, job, script)
     try:

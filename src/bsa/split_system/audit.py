@@ -1,0 +1,126 @@
+"""Reconstruct the outdoor, refrigerant and condensate checks from native documents."""
+
+import math
+from bsa.field import spaces
+from .performance import DATA
+from .installation import check_room
+from . import sound
+
+
+def close(value, target, tolerance=0.0002):
+    return math.isclose(value, target, rel_tol=0, abs_tol=tolerance)
+
+
+def compare(a, b, tol=0.0002):
+    return math.dist(a, b) <= tol and len(a) == len(b) == 3
+
+
+def trace(system, receipt):
+    sv = receipt["services"]
+    n = sv["items"]
+    need = system["services"]
+    ids = set(need["equipment"]) | set(need["pipes"])
+    indoor = {v["a"] for v in need["pipes"].values()}
+    if (
+        set(n) != ids | indoor
+        or len(ids) != sv["editable"]
+        or sv["fields"] != ["Mark", "System Type", "Diameter", "Length", "Comments"]
+        or len({v["uid"] for v in n.values()}) != len(n)
+    ):
+        raise ValueError("Incomplete pipe inventory or schedule")
+    for key in ids | indoor:
+        e = n[key]
+        if e["mark"] != key or not e["uid"]:
+            raise ValueError("Stale equipment identity " + key)
+        if key in need["pipes"]:
+            continue
+        expected = system["nodes"][key] if key in indoor else need["equipment"][key]
+        if (
+            not compare(e["xyz"], expected["xyz"])
+            or not math.cos(e["angle"] - expected["angle"]) > 0.999999
+            or e["comment"] != expected["selection"]
+            or len(e["ports"]) != len(expected["pipe_ports"])
+            or (key in indoor and receipt["items"][key]["uid"] != e["uid"])
+        ):
+            raise ValueError("Check pipe equipment " + key)
+    for key, s in need["pipes"].items():
+        e = n[key]
+        if e["penetrations"] != 0:
+            raise ValueError("Unresolved wall or opening crossing " + key)
+        if key.startswith("C"):
+            run = math.dist(e["start"][:2], e["end"][:2])
+            if run <= 0 or (e["start"][2] - e["end"][2]) / run < 0.01 - 1e-8:
+                raise ValueError("Condensate requires continuous fall " + key)
+        if (
+            not compare(e["start"], s["start"])
+            or not compare(e["end"], s["end"])
+            or not close(e["m"], math.dist(s["start"], s["end"]))
+            or not close(e["nominal_mm"], s["nominal_mm"], 0.01)
+            or not close(e["od_mm"], s["od_mm"], 0.01)
+            or not close(
+                e["bore_mm"], 20 if s["service"] == "C" else s["od_mm"] - 1.6, 0.01
+            )
+            or len(e["ports"]) != 2
+            or e["system"]
+            != {"C": "SS Condensate", "L": "SS Liquid", "G": "SS Gas"}[s["service"]]
+        ):
+            raise ValueError("Reopened pipe geometry or service " + key)
+        for peer, p in ((s["a"], e["start"]), (s["b"], e["end"])):
+            for obj, other in [(key, peer), (peer, key)]:
+                matches = [
+                    c
+                    for c in n[obj]["ports"]
+                    if c["owners"] == [other]
+                    and c["connected"]
+                    and close(c["mm"], s["nominal_mm"], 0.01)
+                    and compare(c["xyz"], p)
+                ]
+                if len(matches) != 1:
+                    raise ValueError(f"Broken pipe connection {obj} to {other}")
+    return n
+
+
+def review(model, b, levels, system, rows, receipt):
+    n = trace(system, receipt)
+    by = {r["key"]: r for r in rows}
+    source = spaces.parse(model)
+    acoustic = {}
+    results = {}
+    for level in levels:
+        units = {}
+        for room in level["rooms"]:
+            t = by[room["key"]]
+            j = t["key"][1:]
+            name = "O" + j
+            product = DATA["devices"][t["indoor"]]
+            device = next(d for d in b["devices"] if d[0] == t["indoor"])
+            metrics = check_room(t, product, n, device, b)
+            metrics.update(
+                outdoor_xyz=n[name]["xyz"],
+                outdoor=product["outdoor"],
+                mass_kg=product["mass_kg"],
+                air_m3s=product["air_m3s"],
+                cooling_lwa=product["cooling_lwa"],
+            )
+            results[t["key"]] = metrics
+            units[name] = dict(
+                xyz=metrics["outdoor_xyz"], cooling_lwa=metrics["cooling_lwa"]
+            )
+        acoustic[level["id"]] = sound.review(
+            units, sound.receivers(source[level["id"]]), b["split"]
+        )
+    return dict(
+        rooms=results,
+        noise=acoustic,
+        field_verified=False,
+        construction_approved=False,
+        physical_pipe_edges=len(system["services"]["pipes"]) * 2,
+        native_editable=receipt["editable"] + receipt["services"]["editable"],
+        status="pass"
+        if all(
+            q["air"]["status"] == q["condensate"]["status"] == "pass"
+            for q in results.values()
+        )
+        and all(s["status"] == "pass" for s in acoustic.values())
+        else "review",
+    )

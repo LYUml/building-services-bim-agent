@@ -1,0 +1,126 @@
+"""Survey the usable lengths of a single facade. No equipment sizing or scoring here."""
+
+import math
+import numpy as np
+import shapely as sh
+from bsa.field import spaces
+
+
+def at(anchor, along, out=0, side=0):
+    x, y = anchor
+    u, v = along
+    return [x + v * out + u * side, y - u * out + v * side]
+
+
+def rectangle(anchor, along, start, end, half):
+    return sh.Polygon(
+        [
+            at(anchor, along, d, x)
+            for d, x in [(start, half), (end, half), (end, -half), (start, -half)]
+        ]
+    )
+
+
+def geo(elements):
+    def union(pred):
+        obj = sh.union_all([e["p"] for e in elements if pred(e)])
+        sh.prepare(obj)
+        return obj
+
+    return dict(
+        wall=union(lambda e: e["kind"] == "WALL"),
+        openings=union(
+            lambda e: e["kind"] in ("COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR")
+        ),
+        outer=union(
+            lambda e: e["category"] in ("area", "separator", "opening")
+            and e["kind"] not in ("VOID", "OUTDOOR_VOID")
+        ),
+        inside=union(lambda e: e["kind"] == "COLUMN"),
+    )
+
+
+def piers(r, scene, b):
+    """Architectural service grid, snapped to stations along each external wall."""
+    project = b["split"]
+    back = project["back_from_inner_face_m"]
+    access = project["access_side_m"]
+    reach = project["discharge_m"]
+    result = []
+    for e in r["edges"]:
+        if not e["out"] or e["length"] < 0.85:
+            continue
+        a = e["a"]
+        length = e["length"]
+        along = [(y - x) / length for x, y in zip(a, e["b"])]
+        for station in np.arange(0.42, length - 0.41, 0.10):
+            base = at(a, along, 0, float(station))
+            if scene["openings"].intersects(rectangle(base, along, -0.05, back, 0.445)):
+                continue
+            if not scene["wall"].covers(rectangle(base, along, 0.025, 0.085, 0.221)):
+                continue
+            # Only one exterior leaf may be traversed. Exclude deep reveals.
+            cut = sh.LineString([base, at(base, along, back)]).intersection(
+                scene["wall"]
+            )
+            if cut.geom_type != "LineString" or not 0.09 <= cut.length <= 0.52:
+                continue
+            for angle in (0, -15, 15, -30, 30):
+                c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+                u, v = along
+                axis = [u * c - v * s, u * s + v * c]
+                if scene["outer"].intersects(
+                    rectangle(
+                        base, axis, back - 0.20, back + 0.373 + reach, 0.435 + access
+                    )
+                ):
+                    continue
+                if scene["openings"].intersects(
+                    rectangle(base, axis, -0.05, back, 0.22)
+                ):
+                    continue
+                if scene["outer"].intersects(
+                    rectangle(
+                        base,
+                        axis,
+                        project["air_break_m"],
+                        project["air_break_m"] + 0.15,
+                        0.21,
+                    )
+                ):
+                    continue
+                result.append(
+                    dict(anchor=base, along=axis, angle=angle, wall_m=cut.length)
+                )
+    return result
+
+
+def points(slot, depth, span, sense):
+    c = at(slot["anchor"], slot["along"], -depth)
+    return at(c, slot["along"], 0, sense * span / 2) + at(
+        c, slot["along"], 0, -sense * span / 2
+    )
+
+
+def check_geometry(room, scene, slot, coords, width, depth):
+    a = slot["anchor"]
+    p = spaces.polygon(room)
+    center = at(a, slot["along"], -depth)
+    aisle = sh.LineString([coords[:2], coords[2:]]).buffer(max(0.51, width / 2))
+    route = rectangle(a, slot["along"], -depth, -0.15, 0.22)
+    if (
+        not p.covers(aisle)
+        or not p.buffer(0.005).covers(route)
+        or scene["inside"].intersects(sh.union(aisle, route))
+    ):
+        raise ValueError("Ceiling access or service corridor blocked")
+    if (
+        math.dist(center, [(x + y) / 2 for x, y in zip(coords[:2], coords[2:])])
+        > 0.0001
+    ):
+        raise ValueError("Indoor unit not aligned with penetration")
+
+
+def bounds(rooms, els, b):
+    scene = geo(els)
+    return {r["key"]: piers(r, scene, b) for r in rooms}

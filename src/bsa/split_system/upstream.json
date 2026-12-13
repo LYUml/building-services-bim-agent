@@ -1,0 +1,22 @@
+{
+  "acoustic-toolbox": {
+    "project": "https://github.com/MitchellAcoustics/acoustic-toolbox",
+    "revision": "df035ef0914c4aa84a084b384be54dd7b2cc1cda",
+    "license": "BSD-3-Clause",
+    "files": {
+      "LICENSE": "7f26391449134967b29f7c2e17db10283cccc23f32459296502417853e579cda",
+      "acoustic_toolbox/decibel.py": "db90ee1bd26e9bcd4ca7d918db15e1d95edc7965afe5e216087c8d6ef4d81394"
+    },
+    "changes": "dbsum in sound.py. Added finite-input checks and numerical centring before summation."
+  },
+  "iso9613": {
+    "project": "https://github.com/PawanGu/iso9613",
+    "revision": "e940ce18fa2ca3b0b72fb0a9e78077bc49609023",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "d203da92e2e1135f518713dc1decf185375bbba1792f16e06ba7624e0ce2bfaf",
+      "iso9613/propagation.py": "b8b63f4b4be86cf08644010cfa1fb95f71cbfc3b2ecee96c194e9e026f31c2a7"
+    },
+    "changes": "divergence_attenuation in sound.py. Reject invalid distances. Broadband diagnostic only. No additional attenuation terms or standard text."
+  }
+}

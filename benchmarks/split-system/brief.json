@@ -1,0 +1,233 @@
+{
+  "scope": "Perimeter ducted split retrofit. Condition every room in scope_ids. Indoor and outdoor units, liquid and gas lines, gravity branch to an outdoor air-break receiver, H-tap trim and noise review. External ventilation and upstream or downstream facilities by others. Require safe access and site survey before installation.",
+  "origin": "Project assumptions for a controlled comparison. Verify the envelope, local weather, gains, ventilation, room uses, fan curves, acoustic and local criteria. Catalogue rows are nominal screens only. A product must meet cooling total, sensible, latent by difference, and nominal heating with margin. Installed glazing and climate remain comparison assumptions. All split performance limits are study criteria unless explicitly bound to a source.",
+  "kinds": [
+    "ROOM",
+    "BEDROOM",
+    "LIVING_ROOM",
+    "LIVING_DINING",
+    "OFFICE",
+    "DINING",
+    "OFFICE_SPACE",
+    "MEETING_ROOM",
+    "TEACHING_ROOM",
+    "WORKSHOP",
+    "SALESROOM",
+    "OPEN_PLAN_OFFICE"
+  ],
+  "loads": {
+    "wall": 0.55,
+    "glass": 1.6,
+    "roof": 0.32,
+    "base": 0.38,
+    "ach": 0.7,
+    "rho": 1.2,
+    "cp": 1006,
+    "hot_c": 33,
+    "cold_c": -7,
+    "cool_c": 24,
+    "heat_c": 23.0,
+    "internal_w_m2": 11,
+    "solar_glass_w_m2": 86.0,
+    "latent_w_m2": 3,
+    "delta_w": 0.004,
+    "latent_heat": 2500000,
+    "margin": 1.1
+  },
+  "devices": [
+    [
+      "FDXM25F9",
+      "RXM25R9",
+      2350,
+      1810,
+      3200,
+      145,
+      30,
+      750,
+      254
+    ],
+    [
+      "FDXM35F9",
+      "RXM35R9",
+      3320,
+      2260,
+      4000,
+      145,
+      30,
+      750,
+      254
+    ],
+    [
+      "FDXM50F9",
+      "RXM50R",
+      4890,
+      3330,
+      5800,
+      263,
+      40,
+      1150,
+      355.6
+    ],
+    [
+      "FDXM60F9",
+      "RXM60R",
+      5860,
+      4110,
+      7000,
+      267,
+      40,
+      1150,
+      355.6
+    ]
+  ],
+  "equipment_columns": [
+    "indoor",
+    "outdoor",
+    "UK total W",
+    "UK sensible W",
+    "nominal heating W",
+    "design cooling L/s, high tap with final balancing",
+    "external static Pa",
+    "width mm",
+    "project collar mm"
+  ],
+  "tmra": {
+    "254": [
+      [
+        218,
+        7,
+        0.021
+      ],
+      [
+        273,
+        9,
+        0.033
+      ],
+      [
+        327,
+        11,
+        0.047
+      ]
+    ],
+    "355.6": [
+      [
+        425,
+        10,
+        0.021
+      ],
+      [
+        530,
+        12,
+        0.033
+      ],
+      [
+        635,
+        14,
+        0.047
+      ]
+    ]
+  },
+  "tmra_columns": [
+    "cfm",
+    "horizontal T50 ft",
+    "total pressure inH2O"
+  ],
+  "limits": {
+    "free_m": 2.1,
+    "terminal_wall_m": 0.3,
+    "k": 1.6,
+    "return_pa": 5,
+    "friction_factor": 0.023,
+    "min_t50_ratio": 0.68,
+    "max_t50_ratio": 1.6,
+    "minimum_coverage": 0.82,
+    "maximum_speed": 4
+  },
+  "simulation": {
+    "station": "Zurich Affoltern 066640 TMYx 2009-2023, imposed comparison climate. No site weather inference.",
+    "epw_sha256": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+    "shgc": 0.35,
+    "light_w_m2": 4,
+    "equipment_w_m2": 7,
+    "base_cooling_cop": 3,
+    "base_heating_cop": 2.75,
+    "fan_internal_pa": 65,
+    "fan_efficiency": 0.45,
+    "awake_hours": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "gain_fraction_off": 0.3,
+    "met": 1.1,
+    "vr_ms": 0.1,
+    "summer_clo": 0.6,
+    "winter_clo": 1,
+    "sensitivity_ms": 0.2,
+    "pmv_limit": 0.5,
+    "ppd_limit": 10,
+    "unmet_h_limit": 120,
+    "comfort_fraction": 0.8,
+    "variant_shgc": 0.28,
+    "notes": "Fixed selected airflow while cycling. Generic DX performance curves and COP assumptions from the E+ 25.2 PTHP example, not manufacturer seasonal performance. No supplemental heat. Fixed fractional occupancy gains. VR is relative air speed in occupied zone, not neck speed. Awake hours use hour-ending local standard time. No sleeping comfort inference. Lock cooling out below 0 C. Retain unmet hours. Confirm external static at selected tap. Use a common occupied daytime block for comparable daytime operation, including home working.",
+    "reference_heat_c": 22
+  },
+  "references": {
+    "units": "Daikin UK UKEPLEN21-1022B, 09.21 p.2. https://www.basildonacr.co.uk/wp-content/uploads/2023/11/FDXM-F9-RXM-R-Datasheet.pdf",
+    "units_sha256": "0130ad0b2b5bcaf08d024fc48a36173028853e43b00d14ccc61dd3792df213b1",
+    "supply": "Titus TMRA F69 page 1. Isothermal, mounted on a ceiling. https://www.titus-hvac.com/file/827/TMRAperf_diffusers_2017.pdf",
+    "supply_sha256": "8b4c07a0cec57c1b9ed3dcc6e361281bf557dc8c6f9462da7bf055e0b8e5ea27",
+    "weather": "https://climate.onebuilding.org/WMO_Region_6_Europe/CHE_Switzerland/ZH_Zurich/CHE_ZH_Zurich.Affoltern.066640_TMYx.2009-2023.zip",
+    "split": "See catalogue.json for manufacturer manual versions, H-tap digitisation and installation limits."
+  },
+  "cooling_speeds_lps": {
+    "FDXM25F9": [
+      122,
+      133,
+      145
+    ],
+    "FDXM35F9": [
+      122,
+      133,
+      145
+    ],
+    "FDXM50F9": [
+      222,
+      243,
+      263
+    ],
+    "FDXM60F9": [
+      225,
+      247,
+      267
+    ]
+  },
+  "split": {
+    "directivity": 2,
+    "window_dba": 55,
+    "far_field_m": 1.0,
+    "trim_limit_pa": 25,
+    "filter_allowance_pa": 5,
+    "min_delivery": 0.9,
+    "nc_max": 25,
+    "indoor_rating_limit": 38,
+    "drain_bore_mm": 20,
+    "drain_grade": 0.02,
+    "manning_n": 0.011,
+    "pump_design_lph": 30,
+    "drain_factor": 2,
+    "access_side_m": 0.35,
+    "discharge_m": 1.0,
+    "back_from_inner_face_m": 0.9,
+    "air_break_m": 0.67,
+    "condenser_drop_m": 0.4,
+    "noise_note": "Screening only. Nominal cooling, nearest level window centres. Check ambient and all levels. Lp and NC limits are comparison targets.",
+    "basis": "Project assumptions for an accessible exterior service strip. Confirm access platform, wall supports, penetrations, controls, pump batch flow, insulated branch bore and downstream air-gap receptor. No existing drain is inferred. Verify the envelope, structure, background ventilation and product pressure at the chosen airflow. No site commissioning data provided."
+  }
+}

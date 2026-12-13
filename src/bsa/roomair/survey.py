@@ -80,6 +80,9 @@ def envelope(r, occupied, windows):
 
 def prepare(m, b):
     levels = []
+    scope = set(m["scope_ids"]) if b.get("split") else None
+    if scope is not None and (not scope or len(scope) != len(m["scope_ids"])):
+        raise ValueError("List distinct source rooms to retrofit")
     for floor, els in spaces.parse(m).items():
         occupied = [
             e
@@ -97,6 +100,13 @@ def prepare(m, b):
             ],
             key=lambda e: e["id"],
         )
+        if scope is not None:
+            served = sorted(
+                [e for e in occupied if e["id"] in scope and e["kind"] in b["kinds"]],
+                key=lambda v: v["id"],
+            )
+            if not served:
+                continue
         z = min(e["z"] for e in occupied)
         if any(abs(e["z"] - z) > 0.02 for e in served):
             raise ValueError("Split levels require review")
@@ -134,6 +144,8 @@ def prepare(m, b):
         for r in level["rooms"]:
             i += 1
             r.update(index=j, key="Z%03d" % i, base=j == 0, roof=j == len(levels) - 1)
+    if scope is not None and scope != {r["id"] for r in flatten(levels)}:
+        raise ValueError("Missing or unqualified source room")
     return levels
 
 
