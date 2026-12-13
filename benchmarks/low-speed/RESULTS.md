@@ -44,3 +44,32 @@ python benchmarks/split-system/verify_evidence.py --evidence benchmarks/low-spee
 python benchmarks/operating/audit.py $trial "$trial/replay-audit.json"
 python benchmarks/exposure/ceiling.py $trial "$trial/replay-ceiling.json"
 ~~~
+
+## Automatic reissue after reveal
+
+After the [source corrections](../../docs/REUSE_SURVEY.md#survey-orientation-thermal-enclosures-and-leaders-on-reopened-plans), we sent the unchanged survey, brief and weather to `bsa_issue_room_air` three times on a development checkout. No plan or previously issued geometry was supplied. [Independent verification](reissue.py) matched every sorted decision digest to the sealed session audit. The [reissued records](reissued.json) do not affect the blind result or release eligibility.
+
+| Building | Checks | Editable items | Air / pipe links | DWGs | Report pages | HVAC kWh before / after | Missing field entries |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 523 | 654 | 20 | 8 / 12 | 2 | 15 | 2,669.95 / 2,669.84 | 190 |
+| 2925 | 682 | 40 | 16 / 24 | 2 | 15 | 4,355.39 / 4,356.95 | 114 |
+| 1050 | 1,950 | 80 | 32 / 48 | 8 | 18 | 9,232.63 / 9,232.63 | 211 |
+
+All three RVTs reopened without host warnings. The dedicated processes exited. In 523 the new internal project plane rotates clockwise 0.2 degrees. All twelve saved separation lines matched the input WKT to within 0.00001 m in shared coordinates. The survey axes appear on the plan and report. All twelve DWGs reopened in AutoCAD. The exported leaders now clear architectural lines, including one previous crossing in 523 and two in 2925. We inspected both changed M-001 plots and the 15 changed report pages. The other ten plots and 33 report pages matched the previously inspected rasters. AutoCAD's duplicate PageMode metadata notice persists.
+
+All four annual runs per building completed 8,760 hours, with matching zone areas and volumes and no enclosure fallback. The changes in simulated kWh reflect revised thermal faces. The three base runs still have 2, 4 and 8 coil flow-to-capacity warnings. The separate near-rating runs have none. In 1050 Z002, 3,109 of 3,285 awake hours meet the primary criteria at 0.1 m/s. At 0.2 m/s only 2,603 meet them, or 79.24% against the 80% project target. The BCF action remains open. All three empty field logs remain at review.
+
+To reproduce in a new external directory, copy each original input pair into its own case directory and use the installed host paths. The local Revit, pyRevit runner and AutoCAD paths must refer to supported versions. The weather hash is fixed by the brief. Use a new output file for the final command. Native identifiers and file hashes can vary between issues.
+
+~~~powershell
+foreach ($name in 'case-1','case-2','case-3') {
+    $case = Join-Path $fresh $name
+    New-Item -ItemType Directory -Path $case -ErrorAction Stop | Out-Null
+    Copy-Item "$trial/paired/$name/inputs/building.json","$trial/paired/$name/inputs/brief.json" -Destination $case
+    bsa coordination issue-room-air "$case/building.json" "$case/brief.json" --weather "$trial/paired/climate.epw" --out "$case/issued" --revit $revit --runner $runner --autocad $autocad
+    if ($LASTEXITCODE) { throw 'Issue failed' }
+    bsa coordination check-split-measurements "$case/building.json" "$case/brief.json" "$case/issued" "$case/issued/field-template.json" --out "$case/field"
+}
+python benchmarks/low-speed/reissue.py $fresh "$fresh/audit.json"
+python -m pytest tests/test_roomair_reopen.py tests/test_low_speed_results.py
+~~~

@@ -37,6 +37,44 @@ def weather(file, b):
     return list(map(float, site[6:10]))
 
 
+def horizontal_faces(edges):
+    """Pair cap edges with the actual IDF walls, including changes of exposure."""
+
+    def point(p):
+        return tuple(round(t, 6) for t in p)
+
+    sides = [(point(e["a"]), point(e["b"])) for e in edges]
+    ring = [a for a, _ in sides]
+    polygon = sh.Polygon(ring)
+    if (
+        not polygon.is_valid
+        or polygon.is_empty
+        or not polygon.exterior.is_ccw
+        or any(
+            a == b or b != ring[(i + 1) % len(ring)] for i, (a, b) in enumerate(sides)
+        )
+    ):
+        raise ValueError("Open or invalid thermal perimeter")
+    # Keep one planar face in convex rooms. Splitting an otherwise continuous
+    # floor changes the simulator's interior heat exchange discretization.
+    compact = sh.Polygon([e["a"] for e in edges]).simplify(1e-6)
+    if compact.equals(compact.convex_hull):
+        return [[point(p) for p in list(compact.exterior.coords)[:-1]]]
+    # The engine can remove collinear cap vertices but retain the distinct
+    # wall surfaces. Constrained triangles keep each such edge explicit.
+    triangles = list(sh.get_parts(sh.constrained_delaunay_triangles(polygon)))
+    cells = [list(sh.orient_polygons(t).exterior.coords)[:-1] for t in triangles]
+    uses = Counter((a, b) for cell in cells for a, b in zip(cell, cell[1:] + cell[:1]))
+    for edge in sides:
+        if uses.pop(edge, 0) != 1:
+            raise ValueError("Thermal cap does not match a wall edge")
+    if not sh.union_all(triangles).equals(polygon) or any(
+        n != 1 or uses[b, a] != 1 for (a, b), n in uses.items()
+    ):
+        raise ValueError("Thermal cap interior edge mismatch")
+    return cells
+
+
 def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
     config = b["simulation"]
     params = b["loads"]
@@ -80,13 +118,26 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             ]
         )
     put("Schedule:Compact", "Use", "Fraction", "Through: 12/31", "For: AllDays", *slots)
+    exposed = {key for key in ("base", "roof") if any(r[key] for r in rooms)}
+    if any(e["out"] for r in rooms for e in r["edges"]):
+        exposed.add("wall")
     for name in ["wall", "base", "roof"]:
+        if name not in exposed:
+            continue
         put("Material:NoMass", "R" + name, "MediumSmooth", 1 / params[name] - 0.17)
         put("Construction", name, "R" + name)
-    put("Material", "Interior", "MediumSmooth", 0.1, 1.4, 2100, 880)
-    put("Construction", "Shared", "Interior")
-    put("WindowMaterial:SimpleGlazingSystem", "Clear", params["glass"], shgc, 0.60)
-    put("Construction", "Window", "Clear")
+    if any(
+        not r["roof"] or not r["base"] or any(not e["out"] for e in r["edges"])
+        for r in rooms
+    ):
+        put("Material", "Interior", "MediumSmooth", 0.1, 1.4, 2100, 880)
+        put("Construction", "Shared", "Interior")
+    if any(
+        r["key"] not in targets and any(e["glass"] > 1e-7 for e in r["edges"])
+        for r in rooms
+    ):
+        put("WindowMaterial:SimpleGlazingSystem", "Clear", params["glass"], shgc, 0.60)
+        put("Construction", "Window", "Clear")
     if targets:
         if not set(targets) <= {r["key"] for r in rooms if r["glass_m2"] > 0}:
             raise ValueError("Missing solar control glazing")
@@ -125,11 +176,17 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
         z = r["z"]
         top = z + r["h"]
         put("Zone", k)
-        ring = list(
-            sh.Polygon([e["a"] for e in r["edges"]]).simplify(1e-6).exterior.coords
-        )[:-1]
-        surface(k, k + "F", "Floor", r["base"], [[*pt, z] for pt in reversed(ring)])
-        surface(k, k + "C", "Roof", r["roof"], [[*pt, top] for pt in ring])
+        faces = horizontal_faces(r["edges"])
+        for n, ring in enumerate(faces):
+            part = str(n) if len(faces) > 1 else ""
+            surface(
+                k,
+                k + "F" + part,
+                "Floor",
+                r["base"],
+                [[*pt, z] for pt in reversed(ring)],
+            )
+            surface(k, k + "C" + part, "Roof", r["roof"], [[*pt, top] for pt in ring])
         for i, e in enumerate(r["edges"]):
             a, c = e["a"], e["b"]
             tag = k + "W" + str(i)

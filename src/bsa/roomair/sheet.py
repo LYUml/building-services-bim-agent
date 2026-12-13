@@ -203,6 +203,10 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     line(488, 513, 491, 519, "H-UNIT")
     line(494, 513, 491, 519, "H-UNIT")
     text(489, 523, "N", 4, True)
+    if annual.get("project_frame"):
+        from .frame import note as frame_note
+
+        text(15, 520, frame_note(annual["project_frame"]), 3.3)
     text(524, 551, "02    Selection and duty", 7.1, True)
     text(
         524,

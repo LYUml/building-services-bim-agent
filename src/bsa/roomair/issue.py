@@ -8,7 +8,7 @@ from bsa import drawing_document, workspace
 from bsa.plant import native as host
 from bsa.plant.issue import save, digest
 from bsa.field.design import files
-from . import design, energy, annual, survey, report, sheet
+from . import design, energy, annual, survey, report, sheet, frame
 from bsa.split_system import integration
 
 
@@ -77,6 +77,12 @@ def run(
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
     data = annual.annual(d / "energy", rooms, measured, b, weather, exe, targets)
+    if "frame" in receipt["survey"]:
+        edges = [*a["ducts"].values(), *a.get("services", {}).get("pipes", {}).values()]
+        angle = frame.rotation(a["levels"], edges)
+        data["project_frame"] = frame.verify(
+            a["levels"], angle, receipt["survey"]["frame"]
+        )
     if targets:
         verify_replay(original, data, b["simulation"])
     alerts = receipt["warnings"] + [u["message"] for u in receipt["alerts"]]
@@ -182,6 +188,10 @@ def run(
                     floor,
                     name.startswith("M-5"),
                 )
+        if name.startswith("M-0") and data.get("project_frame"):
+            frame.check_note(
+                d / name / "reopened/source-export.dxf", data["project_frame"]
+            )
         artifacts[name] = result["dwg_sha256"]
         sheets.append(dict(sheet=name, reopened=True, plot=plot))
     file = d / "Performance.pdf"
@@ -190,6 +200,8 @@ def run(
     )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
+    if data.get("project_frame") and frame.note(data["project_frame"]) not in text:
+        raise ValueError("Performance report survey orientation")
     if service:
         wind.verify_report(text, service["wind"])
         low_speed.verify_report(text, service["rooms"])
@@ -246,6 +258,8 @@ def run(
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        host_warnings=alerts,
+        project_frame=data.get("project_frame"),
         coordination=coordination,
         services_review=service["status"] if service else None,
         outdoor_wind_review=service["wind"]["status"] if service else None,
@@ -283,7 +297,6 @@ def run(
             pages=pages,
             revit_exit=status,
             sheets=sheets,
-            host_warnings=alerts,
             **summary,
         ),
     )

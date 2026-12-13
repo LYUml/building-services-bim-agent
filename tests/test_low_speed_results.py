@@ -142,3 +142,46 @@ def test_locked_delivery_and_quality_cannot_credit_a_failed_control_or_a_tie():
         )
         assert sum(bound["before_screen"]) >= sum(bound["relaxed_racks"])
     assert sum(r["delivery"]["pages"] for r in evidence["submissions"]) == 96
+
+
+def test_full_reissue_preserves_the_failed_comparison_and_the_open_field_work():
+    replay = read("reissued")
+    original = read("evidence")
+    previous = {r["building"]: r for r in original["submissions"] if r["arm"] == "bsa"}
+    decisions = {
+        r["case"]: r["choices_sha256"]
+        for r in read("audit")["submissions"]
+        if r["arm"] == "bsa"
+    }
+    assert replay["comparison"] == original["frozen"]["revision"]
+    assert not replay["release_credit"] and not original["gate"]["ready"]
+    rows = replay["issues"]
+    assert len(rows) == 3 and {r["building"] for r in rows} == set(previous)
+    assert sum(r["checks"] for r in rows) == 3286
+    assert sum(r["field_pending"] for r in rows) == 515
+    for row in rows:
+        old = previous[row["building"]]
+        rooms = len(old["rooms"])
+        assert row["choices_sha256"] == decisions[old["case"]]
+        assert row["checks"] == old["checks"] and row["rooms"] == rooms
+        assert row["model"] != old["delivery"]["model"]
+        assert row["report"] != old["delivery"]["report"]
+        assert not row["warnings"] and not row["checks_failed"]
+        assert row["editable"] == 10 * rooms
+        assert row["physical_edges"] == 4 * rooms and row["pipe_edges"] == 6 * rooms
+        assert len(row["plots"]) == len(row["dwgs"]) == 2 * len(old["levels"])
+        assert row["coordination"] == old["delivery"]["coordination"]
+        if row["building"] == "523":
+            assert not old["limited_pass"]
+            assert row["frame"]["edges"] == 12 and row["frame"]["max_error_m"] < 1e-8
+            assert row["frame"]["project_rotation_deg"] == pytest.approx(-0.2)
+        else:
+            assert row["frame"] is None
+        assert set(row["annual"]) == {"base", "alternative", "reference", "near_rating"}
+        for case, result in row["annual"].items():
+            assert result["hours"] == 8760 and result["zones"] == rooms
+            assert result["warnings"] == (0 if case == "near_rating" else rooms)
+            assert result["hvac_kwh"] > 0
+        assert row["rating"]["other_warnings"] == 0
+        assert row["rating"]["sql"] == row["annual"]["near_rating"]["sql"]
+        assert row["rating"]["idf"] == row["annual"]["near_rating"]["idf"]

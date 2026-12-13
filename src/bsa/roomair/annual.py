@@ -117,6 +117,7 @@ def summary(con, rooms, rows, b, *, rating_points=None):
     s = b["simulation"]
     awake = np.isin(hour, s["awake_hours"])
     area = dict(con.execute("SELECT ZoneName,FloorArea FROM Zones"))
+    volumes = dict(con.execute("SELECT ZoneName,Volume FROM Zones"))
     if set(area) != {r["key"] for r in rooms}:
         raise ValueError("Wrong zone list")
     sizes = {
@@ -151,6 +152,7 @@ def summary(con, rooms, rows, b, *, rating_points=None):
     for r, t in zip(rooms, rows, strict=True):
         k = r["key"]
         equal(area[k], r["sim_area_m2"], "area " + k)
+        equal(volumes[k], r["sim_area_m2"] * r["h"], "volume " + k)
         unit = k + " PTHP"
         heat = unit + " HEATING COIL"
         cool = unit + " COOLING COIL"
@@ -219,12 +221,24 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         meters=meters,
         zones=result,
         area_m2=sum(area.values()),
+        volumes_m3=volumes,
         hours=len(hour),
         peak_hour_kw=float(hourly[0].max()),
         hvac_kwh=float(np.sum(hourly[1:4])),
         total_kwh=float(hourly[0].sum()),
         eui_kwh_m2=float(hourly[0].sum() / sum(area.values())),
     )
+
+
+def reviewed_warnings(path):
+    warnings = [
+        line.strip()
+        for line in path.read_text(errors="replace").splitlines()
+        if "Warning **" in line
+    ]
+    if any("not fully enclosed" in line.lower() for line in warnings):
+        raise ValueError("Thermal zone not fully enclosed. Inspect " + str(path))
+    return warnings
 
 
 def annual(root, rooms, rows, b, epw, exe, targets=()):
@@ -288,11 +302,7 @@ def annual(root, rooms, rows, b, epw, exe, targets=()):
             solar_targets=controls,
             windows=dict(windows),
             completion=done["status"],
-            warnings=[
-                t.strip()
-                for t in (out / "eplusout.err").read_text(errors="replace").splitlines()
-                if "Warning **" in t
-            ],
+            warnings=reviewed_warnings(out / "eplusout.err"),
             idf_sha256=sha(out / "model.idf"),
             sql_sha256=sha(sql),
         )

@@ -50,6 +50,28 @@ def conflicts(ms, sheet):
     return bad
 
 
+def partition_index(entities):
+    return sh.STRtree(
+        [
+            lines_or_box(e)
+            for e in entities
+            if e.dxf.layer in ("A-WALL", "A-GLAZ", "A-DOOR")
+        ]
+    )
+
+
+def crossing_leaders(ms):
+    """Read back architectural linework independently of the label generator."""
+    walls = partition_index(ms)
+    return [
+        e.dxf.handle
+        for e in ms
+        if e.dxf.layer == "H-NOTE"
+        and e.dxftype() == "LINE"
+        and len(walls.query(lines_or_box(e), predicate="intersects"))
+    ]
+
+
 def verify_export(file, sheet, expected):
     ms = ezdxf.readfile(file).modelspace()
     found = [e.dxf.text for e in ms if tag(e, sheet)]
@@ -62,6 +84,14 @@ def verify_export(file, sheet, expected):
             + sheet["number"]
             + " / "
             + ", ".join(bad)
+        )
+    links = crossing_leaders(ms)
+    if links:
+        raise ValueError(
+            "Leaders cross architectural lines on "
+            + sheet["number"]
+            + " / "
+            + ", ".join(links)
         )
     return len(found)
 
@@ -82,6 +112,7 @@ def place(doc, anchors):
     }
     fixed = {k: lines_or_box(e) for k, e in drawn.items() if k not in anchors}
     tree = sh.STRtree(list(fixed.values()))
+    partitions = partition_index(drawn.values())
     content = {e["id"]: e for e in doc["entities"]}
     placed = []
 
@@ -121,6 +152,8 @@ def place(doc, anchors):
                     continue
                 leader = sh.shortest_line(src, keep)
                 if leader.length < 0.2 * s:
+                    continue
+                if len(partitions.query(leader, predicate="intersects")):
                     continue
                 # Other tags and the leader cannot occlude one another.
                 if any(leader.distance(g) < 0.65 * s for g in placed):

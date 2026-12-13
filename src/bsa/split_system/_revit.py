@@ -136,7 +136,7 @@ def inspect_water(doc, ids):
             ]
             ends.append(
                 dict(
-                    xyz=coord(c.Origin),
+                    xyz=coord(c.Origin, doc),
                     mm=c.Radius * 609.6,
                     connected=c.IsConnected,
                     owners=links,
@@ -155,8 +155,8 @@ def inspect_water(doc, ids):
                     s.IntersectWithCurve(e.Location.Curve, options).SegmentCount
                     for s in reference
                 ),
-                start=coord(e.Location.Curve.GetEndPoint(0)),
-                end=coord(e.Location.Curve.GetEndPoint(1)),
+                start=coord(e.Location.Curve.GetEndPoint(0), doc),
+                end=coord(e.Location.Curve.GetEndPoint(1), doc),
                 m=e.Location.Curve.Length * 0.3048,
                 nominal_mm=e.get_Parameter(BIP.RBS_PIPE_DIAMETER_PARAM).AsDouble()
                 * 304.8,
@@ -168,7 +168,9 @@ def inspect_water(doc, ids):
                 ).AsValueString(),
             )
         else:
-            row.update(xyz=coord(e.Location.Point), angle=e.Location.Rotation)
+            row.update(
+                xyz=coord(e.Location.Point, doc), angle=direction_in_survey(doc, e)
+            )
         result[k] = row
     s = next(
         x

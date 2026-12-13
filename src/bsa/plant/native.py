@@ -98,6 +98,9 @@ def author(m, b, a, out, revit, runner):
             raise ValueError("Missing metric template " + job[name])
     script = Path(__file__).with_name("_revit.py").read_text(encoding="utf8")
     if "levels" in job:
+        from bsa.roomair import frame
+
+        job = frame.internal(job)
         extra = Path(__file__).parents[1] / "roomair" / "_revit.py"
         script = script.replace(
             "def run():", extra.read_text(encoding="utf8") + "\n\ndef run():"
@@ -112,4 +115,6 @@ def author(m, b, a, out, revit, runner):
         data = revit_batch.wait(out / "reopened.json", proc, timeout=660)
     finally:
         status = revit_batch.wait_for_exit(proc, timeout=120)
+    if job.get("project_angle"):
+        frame.verify(a["levels"], job["project_angle"], data["survey"]["frame"])
     return data, status

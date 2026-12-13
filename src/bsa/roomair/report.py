@@ -135,6 +135,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         True,
     )
     txt(36, 360, "Review before equipment release", 14, ink, True)
+    if perf.get("project_frame"):
+        from .frame import note
+
+        txt(36, 531, note(perf["project_frame"]), 10, sea, True)
     fail = [t["key"] for t in rows if not t["geometry_screen"]]
     unset = [
         k

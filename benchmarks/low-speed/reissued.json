@@ -1,0 +1,237 @@
+{
+  "comparison": "0d3896daf12d235beb5870e195caeecd944b2f22",
+  "release_credit": false,
+  "issues": [
+    {
+      "case": "case-1",
+      "building": "523",
+      "choices_sha256": "2663414d542d881c9bd3e333ba8b0d1a18c31ba4031a74499fcc767b1f347f5b",
+      "checks": 654,
+      "frame": {
+        "project_rotation_deg": -0.2,
+        "edges": 12,
+        "max_error_m": 3.76822190084106e-15
+      },
+      "field_pending": 190,
+      "annual": {
+        "base": {
+          "hvac_kwh": 2669.836441,
+          "warnings": 2,
+          "hours": 8760,
+          "zones": 2,
+          "idf": "1bd33d281b3327cf5162541ad549761de8afc4f895d42a85911011d853d1483e",
+          "sql": "9dd8d872fb310dd8290fb55f4391bb8ff129040a8918f37603e9b1ba4a0ddb20"
+        },
+        "reference": {
+          "hvac_kwh": 2440.301389,
+          "warnings": 2,
+          "hours": 8760,
+          "zones": 2,
+          "idf": "ecf824c4919e2b227803a133ad67be78355205dd856744b0c835bb9e1e2441ec",
+          "sql": "2533ad0be6a5d8a8ca0712263628e8fd347a2768d4fe27f7544ee8f1b85de93a"
+        },
+        "alternative": {
+          "hvac_kwh": 2683.471731,
+          "warnings": 2,
+          "hours": 8760,
+          "zones": 2,
+          "idf": "9ef347de599e861a8c42fc3c6b08ef67ae5c87ce40d2f5e06ac854e103378dd5",
+          "sql": "ae8b0858318f448ddbee3f7b2840dde5b7cee0eceb541bfdef278a8d876fa889"
+        },
+        "near_rating": {
+          "hvac_kwh": 2657.603896,
+          "warnings": 0,
+          "hours": 8760,
+          "zones": 2,
+          "idf": "07074cc77d4848bc633a706102155838bfcb9b4c7519b329be92bba9e0b07489",
+          "sql": "f1e586f298ec45f71ea0fa5f0791086c739ab2c52edf5eb0a5e29ad74981c74c"
+        }
+      },
+      "rating": {
+        "delta_kwh": -12.232545,
+        "warning_counts": {
+          "base": 2,
+          "near_rating": 0
+        },
+        "other_warnings": 0,
+        "review": [],
+        "idf": "07074cc77d4848bc633a706102155838bfcb9b4c7519b329be92bba9e0b07489",
+        "sql": "f1e586f298ec45f71ea0fa5f0791086c739ab2c52edf5eb0a5e29ad74981c74c"
+      },
+      "rooms": 2,
+      "model": "a6a3398002414a5c01e647dcfda6b5429972b6ec6783e0bd75b3ef176fe81081",
+      "editable": 20,
+      "physical_edges": 8,
+      "pipe_edges": 12,
+      "dwgs": [
+        "7cc2ca92d4bfa23a65652995f96edead0a263b6536466fe332f0327aac0d7b2e",
+        "5c136b09cb070061917af867824a8ca313e30472e5807f9c5029bb21115ebcf6"
+      ],
+      "plots": [
+        "c51225ff2f4dae04c56ab02faa22738c48ed627c1a6dedccd5f0455dd2c2588d",
+        "b7e2d1f7bebe42703341d16c652674e69d378e6481e788c06a1ebd3c1739bcd4"
+      ],
+      "report": "dbcfeb75efcaeb5c45623c153c608cc16ec324f92f815226eca3d65e6334a3cc",
+      "pages": 15,
+      "coordination": {},
+      "warnings": [],
+      "checks_failed": []
+    },
+    {
+      "case": "case-2",
+      "building": "2925",
+      "choices_sha256": "9df81428f31c5b455e3928e11e8889718bee7412853b4bbc926d21ead4d9d728",
+      "checks": 682,
+      "frame": null,
+      "field_pending": 114,
+      "annual": {
+        "base": {
+          "hvac_kwh": 4356.949752,
+          "warnings": 4,
+          "hours": 8760,
+          "zones": 4,
+          "idf": "653ac9f9a23bf53cd42e58cb168f2ea6e0d214ec863e6d60f17111cdab1790e0",
+          "sql": "7fa05b2d33e29727b7da187165b3afb776766fac87c7bddd574073a1d9038d9a"
+        },
+        "reference": {
+          "hvac_kwh": 3942.881464,
+          "warnings": 4,
+          "hours": 8760,
+          "zones": 4,
+          "idf": "ec44d829adae74a80ac2e3b58d6c7e283d1be0a6ca780007be3b125a01e852df",
+          "sql": "0ff56c1f289110f85c8bdc5c5fd2a537acd685947109be1392307507274f6dde"
+        },
+        "alternative": {
+          "hvac_kwh": 4407.161216,
+          "warnings": 4,
+          "hours": 8760,
+          "zones": 4,
+          "idf": "ae84f2ce414a8657a71a647444218787be722dda45ff2888ade99ffc14c3a03c",
+          "sql": "1295934bff2b46a72aaa845492c4c25ba4ff5d928352baef5f9f410c6d7743bb"
+        },
+        "near_rating": {
+          "hvac_kwh": 4332.161167,
+          "warnings": 0,
+          "hours": 8760,
+          "zones": 4,
+          "idf": "3ec8db976783dd5397d49c0c91c087d966248a9e3a5ad7a61181a9bf69c140a4",
+          "sql": "c191d742a09c04362de89cdade369ecd08f7b582abe00be912d30fd7a9a02118"
+        }
+      },
+      "rating": {
+        "delta_kwh": -24.788585,
+        "warning_counts": {
+          "base": 4,
+          "near_rating": 0
+        },
+        "other_warnings": 0,
+        "review": [],
+        "idf": "3ec8db976783dd5397d49c0c91c087d966248a9e3a5ad7a61181a9bf69c140a4",
+        "sql": "c191d742a09c04362de89cdade369ecd08f7b582abe00be912d30fd7a9a02118"
+      },
+      "rooms": 4,
+      "model": "cddfa6f37009bfcf7b8e313078f824adb533a8fce9ecfe3e4103bfc5c8761814",
+      "editable": 40,
+      "physical_edges": 16,
+      "pipe_edges": 24,
+      "dwgs": [
+        "6c47c3a1dd05e8e0ee4a4f3cb925fcf1703cd1b14a46b4924c69338fb0a834aa",
+        "38ba3f05894ad82ef7ebace325bbc9a2ff5934b84c8ad929c171fbd2b026dae8"
+      ],
+      "plots": [
+        "59b086e1154bb48b7e22658503a8223c2999454d3f5a771e650c55702a08fe1d",
+        "92eb634207a355cff3835d5477b3c430d62d3f89301338d817a685294036a44f"
+      ],
+      "report": "bd5420f26d987d0730c81fd8e1f0de5337030088e7d8f68f61990ca5514d2405",
+      "pages": 15,
+      "coordination": {},
+      "warnings": [],
+      "checks_failed": []
+    },
+    {
+      "case": "case-3",
+      "building": "1050",
+      "choices_sha256": "de954bb89d4a4c6288cae2cb10f44d48a6ebf7b93b34f31a6953788627c45dbc",
+      "checks": 1950,
+      "frame": null,
+      "field_pending": 211,
+      "annual": {
+        "base": {
+          "hvac_kwh": 9232.633126,
+          "warnings": 8,
+          "hours": 8760,
+          "zones": 8,
+          "idf": "a66890a57b0b0fc63dab29439f287de7fa89d86970cea715d1af21b23ae106bf",
+          "sql": "f20cdd3ddc0bbe018453e0d9ac9010b170ac0eb83e2eec413273aab0e6a03527"
+        },
+        "reference": {
+          "hvac_kwh": 8487.547985,
+          "warnings": 8,
+          "hours": 8760,
+          "zones": 8,
+          "idf": "5ae5f93232845b508e45c22fbd30b9b78581e2f4fdc0467ea48618903d0a7787",
+          "sql": "aace36f6cd395798780f9e040ba7acdb601e35b5e8fdbbecf9d50c949571455f"
+        },
+        "alternative": {
+          "hvac_kwh": 9313.692373,
+          "warnings": 8,
+          "hours": 8760,
+          "zones": 8,
+          "idf": "74a5c31ab1c9b031379fc02c16a6cb536fd44211e0d97dc795f8727068d735e0",
+          "sql": "40e0b77744568ae041f55519d3d11e0ea1ed4592c48a47bac3c7af81bd8bfea5"
+        },
+        "near_rating": {
+          "hvac_kwh": 9192.061475,
+          "warnings": 0,
+          "hours": 8760,
+          "zones": 8,
+          "idf": "2427ff05c3b0935bdcb4d8093e51003d070a5f90fbe8c619e012b560854b5101",
+          "sql": "a5ce5268eb6a556246b119c05f8f04505136e4842afcee299747c86ae2b8fff9"
+        }
+      },
+      "rating": {
+        "delta_kwh": -40.571651,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 0,
+        "review": [],
+        "idf": "2427ff05c3b0935bdcb4d8093e51003d070a5f90fbe8c619e012b560854b5101",
+        "sql": "a5ce5268eb6a556246b119c05f8f04505136e4842afcee299747c86ae2b8fff9"
+      },
+      "rooms": 8,
+      "model": "a0c124736f82a8c93467c3270c62499e1a0cd8155bcb358648a99e3fbd2ffb73",
+      "editable": 80,
+      "physical_edges": 32,
+      "pipe_edges": 48,
+      "dwgs": [
+        "44701820fb15b052127b7c8a0c215d637f83106d9edbf4b82a031c3485802833",
+        "aabc8833570464cbaa537e7a463a83bb81f4cba365c34fb120b8c2fcaee7357e",
+        "069d6eeac426e5654da196ca6131f7973b499a46d3dd47c9b9c8a0b378da89b3",
+        "87fb97fab5b1d39cd6786212c153e626dd2dc25c40b57f545c862d7d90ae96e3",
+        "93e801162a5c8b8463752c140b82446d2cd4cdb11190201c4ff49386c1c5ffed",
+        "4579d967e4de6c29cd56247cab1e2bee82b19f01aac47da9b2dc3b598bec0873",
+        "e7f1f15786553295528532ba178702988d9ee9f2cb000fbff00eda7256f13a4b",
+        "5a393277b9bc7697ed47a3faf6962f67b1d20ad19ecb35570ea3289ae73326cc"
+      ],
+      "plots": [
+        "aa7b46587bb2991a94cdb79b56bd92a5a5fcdd284aeb53345e7dc59de642c092",
+        "fbc8024481eee534577de43a72e3a7e461359d7137e88ef02a39c7990631c2e8",
+        "5029e231770ac10534871901521022ce3f2e84d822382d2a416ebce1dfdf4e32",
+        "2c657dabb891c9ac588aa9335ed4cdcbb8be7f658372db15d49b013b808a7c45",
+        "5b35f0a68d85aa1ca5cd765160fb35c7ef632e9fcf09e4d4a51f5ad8069eb402",
+        "f197e55cb4b9da1d9b0762ed97ccc82dd41cafe8f64ff37189bc47d664fd1a26",
+        "a697d67121ce2db7a7a3179d3d2c20c3b8273d56c97eabc65044f7c3ecf677eb",
+        "d0e150117ef8d03c15a127bb36da394fe008c2f1539317c659380be23afd50ba"
+      ],
+      "report": "e87ed8dd3cb38dc5e43712c46a360728a3e037e7e7d6a5a9cd6d0ddd5ae00578",
+      "pages": 18,
+      "coordination": {
+        "air_speed_sensitivity": 1
+      },
+      "warnings": [],
+      "checks_failed": []
+    }
+  ]
+}

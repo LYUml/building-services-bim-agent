@@ -2,6 +2,7 @@
 
 # ruff: noqa: F821  (globals injected by the Revit batch runner)
 import os
+import math
 import traceback
 import json
 import clr  # noqa: F401
@@ -109,8 +110,20 @@ systems = {
 factor = 101.9406477312
 
 
-def coord(p):
+def coord(p, doc=None):
+    if doc is not None and JOB.get("project_angle"):
+        pos = doc.ActiveProjectLocation.GetProjectPosition(p)
+        return [v * 0.3048 for v in (pos.EastWest, pos.NorthSouth, pos.Elevation)]
     return [p.X * 0.3048, p.Y * 0.3048, p.Z * 0.3048]
+
+
+def direction_in_survey(doc, element):
+    angle = element.Location.Rotation
+    if JOB.get("project_angle"):
+        a = coord(DB.XYZ.Zero, doc)
+        b = coord(DB.XYZ.BasisX, doc)
+        angle += math.atan2(b[1] - a[1], b[0] - a[0])
+    return angle
 
 
 def port(f, entry):
@@ -317,7 +330,7 @@ def inspect(doc, ids):
             ]
             ports.append(
                 dict(
-                    xyz=coord(c.Origin),
+                    xyz=coord(c.Origin, doc),
                     mm=c.Radius * 609.6,
                     flow=c.Flow * factor,
                     direction=c.Direction.ToString(),
@@ -341,12 +354,12 @@ def inspect(doc, ids):
                 system=e.MEPSystem.Name if e.MEPSystem else None,
             )
         else:
-            row.update(xyz=coord(e.Location.Point))
+            row.update(xyz=coord(e.Location.Point, doc))
             if "diffuser" in JOB["nodes"][key]:
                 row["diffuser_solids_mm"] = diffuser_measurements(e)
             if "levels" in JOB:
                 row.update(
-                    rotation=e.Location.Rotation,
+                    rotation=direction_in_survey(doc, e),
                     selection=e.get_Parameter(
                         BIP.ALL_MODEL_INSTANCE_COMMENTS
                     ).AsString(),

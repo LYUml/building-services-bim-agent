@@ -74,7 +74,44 @@ def diffuser_measurements(instance):
     return result
 
 
+def orient_survey(doc):
+    angle = JOB["project_angle"]
+    location = doc.ActiveProjectLocation
+    # Verify the actual direction returned by the host, including its angle convention.
+    for candidate in (-angle, angle):
+        position = app.Create.NewProjectPosition(0.0, 0.0, 0.0, candidate)
+        location.SetProjectPosition(DB.XYZ.Zero, position)
+        doc.Regenerate()
+        x, y, z = coord(pt([1, 0, 0]), doc)
+        if abs(x - math.cos(angle)) + abs(y + math.sin(angle)) + abs(z) < 1e-8:
+            return
+    raise ValueError("Shared coordinates do not recover the survey axis")
+
+
+def read_frame(doc):
+    basis = [coord(pt(p), doc) for p in ([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1])]
+    edges = []
+    lines = (
+        DB.FilteredElementCollector(doc)
+        .OfCategory(DB.BuiltInCategory.OST_RoomSeparationLines)
+        .WhereElementIsNotElementType()
+    )
+    for line in lines:
+        curve = line.GeometryCurve
+        ends = [curve.GetEndPoint(i) for i in (0, 1)]
+        edges.append(
+            dict(
+                uid=line.UniqueId,
+                internal_m=[coord(p) for p in ends],
+                shared_m=[coord(p, doc) for p in ends],
+            )
+        )
+    return dict(basis_m=basis, edges=edges)
+
+
 def room_enclosure(doc, levels):
+    if JOB.get("project_angle"):
+        orient_survey(doc)
     for i, level in enumerate(levels):
         record = JOB["levels"][i]
         z = record["z"]
@@ -131,7 +168,7 @@ def room_check(doc):
         .OfCategory(DB.BuiltInCategory.OST_Rooms)
         .WhereElementIsNotElementType()
     )
-    return dict(
+    result = dict(
         solar_targets=dict(
             (v.Number, v.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).AsString())
             for v in rooms
@@ -142,3 +179,6 @@ def room_check(doc):
             mark(e) for e in collect(doc, DB.DirectShape) if e.ApplicationId == "BSA"
         ],
     )
+    if JOB.get("project_angle"):
+        result["frame"] = read_frame(doc)
+    return result
