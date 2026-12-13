@@ -1,0 +1,121 @@
+{
+  "revision": "0d3896daf12d235beb5870e195caeecd944b2f22",
+  "locked_review": "404cc776a954c879853ba3f4a60d4843a285098261f153cd2d59c769ddbb4ffb",
+  "submissions": [
+    {
+      "case": "case-1",
+      "arm": "bsa",
+      "prompt_sha256": "abfacae294fa48f66178817b6cd5b2c28c4db8c346837571ea44171103fafd21",
+      "choices_sha256": "2663414d542d881c9bd3e333ba8b0d1a18c31ba4031a74499fcc767b1f347f5b",
+      "design_command_exits": [
+        0
+      ],
+      "annual_sensitivity": {
+        "delta_kwh": -12.194521,
+        "warning_counts": {
+          "base": 2,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "cab885fe7cb46c2fc938367e958bb38053437150d270a36cc49904f71c806fae",
+        "sql": "34faec6221aa59fd63d000e5d80f525d17aed7ebb84626980c6c8bb505bcc146"
+      }
+    },
+    {
+      "case": "case-1",
+      "arm": "stock",
+      "prompt_sha256": "abfacae294fa48f66178817b6cd5b2c28c4db8c346837571ea44171103fafd21",
+      "choices_sha256": "2663414d542d881c9bd3e333ba8b0d1a18c31ba4031a74499fcc767b1f347f5b",
+      "design_command_exits": [],
+      "annual_sensitivity": {
+        "delta_kwh": -12.194521,
+        "warning_counts": {
+          "base": 2,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "cab885fe7cb46c2fc938367e958bb38053437150d270a36cc49904f71c806fae",
+        "sql": "04f90aa3a700dd4d1027c8a54a661a95ed90f581c84488ae56febc81857af632"
+      }
+    },
+    {
+      "case": "case-2",
+      "arm": "stock",
+      "prompt_sha256": "abfacae294fa48f66178817b6cd5b2c28c4db8c346837571ea44171103fafd21",
+      "choices_sha256": "42671dc86d47b8e3786822b0400d7bcccb7633ddb8490cad4f1d4c74ef759dbb",
+      "design_command_exits": [],
+      "annual_sensitivity": {
+        "delta_kwh": -24.764547,
+        "warning_counts": {
+          "base": 4,
+          "near_rating": 0
+        },
+        "other_warnings": 2,
+        "review": [],
+        "idf": "823b18f50092589548d5868d790d038e15206620ca617f41416b4eafda51d928",
+        "sql": "b06dd691ad973a6e56aa50d3e6009acd7559dcbf020fb616bb080f0be1dc1b95"
+      }
+    },
+    {
+      "case": "case-2",
+      "arm": "bsa",
+      "prompt_sha256": "abfacae294fa48f66178817b6cd5b2c28c4db8c346837571ea44171103fafd21",
+      "choices_sha256": "9df81428f31c5b455e3928e11e8889718bee7412853b4bbc926d21ead4d9d728",
+      "design_command_exits": [
+        0
+      ],
+      "annual_sensitivity": {
+        "delta_kwh": -24.764547,
+        "warning_counts": {
+          "base": 4,
+          "near_rating": 0
+        },
+        "other_warnings": 2,
+        "review": [],
+        "idf": "823b18f50092589548d5868d790d038e15206620ca617f41416b4eafda51d928",
+        "sql": "25b8fcd9309621eb905fab5df348bf8ad2bb5671859a388ca16c754250677edf"
+      }
+    },
+    {
+      "case": "case-3",
+      "arm": "stock",
+      "prompt_sha256": "abfacae294fa48f66178817b6cd5b2c28c4db8c346837571ea44171103fafd21",
+      "choices_sha256": "de954bb89d4a4c6288cae2cb10f44d48a6ebf7b93b34f31a6953788627c45dbc",
+      "design_command_exits": [],
+      "annual_sensitivity": {
+        "delta_kwh": -40.571651,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "059dcbae84b3b410000e844aa17a2dd032579c4b31e9a124cc34b78f6b97f5c7",
+        "sql": "de652d65d3bc0531a393c150c6c7ae895e75e4d7e3aedfcf58823f8523735ed3"
+      }
+    },
+    {
+      "case": "case-3",
+      "arm": "bsa",
+      "prompt_sha256": "abfacae294fa48f66178817b6cd5b2c28c4db8c346837571ea44171103fafd21",
+      "choices_sha256": "de954bb89d4a4c6288cae2cb10f44d48a6ebf7b93b34f31a6953788627c45dbc",
+      "design_command_exits": [
+        0
+      ],
+      "annual_sensitivity": {
+        "delta_kwh": -40.571651,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "059dcbae84b3b410000e844aa17a2dd032579c4b31e9a124cc34b78f6b97f5c7",
+        "sql": "390dce01b81ec844ad5bb7f1ca219c82998c2c88894d78a3b3e1e17c81b426ad"
+      }
+    }
+  ],
+  "release_credit": false
+}

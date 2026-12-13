@@ -1,0 +1,68 @@
+[
+  {
+    "building": "1050",
+    "arm": "bsa",
+    "template": "b26b5ecd9f91a663843652271b82c686362aacfa039ca9c6dee4701f403833b0",
+    "readings": 160,
+    "rooms": 8,
+    "points": 96,
+    "status": "review",
+    "pending": 211,
+    "check": "9beb703070057a2ded78974a45bf1c5a5985b5ba5b283bea11cdc174cc823a1d"
+  },
+  {
+    "building": "1050",
+    "arm": "stock",
+    "template": "0dd2c8463c02d8befab541dfbaad7be003569726dc03c04fa3d813823cb948bb",
+    "readings": 160,
+    "rooms": 8,
+    "points": 96,
+    "status": "review",
+    "pending": 211,
+    "check": "9853aaee56d7999028ee68468262882b971c25d16b0a7ebe83b3e9bf3718ea21"
+  },
+  {
+    "building": "2925",
+    "arm": "bsa",
+    "template": "fac9cbc09648aae1c288ead36b77b507816356f8ac349b52a6fcafce8d283d34",
+    "readings": 87,
+    "rooms": 4,
+    "points": 48,
+    "status": "review",
+    "pending": 114,
+    "check": "4b13207c760bf40f9c28465911174995e1115dc54f829b3ccee1825e3b4a876d"
+  },
+  {
+    "building": "2925",
+    "arm": "stock",
+    "template": "0df4eefe21032510ee03e16762fa674c687b70bc196846c0709ceb70c3478d40",
+    "readings": 87,
+    "rooms": 4,
+    "points": 48,
+    "status": "review",
+    "pending": 114,
+    "check": "813b76d860d51e91c7baf8695fe7e290845f05db20d8c682f6861b88f3d18080"
+  },
+  {
+    "building": "523",
+    "arm": "bsa",
+    "template": "18deb884ee4c6496138387fb57478ca9787624d3d13ab9eaa4aa2ad6dcfbf3d7",
+    "readings": 175,
+    "rooms": 2,
+    "points": 24,
+    "status": "review",
+    "pending": 190,
+    "check": "6f3491657af8c2c5ac97ebe689c14b2c648e42600195fae91533bf824aa3e1c9"
+  },
+  {
+    "building": "523",
+    "arm": "stock",
+    "template": "64bcca4fe923a99d8dbeba4c6851aeabfccd76f2454bc86eb0a1181f780af434",
+    "readings": 175,
+    "rooms": 2,
+    "points": 24,
+    "status": "review",
+    "pending": 190,
+    "check": "c11149717e02e7f895417814e486987febd5e1c18d7848dd0382f496218fbb25"
+  }
+]

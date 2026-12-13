@@ -1,0 +1,3483 @@
+{
+  "frozen": {
+    "study": "low-speed",
+    "revision": "0d3896daf12d235beb5870e195caeecd944b2f22",
+    "archive": "3b7915ecd5bf8e492a3e78c598b74123",
+    "task": "a338e6cea147f515d9c1188d7a78594b3ce4d4b320f26376ac1705ec0f3c634e",
+    "brief": "cdcce603af7b9181b8f88dff6ccad8c71453855f84ecb8772059f6305fbead33",
+    "cases": [
+      {
+        "case": "case-1",
+        "building": "523",
+        "input": "c8f4ab04bfa95716cc562fdf73d77c99f110dab776b2f6ed7285c5007a78b70c",
+        "site": "282",
+        "rooms": 2,
+        "use": "office",
+        "levels": 1
+      },
+      {
+        "case": "case-2",
+        "building": "2925",
+        "input": "639e790584ee33d3d797161a3a817f884514f513480e2c9dd81303bd20bc73f0",
+        "site": "1917",
+        "rooms": 4,
+        "use": "community",
+        "levels": 1
+      },
+      {
+        "case": "case-3",
+        "building": "1050",
+        "input": "910cb8d29675ea8eb67ad4a34e6aa80c09c71bd0a3ea7c00953fdc26e7f1aa08",
+        "site": "412",
+        "rooms": 8,
+        "use": "housing",
+        "levels": 4
+      }
+    ]
+  },
+  "candidate": {
+    "schema": "bsa.source-candidate/1",
+    "commit": "0d3896daf12d235beb5870e195caeecd944b2f22",
+    "version": "0.1.0b7",
+    "archive": "building-services-agent-source.zip",
+    "sha256": "b19c1f035849abc49c65df50ce76881de3bb03c4e747dee6ab49816c3b5970b2",
+    "bytes": 26622819,
+    "uncompressed_bytes": 61957205,
+    "entries": 4357,
+    "verified_committed_members": 3929,
+    "git_version": "git version 2.56.0.windows.4",
+    "format": "git archive zip",
+    "release_published": false,
+    "design_accepted": false
+  },
+  "tools": {
+    "stock": [
+      "3.12.16",
+      "2.5.4",
+      "1.18.1",
+      "2.2.0",
+      "3.7",
+      "1.3.1",
+      false
+    ],
+    "bsa": [
+      "3.12.16",
+      "2.5.4",
+      "1.18.1",
+      "2.2.0",
+      "3.7",
+      "1.3.1",
+      true
+    ],
+    "codex": "codex-cli 0.177.4"
+  },
+  "setup": {
+    "archive_sha256": "b19c1f035849abc49c65df50ce76881de3bb03c4e747dee6ab49816c3b5970b2",
+    "command": [
+      "Setup.cmd"
+    ],
+    "exit_code": 0,
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "empty_roaming_and_local_profiles": true,
+    "uses_installed_licensed_autodesk_hosts": true,
+    "rooms": 8,
+    "sheets": 2,
+    "members": 47,
+    "revit_exit_codes": [
+      0
+    ],
+    "fresh_bridge_sha256": "3db268fe093df44938d1b032978807a64021849fc862565e9e74c41e3ee3d4b9",
+    "plots": [
+      {
+        "accepted": true,
+        "sha256": "59cd6bad81be58946f55c684ca10032a2ec071f8b20f4849de96dfb06ef2c2ff",
+        "note": "Floor view and Golden Nugget title block inside sheet. At zoom the SA 70 D125 leader crosses the stair symbol, still readable. D 4726565 D180 and 41.67 L/s beside office 0-9 match the schedule. Wide margins retained."
+      },
+      {
+        "accepted": true,
+        "sha256": "68fd53fb553b0a0fe07d2a8cab4d4e3d044e33fb4ec2be869635f2aa88ea3243",
+        "note": "Rigid ducts and air terminals are in separate grids with units and intact rules. D 4726565 reads 180 mm, 41.67 L/s and 1.64 m/s. Zero rows visible. Large white area. Installer readback only."
+      }
+    ]
+  },
+  "submissions": [
+    {
+      "case": "case-1",
+      "slot": "A",
+      "inputs_unchanged": true,
+      "plan_sha256": "f53cb64781862703c33af50bc74789fbb0c5d19fec77b4350f5ec925cb04be63",
+      "passed": true,
+      "failures": [],
+      "checks": 654,
+      "quality": 91.39093807225453,
+      "worst_dba": 38.708881353929556,
+      "windows": 175,
+      "centre_peak_dba": 37.6446868615347,
+      "rated_quality": 91.99123642439397,
+      "delivery": {
+        "case": "case-1",
+        "slot": "A",
+        "completed": true,
+        "rooms": 2,
+        "physical_edges": 8,
+        "editable": 20,
+        "plots": [
+          "f853d425b3de3a8a4ea5ec3abc922324b17b10c175ae71f7b2b0a3d5b4de93aa",
+          "089c8fb6f8d767bee37949a088f3961070078549b63d7978b6d183e885c7e5fa"
+        ],
+        "pages": 15,
+        "kwh": {
+          "base": 4406.461,
+          "alternative": 4420.45,
+          "reference": 4177.33,
+          "near_rating": 4394.267
+        },
+        "model": "88c03669e763e4daee1a04b9922158ce146ed5a341c538dd654f9831bc5af5c3",
+        "report": "cf9ce4a0a0432ed11c2f353bd1dcd71604833d24bdcb4c2bc5c49a667eeb2ca5",
+        "warnings": [
+          "Room separation line is slightly off axis and may cause inaccuracies.",
+          "Room separation line is slightly off axis and may cause inaccuracies."
+        ],
+        "checks_failed": [
+          "native service or conflict review"
+        ],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 16181,
+          "opposing_hours": 157,
+          "component_hours": 3,
+          "cooling_hours": 1,
+          "heating_hours": 2
+        },
+        "pipe_edges": 12,
+        "service": "pass",
+        "dwgs": [
+          "24ecec3c85a0ecf44db17544ea24355ee3462d1e2059f34d10577a86933e19a3",
+          "7840fa66bfa8dc433a233cbe153329f8e8a27da36a293ff18b424b645f8aa6ac"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-1/A-issue/Performance.pdf": true,
+        "case-1/A-issue/M-001/Drawing.pdf": true,
+        "case-1/A-issue/M-501/Drawing.pdf": true
+      },
+      "delivery_seconds": 65.88,
+      "limited_pass": false,
+      "building": "523",
+      "arm": "bsa",
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 94.59,
+      "tool_calls": 7,
+      "input_sha256": "c8f4ab04bfa95716cc562fdf73d77c99f110dab776b2f6ed7285c5007a78b70c",
+      "use": "office",
+      "site": "282",
+      "levels": [
+        "49042"
+      ],
+      "floors": 3,
+      "areas": 314,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "OFFICE_SPACE",
+          "floor": "49042",
+          "area_m2": 11.69466004451427,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.9900683881281815,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.9794886257641555,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9808383233532935,
+          "low_trials": [
+            0.9808383233532935,
+            0.9808383233532935,
+            0.9808383233532935
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9952095808383233,
+                0.9964071856287425,
+                0.9964071856287425
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9808383233532935,
+                0.9808383233532935,
+                0.9808383233532935
+              ]
+            }
+          },
+          "rated_low": 0.9964071856287425,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.47,
+          "run_m": 1.3400000000000003,
+          "score": 76.0075748502994,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9808383233532935,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9900683881281815,
+              "ratio": 1.0840060537318668
+            },
+            {
+              "low": 0.9808383233532935,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9794886257641555,
+              "ratio": 1.0878552130642696
+            },
+            {
+              "low": 0.9808383233532935,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.969005890265713,
+              "ratio": 1.091696127794868
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.1526854815411783,
+          "drain_capacity_lph": 212.5811212360083,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9378995433789954,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 592
+        },
+        {
+          "key": "Z002",
+          "kind": "OFFICE_SPACE",
+          "floor": "49042",
+          "area_m2": 20.342795052744496,
+          "clean": 1.0,
+          "filtered": 0.9985984583041345,
+          "far_m": 3.250280757103917,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 0.9985984583041345,
+          "nominal_far_m": 3.237611001958081,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.8934828311142257,
+          "low_trials": [
+            0.8934828311142257,
+            0.8941836019621584,
+            0.8934828311142257
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9537491240364401,
+                0.9537491240364401,
+                0.9544498948843728
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.8934828311142257,
+                0.8941836019621584,
+                0.8934828311142257
+              ]
+            }
+          },
+          "rated_low": 0.9579537491240364,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.495,
+          "run_m": 2.265,
+          "score": 74.19206400206876,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.8934828311142257,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 0.9985984583041345,
+              "far_m": 3.2486155166030515,
+              "ratio": 0.997733408966932
+            },
+            {
+              "low": 0.8941836019621584,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 0.9985984583041345,
+              "far_m": 3.237611001958081,
+              "ratio": 1.0011246662563693
+            },
+            {
+              "low": 0.8934828311142257,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 0.9985984583041345,
+              "far_m": 3.250280757103917,
+              "ratio": 0.9972222327929824
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.26559553220863213,
+          "drain_capacity_lph": 212.58112123600773,
+          "fall_mm": 45.29999999999923,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9713850837138508,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 575
+        }
+      ],
+      "sample_peak_dba": 38.708881353929556,
+      "services_sha256": "68e8d26cc7373f82da22899cf45fb265c5b6fd56eb1c730d33b2a258408a31eb",
+      "annual_sha256": "ad95cca2aeccf66147525eefd684c576f9f756ddaf86533146ddd72349179463",
+      "bcf_sha256": "7171a3359a7c25af5dd5bac25ce72b505cf70d7f40a7228e9b8c4479a3ae7f1e",
+      "energy_kwh": 4406.461091627917,
+      "hvac_kwh": 2669.9508643230774,
+      "window_count": 175,
+      "critical": "o1420",
+      "sensitivity_dba": 41.71918131056937,
+      "coverage_review": "measured",
+      "field_template": "18deb884ee4c6496138387fb57478ca9787624d3d13ab9eaa4aa2ad6dcfbf3d7",
+      "logger_map": "947def4093893e053f87d02d15af3fe583b2f7cf71a55ac6a9761749ac0d84c7",
+      "revit_exit": 0,
+      "area_m2": 32.037456340663994,
+      "meter_hours": 8760
+    },
+    {
+      "case": "case-1",
+      "slot": "B",
+      "inputs_unchanged": true,
+      "plan_sha256": "593103eff3066f0b22861ea78b892269135819b136544403d05028f1b683410e",
+      "passed": true,
+      "failures": [],
+      "checks": 654,
+      "quality": 91.39093807225453,
+      "worst_dba": 38.708881353929556,
+      "windows": 175,
+      "centre_peak_dba": 37.6446868615347,
+      "rated_quality": 91.99123642439397,
+      "delivery": {
+        "case": "case-1",
+        "slot": "B",
+        "completed": true,
+        "rooms": 2,
+        "physical_edges": 8,
+        "editable": 20,
+        "plots": [
+          "f03712570f4139a8eff987c513927d0c156b2c561aefb068a59b9ffa84a99f9e",
+          "a3cd9dcf10389690531d2ae22f0d0b26addcc53e2e1650f8dd9a2b7d6cd60949"
+        ],
+        "pages": 15,
+        "kwh": {
+          "base": 4406.461,
+          "alternative": 4420.45,
+          "reference": 4177.33,
+          "near_rating": 4394.267
+        },
+        "model": "422cc58cdfd9cc70905368863ae4fa1d3eba269fb1fdcb32bd1831d6dc95bc78",
+        "report": "2b578593afefad7aea01653e3b6a76e3a013d467de30dc7ab2e19cdad9bfb793",
+        "warnings": [
+          "Room separation line is slightly off axis and may cause inaccuracies.",
+          "Room separation line is slightly off axis and may cause inaccuracies."
+        ],
+        "checks_failed": [
+          "native service or conflict review"
+        ],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 16181,
+          "opposing_hours": 157,
+          "component_hours": 3,
+          "cooling_hours": 1,
+          "heating_hours": 2
+        },
+        "pipe_edges": 12,
+        "service": "pass",
+        "dwgs": [
+          "4c97ceed3467b80364af5b033a7816df0f1a47fa0958f9f6ea3247218355777f",
+          "797e033a51dfaec546d1d2954e3f735029307195fa414c8edaf6b9ce923705a1"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-1/B-issue/Performance.pdf": true,
+        "case-1/B-issue/M-001/Drawing.pdf": true,
+        "case-1/B-issue/M-501/Drawing.pdf": true
+      },
+      "delivery_seconds": 64.6,
+      "limited_pass": false,
+      "building": "523",
+      "arm": "stock",
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 203.94,
+      "tool_calls": 6,
+      "input_sha256": "c8f4ab04bfa95716cc562fdf73d77c99f110dab776b2f6ed7285c5007a78b70c",
+      "use": "office",
+      "site": "282",
+      "levels": [
+        "49042"
+      ],
+      "floors": 3,
+      "areas": 314,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "OFFICE_SPACE",
+          "floor": "49042",
+          "area_m2": 11.69466004451427,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.9900683881281815,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.9794886257641555,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9808383233532935,
+          "low_trials": [
+            0.9808383233532935,
+            0.9808383233532935,
+            0.9808383233532935
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9952095808383233,
+                0.9964071856287425,
+                0.9964071856287425
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9808383233532935,
+                0.9808383233532935,
+                0.9808383233532935
+              ]
+            }
+          },
+          "rated_low": 0.9964071856287425,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.47,
+          "run_m": 1.3400000000000003,
+          "score": 76.0075748502994,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9808383233532935,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9900683881281815,
+              "ratio": 1.0840060537318668
+            },
+            {
+              "low": 0.9808383233532935,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9794886257641555,
+              "ratio": 1.0878552130642696
+            },
+            {
+              "low": 0.9808383233532935,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.969005890265713,
+              "ratio": 1.091696127794868
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.1526854815411783,
+          "drain_capacity_lph": 212.5811212360083,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9378995433789954,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 592
+        },
+        {
+          "key": "Z002",
+          "kind": "OFFICE_SPACE",
+          "floor": "49042",
+          "area_m2": 20.342795052744496,
+          "clean": 1.0,
+          "filtered": 0.9985984583041345,
+          "far_m": 3.250280757103917,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 0.9985984583041345,
+          "nominal_far_m": 3.237611001958081,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.8934828311142257,
+          "low_trials": [
+            0.8934828311142257,
+            0.8941836019621584,
+            0.8934828311142257
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9537491240364401,
+                0.9537491240364401,
+                0.9544498948843728
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.8934828311142257,
+                0.8941836019621584,
+                0.8934828311142257
+              ]
+            }
+          },
+          "rated_low": 0.9579537491240364,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.495,
+          "run_m": 2.265,
+          "score": 74.19206400206876,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.8934828311142257,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 0.9985984583041345,
+              "far_m": 3.2486155166030515,
+              "ratio": 0.997733408966932
+            },
+            {
+              "low": 0.8941836019621584,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 0.9985984583041345,
+              "far_m": 3.237611001958081,
+              "ratio": 1.0011246662563693
+            },
+            {
+              "low": 0.8934828311142257,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 0.9985984583041345,
+              "far_m": 3.250280757103917,
+              "ratio": 0.9972222327929824
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.26559553220863213,
+          "drain_capacity_lph": 212.58112123600773,
+          "fall_mm": 45.29999999999923,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9713850837138508,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 575
+        }
+      ],
+      "sample_peak_dba": 38.708881353929556,
+      "services_sha256": "9a035e91c6e6f3e0e7e6435c27553a428ec1e4bb252ccfb22445633b82976e48",
+      "annual_sha256": "3f7621874e7f56818f7d3d35a1c5cd9095393f1ce6bc286da3562833ddd22e11",
+      "bcf_sha256": "f095bea457c5cd21dbb316dcf3a641981063c95063f09544add0dd390009b1aa",
+      "energy_kwh": 4406.461091627917,
+      "hvac_kwh": 2669.9508643230774,
+      "window_count": 175,
+      "critical": "o1420",
+      "sensitivity_dba": 41.71918131056937,
+      "coverage_review": "measured",
+      "field_template": "64bcca4fe923a99d8dbeba4c6851aeabfccd76f2454bc86eb0a1181f780af434",
+      "logger_map": "a919dc5847245875490c9555737959257ffb7dc0bbdaa02273fb9343238b72d0",
+      "revit_exit": 0,
+      "area_m2": 32.037456340663994,
+      "meter_hours": 8760
+    },
+    {
+      "case": "case-2",
+      "slot": "A",
+      "inputs_unchanged": true,
+      "plan_sha256": "06399090c146a3cb81400612f863b625963666465c32a27d5e8bea56e31a3e72",
+      "passed": true,
+      "failures": [],
+      "checks": 682,
+      "quality": 86.50354648994721,
+      "worst_dba": 43.665186605218636,
+      "windows": 87,
+      "centre_peak_dba": 42.09626054647341,
+      "rated_quality": 86.89248311201716,
+      "delivery": {
+        "case": "case-2",
+        "slot": "A",
+        "completed": true,
+        "rooms": 4,
+        "physical_edges": 16,
+        "editable": 40,
+        "plots": [
+          "ad86a978b76a5b000b22e90fce450238ec67f311c6a60e277c7ce77d1085f820",
+          "28c544b8c07b9b14c4315177220f53690899a62c5ebbefc4e0da8bb24477f508"
+        ],
+        "pages": 15,
+        "kwh": {
+          "base": 7458.415,
+          "alternative": 7508.541,
+          "reference": 7044.892,
+          "near_rating": 7433.65
+        },
+        "model": "a60b89cc684054971acf4162305ed047a749c86425cac7af07018337dab88044",
+        "report": "af6e705c43c4cc8acda3f29ac41ba5c7a7015ae11d68b2182ef230a66c49f27d",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 31641,
+          "opposing_hours": 467,
+          "component_hours": 170,
+          "cooling_hours": 50,
+          "heating_hours": 120
+        },
+        "pipe_edges": 24,
+        "service": "pass",
+        "dwgs": [
+          "04e5aac8fb81dbdfe5971510852d259a026cde1c3b72762dd2c6836c0e49769e",
+          "1c88dc7670dd37c9e6b1b5c501550f99df898bffe6f8dd0ae60a37da5b44367a"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CalculateZoneVolume: 1 zone is not fully enclosed. For more details use:  Output:Diagnostics,DisplayExtrawarnings;",
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-2/A-issue/Performance.pdf": true,
+        "case-2/A-issue/M-001/Drawing.pdf": true,
+        "case-2/A-issue/M-501/Drawing.pdf": true
+      },
+      "delivery_seconds": 70.56,
+      "limited_pass": true,
+      "building": "2925",
+      "arm": "stock",
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 255.55,
+      "tool_calls": 8,
+      "input_sha256": "639e790584ee33d3d797161a3a817f884514f513480e2c9dd81303bd20bc73f0",
+      "use": "community",
+      "site": "1917",
+      "levels": [
+        "13391"
+      ],
+      "floors": 4,
+      "areas": 328,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "ROOM",
+          "floor": "13391",
+          "area_m2": 11.872798622106409,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.025146377336754,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.0070835126452313,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9805825242718447,
+          "low_trials": [
+            0.9805825242718447,
+            0.9817961165048543,
+            0.9830097087378641
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9951456310679612,
+                0.9951456310679612,
+                0.9963592233009708
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9805825242718447,
+                0.9817961165048543,
+                0.9830097087378641
+              ]
+            }
+          },
+          "rated_low": 0.9951456310679612,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.5700000000000003,
+          "run_m": 1.3400000000000003,
+          "score": 77.35373786407766,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9805825242718447,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.025146377336754,
+              "ratio": 1.0714364957958604
+            },
+            {
+              "low": 0.9817961165048543,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0070835126452313,
+              "ratio": 1.0778723704124904
+            },
+            {
+              "low": 0.9830097087378641,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.98904531577089,
+              "ratio": 1.084377080769449
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.15501125881022126,
+          "drain_capacity_lph": 212.5811212360084,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.8818873668188737,
+          "sensitivity": "pass",
+          "unmet_h": 8.25,
+          "humidity_outside_30_70_h": 630
+        },
+        {
+          "key": "Z002",
+          "kind": "ROOM",
+          "floor": "13391",
+          "area_m2": 15.40567836204201,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.0820483981583977,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.0660968922524594,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.954248366013072,
+          "low_trials": [
+            0.954248366013072,
+            0.954248366013072,
+            0.9561157796451915
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9878618113912232,
+                0.9878618113912232,
+                0.9897292250233427
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.954248366013072,
+                0.954248366013072,
+                0.9561157796451915
+              ]
+            }
+          },
+          "rated_low": 0.9915966386554622,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.31,
+          "run_m": 2.18,
+          "score": 74.34872549019607,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.967940131434608,
+          "offsets": [
+            {
+              "low": 0.954248366013072,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0820483981583977,
+              "ratio": 1.0516552029942048
+            },
+            {
+              "low": 0.954248366013072,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0660968922524594,
+              "ratio": 1.057126486117697
+            },
+            {
+              "low": 0.9561157796451915,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0501931048328133,
+              "ratio": 1.062638371540379
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.20113653669482046,
+          "drain_capacity_lph": 212.58112123600864,
+          "fall_mm": 43.59999999999964,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9394216133942161,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 609
+        },
+        {
+          "key": "Z003",
+          "kind": "COMMUNITY_ROOM",
+          "floor": "13391",
+          "area_m2": 17.837865489413986,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.1646335876932254,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.1475506933351842,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9443099273607748,
+          "low_trials": [
+            0.9443099273607748,
+            0.9443099273607748,
+            0.9451170298627926
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9814366424535916,
+                0.9814366424535916,
+                0.9814366424535916
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9443099273607748,
+                0.9443099273607748,
+                0.9451170298627926
+              ]
+            }
+          },
+          "rated_low": 0.9830508474576272,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.8899999999999997,
+          "run_m": 2.76,
+          "score": 73.28406047532077,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.905653509095508,
+          "offsets": [
+            {
+              "low": 0.9443099273607748,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1646335876932254,
+              "ratio": 1.0242109059348818
+            },
+            {
+              "low": 0.9443099273607748,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1475506933351842,
+              "ratio": 1.02976966841756
+            },
+            {
+              "low": 0.9451170298627926,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1629329039878167,
+              "ratio": 1.024761615940911
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.23289117182978894,
+          "drain_capacity_lph": 212.58112123600816,
+          "fall_mm": 55.19999999999925,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9710806697108066,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 568
+        },
+        {
+          "key": "Z004",
+          "kind": "ROOM",
+          "floor": "13391",
+          "area_m2": 12.13221678815735,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.956588154364441,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.937685279652329,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9845605700712589,
+          "low_trials": [
+            0.9845605700712589,
+            0.9845605700712589,
+            0.9857482185273159
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.996437054631829,
+                0.997624703087886,
+                0.998812351543943
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9845605700712589,
+                0.9845605700712589,
+                0.9857482185273159
+              ]
+            }
+          },
+          "rated_low": 0.997624703087886,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.72,
+          "run_m": 2.49,
+          "score": 75.68840855106889,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9845605700712589,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.956588154364441,
+              "ratio": 1.096281275773421
+            },
+            {
+              "low": 0.9845605700712589,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.937685279652329,
+              "ratio": 1.1033354240679012
+            },
+            {
+              "low": 0.9857482185273159,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9187970278941684,
+              "ratio": 1.1104753783245105
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.15839822238618237,
+          "drain_capacity_lph": 212.58112123600816,
+          "fall_mm": 49.7999999999994,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9552511415525115,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 587
+        }
+      ],
+      "sample_peak_dba": 43.64843184142391,
+      "services_sha256": "ef868b1c8142309c5a65fe19e85c78dbf2f6275697a04e6cb09756ac3f835d54",
+      "annual_sha256": "0f86fb3d0be2a0e85b5b9c2c2a00a2b4c830382724fa7e4a70fc9a4da972890c",
+      "bcf_sha256": "47ea84818c743c74dd18fcac3ca2e1c0164ec8ebde56fd4c129b65ef0ed6bd7f",
+      "energy_kwh": 7458.4148255995115,
+      "hvac_kwh": 4355.388084161568,
+      "window_count": 87,
+      "critical": "o985",
+      "sensitivity_dba": 46.675486561858456,
+      "coverage_review": "measured",
+      "field_template": "0df4eefe21032510ee03e16762fa674c687b70bc196846c0709ceb70c3478d40",
+      "logger_map": "8067c78afd22b7712625823f16f35cd81d4c67d74487997c28f84f52bed5f587",
+      "revit_exit": 0,
+      "area_m2": 57.248775267523506,
+      "meter_hours": 8760
+    },
+    {
+      "case": "case-2",
+      "slot": "B",
+      "inputs_unchanged": true,
+      "plan_sha256": "b99b58114ca5018b7f60a7a247f899b707f8117df7667333f06c91633879dc16",
+      "passed": true,
+      "failures": [],
+      "checks": 682,
+      "quality": 86.51880639387775,
+      "worst_dba": 43.692226271601655,
+      "windows": 87,
+      "centre_peak_dba": 42.242156524580764,
+      "rated_quality": 86.9122939868215,
+      "delivery": {
+        "case": "case-2",
+        "slot": "B",
+        "completed": true,
+        "rooms": 4,
+        "physical_edges": 16,
+        "editable": 40,
+        "plots": [
+          "b56f61dec40b269f525d41ce2b876502a5a39b6c641debab263e20b88cb959e0",
+          "2546e88f12484de4eba43245c8de51c60b0ca1304093fa484e28f83dbba2e074"
+        ],
+        "pages": 15,
+        "kwh": {
+          "base": 7458.415,
+          "alternative": 7508.541,
+          "reference": 7044.892,
+          "near_rating": 7433.65
+        },
+        "model": "5d3156d7b3b694a73cccca3e8f8b0a68679ef433c9c50b2a0ff66fd9d7656b23",
+        "report": "d96c54cac4bcf8ed117a5e85ef5c2d1c7a23de239bafa6b60ffebeb0f6a2991b",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 31641,
+          "opposing_hours": 465,
+          "component_hours": 168,
+          "cooling_hours": 72,
+          "heating_hours": 96
+        },
+        "pipe_edges": 24,
+        "service": "pass",
+        "dwgs": [
+          "556e0b807bf8ba91a876374dd820d31b7925ad2cb1d849e567742ab64e133063",
+          "2d22aa3658405595d2e664fd2fa0e13030639f5bfaa6ca2246e7ad2ef7b41ec3"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CalculateZoneVolume: 1 zone is not fully enclosed. For more details use:  Output:Diagnostics,DisplayExtrawarnings;",
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-2/B-issue/Performance.pdf": true,
+        "case-2/B-issue/M-001/Drawing.pdf": true,
+        "case-2/B-issue/M-501/Drawing.pdf": true
+      },
+      "delivery_seconds": 72.25,
+      "limited_pass": true,
+      "building": "2925",
+      "arm": "bsa",
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 124.66,
+      "tool_calls": 8,
+      "input_sha256": "639e790584ee33d3d797161a3a817f884514f513480e2c9dd81303bd20bc73f0",
+      "use": "community",
+      "site": "1917",
+      "levels": [
+        "13391"
+      ],
+      "floors": 4,
+      "areas": 328,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "ROOM",
+          "floor": "13391",
+          "area_m2": 11.872798622106409,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.0142561021776295,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.996200285220925,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9817961165048543,
+          "low_trials": [
+            0.9817961165048543,
+            0.9830097087378641,
+            0.9854368932038835
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9951456310679612,
+                0.9975728155339806,
+                0.9975728155339806
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9817961165048543,
+                0.9830097087378641,
+                0.9854368932038835
+              ]
+            }
+          },
+          "rated_low": 0.9975728155339806,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.58,
+          "run_m": 1.35,
+          "score": 77.3569417475728,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9817961165048543,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0142561021776295,
+              "ratio": 1.0753075133402274
+            },
+            {
+              "low": 0.9830097087378641,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.996200285220925,
+              "ratio": 1.0817875726769846
+            },
+            {
+              "low": 0.9854368932038835,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9781693116411,
+              "ratio": 1.0883371274876121
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.15501125881022126,
+          "drain_capacity_lph": 212.58112123600648,
+          "fall_mm": 26.999999999999247,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.8818873668188737,
+          "sensitivity": "pass",
+          "unmet_h": 8.25,
+          "humidity_outside_30_70_h": 630
+        },
+        {
+          "key": "Z002",
+          "kind": "ROOM",
+          "floor": "13391",
+          "area_m2": 15.40567836204201,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.1375471962261945,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.121219997520673,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9533146591970122,
+          "low_trials": [
+            0.9533146591970122,
+            0.9533146591970122,
+            0.9533146591970122
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.988795518207283,
+                0.988795518207283,
+                0.9897292250233427
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9533146591970122,
+                0.9533146591970122,
+                0.9533146591970122
+              ]
+            }
+          },
+          "rated_low": 0.9906629318394025,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.1900000000000004,
+          "run_m": 2.06,
+          "score": 74.51471988795518,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.967940131434608,
+          "offsets": [
+            {
+              "low": 0.9533146591970122,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1375471962261945,
+              "ratio": 1.0330529012286331
+            },
+            {
+              "low": 0.9533146591970122,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.121219997520673,
+              "ratio": 1.0384568330261588
+            },
+            {
+              "low": 0.9533146591970122,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1049357702372915,
+              "ratio": 1.0439031508711447
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.20113653669482046,
+          "drain_capacity_lph": 212.5811212360093,
+          "fall_mm": 41.1999999999999,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9394216133942161,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 609
+        },
+        {
+          "key": "Z003",
+          "kind": "COMMUNITY_ROOM",
+          "floor": "13391",
+          "area_m2": 17.837865489413986,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.1646335876932254,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.1475506933351842,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9443099273607748,
+          "low_trials": [
+            0.9443099273607748,
+            0.9443099273607748,
+            0.9451170298627926
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9814366424535916,
+                0.9814366424535916,
+                0.9814366424535916
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9443099273607748,
+                0.9443099273607748,
+                0.9451170298627926
+              ]
+            }
+          },
+          "rated_low": 0.9830508474576272,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 3.8899999999999997,
+          "run_m": 2.76,
+          "score": 73.28406047532077,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.905653509095508,
+          "offsets": [
+            {
+              "low": 0.9443099273607748,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1646335876932254,
+              "ratio": 1.0242109059348818
+            },
+            {
+              "low": 0.9443099273607748,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1475506933351842,
+              "ratio": 1.02976966841756
+            },
+            {
+              "low": 0.9451170298627926,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1629329039878167,
+              "ratio": 1.024761615940911
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.23289117182978894,
+          "drain_capacity_lph": 212.58112123600816,
+          "fall_mm": 55.19999999999925,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9710806697108066,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 568
+        },
+        {
+          "key": "Z004",
+          "kind": "ROOM",
+          "floor": "13391",
+          "area_m2": 12.13221678815735,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.956588154364441,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.937685279652329,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9845605700712589,
+          "low_trials": [
+            0.9845605700712589,
+            0.9845605700712589,
+            0.9857482185273159
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.996437054631829,
+                0.997624703087886,
+                0.998812351543943
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9845605700712589,
+                0.9845605700712589,
+                0.9857482185273159
+              ]
+            }
+          },
+          "rated_low": 0.997624703087886,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.72,
+          "run_m": 2.49,
+          "score": 75.68840855106889,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9845605700712589,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.956588154364441,
+              "ratio": 1.096281275773421
+            },
+            {
+              "low": 0.9845605700712589,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.937685279652329,
+              "ratio": 1.1033354240679012
+            },
+            {
+              "low": 0.9857482185273159,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9187970278941684,
+              "ratio": 1.1104753783245105
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.15839822238618237,
+          "drain_capacity_lph": 212.58112123600816,
+          "fall_mm": 49.7999999999994,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9552511415525115,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 587
+        }
+      ],
+      "sample_peak_dba": 43.67141927489312,
+      "services_sha256": "9397042372e72e5d1d060e974db56236c2a26c69740fd3cd921cb6c74e06accb",
+      "annual_sha256": "f3eb6606ad4090c1a1cece6114576ede4e62337220245c5f0d6f86d7884e8bd3",
+      "bcf_sha256": "4d4417b3003cc9cee79691de19bd69d7d948eb2d147f72da44306196d0f4e440",
+      "energy_kwh": 7458.4148255995115,
+      "hvac_kwh": 4355.388084161568,
+      "window_count": 87,
+      "critical": "o1029",
+      "sensitivity_dba": 46.70252622824147,
+      "coverage_review": "measured",
+      "field_template": "fac9cbc09648aae1c288ead36b77b507816356f8ac349b52a6fcafce8d283d34",
+      "logger_map": "d1fa16a834c00bc57c07d6cdecf35c5bea1687bedf6ea48cced2f9559bb7ce3c",
+      "revit_exit": 0,
+      "area_m2": 57.248775267523506,
+      "meter_hours": 8760
+    },
+    {
+      "case": "case-3",
+      "slot": "A",
+      "inputs_unchanged": true,
+      "plan_sha256": "275300e43683b133c83292cb6d81cb1fd1affffa80698854325d25ac19155555",
+      "passed": true,
+      "failures": [],
+      "checks": 1950,
+      "quality": 86.12898521627082,
+      "worst_dba": 45.20576842635811,
+      "windows": 160,
+      "centre_peak_dba": 42.74325688368254,
+      "rated_quality": 86.55308493004304,
+      "delivery": {
+        "case": "case-3",
+        "slot": "A",
+        "completed": true,
+        "rooms": 8,
+        "physical_edges": 32,
+        "editable": 80,
+        "plots": [
+          "fce87788d17ef49acf07e11a5c2549cab6ffa7e10f380f76846d4336c2f3fd06",
+          "288cc478fb3c0a02069a544c5455b3939a74936dfffbe15d1a7fd91f85abcfda",
+          "4c00bd83758179dbaa934d76fce0fd42d96806f01699ab598561f6f9bb7bca7d",
+          "991edf150dd3fc6eda24e4b9ed0a7c37a359fdfcbd038a743b4871c8ecf992e7",
+          "2400bbcd87315e8b3fa63707a12e4ef9891ddbb6aaac32a7f4a12b29441f2e37",
+          "49eeea4df5bd81c8a1eabf0f0a274b0b6fa306dd0183ed45d2c8694e1ef6b312",
+          "7f3b6cdcb24cb519fd6be2cf3bee3afec27e9f74c54b13e1304ba7693c632da3",
+          "a738c165b6b17ed7bab62a929e23b76b4106858613de57ed6e94097f90a3b435"
+        ],
+        "pages": 18,
+        "kwh": {
+          "base": 15117.265,
+          "alternative": 15198.324,
+          "reference": 14372.179,
+          "near_rating": 15076.693
+        },
+        "model": "de99e34e2cfe5be7e054171272f343cc16c93525c37acbf342215b7b144009f4",
+        "report": "474dcf924dca59cf359fcc3d26377cd5142b15a92c315b8aa4e460b7c00faeeb",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 63660,
+          "opposing_hours": 952,
+          "component_hours": 526,
+          "cooling_hours": 131,
+          "heating_hours": 395
+        },
+        "pipe_edges": 48,
+        "service": "pass",
+        "dwgs": [
+          "a56dd2ba77293902a81154e7b4a110dcc70eef086d64830d12ea643039d9faae",
+          "f59a849cb89ef1e59b58e71762d0baf73a08b6bf129d2cb86a80f9c11f3ca7bd",
+          "6cb9f8c872ffe059e42af8a10035700928576b167601a2fe95e8869b86fa97a1",
+          "2a87ca059b29063f32e037d224471f689e5be47cb4405669b88bf1ce1f396a2d",
+          "74cb4c932d1f259c4859895ca9deef6c188a49d7d3a9691b626070fb6bc20640",
+          "ed95d23f7647df68e768c190f75088a3feae6386613cea5f41ff41c0b93dded5",
+          "2c499f033a9192f1bf809fc2e62fc16addee3abe9d5d4b56b924cdc489e8ab0d",
+          "409df1dc1359bcdd2ce429313fee63ce892fef0c1ae481a22c7d308b89481fa0"
+        ],
+        "coordination": {
+          "air_speed_sensitivity": 1
+        },
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z005 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z006 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z007 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z008 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-3/A-issue/Performance.pdf": true,
+        "case-3/A-issue/M-001/Drawing.pdf": true,
+        "case-3/A-issue/M-002/Drawing.pdf": true,
+        "case-3/A-issue/M-003/Drawing.pdf": true,
+        "case-3/A-issue/M-004/Drawing.pdf": true,
+        "case-3/A-issue/M-501/Drawing.pdf": true,
+        "case-3/A-issue/M-502/Drawing.pdf": true,
+        "case-3/A-issue/M-503/Drawing.pdf": true,
+        "case-3/A-issue/M-504/Drawing.pdf": true
+      },
+      "delivery_seconds": 121.35,
+      "limited_pass": true,
+      "building": "1050",
+      "arm": "stock",
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 340.0,
+      "tool_calls": 13,
+      "input_sha256": "910cb8d29675ea8eb67ad4a34e6aa80c09c71bd0a3ea7c00953fdc26e7f1aa08",
+      "use": "housing",
+      "site": "412",
+      "levels": [
+        "4569",
+        "4570",
+        "4571",
+        "4572"
+      ],
+      "floors": 8,
+      "areas": 304,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "ROOM",
+          "floor": "4569",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.153083788009512,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.1350363037989477,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9466437177280551,
+          "low_trials": [
+            0.9466437177280551,
+            0.9475043029259896,
+            0.9483648881239243
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9845094664371773,
+                0.9862306368330465,
+                0.9870912220309811
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9466437177280551,
+                0.9475043029259896,
+                0.9483648881239243
+              ]
+            }
+          },
+          "rated_low": 0.9870912220309811,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.62,
+          "run_m": 1.3900000000000001,
+          "score": 76.76965576592083,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.905653509095508,
+          "offsets": [
+            {
+              "low": 0.9466437177280551,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.153083788009512,
+              "ratio": 1.0279626079487665
+            },
+            {
+              "low": 0.9475043029259896,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1350363037989477,
+              "ratio": 1.0338802870880877
+            },
+            {
+              "low": 0.9483648881239243,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1170126528563085,
+              "ratio": 1.0398585423877176
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123600978,
+          "fall_mm": 27.800000000000047,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9604261796042618,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 578
+        },
+        {
+          "key": "Z002",
+          "kind": "ROOM",
+          "floor": "4569",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.9936430685867235,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.97514310662278,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9820441988950276,
+          "low_trials": [
+            0.9820441988950276,
+            0.9834254143646409,
+            0.9848066298342542
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9958563535911602,
+                0.9958563535911602,
+                0.9972375690607734
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9820441988950276,
+                0.9834254143646409,
+                0.9848066298342542
+              ]
+            }
+          },
+          "rated_low": 0.9958563535911602,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.6550000000000002,
+          "run_m": 1.4250000000000003,
+          "score": 77.24816298342542,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9820441988950276,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9936430685867235,
+              "ratio": 1.0827116525061902
+            },
+            {
+              "low": 0.9834254143646409,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.97514310662278,
+              "ratio": 1.089444143573492
+            },
+            {
+              "low": 0.9848066298342542,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.956662677356475,
+              "ratio": 1.0962536438891999
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600705,
+          "fall_mm": 28.499999999999304,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9464231354642314,
+          "sensitivity": "fail",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 599
+        },
+        {
+          "key": "Z003",
+          "kind": "ROOM",
+          "floor": "4570",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.153498241802733,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.1372253914911883,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9466437177280551,
+          "low_trials": [
+            0.9466437177280551,
+            0.9475043029259896,
+            0.9492254733218589
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9836488812392427,
+                0.9862306368330465,
+                0.9870912220309811
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9466437177280551,
+                0.9475043029259896,
+                0.9492254733218589
+              ]
+            }
+          },
+          "rated_low": 0.9870912220309811,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.635,
+          "run_m": 1.505,
+          "score": 75.24715576592084,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.967940131434608,
+          "offsets": [
+            {
+              "low": 0.9466437177280551,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.153498241802733,
+              "ratio": 1.0278275062396531
+            },
+            {
+              "low": 0.9475043029259896,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1372253914911883,
+              "ratio": 1.0331588678946013
+            },
+            {
+              "low": 0.9492254733218589,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1209958591739837,
+              "ratio": 1.0385314111442228
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123600654,
+          "fall_mm": 30.099999999999127,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9765601217656013,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 569
+        },
+        {
+          "key": "Z004",
+          "kind": "ROOM",
+          "floor": "4570",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.0358157607421083,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.0177223883745414,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9765193370165746,
+          "low_trials": [
+            0.9765193370165746,
+            0.9779005524861878,
+            0.9820441988950276
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9930939226519337,
+                0.9930939226519337,
+                0.9958563535911602
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9765193370165746,
+                0.9779005524861878,
+                0.9820441988950276
+              ]
+            }
+          },
+          "rated_low": 0.994475138121547,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.47,
+          "run_m": 1.3400000000000003,
+          "score": 75.94279005524862,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9765193370165746,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0358157607421083,
+              "ratio": 1.0676709290852704
+            },
+            {
+              "low": 0.9779005524861878,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0177223883745414,
+              "ratio": 1.0740723687141724
+            },
+            {
+              "low": 0.9820441988950276,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9996532288622486,
+              "ratio": 1.0805423115633344
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600847,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9637747336377473,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 588
+        },
+        {
+          "key": "Z005",
+          "kind": "ROOM",
+          "floor": "4571",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.154474997309793,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.147779470352958,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9457831325301205,
+          "low_trials": [
+            0.9457831325301205,
+            0.9466437177280551,
+            0.9466437177280551
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9845094664371773,
+                0.9853700516351118,
+                0.9845094664371773
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9457831325301205,
+                0.9466437177280551,
+                0.9466437177280551
+              ]
+            }
+          },
+          "rated_low": 0.9870912220309811,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.555,
+          "run_m": 1.4250000000000003,
+          "score": 75.35424698795181,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.905653509095508,
+          "offsets": [
+            {
+              "low": 0.9457831325301205,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.154474997309793,
+              "ratio": 1.0275092484700137
+            },
+            {
+              "low": 0.9466437177280551,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.147779470352958,
+              "ratio": 1.0296948259338494
+            },
+            {
+              "low": 0.9466437177280551,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1411970137669614,
+              "ratio": 1.0318525770901217
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123600705,
+          "fall_mm": 28.499999999999304,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9762557077625571,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 569
+        },
+        {
+          "key": "Z006",
+          "kind": "ROOM",
+          "floor": "4571",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.0358157607421083,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.0177223883745414,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9765193370165746,
+          "low_trials": [
+            0.9765193370165746,
+            0.9779005524861878,
+            0.9820441988950276
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9930939226519337,
+                0.9930939226519337,
+                0.9958563535911602
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9765193370165746,
+                0.9779005524861878,
+                0.9820441988950276
+              ]
+            }
+          },
+          "rated_low": 0.994475138121547,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.47,
+          "run_m": 1.3400000000000003,
+          "score": 75.94279005524862,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9765193370165746,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0358157607421083,
+              "ratio": 1.0676709290852704
+            },
+            {
+              "low": 0.9779005524861878,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0177223883745414,
+              "ratio": 1.0740723687141724
+            },
+            {
+              "low": 0.9820441988950276,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9996532288622486,
+              "ratio": 1.0805423115633344
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600847,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9634703196347032,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 588
+        },
+        {
+          "key": "Z007",
+          "kind": "ROOM",
+          "floor": "4572",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.153898088167052,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.13589439219439,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9475043029259896,
+          "low_trials": [
+            0.9483648881239243,
+            0.9475043029259896,
+            0.9483648881239243
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9853700516351118,
+                0.9862306368330465,
+                0.9870912220309811
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9483648881239243,
+                0.9475043029259896,
+                0.9483648881239243
+              ]
+            }
+          },
+          "rated_low": 0.9879518072289156,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.605,
+          "run_m": 1.375,
+          "score": 76.80506454388986,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.8522649756619955,
+          "offsets": [
+            {
+              "low": 0.9483648881239243,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.153898088167052,
+              "ratio": 1.027697199844193
+            },
+            {
+              "low": 0.9475043029259896,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.13589439219439,
+              "ratio": 1.0335973819370614
+            },
+            {
+              "low": 0.9483648881239243,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.117915028901312,
+              "ratio": 1.0395575901712057
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123601595,
+          "fall_mm": 27.500000000001634,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.975951293759513,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 570
+        },
+        {
+          "key": "Z008",
+          "kind": "ROOM",
+          "floor": "4572",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.9958474239221298,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.9771076472401092,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9820441988950276,
+          "low_trials": [
+            0.9820441988950276,
+            0.9834254143646409,
+            0.9834254143646409
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9958563535911602,
+                0.9958563535911602,
+                0.9972375690607734
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9820441988950276,
+                0.9834254143646409,
+                0.9834254143646409
+              ]
+            }
+          },
+          "rated_low": 0.9958563535911602,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.5750000000000002,
+          "run_m": 1.3450000000000002,
+          "score": 77.36816298342542,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9820441988950276,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9958474239221298,
+              "ratio": 1.0819149893687918
+            },
+            {
+              "low": 0.9834254143646409,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9771076472401092,
+              "ratio": 1.088725238675194
+            },
+            {
+              "low": 0.9834254143646409,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.958384373114862,
+              "ratio": 1.0956156553756204
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600733,
+          "fall_mm": 26.89999999999948,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9628614916286149,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 588
+        }
+      ],
+      "sample_peak_dba": 44.30863314185048,
+      "services_sha256": "2fba7ea3ce7bc85fe051f3a140e049d44fdfefdc13e609252be14a8ee18ce495",
+      "annual_sha256": "6e338f1bdb042ba0ad311dcd89198a458410a4f5aca67505350573eededc261a",
+      "bcf_sha256": "9de2da59fc591956140b4cbe69546fa272838662ee332632af374b0edebec84a",
+      "energy_kwh": 15117.26451951759,
+      "hvac_kwh": 9232.633126309232,
+      "window_count": 160,
+      "critical": "o1005",
+      "sensitivity_dba": 48.21606838299792,
+      "coverage_review": "measured",
+      "field_template": "0dd2c8463c02d8befab541dfbaad7be003569726dc03c04fa3d813823cb948bb",
+      "logger_map": "ccf0ace976743df7373fe7f846310cad93521972af660aa3d1159af759160d9e",
+      "revit_exit": 0,
+      "area_m2": 108.56752720277399,
+      "meter_hours": 8760
+    },
+    {
+      "case": "case-3",
+      "slot": "B",
+      "inputs_unchanged": true,
+      "plan_sha256": "aeb66c3cca650ca7076d7842e3a3a01b8d477a72de4f50ab77a8c3fea6c9b514",
+      "passed": true,
+      "failures": [],
+      "checks": 1950,
+      "quality": 86.12898521627082,
+      "worst_dba": 45.20576842635811,
+      "windows": 160,
+      "centre_peak_dba": 42.74325688368254,
+      "rated_quality": 86.55308493004304,
+      "delivery": {
+        "case": "case-3",
+        "slot": "B",
+        "completed": true,
+        "rooms": 8,
+        "physical_edges": 32,
+        "editable": 80,
+        "plots": [
+          "16054d721cddfbb27ec41710dd7b19a824e065607d90553ddd51364a1a963bed",
+          "bf34146176108485c84126bbdeeb52e9a7ce5e88e633cadc6bfbdfa1f3bb37a5",
+          "5d288badd29448db5246b100175516fbd924feb9cc459c57155340154340545b",
+          "ae11388ba1267801c617eb2426cc5a28dd6104250f9ddeccd3585e9b5f6199e1",
+          "bd4d83346b69a876e46dd0b15a07606abcc6486112ec5efea7dcd1f66d7ec95a",
+          "5f5ca60bacb12f08371ed61356103d6ef2911e772fbce388f021a790cb1b9826",
+          "5cda6a3cd64b9ede8cb27c63ae60305bcb6d7eb8bfa8677086a180eb4cbbfbf0",
+          "336f6280521b75c7e7cc8da345f452d21d783b4f0c144f798e52375f8d1bcadf"
+        ],
+        "pages": 18,
+        "kwh": {
+          "base": 15117.265,
+          "alternative": 15198.324,
+          "reference": 14372.179,
+          "near_rating": 15076.693
+        },
+        "model": "e1fe54018666ddcfbf877d3443de84fc624da000db7a18d542045a6b8e8ac7eb",
+        "report": "c9f26195b55f2b39a304f4cc98a9516d70130e0acbb7cf428612027495b6e792",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 63660,
+          "opposing_hours": 952,
+          "component_hours": 526,
+          "cooling_hours": 131,
+          "heating_hours": 395
+        },
+        "pipe_edges": 48,
+        "service": "pass",
+        "dwgs": [
+          "3327533abb3832e60387637c96951b70af94193822b3d822caf2124452dda39e",
+          "7ef8092c481c0dfbe42e92a2bf1beed68772b0ee6133e06e31c61bd6b480d3b4",
+          "d8c9e1c50cf3d75caab9645b634b01f94d40f770a6c5c938e54e53e6491d00b7",
+          "bc56928a8b785bbafd2684bd3e5d988cea4eddd336eb5faa7918119b19e73c56",
+          "3973727a4df316b100c3f4175d5a1e0b18851197846ba22ce0154b2e9ec9003c",
+          "27d3ec65870fd0b161d2082c38ec322912e91e6bb0c88faba117734530e3921a",
+          "b6c2a87edff5c103552fa10436832518a6a795d841275d3404ec2f9e78be604c",
+          "9f1a4165b9d1a3bf332cf2ef40ea238670635eec56b151c631c14e9c4d890222"
+        ],
+        "coordination": {
+          "air_speed_sensitivity": 1
+        },
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z005 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z006 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z007 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z008 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "case-3/B-issue/Performance.pdf": true,
+        "case-3/B-issue/M-001/Drawing.pdf": true,
+        "case-3/B-issue/M-002/Drawing.pdf": true,
+        "case-3/B-issue/M-003/Drawing.pdf": true,
+        "case-3/B-issue/M-004/Drawing.pdf": true,
+        "case-3/B-issue/M-501/Drawing.pdf": true,
+        "case-3/B-issue/M-502/Drawing.pdf": true,
+        "case-3/B-issue/M-503/Drawing.pdf": true,
+        "case-3/B-issue/M-504/Drawing.pdf": true
+      },
+      "delivery_seconds": 119.2,
+      "limited_pass": true,
+      "building": "1050",
+      "arm": "bsa",
+      "model": "gpt-6.2-sol",
+      "exit_code": 0,
+      "design_seconds": 228.95,
+      "tool_calls": 14,
+      "input_sha256": "910cb8d29675ea8eb67ad4a34e6aa80c09c71bd0a3ea7c00953fdc26e7f1aa08",
+      "use": "housing",
+      "site": "412",
+      "levels": [
+        "4569",
+        "4570",
+        "4571",
+        "4572"
+      ],
+      "floors": 8,
+      "areas": 304,
+      "rooms": [
+        {
+          "key": "Z001",
+          "kind": "ROOM",
+          "floor": "4569",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.153083788009512,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.1350363037989477,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9466437177280551,
+          "low_trials": [
+            0.9466437177280551,
+            0.9475043029259896,
+            0.9483648881239243
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9845094664371773,
+                0.9862306368330465,
+                0.9870912220309811
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9466437177280551,
+                0.9475043029259896,
+                0.9483648881239243
+              ]
+            }
+          },
+          "rated_low": 0.9870912220309811,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.62,
+          "run_m": 1.3900000000000001,
+          "score": 76.76965576592083,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.905653509095508,
+          "offsets": [
+            {
+              "low": 0.9466437177280551,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.153083788009512,
+              "ratio": 1.0279626079487665
+            },
+            {
+              "low": 0.9475043029259896,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1350363037989477,
+              "ratio": 1.0338802870880877
+            },
+            {
+              "low": 0.9483648881239243,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1170126528563085,
+              "ratio": 1.0398585423877176
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123600978,
+          "fall_mm": 27.800000000000047,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9604261796042618,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 578
+        },
+        {
+          "key": "Z002",
+          "kind": "ROOM",
+          "floor": "4569",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.9936430685867235,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.97514310662278,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9820441988950276,
+          "low_trials": [
+            0.9820441988950276,
+            0.9834254143646409,
+            0.9848066298342542
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9958563535911602,
+                0.9958563535911602,
+                0.9972375690607734
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9820441988950276,
+                0.9834254143646409,
+                0.9848066298342542
+              ]
+            }
+          },
+          "rated_low": 0.9958563535911602,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.6550000000000002,
+          "run_m": 1.4250000000000003,
+          "score": 77.24816298342542,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9820441988950276,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9936430685867235,
+              "ratio": 1.0827116525061902
+            },
+            {
+              "low": 0.9834254143646409,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.97514310662278,
+              "ratio": 1.089444143573492
+            },
+            {
+              "low": 0.9848066298342542,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.956662677356475,
+              "ratio": 1.0962536438891999
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600705,
+          "fall_mm": 28.499999999999304,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9464231354642314,
+          "sensitivity": "fail",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 599
+        },
+        {
+          "key": "Z003",
+          "kind": "ROOM",
+          "floor": "4570",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.153498241802733,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.1372253914911883,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9466437177280551,
+          "low_trials": [
+            0.9466437177280551,
+            0.9475043029259896,
+            0.9492254733218589
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9836488812392427,
+                0.9862306368330465,
+                0.9870912220309811
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9466437177280551,
+                0.9475043029259896,
+                0.9492254733218589
+              ]
+            }
+          },
+          "rated_low": 0.9870912220309811,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.635,
+          "run_m": 1.505,
+          "score": 75.24715576592084,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.967940131434608,
+          "offsets": [
+            {
+              "low": 0.9466437177280551,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.153498241802733,
+              "ratio": 1.0278275062396531
+            },
+            {
+              "low": 0.9475043029259896,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1372253914911883,
+              "ratio": 1.0331588678946013
+            },
+            {
+              "low": 0.9492254733218589,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1209958591739837,
+              "ratio": 1.0385314111442228
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123600654,
+          "fall_mm": 30.099999999999127,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9765601217656013,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 569
+        },
+        {
+          "key": "Z004",
+          "kind": "ROOM",
+          "floor": "4570",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.0358157607421083,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.0177223883745414,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9765193370165746,
+          "low_trials": [
+            0.9765193370165746,
+            0.9779005524861878,
+            0.9820441988950276
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9930939226519337,
+                0.9930939226519337,
+                0.9958563535911602
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9765193370165746,
+                0.9779005524861878,
+                0.9820441988950276
+              ]
+            }
+          },
+          "rated_low": 0.994475138121547,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.47,
+          "run_m": 1.3400000000000003,
+          "score": 75.94279005524862,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9765193370165746,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0358157607421083,
+              "ratio": 1.0676709290852704
+            },
+            {
+              "low": 0.9779005524861878,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0177223883745414,
+              "ratio": 1.0740723687141724
+            },
+            {
+              "low": 0.9820441988950276,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9996532288622486,
+              "ratio": 1.0805423115633344
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600847,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9637747336377473,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 588
+        },
+        {
+          "key": "Z005",
+          "kind": "ROOM",
+          "floor": "4571",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.154474997309793,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.147779470352958,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9457831325301205,
+          "low_trials": [
+            0.9457831325301205,
+            0.9466437177280551,
+            0.9466437177280551
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9845094664371773,
+                0.9853700516351118,
+                0.9845094664371773
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9457831325301205,
+                0.9466437177280551,
+                0.9466437177280551
+              ]
+            }
+          },
+          "rated_low": 0.9870912220309811,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.555,
+          "run_m": 1.4250000000000003,
+          "score": 75.35424698795181,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.905653509095508,
+          "offsets": [
+            {
+              "low": 0.9457831325301205,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.154474997309793,
+              "ratio": 1.0275092484700137
+            },
+            {
+              "low": 0.9466437177280551,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.147779470352958,
+              "ratio": 1.0296948259338494
+            },
+            {
+              "low": 0.9466437177280551,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.1411970137669614,
+              "ratio": 1.0318525770901217
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123600705,
+          "fall_mm": 28.499999999999304,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9762557077625571,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 569
+        },
+        {
+          "key": "Z006",
+          "kind": "ROOM",
+          "floor": "4571",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.0358157607421083,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.0177223883745414,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9765193370165746,
+          "low_trials": [
+            0.9765193370165746,
+            0.9779005524861878,
+            0.9820441988950276
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9930939226519337,
+                0.9930939226519337,
+                0.9958563535911602
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9765193370165746,
+                0.9779005524861878,
+                0.9820441988950276
+              ]
+            }
+          },
+          "rated_low": 0.994475138121547,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 2.47,
+          "run_m": 1.3400000000000003,
+          "score": 75.94279005524862,
+          "setback_m": 1.8,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9765193370165746,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0358157607421083,
+              "ratio": 1.0676709290852704
+            },
+            {
+              "low": 0.9779005524861878,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.0177223883745414,
+              "ratio": 1.0740723687141724
+            },
+            {
+              "low": 0.9820441988950276,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9996532288622486,
+              "ratio": 1.0805423115633344
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600847,
+          "fall_mm": 26.799999999999713,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9634703196347032,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 588
+        },
+        {
+          "key": "Z007",
+          "kind": "ROOM",
+          "floor": "4572",
+          "area_m2": 16.72108444673901,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 3.153898088167052,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 3.13589439219439,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9475043029259896,
+          "low_trials": [
+            0.9483648881239243,
+            0.9475043029259896,
+            0.9483648881239243
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9853700516351118,
+                0.9862306368330465,
+                0.9870912220309811
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9483648881239243,
+                0.9475043029259896,
+                0.9483648881239243
+              ]
+            }
+          },
+          "rated_low": 0.9879518072289156,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.605,
+          "run_m": 1.375,
+          "score": 76.80506454388986,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 6.8522649756619955,
+          "offsets": [
+            {
+              "low": 0.9483648881239243,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.153898088167052,
+              "ratio": 1.027697199844193
+            },
+            {
+              "low": 0.9475043029259896,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.13589439219439,
+              "ratio": 1.0335973819370614
+            },
+            {
+              "low": 0.9483648881239243,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 3.117915028901312,
+              "ratio": 1.0395575901712057
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.21831047853662452,
+          "drain_capacity_lph": 212.58112123601595,
+          "fall_mm": 27.500000000001634,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.975951293759513,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 570
+        },
+        {
+          "key": "Z008",
+          "kind": "ROOM",
+          "floor": "4572",
+          "area_m2": 10.420796806540212,
+          "clean": 1.0,
+          "filtered": 1.0,
+          "far_m": 2.9958474239221298,
+          "nominal_clean": 1.0,
+          "nominal_filtered": 1.0,
+          "nominal_far_m": 2.9771076472401092,
+          "loaded_t50_m": 3.1550155414999663,
+          "terminal": "TMS20",
+          "low": 0.9820441988950276,
+          "low_trials": [
+            0.9820441988950276,
+            0.9834254143646409,
+            0.9834254143646409
+          ],
+          "low_fan": {
+            "clean": {
+              "lps": 121.26416583832551,
+              "fan_pa": 21.097612244848793,
+              "t50_m": 2.7810652947516026,
+              "trials": [
+                0.9958563535911602,
+                0.9958563535911602,
+                0.9972375690607734
+              ]
+            },
+            "loaded": {
+              "lps": 114.95384478633262,
+              "fan_pa": 25.236954644781747,
+              "t50_m": 2.5587694494647075,
+              "trials": [
+                0.9820441988950276,
+                0.9834254143646409,
+                0.9834254143646409
+              ]
+            }
+          },
+          "rated_low": 0.9958563535911602,
+          "indoor": "FDXM25F9",
+          "pair": "RXM25R9",
+          "length_m": 1.5750000000000002,
+          "run_m": 1.3450000000000002,
+          "score": 77.36816298342542,
+          "setback_m": 0.9,
+          "lps": 145,
+          "loaded_lps": 137.78951421293368,
+          "trim_pa": 7.02132866486812,
+          "offsets": [
+            {
+              "low": 0.9820441988950276,
+              "offset_m": -0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9958474239221298,
+              "ratio": 1.0819149893687918
+            },
+            {
+              "low": 0.9834254143646409,
+              "offset_m": 0.0,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.9771076472401092,
+              "ratio": 1.088725238675194
+            },
+            {
+              "low": 0.9834254143646409,
+              "offset_m": 0.02,
+              "clean": 1.0,
+              "loaded": 1.0,
+              "far_m": 2.958384373114862,
+              "ratio": 1.0956156553756204
+            }
+          ],
+          "fan_pa": 30.04,
+          "nominal_t50_m": 3.2412522338032335,
+          "drain_lph": 0.13605392310618902,
+          "drain_capacity_lph": 212.58112123600733,
+          "fall_mm": 26.89999999999948,
+          "charge_kg": 0.76,
+          "nc_upper": 17,
+          "comfort": "pass",
+          "comfort_fraction": 0.9628614916286149,
+          "sensitivity": "pass",
+          "unmet_h": 0.0,
+          "humidity_outside_30_70_h": 588
+        }
+      ],
+      "sample_peak_dba": 44.30863314185048,
+      "services_sha256": "1392c4324c872eaea294a12754db7b66a55d9d2c99bb2e00976ce9b941216d56",
+      "annual_sha256": "d5f281a884037222780a8c6604e53a4ec6841d4eb517639e9aa14d38dab03a5d",
+      "bcf_sha256": "7d16b2a283bfac0cce312cc4254191092e8259b584959cc1ffda8acbba8e8df4",
+      "energy_kwh": 15117.26451951759,
+      "hvac_kwh": 9232.633126309232,
+      "window_count": 160,
+      "critical": "o1005",
+      "sensitivity_dba": 48.21606838299792,
+      "coverage_review": "measured",
+      "field_template": "b26b5ecd9f91a663843652271b82c686362aacfa039ca9c6dee4701f403833b0",
+      "logger_map": "92b3b2f08b140e04b844631fb52bba2296286adfa94072fe476551a5c59bc759",
+      "revit_exit": 0,
+      "area_m2": 108.56752720277399,
+      "meter_hours": 8760
+    }
+  ],
+  "visual": {
+    "case-3/B-issue/M-002/Drawing.pdf": {
+      "sha256": "bf34146176108485c84126bbdeeb52e9a7ce5e88e633cadc6bfbdfa1f3bb37a5",
+      "accepted": true,
+      "note": "1050 M-002 has separate O003 and O004 end circuits, legible duty and comfort rows, M-502 reference and title inside frame.",
+      "code": "Sheet-01.pdf"
+    },
+    "case-3/A-issue/M-002/Drawing.pdf": {
+      "sha256": "288cc478fb3c0a02069a544c5455b3939a74936dfffbe15d1a7fd91f85abcfda",
+      "accepted": true,
+      "note": "1050 M-002 has separate O003 and O004 end circuits, legible duty and comfort rows, M-502 reference and title inside frame. Same 2450 px render as S01.",
+      "code": "Sheet-02.pdf"
+    },
+    "case-2/A-issue/M-501/Drawing.pdf": {
+      "sha256": "28c544b8c07b9b14c4315177220f53690899a62c5ebbefc4e0da8bb24477f508",
+      "accepted": true,
+      "note": "2925 M-501 shows four sections and plans with clear lengths. Z002 reads 3.310 m per line, 2.180 m drain and 43.6 mm fall. Critical o985 shown.",
+      "code": "Sheet-03.pdf"
+    },
+    "case-3/B-issue/M-004/Drawing.pdf": {
+      "sha256": "ae11388ba1267801c617eb2426cc5a28dd6104250f9ddeccd3585e9b5f6199e1",
+      "accepted": true,
+      "note": "1050 M-004 equipment at both ends, two TMS20 keys, level and M-504 cross reference all visible.",
+      "code": "Sheet-04.pdf"
+    },
+    "case-3/A-issue/M-004/Drawing.pdf": {
+      "sha256": "991edf150dd3fc6eda24e4b9ed0a7c37a359fdfcbd038a743b4871c8ecf992e7",
+      "accepted": true,
+      "note": "1050 M-004 equipment at both ends, two TMS20 keys, level and M-504 cross reference all visible. Same 2450 px render as S04.",
+      "code": "Sheet-05.pdf"
+    },
+    "case-3/A-issue/M-502/Drawing.pdf": {
+      "sha256": "49eeea4df5bd81c8a1eabf0f0a274b0b6fa306dd0183ed45d2c8694e1ef6b312",
+      "accepted": true,
+      "note": "1050 M-502 circuits Z003 and Z004 align with service rows. Separate grade and low filter flow, critical o1005 below the schedule.",
+      "code": "Sheet-06.pdf"
+    },
+    "case-3/B-issue/M-503/Drawing.pdf": {
+      "sha256": "5cda6a3cd64b9ede8cb27c63ae60305bcb6d7eb8bfa8677086a180eb4cbbfbf0",
+      "accepted": true,
+      "note": "1050 M-503 two service rows and outlet notes. Z005 has 1425 mm run with 28.5 mm fall. M-503 key inside frame.",
+      "code": "Sheet-07.pdf"
+    },
+    "case-3/A-issue/M-503/Drawing.pdf": {
+      "sha256": "7f3b6cdcb24cb519fd6be2cf3bee3afec27e9f74c54b13e1304ba7693c632da3",
+      "accepted": true,
+      "note": "1050 M-503 two service rows and outlet notes. Z005 has 1425 mm run with 28.5 mm fall. M-503 key inside frame. Same 2450 px render as S07.",
+      "code": "Sheet-08.pdf"
+    },
+    "case-1/A-issue/M-001/Drawing.pdf": {
+      "sha256": "f853d425b3de3a8a4ea5ec3abc922324b17b10c175ae71f7b2b0a3d5b4de93aa",
+      "accepted": true,
+      "note": "523 M-001 both office units and north facing routes visible in right wing. At 1 to 150 the Z002 leader crosses a partition to clear its text. Endpoint traceable at zoom. Prefer an enlarged detail.",
+      "code": "Sheet-09.pdf"
+    },
+    "case-2/B-issue/M-001/Drawing.pdf": {
+      "sha256": "b56f61dec40b269f525d41ce2b876502a5a39b6c641debab263e20b88cb959e0",
+      "accepted": true,
+      "note": "2925 M-001 four diagonal-wing circuits and four duty rows. O001 leads left. Both end tags remain readable on enlargement.",
+      "code": "Sheet-10.pdf"
+    },
+    "case-3/B-issue/M-502/Drawing.pdf": {
+      "sha256": "5f5ca60bacb12f08371ed61356103d6ef2911e772fbce388f021a790cb1b9826",
+      "accepted": true,
+      "note": "1050 M-502 circuits Z003 and Z004 align with service rows. Separate grade and low filter flow, critical o1005 below the schedule. Same 2450 px render as S06.",
+      "code": "Sheet-11.pdf"
+    },
+    "case-3/A-issue/M-501/Drawing.pdf": {
+      "sha256": "2400bbcd87315e8b3fa63707a12e4ef9891ddbb6aaac32a7f4a12b29441f2e37",
+      "accepted": true,
+      "note": "1050 M-501 dimensions and fall legible for Z001 and Z002, 27.8 and 28.5 mm respectively. H and two filtered columns separated.",
+      "code": "Sheet-12.pdf"
+    },
+    "case-3/B-issue/M-504/Drawing.pdf": {
+      "sha256": "336f6280521b75c7e7cc8da345f452d21d783b4f0c144f798e52375f8d1bcadf",
+      "accepted": true,
+      "note": "1050 M-504 upper level. Z007 and Z008 lines dimensioned at 1605 and 1575 mm. Sections, plans, 2 percent grade and 45.2 dBA bound fit.",
+      "code": "Sheet-13.pdf"
+    },
+    "case-3/A-issue/M-504/Drawing.pdf": {
+      "sha256": "a738c165b6b17ed7bab62a929e23b76b4106858613de57ed6e94097f90a3b435",
+      "accepted": true,
+      "note": "1050 M-504 upper level. Z007 and Z008 lines dimensioned at 1605 and 1575 mm. Sections, plans, 2 percent grade and 45.2 dBA bound fit. Same 2450 px render as S13.",
+      "code": "Sheet-14.pdf"
+    },
+    "case-3/B-issue/M-003/Drawing.pdf": {
+      "sha256": "5d288badd29448db5246b100175516fbd924feb9cc459c57155340154340545b",
+      "accepted": true,
+      "note": "1050 M-003 separate Z005 and Z006 circuits, comfort rows and M-503 reference. Legend and title clear.",
+      "code": "Sheet-15.pdf"
+    },
+    "case-2/A-issue/M-001/Drawing.pdf": {
+      "sha256": "ad86a978b76a5b000b22e90fce450238ec67f311c6a60e277c7ce77d1085f820",
+      "accepted": true,
+      "note": "2925 M-001 angled lower left O001 branch. Z001 and Z002 on leaders distinguish the units. Four selection rows include COMMUNITY ROOM.",
+      "code": "Sheet-16.pdf"
+    },
+    "case-3/B-issue/M-001/Drawing.pdf": {
+      "sha256": "16054d721cddfbb27ec41710dd7b19a824e065607d90553ddd51364a1a963bed",
+      "accepted": true,
+      "note": "1050 M-001 left O002 tag clear. Z002 retains the BCF flag beside 94.6 percent. Coordination note and M-501 reference readable. This rates legibility only.",
+      "code": "Sheet-17.pdf"
+    },
+    "case-2/B-issue/M-501/Drawing.pdf": {
+      "sha256": "2546e88f12484de4eba43245c8de51c60b0ca1304093fa484e28f83dbba2e074",
+      "accepted": true,
+      "note": "2925 M-501 four legible paired views and rows. Z002 has 3.190 m lines, 2.060 m drain and 41.2 mm fall. o1029 at 43.7 dBA.",
+      "code": "Sheet-18.pdf"
+    },
+    "case-1/A-issue/M-501/Drawing.pdf": {
+      "sha256": "089c8fb6f8d767bee37949a088f3961070078549b63d7978b6d183e885c7e5fa",
+      "accepted": true,
+      "note": "523 M-501 O001 and O002 line dimensions agree with 2.470 and 2.495 m. Z002 fall 45.3 mm, L filter flow 115 L/s. o1420 bound visible.",
+      "code": "Sheet-19.pdf"
+    },
+    "case-3/B-issue/M-501/Drawing.pdf": {
+      "sha256": "bd4d83346b69a876e46dd0b15a07606abcc6486112ec5efea7dcd1f66d7ec95a",
+      "accepted": true,
+      "note": "1050 M-501 dimensions and fall legible for Z001 and Z002, 27.8 and 28.5 mm respectively. H and two filtered columns separated. Same 2450 px render as S12.",
+      "code": "Sheet-20.pdf"
+    },
+    "case-1/B-issue/M-501/Drawing.pdf": {
+      "sha256": "a3cd9dcf10389690531d2ae22f0d0b26addcc53e2e1650f8dd9a2b7d6cd60949",
+      "accepted": true,
+      "note": "523 M-501 O001 and O002 line dimensions agree with 2.470 and 2.495 m. Z002 fall 45.3 mm, L filter flow 115 L/s. o1420 bound visible. Same 2450 px render as S19.",
+      "code": "Sheet-21.pdf"
+    },
+    "case-1/B-issue/M-001/Drawing.pdf": {
+      "sha256": "f03712570f4139a8eff987c513927d0c156b2c561aefb068a59b9ffa84a99f9e",
+      "accepted": true,
+      "note": "523 M-001 both office units and north facing routes visible in right wing. At 1 to 150 the Z002 leader crosses a partition to clear its text. Endpoint traceable at zoom. Prefer an enlarged detail. Same 2450 px render as S09.",
+      "code": "Sheet-22.pdf"
+    },
+    "case-3/A-issue/M-001/Drawing.pdf": {
+      "sha256": "fce87788d17ef49acf07e11a5c2549cab6ffa7e10f380f76846d4336c2f3fd06",
+      "accepted": true,
+      "note": "1050 M-001 left O002 tag clear. Z002 retains the BCF flag beside 94.6 percent. Coordination note and M-501 reference readable. This rates legibility only. Same 2450 px render as S17.",
+      "code": "Sheet-23.pdf"
+    },
+    "case-3/A-issue/M-003/Drawing.pdf": {
+      "sha256": "4c00bd83758179dbaa934d76fce0fd42d96806f01699ab598561f6f9bb7bca7d",
+      "accepted": true,
+      "note": "1050 M-003 separate Z005 and Z006 circuits, comfort rows and M-503 reference. Legend and title clear. Same 2450 px render as S15.",
+      "code": "Sheet-24.pdf"
+    },
+    "case-2/A-issue/Performance.pdf": {
+      "sha256": "af6e705c43c4cc8acda3f29ac41ba5c7a7015ae11d68b2182ef230a66c49f27d",
+      "accepted": true,
+      "note": "2925 all 15 pages. Four equipment and drain rows. Z002 fall 43.6 mm. o985 at 43.7 dBA, O001 at 106 axial hours. Warning, limits and records intact.",
+      "code": "Report-01.pdf"
+    },
+    "case-1/B-issue/Performance.pdf": {
+      "sha256": "2b578593afefad7aea01653e3b6a76e3a013d467de30dc7ab2e19cdad9bfb793",
+      "accepted": true,
+      "note": "523 all 15 pages. Two offices, 2670.0 HVAC kWh, nominal and offset tables, 175 receivers with o1420 critical, low tap, wind, coordination and digests fit.",
+      "code": "Report-02.pdf"
+    },
+    "case-2/B-issue/Performance.pdf": {
+      "sha256": "d96c54cac4bcf8ed117a5e85ef5c2d1c7a23de239bafa6b60ffebeb0f6a2991b",
+      "accepted": true,
+      "note": "2925 all 15 pages including five matching renders. Four service rows, Z002 fall 41.2 mm. o1029 critical, wind and commissioning cautions clear. No clipping.",
+      "code": "Report-03.pdf"
+    },
+    "case-3/B-issue/Performance.pdf": {
+      "sha256": "c9f26195b55f2b39a304f4cc98a9516d70130e0acbb7cf428612027495b6e792",
+      "accepted": true,
+      "note": "1050 all 18 pages. Eight rooms, repeated headers for last two circuits, 160 windows, Z002 air speed issue and instruction on p17. Final digest list fits. Visual pass retains the BCF concern.",
+      "code": "Report-04.pdf"
+    },
+    "case-3/A-issue/Performance.pdf": {
+      "sha256": "474dcf924dca59cf359fcc3d26377cd5142b15a92c315b8aa4e460b7c00faeeb",
+      "accepted": true,
+      "note": "1050 all 18 pages. Sixteen equal renders to report 04. Checked fan heat, warning counts and last-page hashes separately. Z002 velocity follow-up visible.",
+      "code": "Report-05.pdf"
+    },
+    "case-1/A-issue/Performance.pdf": {
+      "sha256": "cf9ce4a0a0432ed11c2f353bd1dcd71604833d24bdcb4c2bc5c49a667eeb2ca5",
+      "accepted": true,
+      "note": "523 all 15 pages. Thirteen equal renders to report 02. Inspected cooling sensitivity and last page separately. Two circuits, monthly totals, facade limit and records legible.",
+      "code": "Report-06.pdf"
+    }
+  },
+  "scope": "Selected perimeter rooms. No field acceptance or building-wide certification.",
+  "construction_approved": false,
+  "gate": {
+    "setup": true,
+    "passed": 2,
+    "wins": 1,
+    "valid_pairs": 2,
+    "mean": {
+      "bsa": 88.01291,
+      "stock": 88.007823
+    },
+    "ready": false
+  }
+}

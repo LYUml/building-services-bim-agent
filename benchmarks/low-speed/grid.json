@@ -1,0 +1,75 @@
+{
+  "scope": "Post-reveal design study at the same loads. No new native credit.",
+  "cases": [
+    {
+      "building": "1322",
+      "original": "b9c7d3720e88eb1cec418fe45a4b88c4fd0d38263ec944b5dc308e05be06116c",
+      "proposal": "a00d1745b5238711ddf06d765f470617d5af450199b82a69aa7ac96ee335a3c8",
+      "inputs": [
+        "660e6cc29ba393df50420141c6dcf9f1a62e959ed4d1b83c411aaf745fedd085",
+        "4beb018e166616e849df98c8547d70c75ef46519137116ab228518e5df93f0d4"
+      ],
+      "old_slots": 462,
+      "slots": 2476,
+      "retained": true,
+      "checks": 208,
+      "score": 88.96113525674488,
+      "avg_cover": 0.9465425595513506,
+      "low": 0.8993759750390016,
+      "pipe_m": 7.305000000000001,
+      "dba": 41.218509155855116,
+      "old_score": 88.73138006939496,
+      "old_dba": 41.55994424423077,
+      "old_pipe_m": 6.845000000000001,
+      "old_cover": 0.9432906045245247,
+      "changed_mounts": 3
+    },
+    {
+      "building": "18276",
+      "original": "6bdc64b4b2450d873888163f1f0e1683f68d51f3e5dba339103c925fc8e14e50",
+      "proposal": "a56bf73217e530ede3933b43b3692e5d2a94f719aae9e4a82e9acda331e44692",
+      "inputs": [
+        "413cb72c369672e28fc37bc26af3ddbbc73e56d3b71089fa02e632c2f489bedc",
+        "4beb018e166616e849df98c8547d70c75ef46519137116ab228518e5df93f0d4"
+      ],
+      "old_slots": 1578,
+      "slots": 8380,
+      "retained": true,
+      "checks": 960,
+      "score": 87.28559092856386,
+      "avg_cover": 0.928009221932551,
+      "low": 0.9175412293853074,
+      "pipe_m": 20.605,
+      "dba": 42.71838051508536,
+      "old_score": 87.21370537922347,
+      "old_dba": 42.74960714604495,
+      "old_pipe_m": 20.67,
+      "old_cover": 0.9272569707367253,
+      "changed_mounts": 7
+    },
+    {
+      "building": "1958",
+      "original": "e4e459357e14d9eef8846827c5179b9930c6efcc0670e3f730f415307f13a351",
+      "proposal": "407767aaa5d4122c4c8cf95447cd5b195a1baf1aecc825c6dd88638f82c75303",
+      "inputs": [
+        "dfed8b1ab38af50967c567a6a38b66510b7ff9c861d73594498909d736ac19fc",
+        "4beb018e166616e849df98c8547d70c75ef46519137116ab228518e5df93f0d4"
+      ],
+      "old_slots": 729,
+      "slots": 5258,
+      "retained": true,
+      "checks": 1383,
+      "score": 85.56318372361088,
+      "avg_cover": 0.9668768579637697,
+      "low": 0.9626517273576097,
+      "pipe_m": 20.405,
+      "dba": 45.1130680075136,
+      "old_score": 85.45671018283308,
+      "old_dba": 45.211494277044196,
+      "old_pipe_m": 20.46,
+      "old_cover": 0.9669986768567679,
+      "changed_mounts": 6
+    }
+  ],
+  "paired_credit": false
+}

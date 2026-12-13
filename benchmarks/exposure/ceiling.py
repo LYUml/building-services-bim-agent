@@ -163,6 +163,30 @@ def prism_ranges(elements):
     return distances
 
 
+def competitive(groups, limit, attained):
+    """Remove only options whose optimistic score is below an attained value.
+
+    For the other rooms, allow the highest utility and the quietest
+    contribution to every window to come from different racks.
+    """
+    top = np.array([g.max() for g, _, _ in groups])
+    quiet = np.stack([p.min(axis=0) for _, p, _ in groups])
+    kept = []
+    for i, (gain, power, tested) in enumerate(groups):
+        other = np.arange(len(groups)) != i
+        least_peak = (power + quiet[other].sum(axis=0)).max(axis=1)
+        # Do not clip the lower end. A peak above the project limit
+        # would be infeasible even with those favourable other choices.
+        upper = (gain + top[other].sum()) / len(groups) + np.minimum(
+            20.0, limit - 10 * np.log10(least_peak)
+        )
+        keep = upper >= attained - 1e-6
+        if not keep.any():
+            raise ValueError("No option reaches the submitted score")
+        kept.append((gain[keep], power[keep], tested))
+    return kept
+
+
 def certify(trial, benchmarks):
     # Open only after the blinded inspection and identities have been locked.
     paired = trial / "paired"
@@ -171,7 +195,7 @@ def certify(trial, benchmarks):
     file = read(trial / "results.json")
     frozen = file["frozen"]
     if (
-        frozen["study"] not in ("exposure", "operating")
+        frozen["study"] not in ("exposure", "operating", "low-speed")
         or frozen != read(paired / "frozen.json")
         or read(paired / "visual.json") != file["visual"]
     ):
@@ -201,12 +225,21 @@ def certify(trial, benchmarks):
             scores[r["arm"]] = v["quality"]
         (windows,) = m["receivers"].values()
         points = np.array([w["xyz"] for w in windows])
-        ranges = prism_ranges(m["elements"]) if frozen["study"] == "operating" else None
+        ranges = (
+            prism_ranges(m["elements"])
+            if frozen["study"] in ("operating", "low-speed")
+            else None
+        )
         groups = [
             prior["ceiling_rows"](m, b, z, points, True, prism_distances=ranges)
             for z in m["zones"]
         ]
+        before = [len(g[0]) for g in groups]
+        if frozen["study"] == "low-speed":
+            groups = competitive(groups, b["split"]["window_dba"], max(scores.values()))
         bound = relaxed(groups, b["split"]["window_dba"], max(scores.values()))
+        if frozen["study"] == "low-speed":
+            bound["before_screen"] = before
         bound["discrete"] = discrete(
             groups, b["split"]["window_dba"], max(scores.values()) + 1e-4
         )

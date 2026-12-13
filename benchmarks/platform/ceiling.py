@@ -6,6 +6,7 @@ to survive these tests. Round coverage outwards and include numerical slack.
 """
 
 import argparse
+from functools import cache
 import hashlib
 import json
 import math
@@ -28,6 +29,11 @@ def sha(f):
     return hashlib.sha256(f.read_bytes()).hexdigest()
 
 
+@cache
+def low_intersection():
+    return runpy.run_path(str(here.parent / "low-speed/judge.py"))["operating"]
+
+
 def operating_reaches(d, b, span):
     """Optimistically combine the longest throws of all offered terminals."""
     curves = {"TMRA": b["products"]["tmra"][str(d[8])]}
@@ -39,8 +45,16 @@ def operating_reaches(d, b, span):
         if name == "TMS20" and d[8] != 254:
             continue
         rows = curves[name]
-        clean, dirty = judge["fan"](d, span, b, lambda *_: None, alternative=rows)[2:]
+        _, trim, clean, dirty = judge["fan"](
+            d, span, b, lambda *_: None, alternative=rows
+        )
         low = 0.3048 * judge["line"](rows, q, 3)
+        if b["split"].get("low_fan_network"):
+            # Take the shortest throw for each terminal before relaxing the
+            # terminal choice. The H balance fixes its resistance at L.
+            item = dict(indoor=d[0], mm=d[8], terminal=name, lps=d[5], trim_pa=trim)
+            checks = low_intersection()(item, dict(span_m=span), b)
+            low = min(low, *(v["t50_m"] for v in checks.values()))
         radii.append([clean, dirty, low])
     return np.max(radii, axis=0)
 

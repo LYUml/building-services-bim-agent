@@ -133,3 +133,5 @@ src/bsa/field/*.csv text eol=lf
 src/bsa/field/*.json text eol=lf
 benchmarks/field/*.json text eol=lf
 benchmarks/field/task.txt text eol=lf
+benchmarks/low-speed/task.txt text eol=lf
+benchmarks/low-speed/*.json text eol=lf
