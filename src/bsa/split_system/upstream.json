@@ -7,7 +7,7 @@
       "LICENSE": "7f26391449134967b29f7c2e17db10283cccc23f32459296502417853e579cda",
       "acoustic_toolbox/decibel.py": "db90ee1bd26e9bcd4ca7d918db15e1d95edc7965afe5e216087c8d6ef4d81394"
     },
-    "changes": "dbsum in sound.py. Added finite-input checks and numerical centring before summation."
+    "changes": "dbsum and dbmean in sound.py. Added finite-input checks and numerical centring. dbmean aggregates one series of equal-duration observations and returns a Python float."
   },
   "iso9613": {
     "project": "https://github.com/PawanGu/iso9613",

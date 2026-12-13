@@ -31,6 +31,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'air_survey':'survey',
     'spatial_review.review':'run read_bcf',
     'split_system.field':'run',
+    'split_system.air_log':'run',
     'roomair.design':'run','roomair.issue':'run',
     'plant.design':'run','plant.issue':'run',
     'field.design':'run',

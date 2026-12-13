@@ -207,7 +207,7 @@ def assess(t, doc, service, limit, evidence=None):
     )
 
 
-def run(model, brief, issued, measurements, out, record=None):
+def run(model, brief, issued, measurements, out, record=None, mapping=None):
     d = Path(issued).resolve()
     paths = list(
         map(
@@ -225,6 +225,10 @@ def run(model, brief, issued, measurements, out, record=None):
     )
     if record:
         paths.append(Path(record))
+    if mapping:
+        if not record:
+            raise ValueError("Supply the original CSV log with its channel map")
+        paths.extend([Path(mapping), d / "field-template.json"])
     out = Path(out).resolve()
     if (
         not all(workspace.allowed(p) for p in paths)
@@ -245,8 +249,27 @@ def run(model, brief, issued, measurements, out, record=None):
 
     t = template(survey.flatten(survey.prepare(m, b)), receipt, service, info["sha256"])
     result = assess(
-        t, doc, service, b["split"]["window_dba"], hashes[-1] if record else None
+        t, doc, service, b["split"]["window_dba"], hashes[7] if record else None
     )
+    if mapping:
+        from .air_log import check_log, excursions, read_map, reduce_log
+
+        if (
+            info["sha256"]["Traverse"] != hashes[9]
+            or json.loads(paths[9].read_bytes()) != t
+        ):
+            raise ValueError("Changed field template")
+        spec = read_map(mapping)
+        summary = reduce_log(record, spec)
+        result["pending"].extend(check_log(t, doc, spec, summary, hashes[7], hashes[9]))
+        result["pending"].extend(excursions(summary,result))
+        result["air_log"] = dict(summary, map_sha256=hashes[8], record_sha256=hashes[7])
+    elif record:
+        result["pending"].append(
+            "Compare transcribed readings with the original record"
+        )
+    if result["status"] == "pass" and result["pending"]:
+        result["status"] = "review"
     if hashes != list(map(sha, paths)):
         raise ValueError("Changed record during review")
     result["measurements_sha256"] = hashes[6]

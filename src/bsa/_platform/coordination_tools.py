@@ -52,6 +52,8 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('instrument air log','bsa coordination review-air-log','bsa_review_air_log',
+                 'timestamped CSV, channel map and optional issued model','sample counts, timing gaps, readings and an optional linked traverse'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
                  'issued model and linked field evidence','point readings, supply and return balance, static, drainage and window checks'))
     rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',
@@ -115,10 +117,15 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    log=commands.add_parser('review-air-log',help='Check instrument CSV data and optionally bind it to a reopened issue')
+    for key in ('record','mapping'):log.add_argument(key,type=Path)
+    log.add_argument('--issued',type=Path)
+    log.add_argument('--out',required=True,type=Path)
     field=commands.add_parser('check-split-measurements',help='Compare linked cooling measurements with a reopened split issue')
     for key in ('model','brief','issued','measurements'):field.add_argument(key,type=Path)
     field.add_argument('--out',required=True,type=Path)
     field.add_argument('--record',type=Path)
+    field.add_argument('--mapping',type=Path,help='Replay the original instrument CSV against its issued channel map')
     review=commands.add_parser('review-room-air',help='Audit an unchanged issue for room coverage, clashes and performance risks')
     for key in ('model','brief','issued'):review.add_argument(key,type=Path)
     review.add_argument('--out',type=Path,required=True)
@@ -244,9 +251,12 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='review-air-log':
+        from .split_system.air_log import run
+        result=run(args.record,args.mapping,args.out,issued=args.issued)
     elif args.operation=='check-split-measurements':
         from .split_system.field import run
-        result=run(args.model,args.brief,args.issued,args.measurements,args.out,record=args.record)
+        result=run(args.model,args.brief,args.issued,args.measurements,args.out,record=args.record,mapping=args.mapping)
     elif args.operation=='review-room-air':
         from .spatial_review.review import run
         result=run(args.model,args.brief,args.issued,args.out)

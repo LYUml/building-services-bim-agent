@@ -91,12 +91,16 @@ def run(
     from bsa.spatial_review import review
 
     if service:
+        from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
 
         save(d / "services.json", service)
         artifacts["Services"] = digest(d / "services.json")
-        save(d / "field-template.json", template(rooms, receipt, service, artifacts))
+        traverse = template(rooms, receipt, service, artifacts)
+        save(d / "field-template.json", traverse)
         artifacts["Traverse"] = digest(d / "field-template.json")
+        save(d / "logger-map.json", suggested(traverse, artifacts["Traverse"]))
+        artifacts["Logger map"] = digest(d / "logger-map.json")
         data["services"] = service
     analysis = review.evaluate(m, levels, a, receipt, measured, data)
     analysis["input_sha256"] = {

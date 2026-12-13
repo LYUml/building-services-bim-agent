@@ -144,9 +144,14 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
-    def bsa_check_split_measurements(model:str,brief:str,issued:str,measurements:str,out:str,record:str|None=None)->dict[str,Any]:
-        """Check a completed split field template against reopened UIDs and the hash of a supplied test record."""
-        return invoke("bsa.split_system.field.run",local(model),local(brief),local(issued),local(measurements),local(out),record=local(record) if record else None)
+    def bsa_review_air_log(record:str,mapping:str,out:str,issued:str|None=None)->dict[str,Any]:
+        """Reduce a timestamped instrument CSV, flag gaps and optionally populate a copy of an issued traverse."""
+        return invoke("bsa.split_system.air_log.run",local(record),local(mapping),local(out),issued=local(issued) if issued else None)
+
+    @server.tool(annotations=write)
+    def bsa_check_split_measurements(model:str,brief:str,issued:str,measurements:str,out:str,record:str|None=None,mapping:str|None=None)->dict[str,Any]:
+        """Check cooling readings against reopened UIDs. Include the original CSV and channel map for independent replay."""
+        return invoke("bsa.split_system.field.run",local(model),local(brief),local(issued),local(measurements),local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
 
     @server.tool(annotations=write)
     def bsa_review_room_air(model:str,brief:str,issued:str,out:str)->dict[str,Any]:

@@ -1,3 +1,13 @@
+## Timestamped airflow measurements
+
+The earlier split check compared a typed traverse with the selected RVT and a record digest. It could not establish whether the transcribed readings matched the export. The [log reader](../src/bsa/split_system/air_log.py) now reads raw channels, preserves timing exceptions and rebuilds the values for [the field check](../src/bsa/split_system/field.py). The existing CFD probe and TCF fan readers handle simulation and catalogue data respectively. Neither is a field instrument reader.
+
+The equal-duration sound level mean in [sound.py](../src/bsa/split_system/sound.py) adapts dbmean from [Acoustic Toolbox](https://github.com/MitchellAcoustics/acoustic-toolbox/blob/df035ef0914c4aa84a084b384be54dd7b2cc1cda/acoustic_toolbox/decibel.py). The original file and BSD-3-Clause notice were rechecked against the [pinned hashes and modification record](../src/bsa/split_system/upstream.json). Two 50 dBA samples give a mean of 50 dBA. Two simultaneous 50 dBA sources give 53.0103 dBA. Unit conversions, timing and template checks are BSA code.
+
+The independent [AAU replay](../benchmarks/split-system/check_air_log.py) uses [Melgaard, Juul, Nielsen and Jensen, v5](https://zenodo.org/records/21262042), CC BY 4.0, with the [measurement paper](https://www.nature.com/articles/s41598-025-11048-0) for instrumentation. Raw files are external. Both CLI and MCP read 16 velocity channels at 7,601 timestamps in the 50% server load interval. All sample means and extrema agreed with an independent reader. A 1,112 second interruption exceeded the declared 10 ± 1 second sampling interval. There was no project binding. This record does not establish flow, speed or noise at any of the retrofit sites.
+
+On development building 18609 the MCP issue reopened one RVT and two DWGs with 20 editable objects, 8 air edges and 12 service edges. The two plots, 11 report pages and generated 96-channel map were checked. Simulated complete, interrupted and fluctuating series returned pass, review and review. The CLI rejected a changed log, a changed reading and an unrelated template. A manually transcribed file remained pending. See [the workflow and replay instructions](workflow/SPLIT_MEASUREMENTS.md).
+
 ## True room clearance
 
 The [installed source check](../benchmarks/platform/RESULTS.md#installed-continuous-clearance-check) covers the change in the actual Setup.cmd package. Three fresh MCP issues reproduced the selected placements and passed native reopening and visual checks. The installed command rejected the 509.971579 mm clearance before issuing a model. No field measurements were supplied.
