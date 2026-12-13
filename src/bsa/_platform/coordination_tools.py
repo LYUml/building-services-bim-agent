@@ -52,6 +52,8 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('whole dwelling design days and distribution','bsa coordination design-building','bsa_design_building',
+                 'metric floor polygons and design-day brief','unit alternatives, room loads, ventilation, transfer and water routes'))
     rows.append(('residential design with supply and central return','bsa coordination design-air','bsa_design_residential_air',
                  'survey, residential brief, optional case library','ranked data-only plan, loads, losses and limitations'))
     rows.append(('issue and revise residential air service','bsa coordination issue-residential','bsa_issue_residential_air',
@@ -97,6 +99,9 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    field=commands.add_parser('design-building',help='Size apartment ventilation and hydronic branches across residential storeys')
+    for key in ('model','brief'):field.add_argument(key,type=Path)
+    field.add_argument('--out',type=Path,required=True)
     design=commands.add_parser('design-air',help='Compare residential supply layouts with a central return')
     for key in ('inventory','brief'):design.add_argument(key,type=Path)
     design.add_argument('--out',type=Path,required=True,help='New plan.json file')
@@ -201,6 +206,9 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='design-building':
+        from .field.design import run
+        result=run(args.model,args.brief,args.out)
     elif args.operation=='design-air':
         from .residential_design import design
         result=design(args.inventory,args.brief,args.out,library=args.library)

@@ -106,17 +106,19 @@ def endpoints(p, n, clearance, spacing, previous=()):
 @lru_cache(1)
 def cases():
     rows = defaultdict(list)
-    with Path(__file__).with_name("rooms.csv").open(encoding="utf8") as fp:
-        for r in csv.DictReader(fp):
-            if r["x"]:
-                rows[r["kind"]].append(
-                    (
-                        r,
-                        tuple(
-                            float(r[k]) for k in ("area", "perimeter", "long", "short")
-                        ),
+    for name in ("rooms.csv", "screened.csv"):
+        with Path(__file__).with_name(name).open(encoding="utf8") as fp:
+            for r in csv.DictReader(fp):
+                if r["x"]:
+                    rows[r["kind"]].append(
+                        (
+                            r,
+                            tuple(
+                                float(r[k])
+                                for k in ("area", "perimeter", "long", "short")
+                            ),
+                        )
                     )
-                )
     return rows
 
 
@@ -132,10 +134,12 @@ def locate(room, site, n, clearance, spacing):
     from heapq import nsmallest
 
     for r, s in nsmallest(
-        5, ((r, s) for r, s in pool if r["site"] != site and s != sig), key=delta
+        8,
+        ((r, s) for r, s in pool if r["site"] != site and s != sig),
+        key=lambda t: delta(t) - (0.14 if t[0].get("scope") == "unit_checks" else 0),
     ):
         if delta((r, s)) > 0.4:
-            break
+            continue
         x0, y0, x1, y1 = p.bounds
         q = Point(x0 + float(r["x"]) * (x1 - x0), y0 + float(r["y"]) * (y1 - y0))
         if not p.contains(q) or p.boundary.distance(q) < clearance:
@@ -144,7 +148,9 @@ def locate(room, site, n, clearance, spacing):
         if len(alt) == n and min(x.distance(p.boundary) for x in alt) >= max(
             clearance, 0.22 * sig[3] / n
         ):
-            return alt, "/".join(r[k] for k in ("site", "building", "room"))
+            return alt, (r.get("scope") or "geometry") + "/" + "/".join(
+                r[k] for k in ("site", "building", "room")
+            )
     return endpoints(p, n, clearance, spacing), None
 
 

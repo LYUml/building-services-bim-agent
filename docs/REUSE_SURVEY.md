@@ -1,3 +1,28 @@
+## Dwelling distribution and independently checked retrieval
+
+[Design](../src/bsa/field/design.py) reuses the pinned Shapely geometry engine,
+NetworkX visibility search and minimum cuts, BSA's [Darcy solver](../src/bsa/_networks/network.py)
+and its pinned fluids Colebrook implementation. All are already maintained or provisioned
+within the project. The project-specific candidate ranking, radial containment checks and
+door sizing live in [routes.py](../src/bsa/field/routes.py). There is no extra solver checkout.
+The apartment interface bounds this design. Local coil return, transfer openings, changes of
+plant mode, facade connections and minor losses require review.
+
+[Development screening](../benchmarks/field/screen.py) tried 87 buildings, retained 613 unique
+single-terminal room signatures from 58 buildings and preserved
+[rejection counts and scope](../src/bsa/field/screened.json). A unit must pass the separate
+[geometric and hydraulic tests](../benchmarks/field/judge.py) with room peaks checked by a
+[three-node matrix solution](../benchmarks/field/reference.py). A calculated door improvement
+is allowed. Retrieval checks new clearances and does not copy a previous room's duties.
+Run `python benchmarks/field/screen.py ARCHIVE OUTPUT` to regenerate from the base seeds.
+
+On development building 483 the CLI `bsa coordination design-building` and stdio MCP
+`bsa_design_building` agreed on 6 apartments and 105 runs. All 335 automatic checks passed.
+39 out of 42 served rooms used unit-screened examples. The seven tests in
+`tests/test_field_design.py` and `tests/test_field_physics.py` also cover a disconnected
+route, misplaced airflow with an unchanged total, blocked balance and a revised brief.
+This evidence does not establish installation suitability or blind-test performance.
+
 ## Dwelling geometry and seasonal design days
 
 The residential tree commands start from project duties. The new [field modules](../src/bsa/field)
