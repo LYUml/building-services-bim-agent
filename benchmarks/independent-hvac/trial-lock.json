@@ -1,0 +1,143 @@
+{
+  "identity_review": {
+    "conflicting_sources": [
+      "b97db10a2cb679a6543ccf4e34cfa8e77753f14e67f51b403e6cd9a819e3748f",
+      "dc58869b12b33b322dbd14a22559aa6b54614baa516288a4c10e60f50bfbc6ab"
+    ],
+    "evidence_sha256": "08e346a25851a05137f2ae5830c3e3eb277ac68247d1f37eeb6fc4c6004eebe0",
+    "identities": {
+      "b97db10a2cb6": {
+        "shape_sha256": "e760dfbdb6f0650600e62a20cf504337014de469c8bde8392982392d80ea8e5e",
+        "wall_count": 846
+      },
+      "case-1": {
+        "shape_sha256": "aeea3b82c3531a48506aba7dc9157f5737718924af070dd0669bd2ead92feb1d",
+        "wall_count": 2611
+      },
+      "case-2": {
+        "shape_sha256": "15082784f39dbcd6560a9754c2090fc4819a7a75fa487f799248758710773897",
+        "wall_count": 248
+      },
+      "case-3": {
+        "shape_sha256": "87e8edc1903fd7d65f3c893e8ef7133023f9d3365f1fc2fbc01cfaaac09d46cc",
+        "wall_count": 440
+      },
+      "dc58869b12b3": {
+        "shape_sha256": "478ed3693fac684acf93c8d5d4153b0ca2b2a8d63b6120ed766298c3e3b91888",
+        "wall_count": 242
+      }
+    },
+    "minimum_pair_distance_km": 82,
+    "original": "17f3c4a197fdf4c3d9e9bdefc541f15099987057869da98c28b4f1d52c6768fb",
+    "review": "Retain all three. Shared root GUIDs across unrelated files. Distinct sites, project names, export histories, wall geometry signatures and no overlapping wall or space identities in the conflicting pairs.",
+    "sites": "35a04e1ce18c498b3a9f9149e6ee54c5978bcf84f1b65054519440c7d91ff30e",
+    "utc": "2026-12-13T23:10:46.176149+00:00"
+  },
+  "identity_review_sha256": "35ea78da9fcaf7af97d4ab9d7bc9b9175d3f292f7a27105fd6fa012cd19d3182",
+  "scope": "Protocol and installation only. No engineering score or release approval.",
+  "locked_utc": "2026-12-13T23:02:38.481337+00:00",
+  "package": {
+    "archive": "f0ba6d838cb598597bad5c163b1fc5462aa4d07b223dd12bbe8700c8b2fe6f5c",
+    "commit": "1b6d0f455fdfe052c77973df7b687787008839fe",
+    "comparison": {
+      "arch": "AMD64",
+      "base_sha256": "79b4f7c55eb3ff8bb21279dc53406557ef9909f8cfb2618c867edc170dbc4d1d",
+      "control_imports_bsa": false,
+      "libraries": 75,
+      "python": "3.12.16",
+      "versions_sha256": "e8e28524062c154151ea7f172d343422e60193ed30309d46da500f3f7656d855"
+    },
+    "members": 47,
+    "revit_exits": [
+      0
+    ],
+    "rooms": 8,
+    "sheets": 2,
+    "verified_files": 4049
+  },
+  "review_code": "e6db90e117c8e8610557db4e4d588dafa6cb3a61",
+  "contract_sha256": "a8d8b9f4caafadc0d6a8f1bba157d898e560ab4fc3db22ed16fd02308eff05f6",
+  "task_sha256": "aece6bb96fd4986c1f776c97d81c87dac8b5d156782a0df12d7e6a9756f4daca",
+  "change_commitment": "5bb7d742738b404ca6c565b10bb4fd17d7b71a47f746546f653f679d4540a0cc",
+  "rules": {
+    "REVIEW.md": "03de785f89f4ee4e7c0daeae17aa87dc1f70c371be798cfe2cd410d4ad3dc8de",
+    "RUN.md": "ed1508c3eb565975157a05a2f0c886f4b8eb3e6f5274c4f709e9411cad51307c",
+    "contest.py": "1fb5bbbe35f3ecbc18a466e61146356412992d5d606915e8b279610d0938d9f7",
+    "isolation.py": "95584fee841801108da8ab6e459c2b68391d19c01cd27cc0006cde8375b5cf0b",
+    "measurements.py": "e79165553bf4828b45d5cbf182ca7c5a5f021bed85b8562adc1f1782d3048ae5",
+    "parity.py": "98a3f579c7f98eb03b7cc49827cec4655133e6b80f55cbb66e38312985a4786a",
+    "pilots.py": "680261e5cd1cf7cbf62b55d98d866b023019ceb0c31d121f6b0c66b2a3a0269b",
+    "ports.py": "4057b545e5111669e581cf8706ae60e9edf94922aeb4062c980ca44d4a738422",
+    "prior.json": "a68ee83cbabfde7101acf038502a136903301961f8df5f0c726e71d5b50445bc",
+    "quality.py": "67b35a5b9c1f17801ca31f0e61af9ff7221c8776933a3923bee3605d47c02b5a",
+    "record.json": "0258c058b65b3f2285ec078651b5a1b225dbde947580a6aa1c5d5c4ad8173947",
+    "reviewer.json": "640ff4f3421c8e456828315fa8dc82b7435d96210b4042fd4049b51ca73f9241",
+    "run.json": "0772230157f38ee36eb41c4fa346b175521f423698ebb64517c05394be2cff55",
+    "seals.py": "1e74b8bac5e0c547adfc38440dbf7c5fdfde335d4ca83b1b907e6023f6b736a4",
+    "transport.py": "04e20aaeee35030d9e86ffe2f76a4771b2526916954da867f513dd5a2becbb25"
+  },
+  "references": {
+    "basis.md": "8b41850f591439459a4ab09b24af3936980881c3ff9cb48db01beca919398daf",
+    "catalogue.json": "e07394a4263567cbab140ea035edc462084195875d17b79e6b85da4e08c65cc9",
+    "dx.json": "bddd7a81d2992d3992aa85b64069437fc29cd1c0e88cc668942e87f0035155c5",
+    "low_fan.json": "b71314979e42e1e0e15883a15181357fd5bacaf721316d3e2ab8d89704f7f2d3",
+    "omni24.json": "3f1863ff646ffaa1dc4e625e54cda235c7b0f64826d4bbea48bc5e329b5af1d6",
+    "station.epw": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+    "tms20.json": "6330aa6c71eeb1473c17d91586d9c7289b86bee59772a85c4e484189be2c1a1e",
+    "tms24.json": "35e7e440280bc15bdcd61d7d78d3b97fb2989cfeff5323a65fe5fe9d567c5d1a",
+    "ventilation.json": "c3203f43e4f974030295c3f083390a5ebc058d8a55d3765f24287054ce0efb1f"
+  },
+  "prior": {
+    "files": 2963,
+    "distinct": 1035,
+    "unreadable_identities": 2,
+    "sha256": "a68ee83cbabfde7101acf038502a136903301961f8df5f0c726e71d5b50445bc"
+  },
+  "provider": "Guilherme Tassari, RETIME, 2026",
+  "source": "10.5281/zenodo.22125339",
+  "choice_sha256": "35a04e1ce18c498b3a9f9149e6ee54c5978bcf84f1b65054519440c7d91ff30e",
+  "files": {
+    "case-1": {
+      "name": "Educational_Lisbon_Portugal.ifc",
+      "conflicts": [],
+      "identity": "9ef07e92e7bc47008c60cd9f44b5d3bad356f65b8d82d363ea9c03fc714eba41",
+      "sha256": "087e76b65c21ad80bdc0704e127df84e8c5ac0ea52be10fde358ec7fc60d917b"
+    },
+    "case-2": {
+      "name": "SocialServices_Zilina_Slovakia.ifc",
+      "conflicts": [
+        {
+          "reason": "common IFC site, building or project",
+          "sha256": "b97db10a2cb679a6543ccf4e34cfa8e77753f14e67f51b403e6cd9a819e3748f"
+        },
+        {
+          "reason": "common IFC site, building or project",
+          "sha256": "dc58869b12b33b322dbd14a22559aa6b54614baa516288a4c10e60f50bfbc6ab"
+        }
+      ],
+      "identity": "c592a02f8319a457fd97705219510bbf3187c88ab244d244fa56f66c368d550f",
+      "sha256": "86d209092b7dff4b892e2e1e7b9b067d4a89c7b9bd7f04b523720fcdd80928c0"
+    },
+    "case-3": {
+      "name": "Residential_Tartu_Estonia.ifc",
+      "conflicts": [
+        {
+          "reason": "common IFC site, building or project",
+          "sha256": "b97db10a2cb679a6543ccf4e34cfa8e77753f14e67f51b403e6cd9a819e3748f"
+        },
+        {
+          "reason": "common IFC site, building or project",
+          "sha256": "dc58869b12b33b322dbd14a22559aa6b54614baa516288a4c10e60f50bfbc6ab"
+        },
+        {
+          "reason": "common IFC site, building or project",
+          "sha256": "86d209092b7dff4b892e2e1e7b9b067d4a89c7b9bd7f04b523720fcdd80928c0"
+        }
+      ],
+      "identity": "65ddba2b5653085344c431df50b12dcf2c4c14a3d85d8d17a09a14f10532c089",
+      "sha256": "1e56900bb51d928f31294c748cdbdbd80a1f28e2e05a43ec9a259ea8c66334ef"
+    }
+  },
+  "draw_sha256": "75fa3df858e5bd47751a636f0afdcfd521959151482b26f5531bbe30cafa2655",
+  "access": "Private review only. Do not republish IFCs or derivative drawings."
+}

@@ -2,6 +2,8 @@
 
 ## Floor study preparation
 
+The [locked sample and identity investigation](DRAW.md) record the original three sites and the resolution of a root GUID collision before independent production.
+
 See the [execution contract](RUN.md), [original commission](TASK.md), [sampling rules](pilots.py), [isolated operator](contest.py) and [host dispatch](transport.py). Candidate `1b6d0f4` was built with scripts/build_candidate.py. Running the unmodified Setup.cmd once under the empty profiles took 478 seconds including downloads and native work. The 4,049 installed files matched the archive. The 8-room example with 47 schedule entries and two AutoCAD drawings reopened. Both plots matched the previously reviewed images. Large margins and heavy plan strokes remain. Revit exited. The control had the same Python and 75 library versions and could not import the agent through its interpreter. This is installation evidence only.
 
 ## Release criteria

@@ -1,0 +1,17 @@
+# Three-building draw
+
+The [frozen study receipt](trial-lock.json) links the product, installation, independent checks, source catalogue, original task, sealed owner change and selected files. This records the sample before engineering review. There is no performance result here.
+
+## Site provenance
+
+The files come from [Guilherme Tassari's RETIME deposit](https://doi.org/10.5281/zenodo.22125339). The provider lists four IFCs. One building per use and three different cities leave a single eligible combination. RETIME identifies the [Lisbon primary school](https://retime-project.eu/a-further-step-towards-the-digital-twin-uporto-deploys-smart-monitoring-sensors-in-the-primary-school-in-bairro-da-boavista-lisbon/), [Žilina social services centre](https://retime-project.eu/pilot/zilina/) and [Tartu pilot](https://retime-project.eu/retime-strengthens-collaboration-with-site-visit-to-tartu/). The residential classification follows the deposited filename. Public file access permits verification of the identity. The project files, detailed results and private registers stay outside this repository.
+
+## Collision investigation before allocation
+
+1. Registered 2,963 local IFC instances from the development checkout, example runs and project test storage. These represented 1,035 distinct byte streams. Two had no parseable project, site or building identity. Checked the project and installation sources separately. There is no assurance against a previously unknown export with regenerated GUIDs and different provenance.
+2. Locked the task, reference material, checker, exclusions and intervention. Reserved the original names. Downloaded the selected files, matched all three supplied byte counts and MD5 values, then recorded SHA-256. The [sampler](pilots.py) stopped on shared root GUIDs. The original stop record is retained by hash.
+3. Žilina and Tartu shared all three root GUIDs with the [Finnish BIM4EEB demonstration model](https://doi.org/10.5281/zenodo.6685810) and two with the [Esplan architecture example](../../src/bsa/knowledge/case_samples.py). None of the conflicting pairs shared a wall or space GUID. The new files identify separate projects in different cities. Even the nearest of the five site positions was about 82 km away from the next one. The additional comparison used site coordinates only for identity screening.
+4. For each IfcWall including subtypes, used IfcOpenShell with world coordinates, calculated the three extents from the mesh and rounded them to integer millimetres. Sorted each triple then sorted the list with repetitions and hashed the canonical JSON using seals.digest. All walls returned geometry. The five different signatures covered 2,611, 248 and 440 walls in the three cases and 846 and 242 in the two historical exports. The aggregate extents also differed. Mesh signatures alone do not establish building identity.
+5. Recorded the adjudication separately. The place, project, identity and geometry evidence supports distinct buildings. Retained the original three files with byte checks and called seals.draw only after recording the review. No new selection, changes to frozen code, replacement, room list, design trial or performance screening occurred before allocation.
+
+Use [the comparison procedure](RUN.md) to interpret subsequent records. The three projects share a provider and use a common imposed climate. Results should not be generalised to all building types.
