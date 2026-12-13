@@ -1,3 +1,23 @@
+## Independent roof plant validation
+
+[Final comparison](../benchmarks/plant/RESULTS.md) and [machine-readable results](evidence/plant-final.json).
+The installed source freeze `5a8ff2be7458ca5919043dca9af2c5c6a7e6fc8e`
+excluded 84 prior candidate sites. Three new building types were selected before design.
+Both arms passed 65/65 checks and reopened all three coordinated issues. The direct MCP
+calls independently passed 65/65 with the same selected specs as the assisted jobs.
+The three direct files were issued separately. Each cohort included 199 editable
+MEP objects, 40 full paths and six visually reviewed AutoCAD plots. This validates
+the bounded air-side design method. The shorter layouts increased required terminal
+reach. Equipment selection, measured comfort and building approvals remain open.
+
+No further third-party source was added. Reused [the existing port check](../benchmarks/plant/trace_control.py)
+on nine native issues, including the three direct ones. The clean package installed its
+own dependency environments and used the licensed Autodesk hosts. Focused application,
+MCP, IPC, field and coordination tests passed 60 cases and 199 subtests. The reference
+library case that patches the entire environment was isolated in a separate test process
+after a Windows empty Git configuration value disappeared on restoration. The CadQuery
+check used the setup-provisioned interpreter.
+
 ## Frozen replication and direct product replay
 
 [Per-answer checks](evidence/plant-replication.json) at `4f1a9ce` cover three existing
