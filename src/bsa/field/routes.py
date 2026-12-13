@@ -9,7 +9,7 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import Point, LineString
 from bsa.network import friction_factor
-from .spaces import KEEP_OUT, frame, xy
+from .spaces import KEEP_OUT, frame
 
 
 def envelope(elements, rooms, unit):

@@ -144,6 +144,15 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_issue_building(model:str,brief:str,out:str,proposal:str|None=None,native_sheet:bool=True)->dict[str,Any]:
+        """Issue and reopen dwelling IFC, prepare a report and optionally reopen and plot DWGs. Review required."""
+        if native_sheet and not options.get("autocad"):
+            raise ValueError("Native sheet issuance requires a host-selected AutoCAD Core Console")
+        return invoke("bsa.field.issue.run",local(model),local(brief),local(out),
+                      proposal=local(proposal) if proposal else None,
+                      autocad=options.get("autocad") if native_sheet else None)
+
+    @server.tool(annotations=write)
     def bsa_design_building(model:str,brief:str,out:str)->dict[str,Any]:
         """Calculate residential design days, balances and ranked air and water routes in a new JSON plan."""
         return invoke("bsa.field.design.run",local(model),local(brief),local(out))

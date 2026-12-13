@@ -7,7 +7,6 @@ import math
 from itertools import pairwise
 import numpy as np
 import shapely as sh
-from shapely.geometry import Point
 
 
 def facades(items):

@@ -1,3 +1,27 @@
+## Apartment issue and frozen comparison method
+
+The [IFC4 author](../src/bsa/field/model.py) reuses the pinned IfcOpenShell runtime
+and the distribution port conventions already used by BSA route inspection.
+It reopens each branch, checks bore, loss, flow, physical reciprocal port edges and
+takeoff ownership, checks placement and tessellates the saved shape.
+The [two-view sheets](../src/bsa/field/sheet.py) use the existing drawing document
+contract with AutoCAD Core Console path guards, DWG entity readback and calibrated
+plot checks. [Thermal reporting](../src/bsa/field/report.py) reuses ReportLab and
+PyMuPDF. There is no additional host plug-in, family library or UI automation.
+The [study protocol](../benchmarks/field/README.md) distinguishes these operations
+from an RVT test, full plant or construction acceptance.
+
+MCP `bsa_issue_building` regenerated development building 483 from the saved
+proposal. The IFC reopened with 66 spaces, 105 runs, 210 reciprocal links and
+zero schema errors. Six DWGs passed independent reopening with 2,112 corresponding
+editable entities. All six A1 plots were inspected. The second apartment type
+exposed an exhaust mark on a wall, corrected by testing the architectural ink
+envelope and replotting apartment 12266. The performance PDF reopened with eight
+pages. The revised plan tests disconnect a port, change a bore, change a duty
+and refuse a stale proposal against a changed brief. Independent development scores
+were 335/335 for 483, 358/358 for 1349, 308/308 for 17092 and 42/42 for 2980.
+These examples must not be counted toward the held-out score.
+
 ## Dwelling distribution and independently checked retrieval
 
 [Design](../src/bsa/field/design.py) reuses the pinned Shapely geometry engine,

@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import defaultdict
 
 import shapely as sh
-from shapely.geometry import Point, LineString
+from shapely.geometry import Point
 from shapely.ops import nearest_points
 
 OUTDOOR = {"TERRACE", "BALCONY", "WINTERGARTEN", "OUTDOOR_VOID", "VOID", "LOGGIA"}

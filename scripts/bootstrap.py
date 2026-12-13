@@ -10,7 +10,7 @@ import tempfile
 import venv
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGIN = 'https://github.com/LYUml/building-services-agent.git'
+ORIGIN = 'https://github.com/LYUml/building-services-bim-agent.git'
 PROFILES = {
     'cad': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts'],
     'hvac': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts',

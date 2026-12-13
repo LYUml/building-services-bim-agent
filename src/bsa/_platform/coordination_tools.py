@@ -52,6 +52,8 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('dwelling IFC and mechanical sheets','bsa coordination issue-building','bsa_issue_building',
+                 'metric geometry, brief and optional existing plan','IFC port readback, performance PDF, editable sheets and optional DWG inspection'))
     rows.append(('whole dwelling design days and distribution','bsa coordination design-building','bsa_design_building',
                  'metric floor polygons and design-day brief','unit alternatives, room loads, ventilation, transfer and water routes'))
     rows.append(('residential design with supply and central return','bsa coordination design-air','bsa_design_residential_air',
@@ -99,6 +101,9 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    drawings=commands.add_parser('issue-building',help='Create a dwelling IFC, design-day report and apartment drawings')
+    for key in ('model','brief'):drawings.add_argument(key,type=Path)
+    for key in ('out','proposal','autocad'):drawings.add_argument('--'+key,type=Path,required=key=='out')
     field=commands.add_parser('design-building',help='Size apartment ventilation and hydronic branches across residential storeys')
     for key in ('model','brief'):field.add_argument(key,type=Path)
     field.add_argument('--out',type=Path,required=True)
@@ -206,6 +211,9 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='issue-building':
+        from .field.issue import run
+        result=run(args.model,args.brief,args.out,proposal=args.proposal,autocad=args.autocad)
     elif args.operation=='design-building':
         from .field.design import run
         result=run(args.model,args.brief,args.out)

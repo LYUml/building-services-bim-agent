@@ -30,6 +30,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'public_floor':'issue', 'storey_issue':'run',
     'air_survey':'survey',
     'field.design':'run',
+    'field.issue':'run',
     'residential_design':'design',
     'residential_issue':'run',
     'air_design_review':'run', 'air_design_capture':'run', 'air_floor_issue':'run',
