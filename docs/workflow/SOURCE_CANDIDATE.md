@@ -2,7 +2,7 @@
 
 The source-layout prerelease uses [one-click installation](INSTALL.md).
 Download its source ZIP, SHA256SUMS and commit/hash receipt from
-[GitHub Releases](https://github.com/LYUml/building-services-agent/releases).
+[GitHub Releases](https://github.com/LYUml/building-services-bim-agent/releases).
 Native engines and optional domain solvers are separately installed.
 
 Build committed source without publishing:
@@ -20,9 +20,10 @@ are absent. Existing local historical runs remain preserved.
 
 The runtime needs adapters, contracts, regulation packs and scripts in their
 source layout. A wheel containing only Python modules is insufficient.
-The source ZIPs have no Git object database. Their setup
-restores its pinned Git objects for immutable reference retrieval, without
-checking out or overwriting working source files. This requires Git and internet.
+The named source asset includes a verified reference pack and commit manifest.
+Setup checks the packaged sources locally. A new installation needs internet
+access for dependencies and can run without Git. Older packages without this
+pack need Git and internet access to recover the pinned commit.
 
 Earlier candidate evidence remains in the versioned
 [source receipt](../evidence/current-candidate-source.json) and

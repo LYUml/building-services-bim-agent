@@ -32,7 +32,7 @@ jobs:
       - name: Verify external project skills and MCP together
         run: python -c "from pathlib import Path; import subprocess,sys; p=Path('runs/external project').resolve(); p.mkdir(); subprocess.run([sys.executable,'scripts/bootstrap.py','--project-root',str(p)],check=True); assert len(list((p/'.agents/skills').glob('*/SKILL.md')))==11"
       - name: Install the extracted source candidate and exercise CLI and MCP
-        if: matrix.os == 'windows-latest' && github.event_name == 'push' && github.repository == 'LYUml/building-services-agent'
+        if: matrix.os == 'windows-latest' && github.event_name == 'push' && github.repository == 'LYUml/building-services-bim-agent'
         shell: pwsh
         run: |
           python scripts/build_candidate.py --out runs/install-candidate

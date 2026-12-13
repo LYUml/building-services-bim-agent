@@ -50,7 +50,9 @@ def violations(level, policy):
     rules = policy["levels"][level]
     if not rules["inspect-local"]:
         return
-    for path in git_paths("--others", "--exclude-standard", "--directory"):
+    # Retired nested folders can be empty after a checkout. Keep checking
+    # every untracked file inside them and all root entries below.
+    for path in git_paths("--others", "--exclude-standard", "--directory", "--no-empty-directory"):
         yield f"untracked: {path}"
     # Git omits empty directories. Check root entries as well as ignored paths.
     local_paths = set(git_paths("--others", "--ignored", "--exclude-standard", "--directory"))

@@ -87,7 +87,7 @@ root-files = [".gitattributes", ".gitignore", "AGENTS.md", "README.md", "THIRD_P
 local-dirs = [".codex", ".venv", ".bsa", "tools", "runs"]
 local-files = [".env", ".bsa-release.json", ".bsa-references.zip"]
 # Reproducible workspace residue, permitted only at the workspace level.
-cache-roots = ["build", "dist", "adapters/revit/bin", "adapters/revit/obj", "adapters/web-ifc/node_modules"]
+cache-roots = ["build", "dist", ".ruff_cache", "adapters/revit/bin", "adapters/revit/obj", "adapters/web-ifc/node_modules"]
 cache-names = ["__pycache__", ".pytest_cache", "*.egg-info"]
 
 [tool.bsa.workspace.levels.source]
@@ -117,9 +117,14 @@ water = ["src/bsa/_water", "docs/water"]
 workflow = ["src/bsa/_workflow", "docs/workflow"]
 changes = ["src/bsa/changes"]
 engineering_data = ["src/bsa/engineering_data"]
+field = ["src/bsa/field"]
 knowledge = ["src/bsa/knowledge"]
 lighting_audit = ["src/bsa/lighting_audit"]
+plant = ["src/bsa/plant"]
 providers = ["src/bsa/providers"]
+roomair = ["src/bsa/roomair"]
+spatial_review = ["src/bsa/spatial_review"]
+split_system = ["src/bsa/split_system"]
 
 [tool.bsa.workspace.module-root-files]
 source = ["__init__.py"]
