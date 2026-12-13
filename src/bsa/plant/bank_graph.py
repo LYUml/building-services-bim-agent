@@ -3,7 +3,7 @@
 import math
 from bsa.field import spaces
 from bsa.split_system import terminals
-from . import network, pressure, wenta, duty
+from . import network, pressure, wenta, duty, mixing
 from .bank_rooms import PANELS
 
 
@@ -16,6 +16,7 @@ def topology(tag, rooms, sign, rows, air, unit):
     nodes = {}
     ducts = {}
     family = "AH" + tag
+    air_balance = mixing.duty(rows, air, unit) if "return_air" in air else None
 
     def place(key, kind, xyz, size, selection, **extra):
         if key in nodes:
@@ -115,7 +116,14 @@ def topology(tag, rooms, sign, rows, air, unit):
             [0.62] * 3,
             service,
         )
-        link("D" + hood, hood, family, "weather", service, flow)
+        link(
+            "D" + hood,
+            hood,
+            family,
+            "weather",
+            service,
+            air_balance["outdoor_m3h"] if air_balance else flow,
+        )
         previous = family
         for _, joint, key, q in branches:
             link("M" + key, previous, joint, "main", side, round(flow, 6))
@@ -126,7 +134,11 @@ def topology(tag, rooms, sign, rows, air, unit):
         < air["minimum_weather_spacing_m"]
     ):
         raise ValueError("Weather separation")
-    return dict(tag=tag, nodes=nodes, ducts=ducts, end_losses=end_losses, roles=roles)
+    net = dict(tag=tag, nodes=nodes, ducts=ducts, end_losses=end_losses, roles=roles)
+    if air_balance:
+        net["air_balance"] = air_balance
+        mixing.confirm(net, rows)
+    return net
 
 
 def solve(net, air, side):
@@ -142,15 +154,32 @@ def solve(net, air, side):
         k: (d["a"], d["b"]) if supply else (d["b"], d["a"]) for k, d in group.items()
     }
     loss = {k: v for k, v in net["end_losses"].items() if k.startswith(side)}
-    return wenta.solve(
-        root + tag,
+    extra = 0
+    weather = "D" + root + tag
+    if "air_balance" in net:
+        if links.pop(weather) != (root + tag, "AH" + tag):
+            raise ValueError("Missing weather connection " + tag)
+        leg = group.pop(weather)
+        if abs(leg["q"] - net["air_balance"]["outdoor_m3h"]) > 0.05:
+            raise ValueError("Weather duct flow " + weather)
+        extra = leg["pa"]
+    result = wenta.solve(
+        ("AH" if "air_balance" in net else root) + tag,
         links,
         {k: group["B" + k]["q"] for k in loss},
         group,
-        fixed_pa=air["unit_pa"][int(not supply)],
+        fixed_pa=air["unit_pa"][int(not supply)] + extra,
         terminal_pa=loss,
         rho=air["rho"],
     )
+    if "air_balance" in net:
+        if abs(result["q_m3h"] - net["air_balance"]["return_m3h"]) > 0.1:
+            raise ValueError("Mixed-air return imbalance " + tag)
+        result["duct_m3h"][weather] = leg["q"]
+        result["root"] = root + tag
+        for path in result["paths"].values():
+            path.insert(0, weather)
+    return result
 
 
 def performance(net, air, unit, temp, heat, *, select=False):
@@ -201,7 +230,10 @@ def performance(net, air, unit, temp, heat, *, select=False):
     if any(v["required_pa"] > ceiling[k] + 1e-7 for k, v in sides.items()):
         raise ValueError("Fan budget " + net["tag"])
     plant = duty.plant(
-        q, dict(air, ua_w_k=unit["ua_w_k"], supply_c=temp, heat_supply_c=heat), static
+        q,
+        dict(air, ua_w_k=unit["ua_w_k"], supply_c=temp, heat_supply_c=heat),
+        static,
+        outdoor_m3h=net.get("air_balance", {}).get("outdoor_m3h"),
     )
     if (
         plant["cooling_coil_kw"] > unit["cooling_kw"]

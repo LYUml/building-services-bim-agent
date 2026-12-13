@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/TomLXXVI/python-hvac",
+  "revision": "94247560a667905bfbf67e45a58965a58254fce8",
+  "attribution": "Copyright (c) 2023 Tom Christiaens",
+  "license": "MIT (mixing.LICENSE)",
+  "sha256": {
+    "hvac/air_conditioning/core/process.py": "f5681511365f0c7a3b1a55fdd43e937f4e16394d275416ec4904ea061d671ed1",
+    "LICENSE.md": "1ad7f5d784476db176152001eeafcef6b8476feac1b79739cf5249c5b04eb950"
+  },
+  "changes": "Specialised AdiabaticMixing for two known inlet dry-air mass flows. Ported the dry-air, moisture and enthalpy balances and fractional inlet logic to mixing.state. Replaced the upstream symbolic solver and quantities with BSA's SI PsychroLib functions, closed-form inversion and independent residual checks. Rejected saturation violations. The ventilation constraint and unit selection are BSA logic."
+}

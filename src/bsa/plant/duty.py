@@ -140,18 +140,40 @@ def zones(m, b):
     return rows
 
 
-def plant(q, b, pressure):
+def plant(q, b, pressure, *, outdoor_m3h=None):
     mass = q * b["rho"] / 3600
     if not math.isfinite(mass) or mass <= 0:
         raise ValueError("Positive plant duty required")
     cap = mass * b["cp"]
-    eps = effectiveness(b["ua_w_k"] / cap, 1.0)
+    fraction = 1.0 if outdoor_m3h is None else outdoor_m3h / q
+    if not 0 < fraction <= 1:
+        raise ValueError("Outdoor air outside supply range")
+    weather_cap = cap * fraction
+    eps = effectiveness(b["ua_w_k"] / weather_cap, 1.0)
     summer = b["summer_c"] - eps * (b["summer_c"] - b["cool_c"])
     winter = b["winter_c"] + eps * (b["heat_c"] - b["winter_c"])
     from .wenta import power_w
 
     fan = [power_w(q / 3600, v, b["fan_eff"]) for v in pressure]
-    # Ideal saturated coil followed by supply fan and trim heat, no mixing.
+    recovered = [
+        weather_cap * (b["summer_c"] - summer) / 1000,
+        weather_cap * (winter - b["winter_c"]) / 1000,
+    ]
+    entering_w = b["summer_w"]
+    bypass = b["winter_c"]
+    if fraction < 1:
+        from .mixing import state
+
+        mixed = state(
+            (fraction * mass, summer, entering_w),
+            ((1 - fraction) * mass, b["cool_c"], b["room_w"]),
+            b["pressure_pa"],
+        )
+        summer, entering_w = mixed["dry_c"], mixed["humidity_ratio"]
+        # Winter figures are sensible only. Assume no heat gain from the return fan.
+        winter = fraction * winter + (1 - fraction) * b["heat_c"]
+        bypass = fraction * bypass + (1 - fraction) * b["heat_c"]
+    # Ideal saturated coil followed by supply fan and trim heat.
     lo, hi = -40.0, b["supply_c"]
 
     def sat(t):
@@ -178,18 +200,20 @@ def plant(q, b, pressure):
         winter_entering_c=winter,
         winter_discharge_c=b["heat_c"] - eps * (b["heat_c"] - b["winter_c"]),
         cooling_coil_kw=mass
-        * (enthalpy(summer, b["summer_w"]) - enthalpy(hi, b["supply_w"]))
+        * (enthalpy(summer, entering_w) - enthalpy(hi, b["supply_w"]))
         / 1000,
         heating_coil_kw=max(0, cap * (b["heat_supply_c"] - winter) - fan[0]) / 1000,
-        frost_bypass_heat_kw=max(0, cap * (b["heat_supply_c"] - b["winter_c"]) - fan[0])
+        frost_bypass_heat_kw=max(0, cap * (b["heat_supply_c"] - bypass) - fan[0])
         / 1000,
-        condensate_kg_h=mass * (b["summer_w"] - b["supply_w"]) * 3600,
+        condensate_kg_h=mass * (entering_w - b["supply_w"]) * 3600,
         coil_exit_c=hi,
         reheat_kw=trim / 1000,
-        recovered_kw=[
-            cap * (b["summer_c"] - summer) / 1000,
-            cap * (winter - b["winter_c"]) / 1000,
-        ],
+        recovered_kw=recovered,
+        **(
+            dict(outdoor_m3h=outdoor_m3h, mixed_w=entering_w, winter_bypass_c=bypass)
+            if outdoor_m3h is not None
+            else {}
+        ),
         static_pa=pressure,
         fan_electric_kw=[x / 1000 for x in fan],
     )

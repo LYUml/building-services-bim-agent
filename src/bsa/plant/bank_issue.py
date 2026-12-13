@@ -7,6 +7,14 @@ def physical_model(model, level, plan):
     lv = context(model, level, plan)
     lv["air_openings"] = [c for v in plan["banks"] for c in v["cuts"]]
     rows = {k: r for v in plan["banks"] for k, r in v["rooms"].items()}
+    outside = {
+        k: value
+        for bank in plan["banks"]
+        for k, value in bank["network"]
+        .get("air_balance", {})
+        .get("delivered_lps", {})
+        .items()
+    }
     for room in lv["boundaries"]:
         row = rows[room["key"]]
         p = row["duty"]["program"]
@@ -15,6 +23,11 @@ def physical_model(model, level, plan):
             % (p["people"], p["outdoor_lps"], row["flow_lps"])
         )
         room["kind"] = p["use"]
+        if outside:
+            room["program"] = (
+                "People %d / OA min %.3f L/s / OA design %.3f L/s / Supply and return %.1f L/s"
+                % (p["people"], p["outdoor_lps"], outside[room["key"]], row["flow_lps"])
+            )
     return dict(
         nodes={
             k: v for bank in plan["banks"] for k, v in bank["network"]["nodes"].items()
@@ -77,6 +90,10 @@ def audit(model, b, a, plan, receipt):
             )
         for key, node in net["nodes"].items():
             node["xyz"] = items[key]["xyz"]
+        if "air_balance" in net:
+            from .mixing import confirm
+
+            confirm(net, bank["rooms"])
         original = bank.pop("performance")
         unit = next(u for u in air["units"] if u["id"] == bank["unit"])
         live = bank_graph.performance(

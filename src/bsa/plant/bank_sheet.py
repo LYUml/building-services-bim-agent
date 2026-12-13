@@ -165,10 +165,13 @@ def floor(m, level, measured):
         scale,
         ((x + u) * 500 - 418 * scale, (y + v) * 500 - 405 * scale),
     )
+    mixed = "air_balance" in measured["banks"][0]["network"]
     page.text(
         14,
         538,
-        "Balanced outdoor air and general extract    /    S for supply, E for extract    /    Each system level through the bank    /    See M-501 for elevations",
+        "S supply, E room extract to mixing box    /    OA intake, EA relief    /    Matched outdoor and relief duties    /    See M-501 for elevations"
+        if mixed
+        else "Balanced outdoor air and general extract    /    S for supply, E for extract    /    Each system level through the bank    /    See M-501 for elevations",
     )
     for el in elements:
         for p in sh.get_parts(el["p"]):
@@ -245,6 +248,21 @@ def floor(m, level, measured):
                     )
                 elif n["kind"] == "hood":
                     page.text(xx - 2.6, yy - 1, k[:2], 2.6, True)
+                    if mixed:
+                        weather = net["ducts"]["D" + k]
+                        page.text(
+                            xx - 4,
+                            yy + (8 if k.startswith("EA") else -11),
+                            "%.0f" % weather["q"],
+                            3,
+                            True,
+                        )
+                        page.text(
+                            xx - 4,
+                            yy + (13 if k.startswith("EA") else -16),
+                            "D%.0f" % weather["mm"],
+                            2.8,
+                        )
         for cut in bank["cuts"]:
             xx, yy = page.world(*cut["centre_m"][:2])
             w = cut["depth_m"] * 500 / scale
@@ -345,8 +363,8 @@ def section(m, level, measured):
                 c["wall"],
                 "%.0f" % d["mm"],
                 "%g" % (1000 * c["opening_m"]),
-                *["%.0f" % (t * 1000) for t in c["centre_m"]],
-                "%.0f" % (1000 * c["depth_m"]),
+                *[("%.2f" % (t * 1000)).rstrip("0").rstrip(".") for t in c["centre_m"]],
+                ("%.2f" % (1000 * c["depth_m"])).rstrip("0").rstrip("."),
             ]
             for c, d in cuts
         ],

@@ -13,6 +13,17 @@ Before selecting projects, freeze a committed candidate with all four spatial in
 5. Reopen RVT and DWG in the actual hosts in each round. Check physical and editable service components, routes, clearance, sources and terminals, measured dimensions, duty, pressure, commissioning status, schedule quantities, plot scale, labelling and report consistency. Perform anonymous visual review. Seal all independent results before revealing the mappings. Keep separate the observed, declared, simulated and unresolved conditions.
 6. Retain the existing minimum of three accepted BSA deliveries, at least two valid pairs, at least two engineering wins and superior means across accepted pairs and overall. Require both rounds. Freeze additional, domain-specific materiality thresholds and disqualifying regressions before the draw. A rounded numerical edge alone, invalid opponent, incomplete host access or shorter runtime cannot establish an engineering win. Report quality, completeness, change integrity, trade-offs and elapsed time separately.
 
+## Return air in partitioned offices
+
+Run the shared-air exercise below in sibling folders `return-base` and `return`. For each brief use `with_return` from [check_shared_air.py](check_shared_air.py) on the corresponding original or increased-occupancy task before calling the two plant tools. This development assumption permits internal return between offices on the same unit, includes a mixing box in each unit and requires an outdoor share of at least 15%. Retain the higher fraction needed by any individual room. Use `python benchmarks/independent-hvac/check_shared_air.py PROJECT_ROOT --return-air` on the issued pair. The checker fixes the original briefs and recovers the air split from the terminals and room programme independently.
+
+| Case | Total supply m3/h | Outdoor and relief each m3/h | Cooling kW thermal | Fans kW electric | Reopened paths |
+|---|---:|---:|---:|---:|---:|
+| 39 people | 5,940 | 1,073 | 44.26 | 1.530 | 34 |
+| 45 people | 6,678 | 1,397 | 50.50 | 1.779 | 42 |
+
+The [result](return-air-result.json) preserves 90 northern objects. The altered western unit delivers 654 m3/h through a 224 mm intake and discharges the same flow through a 355 mm relief duct after pressure correction. Reopened M-101 shows the two sizes at the respective hoods. M-501 retains fractional millimetres for the opening centres. Compared with the outdoor-only designs below, these are changes to simultaneous design duties. Annual electricity, measured flows and site approval are outside this comparison.
+
 ## Shared air in partitioned offices
 
 Use a fresh project root with the known KIT AC20-Institute-Var-2.ifc named `institute.ifc`. See [the original source](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples) and the checksum in [the read-only check](check_shared_air.py). Use one copy of [shared-air.json](shared-air.json) as `base/brief.json` and another as `changed/brief.json`. In the latter set only `room_program.rooms` to `{"a180167":{"source":"Revised brief","people":9}}`. This targets office 304. The named scope still selects all 17 offices from the raw floor and explicitly excludes five corridor and sanitary spaces.

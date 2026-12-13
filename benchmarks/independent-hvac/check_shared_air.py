@@ -283,8 +283,35 @@ def check_project(folder, zones, b):
         and set(segments) == set(terms),
         "missing circuit",
     )
+    weather = {}
+    fresh = {}
+    for bank in report["banks"]:
+        tag = bank["tag"]
+        q = borrowed["DOA" + tag]
+        group = {num: v["flow_lps"] for num, v in register.items() if v["bank"] == tag}
+        share = (
+            max([0.15] + [zones[k]["outdoor_lps"] / v for k, v in group.items()])
+            if "return_air" in config
+            else 1.0
+        )
+        flow = math.ceil(q * share - 0.00001)
+        for side in ("OA", "EA"):
+            weather["D" + side + tag] = flow
+        fresh[tag] = flow / q
+        for num, demand in group.items():
+            actual = fresh[tag] * demand
+            require(
+                actual + 0.0001 >= zones[num]["outdoor_lps"], "room outdoor air " + num
+            )
+            if "return_air" in config:
+                key = "Z" + register[num]["marks"][0][:-1]
+                require(
+                    ("OA design %.3f L/s" % actual) in rec["survey"]["program"][key][1],
+                    "OA tag " + num,
+                )
     require(
-        all(abs(r["q"] - borrowed[k]) < 0.05 for k, r in ducts.items()), "trunk duties"
+        all(abs(r["q"] - weather.get(k, borrowed[k])) < 0.05 for k, r in ducts.items()),
+        "trunk duties",
     )
     labels = set(" ".join(s.split()) for s in rec["labels"])
     for k, t in terms.items():
@@ -299,7 +326,8 @@ def check_project(folder, zones, b):
         t = bank["performance"]["plant"]
         mass = borrowed["DOA" + tag] * 1.2 / 3600
         cap = mass * 1006
-        eps = sp["ua_w_k"] / (sp["ua_w_k"] + cap)
+        ratio = fresh[tag]
+        eps = sp["ua_w_k"] / (sp["ua_w_k"] + cap * ratio)
         mix = 33 - 9 * eps
         dew = t["coil_exit_c"]
         # Independent saturation approximation and enthalpy balance.
@@ -308,12 +336,27 @@ def check_project(folder, zones, b):
             abs(0.621945 * vapour / (101325 - vapour) - 0.0075) < 0.00001,
             "leaving humidity",
         )
-        coil = mass * (
-            1.006 * (mix - dew)
-            + 0.0138 * (2501 + 1.86 * mix)
-            - 0.0075 * (2501 + 1.86 * dew)
+        coil = (
+            ratio
+            * mass
+            * (
+                1.006 * (mix - dew)
+                + 0.0138 * (2501 + 1.86 * mix)
+                - 0.0075 * (2501 + 1.86 * dew)
+            )
         )
-        heat = (7 + bank["heat_supply_c"]) * cap / 1000 - t["fan_electric_kw"][0]
+        coil += (
+            (1 - ratio)
+            * mass
+            * (
+                1.006 * (24 - dew)
+                + 0.0098 * (2501 + 1.86 * 24)
+                - 0.0075 * (2501 + 1.86 * dew)
+            )
+        )
+        heat = (7 * ratio - 23 * (1 - ratio) + bank["heat_supply_c"]) * cap / 1000 - t[
+            "fan_electric_kw"
+        ][0]
         require(
             coil <= sp["cooling_kw"]
             and abs(coil - t["cooling_coil_kw"]) < 0.002
@@ -350,6 +393,22 @@ def check_project(folder, zones, b):
             .query("TEXT")
             if t.dxf.layer == "H-NOTE"
         ]
+
+    if "return_air" in config:
+        for k, flow in weather.items():
+            x, y, _ = raw[k[1:]]["xyz"]
+            direction = 1 if k.startswith("DEA") else -1
+            for offset, want in (
+                (8 if direction > 0 else -11, str(flow)),
+                (13 if direction > 0 else -16, "D%.0f" % ducts[k]["mm"]),
+            ):
+                got = [
+                    s
+                    for u, v, s in plans["M-101"]
+                    if abs(u - x * 1000 / 75 + 4) < 0.005
+                    and abs(v - y * 1000 / 75 - offset) < 0.005
+                ]
+                require(got == [want], "weather label " + k)
 
     def cellrow(code, key, idx, offsets, expected):
         match = [(x, y) for x, y, name in plans[code] if name == key]
@@ -424,6 +483,11 @@ def check_project(folder, zones, b):
         ducts=len(ducts),
         physical_objects=len(raw),
         openings=len(cuts),
+        **(
+            dict(outdoor_m3h=sum(weather.values()) / 2)
+            if "return_air" in config
+            else {}
+        ),
         fan_kw=round(power, 6),
         coil_kw=round(total_coil, 6),
         reserve_pa=round(min(margins) + 30, 4),
@@ -434,17 +498,36 @@ def check_project(folder, zones, b):
     )
 
 
-def main(root):
-    b = read(root / "base/brief.json")
-    c = read(root / "changed/brief.json")
-    require(b == read(Path(__file__).with_name("shared-air.json")), "original task")
+def with_return(task):
+    changed = json.loads(json.dumps(task))
+    changed["scope"] = (
+        "Supply and return general office air. Balanced outdoor and relief air with an internal mixing box. No transfer between banks."
+    )
+    cfg = changed["shared_air"]
+    cfg["return_air"] = dict(
+        source="Development permission for recirculation inside each general office group only.",
+        basis="assumption",
+        eligible_uses=["OFFICE"],
+        minimum_fraction=0.15,
+    )
+    for u in cfg["units"]:
+        u["mixing_box"] = True
+    return changed
+
+
+def main(root, mixed=False):
+    a, z = ("return-base", "return") if mixed else ("base", "changed")
+    b = read(root / a / "brief.json")
+    c = read(root / z / "brief.json")
+    original = read(Path(__file__).with_name("shared-air.json"))
+    require(b == (with_return(original) if mixed else original), "original task")
     allowed = json.loads(json.dumps(b))
     allowed["room_program"]["rooms"] = {
         "a180167": {"source": "Revised brief", "people": 9}
     }
     require(c == allowed, "only room 304 changes")
     results = {}
-    for tag, brief in (("base", b), ("changed", c)):
+    for tag, brief in ((a, b), (z, c)):
         zones = occupants(root / "institute.ifc", brief)
         results[tag] = check_project(root / tag, zones, brief)
     first, last = [v["rooms"] for v in results.values()]
@@ -498,4 +581,10 @@ def main(root):
 
 
 if __name__ == "__main__":
-    print(json.dumps(main(Path(sys.argv[1])), indent=2, sort_keys=True))
+    print(
+        json.dumps(
+            main(Path(sys.argv[1]), "--return-air" in sys.argv[2:]),
+            indent=2,
+            sort_keys=True,
+        )
+    )

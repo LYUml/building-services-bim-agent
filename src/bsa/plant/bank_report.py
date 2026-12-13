@@ -67,13 +67,18 @@ def publish(path, m, b, plan, live, hashes):
     plants = [v["performance"]["plant"] for v in banks]
     p = b["loads"]
     air = b["shared_air"]
+    mixed = "return_air" in air
 
     def total(k):
         return sum(t[k] for t in plants)
 
     page(
         "Shared supply and extract",
-        "Full outdoor air with sensible recovery    /    Reopened design points    /    "
+        (
+            "Mixed air with sensible recovery    /    Reopened design points    /    "
+            if mixed
+            else "Full outdoor air with sensible recovery    /    Reopened design points    /    "
+        )
         + m["source"],
     )
     minimum = sum(r["duty"]["program"]["outdoor_lps"] for _, _, r in rooms)
@@ -128,7 +133,12 @@ def publish(path, m, b, plan, live, hashes):
             ),
             "Outdoor loads enter the coil calculation once. Room loads include infiltration, people and fabric. Design margin %.1f%%."
             % (100 * (p["margin"] - 1)),
-            "Check recirculation and lower outside-air alternatives before adoption. Fan electricity is a design point. Annual energy remains open.",
+            (
+                "Outdoor and relief flow %.0f m3/h each. Confirm return eligibility, filtration and internal mixing losses. Annual energy remains open."
+                % total("outdoor_m3h")
+            )
+            if mixed
+            else "Check recirculation and lower outside-air alternatives before adoption. Fan electricity is a design point. Annual energy remains open.",
             "%d editable items checked. %d terminal paths to outdoor connections. %d proposed openings measured in the wall reference."
             % (live["checked"], live["traced"], live["openings"]),
             "Loads, cabinet envelopes and operating curves use the brief. Verify product data, external platforms, maintenance access and structural loads.",
@@ -137,12 +147,74 @@ def publish(path, m, b, plan, live, hashes):
     ):
         text(36, 393 + 25 * i, line, 10, False, warning if i in (2, 5) else ink)
 
+    if mixed:
+        page(
+            "Outside air and internal recirculation",
+            "Equal reference density. E returns room air to the unit. Only the balanced outdoor and relief streams pass through heat recovery.",
+        )
+        cols = [40, 116, 208, 307, 404, 509, 616, 721]
+        row(
+            130,
+            cols,
+            [
+                "UNIT",
+                "TOTAL",
+                "OA / EA",
+                "RECIRC",
+                "OA SHARE",
+                "GOVERNING",
+                "MIXED C",
+                "g/kg",
+            ],
+            True,
+        )
+        for i, bank in enumerate(banks):
+            profile = bank["network"]["air_balance"]
+            plant = bank["performance"]["plant"]
+            row(
+                154 + i * 21,
+                cols,
+                [
+                    "AH" + bank["tag"],
+                    "%.0f" % plant["q"],
+                    "%.0f" % profile["outdoor_m3h"],
+                    "%.0f" % profile["recirculated_m3h"],
+                    "%.2f%%" % (profile["oa_fraction"] * 100),
+                    profile["critical"],
+                    "%.2f" % plant["summer_entering_c"],
+                    "%.3f" % (1000 * plant["mixed_w"]),
+                ],
+            )
+        text(
+            36,
+            294,
+            "All flows above in m3/h. Use the largest room outdoor fraction in each group. Verify minimum outdoor air in operation.",
+            10,
+            False,
+            warning,
+        )
+        text(36, 321, air["return_air"]["source"], 9)
+        for i, s in enumerate(
+            [
+                "Mixing uses dry-air mass, moisture and enthalpy balance. The internal bypass has no separate pressure allowance.",
+                "Unit pressure targets must include dampers, filtration and heat recovery at the selected fractions. Both fans move the full room duty.",
+                "Assumes no heat gain from the return fan. Summer latent recovery is zero. Winter heating is a sensible-only estimate.",
+                "Check cross-contamination, leak paths, pressurisation, fire mode, purge and outdoor intake siting before enabling any return.",
+                "Confirm coil turndown, simultaneous reheat, dehumidification and condensate disposal. See the room register for minimum flow.",
+                "Air mixing source adapted from python-hvac by Tom Christiaens. See the packaged source notices.",
+            ]
+        ):
+            text(36, 371 + i * 28, s)
     for i in range(0, len(rooms), 17):
         page(
             "Room load and distribution",
             "Sensible, latent and heating peaks in W before margin. Outdoor minimum and total room supply in L/s. Coverage uses the isothermal T50 contour.",
         )
-        cols = [40, 98, 152, 205, 249, 327, 400, 473, 534, 607, 661, 741]
+        cols = (
+            [40, 95, 148, 191, 231, 295, 351, 410, 470, 534, 592, 641, 733]
+            if mixed
+            else [40, 98, 152, 205, 249, 327, 400, 473, 534, 607, 661, 741]
+        )
         row(
             132,
             cols,
@@ -154,7 +226,7 @@ def publish(path, m, b, plan, live, hashes):
                 "SENS",
                 "LAT",
                 "HEAT",
-                "OA",
+                *(["OA MIN", "OA SET"] if mixed else ["OA"]),
                 "AIR",
                 "QTY",
                 "MODEL",
@@ -178,6 +250,11 @@ def publish(path, m, b, plan, live, hashes):
                         for v in ["sensible_w", "latent_w", "heating_w"]
                     ],
                     "%.2f" % use["outdoor_lps"],
+                    *(
+                        ["%.2f" % bank["network"]["air_balance"]["delivered_lps"][key]]
+                        if mixed
+                        else []
+                    ),
                     "%.1f" % r["flow_lps"],
                     r["count"],
                     r["terminal"]["model"],
