@@ -53,7 +53,7 @@ def catalogue():
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
     rows.append(('IFC rooms and facade openings','bsa coordination survey-ifc-air','bsa_survey_ifc_air',
-                 'architectural IFC and optional split brief with a room schedule','metric rooms, voids, unresolved geometry and HVAC design input'))
+                 'architectural IFC and optional brief with a named storey and uses or explicit GUID schedule','metric rooms, voids, scope evidence, design loads and unresolved geometry'))
     rows.append(('outdoor wind option','bsa coordination optimize-outdoor-wind','bsa_optimize_outdoor_wind',
                  'model, brief and reopened issue with hourly duty','separate siting proposal and comparison for reissue'))
     rows.append(('instrument air log','bsa coordination review-air-log','bsa_review_air_log',
@@ -65,9 +65,9 @@ def catalogue():
     rows.append(('read coordination topics','bsa coordination read-bcf','bsa_read_bcf',
                  'BCF with optional Revit readback or IFC','linked issues, descriptions and unresolved references'))
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
-                 'surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
+                 'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
-                 'surveyed rooms, product brief, EPW and optional proposal','native room circuits, DWGs, hourly checks and performance report'))
+                 'IFC or surveyed rooms, product brief, EPW and optional proposal','native room circuits, DWGs, hourly checks and performance report'))
     rows.append(('open floor air system','bsa coordination design-plant','bsa_design_plant',
                  'metric open floor shell and design brief','terminal duties, twin shafts, pressure comparison and rooftop loads'))
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',

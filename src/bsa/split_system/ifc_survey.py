@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
 import ifcopenshell
 import ifcopenshell.geom as geom
@@ -14,6 +15,7 @@ from shapely import affinity
 
 from bsa import workspace
 from bsa.plant.issue import digest, save
+from . import ifc_faces, room_scope
 from .ifc_section import body
 from .intake import intake
 
@@ -50,6 +52,7 @@ def survey(path, fingerprint):
     if len(lengths) != 1 or not lengths[0].is_a("IfcSIUnit") or lengths[0].Name != "METRE":
         raise ValueError("One explicit SI length unit required")
     rotation = north_angle(model)
+    area_unit = unit.get_project_unit(model, "AREAUNIT")
     settings = geom.settings()
     settings.set("use-world-coords", True)
     # Collect full wall sections. The native context cuts voids at their own Z.
@@ -86,7 +89,8 @@ def survey(path, fingerprint):
             if category == "area":
                 rooms[guid] = dict(
                     id=tag, floor=floor, storey=level.Name, number=item.Name,
-                    label=item.LongName, section_m2=p.area, z=z, height_m=h,
+                    label=item.LongName, names=room_scope.names(item, rel), section_m2=p.area, z=z, height_m=h,
+                    wall_boundaries=ifc_faces.walls(item), quantities=ifc_faces.quantities(item, area_unit),
                     exterior_windows=sorted({
                         b.RelatedBuildingElement.GlobalId
                         for b in (item.BoundedBy or ())
@@ -138,11 +142,8 @@ def drawing_label(value, fallback, length):
     return value
 
 
-def prepare(data, brief):
+def assemble(data, brief, scope):
     cfg = brief["ifc"]
-    if not cfg.get("ifc_sha256") or cfg["ifc_sha256"] != data["ifc_sha256"]:
-        raise ValueError("Bind the room schedule to the original IFC digest")
-    scope = cfg["rooms"]
     if not isinstance(scope, dict) or not scope or set(scope) - data["rooms"].keys():
         raise ValueError("Select existing IFC space GUIDs")
     if set(scope.values()) - set(brief["kinds"]):
@@ -168,42 +169,139 @@ def prepare(data, brief):
         m["ifc_rooms"][r["id"]] = dict(
             guid=guid, number=drawing_label(r["number"], r["id"], 10),
             windows=r["exterior_windows"],
+            **(dict(wall_boundaries=r["wall_boundaries"]) if "wall_boundaries" in r else {}),
         )
         m["ifc_floors"][r["floor"]] = drawing_label(r["storey"], r["floor"], 28)
     if not brief.get("split"):
         raise ValueError("An explicit split retrofit brief is required")
     survey_model = intake(m, brief)
     verify_glazing(data, survey_model)
-    if any(not group for group in survey_model["mounts"].values()):
-        raise ValueError("No available facade bay for at least one selected space")
     return survey_model
 
 
-def run(model, out, brief=None):
+def prepare(data, brief):
+    cfg = brief["ifc"]
+    if not cfg.get("ifc_sha256") or cfg["ifc_sha256"] != data["ifc_sha256"]:
+        raise ValueError("Bind the room schedule to the original IFC digest")
+    if "scope" in cfg:
+        raise ValueError("Use the storey scope survey for a named IFC task")
+    model = assemble(data, brief, cfg["rooms"])
+    if any(not group for group in model["mounts"].values()):
+        raise ValueError("No available facade bay for at least one selected space")
+    return model
+
+
+def schedule(data, b):
+    if "scope" not in b["ifc"]:
+        return (None if data["pending"] else prepare(data, b)), None
+    scope, report = room_scope.classify(data, b)
+    if not report["issues"]:
+        try:
+            model = assemble(data, b, scope)
+        except ValueError as exc:
+            report["issues"].append(dict(code="room_envelope", reason=str(exc)))
+        else:
+            room_scope.evaluate(model, b, report)
+            if not report["issues"]:
+                model["ifc_scope"] = report
+                return model, report
+    return None, report
+
+
+def inspect(model, out, brief):
     paths = [Path(model).resolve()]
     if brief:
         paths.append(Path(brief).resolve())
     d = Path(out).resolve()
-    if not all(map(workspace.allowed, paths)) or not workspace.intake_output(d) or d.exists():
+    if (
+        not all(map(workspace.allowed, paths))
+        or not workspace.intake_output(d)
+        or d.exists()
+    ):
         raise ValueError("Use project files and a fresh output folder")
     before = list(map(digest, paths))
     data = survey(paths[0], before[0])
-    building = None
+    building = report = None
     if brief:
         data["brief_sha256"] = before[1]
-        if not data["pending"]:
-            building = prepare(data, json.loads(paths[1].read_text(encoding="utf-8-sig")))
+        building, report = schedule(
+            data, json.loads(paths[1].read_text(encoding="utf-8-sig"))
+        )
     if before != list(map(digest, paths)):
         raise ValueError("Changed IFC or brief during survey")
-    d.mkdir(parents=True)
+    return d, data, building, report
+
+
+def store(d, data, building, report):
+    d.mkdir(parents=True, exist_ok=False)
     save(d / "survey.json", data)
+    if report is not None:
+        save(d / "scope.json", report)
     if building is not None:
         save(d / "building.json", building)
     return dict(
         status="prepared" if building is not None else "review",
-        survey=str(d / "survey.json"), ifc_sha256=before[0],
+        survey=str(d / "survey.json"),
+        ifc_sha256=data["ifc_sha256"],
         model=str(d / "building.json") if building is not None else None,
-        pending=len(data["pending"]), rooms=len(data["rooms"]),
-        selected=len(building["scope_ids"]) if building else 0,
+        pending=len(data["pending"]),
+        rooms=len(data["rooms"]),
+        selected=report["counts"]["selected"]
+        if report
+        else len(building["scope_ids"])
+        if building
+        else 0,
+        **(
+            dict(
+                scope=str(d / "scope.json"),
+                issues=len(report["issues"]),
+                counts=report["counts"],
+            )
+            if report
+            else {}
+        ),
         construction_approved=False,
+    )
+
+
+def run(model, out, brief=None):
+    return store(*inspect(model, out, brief))
+
+
+def dispatch(operation, model, brief, out, callback):
+    """Use the same preparation, planning and native issue paths for raw IFC input."""
+    d, data, building, report = inspect(model, out, brief)
+    if building is None:
+        if operation == "review":
+            raise ValueError("Cannot reproduce the issued IFC room scope")
+        if operation == "design":
+            d.parent.mkdir(parents=True, exist_ok=True)
+            save(
+                d,
+                dict(
+                    status="review",
+                    scope=report,
+                    pending=data["pending"],
+                    ifc_sha256=data["ifc_sha256"],
+                    brief_sha256=data["brief_sha256"],
+                    construction_approved=False,
+                ),
+            )
+            return dict(
+                status="review", plan=None, review=str(d), construction_approved=False
+            )
+        return dict(store(d, data, None, report), issue=None)
+    d.parent.mkdir(parents=True, exist_ok=True)
+    # Use the same JSON serialisation as survey-ifc-air. Native issues snapshot
+    # this model, including the room-by-room scope, in inputs/building.json.
+    with TemporaryDirectory(dir=d.parent, prefix="ifc-air-") as work:
+        path = Path(work) / "building.json"
+        save(path, building)
+        result = callback(path)
+    if digest(model) != data["ifc_sha256"] or digest(brief) != data["brief_sha256"]:
+        raise ValueError("Changed IFC or brief during " + operation)
+    return dict(
+        result,
+        ifc_sha256=data["ifc_sha256"],
+        **(dict(scope_counts=report["counts"]) if report else {}),
     )

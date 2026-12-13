@@ -607,6 +607,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             txt(36, 482, "Spaces use mid-height sections and body heights. Confirm changes in profile and structure above the ceiling.", 10, ink)
             txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")
             txt(36, 528, "Original IFC SHA-256    " + m["ifc_sha256"], 10, sea)
+    if "ifc_scope" in m:
+        from bsa.split_system.room_scope import pages as scope_pages
+        scope_pages(m["ifc_scope"],page,row,txt,ink,rust)
     if "room_program" in b:
         from .program import pages as program_pages
         program_pages(base["zones"],b,page,row,txt,ink,rust)

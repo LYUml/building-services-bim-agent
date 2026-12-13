@@ -1,5 +1,43 @@
 # Partitioned HVAC design from IFC
 
+## Starting from a named storey
+
+Use the original IFC and a project brief with the split system, equipment references, loads and simulation inputs. You can replace the GUID schedule in the `ifc` block with a storey and a project glossary. This development excerpt selects all offices called Buero on one storey. Set the exclusions and criteria from your own task. The [room programme](OCCUPIED_ROOMS.md) supplies the people, heat gains and outdoor airflow assumptions.
+
+~~~json
+{
+  "ifc": {
+    "building": "KIT Institute",
+    "source": "KIT IFC Examples / AC20-Institute-Var-2.ifc",
+    "credit": "Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT). HVAC study.",
+    "scope": {
+      "storey": "2. Obergeschoss",
+      "source": "Development brief. Condition all offices on this floor.",
+      "match": "first_word",
+      "uses": {"Buero": "OFFICE"},
+      "exclude": {"Flur": "Existing corridor services retained", "WC": "Separate exhaust scope"}
+    }
+  }
+}
+~~~
+
+The storey name must resolve to a single level with spaces. Matching folds case and normalises whitespace and Unicode. Use `full` for complete room labels. Choose `first_word` only where the project glossary defines use by the leading word. The reader preserves Pset_SpaceCommon.Reference, LongName and ObjectType and checks their matches together. A missing match or conflicting assignment holds the entire storey. Room numbers are identifiers. No use is inferred from them. An optional `ifc_sha256` must match. A named scope and a GUID selection cannot be combined.
+
+~~~powershell
+bsa coordination survey-ifc-air building.ifc --brief brief.json --out inventory
+bsa coordination design-room-air building.ifc brief.json --out plan.json
+bsa coordination issue-room-air building.ifc brief.json --weather climate.epw --out issued --revit $revit --runner $runner --autocad $autocad
+bsa coordination review-room-air building.ifc brief.json issued --out review
+~~~
+
+The issue and review commands accept the original IFC directly. The optional inventory and plan are useful for inspecting decisions. Equivalent MCP tools are `bsa_survey_ifc_air`, `bsa_design_room_air`, `bsa_issue_room_air` and `bsa_review_room_air`. Use the same IFC and brief throughout one issue. A changed brief requires a fresh scope. A successful issue snapshots the prepared model with `ifc_scope` under `inputs/building.json`. Review from the IFC recomputes the survey before comparing the issue hashes. Keep the original IFC unchanged.
+
+On a hold, the survey and issue return `status=review` with records in survey.json and scope.json. The design command saves the review at the requested path and returns a null plan. Check the status before continuing. No partial room list is sent to Revit. The example floor has 17 offices, of which 13 lack a direct facade route. The current service sheet also supports at most six installations per floor. This example intentionally stops before issuing.
+
+Room loads use section areas. The report lists declared IFC net and gross areas separately where explicit SI square metres are available. Check the applicable area definition before using the occupancy calculation. Exterior wall lengths follow the room perimeter intersected with the full-height physical walls referenced by IfcRelSpaceBoundary. Unresolved, mixed, incomplete and overlapping wall assignments require review. This method assumes one exposure per referenced wall within a room and a full-height uniform wall profile. The room-duty sum precedes selection margin and lacks diversity. Nominal capacity and a surveyed straight mounting axis are preliminary screens. Retain project verification of equipment, substrate, outdoor air, exhaust, clearance, weather and actual flow.
+
+## Starting from a GUID schedule
+
 Use the host-selected project folder. The drawing installation already includes IfcOpenShell, trimesh and Shapely. The two survey calls share the same architectural file. Use a fresh output directory for each call.
 
 1. Call `bsa_survey_ifc_air` with the relative IFC path as `model` and an output directory. Read survey.json for the original SHA256, space GUIDs, floor, room label, area, height, external window identities and unresolved objects.

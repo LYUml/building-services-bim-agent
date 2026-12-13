@@ -2,6 +2,7 @@
 
 import json
 import math
+from pathlib import Path
 from functools import lru_cache
 import numpy as np
 import shapely as sh
@@ -370,8 +371,39 @@ def plan(m, b, hashes):
     )
 
 
+def check_scope(m, b, hashes):
+    evidence = m.get("ifc_scope")
+    if "scope" not in b.get("ifc", {}) and evidence is None:
+        return
+    if (
+        not evidence
+        or "scope" not in b.get("ifc", {})
+        or evidence.get("issues") != []
+        or evidence.get("brief_sha256") != hashes[1]
+        or evidence.get("ifc_sha256") != m.get("ifc_sha256")
+        or sorted(
+            r["id"] for r in evidence["rooms"].values() if r["status"] == "selected"
+        )
+        != m["scope_ids"]
+    ):
+        raise ValueError(
+            "Rebuild the named room scope from the original IFC and current brief"
+        )
+
+
 def run(model, brief, out, *, revise_from=None):
+    if Path(model).suffix.lower() == ".ifc":
+        from bsa.split_system.ifc_survey import dispatch
+
+        return dispatch(
+            "design",
+            model,
+            brief,
+            out,
+            lambda prepared: run(prepared, brief, out, revise_from=revise_from),
+        )
     (m, b), hashes, dest = files(model, brief, out)
+    check_scope(m, b, hashes)
     if revise_from:
         from bsa.split_system import revision
 

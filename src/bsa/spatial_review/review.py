@@ -315,6 +315,16 @@ def publish(d, identity, analysis, items):
 
 
 def run(model, brief, issued, out):
+    if Path(model).suffix.lower() == ".ifc":
+        from bsa.split_system.ifc_survey import dispatch
+
+        return dispatch(
+            "review",
+            model,
+            brief,
+            out,
+            lambda prepared: run(prepared, brief, issued, out),
+        )
     d = Path(issued).resolve()
     result = Path(out).resolve()
     paths = [
@@ -335,6 +345,21 @@ def run(model, brief, issued, out):
     if before != [info["sha256"][k] for k in keys]:
         raise ValueError("Changed issue inputs")
     m, b, p, receipt, annual = [load(paths[i]) for i in [0, 1, 2, 4, 5]]
+    design.check_scope(m, b, before)
+    if "ifc_scope" in m:
+        from bsa.split_system import room_scope
+        from pypdf import PdfReader
+
+        pdf = d / "Performance.pdf"
+        if (
+            not workspace.allowed(pdf)
+            or sha(pdf) != info["report_sha256"]
+            or info["sha256"].get("IFC") != m["ifc_sha256"]
+        ):
+            raise ValueError("Changed IFC or report")
+        room_scope.verify_report(
+            " ".join(t.extract_text() for t in PdfReader(pdf).pages), m["ifc_scope"]
+        )
     design.validate(b)
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)

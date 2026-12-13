@@ -1,0 +1,112 @@
+{
+  "scope": "KIT Institute development only. Assumed rates and ventilation. The complete storey remains on hold. Four offices on a different storey exercise raw IFC issue and review.",
+  "ifc_sha256": "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c",
+  "full_office_scope": {
+    "inventory": 22,
+    "selected": 17,
+    "explicitly_excluded": 5,
+    "design_sums": {
+      "cooling_w": 25923.1736,
+      "heating_w": 22047.9545,
+      "sensible_w": 18874.8056,
+      "latent_w": 7048.368,
+      "outdoor_lps": 284.496,
+      "people": 39,
+      "section_m2": 298.32,
+      "declared_net_m2": 289.3704,
+      "exterior_m": 85.4
+    },
+    "preliminary_pairs": {
+      "FDXM35F9": 7,
+      "FDXM25F9": 10
+    },
+    "direct_route_unavailable": [
+      "302",
+      "303",
+      "304",
+      "305",
+      "306",
+      "309",
+      "310",
+      "311",
+      "312",
+      "315",
+      "316",
+      "317",
+      "318"
+    ],
+    "issues": {
+      "no_direct_split_axis": 13,
+      "service_sheet_capacity": 1
+    },
+    "scope_sha256": "a9c2a8d7a2fe39acffa7eeb865dca24b88077fa251da5ad1bae02b5f597ec343"
+  },
+  "pilot_scope": {
+    "inventory": 22,
+    "selected": 4,
+    "explicitly_excluded": 18,
+    "design_sums": {
+      "cooling_w": 7126.1375,
+      "heating_w": 6489.9731,
+      "sensible_w": 5336.0735,
+      "latent_w": 1790.064,
+      "outdoor_lps": 70.608,
+      "people": 9,
+      "section_m2": 85.36,
+      "declared_net_m2": 82.7992,
+      "exterior_m": 37.0
+    },
+    "preliminary_pairs": {
+      "FDXM50F9": 1,
+      "FDXM25F9": 2,
+      "FDXM35F9": 1
+    },
+    "direct_route_unavailable": [],
+    "issues": {},
+    "scope_sha256": "3f36abac077b245004dbb50dbd4243f66cc320b6eaee829c2465a64c9fba5a2c"
+  },
+  "delivery": {
+    "rooms": 4,
+    "sheets": 4,
+    "detail": [
+      {
+        "sheet": "M-101",
+        "scale": 40,
+        "supply_return_mm": {
+          "Z001": 1720.0,
+          "Z004": 1720.0
+        },
+        "marks": 10,
+        "editable": 194,
+        "dwg_sha256": "4b048b420f204fadc95773c3299bbaafe825d7ba72ba3a43fc700639aed608a1",
+        "plot_sha256": "ab6e40f53af2fe593f105e775a22a3c7b42bff949d99ed71eff53e4d109b0c77"
+      },
+      {
+        "sheet": "M-102",
+        "scale": 40,
+        "supply_return_mm": {
+          "Z002": 1720.0,
+          "Z003": 1720.0
+        },
+        "marks": 10,
+        "editable": 189,
+        "dwg_sha256": "3f5b57785b55150c36399d92d98ee5cd5739f0345583f60c6dc310b4c85cac21",
+        "plot_sha256": "aa580ff1f67eab46663b09cc2ad0b44e4328d9efa70b85c030ab2844415251c3"
+      }
+    ],
+    "revit_exit": 0,
+    "revit_sha256": "a31a40c78e1aa7d0305672fd10a6595351f06e2ec6e9370cd5d4bf7188ffe931",
+    "report_sha256": "4ceb5b2eccca8d6ba503d2b7f0ba516944d77f42d5070c6a89232731da3d440c",
+    "occurrence": {
+      "speed_range": 1
+    },
+    "construction_approved": false
+  },
+  "speed_review": {
+    "Z001": [
+      222,
+      243
+    ]
+  },
+  "report_pages": 20
+}

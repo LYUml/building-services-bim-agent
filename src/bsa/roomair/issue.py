@@ -27,7 +27,29 @@ def run(
 ):
     from .refinement import prior, verify_replay
 
+    if Path(model).suffix.lower() == ".ifc":
+        from bsa.split_system.ifc_survey import dispatch
+
+        return dispatch(
+            "issue",
+            model,
+            brief,
+            out,
+            lambda prepared: run(
+                prepared,
+                brief,
+                out,
+                weather=weather,
+                proposal=proposal,
+                refine_from=refine_from,
+                revise_from=revise_from,
+                revit=revit,
+                runner=runner,
+                autocad=autocad,
+            ),
+        )
     (m, b), hashes, d = files(model, brief, out)
+    design.check_scope(m, b, hashes)
     design.validate(b)
     controlled = "control_study" in b
     if controlled and refine_from:
@@ -321,6 +343,10 @@ def run(
                 raise ValueError("Missing report diffuser " + key)
         if any(TMS[q + "_sha256"] not in text for q in ("drawing", "performance")):
             raise ValueError("Missing diffuser evidence")
+    if "ifc_scope" in m:
+        from bsa.split_system import room_scope
+
+        room_scope.verify_report(text, m["ifc_scope"])
     if "ifc_sha256" in m and not all(
         token in text
         for token in [m["ifc_sha256"], *(r["guid"] for r in m["ifc_rooms"].values())]

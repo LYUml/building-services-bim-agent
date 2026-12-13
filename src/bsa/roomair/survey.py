@@ -5,7 +5,7 @@ import shapely as sh
 from bsa.field import spaces
 
 
-def envelope(r, occupied, windows):
+def envelope(r, occupied, windows, *, physical=None):
     p = r["p"]
     if p.geom_type != "Polygon" or p.interiors:
         raise ValueError("Check connected room perimeter " + r["id"])
@@ -19,6 +19,11 @@ def envelope(r, occupied, windows):
         length = math.dist(a, b)
         if length < 0.01:
             raise ValueError("Very short wall in " + r["id"])
+        if physical is not None:
+            from bsa.split_system.ifc_faces import edges as classified
+
+            edges.extend(classified(a, b, physical))
+            continue
         n = math.ceil(length / 0.2)
         dx, dy = [v - u for u, v in zip(a, b)]
         for j in range(n):
@@ -120,8 +125,15 @@ def prepare(m, b):
             if e["kind"] == "WINDOW"
         }
         rooms = []
+        walls = {e["guid"]: e for e in els if e["kind"] == "WALL" and "guid" in e}
         for r in served:
             wins = [dict(w, center=centres[w["id"]]) for w in exp[r["id"]]["windows"]]
+            physical = None
+            source = m.get("ifc_rooms", {}).get(r["id"], {})
+            if "wall_boundaries" in source:
+                from bsa.split_system.ifc_faces import partitions
+
+                physical = partitions(r, walls, source["wall_boundaries"])
             rooms.append(
                 dict(
                     id=r["id"],
@@ -131,7 +143,7 @@ def prepare(m, b):
                     wkt=r["wkt"],
                     z=r["z"],
                     h=r["h"],
-                    **envelope(r, poly, wins),
+                    **envelope(r, poly, wins, physical=physical),
                 )
             )
         levels.append(dict(id=floor, z=z, h=max(t["h"] for t in occupied), rooms=rooms))

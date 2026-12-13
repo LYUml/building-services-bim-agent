@@ -145,7 +145,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_survey_ifc_air(model:str,out:str,brief:str|None=None)->dict[str,Any]:
-        """Read explicit IFC room GUIDs, wall sections and openings. An optional source-bound brief prepares building.json for room air design."""
+        """Read IFC rooms, wall sections and openings. A named storey brief maps uses, records exclusions, checks duties and returns scope.json. Use building.json only when prepared."""
         return invoke("bsa.split_system.ifc_survey.run",local(model),local(out),brief=local(brief) if brief else None)
 
     @server.tool(annotations=write)
@@ -165,7 +165,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_review_room_air(model:str,brief:str,issued:str,out:str)->dict[str,Any]:
-        """Check surveyed room coverage, native reservations and comfort. Save BCF issues and verify their selections."""
+        """Replay the original IFC or prepared survey. Check room coverage, native reservations and comfort. Save BCF issues and verify their selections."""
         return invoke("bsa.spatial_review.review.run",local(model),local(brief),local(issued),local(out))
 
     @server.tool(annotations=write)
@@ -176,7 +176,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None,refine_from:str|None=None,revise_from:str|None=None)->dict[str,Any]:
-        """Issue native room HVAC and annual evidence. revise_from replans changed inputs against a previous split issue. refine_from compares solar control on unchanged inputs."""
+        """Issue native room HVAC and annual evidence from IFC or surveyed JSON. Unresolved IFC scope returns review with no issue. revise_from replans changed inputs. refine_from compares solar control on unchanged inputs."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.roomair.issue.run",local(model),local(brief),local(out),weather=local(weather),refine_from=local(refine_from) if refine_from else None,
@@ -184,7 +184,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_design_room_air(model:str,brief:str,out:str,revise_from:str|None=None)->dict[str,Any]:
-        """Size ducted splits. Pass revise_from to recheck a previous native issue and minimise changed installations."""
+        """Size ducted splits from raw IFC or surveyed JSON. Pass revise_from to recheck a previous native issue and minimise changed installations. A scope hold returns review with no plan."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None)
 
     @server.tool(annotations=write)
