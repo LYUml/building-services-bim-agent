@@ -1,5 +1,6 @@
 """Independent physical checks and host boundary tests without writing Autodesk files."""
 
+import math
 from pathlib import Path
 import runpy
 
@@ -19,7 +20,7 @@ examine = check["examine"]
 
 
 @pytest.fixture
-def model():
+def model(request):
     items = {}
 
     def part(k, role="MechanicalEquipment", kind="FamilyInstance", **options):
@@ -104,6 +105,27 @@ def model():
             length_m=1.0002 if key == "C" else 1,
             axis_m=[start, end],
         )
+        if key == getattr(request, "param", None):
+            middle = [0.35, idx, 2.99]
+            second = [0.40, idx + 0.05, 2.988]
+            items[key].update(axis_m=[start, middle], length_m=math.dist(start, middle))
+            part("Bend", "PipeFitting")
+            part(
+                "Tail",
+                "PipeCurves",
+                "Pipe",
+                axis_m=[second, end],
+                length_m=math.dist(second, end),
+                diameter_mm=20,
+            )
+            for a, b, p in [
+                ("AH", key, start),
+                (key, "Bend", middle),
+                ("Bend", "Tail", second),
+                ("Tail", target, end),
+            ]:
+                join(a, b, system, p, "DomainPiping", "OtherPipe")
+            continue
         join("AH", key, system, start, "DomainPiping", "OtherPipe")
         join(key, target, system, end, "DomainPiping", "OtherPipe")
     return items
@@ -299,3 +321,47 @@ def test_observation_hash_orders_only_unordered_api_collections(model):
     model["C"]["axis_m"].reverse()
     model["AH"]["connectors"][0]["flow_m3h"] += 0.01
     assert key(data) != key(snapshot)
+
+
+@pytest.mark.parametrize("model", ["C", "L", "G"], indirect=True)
+def test_physical_bend_and_broken_tail(model):
+    r = run(model)
+    assert r["status"] == "pass" and len(r["lines"]) == 3
+    service = next(line for line in r["lines"] if "segments" in line)
+    assert [s["mark"] for s in service["segments"]] == [service["mark"], "Bend", "Tail"]
+    model["Bend"]["connectors"][1]["references"].clear()
+    assert run(model)["status"] == "fail"
+
+
+@pytest.mark.parametrize("model", ["C"], indirect=True)
+def test_local_uphill_bend_despite_two_percent_total_fall(model):
+    for item in ("C", "Tail", "Bend"):
+        for c in model[item]["connectors"]:
+            c["direction"] = "Bidirectional"
+    assert run(model)["status"] == "pass"
+    a = model["Bend"]["connectors"][1]
+    b = model["Tail"]["connectors"][0]
+    for point in (a, b, a["references"][0], b["references"][0]):
+        point["origin_m"][2] = 2.993
+    tail = model["Tail"]
+    tail["axis_m"][0][2] = 2.993
+    tail["length_m"] = math.dist(*tail["axis_m"])
+    out = run(model)
+    assert out["status"] == "fail"
+    assert [(e["mark"], e["reason"]) for e in out["errors"]] == [
+        ("Bend", "insufficient gravity fall")
+    ]
+
+
+@pytest.mark.parametrize("model", ["C"], indirect=True)
+def test_vertical_downstream_drop(model):
+    a = model["Tail"]["connectors"][1]
+    b = model["Drain"]["connectors"][0]
+    for point in (a, b, a["references"][0], b["references"][0]):
+        point["origin_m"][:2] = [0.40, 2.05]
+    tail = model["Tail"]
+    tail["axis_m"][1][:2] = [0.40, 2.05]
+    tail["length_m"] = math.dist(*tail["axis_m"])
+    assert run(model)["status"] == "pass"
+    tail["connectors"][0]["direction"] = "Out"
+    assert run(model)["status"] == "fail"

@@ -1,10 +1,14 @@
 # Independent HVAC delivery study
 
-## Release criteria under development
+## Floor study preparation
+
+See the [execution contract](RUN.md), [original commission](TASK.md), [sampling rules](pilots.py), [isolated operator](contest.py) and [host dispatch](transport.py). Candidate `1b6d0f4` was built with scripts/build_candidate.py. Running the unmodified Setup.cmd once under the empty profiles took 478 seconds including downloads and native work. The 4,049 installed files matched the archive. The 8-room example with 47 schedule entries and two AutoCAD drawings reopened. Both plots matched the previously reviewed images. Large margins and heavy plan strokes remain. Revit exited. The control had the same Python and 75 library versions and could not import the agent through its interpreter. This is installation evidence only.
+
+## Release criteria
 
 See the [independent measurements and materiality rules](REVIEW.md) for the two rounds and the [separate development checks](measurements.json). Run `python benchmarks/independent-hvac/quality.py ROOT DRAW_SHA REVIEW_SHA` only after locking every anonymous review. A comparison still needs a frozen release, eligible draw, independent execution, drawings and engineering evidence.
 
-This is the scope for the next comparison. No cases are drawn and no benchmark result is claimed here. [Low-speed](../low-speed/RESULTS.md) remains a failed release attempt and a placement regression. Its shared authoring and energy pipeline cannot establish an advantage in autonomous delivery.
+This protocol covers independent delivery. [Low-speed](../low-speed/RESULTS.md) remains a failed release attempt and a placement regression. Its shared authoring and energy pipeline cannot establish an advantage in autonomous delivery.
 
 Before selecting projects, freeze a committed candidate with all four spatial integrations, package manifest, installer, original task, sealed change, professional reference pack, sampling code, execution limits, independent review code and scoring rules. Reproduce installation by running Setup.cmd once in a clean Windows profile with only the licensed hosts provided. Compare installed bytes with the frozen package. Resume development on a new revision after any failed trial. Never revise the frozen trial or replace a failed submission.
 

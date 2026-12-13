@@ -72,8 +72,61 @@ def same_point(a, b):
     return len(a) == len(b) == 3 and math.dist(a, b) <= 0.0005
 
 
+def pipe_routes(owners, adj, note):
+    """Walk from indoor units, retaining every two-port component in order."""
+    for origin, unit in owners.items():
+        if unit["role"] != EQUIPMENT or not any(
+            c["domain"] == AIR for c in unit["connectors"]
+        ):
+            continue
+        for uid, start, inlet in adj[origin]:
+            if start["domain"] != PIPE:
+                continue
+            route = []
+            seen = {origin}
+            while uid not in seen:
+                item = owners[uid]
+                if item["role"] == EQUIPMENT:
+                    if any(c["domain"] == AIR for c in item["connectors"]):
+                        note(item, "indoor to indoor pipe", unknown=True)
+                    elif route and any(
+                        owners[k]["native_class"] == "Pipe" for k, _, _ in route
+                    ):
+                        yield origin, start, route, uid, inlet
+                    else:
+                        note(item, "no rigid pipe on service", unknown=True)
+                    break
+                if item["native_class"] != "Pipe" and item["role"] != "PipeFitting":
+                    note(item, "unsupported service component", unknown=True)
+                    break
+                ports = item["connectors"]
+                if len(ports) != 2 or any(c["domain"] != PIPE for c in ports):
+                    note(item, "branch or invalid fitting", unknown=True)
+                    break
+                nxt = [e for e in adj[uid] if e[1]["id"] != inlet["id"]]
+                if len(nxt) != 1:
+                    note(item, "broken service path")
+                    break
+                prev = uid
+                seen.add(uid)
+                uid, outlet, peer = nxt[0]
+                if any(inlet[k] != outlet[k] for k in ("system", "classification")):
+                    note(item, "pipe changes service")
+                if not same_size(inlet, outlet):
+                    note(item, "unverified pipe transition", unknown=True)
+                route.append((prev, inlet, outlet))
+                inlet = peer
+            else:
+                note(owners[uid], "looped pipe")
+
+
+def slope(a, b):
+    horizontal = math.dist(a[:2], b[:2])
+    return (a[2] - b[2]) / horizontal if horizontal > 1e-9 else None
+
+
 def examine(capture):
-    """Restrict this check to tree-shaped air systems and point-to-point split lines."""
+    """Restrict this check to tree-shaped air systems and unbranched rigid split lines."""
     if (capture["schema"], capture["frame"], capture["units"]) != (
         "reopened-services/1",
         "shared",
@@ -285,34 +338,17 @@ def examine(capture):
     lines = []
     services = defaultdict(lambda: defaultdict(list))
     covered = set()
-    for uid, e in owners.items():
-        if e["native_class"] != "Pipe":
-            continue
-        ends = adj[uid]
-        if len(ends) != 2 or any(owners[v]["role"] != EQUIPMENT for v, _, _ in ends):
-            note(e, "expected point-to-point pipe", unknown=True)
-            continue
-        if len({v for v, _, _ in ends}) != 2:
-            note(e, "looped pipe")
-            continue
-        source = [
-            j
-            for j in ends
-            if any(c["domain"] == AIR for c in owners[j[0]]["connectors"])
-        ]
-        if len(source) != 1:
-            note(e, "no unique indoor unit", unknown=True)
-            continue
-        s = source[0]
-        t = next(x for x in ends if x[0] != s[0])
-        covered.update([uid, s[0], t[0]])
-        a, b = s[2], t[2]
+    for source, a, route, dest, b in pipe_routes(owners, adj, note):
+        e = owners[next(k for k, _, _ in route if owners[k]["native_class"] == "Pipe")]
+        for key, entry, exit_port in [(source, a, a), *route, (dest, b, b)]:
+            for idx in {entry["id"], exit_port["id"]}:
+                if (key, idx) in covered:
+                    note(owners[key], "shared physical service port")
+                covered.add((key, idx))
         service = a["system"]
         directions = [a.get("assigned_direction"), b.get("assigned_direction")]
         instantaneous = [a["direction"], b["direction"]]
-        start, end = a["origin_m"], b["origin_m"]
-        horizontal = math.dist(start[:2], end[:2])
-        fall = (start[2] - end[2]) / horizontal if horizontal else None
+        fall = slope(a["origin_m"], b["origin_m"])
         labels = re.findall(r"\b(condensate|gas|liquid)\b", service or "", re.I)
         kind = labels[0].lower() if len(labels) == 1 else None
         if service != b["system"]:
@@ -320,7 +356,7 @@ def examine(capture):
         elif kind is None:
             note(e, "unclassified service", unknown=True)
         else:
-            services[s[0]][kind].append(t[0])
+            services[source][kind].append(dest)
         if None in directions:
             note(e, "missing assigned pipe direction", unknown=True)
         elif kind == "condensate":
@@ -329,22 +365,46 @@ def examine(capture):
         elif kind in ("liquid", "gas") and directions != ["Bidirectional"] * 2:
             note(e, "reversible line has fixed direction")
         if kind == "condensate":
-            if fall is None or fall < 0.01 - 1e-8:
-                note(e, "insufficient gravity fall")
+            for key, inlet, outlet in route:
+                x, y = inlet["origin_m"], outlet["origin_m"]
+                grade = slope(x, y)
+                if y[2] >= x[2] or (grade is not None and grade < 0.01 - 1e-8):
+                    note(owners[key], "insufficient gravity fall")
+                # A passive OtherPipe segment can expose Bidirectional at both
+                # ends. The actual source and receiver must still be directional.
+                if (inlet["direction"], outlet["direction"]) not in {
+                    ("In", "Out"),
+                    ("Bidirectional", "Bidirectional"),
+                }:
+                    note(owners[key], "incorrect drain direction")
         lines.append(
             dict(
                 mark=e["mark"],
-                unit=owners[s[0]]["mark"],
-                end=owners[t[0]]["mark"],
+                unit=owners[source]["mark"],
+                end=owners[dest]["mark"],
                 service=service,
                 assigned=directions,
                 instantaneous=instantaneous,
                 fall=fall,
+                **(
+                    dict(
+                        segments=[
+                            dict(
+                                mark=owners[key]["mark"],
+                                fall=slope(x["origin_m"], y["origin_m"]),
+                            )
+                            for key, x, y in route
+                        ]
+                    )
+                    if len(route) > 1
+                    else {}
+                ),
             )
         )
     for uid, e in owners.items():
-        if any(c["domain"] == PIPE for c in e["connectors"]) and uid not in covered:
-            note(e, "untraced piping port", unknown=True)
+        for c in e["connectors"]:
+            if c["domain"] == PIPE and (uid, c["id"]) not in covered:
+                note(e, "untraced piping port", c, unknown=True)
     for uid, connections in services.items():
         if any(len(connections[k]) != 1 for k in ("gas", "liquid", "condensate")):
             note(owners[uid], "incomplete split services")
@@ -456,8 +516,9 @@ def verify(out, model, sheets):
             )
     if r["pending"] and r["status"] == "pass":
         r["status"] = "pending"
+    route = "routed" if any("segments" in line for line in r["lines"]) else "direct"
     r["scope"] = (
-        "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately."
+        f"Physical continuity of balanced air trees and {route} split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately."
     )
     return r
 
