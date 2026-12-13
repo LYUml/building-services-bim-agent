@@ -113,7 +113,8 @@ def measure(args, *, prompt=None):
                  model=args.model,usage=next((e["usage"] for e in reversed(events) if "usage" in e),None),
                  tool_calls=sum(e["type"]=="item.completed" and e["item"]["type"] in ("command_execution","mcp_tool_call") for e in events))
     (log/"metrics.json").write_text(json.dumps(metrics,indent=2),encoding="utf-8")
-    print(json.dumps(metrics))
+    if not getattr(args, "masked", False):
+        print(json.dumps(metrics))
 
 
 if __name__=="__main__":

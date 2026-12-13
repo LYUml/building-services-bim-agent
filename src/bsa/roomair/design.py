@@ -190,15 +190,28 @@ def performance(r, b, device, coords):
     )
 
 
-def solve(r, b):
+def solve(r, b, obstacles=()):
     load = duty(r, b)
     device = choose(load, b)
     p = spaces.polygon(r)
+    # Ceiling-level columns or wall offsets can cut through a survey room.
+    low = r["z"] + r["h"] - 0.44
+    keepouts = [
+        e
+        for e in obstacles
+        if e["kind"] in {"WALL", "COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR"}
+        and e["z"] + e["h"] > low
+        and e["z"] < low + 0.44
+        and e["p"].intersection(p).area > 1e-6
+    ]
+    free = p.difference(sh.union_all([e["p"] for e in keepouts])) if keepouts else p
+    if free.is_empty or free.area < 1:
+        raise ValueError("No free ceiling area")
     plans = []
     for span in (1.72, 1.94, 2.20):
         for cost, coords in sorted(
             positions(
-                p,
+                free,
                 max(0.51, b["limits"]["terminal_wall_m"], device[7] / 2000 + 0.075)
                 + 0.012,
                 span,
@@ -229,6 +242,7 @@ def solve(r, b):
         **load,
         **plans[0],
         alternatives=plans[1:3],
+        avoided_obstacles=sorted(t["id"] for t in keepouts),
     )
 
 
@@ -254,9 +268,10 @@ def plan(m, b, hashes):
     validate(b)
     levels = prepare(m, b)
     rows = []
+    obstacles = spaces.parse(m)
     for r in flatten(levels):
         try:
-            rows.append(solve(r, b))
+            rows.append(solve(r, b, obstacles[r["floor"]]))
         except ValueError as exc:
             raise ValueError(r["id"] + " / " + str(exc)) from exc
     return dict(

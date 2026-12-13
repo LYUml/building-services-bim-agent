@@ -1,0 +1,349 @@
+"""Join survey geometry, reopened component IDs and performance findings."""
+
+import json
+from pathlib import Path
+from collections import Counter
+import shapely as sh
+from shapely import affinity
+from bsa import workspace
+from bsa.field import spaces
+from bsa.roomair import design, survey, native
+from bsa.roomair.energy import sha
+from . import bimcraft, pascal, ddc, exchange, text2bim
+
+
+def find_enclosure(walls, tolerance=0.0):
+    # Only use bounded faces. A convex hull would falsely include exterior recesses.
+    region = sh.union_all(walls)
+    if tolerance:
+        region = region.buffer(tolerance, join_style="mitre")
+    rings = [
+        sh.Polygon(ring)
+        for p in sh.get_parts(region)
+        if isinstance(p, sh.Polygon)
+        for ring in p.interiors
+    ]
+    if not rings:
+        return None
+    shell = sh.union_all(rings)
+    return shell.buffer(tolerance, join_style="mitre") if tolerance else shell
+
+
+def installed(a, items, floor):
+    parts = []
+    for key, node in a["nodes"].items():
+        if node["floor"] != floor:
+            continue
+        obj = items[key]
+        x, y, z = obj["xyz"]
+        depth, width, height = node["size"]
+        footprint = sh.box(x - depth / 2, y - width / 2, x + depth / 2, y + width / 2)
+        parts.append(
+            bimcraft.Prism(
+                key,
+                "Unit" if key.startswith("U") else "Terminal",
+                affinity.rotate(
+                    footprint, obj["rotation"], origin=(x, y), use_radians=True
+                ),
+                z - height / 2,
+                z + height / 2,
+                True,
+            )
+        )
+    for key, d in a["ducts"].items():
+        if a["nodes"][d["a"]]["floor"] != floor:
+            continue
+        obj = items[key]
+        p, q = (v["xyz"] for v in obj["ports"])
+        radius = obj["mm"] / 2000
+        if abs(p[2] - q[2]) > 0.0002:
+            raise ValueError("Check nonhorizontal run " + key)
+        footprint = sh.LineString([p[:2], q[:2]]).buffer(radius, cap_style="flat")
+        parts.append(
+            bimcraft.Prism(
+                key, "Duct envelope", footprint, p[2] - radius, p[2] + radius, True
+            )
+        )
+    return parts
+
+
+def evaluate(m, levels, a, receipt, rows, annual):
+    items = receipt["items"]
+    floors = spaces.parse(m)
+    summary = []
+    findings = []
+
+    def add(rule, ids, at, message, pair, systems, **evidence):
+        uids = [items[key]["uid"] for key in ids if key in items]
+        findings.append(
+            dict(
+                level=lv["id"],
+                rule=rule,
+                ids=ids,
+                uids=uids,
+                at=at,
+                message=message,
+                disciplines=pair,
+                systems=systems,
+                evidence=evidence,
+            )
+        )
+
+    by = {t["key"]: t for t in rows}
+    for i, lv in enumerate(levels):
+        source = floors[lv["id"]]
+        zones = {e["id"]: e["p"] for e in source if e["category"] == "area"}
+        background = [
+            e
+            for e in source
+            if e["kind"] in {"WALL", "COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR"}
+        ]
+        walls = [e["p"] for e in background]
+        stairs = [e["p"] for e in source if e["kind"] == "STAIRS"]
+        shell = find_enclosure(walls)
+        supplied = sh.union_all(
+            [
+                e["p"]
+                for e in source
+                if e["category"] == "area" and e["kind"] not in spaces.OUTDOOR
+            ]
+        ).difference(sh.union_all(walls))
+
+        def completeness(boundary):
+            if boundary is None or not supplied.area:
+                return None
+            return min(1.0, supplied.intersection(boundary).area / supplied.area)
+
+        raw = covered = completeness(shell)
+        tolerance = 0
+        if raw is None or raw < 0.995:
+            trial = find_enclosure(walls, 0.0001)
+            fraction = completeness(trial)
+            if fraction and fraction > (raw or 0):
+                tolerance = 0.1
+                covered, shell = fraction, trial
+        partition = pascal.coverage(zones, walls, shell, stairs)
+        if covered is None:
+            partition["coverage_status"] = "unknown"
+        elif covered < 0.995:
+            partition["coverage_status"] = "partial"
+        elif tolerance:
+            partition["coverage_status"] = "tolerance_required"
+        for q in partition["checks"]:
+            message = (
+                "Room footprints overlap on clear floor."
+                if q["rule"] == "zones_overlap"
+                else "Enclosed clear floor has no area claim."
+            )
+            add(
+                q["rule"],
+                q["ids"],
+                [*q["xy"], lv["z"] + 0.1],
+                message,
+                ["Architecture"] * 2,
+                ["Room", "Room" if q["rule"] == "zones_overlap" else "Enclosure"],
+                area_m2=q["area_m2"],
+                equivalent_width_m=q["equivalent_width_m"],
+            )
+        shapes = installed(a, items, i)
+        parts = len(shapes)
+        shapes.extend(
+            bimcraft.Prism(e["id"], e["kind"], e["p"], e["z"], e["z"] + e["h"], False)
+            for e in background
+        )
+        data = bimcraft.inspect(shapes)
+        for hit in data["hits"]:
+            add(
+                "envelope_intersection",
+                hit["ids"],
+                hit["at"],
+                "Review equipment or duct reservation against surveyed opening, column or wall.",
+                ["HVAC", "Architecture"],
+                hit["systems"],
+                largest_intersection_m3=hit["volume_m3"],
+                height_m=hit["overlap_height_m"],
+            )
+        summary.append(
+            dict(
+                level=lv["id"],
+                rooms=len(zones),
+                objects=parts,
+                obstacles=len(background),
+                raw_enclosure_coverage=raw,
+                enclosure_coverage=covered,
+                edge_tolerance_mm=tolerance,
+                coverage_status=partition["coverage_status"],
+                candidate_pairs=data["candidates"],
+                intersections=len(data["hits"]),
+            )
+        )
+        for r in lv["rooms"]:
+            key = r["key"]
+            num = key[1:]
+            t = by[key]
+            q = annual["base"]["zones"][key]
+
+            def issue(tag, description, **details):
+                add(
+                    tag,
+                    ["S" + num, "U" + num, "R" + num],
+                    items["S" + num]["xyz"],
+                    description,
+                    ["HVAC", "Performance"],
+                    ["Supply", tag],
+                    zone=key,
+                    source_area=r["id"],
+                    **details,
+                )
+
+            if not t["geometry_screen"]:
+                issue(
+                    "reach",
+                    "Confirm the supply location and uncovered perimeter.",
+                    coverage=t["coverage"],
+                    ratio=t["throw_ratio"],
+                )
+            speeds = [
+                row["q_lps"] for row in t["speed_checks"] if row["status"] != "pass"
+            ]
+            if speeds:
+                issue(
+                    "speed_range",
+                    "Check reduced or alternate speed operation.",
+                    flow_lps=speeds,
+                )
+            if q["comfort"]["status"] != "pass" or not q["unmet_pass"]:
+                issue(
+                    "comfort",
+                    "Review proposed controls, loads and exposure.",
+                    occupied=q["comfort"],
+                    unmet_h=q["unmet_heating_h"] + q["unmet_cooling_h"],
+                )
+            elif q["sensitivity"]["status"] != "pass":
+                issue(
+                    "air_speed_sensitivity",
+                    "Confirm occupied-zone air speed. The sensitivity case misses the comfort target or has incomplete evidence.",
+                    sensitivity=q["sensitivity"],
+                )
+    counts = Counter()
+    for f in sorted(findings, key=lambda q: (q["rule"], q["level"], q["ids"], q["at"])):
+        key = " / ".join([f["rule"], str(f["level"]), *f["ids"]])
+        counts[key] += 1
+        f["key"] = key + (" / " + str(counts[key]) if counts[key] > 1 else "")
+    return dict(
+        levels=summary,
+        issues=findings,
+        grouped=ddc.summarize(findings),
+        occurrence=dict(Counter(v["rule"] for v in findings)),
+        envelope_review="review"
+        if any(q["coverage_status"] != "measured" for q in summary)
+        else "measured",
+        scope="Partial check of bounded room faces, vertical extrusions and reopened mechanical reservations. Unbounded floor, curved ducts, service sweep, linked models, local air movement and construction approval require independent evidence.",
+        construction_approved=False,
+    )
+
+
+def load(path):
+    return json.loads(Path(path).read_bytes().decode("utf-8-sig"))
+
+
+def publish(d, identity, analysis, items):
+    lookup = {v["uid"]: k for k, v in items.items()}
+    d.mkdir(exist_ok=False, parents=True)
+    bcf = d / "Coordination.bcf"
+    readback = exchange.export(bcf, identity, analysis["issues"], lookup)
+    analysis.update(bcf_sha256=sha(bcf), topics_reopened=readback["count"])
+    path = d / "review.json"
+    with path.open("x", encoding="utf8") as fp:
+        json.dump(analysis, fp, indent=2, allow_nan=False)
+    return dict(
+        review=str(path),
+        bcf=str(bcf),
+        topics=readback["count"],
+        occurrence=analysis["occurrence"],
+        coverage=analysis["envelope_review"],
+        construction_approved=False,
+    )
+
+
+def run(model, brief, issued, out):
+    d = Path(issued).resolve()
+    result = Path(out).resolve()
+    paths = [
+        Path(model),
+        Path(brief),
+        d / "plan.json",
+        d / "Air.rvt",
+        d / "reopened.json",
+        d / "energy/annual.json",
+    ]
+    if not workspace.intake_output(result) or not all(
+        workspace.allowed(v) for v in [*paths, d / "issue.json"]
+    ):
+        raise ValueError("Project inputs and fresh review directory required")
+    info = load(d / "issue.json")
+    keys = ["Model", "Brief", "Proposal", "Revit", "Readback", "Annual"]
+    before = [sha(v) for v in paths]
+    if before != [info["sha256"][k] for k in keys]:
+        raise ValueError("Changed issue inputs")
+    m, b, p, receipt, annual = [load(paths[i]) for i in [0, 1, 2, 4, 5]]
+    design.validate(b)
+    levels = survey.prepare(m, b)
+    rooms = survey.flatten(levels)
+    rows = native.checked(rooms, p["rooms"], b)
+    a = native.system(m, levels, rows, b)
+    measured = native.audit(a, rooms, rows, b, receipt)
+    analysis = evaluate(m, levels, a, receipt, measured, annual)
+    if before != [sha(v) for v in paths]:
+        raise ValueError("Source changed during review")
+    analysis["input_sha256"] = dict(zip(keys, before))
+    return publish(result, str(m["building"]), analysis, receipt["items"])
+
+
+def read_bcf(archive, out, *, receipt=None, ifc=None):
+    dest = Path(out).resolve()
+    if not workspace.intake_output(dest) or not all(
+        workspace.allowed(p) for p in (archive, receipt, ifc) if p
+    ):
+        raise ValueError("Project paths required")
+    lookup = {}
+    sources = {
+        k: Path(p)
+        for k, p in (("receipt", receipt), ("ifc", ifc), ("archive", archive))
+        if p
+    }
+    hashes = {k: sha(p) for k, p in sources.items()}
+    if receipt:
+        for k, v in load(receipt)["items"].items():
+            if not v["uid"] or v["uid"] in lookup:
+                raise ValueError("Ambiguous Revit identity")
+            lookup[v["uid"]] = k
+    if ifc:
+        import ifcopenshell
+
+        model = ifcopenshell.open(str(ifc))
+        for v in model.by_type("IfcRoot"):
+            if not v.GlobalId or v.GlobalId in lookup:
+                raise ValueError("Ambiguous IFC identity")
+            lookup[v.GlobalId] = f"#{v.id()} {v.is_a()} {v.Name or ''}"
+    data = text2bim.inspect_bcf(archive, lookup)
+    if hashes != {k: sha(p) for k, p in sources.items()}:
+        raise ValueError("Changed issue inputs")
+    dest.parent.mkdir(exist_ok=True, parents=True)
+    with dest.open("x", encoding="utf8") as fp:
+        json.dump(
+            dict(
+                data,
+                archive_sha256=hashes["archive"],
+                input_sha256=hashes,
+                construction_approved=False,
+            ),
+            fp,
+            indent=2,
+        )
+    return dict(
+        out=str(dest),
+        topics=data["count"],
+        unresolved=len(data["unresolved"]),
+        construction_approved=False,
+    )

@@ -53,3 +53,10 @@ to this skill. MCP clients can read the same files under
 - [CFD evidence](references/cfd.md) covers simulation inputs, convergence and smoke-layer results.
 - [Release review](references/release.md) covers handovers, native reopening, scale, sheet reviews and dependency checks.
 - [Domain checks](references/domain-checks.md) covers calculation, BIM, HVAC, water, electrical and energy evidence for supported workflows.
+
+
+## Review partitioned residential HVAC
+
+For a normalized metric building, project brief and matching EPW, use `bsa_design_room_air` to prepare a plan and `bsa_issue_room_air` to issue it. The issuer can also plan automatically. It verifies native connections before annual comparison, marks extra review items on the drawing and writes `Coordination/Coordination.bcf`. Inspect every plotted sheet. A passing room-average comfort result still needs local air speed and product evidence.
+
+To audit an existing unchanged issue without launching the hosts again, use `bsa_review_room_air` with the original model, brief, issue directory and a fresh output path. Read the BCF with `bsa_read_bcf` and the issue's `reopened.json` receipt or the corresponding IFC. Check unresolved selections. Treat tolerance-dependent or incomplete room enclosures, reservation intersections and sensitivity failures as open issues. Source methods and limits are in `docs/REUSE_SURVEY.md`.

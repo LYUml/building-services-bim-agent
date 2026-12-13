@@ -144,6 +144,17 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_review_room_air(model:str,brief:str,issued:str,out:str)->dict[str,Any]:
+        """Check surveyed room coverage, native reservations and comfort. Save BCF issues and verify their selections."""
+        return invoke("bsa.spatial_review.review.run",local(model),local(brief),local(issued),local(out))
+
+    @server.tool(annotations=write)
+    def bsa_read_bcf(archive:str,out:str,receipt:str|None=None,ifc:str|None=None)->dict[str,Any]:
+        """Summarize offline BCF topics and resolve selection references against an optional Revit receipt or IFC."""
+        return invoke("bsa.spatial_review.review.read_bcf",local(archive),local(out),
+                      receipt=local(receipt) if receipt else None,ifc=local(ifc) if ifc else None)
+
+    @server.tool(annotations=write)
     def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None)->dict[str,Any]:
         """Reopen room HVAC circuits and DWGs, restore pinned EnergyPlus if needed and reconcile three annual simulations."""
         if not (revit and pyrevit_runner and options.get("autocad")):

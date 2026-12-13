@@ -55,11 +55,22 @@ def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
         "Readback": digest(d / "reopened.json"),
         "Annual": digest(d / "energy/annual.json"),
     }
+    from bsa.spatial_review import review
+
+    analysis = review.evaluate(m, levels, a, receipt, measured, data)
+    analysis["input_sha256"] = {
+        k: artifacts[k]
+        for k in ("Model", "Brief", "Proposal", "Revit", "Readback", "Annual")
+    }
+    coordination = review.publish(
+        d / "Coordination", str(m["building"]), analysis, receipt["items"]
+    )
+    artifacts["BCF"] = analysis["bcf_sha256"]
     sheets = []
     for i, lv in enumerate(levels):
         name = f"M-{i + 1:03d}"
         file = d / (name + ".json")
-        save(file, sheet.drawing(m, lv, i, measured, a, data))
+        save(file, sheet.drawing(m, lv, i, measured, a, data, analysis))
         result = drawing_document.run(file, d / name, autocad=Path(autocad))
         plot = result["plot"]
         if not (
@@ -72,7 +83,9 @@ def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
         artifacts[name] = result["dwg_sha256"]
         sheets.append(dict(sheet=name, reopened=True, plot=plot))
     file = d / "Performance.pdf"
-    pages = report.publish(file, m, b, rooms, measured, data, artifacts, alerts)
+    pages = report.publish(
+        file, m, b, rooms, measured, data, artifacts, alerts, analysis
+    )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
     if len(pdf.pages) != pages or not all(
@@ -101,6 +114,7 @@ def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        coordination=coordination,
         speed_review={
             v["key"]: [q["q_lps"] for q in v["speed_checks"] if q["status"] != "pass"]
             for v in measured

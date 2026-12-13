@@ -5,7 +5,7 @@ from reportlab.lib.colors import HexColor
 from .annual import METERS
 
 
-def publish(file, m, b, rooms, rows, perf, hashes, alerts):
+def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     c = Canvas(str(file), pagesize=(842, 595))
     c.setTitle("Room conditioning | " + str(m["building"]))
     c.setAuthor("Building Services BIM Agent")
@@ -380,6 +380,101 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts):
         ]
     ):
         txt(36, 430 + j * 23, line, 10, sea if j == 0 else quiet, j == 0)
+    if coordination:
+        issues = coordination["issues"]
+        for start in range(0, max(1, len(issues)), 9):
+            page(
+                "Room and installation review",
+                f"{len(issues)} open topics   /   {len(coordination['grouped']['patterns'])} repeated patterns   /   Open Coordination.bcf to inspect the linked equipment.",
+            )
+            row(
+                119,
+                [42, 120, 206, 301, 396, 486, 594, 686],
+                [
+                    "Level",
+                    "Areas",
+                    "MEP items",
+                    "Candidates",
+                    "Overlaps",
+                    "Raw cover",
+                    "Adjusted",
+                    "Boundary",
+                ],
+            )
+            for i, lvl in enumerate(coordination["levels"][:6]):
+
+                def pct(x):
+                    return f"{x * 100:.2f}%" if x is not None else "Unknown"
+
+                row(
+                    137 + 16 * i,
+                    [42, 120, 206, 301, 396, 486, 594, 686],
+                    [
+                        lvl["level"],
+                        lvl["rooms"],
+                        lvl["objects"],
+                        lvl["candidate_pairs"],
+                        lvl["intersections"],
+                        pct(lvl["raw_enclosure_coverage"]),
+                        pct(lvl["enclosure_coverage"]),
+                        lvl["coverage_status"].replace("_", " "),
+                    ],
+                )
+            txt(
+                36,
+                235,
+                "Check closure against the source. Adjusted coverage tests a 0.1 mm edge tolerance only where the measured perimeter was incomplete.",
+                9.5,
+                quiet,
+            )
+            txt(
+                36,
+                254,
+                "Reservation overlaps are possible conflicts with surveyed objects. Equipment and circular duct envelopes are conservative.",
+                9.5,
+                quiet,
+            )
+            row(
+                283, [42, 136, 323, 565], ["Level", "Topic", "Elements", "Action"], True
+            )
+            for n, item in enumerate(issues[start : start + 9]):
+                zone = item["evidence"].get("zone", "")
+                action = dict(
+                    reach="Check farthest occupied point",
+                    speed_range="Verify alternate fan settings",
+                    air_speed_sensitivity="Measure local air velocity",
+                    comfort="Review controls and weather",
+                    floor_unclaimed="Confirm area classification",
+                    zones_overlap="Check room partitions",
+                    envelope_intersection="Coordinate service clearances",
+                )[item["rule"]]
+                ids = ", ".join(item["ids"][:5]) or "Survey"
+                row(
+                    306 + n * 23,
+                    [42, 136, 323, 565],
+                    [
+                        item["level"],
+                        item["rule"].replace("_", " "),
+                        zone + "   " + ids,
+                        action,
+                    ],
+                )
+            if not issues:
+                txt(
+                    42,
+                    314,
+                    "No issues identified within these checks. Confirm all unmeasured areas and product data.",
+                    10,
+                    sea,
+                )
+            txt(
+                36,
+                531,
+                "CHK marks an unmet or unverified design criterion. BCF identifies an additional coordination or sensitivity concern.",
+                10,
+                sea,
+                True,
+            )
     page(
         "Model and calculation records",
         "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",

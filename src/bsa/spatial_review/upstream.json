@@ -1,0 +1,42 @@
+{
+  "pascal": {
+    "repo": "https://github.com/pascalorg/editor",
+    "revision": "c7ac5442e4c30789ff43f54faeafc81147a772c8",
+    "license": "MIT",
+    "files": {
+      "packages/core/LICENSE": "e2cc045b6343cfdc3f19d5453e231f1a0bcc9abf4ec2d68b4d44d8a06a4bb6fb",
+      "packages/core/src/agent-operations/zone-coverage.ts": "9a20c17a6367e6d408ed1fc9a4ffdb1d34f7267404889359f9cb158fb5bb1709"
+    },
+    "changes": "Port of equivalentWidth, strips, wideEnough, room overlap and clear-floor subtraction from zone-coverage. Use measured shell rings, Shapely mitre buffers and per-level completeness diagnostics."
+  },
+  "bimcraft": {
+    "repo": "https://github.com/IPedrax/BIMCraft",
+    "revision": "48cc95101ee094155d4e583c9d4a652ff0b69f2d",
+    "license": "MIT",
+    "files": {
+      "LICENSE-MIT": "af6cacabef37fa9a7091d5f854387e9b59e92ff9b4d4a328730dda8c1ddece29",
+      "crates/core/src/clash.rs": "b7999dffd11f5ce3ba33591e3f40f74a0ce8372abf241e604526bd54cf491030"
+    },
+    "changes": "Rust Box3 overlap, longest-axis sweep, category-pair budget and deterministic ID ordering ported to Python in metres. Replace solid mesh intersection with rotated plan footprint and extrusion overlap. Report reservations separately from confirmed clashes."
+  },
+  "ddc": {
+    "repo": "https://github.com/datadrivenconstruction/DDC_Skills_for_AI_Agents_in_Construction",
+    "revision": "410ed1e71e4a5c6fd231afd0c8d1e586a9f546e8",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "b3942ae24f8a53f13fc75541877d4167014f201efd4eb1b62efd083e6352d500",
+      "2_DDC_Book/4.3-BIM-Validation-Pipeline/clash-resolution-analyzer/SKILL.md": "773729ac287710e5d9689cc12678d12abecb18a688bce665eb25b45f65ddcecb"
+    },
+    "changes": "Ported analyze_patterns and generate_coordination_matrix from Python snippets only, preserving unordered grouping. Stable issue keys and separate actionable vs review evidence. No book, cost data, services, macros or prompts."
+  },
+  "text2bim": {
+    "repo": "https://github.com/dcy0577/Text2BIM",
+    "revision": "b71b83d0d6640e7dfe7af3fda17b40fb3cfd70dc",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "4d8ef131502390fe782c5640395e892ae63c44863dad698e62b21e01e29b0585",
+      "tool_agent/solibri_checker.py": "018262abb2822ad1898c5907e9c9c347067c5e44d740c3589fca8389ac1c6711"
+    },
+    "changes": "Ported extract_issue_descriptions and process_bcf_report topic, description and component mapping. Stream scoped XML entries directly, resolve explicit viewpoint links, retain missing IDs. No Solibri execution, SDK, archive extraction, application scripts or model prompts."
+  }
+}

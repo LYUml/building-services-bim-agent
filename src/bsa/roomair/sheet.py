@@ -5,7 +5,7 @@ import shapely as sh
 from bsa.field.spaces import polygon
 
 
-def drawing(m, lv, idx, rows, a, annual):
+def drawing(m, lv, idx, rows, a, annual, coordination=None):
     els = [
         e
         for e in m["elements"]
@@ -179,6 +179,22 @@ def drawing(m, lv, idx, rows, a, annual):
             if t["geometry_screen"] and ct["status"] == "pass" and zone["unmet_pass"]
             else "CHK"
         )
+        if (
+            coordination
+            and flag == "OK"
+            and any(
+                (
+                    "U" + j in f["ids"]
+                    or "R" + j in f["ids"]
+                    or "S" + j in f["ids"]
+                    or "BR" + j in f["ids"]
+                    or "BS" + j in f["ids"]
+                    or r["id"] in f["ids"]
+                )
+                for f in coordination["issues"]
+            )
+        ):
+            flag = "BCF"
         y = 522 - step * (i + 1)
         line(524, y + 7, 820, y + 7)
         for (x, _), label in zip(
@@ -270,7 +286,7 @@ def drawing(m, lv, idx, rows, a, annual):
         [
             "Confirm actual access, fan pressure, ceiling depth and structural clearances.",
             "Check noise, cooling drop, low speed throw and return short circuiting.",
-            "CHK requires review of reach, comfort or unmet hours in the performance report.",
+            "CHK   Review design limits.     BCF   Open the linked coordination issue.",
             "Confirm outdoor siting, drainage, refrigerant limits and existing ventilation.",
         ]
     ):

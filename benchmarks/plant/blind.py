@@ -123,6 +123,7 @@ def work(a):
                 raise ValueError("Input mismatch")
             args = SimpleNamespace(
                 arm=arm,
+                masked=True,
                 source=None,
                 inventory=None,
                 work=target,

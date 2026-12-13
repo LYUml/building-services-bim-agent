@@ -1,4 +1,5 @@
 # Source-linked fixtures and recorded artifacts must keep their exact hashed bytes
+src/bsa/spatial_review/*.LICENSE -text
 src/bsa/roomair/comfort.LICENSE -text
 benchmarks/roomair/*.json text eol=lf
 benchmarks/roomair/task.txt text eol=lf

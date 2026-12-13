@@ -52,6 +52,10 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',
+                 'survey, brief and unchanged native issue folder','room claims, reservation overlaps, comfort risks and reopened BCF'))
+    rows.append(('read coordination topics','bsa coordination read-bcf','bsa_read_bcf',
+                 'BCF with optional Revit readback or IFC','linked issues, descriptions and unresolved references'))
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
                  'surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
@@ -109,6 +113,12 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    review=commands.add_parser('review-room-air',help='Audit an unchanged issue for room coverage, clashes and performance risks')
+    for key in ('model','brief','issued'):review.add_argument(key,type=Path)
+    review.add_argument('--out',type=Path,required=True)
+    reader=commands.add_parser('read-bcf',help='Read referenced BCF selections and resolve IFC or Revit identities')
+    reader.add_argument('archive',type=Path)
+    for key in ('out','receipt','ifc'):reader.add_argument('--'+key,type=Path,required=key=='out')
     for operation in ('design-plant','issue-plant','design-room-air','issue-room-air'):
         plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Open-floor air system with rooftop recovery, risers and terminals')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
@@ -226,6 +236,12 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='review-room-air':
+        from .spatial_review.review import run
+        result=run(args.model,args.brief,args.issued,args.out)
+    elif args.operation=='read-bcf':
+        from .spatial_review.review import read_bcf
+        result=read_bcf(args.archive,args.out,receipt=args.receipt,ifc=args.ifc)
     elif args.operation=='issue-room-air':
         from .roomair.issue import run
         result=run(args.model,args.brief,args.out,weather=args.weather,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad)
