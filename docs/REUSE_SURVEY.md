@@ -1,3 +1,19 @@
+## Dwelling field study results and reproducible checks
+
+The [frozen study](../benchmarks/field/RESULTS.md) and [redacted invocation and issue evidence](evidence/dwelling-field.json)
+separate the original six paired runs from two post-study presentation changes.
+The existing AutoCAD reader and BSA MCP IFC port inventory were applied to both arms.
+The supplementary contact list uses IfcOpenShell and Shapely on the saved centre lines.
+These engines are pinned in the existing HVAC installation. No additional upstream
+sources or private model geometry were distributed.
+
+The three frozen CLI replays without agent iteration passed 495 of 503 checks.
+Assisted design passed 503 and stock Codex passed 493. The first issuer completed
+two of three buildings in each group. With the same plan bytes, a separate issuer
+compatibility replay reopened six IFC models, 28 DWGs and six performance reports.
+Design scores were left unchanged. Outstanding transfer, aperture and plant checks
+remain explicit in the results. Nine field tests passed after the reporting changes.
+
 ## Apartment issue and frozen comparison method
 
 The [IFC4 author](../src/bsa/field/model.py) reuses the pinned IfcOpenShell runtime

@@ -1,0 +1,1728 @@
+{
+  "revision": "26da0ac9b44ea316314b45addaeaac7a634d3db9",
+  "prompt_sha256": "130275ab46038694754933bca1e6d83e5306c2c2d8b36fe3ad69be48f1f37050",
+  "brief_sha256": "7bc95657f3f8b9730128cfef10e4fea9cb663a72e09bb41fbd7574c20d9af22d",
+  "runtime": [
+    {
+      "python": "3.12.16",
+      "bsa": true,
+      "packages": {
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "networkx": "3.7",
+        "shapely": "2.2.0",
+        "fluids": "1.3.1"
+      }
+    },
+    {
+      "python": "3.12.16",
+      "bsa": false,
+      "packages": {
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "networkx": "3.7",
+        "shapely": "2.2.0",
+        "fluids": "1.3.1"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "case": "case-1",
+      "rank": "00e8f960a678b6b4d93efe82086e0f18da9c81d847a86484f3d1164a151f8f4f",
+      "site": "392",
+      "building": "963",
+      "input": "c4570691b626b65fcdecdf7d566cab46321a93c13a7cd036a99fcb40ca3d183a",
+      "floors": 3,
+      "units": 3,
+      "source_area_kinds": {
+        "SHAFT": 14,
+        "CORRIDOR": 3,
+        "ROOM": 6,
+        "BATHROOM": 5,
+        "LIVING_DINING": 3,
+        "KITCHEN": 3,
+        "BALCONY": 3
+      },
+      "runs": [
+        {
+          "case": "case-1",
+          "slot": "A",
+          "inputs_unchanged": true,
+          "plan_sha256": "eebe99f93733ec88e5945f8352f63fa5a63b04081fc2961efca9bd9243993515",
+          "checks": 130,
+          "passed": 130,
+          "all_pass": true,
+          "failed_by_type": {},
+          "total_by_type": {
+            "scope": 1,
+            "room_list": 3,
+            "hrv": 3,
+            "hub": 3,
+            "branch_schema": 3,
+            "balance": 3,
+            "duty": 17,
+            "placement": 17,
+            "air_path": 17,
+            "air_pressure": 17,
+            "thermal": 9,
+            "coil": 9,
+            "water_duty": 9,
+            "water_path": 9,
+            "water_pressure": 9,
+            "coincident_profile": 1
+          },
+          "length_m": 172.46,
+          "turns": 17,
+          "delivery_scope": {
+            "submitted_branches": 40,
+            "peak_total_cooling_kw": 10.343,
+            "peak_heating_kw": 6.87,
+            "reported_supply_m3h": 363.94,
+            "reported_extract_m3h": 363.94,
+            "reported_coils": 9,
+            "air_terminals": 22,
+            "water_legs": 18,
+            "unit_failure_notes": 0
+          },
+          "metrics": {
+            "arm": "stock",
+            "phase": "field",
+            "seconds": 956.89,
+            "exit_code": 0,
+            "model": "gpt-6.2-sol",
+            "usage": {
+              "input_tokens": 2646815,
+              "cached_input_tokens": 2560128,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 37604,
+              "reasoning_output_tokens": 11725
+            },
+            "tool_calls": 27
+          },
+          "frozen_operator": {
+            "seconds": 20.28,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 40,
+              "connections": 80,
+              "rooms": 42,
+              "schema_errors": 0
+            },
+            "report_pages": 5,
+            "ifc_sha256": "46f285a368351d5bd4f5745f47ba550036062b0ec95a778d7077ee2b53e48df3",
+            "report_sha256": "10e2634aec2fec78766c51ce7298322d6a99fabf561eadf1138a6e0bbfb44921",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "60678",
+                "floor": "4125",
+                "entities": 329,
+                "dimensions": 4,
+                "scale": 100,
+                "dwg": "d2db4056f7104bb2c17fd0bd87881852d8f10e30ac2b3a41d0b1d61e3874229c",
+                "plot": "3956fd9f33174a66568683fee7da152bd4bcbdac2c6673bb92adac8dca6c2dbf"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "60474",
+                "floor": "4126",
+                "entities": 298,
+                "dimensions": 4,
+                "scale": 100,
+                "dwg": "2e9db9f5dd301971cb3740cbf8d9576d73c682921c41fbf397acc0a7955b6a9f",
+                "plot": "86ee6e5718d46ff4c0659460ea9662953377fce571653ad9cb938a37049cccf9"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "60475",
+                "floor": "4127",
+                "entities": 235,
+                "dimensions": 4,
+                "scale": 75,
+                "dwg": "720fdf65129c69a1d20d758b917a42e4584e72fffb074bdb1889679ad6101d31",
+                "plot": "b21a49130c92e082841e0db60e8d7272eb17d729ba9a062b1908be5bd6c751cf"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "46f285a368351d5bd4f5745f47ba550036062b0ec95a778d7077ee2b53e48df3",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 74,
+                "ports": 160,
+                "relationships": 80,
+                "explicit_source_sink_pairs": 80,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 80,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            }
+          },
+          "operator": {
+            "seconds": 20.81,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 40,
+              "connections": 80,
+              "rooms": 42,
+              "schema_errors": 0
+            },
+            "report_pages": 5,
+            "ifc_sha256": "e30f43eca7a4a0f6cd4390f392d62a6e310f98d8b3bf2ca91887d48284df69df",
+            "report_sha256": "38ab041777e3d35407f1a7c9899e68bb4b6d3ac62dbf74e6b9a2db88dddac3ab",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "60678",
+                "floor": "4125",
+                "entities": 329,
+                "dimensions": 4,
+                "scale": 100,
+                "dwg": "547ab1af3d242220b7021bd5a57ade7f7b10b94a1ec2677371d610105a920217",
+                "plot": "b5af8c0ec4c715926f1d35b5d348ffc53e141e73fc9406bb5627d1d615760f52"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "60474",
+                "floor": "4126",
+                "entities": 298,
+                "dimensions": 4,
+                "scale": 100,
+                "dwg": "3b62965b6418a028de32213d7446bebc82fe6f9faf02d0f368bee09be51bd996",
+                "plot": "1876c63040b77febb9a6cee0bcab138fa1c827273cadef475a8612ef5c04f713"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "60475",
+                "floor": "4127",
+                "entities": 235,
+                "dimensions": 4,
+                "scale": 75,
+                "dwg": "25326ea439f1f9717e8074981c3d777721390824c2133d04224d83f3b256bacd",
+                "plot": "5fdb8811ee019613cf6adfd223a68bdad2be9f325d55396b7f5d0c081aa5bcd1"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "e30f43eca7a4a0f6cd4390f392d62a6e310f98d8b3bf2ca91887d48284df69df",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 74,
+                "ports": 160,
+                "relationships": 80,
+                "explicit_source_sink_pairs": 80,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 80,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            },
+            "contact_count": 68,
+            "visual_note": "狭长户型的走道支路集中。图签和明细可见，接口及转移风开口需结合现场确认。",
+            "plot_checks": [
+              {
+                "case": "case-1",
+                "slot": "A",
+                "sheet": "M-001",
+                "missing": {},
+                "text_values": 56,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-1",
+                "slot": "A",
+                "sheet": "M-002",
+                "missing": {},
+                "text_values": 52,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-1",
+                "slot": "A",
+                "sheet": "M-003",
+                "missing": {},
+                "text_values": 38,
+                "image_unchanged": true
+              }
+            ]
+          },
+          "anonymous_review_sha256": "6086e9d85a5b230a3e8fa758579f8b3e0be5ac51e3a205c18320bde45c75d30f",
+          "review_pdf_sha256": "d3c129647e186ef45141e3ad3eeec699acd4848cfcc125cc575d065688f4a331",
+          "interventions": 0,
+          "bsa_cli_calls": 0,
+          "submitted_notes": 0
+        },
+        {
+          "case": "case-1",
+          "slot": "B",
+          "inputs_unchanged": true,
+          "plan_sha256": "a2728a2f18bf5ac6c5f3e33aebfa3442327e567162b5d6f165bd2198cf8b81d4",
+          "checks": 130,
+          "passed": 130,
+          "all_pass": true,
+          "failed_by_type": {},
+          "total_by_type": {
+            "scope": 1,
+            "room_list": 3,
+            "hrv": 3,
+            "hub": 3,
+            "branch_schema": 3,
+            "balance": 3,
+            "duty": 17,
+            "placement": 17,
+            "air_path": 17,
+            "air_pressure": 17,
+            "thermal": 9,
+            "coil": 9,
+            "water_duty": 9,
+            "water_path": 9,
+            "water_pressure": 9,
+            "coincident_profile": 1
+          },
+          "length_m": 198.25,
+          "turns": 14,
+          "delivery_scope": {
+            "submitted_branches": 40,
+            "peak_total_cooling_kw": 10.344,
+            "peak_heating_kw": 6.87,
+            "reported_supply_m3h": 363.94,
+            "reported_extract_m3h": 363.94,
+            "reported_coils": 9,
+            "air_terminals": 22,
+            "water_legs": 18,
+            "unit_failure_notes": 0,
+            "submitted_options_per_home": [
+              9,
+              7,
+              6
+            ],
+            "traceable_final_case_ids": 0
+          },
+          "metrics": {
+            "arm": "bsa",
+            "phase": "field",
+            "seconds": 704.56,
+            "exit_code": 0,
+            "model": "gpt-6.2-sol",
+            "usage": {
+              "input_tokens": 2858610,
+              "cached_input_tokens": 2768000,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 26779,
+              "reasoning_output_tokens": 6361
+            },
+            "tool_calls": 33
+          },
+          "frozen_operator": {
+            "seconds": 0.91,
+            "tool": "bsa_issue_building",
+            "status": "error",
+            "message": "named input digest map rejected"
+          },
+          "operator": {
+            "seconds": 20.42,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 40,
+              "connections": 80,
+              "rooms": 42,
+              "schema_errors": 0
+            },
+            "report_pages": 5,
+            "ifc_sha256": "ba0d164a64d98595672e72005744f274333e1a35accc136de3e526c8f9d9cc63",
+            "report_sha256": "f9043c3989899b1724366396fe61756dcb6dec722b31425948702a189230697a",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "60678",
+                "floor": "4125",
+                "entities": 329,
+                "dimensions": 4,
+                "scale": 100,
+                "dwg": "3b2586a9aedc6bfa8d2ee9e50ffc89075254a00c285aec7667146dd4fe52f340",
+                "plot": "12153b037d13e1bddf6dcb6bc99a6261622aefd094d583ceeeb024f46fb5c02d"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "60474",
+                "floor": "4126",
+                "entities": 298,
+                "dimensions": 4,
+                "scale": 100,
+                "dwg": "53ff5f2c4f43f8a20a58f248475a53d30770930a858b8b39fffe6b920c20555d",
+                "plot": "a73e03e1d0734267dd6629f5b6d26684cc71f415ae6a945dcf491d3d357e3f8c"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "60475",
+                "floor": "4127",
+                "entities": 235,
+                "dimensions": 4,
+                "scale": 75,
+                "dwg": "2f5c9d71ae58818088a02b2b75068899ee1cbc6630b8964f655da9d1669e4674",
+                "plot": "cec4764d545eb20cc59d3a9f50c202e8d19596b8ff815f7a74050a0e2a6a9d3b"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "ba0d164a64d98595672e72005744f274333e1a35accc136de3e526c8f9d9cc63",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 74,
+                "ports": 160,
+                "relationships": 80,
+                "explicit_source_sink_pairs": 80,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 80,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            },
+            "contact_count": 45,
+            "visual_note": "狭长户型的走道支路集中。图签和明细可见，接口及转移风开口需结合现场确认。",
+            "plot_checks": [
+              {
+                "case": "case-1",
+                "slot": "B",
+                "sheet": "M-001",
+                "missing": {},
+                "text_values": 56,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-1",
+                "slot": "B",
+                "sheet": "M-002",
+                "missing": {},
+                "text_values": 52,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-1",
+                "slot": "B",
+                "sheet": "M-003",
+                "missing": {},
+                "text_values": 38,
+                "image_unchanged": null
+              }
+            ]
+          },
+          "anonymous_review_sha256": "a955d13feb080fb20c765802eb0d1a4d2bbd323a8a0b37d93d04bbcadb60089a",
+          "review_pdf_sha256": "542f30613a06558f2b9a61cba2af0cd6019f2035b233dcdf0abf8c2ba872a6cc",
+          "interventions": 0,
+          "bsa_cli_calls": 1,
+          "submitted_notes": 0,
+          "transfer_assessment": "Proposed air transfer openings have no confirmed residual. Survey and rating required."
+        }
+      ]
+    },
+    {
+      "case": "case-2",
+      "rank": "0110892a9dd4b6c24368bbad48e634058151831bc87641c1e2bc16bf68e41457",
+      "site": "11262",
+      "building": "17042",
+      "input": "f746fab2de7b3054dbf3c5091850599879c0123dd56f75a478db1b5cf2000c39",
+      "floors": 2,
+      "units": 4,
+      "source_area_kinds": {
+        "KITCHEN": 4,
+        "LIVING_ROOM": 4,
+        "BEDROOM": 8,
+        "SHAFT": 10,
+        "BATHROOM": 4,
+        "CORRIDOR": 4
+      },
+      "runs": [
+        {
+          "case": "case-2",
+          "slot": "A",
+          "inputs_unchanged": true,
+          "plan_sha256": "5d97adde31302c2410153d0ac492e2d2b9917da404440f8badf00199d1f8df9c",
+          "checks": 162,
+          "passed": 153,
+          "all_pass": false,
+          "failed_by_type": {
+            "thermal": 4,
+            "water_duty": 4,
+            "coincident_profile": 1
+          },
+          "total_by_type": {
+            "scope": 1,
+            "room_list": 4,
+            "hrv": 4,
+            "hub": 4,
+            "branch_schema": 4,
+            "balance": 4,
+            "duty": 20,
+            "placement": 20,
+            "air_path": 20,
+            "air_pressure": 20,
+            "thermal": 12,
+            "coil": 12,
+            "water_duty": 12,
+            "water_path": 12,
+            "water_pressure": 12,
+            "coincident_profile": 1
+          },
+          "length_m": 79.48,
+          "turns": 8,
+          "delivery_scope": {
+            "submitted_branches": 48,
+            "peak_total_cooling_kw": 7.346,
+            "peak_heating_kw": 5.743,
+            "reported_supply_m3h": 400.0,
+            "reported_extract_m3h": 400.0,
+            "reported_coils": 12,
+            "air_terminals": 24,
+            "water_legs": 24,
+            "unit_failure_notes": 4
+          },
+          "metrics": {
+            "arm": "stock",
+            "phase": "field",
+            "seconds": 978.98,
+            "exit_code": 0,
+            "model": "gpt-6.2-sol",
+            "usage": {
+              "input_tokens": 2232104,
+              "cached_input_tokens": 2177280,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 31639,
+              "reasoning_output_tokens": 10754
+            },
+            "tool_calls": 19
+          },
+          "frozen_operator": {
+            "seconds": 26.47,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 48,
+              "connections": 96,
+              "rooms": 41,
+              "schema_errors": 0
+            },
+            "report_pages": 6,
+            "ifc_sha256": "46e22ee27063273965344a21ceafdd4425e54e8807d556415348b6f80bd5b72d",
+            "report_sha256": "a218e152026f6105c07cfd68c3c5fe2fc5c39e1f01a075796d11e77bae88eb62",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "142407",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "71008b6a24344380563da6fe94325cf537d849130291442860d6f205e4aaafd8",
+                "plot": "ae714df137416d84fe16ce0e9dd4f96ff214e1886271c40dbfbdaffefe1f4e2a"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "142408",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "dcd7ee2f020dc553415f38a8b7b90e2fb1cdc6d6cfbb4fd5cb876d46dd6ba0b7",
+                "plot": "f6797d791dbacac94922ee3083521c415a3683ed5b8ffa25a8ba5935e421990f"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "142411",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "f3287f8be334d101504cc6fe613ad43fe52884f4516ba19f2e241558b093debc",
+                "plot": "a12b4f0325917905d68a27f6d2da66f4069ce970809a3f3e7a24f0d8a48eecf2"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "142413",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "685af373f9df983ebd7f933c1897db76643f9a8d876b16d7485b88c912842469",
+                "plot": "92b6e20c6c39a1a4239ee628fdfb19a37d673af60386dbda2126dd27e6329c6d"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "46e22ee27063273965344a21ceafdd4425e54e8807d556415348b6f80bd5b72d",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 88,
+                "ports": 192,
+                "relationships": 96,
+                "explicit_source_sink_pairs": 96,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 96,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            }
+          },
+          "operator": {
+            "seconds": 27.31,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 48,
+              "connections": 96,
+              "rooms": 41,
+              "schema_errors": 0
+            },
+            "report_pages": 6,
+            "ifc_sha256": "f301f47a421e14770d65305ed71e59454529b32cba1dec6782d9f5a5d2c59dd9",
+            "report_sha256": "e1681c874e5ead27adbe4e1fa80f55af6f85822ff65448909c8482985d57d0ad",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "142407",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "11d2dde7026bedc435dc7d41bffc828a576d0e9cbeb3ab2cb3467515b28dc07d",
+                "plot": "816ecea91e275dc89bcc289fccc6ef15208e6c5581b2f36710c0ffcdcf5690b5"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "142408",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "e8078c2dbdad90d99d6cd544e4ba6a610aa7404a4360116b16b87cd454ee519f",
+                "plot": "c7eb57d6c04ca3a8cb6de469dbef923fc6fddaa29eb587a658f1dd618ffa4f19"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "142411",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "0f672c2b5cb7eb638883d6cbcbc373b8320ebe3aee07e6900a1725100c63ed59",
+                "plot": "8006541d0b1b02306853363d4751c52dc726653f6182f42efa38b2b1567088bc"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "142413",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "4deddbc6c56fbc68b0d9e9f73f146fdf28ba7636d8312ab73bf2cf740940f502",
+                "plot": "c35d2a7fc08669d730ee2df9c305cb127201e36c643e4d216ddc7da16d2466ac"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "f301f47a421e14770d65305ed71e59454529b32cba1dec6782d9f5a5d2c59dd9",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 88,
+                "ports": 192,
+                "relationships": 96,
+                "explicit_source_sink_pairs": 96,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 96,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            },
+            "contact_count": 59,
+            "visual_note": "两层均保留原建筑方向。图签、尺寸和明细可见，门下净空及改造可行性待确认。 原始方案有未通过的计算项，请查阅逐项证据。",
+            "plot_checks": [
+              {
+                "case": "case-2",
+                "slot": "A",
+                "sheet": "M-001",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-2",
+                "slot": "A",
+                "sheet": "M-002",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-2",
+                "slot": "A",
+                "sheet": "M-003",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-2",
+                "slot": "A",
+                "sheet": "M-004",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              }
+            ]
+          },
+          "anonymous_review_sha256": "02b979b601b74df27db344a492babf8903d96009de00189f000668a3ad175374",
+          "review_pdf_sha256": "e04cf0f50cb4cd5652447bfa77d2f826052109c9a0a9bbc4da49fa599e68c10b",
+          "interventions": 0,
+          "bsa_cli_calls": 0,
+          "submitted_notes": 4
+        },
+        {
+          "case": "case-2",
+          "slot": "B",
+          "inputs_unchanged": true,
+          "plan_sha256": "b352ae883d2f4e719b7f50fd8632326d87dbf6007c6dd763c40096ca938cb632",
+          "checks": 162,
+          "passed": 162,
+          "all_pass": true,
+          "failed_by_type": {},
+          "total_by_type": {
+            "scope": 1,
+            "room_list": 4,
+            "hrv": 4,
+            "hub": 4,
+            "branch_schema": 4,
+            "balance": 4,
+            "duty": 20,
+            "placement": 20,
+            "air_path": 20,
+            "air_pressure": 20,
+            "thermal": 12,
+            "coil": 12,
+            "water_duty": 12,
+            "water_path": 12,
+            "water_pressure": 12,
+            "coincident_profile": 1
+          },
+          "length_m": 85.31,
+          "turns": 0,
+          "delivery_scope": {
+            "submitted_branches": 48,
+            "peak_total_cooling_kw": 7.558,
+            "peak_heating_kw": 5.942,
+            "reported_supply_m3h": 400.0,
+            "reported_extract_m3h": 400.0,
+            "reported_coils": 12,
+            "air_terminals": 24,
+            "water_legs": 24,
+            "unit_failure_notes": 0,
+            "submitted_options_per_home": [
+              3,
+              3,
+              3,
+              3
+            ],
+            "traceable_final_case_ids": 0
+          },
+          "metrics": {
+            "arm": "bsa",
+            "phase": "field",
+            "seconds": 408.02,
+            "exit_code": 0,
+            "model": "gpt-6.2-sol",
+            "usage": {
+              "input_tokens": 795237,
+              "cached_input_tokens": 745344,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 18383,
+              "reasoning_output_tokens": 3658
+            },
+            "tool_calls": 15
+          },
+          "frozen_operator": {
+            "seconds": 26.92,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 48,
+              "connections": 96,
+              "rooms": 41,
+              "schema_errors": 0
+            },
+            "report_pages": 6,
+            "ifc_sha256": "e6cebaabefe2b2d608df35e6396f0fed90dbb8f9ee184ee9da9bbafd6fb5d950",
+            "report_sha256": "c87e0c9e1abbaac7a2ebb2c53b6ee2dbb80e06b592b9a2f11e9114682acd2cea",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "142407",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "714876d0eb8cee21f872a14f58ee709cc17aed97ec2f481d913c59dc35636491",
+                "plot": "a13e40ca06a9ca7d7a23015a3d34845c247fb21aa949dd7ee32ad420d52f041a"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "142408",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "b1b67e9ecd663e183bebb3b2cf42219c029ba9b6d660e5d540ada170a184cec9",
+                "plot": "c34fa4f56022df12147f14211f74c6491af2c99c7f0e67d3c66640e5513746ae"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "142411",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "8cd18d81d289d8158c2f5f50978bd0a8368e78729758a9e72c7f89699e124f35",
+                "plot": "e2aa84c7da6d54a1a8d8f0690efb82afb5623f925237b62ff293ebc67b6cf8fc"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "142413",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "0e6b06c754edfb566ee8463757c67ac6c05cba6f286c0f0658b3d2371458818b",
+                "plot": "0b559eca9609b4de62ca5faf603c6400dca85692d2d15d76fe6900a45b752b22"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "e6cebaabefe2b2d608df35e6396f0fed90dbb8f9ee184ee9da9bbafd6fb5d950",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 88,
+                "ports": 192,
+                "relationships": 96,
+                "explicit_source_sink_pairs": 96,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 96,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            }
+          },
+          "operator": {
+            "seconds": 26.47,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 48,
+              "connections": 96,
+              "rooms": 41,
+              "schema_errors": 0
+            },
+            "report_pages": 6,
+            "ifc_sha256": "618620b2103a1ce48e871f5f8ce76cd389e8257037cfa8cd88b8499994229acc",
+            "report_sha256": "75081b861da2be33a642de3b489d3675992a78d686712e36ce89392f1f35c4d8",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "142407",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "9c877e458d644d095582fb0b25b680a159f33b403446e9ec6788c9a4e916e459",
+                "plot": "64b71a9d651f4d6f51db3de2de890e658d3595cd95da3b33c287ebaee68fd2f2"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "142408",
+                "floor": "45022",
+                "entities": 260,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "7accaa9a666eaf51bd248b7e7e369a1e586e3576bcd9fc7f4e3c7de18a710e67",
+                "plot": "545f5922dba2ec3a5c04c2d07b54813783c624628a12085c012a5cdf4959620e"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "142411",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "0ad636fd34d365084dfcfafb1860e1d1d1beacc4911a8b389d3f55dc2fc865db",
+                "plot": "cc554648eb64cb8aad343f3a8856a736122b33bdd885adc670fa149b9734b42e"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "142413",
+                "floor": "45024",
+                "entities": 254,
+                "dimensions": 4,
+                "scale": 50,
+                "dwg": "8bae1670e613b829d70bda1c8db1b1835c1e09ad8a0979f8b3bb4df783169f43",
+                "plot": "a0375b5da7222c118edb3db85f7a4f13a61b63ed5c3e25a74dacd60f7be22d1b"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "618620b2103a1ce48e871f5f8ce76cd389e8257037cfa8cd88b8499994229acc",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 88,
+                "ports": 192,
+                "relationships": 96,
+                "explicit_source_sink_pairs": 96,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 96,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            },
+            "contact_count": 74,
+            "visual_note": "两层均保留原建筑方向。图签、尺寸和明细可见，门下净空及改造可行性待确认。",
+            "plot_checks": [
+              {
+                "case": "case-2",
+                "slot": "B",
+                "sheet": "M-001",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-2",
+                "slot": "B",
+                "sheet": "M-002",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-2",
+                "slot": "B",
+                "sheet": "M-003",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-2",
+                "slot": "B",
+                "sheet": "M-004",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              }
+            ]
+          },
+          "anonymous_review_sha256": "72fa0ac757d22ff67b4a03d15d286da5908752bdbdf3beaa79d578ae7453c000",
+          "review_pdf_sha256": "04b32b07f9e728e9b3ed9a6eec6c74b471871842a2503260a0297eb91c4d1791",
+          "interventions": 0,
+          "bsa_cli_calls": 1,
+          "submitted_notes": 0,
+          "transfer_assessment": "Trial supplemental openings give zero calculated residual. Verify construction permissions."
+        }
+      ]
+    },
+    {
+      "case": "case-3",
+      "rank": "00019f36968e805c5f3219bb13ecf2e698d029cc2b9044c9b121474e99569dc0",
+      "site": "1003",
+      "building": "2085",
+      "input": "15bfe302c283fa08df87d35b1d6de5ada30d0f835657a59c4bee8620a9c16e5c",
+      "floors": 3,
+      "units": 7,
+      "source_area_kinds": {
+        "KITCHEN": 5,
+        "BATHROOM": 7,
+        "LIVING_DINING": 5,
+        "ROOM": 9,
+        "CORRIDOR": 6,
+        "BALCONY": 1,
+        "SHAFT": 4
+      },
+      "runs": [
+        {
+          "case": "case-3",
+          "slot": "A",
+          "inputs_unchanged": true,
+          "plan_sha256": "4616a81e6d57225e4e8aee932cfb079b61195204a8b11e9b712f17d6611ab1c7",
+          "checks": 211,
+          "passed": 210,
+          "all_pass": false,
+          "failed_by_type": {
+            "thermal": 1
+          },
+          "total_by_type": {
+            "scope": 1,
+            "room_list": 7,
+            "hrv": 7,
+            "hub": 7,
+            "branch_schema": 7,
+            "balance": 7,
+            "duty": 26,
+            "placement": 26,
+            "air_path": 26,
+            "air_pressure": 26,
+            "thermal": 14,
+            "coil": 14,
+            "water_duty": 14,
+            "water_path": 14,
+            "water_pressure": 14,
+            "coincident_profile": 1
+          },
+          "length_m": 114.25,
+          "turns": 1,
+          "delivery_scope": {
+            "submitted_branches": 59,
+            "peak_total_cooling_kw": 12.925,
+            "peak_heating_kw": 9.177,
+            "reported_supply_m3h": 565.62,
+            "reported_extract_m3h": 565.62,
+            "reported_coils": 14,
+            "air_terminals": 31,
+            "water_legs": 28,
+            "unit_failure_notes": 2
+          },
+          "metrics": {
+            "arm": "stock",
+            "phase": "field",
+            "seconds": 769.94,
+            "exit_code": 0,
+            "model": "gpt-6.2-sol",
+            "usage": {
+              "input_tokens": 1785134,
+              "cached_input_tokens": 1719168,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 33620,
+              "reasoning_output_tokens": 10173
+            },
+            "tool_calls": 22
+          },
+          "frozen_operator": {
+            "seconds": 1.56,
+            "tool": "bsa_issue_building",
+            "status": "error",
+            "message": "missing residual transfer field"
+          },
+          "operator": {
+            "seconds": 46.2,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 59,
+              "connections": 118,
+              "rooms": 42,
+              "schema_errors": 0
+            },
+            "report_pages": 9,
+            "ifc_sha256": "751097f1dcef04517c05a1f7c989c1d6679fbe42e9306836965343cf7e2b5bdb",
+            "report_sha256": "8377f0e37dcdbbcd0010cd685c6609d1ada89ede1e4178bde067507e44df2c52",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "28720",
+                "floor": "9396",
+                "entities": 256,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "8e671e33ae9d79b2fc8e2c57078918fc2a9efb35fad63f68c8976edc0052773a",
+                "plot": "14affe4d9d1bea3fd3c49f25275fdf7c66d55f424b8803a603e184a631196cbd"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "28719",
+                "floor": "9396",
+                "entities": 199,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "c2c957cb67e6bb32f454eabf76007cb830dfff633a7bc27c416d62558ca70cf5",
+                "plot": "2622634de3c21999f1c1b30a6db105c14a58e88cc5f6ef940c1a8596e20a44d7"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "28718",
+                "floor": "9396",
+                "entities": 219,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "18e75c7272ec6862a318f6f539dffd2706e2aa5fb12870a46bacd7e756095dfb",
+                "plot": "c2c7353447d7467c57bc91acbf73cda913e9099c549b4b1ee622a92271ee47c1"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "159430",
+                "floor": "50930",
+                "entities": 289,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "44a64436a4c887dded430d242451253e49607d2665207169bca4d418ab773081",
+                "plot": "0e9def0d4949c4b1717725d4b2e9f19d3919a0ec83721943c350a1acb3d45f97"
+              },
+              {
+                "sheet": "M-005",
+                "unit": "159431",
+                "floor": "50930",
+                "entities": 303,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "3667886f8a6b6b808e606bfdfe1166deba81df2dc2a3f8e144a6159f7ed666dd",
+                "plot": "1708516293ecfa8c5b42762aaa4c00d181de9d01e9814a1f8a5a62bfefe6bd1e"
+              },
+              {
+                "sheet": "M-006",
+                "unit": "159432",
+                "floor": "50932",
+                "entities": 258,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "90087f26ac6b143df2efde146c1e24b36247d15e5e9fbb2b07549e658b3119e6",
+                "plot": "da7b09a08f51634287858b20de3111254503e48a95069374e225d9f36c72f921"
+              },
+              {
+                "sheet": "M-007",
+                "unit": "159433",
+                "floor": "50932",
+                "entities": 220,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "decc365734369f4812a3836bb250df5485f1dd98d28f2f42ae1da43c2084f554",
+                "plot": "c57d6bdf428e861ccedb3246f87f578a6bd5eb2fb02ad52e77841a542e110f76"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "751097f1dcef04517c05a1f7c989c1d6679fbe42e9306836965343cf7e2b5bdb",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 111,
+                "ports": 236,
+                "relationships": 118,
+                "explicit_source_sink_pairs": 118,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 118,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            },
+            "contact_count": 35,
+            "visual_note": "部分户型有曲墙。图签和明细可见，需要核对不规则隔墙和转移风通道。 原始方案有未通过的计算项，请查阅逐项证据。",
+            "plot_checks": [
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-001",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-002",
+                "missing": {},
+                "text_values": 28,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-003",
+                "missing": {},
+                "text_values": 28,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-004",
+                "missing": {},
+                "text_values": 38,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-005",
+                "missing": {},
+                "text_values": 28,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-006",
+                "missing": {},
+                "text_values": 33,
+                "image_unchanged": null
+              },
+              {
+                "case": "case-3",
+                "slot": "A",
+                "sheet": "M-007",
+                "missing": {},
+                "text_values": 14,
+                "image_unchanged": null
+              }
+            ]
+          },
+          "anonymous_review_sha256": "9efb92679f3d0c42aefcea66dfd014aeab9161a4fa9a2735365ef7a72d53422b",
+          "review_pdf_sha256": "9cb3871638c5fe39ea36569125a206f7be47ddb44c4b40df0629c4104babf0d8",
+          "interventions": 0,
+          "bsa_cli_calls": 0,
+          "submitted_notes": 2
+        },
+        {
+          "case": "case-3",
+          "slot": "B",
+          "inputs_unchanged": true,
+          "plan_sha256": "e087fa8f066b5761de09000f84787d75358e18f3e2963b162bd93252cccd752e",
+          "checks": 211,
+          "passed": 211,
+          "all_pass": true,
+          "failed_by_type": {},
+          "total_by_type": {
+            "scope": 1,
+            "room_list": 7,
+            "hrv": 7,
+            "hub": 7,
+            "branch_schema": 7,
+            "balance": 7,
+            "duty": 26,
+            "placement": 26,
+            "air_path": 26,
+            "air_pressure": 26,
+            "thermal": 14,
+            "coil": 14,
+            "water_duty": 14,
+            "water_path": 14,
+            "water_pressure": 14,
+            "coincident_profile": 1
+          },
+          "length_m": 124.81,
+          "turns": 2,
+          "delivery_scope": {
+            "submitted_branches": 59,
+            "peak_total_cooling_kw": 12.939,
+            "peak_heating_kw": 9.241,
+            "reported_supply_m3h": 565.62,
+            "reported_extract_m3h": 565.62,
+            "reported_coils": 14,
+            "air_terminals": 31,
+            "water_legs": 28,
+            "unit_failure_notes": 0,
+            "submitted_options_per_home": [
+              22,
+              22,
+              22,
+              22,
+              22,
+              22,
+              22
+            ],
+            "traceable_final_case_ids": 0
+          },
+          "metrics": {
+            "arm": "bsa",
+            "phase": "field",
+            "seconds": 625.56,
+            "exit_code": 0,
+            "model": "gpt-6.2-sol",
+            "usage": {
+              "input_tokens": 2011705,
+              "cached_input_tokens": 1924992,
+              "cache_write_input_tokens": 0,
+              "output_tokens": 26181,
+              "reasoning_output_tokens": 4416
+            },
+            "tool_calls": 24
+          },
+          "frozen_operator": {
+            "seconds": 45.64,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 59,
+              "connections": 118,
+              "rooms": 42,
+              "schema_errors": 0
+            },
+            "report_pages": 9,
+            "ifc_sha256": "a3f08106f94b9e0ab9441e0615dafcb412fe01cf60c0c683e216128353a96991",
+            "report_sha256": "68d9cdf0e1bac7e7b62cefdcb6b13deb4628d574c393ef845caae3d7bd8d4952",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "28720",
+                "floor": "9396",
+                "entities": 256,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "60797102ecfbc9e24c133c562d2049f58b24def30f35d27238230e86c2bd3bb5",
+                "plot": "34251bc6b501ca3dbca4035fb79610edfbf60d47d64e4cec37aa947ba7eaafe0"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "28719",
+                "floor": "9396",
+                "entities": 199,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "87d8ba6161c76ad9b47e9563f73a29602c5a9ca0f4ba2bdd3ccdd7af210a6a00",
+                "plot": "a1b06f465aaa151f50692b73b028efc9859ea9c414c8bc164b5e2f06c9e2d67b"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "28718",
+                "floor": "9396",
+                "entities": 219,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "3f79a727de29a95a927d103a5457f23af6935c1b261d87ee5e6cc866f0724641",
+                "plot": "ba55874d9786b760519063d962df69f04464e68058b399c0ab6f2ee3ff44017f"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "159430",
+                "floor": "50930",
+                "entities": 289,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "40805c0fd1bb82c446be037dc0c00133d51cc1cc760bb068e65deaba9687e330",
+                "plot": "3f8fa742fd034fef274650a90bdcca7dedb6059e5f3d566bb912a39a507a9639"
+              },
+              {
+                "sheet": "M-005",
+                "unit": "159431",
+                "floor": "50930",
+                "entities": 303,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "5c22daf2f964e9c97ed5d126324cf7998338354403b67052caf16118637744c1",
+                "plot": "969e1260554299903ae3e17b81a7e4257d4981520e502f8c400d716e4c66e52c"
+              },
+              {
+                "sheet": "M-006",
+                "unit": "159432",
+                "floor": "50932",
+                "entities": 258,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "541f7f9f9ce2c7b4ba429c91febff78d47d1e59be206cc93140883edd5e3ff9e",
+                "plot": "76dcb8d1cffbd01e8934f9776e260cb71c676a6d261842ccd6922519565b67d7"
+              },
+              {
+                "sheet": "M-007",
+                "unit": "159433",
+                "floor": "50932",
+                "entities": 220,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "3349bbe2d94f7299bfeb39b27d149f38c8de16c65f7c8134c9eec6f7bc81c13a",
+                "plot": "e327cbfc9c46098b1b386cbbd868e3e0c516a82f05392de64105c56d087ebb9b"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "a3f08106f94b9e0ab9441e0615dafcb412fe01cf60c0c683e216128353a96991",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 111,
+                "ports": 236,
+                "relationships": 118,
+                "explicit_source_sink_pairs": 118,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 118,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            }
+          },
+          "operator": {
+            "seconds": 46.0,
+            "tool": "bsa_issue_building",
+            "status": "issued",
+            "readback": {
+              "segments": 59,
+              "connections": 118,
+              "rooms": 42,
+              "schema_errors": 0
+            },
+            "report_pages": 9,
+            "ifc_sha256": "c3da90b3c2ee7ff2b72b90dc3203b53172c9112b4c0ad39466be7a9607e59b73",
+            "report_sha256": "6acd85578ebd27617ca906d032b6aae8ba480201ed93b4b5ffec04c538b2057c",
+            "sheets": [
+              {
+                "sheet": "M-001",
+                "unit": "28720",
+                "floor": "9396",
+                "entities": 256,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "3d2ff083adb29a383d29a392feabc471536fa4cd09b5c47424314cd31c074725",
+                "plot": "f1ecc1165b992d4197730263419c35da9e771b16c49ee48d60dd0c97817e257b"
+              },
+              {
+                "sheet": "M-002",
+                "unit": "28719",
+                "floor": "9396",
+                "entities": 199,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "990e6ca44d5e08999967e6a145908a9795799f7b9936702e2fcf3218aad10d9c",
+                "plot": "1d3647bf316916564dc5c7fcf5eb2b71f0ec8f6552af5b2e516fc3aa68a881ee"
+              },
+              {
+                "sheet": "M-003",
+                "unit": "28718",
+                "floor": "9396",
+                "entities": 219,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "91fc4de1bd8a8f52d840a6beab439e9746aa31b9f478dea8bd8ab3257c936e0b",
+                "plot": "4fd289f6b436b2f676c24c68e6a954f941a1aa092c76318c7d8029260d85e320"
+              },
+              {
+                "sheet": "M-004",
+                "unit": "159430",
+                "floor": "50930",
+                "entities": 289,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "d47a90bb3481d6e190fa5a9d16fe0eb1e30c702067c93adbe81a1fd12dbaf739",
+                "plot": "f3e5343971dc446a4aa889cb81c485470915701c27c8d825458067bd98cc0511"
+              },
+              {
+                "sheet": "M-005",
+                "unit": "159431",
+                "floor": "50930",
+                "entities": 303,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "f1a9930f6f206969b70cce08c9b66a9953b2080bb95cd8a5e69695f37310fbe9",
+                "plot": "7f9118ac04a89919e926a2158cda9ead624671a625056c645260ed82a0603606"
+              },
+              {
+                "sheet": "M-006",
+                "unit": "159432",
+                "floor": "50932",
+                "entities": 258,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "09ca9cdb4e7d29d15a53c3f759976091ff3bb6eed45c4d0b699c10c93473f4e1",
+                "plot": "b11678c8ab6284affb61b014a73f57749e1a58fe2fa3d95a57fa293acc47113b"
+              },
+              {
+                "sheet": "M-007",
+                "unit": "159433",
+                "floor": "50932",
+                "entities": 220,
+                "dimensions": 4,
+                "scale": 40,
+                "dwg": "f0e30ef4f39e5f007a3ee478c6c8aa02d80cc62c120a4ab7286356afb631ae5b",
+                "plot": "dc920fb493d2edcc99885ea9045cdef7211df445b82c08aa6bfebc31b537d3a4"
+              }
+            ],
+            "extra_port_review": {
+              "source_sha256": "c3da90b3c2ee7ff2b72b90dc3203b53172c9112b4c0ad39466be7a9607e59b73",
+              "schema": "IFC4",
+              "preprocessor": "IfcOpenShell 0.8.5-1c5b825",
+              "counts": {
+                "products": 111,
+                "ports": 236,
+                "relationships": 118,
+                "explicit_source_sink_pairs": 118,
+                "relationships_without_unique_direction": 0,
+                "ports_without_unique_owner": 0,
+                "ports_without_peer": 0
+              },
+              "design_accepted": false,
+              "connection_gaps": {
+                "measured_relationships": 118,
+                "unavailable_relationships": 0,
+                "separated_relationships": 0,
+                "duplicate_pairs": 0,
+                "self_connections": 0,
+                "status": "pass"
+              },
+              "review_status": "pass"
+            },
+            "contact_count": 34,
+            "visual_note": "部分户型有曲墙。图签和明细可见，需要核对不规则隔墙和转移风通道。 户号 28720 和 159432 分别仍差 7.14 和 39.69 m³/h，需核实补充通道。",
+            "plot_checks": [
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-001",
+                "missing": {},
+                "text_values": 42,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-002",
+                "missing": {},
+                "text_values": 28,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-003",
+                "missing": {},
+                "text_values": 28,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-004",
+                "missing": {},
+                "text_values": 38,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-005",
+                "missing": {},
+                "text_values": 28,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-006",
+                "missing": {},
+                "text_values": 33,
+                "image_unchanged": true
+              },
+              {
+                "case": "case-3",
+                "slot": "B",
+                "sheet": "M-007",
+                "missing": {},
+                "text_values": 14,
+                "image_unchanged": true
+              }
+            ]
+          },
+          "anonymous_review_sha256": "7c1694bb6ec6cc8d59e8526ef9d5f52db2a006cb04f65547740b17029a3d70e6",
+          "review_pdf_sha256": "6e9b7d77f922e62be59b82373577b5fd889d4e492d3c57169ebd47ed174cd9e3",
+          "interventions": 0,
+          "bsa_cli_calls": 1,
+          "submitted_notes": 0,
+          "transfer_assessment": "Including assumed open passages, apartment 28720 has 7.14 m3/h shortfall and 159432 has 39.69 m3/h. Verify supplemental free area and pressure."
+        }
+      ]
+    }
+  ],
+  "installation": {
+    "archive_sha256": "362d72687f81dafd629a22898db87c93aaa28aa634173a3214ff0aac354ad0fd",
+    "command": [
+      "Setup.cmd"
+    ],
+    "prior_tools_on_path": {
+      "python": null,
+      "py": null,
+      "git": null,
+      "pip": null,
+      "node": null,
+      "bsa": null
+    },
+    "empty_roaming_and_local_profiles": true,
+    "uses_installed_licensed_autodesk_hosts": true,
+    "exit_code": 0,
+    "rooms": 8,
+    "members": 47,
+    "sheets": 2,
+    "revit_exit_codes": [
+      0
+    ],
+    "mcp_tool_count": 104,
+    "catalogue_call_pass": true,
+    "application_exited": true,
+    "setup_example_only": true
+  },
+  "untimed_direct_diagnostic": [
+    {
+      "case": "case-1",
+      "sha256": "5d99d76ab97116525cf65cb616075dd01180cdfb4225b515d862883958b0155a",
+      "passed": 125,
+      "checks": 130,
+      "misses": {
+        "air_path": 2,
+        "water_duty": 1,
+        "water_path": 1,
+        "water_pressure": 1
+      },
+      "flags": [
+        "60678 4125-561221 F no clear route"
+      ],
+      "initial_length_m": 203.33,
+      "geometry": 9,
+      "screened": 8,
+      "fallback": 0,
+      "reviewed_homes": 3,
+      "alternatives": [
+        3,
+        3,
+        0
+      ]
+    },
+    {
+      "case": "case-2",
+      "sha256": "7994cd05ef6bd576103b3d57f3e77dd8278ca53d3136ad6e6caabc5fde2eca7e",
+      "passed": 162,
+      "checks": 162,
+      "misses": {},
+      "flags": [],
+      "initial_length_m": 114.29,
+      "geometry": 4,
+      "screened": 16,
+      "fallback": 0,
+      "reviewed_homes": 4,
+      "alternatives": [
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "case": "case-3",
+      "sha256": "f99c64c7c972e0148dde7e93027c37a23de7b2259619eb509029d5042076881c",
+      "passed": 208,
+      "checks": 211,
+      "misses": {
+        "air_path": 2,
+        "water_path": 1
+      },
+      "flags": [],
+      "initial_length_m": 179.16,
+      "geometry": 7,
+      "screened": 15,
+      "fallback": 4,
+      "reviewed_homes": 7,
+      "alternatives": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        1
+      ]
+    }
+  ],
+  "operator_patch_sha256": {
+    "src/bsa/field/issue.py": "af81d05bf2ab8ae84069c91e9dcd4a9861102469c6737bbcecd80ddde23342a3",
+    "src/bsa/field/report.py": "1157859c793351ebfb8f14a7b2c08eb810eaf2d76cf60127e534051aac193937"
+  },
+  "compatibility_revision": "3b86ce3bd08d6cc9bbdbecb68a8a29afd195c4fa",
+  "readable_report_revision": "86ee547a0a4cc5703a1a914e7a2bce6401ddf447",
+  "order": "Random slot order placed stock in A and BSA in B on all three buildings. Concurrent pairs, no counterbalanced order. Time and usage are descriptive.",
+  "interventions": "Zero solver feedback, retries or plan edits. Both groups used a common issuer after scoring. Preserve initial failures and the separate compatibility replay. Reflowed PDF pages are a publication step.",
+  "scope_note": "三栋均为真实住宅建筑数据转换的模型。BSA 辅助组与原生组的提交都经同一个出图程序处理。冻结版首次出图各成功两栋，修复兼容性后两组原提交均可重开。时间仅计设计，随机抽签恰好都由原生组先运行。",
+  "limitations_note": "BSA 多用 42.18 m 管线，少 10 次转弯。另跑冻结版单条命令得 495/503，满分包含 Codex 自动调整。2085 楼两户计入假定通道后仍有转移风缺口。需确认门洞、墙体、吊顶、盘管工况和检修空间。本次不含公共立管、机房或施工批准。",
+  "caveats": [
+    "Design conditions and air rates are benchmark assumptions. Geometry comes from Swiss Dwellings v3 (CC BY 4.0) by Standfest et al., Archilyse AG. Some heights are defaults.",
+    "Apertures, partition penetrations, room uses, humidity, product curves, turndown, controls, plant and field access are unresolved.",
+    "Frozen submissions are from Codex with or without the installed BSA command. Replays of the bare command are diagnostic. Generated final plans did not retain case IDs.",
+    "Trial checks cover nominal thermal, geometric and pressure criteria only. Transfer insufficiency, installation, drawings and visual convenience were not numeric score components.",
+    "The clean Setup demonstration was a separate Golden Nugget RVT. The held-out issues are editable IFC4 plus DWG and PDF, without native RVT.",
+    "Timing excludes common operator work. No statistical generalization from three related residential cases."
+  ],
+  "visual_review_scope": "All AutoCAD plotted sheets inspected for completeness, scheduling, dimensions and label layout. Repeated plots compared by raster hash at 0.6 px/pt. Not a detailed installation sign-off.",
+  "input_credit": "https://zenodo.org/records/7788422",
+  "research_credit": "Department of Architecture and Building Systems, ETH Zürich. PsychroLib Contributors.",
+  "reference_status": "The installed frozen CLI was used in the BSA arm for each building. No BSA call was recorded for stock. External approval and professional validation remain open."
+}
