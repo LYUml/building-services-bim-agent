@@ -68,7 +68,7 @@ def route(
     # Margin absorbs rounded coordinates and discretization of curved boundaries.
     gap = 0.006 if strict else 0.0015
     roomspace = allowed.buffer(-(radius + gap))
-    prior = [l.buffer(r + radius + 0.003, quad_segs=8) for l, r in occupied]
+    prior = [line.buffer(r + radius + 0.003, quad_segs=8) for line, r in occupied]
     outer = roomspace.difference(unary_union(prior)) if prior else roomspace
     if outer.is_empty or not math.isfinite(outer.area):
         return None

@@ -1,6 +1,7 @@
 """Only trusted geometry compiled from validated numbers reaches the private host."""
 
-import os, math
+import os
+import math
 from pathlib import Path
 from bsa import revit_batch
 

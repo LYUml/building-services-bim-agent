@@ -1,6 +1,11 @@
 """Private pyRevitRunner command. JOB and __revit__ are provided by the runner."""
 
-import os, traceback, json, math, clr
+# ruff: noqa: F821  (globals injected by the Revit batch runner)
+import os
+import traceback
+import json
+import clr  # noqa: F401
+from System.Collections.Generic import List
 from Autodesk.Revit import DB
 
 app = __revit__.Application
@@ -89,8 +94,6 @@ def solid(fam, n, center, size, depth):
     )
     return face.Reference
 
-
-from System.Collections.Generic import List
 
 BIP = DB.BuiltInParameter
 Types = DB.Mechanical.DuctSystemType
@@ -489,7 +492,12 @@ def structure(doc):
     for i in range(JOB["storeys"] + 1):
         z = i * JOB["height"] / 0.3048
         lv = next(
-            (l for l in collect(doc, DB.Level) if abs(l.Elevation - z) < 0.001), None
+            (
+                level
+                for level in collect(doc, DB.Level)
+                if abs(level.Elevation - z) < 0.001
+            ),
+            None,
         )
         if lv is None:
             lv = DB.Level.Create(doc, z)
@@ -522,7 +530,7 @@ def run():
 
 try:
     result = run()
-except:
+except Exception:
     result = {"error": traceback.format_exc()}
 with open(JOB["output"] + ".tmp", "w", encoding="utf8") as fp:
     json.dump(result, fp)

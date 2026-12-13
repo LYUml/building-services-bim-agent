@@ -153,3 +153,29 @@ def test_footprint_and_access_are_constraints():
     m["height_m"] = 9.0
     with pytest.raises(ValueError, match="clearance"):
         design.plan(m, b)
+
+
+def test_independent_plant_referee_rejects_thermal_and_duct_faults():
+    import runpy
+
+    ref = runpy.run_path(str(ROOT / "benchmarks" / "plant" / "judge.py"))["review"]
+    m, b = pair()
+    for width in (18, 14):
+        m["outline"] = [
+            [-width / 2, -6],
+            [width / 2, -6],
+            [width / 2, 6],
+            [-width / 2, 6],
+            [-width / 2, -6],
+        ]
+        hashes = ["model", "brief"]
+        p = design.plan(m, b)
+        p["input_sha256"] = hashes
+        result = ref(m, b, p, hashes)
+        assert result["all_pass"] and result["length_m"] == pytest.approx(
+            p["length_m"], abs=0.001
+        )
+        p["plant"]["cooling_coil_kw"] *= 0.8
+        assert ref(m, b, p, hashes)["failures"] == ["coil"]
+        del p["spec"]["mm"]["ME11"]
+        assert "distribution network" in ref(m, b, p, hashes)["failures"]
