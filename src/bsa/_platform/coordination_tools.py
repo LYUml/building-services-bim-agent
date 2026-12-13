@@ -52,6 +52,8 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
+                 'surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('open floor air system','bsa coordination design-plant','bsa_design_plant',
                  'metric open floor shell and design brief','terminal duties, twin shafts, pressure comparison and rooftop loads'))
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
@@ -105,7 +107,7 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
-    for operation in ('design-plant','issue-plant'):
+    for operation in ('design-plant','issue-plant','design-room-air'):
         plant=commands.add_parser(operation,help='Open-floor air system with rooftop recovery, risers and terminals')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
         plant.add_argument('--out',required=True,type=Path)
@@ -221,6 +223,9 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='design-room-air':
+        from .roomair.design import run
+        result=run(args.model,args.brief,args.out)
     elif args.operation=='design-plant':
         from .plant.design import run
         result=run(args.model,args.brief,args.out)

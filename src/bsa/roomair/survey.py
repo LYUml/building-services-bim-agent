@@ -1,0 +1,141 @@
+"""Compile room polygons, glazing and outside faces before design. Coordinates in metres."""
+
+import math
+import shapely as sh
+from bsa.field import spaces
+
+
+def envelope(r, occupied, windows):
+    p = r["p"]
+    if p.geom_type != "Polygon" or p.interiors:
+        raise ValueError("Check connected room perimeter " + r["id"])
+    q = sh.orient_polygons(p.simplify(0.008))
+    if abs(q.area / p.area - 1) > 0.01:
+        raise ValueError("Thermal perimeter simplification exceeds one percent")
+    # Classify fixed-length sections and combine runs along a straight wall.
+    edges = []
+    coords = list(q.exterior.coords)
+    for a, b in zip(coords, coords[1:]):
+        length = math.dist(a, b)
+        if length < 0.01:
+            raise ValueError("Very short wall in " + r["id"])
+        n = math.ceil(length / 0.2)
+        dx, dy = [v - u for u, v in zip(a, b)]
+        for j in range(n):
+            t = (j + 0.5) / n
+            outside = not sh.contains_xy(
+                occupied,
+                a[0] + dx * t + 0.5 * dy / length,
+                a[1] + dy * t - 0.5 * dx / length,
+            )
+            end = (a[0] + dx * (j + 1) / n, a[1] + dy * (j + 1) / n) if j + 1 < n else b
+            if not j or edges[-1]["out"] != outside:
+                edges.append(
+                    dict(
+                        a=list(a if not j else edges[-1]["b"]),
+                        b=list(end),
+                        out=bool(outside),
+                        glass=0.0,
+                    )
+                )
+            else:
+                edges[-1]["b"] = list(end)
+    glass = sum(w["m2"] for w in windows)
+    external = [e for e in edges if e["out"]]
+    for e in external:
+        e["length"] = math.dist(e["a"], e["b"])
+    facade = sum(e["length"] for e in external)
+    if glass > 0:
+        # Prefer the measured window's facing and proximity. Keep all glass area.
+        for w in windows:
+
+            def cost(e):
+                x, y = e["a"]
+                u, v = e["b"]
+                cosine = ((v - y) * w["east"] - (u - x) * w["north"]) / e["length"]
+                return 3 * (1 - cosine) + sh.LineString([e["a"], e["b"]]).distance(
+                    sh.Point(w["center"])
+                )
+
+            left = w["m2"]
+            for e in sorted(external, key=cost):
+                if e["length"] < 0.12:
+                    continue
+                extra = min(left, e["length"] * r["h"] * 0.90 - e["glass"])
+                e["glass"] += extra
+                left -= extra
+                if left < 1e-7:
+                    break
+            if left > 0.0001:
+                raise ValueError("Check facade assignment for " + r["id"])
+    return dict(
+        edges=edges,
+        facade_m=facade,
+        glass_m2=glass,
+        windows=windows,
+        net_area_m2=p.area,
+        sim_area_m2=q.area,
+    )
+
+
+def prepare(m, b):
+    levels = []
+    for floor, els in spaces.parse(m).items():
+        occupied = [
+            e
+            for e in els
+            if e["category"] == "area" and e["kind"] not in spaces.OUTDOOR
+        ]
+        if not occupied:
+            continue
+        served = sorted(
+            [
+                e
+                for u in spaces.homes(els).values()
+                for e in u
+                if e["kind"] in b["kinds"]
+            ],
+            key=lambda e: e["id"],
+        )
+        z = min(e["z"] for e in occupied)
+        if any(abs(e["z"] - z) > 0.02 for e in served):
+            raise ValueError("Split levels require review")
+        poly = sh.union_all([e["p"] for e in occupied])
+        sh.prepare(poly)
+        exp = spaces.exposure(els, served)
+        centres = {
+            e["id"]: list(e["p"].centroid.coords[0])
+            for e in els
+            if e["kind"] == "WINDOW"
+        }
+        rooms = []
+        for r in served:
+            wins = [dict(w, center=centres[w["id"]]) for w in exp[r["id"]]["windows"]]
+            rooms.append(
+                dict(
+                    id=r["id"],
+                    unit=r["unit"],
+                    kind=r["kind"],
+                    floor=floor,
+                    wkt=r["wkt"],
+                    z=r["z"],
+                    h=r["h"],
+                    **envelope(r, poly, wins),
+                )
+            )
+        levels.append(dict(id=floor, z=z, h=max(t["h"] for t in occupied), rooms=rooms))
+    levels.sort(key=lambda e: e["z"])
+    if not levels or not any(level["rooms"] for level in levels):
+        raise ValueError("No served rooms")
+    if any(a["z"] + a["h"] > c["z"] + 0.01 for a, c in zip(levels, levels[1:])):
+        raise ValueError("Check overlapping storeys")
+    i = 0
+    for j, level in enumerate(levels):
+        for r in level["rooms"]:
+            i += 1
+            r.update(index=j, key="Z%03d" % i, base=j == 0, roof=j == len(levels) - 1)
+    return levels
+
+
+def flatten(levels):
+    return [r for level in levels for r in level["rooms"]]

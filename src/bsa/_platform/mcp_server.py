@@ -144,6 +144,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_design_room_air(model:str,brief:str,out:str)->dict[str,Any]:
+        """Size ducted splits in surveyed rooms. Screen isothermal throw, clearances and air-side pressure."""
+        return invoke("bsa.roomair.design.run",local(model),local(brief),local(out))
+
+    @server.tool(annotations=write)
     def bsa_design_plant(model:str,brief:str,out:str)->dict[str,Any]:
         """Rank rooftop air systems and size paired risers and terminal branches from a metric open-floor shell."""
         return invoke("bsa.plant.design.run",local(model),local(brief),local(out))

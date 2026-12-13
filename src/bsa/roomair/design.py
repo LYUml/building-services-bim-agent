@@ -1,0 +1,259 @@
+"""Coupled sensible/latent load, catalogue, spatial, pressure and throw checks."""
+
+import json
+import math
+import numpy as np
+import shapely as sh
+from fluids.numerics import interp
+from bsa.field import spaces
+from bsa.field.design import files
+from .survey import prepare, flatten
+
+
+def duty(r, b):
+    params = b["loads"]
+    a = r["net_area_m2"]
+    gl = r["glass_m2"]
+    ua = (
+        (r["h"] * r["facade_m"] - gl) * params["wall"]
+        + gl * params["glass"]
+        + a * (r["base"] * params["base"] + r["roof"] * params["roof"])
+    )
+    m = a * r["h"] * params["ach"] * params["rho"] / 3600
+    ua += m * params["cp"]
+    sens = (
+        ua * (params["hot_c"] - params["cool_c"])
+        + a * params["internal_w_m2"]
+        + gl * params["solar_glass_w_m2"]
+    )
+    wet = a * params["latent_w_m2"] + m * params["latent_heat"] * params["delta_w"]
+    heat = ua * (params["heat_c"] - params["cold_c"])
+    if min(sens, wet, heat) <= 0 or not math.isfinite(sens + wet + heat):
+        raise ValueError("Invalid project conditions")
+    return dict(sensible_w=sens, latent_w=wet, cooling_w=sens + wet, heating_w=heat)
+
+
+def choose(load, b):
+    for row in sorted(b["devices"], key=lambda t: t[2]):
+        needs = [load[k] for k in ["cooling_w", "sensible_w", "latent_w", "heating_w"]]
+        caps = [row[2], row[3], row[2] - row[3], row[4]]
+        if all(
+            cap >= q * b["loads"]["margin"] for q, cap in zip(needs, caps, strict=True)
+        ):
+            return row
+    raise ValueError("No paired unit meets all duties")
+
+
+def diffuser(q_lps, mm, table):
+    cfm = q_lps / 0.4719474432
+    curve = table[str(mm)]
+    flow, reach, dp = zip(*curve, strict=True)
+    if not 0 < flow[0] <= cfm <= flow[-1] or any(
+        y <= x for x, y in zip(flow, flow[1:])
+    ):
+        raise ValueError("Throw outside catalogue")
+    return interp(cfm, flow, reach) * 0.3048, interp(cfm, flow, dp) * 249.08891
+
+
+def hydraulic(device, span, b):
+    limits = b["limits"]
+    q = device[5]
+    d = device[8] * 0.001
+    t50, terminal = diffuser(q, device[8], b["tmra"])
+    length = span - 0.52 - 0.9
+    v = q * 0.001 / (math.pi * d * d / 4)
+    pressure = (
+        (limits["friction_factor"] * length / d + limits["k"])
+        * 0.5
+        * b["loads"]["rho"]
+        * v**2
+        + terminal
+        + limits["return_pa"]
+    )
+    if (
+        min(t50, pressure) > 0
+        and pressure <= device[6]
+        and v <= limits["maximum_speed"]
+        and length >= 0.29
+    ):
+        return dict(
+            t50_m=t50,
+            terminal_pa=terminal,
+            external_pa=pressure,
+            spare_pa=device[6] - pressure,
+            velocity_ms=v,
+            duct_m=length,
+        )
+    raise ValueError("Duct, fan or clearance out of range")
+
+
+def positions(p, radius, span):
+    # Screen a complete service strip including the access envelope on both sides.
+    a, b, c, d = p.bounds
+    step = max(0.18, max(c - a, d - b) / 39)
+    x, y = np.meshgrid(np.arange(a, c, step), np.arange(b, d, step))
+    mid = spaces.seed(p)
+    x = np.r_[x.ravel(), p.centroid.x, mid.x]
+    y = np.r_[y.ravel(), p.centroid.y, mid.y]
+    room = p.buffer(-radius, quad_segs=12)
+    sh.prepare(room)
+    ok = sh.contains_xy(room, x, y)
+    x = x[ok]
+    y = y[ok]
+    if not len(x):
+        return
+    length, width, ux, uy = spaces.frame(p)
+    theta = math.atan2(uy, ux)
+    verts = sh.get_coordinates(p)
+    for j in range(16):
+        w = theta + j * math.pi / 8
+        u, v = math.cos(w), math.sin(w)
+        a = x - u * span
+        b = y - v * span
+        valid = sh.contains_xy(room, a, b)
+        if not valid.any():
+            continue
+        sx, sy, rx, ry = x[valid], y[valid], a[valid], b[valid]
+        far = np.maximum.reduce([np.hypot(sx - px, sy - py) for px, py in verts])
+        score = far + 0.08 * np.hypot(sx - p.centroid.x, sy - p.centroid.y)
+        for i in np.argsort(score, kind="stable")[:16]:
+            route = sh.LineString([(sx[i], sy[i]), (rx[i], ry[i])])
+            if not room.covers(route):
+                continue
+            yield float(score[i]), [round(t, 6) for t in (sx[i], sy[i], rx[i], ry[i])]
+            break
+
+
+def performance(r, b, device, coords):
+    p = spaces.polygon(r)
+    sx, sy, rx, ry = coords
+    line = sh.LineString([(sx, sy), (rx, ry)])
+    clearance = max(0.51, b["limits"]["terminal_wall_m"], device[7] / 2000 + 0.075)
+    if not 1.72 - 1e-5 <= line.length <= 2.32 + 1e-5 or not p.covers(
+        line.buffer(clearance)
+    ):
+        raise ValueError("Room service envelope " + r["id"])
+    if r["h"] - 0.44 < b["limits"]["free_m"] - 1e-6:
+        raise ValueError("Clear height")
+    h = hydraulic(device, line.length, b)
+    t50 = h["t50_m"]
+    c = sh.Point(sx, sy)
+    far = max(math.dist((sx, sy), pt) for pt in sh.get_coordinates(p))
+    near = c.distance(p.boundary)
+    # Intersect in plan and exclude points behind recesses. This is not ADPI.
+    a, bottom, x, y = p.bounds
+    u, v = np.meshgrid(np.arange(a + 0.06, x, 0.12), np.arange(bottom + 0.06, y, 0.12))
+    pts = np.column_stack([u.ravel(), v.ravel()])
+    pts = pts[sh.contains_xy(p, *pts.T)]
+    visible = sh.covers(
+        p.buffer(0.00001),
+        sh.linestrings(np.stack([np.tile([sx, sy], (len(pts), 1)), pts], axis=1)),
+    )
+    cover = float(np.mean(visible & (np.hypot(pts[:, 0] - sx, pts[:, 1] - sy) <= t50)))
+    ratio = t50 / far
+    limits = b["limits"]
+    passed = (
+        limits["min_t50_ratio"] <= ratio <= limits["max_t50_ratio"]
+        and cover >= limits["minimum_coverage"]
+    )
+    return dict(
+        **h,
+        max_distance_m=far,
+        nearest_wall_m=near,
+        throw_ratio=ratio,
+        coverage=cover,
+        shadow_fraction=1 - float(np.mean(visible)),
+        geometry_screen=passed,
+    )
+
+
+def solve(r, b):
+    load = duty(r, b)
+    device = choose(load, b)
+    p = spaces.polygon(r)
+    plans = []
+    for span in (1.72, 1.94, 2.20):
+        for cost, coords in sorted(
+            positions(
+                p,
+                max(0.51, b["limits"]["terminal_wall_m"], device[7] / 2000 + 0.075)
+                + 0.012,
+                span,
+            )
+        )[:3]:
+            result = performance(r, b, device, coords)
+            score = (
+                cost
+                + 0.25 * span
+                + 8 * (1 - result["coverage"])
+                + 5 * (not result["geometry_screen"])
+            )
+            plans.append(dict(score=score, coords=coords, **result))
+    if not plans:
+        raise ValueError("No valid installation strip")
+    plans.sort(key=lambda v: v["score"])
+    return dict(
+        key=r["key"],
+        room=r["id"],
+        indoor=device[0],
+        outdoor=device[1],
+        q_lps=device[5],
+        diameter_mm=device[8],
+        **load,
+        **plans[0],
+        alternatives=plans[1:3],
+    )
+
+
+def validate(b):
+    for row in b["devices"]:
+        if not all(math.isfinite(v) and v > 0 for v in row[2:]) or row[2] <= row[3]:
+            raise ValueError("Invalid catalogue duties")
+    if not b["references"].get("units") or not b["references"].get("supply"):
+        raise ValueError("Missing source")
+    if len({r[0] for r in b["devices"]}) != len(b["devices"]) or not b["devices"]:
+        raise ValueError("Duplicate or missing equipment")
+    for table in b["tmra"].values():
+        if len(table) < 2 or any(
+            len(row) != 3 or not all(math.isfinite(x) and x > 0 for x in row)
+            for row in table
+        ):
+            raise ValueError("Invalid throw data")
+    if b["loads"]["margin"] < 1 or b["loads"]["cool_c"] <= b["loads"]["heat_c"]:
+        raise ValueError("Check load criteria")
+
+
+def plan(m, b, hashes):
+    validate(b)
+    levels = prepare(m, b)
+    rows = []
+    for r in flatten(levels):
+        try:
+            rows.append(solve(r, b))
+        except ValueError as exc:
+            raise ValueError(r["id"] + " / " + str(exc)) from exc
+    return dict(
+        building=m["building"],
+        input_sha256=hashes,
+        rooms=rows,
+        review=[
+            "Outdoor siting, refrigerant safety and drainage",
+            "Check throw at heating, low speed and nonisothermal conditions",
+            "Confirm fan curves, access, acoustics and envelope on site",
+        ],
+        construction_approved=False,
+    )
+
+
+def run(model, brief, out):
+    (m, b), hashes, dest = files(model, brief, out)
+    result = plan(m, b, hashes)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("x", encoding="utf8") as f:
+        json.dump(result, f, allow_nan=False)
+    return dict(
+        rooms=len(result["rooms"]),
+        plan=str(dest),
+        coverage_review=[r["key"] for r in result["rooms"] if not r["geometry_screen"]],
+        construction_approved=False,
+    )

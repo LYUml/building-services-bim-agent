@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/pythermalcomfort/pythermalcomfort",
+  "revision": "d5aab373285c0c65ff3495378036986360354067",
+  "license": "MIT, comfort.LICENSE",
+  "sha256": {
+    "LICENSE": "6e5fda37ef6f9b91b5227e5df241a1ddedd141d4daaa4c3e396703b4267237ad",
+    "pythermalcomfort/models/_pmv_ppd_optimized.py": "dd3c1f3d7ffacea65978cb080a1b676dbadc143eeb8121196dfa6b9b8a9d2518",
+    "pythermalcomfort/models/pmv_ppd_iso.py": "3a3c030fc3f555595916108e09a58cef30435e8a42ca56db11bde3757e0e833b",
+    "pythermalcomfort/utilities.py": "c8aa432a19cc0a1b6eec9f4c0a536fe52189ba4896a47be0a788fa8fa241f282"
+  },
+  "changes": "Adapted Fanger kernel, PPD expression, SI applicability and MET constant in comfort.py. Removed Numba. Batch NumPy convergence freezes each converged element. Scalar clothing and activity per group. No standards text or other comfort models copied."
+}

@@ -46,6 +46,7 @@ bsa = "bsa.cli:main"
 bsa-mcp = "bsa.mcp_server:main"
 
 [tool.setuptools.package-data]
+"bsa.roomair" = ["*.json", "*.LICENSE"]
 "bsa.plant" = ["*.json", "*.LICENSE"]
 "bsa.field" = ["*.json", "*.csv", "*.LICENSE"]
 "bsa" = ["_bim/wall-sections.cjs", "_platform/drawing-source-review.json"]

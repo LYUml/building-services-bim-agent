@@ -1,0 +1,368 @@
+"""Explicit EnergyPlus 25.2 geometry for occupied-room design comparisons."""
+
+import math
+from pathlib import Path
+import hashlib
+import subprocess
+import csv
+import shutil
+from collections import Counter
+from datetime import datetime, timedelta
+import shapely as sh
+
+VERSION = "25.2.0-cf7368216c"
+
+
+def sha(p):
+    with Path(p).open("rb") as fp:
+        return hashlib.file_digest(fp, "sha256").hexdigest()
+
+
+def weather(file, b):
+    if sha(file) != b["simulation"]["epw_sha256"]:
+        raise ValueError("EPW hash mismatch")
+    with Path(file).open(encoding="latin1", newline="") as fp:
+        rows = list(csv.reader(fp))
+    site = rows[0]
+    if site[0] != "LOCATION" or len(rows) != 8768:
+        raise ValueError("Incomplete EPW")
+    for j, t in enumerate(rows[8:]):
+        dt = datetime(2025, 1, 1) + timedelta(hours=j)
+        if (
+            list(map(int, t[1:4])) != [dt.month, dt.day, dt.hour + 1]
+            or not -80 < float(t[6]) < 70
+            or not 0 <= float(t[8]) <= 100
+        ):
+            raise ValueError("Missing EPW hours or invalid weather")
+    return list(map(float, site[6:10]))
+
+
+def idf(rooms, design, b, site, shgc):
+    config = b["simulation"]
+    params = b["loads"]
+    lines = []
+
+    def put(*fields):
+        if any(c in str(t) for t in fields for c in ";,!\n\r"):
+            raise ValueError("Unexpected model field")
+        lines.append(",".join(str(t) for t in fields) + ";")
+
+    put("Version", 25.2)
+    put("SimulationControl", "No", "No", "No", "No", "Yes")
+    put("Building", "Room heat pumps", 0, "Suburbs", 0.04, 0.4, "FullExterior", 45, 6)
+    put("Timestep", 4)
+    put("Site:Location", "Station", *site)
+    put(
+        "RunPeriod",
+        "Calendar",
+        1,
+        1,
+        2025,
+        12,
+        31,
+        2025,
+        "Wednesday",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+    )
+    put("GlobalGeometryRules", "UpperLeftCorner", "CounterClockWise", "World")
+    put("ScheduleTypeLimits", "Fraction", 0, 1, "Continuous")
+    put("Schedule:Constant", "Constant", "Fraction", 1)
+    slots = []
+    for i in range(1, 25):
+        slots.extend(
+            [
+                f"Until: {i:02d}:00",
+                1 if i in config["awake_hours"] else config["gain_fraction_off"],
+            ]
+        )
+    put("Schedule:Compact", "Use", "Fraction", "Through: 12/31", "For: AllDays", *slots)
+    for name in ["wall", "base", "roof"]:
+        put("Material:NoMass", "R" + name, "MediumSmooth", 1 / params[name] - 0.17)
+        put("Construction", name, "R" + name)
+    put("Material", "Interior", "MediumSmooth", 0.1, 1.4, 2100, 880)
+    put("Construction", "Shared", "Interior")
+    put("WindowMaterial:SimpleGlazingSystem", "Clear", params["glass"], shgc, 0.60)
+    put("Construction", "Window", "Clear")
+    put(
+        "HVACTemplate:Thermostat", "Control", "", params["heat_c"], "", params["cool_c"]
+    )
+
+    def surface(zone, name, kind, exposed, coords):
+        condition = "Outdoors" if exposed else "Adiabatic"
+        put(
+            "BuildingSurface:Detailed",
+            name,
+            kind,
+            dict(Floor="base", Roof="roof", Wall="wall")[kind] if exposed else "Shared",
+            zone,
+            "",
+            condition,
+            "",
+            "SunExposed" if exposed else "NoSun",
+            "WindExposed" if exposed else "NoWind",
+            "",
+            len(coords),
+            *(round(t, 6) for pt in coords for t in pt),
+        )
+
+    for r, t in zip(rooms, design, strict=True):
+        k = r["key"]
+        z = r["z"]
+        top = z + r["h"]
+        put("Zone", k)
+        ring = list(
+            sh.Polygon([e["a"] for e in r["edges"]]).simplify(1e-6).exterior.coords
+        )[:-1]
+        surface(k, k + "F", "Floor", r["base"], [[*pt, z] for pt in reversed(ring)])
+        surface(k, k + "C", "Roof", r["roof"], [[*pt, top] for pt in ring])
+        for i, e in enumerate(r["edges"]):
+            a, c = e["a"], e["b"]
+            tag = k + "W" + str(i)
+            surface(k, tag, "Wall", e["out"], [[*a, top], [*a, z], [*c, z], [*c, top]])
+            if e["glass"] > 1e-7:
+                s = math.sqrt(e["glass"] / math.dist(a, c) / r["h"])
+                if s >= 1:
+                    raise ValueError("Glazing does not fit " + tag)
+
+                def point(x, y):
+                    return [
+                        round(u + (v - u) * (0.5 + x * s * 0.5), 6)
+                        for u, v in zip([*a, z], [*c, top])
+                    ][:2] + [round(z + (0.5 + y * s * 0.5) * r["h"], 6)]
+
+                put(
+                    "FenestrationSurface:Detailed",
+                    tag + "G",
+                    "Window",
+                    "Window",
+                    tag,
+                    "",
+                    "",
+                    "",
+                    1,
+                    4,
+                    *(
+                        v
+                        for j, h in [(-1, 1), (-1, -1), (1, -1), (1, 1)]
+                        for v in point(j, h)
+                    ),
+                )
+        put(
+            "ZoneInfiltration:DesignFlowRate",
+            k + "Air",
+            k,
+            "Constant",
+            "AirChanges/Hour",
+            "",
+            "",
+            "",
+            params["ach"],
+            1,
+            0,
+            0,
+            0,
+        )
+        put(
+            "Lights",
+            k + "L",
+            k,
+            "Use",
+            "Watts/Area",
+            "",
+            config["light_w_m2"],
+            "",
+            0,
+            0.4,
+            0.2,
+            1,
+        )
+        put(
+            "ElectricEquipment",
+            k + "P",
+            k,
+            "Use",
+            "Watts/Area",
+            "",
+            config["equipment_w_m2"],
+            "",
+            0,
+            0.3,
+            0,
+        )
+        put(
+            "OtherEquipment",
+            k + "Moist",
+            "None",
+            k,
+            "Use",
+            "Watts/Area",
+            "",
+            params["latent_w_m2"],
+            "",
+            1,
+            0,
+            0,
+        )
+        row = next(q for q in b["devices"] if q[0] == t["indoor"])
+        rate = t["q_lps"] / 1000
+        put(
+            "HVACTemplate:Zone:PTHP",
+            k,
+            "Control",
+            rate,
+            rate,
+            0,
+            "",
+            "",
+            "Flow/Zone",
+            0,
+            0,
+            0,
+            "",
+            "",
+            "DrawThrough",
+            config["fan_efficiency"],
+            round(config["fan_internal_pa"] + t["external_pa"], 5),
+            0.9,
+            "SingleSpeedDX",
+            "",
+            row[2],
+            round(row[3] / row[2], 7),
+            config["base_cooling_cop"],
+            "SingleSpeedDXHeatPump",
+            "",
+            row[4],
+            config["base_heating_cop"],
+            -15,
+            5,
+            "ReverseCycle",
+            "Timed",
+            0.058333,
+            "Electric",
+            "",
+            0,
+            0,
+        )
+    put("Output:SQLite", "SimpleAndTabular")
+    put("Output:Table:SummaryReports", "AnnualBuildingUtilityPerformanceSummary")
+    for code in [
+        "Zone Mean Air Temperature",
+        "Zone Mean Radiant Temperature",
+        "Zone Air Relative Humidity",
+        "Zone Heating Setpoint Not Met Time",
+        "Zone Cooling Setpoint Not Met Time",
+        "Cooling Coil Total Cooling Energy",
+        "Heating Coil Heating Energy",
+        "Cooling Coil Electricity Energy",
+        "Heating Coil Electricity Energy",
+        "Fan Electricity Energy",
+    ]:
+        put("Output:Variable", "*", code, "Hourly")
+    for met in [
+        "Electricity:Facility",
+        "Heating:Electricity",
+        "Cooling:Electricity",
+        "Fans:Electricity",
+        "InteriorLights:Electricity",
+        "InteriorEquipment:Electricity",
+    ]:
+        for freq in ["Hourly", "Monthly", "RunPeriod"]:
+            put("Output:Meter", met, freq)
+    return "\n".join(lines) + "\n"
+
+
+def specified(template):
+    """ExpandObjects sends user flows to Sizing:Zone but leaves fan & coil on autosize."""
+    rates = {}
+    for line in template.splitlines():
+        if line.startswith("HVACTemplate:Zone:PTHP,"):
+            _, zone, _, q, *_ = line.split(",")
+            rates[zone] = float(q)
+    return rates
+
+
+def fixed_flow(expanded, rates):
+    import re
+
+    fields = Counter()
+    result = []
+    key = None
+    for line in expanded.splitlines():
+        match = re.match(r"^\s*(Z\d+) PTHP", line)
+        if match:
+            key = match[1]
+        if (
+            line.lstrip().startswith(",")
+            and "Minimum Outdoor Dry-Bulb Temperature for Compressor Operation" in line
+        ):
+            line = "  0" + line.lstrip()
+        if line.strip().lower().startswith("autosize"):
+            name = line.split("!-")[-1].strip().split(" {")[0]
+            if name in {
+                "Cooling Supply Air Flow Rate",
+                "Heating Supply Air Flow Rate",
+                "Maximum Flow Rate",
+                "Rated Air Volume Flow Rate",
+            }:
+                value = rates[key]
+            elif name in {
+                "Cooling Outdoor Air Flow Rate",
+                "Heating Outdoor Air Flow Rate",
+                "No Load Outdoor Air Flow Rate",
+                "Resistive Defrost Heater Capacity",
+            }:
+                value = 0
+            elif name == "Maximum Supply Air Temperature from Supplemental Heater":
+                value = 50
+            else:
+                raise ValueError("Unknown sizing field " + name)
+            fields[key] += 1
+            line = re.sub("autosize", str(value), line, flags=re.I)
+        result.append(line)
+    if fields != {k: 10 for k in rates}:
+        raise ValueError("Unrecognized expansion")
+    return "\n".join(result) + "\n"
+
+
+def execute(out, epw, exe, text):
+    import json
+    from bsa import energy_completion
+
+    exe = Path(exe).resolve()
+    version = subprocess.check_output([exe, "--version"], text=True).strip()
+    if VERSION not in version:
+        raise ValueError("EnergyPlus 25.2.0 required")
+    out.mkdir(parents=True, exist_ok=False)
+    (out / "in.idf").write_text(text, encoding="ascii")
+    shutil.copyfile(epw, out / "climate.epw")
+    shutil.copyfile(exe.with_name("Energy+.idd"), out / "Energy+.idd")
+    with (out / "engine.log").open("w", encoding="utf8") as fp:
+        subprocess.run(
+            [exe.with_name("ExpandObjects.exe")],
+            cwd=out,
+            stdout=fp,
+            stderr=subprocess.STDOUT,
+            timeout=90,
+            check=True,
+        )
+        (out / "Energy+.idd").unlink()
+        (out / "model.idf").write_text(
+            fixed_flow((out / "expanded.idf").read_text(), specified(text)),
+            encoding="ascii",
+        )
+        job = subprocess.run(
+            [exe, "-w", "climate.epw", "model.idf"],
+            cwd=out,
+            stdout=fp,
+            stderr=subprocess.STDOUT,
+            timeout=1200,
+        )
+    done = energy_completion.inspect(out, job.returncode, version, sha(exe))
+    (out / "completion.json").write_text(json.dumps(done, indent=2))
+    if not done["completion_verified"]:
+        raise ValueError("EnergyPlus failed. Inspect " + str(out / "completion.json"))
+    return done

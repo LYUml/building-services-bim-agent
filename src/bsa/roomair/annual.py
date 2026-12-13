@@ -1,0 +1,263 @@
+"""Read-only annual meter, coil, comfort and calendar reconciliation."""
+
+from collections import defaultdict
+from datetime import date, timedelta
+import sqlite3
+from contextlib import closing
+import json
+import numpy as np
+from .energy import execute, weather, idf, sha
+from .comfort import pmv_ppd
+
+METERS = [
+    "Electricity:Facility",
+    "Heating:Electricity",
+    "Cooling:Electricity",
+    "Fans:Electricity",
+    "InteriorLights:Electricity",
+    "InteriorEquipment:Electricity",
+]
+
+
+def equal(a, b, why):
+    if not np.allclose(a, b, rtol=1e-6, atol=1e-5):
+        raise ValueError("Annual mismatch: " + why)
+
+
+def calendar(con):
+    dates = [
+        (2025, dt.month, dt.day, h)
+        for n in range(365)
+        for dt in [date(2025, 1, 1) + timedelta(days=n)]
+        for h in range(1, 25)
+    ]
+    hits = con.execute(
+        "SELECT TimeIndex,Year,Month,Day,Hour FROM Time WHERE IntervalType=1 AND Interval=60 AND COALESCE(WarmupFlag,0)=0 ORDER BY TimeIndex"
+    ).fetchall()
+    if [q[1:] for q in hits] != dates:
+        raise ValueError("Incomplete hourly calendar")
+    return np.array(hits).T
+
+
+def series(con):
+    columns = {}
+    data = defaultdict(list)
+    for index, key, name, freq, units in con.execute(
+        "SELECT ReportDataDictionaryIndex,KeyValue,Name,ReportingFrequency,Units FROM ReportDataDictionary"
+    ):
+        tag = (key, name, freq, units)
+        if tag in columns:
+            raise ValueError("Duplicate meter")
+        columns[tag] = index
+    for i, t, v in con.execute(
+        "SELECT ReportDataDictionaryIndex,TimeIndex,Value FROM ReportData ORDER BY TimeIndex"
+    ):
+        data[i].append((t, v))
+    ids, _, month, _, hours = calendar(con)
+    period = {
+        name: np.array(
+            [
+                p[0]
+                for p in con.execute(
+                    "SELECT TimeIndex FROM Time WHERE IntervalType=? ORDER BY TimeIndex",
+                    (kind,),
+                )
+            ]
+        )
+        for name, kind in [("Monthly", 3), ("Run Period", 4)]
+    }
+    if len(period["Monthly"]) != 12 or len(period["Run Period"]) != 1:
+        raise ValueError("Incomplete annual run")
+    period["Hourly"] = ids
+
+    def values(key, name, units="J", freq="Hourly"):
+        col = columns[key, name, freq, units]
+        t, v = np.asarray(data[col], dtype=float).T
+        if not np.array_equal(t, period[freq]) or not np.isfinite(v).all():
+            raise ValueError("Incomplete or invalid " + name)
+        return v
+
+    return month, hours, values
+
+
+def comfort(t, mrt, rh, month, awake, s, speed):
+    warm = (month >= 5) & (month <= 9)
+    pmv = np.full(len(t), np.nan)
+    ppd = pmv.copy()
+    for include, name in ((warm, "summer_clo"), (~warm, "winter_clo")):
+        i = include & awake
+        if i.any():
+            pmv[i], ppd[i] = pmv_ppd(t[i], mrt[i], speed, rh[i], s["met"], s[name])
+    denominator = int(awake.sum())
+    if not denominator:
+        raise ValueError("No occupied hours")
+    valid = np.isfinite(pmv)
+    passed = int(((np.abs(pmv) <= s["pmv_limit"]) & (ppd <= s["ppd_limit"])).sum())
+    fraction = passed / denominator
+    return dict(
+        vr_ms=speed,
+        hours=denominator,
+        inside_hours=passed,
+        unavailable_hours=denominator - int(valid.sum()),
+        fraction=fraction,
+        pmv_p05_p50_p95=np.percentile(pmv[valid], [5, 50, 95]).tolist()
+        if valid.any()
+        else None,
+        ppd_p95=float(np.percentile(ppd[valid], 95)) if valid.any() else None,
+        status="fail"
+        if fraction < s["comfort_fraction"]
+        else "review"
+        if denominator != int(valid.sum())
+        else "pass",
+    )
+
+
+def summary(con, rooms, rows, b):
+    month, hour, val = series(con)
+    s = b["simulation"]
+    awake = np.isin(hour, s["awake_hours"])
+    area = dict(con.execute("SELECT ZoneName,FloorArea FROM Zones"))
+    if set(area) != {r["key"] for r in rooms}:
+        raise ValueError("Wrong zone list")
+    sizes = {
+        (k, d, u): v
+        for k, d, v, u in con.execute(
+            "SELECT CompName,Description,Value,Units FROM ComponentSizes"
+        )
+    }
+    hourly = []
+    meters = {}
+    for name in METERS:
+        h = val(None, name) / 3600000
+        m = val(None, name, freq="Monthly") / 3600000
+        annual = val(None, name, freq="Run Period")[0] / 3600000
+        equal(m, np.bincount(month, weights=h)[1:], name + " monthly")
+        equal(annual, sum(m), name + " total")
+        hourly.append(h)
+        meters[name] = dict(kwh=float(annual), monthly_kwh=m.tolist())
+    equal(hourly[0], np.sum(hourly[1:], axis=0), "end uses")
+    for col, power in [(4, "light_w_m2"), (5, "equipment_w_m2")]:
+        equal(
+            hourly[col],
+            np.where(awake, 1, s["gain_fraction_off"])
+            * sum(area.values())
+            * s[power]
+            / 1000,
+            power,
+        )
+    result = {}
+    fans = 0
+    cooling = 0
+    for r, t in zip(rooms, rows, strict=True):
+        k = r["key"]
+        equal(area[k], r["sim_area_m2"], "area " + k)
+        unit = k + " PTHP"
+        heat = unit + " HEATING COIL"
+        cool = unit + " COOLING COIL"
+        fan = unit + " SUPPLY FAN"
+        row = next(q for q in b["devices"] if q[0] == t["indoor"])
+        for part, name, q, u in [
+            (heat, "Gross Rated Heating Capacity", row[4], "W"),
+            (cool, "Gross Rated Total Cooling Capacity", row[2], "W"),
+            (heat, "Rated Air Flow Rate", row[5] / 1000, "m3/s"),
+            (cool, "Rated Air Flow Rate", row[5] / 1000, "m3/s"),
+            (fan, "Maximum Flow Rate", row[5] / 1000, "m3/s"),
+        ]:
+            equal(sizes[part, "User-Specified " + name, u], q, k + name)
+        equal(
+            val(unit + " SUPP HEATING COIL", "Heating Coil Heating Energy"),
+            0,
+            k + " supplemental heat",
+        )
+        equal(
+            sizes[fan, "Design Electric Power Consumption", "W"],
+            (s["fan_internal_pa"] + t["external_pa"])
+            * row[5]
+            * 0.001
+            / s["fan_efficiency"],
+            k + " fan",
+        )
+        fans += val(fan, "Fan Electricity Energy") / 3600000
+        cooling += val(cool, "Cooling Coil Electricity Energy") / 3600000
+        temp = val(k, "Zone Mean Air Temperature", "C")
+        mrt = val(k, "Zone Mean Radiant Temperature", "C")
+        rh = val(k, "Zone Air Relative Humidity", "%")
+        unmet = [
+            float(val(k, "Zone " + n + " Setpoint Not Met Time", "hr").sum())
+            for n in ["Heating", "Cooling"]
+        ]
+        result[k] = dict(
+            comfort=comfort(temp, mrt, rh, month, awake, s, s["vr_ms"]),
+            sensitivity=comfort(temp, mrt, rh, month, awake, s, s["sensitivity_ms"]),
+            heating_thermal_kwh=float(
+                val(heat, "Heating Coil Heating Energy").sum() / 3600000
+            ),
+            cooling_thermal_kwh=float(
+                val(cool, "Cooling Coil Total Cooling Energy").sum() / 3600000
+            ),
+            unmet_heating_h=unmet[0],
+            unmet_cooling_h=unmet[1],
+            unmet_pass=sum(unmet) <= s["unmet_h_limit"],
+            awake_air_c=[float(temp[awake].min()), float(temp[awake].max())],
+            awake_rh_outside_30_70_h=int((((rh < 30) | (rh > 70)) & awake).sum()),
+        )
+    equal(fans, hourly[3], "fan energy")
+    equal(cooling, hourly[2], "coil cooling energy")
+    return dict(
+        meters=meters,
+        zones=result,
+        area_m2=sum(area.values()),
+        hours=len(hour),
+        peak_hour_kw=float(hourly[0].max()),
+        hvac_kwh=float(np.sum(hourly[1:4])),
+        total_kwh=float(hourly[0].sum()),
+        eui_kwh_m2=float(hourly[0].sum() / sum(area.values())),
+    )
+
+
+def annual(root, rooms, rows, b, epw, exe):
+    s = b["simulation"]
+    site = weather(epw, b)
+    report = {}
+    for name, shgc in [
+        ("base", s["shgc"]),
+        ("alternative", s["variant_shgc"]),
+        ("reference", s["shgc"]),
+    ]:
+        settings = (
+            dict(b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]))
+            if name == "reference"
+            else b
+        )
+        out = root / name
+        done = execute(out, epw, exe, idf(rooms, rows, settings, site, shgc))
+        sql = out / "eplusout.sql"
+        if sha(out / "climate.epw") != s["epw_sha256"]:
+            raise ValueError("Changed weather")
+        with closing(
+            sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as c:
+            report[name] = summary(c, rooms, rows, b)
+        if sha(sql) != done["artifacts"][sql.name]:
+            raise ValueError("Changed SQL")
+        report[name].update(
+            heat_c=settings["loads"]["heat_c"],
+            shgc=shgc,
+            completion=done["status"],
+            warnings=[
+                t.strip()
+                for t in (out / "eplusout.err").read_text(errors="replace").splitlines()
+                if "Warning **" in t
+            ],
+            idf_sha256=sha(out / "model.idf"),
+            sql_sha256=sha(sql),
+        )
+    report.update(
+        control_change_kwh=report["base"]["total_kwh"]
+        - report["reference"]["total_kwh"],
+        change_kwh=report["alternative"]["total_kwh"] - report["base"]["total_kwh"],
+        weather_sha256=s["epw_sha256"],
+        construction_approved=False,
+    )
+    (root / "annual.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+    return report
