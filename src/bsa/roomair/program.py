@@ -252,6 +252,14 @@ def comment(p):
     return f"People {p['people']} / OA {p['outdoor_lps']:.2f} L/s / Existing balanced / Verify"
 
 
+def verify_native(receipt, rows):
+    expected = {
+        row["key"]: [row["program"]["use"], comment(row["program"])] for row in rows
+    }
+    if receipt["survey"].get("program") != expected:
+        raise ValueError("Reopened RVT room use, occupants or outdoor air")
+
+
 def label(k, p):
     return f"{k}  {p['people']}p  {p['outdoor_lps']:.2f}"
 

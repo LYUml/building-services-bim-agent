@@ -246,6 +246,44 @@ def reviewed_warnings(path):
     return warnings
 
 
+def replay_base(root, rooms, rows, b, report):
+    """Rebuild the primary simulation input and reconcile its original hourly database."""
+    from bsa import workspace
+
+    base = report["base"]
+    folder = root / "base"
+    epw, template, model, sql = [
+        folder / name for name in ("climate.epw", "in.idf", "model.idf", "eplusout.sql")
+    ]
+    files = [epw, template, model, sql]
+    if not all(
+        path.resolve().is_relative_to(root.resolve())
+        and workspace.allowed(path)
+        and path.is_file()
+        for path in files
+    ):
+        raise ValueError("Missing annual replay evidence")
+    expected = [
+        report["weather_sha256"],
+        sha(template),
+        base["idf_sha256"],
+        base["sql_sha256"],
+    ]
+    if [sha(v) for v in files] != expected:
+        raise ValueError("Changed annual replay evidence")
+    design = idf(
+        rooms, rows, b, weather(epw, b), b["simulation"]["shgc"], base["solar_targets"]
+    )
+    if template.read_text(encoding="ascii") != design:
+        raise ValueError("Primary simulation input disagrees with installation")
+    with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as con:
+        actual = summary(con, rooms, rows, b)
+    if any(base.get(k) != v for k, v in actual.items()):
+        raise ValueError("Primary simulation summary disagrees with SQL")
+    if [sha(v) for v in files] != expected:
+        raise ValueError("Annual evidence changed during review")
+
+
 def annual(root, rooms, rows, b, epw, exe, targets=()):
     from .refinement import compare
     from bsa.split_system import rating

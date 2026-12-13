@@ -340,7 +340,16 @@ def run(model, brief, issued, out):
     rooms = survey.flatten(levels)
     rows, a = integration.compile_submission(m, b, p, levels, rooms)
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
+    if "room_program" in b:
+        from bsa.roomair import program
+
+        program.verify_native(receipt, rows)
     if service:
+        from bsa.roomair.annual import replay_base
+        from bsa.split_system import wind
+
+        replay_base(d / "energy", rooms, measured, b, annual)
+        service["wind"] = wind.evaluate(m, b, service, receipt, annual, d / "energy")
         if (
             not workspace.allowed(d / "services.json")
             or sha(d / "services.json") != info["sha256"]["Services"]

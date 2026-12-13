@@ -105,10 +105,8 @@ def run(
     receipt, status = host.author(m, b, a, d, revit, runner)
     if receipt["survey"].get("solar_targets", {}) != notes:
         raise ValueError("Reopened RVT solar-control notes")
-    if "room_program" in b and receipt["survey"].get("program") != {
-        k: [p["use"], program.comment(p)] for k, p in usage.items()
-    }:
-        raise ValueError("Reopened RVT room use, occupants or outdoor air")
+    if "room_program" in b:
+        program.verify_native(receipt, rows)
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
     if status != 0:
         raise ValueError("Revit job failed to exit")
