@@ -144,6 +144,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_check_split_measurements(model:str,brief:str,issued:str,measurements:str,out:str,record:str|None=None)->dict[str,Any]:
+        """Check a completed split field template against reopened UIDs and the hash of a supplied test record."""
+        return invoke("bsa.split_system.field.run",local(model),local(brief),local(issued),local(measurements),local(out),record=local(record) if record else None)
+
+    @server.tool(annotations=write)
     def bsa_review_room_air(model:str,brief:str,issued:str,out:str)->dict[str,Any]:
         """Check surveyed room coverage, native reservations and comfort. Save BCF issues and verify their selections."""
         return invoke("bsa.spatial_review.review.run",local(model),local(brief),local(issued),local(out))
@@ -164,7 +169,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_design_room_air(model:str,brief:str,out:str)->dict[str,Any]:
-        """Size ducted splits in surveyed rooms. Screen isothermal throw, clearances and air-side pressure."""
+        """Size ducted splits. With a split brief also search outdoor sites, service runs, H-tap flow and receiver noise."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out))
 
     @server.tool(annotations=write)

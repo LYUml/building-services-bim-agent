@@ -229,5 +229,420 @@
     "condenser_drop_m": 0.4,
     "noise_note": "Screening only. Nominal cooling, nearest level window centres. Check ambient and all levels. Lp and NC limits are comparison targets.",
     "basis": "Project assumptions for an accessible exterior service strip. Confirm access platform, wall supports, penetrations, controls, pump batch flow, insulated branch bore and downstream air-gap receptor. No existing drain is inferred. Verify the envelope, structure, background ventilation and product pressure at the chosen airflow. No site commissioning data provided."
+  },
+  "products": {
+    "scope": "Indicative FDXM-F9/RXM-R(9) retrofit. Verify exact product suffix and ratings for project conditions.",
+    "sources": {
+      "da1": {
+        "url": "https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/fdxm-f3/FDXM-F3.FDXM-F9_Installer%20reference%20guide_4PEN550955-1D_English.pdf",
+        "sha256": "76290f505c3306b44a00994ec8e37116b1365ec4c3c5fce139aefd69dc078e08",
+        "use": "FDXM-F9 p25 drain OD, nominal size, minimum slope, support spacing. pp28-29 connections."
+      },
+      "da2": {
+        "url": "https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/rxa-a9/RXA-A9.RXM-R9.ARXM-R9_Installer%20reference%20guide_4PEN519439-12W_English.pdf",
+        "sha256": "f6c74af2b9c845652dd792031c36aa18714c6a42a0a0d41f2902efa4607e23e7",
+        "use": "RXM25R9 and 35R9 pp28, 35-36, 47. Air clearances, piping, extra charge."
+      },
+      "fan25": {
+        "url": "https://www.daikin.es/content/dam/MDM/TechnicalDrawings/SkyAir/FDXM-F9/EN/fdxm25-35f9_fan_3d081327c_en.pdf",
+        "sha256": "2b967f1d672ae9a9fc55078a83aa9e4991ab1a6ee19a5f21f7e2d1b16d57cf2a",
+        "calibration": [
+          286.64758,
+          670.2876,
+          659.28,
+          162,
+          5,
+          11
+        ]
+      },
+      "fan50": {
+        "url": "https://www.daikin.es/content/dam/MDM/TechnicalDrawings/SkyAir/FDXM-F9/EN/fdxm50f9_fan_3d085960c_en.pdf",
+        "sha256": "2558f88f7412432f5d5800ec94a490b856a288ca93f41ca78ee87bb984e303ac",
+        "calibration": [
+          262.88757,
+          787.52759,
+          664.44,
+          184.32,
+          9.5,
+          18
+        ]
+      },
+      "fan60": {
+        "url": "https://www.daikin.es/content/dam/MDM/TechnicalDrawings/SkyAir/FDXM-F9/EN/fdxm60f9_fan_3d081329c_en.pdf",
+        "sha256": "c30fbe352bc20e82bf75cefde6343a1d3dadda1ccf6da39de6c1459f241b5826",
+        "calibration": [
+          262.88757,
+          787.52759,
+          664.44,
+          184.32,
+          9.5,
+          18
+        ]
+      },
+      "da4": {
+        "url": "https://www.daikin.eu/content/dam/document-library/installation-manuals/ac/split/ARXF-A%2CRXF-B%2CRXF-A%2CRXP-M%2CARXM-R%2CRXM-R_Installation%20manual_3PEN645642-1A_English.pdf",
+        "sha256": "4189a59732e5a059fd1af5a28bfd8d1065e2268ffa1c912c804e5b50ed666437",
+        "use": "RXM50R and 60R pp6, 8, 10. Air clearances, piping, extra charge."
+      },
+      "dx": {
+        "url": "https://www.basildonacr.co.uk/wp-content/uploads/2023/11/FDXM-F9-RXM-R-Datasheet.pdf",
+        "sha256": "0130ad0b2b5bcaf08d024fc48a36173028853e43b00d14ccc61dd3792df213b1",
+        "use": "Daikin UK UKEPLEN21-1022B, 09.21 p.2."
+      },
+      "tmra": {
+        "url": "https://www.titus-hvac.com/file/827/TMRAperf_diffusers_2017.pdf",
+        "sha256": "8b4c07a0cec57c1b9ed3dcc6e361281bf557dc8c6f9462da7bf055e0b8e5ea27",
+        "use": "Titus TMRA F69 page 1. Isothermal, mounted on a ceiling."
+      }
+    },
+    "devices": {
+      "FDXM25F9": {
+        "outdoor": "RXM25R9",
+        "indoor_high_dba": 35,
+        "cooling_lwa": 58,
+        "mass_kg": 32,
+        "air_m3s": 0.472,
+        "size_mm": [
+          765,
+          285,
+          550
+        ],
+        "liquid_mm": 6.35,
+        "gas_mm": 9.525,
+        "min_m": 1.5,
+        "max_m": 20,
+        "lift_m": 15,
+        "factory_kg": 0.76,
+        "charge_from_m": 10,
+        "extra_g_m": 20,
+        "fan": "fan25"
+      },
+      "FDXM35F9": {
+        "outdoor": "RXM35R9",
+        "indoor_high_dba": 35,
+        "cooling_lwa": 61,
+        "mass_kg": 32,
+        "air_m3s": 0.6,
+        "size_mm": [
+          765,
+          285,
+          550
+        ],
+        "liquid_mm": 6.35,
+        "gas_mm": 9.525,
+        "min_m": 1.5,
+        "max_m": 20,
+        "lift_m": 15,
+        "factory_kg": 0.76,
+        "charge_from_m": 10,
+        "extra_g_m": 20,
+        "fan": "fan25"
+      },
+      "FDXM50F9": {
+        "outdoor": "RXM50R",
+        "indoor_high_dba": 38,
+        "cooling_lwa": 62,
+        "mass_kg": 49,
+        "air_m3s": 0.777,
+        "size_mm": [
+          870,
+          373,
+          734
+        ],
+        "liquid_mm": 6.35,
+        "gas_mm": 12.7,
+        "min_m": 3,
+        "max_m": 30,
+        "lift_m": 20,
+        "factory_kg": 1.15,
+        "charge_from_m": 10,
+        "extra_g_m": 20,
+        "fan": "fan50"
+      },
+      "FDXM60F9": {
+        "outdoor": "RXM60R",
+        "indoor_high_dba": 38,
+        "cooling_lwa": 63,
+        "mass_kg": 49,
+        "air_m3s": 0.777,
+        "size_mm": [
+          870,
+          373,
+          734
+        ],
+        "liquid_mm": 6.35,
+        "gas_mm": 12.7,
+        "min_m": 3,
+        "max_m": 30,
+        "lift_m": 20,
+        "factory_kg": 1.15,
+        "charge_from_m": 10,
+        "extra_g_m": 20,
+        "fan": "fan60"
+      }
+    },
+    "fan": "H tap, digitised with line interpolation from original graphic. Axis calibration [x0,x1,y0,y70,flow0,flow1] in rotated PDF points and m3/min. Pairs are L/s, Pa. Limit to plotted H branch. No extrapolation.",
+    "fan_samples": {
+      "fan25": [
+        [
+          120,
+          47.54
+        ],
+        [
+          125,
+          44.93
+        ],
+        [
+          130,
+          41.95
+        ],
+        [
+          135,
+          38.45
+        ],
+        [
+          140,
+          34.44
+        ],
+        [
+          145,
+          30.04
+        ],
+        [
+          150,
+          25.5
+        ],
+        [
+          155,
+          20.84
+        ],
+        [
+          160,
+          16.13
+        ],
+        [
+          165,
+          11.37
+        ],
+        [
+          170,
+          6.53
+        ],
+        [
+          175,
+          1.68
+        ]
+      ],
+      "fan50": [
+        [
+          225,
+          48.38
+        ],
+        [
+          230,
+          47.32
+        ],
+        [
+          235,
+          46.26
+        ],
+        [
+          240,
+          45.18
+        ],
+        [
+          245,
+          44.1
+        ],
+        [
+          250,
+          43.01
+        ],
+        [
+          255,
+          41.9
+        ],
+        [
+          260,
+          40.77
+        ],
+        [
+          265,
+          39.61
+        ],
+        [
+          270,
+          38.39
+        ],
+        [
+          275,
+          37.12
+        ],
+        [
+          280,
+          35.62
+        ],
+        [
+          285,
+          33.92
+        ],
+        [
+          290,
+          32.17
+        ],
+        [
+          295,
+          30.42
+        ],
+        [
+          300,
+          28.66
+        ]
+      ],
+      "fan60": [
+        [
+          225,
+          48.38
+        ],
+        [
+          230,
+          47.32
+        ],
+        [
+          235,
+          46.26
+        ],
+        [
+          240,
+          45.18
+        ],
+        [
+          245,
+          44.1
+        ],
+        [
+          250,
+          43.01
+        ],
+        [
+          255,
+          41.9
+        ],
+        [
+          260,
+          40.77
+        ],
+        [
+          265,
+          39.61
+        ],
+        [
+          270,
+          38.39
+        ],
+        [
+          275,
+          37.12
+        ],
+        [
+          280,
+          35.62
+        ],
+        [
+          285,
+          33.92
+        ],
+        [
+          290,
+          32.17
+        ],
+        [
+          295,
+          30.42
+        ],
+        [
+          300,
+          28.66
+        ]
+      ]
+    },
+    "tmra_columns": [
+      "cfm",
+      "T150_ft",
+      "T100_ft",
+      "T50_ft",
+      "total_inwg",
+      "NC_upper"
+    ],
+    "tmra": {
+      "254": [
+        [
+          218,
+          2,
+          4,
+          7,
+          0.021,
+          10
+        ],
+        [
+          273,
+          3,
+          5,
+          9,
+          0.033,
+          17
+        ],
+        [
+          327,
+          4,
+          6,
+          11,
+          0.047,
+          22
+        ],
+        [
+          382,
+          4,
+          7,
+          12,
+          0.064,
+          27
+        ]
+      ],
+      "355.6": [
+        [
+          425,
+          3,
+          5,
+          10,
+          0.021,
+          11
+        ],
+        [
+          530,
+          4,
+          6,
+          13,
+          0.033,
+          18
+        ],
+        [
+          635,
+          5,
+          8,
+          15,
+          0.047,
+          23
+        ],
+        [
+          745,
+          6,
+          9,
+          17,
+          0.064,
+          28
+        ]
+      ]
+    }
   }
 }

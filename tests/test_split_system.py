@@ -69,3 +69,111 @@ def test_noise_identifies_the_exposed_window(b):
     assert sound.review(dict(a=source), [], b["split"])["status"] == "review"
     b["split"]["window_dba"] = 51
     assert sound.review(dict(a=source, b=source), rooms, b["split"])["status"] == "fail"
+
+
+def test_field_cooling_control():
+    from bsa.split_system import field
+    from copy import deepcopy
+
+    r = {"key": "Z001", "wkt": "POLYGON ((0 0, 4 0, 4 4, 0 4, 0 0))"}
+    s = dict(
+        rooms={"Z001": dict(air=dict(target_lps=145, fan_pa=30))},
+        noise={"L1": dict(receivers=[dict(id="win", xyz=[0, 1, 2])])},
+    )
+    refs = {k + "001": dict(uid=k) for k in "SRUO"}
+    t = field.template(
+        [r],
+        dict(items=refs, services=dict(items=refs)),
+        s,
+        {k: k for k in ("Model", "Brief", "Revit", "Readback", "Services")},
+    )
+    assert field.assess(t, t, s, 55)["status"] == "review"
+    d = deepcopy(t)
+    d.update(
+        date="2020-03-15",
+        calibration_due="2020-04-04",
+        instruments="control fixture",
+        record_sha256="a" * 64,
+        measured=True,
+    )
+    v = d["rooms"]["Z001"]
+    v.update(
+        supply_lps=145,
+        return_lps=144,
+        static_pa=31,
+        control_c=24,
+        drain_test_ok=True,
+        receptor_verified=True,
+    )
+    d["windows"]["win"]["dba"] = 48
+    for p in v["traverse"]:
+        p.update(temperature_c=24, speed_ms=0.15)
+
+    def check():
+        return field.assess(t, d, s, 55, "a" * 64)
+
+    assert field.assess(t, d, s, 55)["status"] == "review"
+    res = check()
+    assert (
+        res["status"] == "pass"
+        and res["rooms"]["Z001"]["fraction"] == 1
+        and not res["construction_approved"]
+    )
+    d["calibration_due"] = "2020-03-14"
+    assert check()["status"] == "review"
+    for p in v["traverse"][:3]:
+        p.update(temperature_c=25, speed_ms=0.35)
+    assert check()["rooms"]["Z001"]["fraction"] == 0.75
+    v.update(supply_lps=100, static_pa=15, drain_test_ok=False)
+    d["windows"]["win"]["dba"] = 65
+    assert set(check()["failed"]) == {
+        "Z001 supply",
+        "Z001 imbalance",
+        "Z001 static",
+        "Z001 drain_test_ok",
+        "Z001 cooling distribution",
+        "Receiver win",
+    }
+    v["supply_lps"] = float("nan")
+    with pytest.raises(ValueError):
+        check()
+    v["supply_lps"] = 145
+    v["supply_uid"] = "B"
+    with pytest.raises(ValueError):
+        check()
+    with pytest.raises(ValueError, match="evidence"):
+        field.assess(t, d, s, 55, "b" * 64)
+
+
+def test_merged_equipment_has_air_rotation():
+    from bsa.split_system import integration
+
+    receipt = dict(
+        items={"U": dict(rotation=3)},
+        services=dict(items={"U": dict(angle=3), "O": dict(angle=1)}),
+    )
+    data = integration.lookup(receipt)
+    assert data["U"]["rotation"] == 3 and data["O"]["angle"] == 1
+
+
+def test_combined_noise_and_reservations(b):
+    import shapely as sh
+    from bsa.split_system.layout import optimize, floor_result
+
+    def option(x, score, db):
+        return dict(
+            footprint=sh.box(x, 0, x + 0.9, 1),
+            ok=True,
+            score=score,
+            energy=10 ** (np.array(db) / 10),
+        )
+
+    g = [
+        [option(0, 70, [50, 49]), option(1, 74, [50, 46])],
+        [option(1, 72, [36, 37]), option(2, 73, [54, 40])],
+    ]
+    winners, review = optimize(g, b)
+    assert review["search_complete"] and [s["score"] for s in winners] == [70, 72]
+    assert floor_result(winners, b)["failed"] == 0
+    with pytest.raises(ValueError):
+        floor_result([g[0][0], g[0][0]], b)

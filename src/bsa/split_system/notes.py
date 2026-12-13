@@ -1,0 +1,272 @@
+"""Report only the measured installation and separate it from model and field conditions."""
+
+from .performance import DATA
+from reportlab.lib.colors import HexColor
+
+
+def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
+    served = service["rooms"]
+    for start in range(0, len(rows), 9):
+        chunk = rows[start : start + 9]
+        page(
+            "Outdoor equipment and routes",
+            "Editable service runs from reopened connectors. Local coordinates and line lengths in m. Cooling charge and condensate values are design checks.",
+        )
+        cols = [41, 92, 183, 265, 344, 419, 493, 562, 635, 709]
+        row(
+            119,
+            cols,
+            [
+                "ID",
+                "Outdoor",
+                "East",
+                "North",
+                "Centre",
+                "Mass kg",
+                "L OD mm",
+                "G OD mm",
+                "Each line m",
+                "R32 kg",
+            ],
+            True,
+        )
+        for i, t in enumerate(chunk):
+            k = t["key"]
+            v = served[k]
+            dev = DATA["devices"][t["indoor"]]
+            u = v["refrigerant"]
+            row(
+                143 + 15 * i,
+                cols,
+                [
+                    k,
+                    v["outdoor"],
+                    *[f"{p:+.3f}" for p in v["outdoor_xyz"]],
+                    v["mass_kg"],
+                    dev["liquid_mm"],
+                    dev["gas_mm"],
+                    f"{u['liquid_m']:.3f}",
+                    f"{u['charge_kg']:.2f}",
+                ],
+            )
+        txt(
+            36,
+            287,
+            "Condensate     /     DN20     /     26 mm OD     /     proposed downstream air break",
+            13,
+            sea,
+            True,
+        )
+        row(
+            315,
+            cols,
+            [
+                "ID",
+                "Plan m",
+                "Fall mm",
+                "Slope",
+                "Spans",
+                "Peak L/h",
+                "Test L/h",
+                "Limit L/h",
+                "Lift m",
+                "Extra kg",
+            ],
+            True,
+        )
+        for i, t in enumerate(chunk):
+            k = t["key"]
+            q = served[k]["condensate"]
+            u = served[k]["refrigerant"]
+            row(
+                339 + 15 * i,
+                cols,
+                [
+                    k,
+                    f"{q['plan_m']:.3f}",
+                    f"{q['fall_mm']:.1f}",
+                    f"{100 * q['slope']:.1f}%",
+                    q["spans"],
+                    f"{q['peak_lph']:.2f}",
+                    f"{q['check_lph']:.1f}",
+                    f"{q['capacity_lph']:.1f}",
+                    f"{u['lift_m']:+.2f}",
+                    f"{u['extra_kg']:.2f}",
+                ],
+            )
+        for i, line in enumerate(
+            [
+                "Straight copper pairs. Check service loops, refrigerant concentration and room volume before release. Lift is a signed equipment-centre offset.",
+                f"Peak from latent duty. Half-full Manning capacity with assumed bore {b['split']['drain_bore_mm']} mm and n = {b['split']['manning_n']}. Confirm pump discharge, supports, insulation and trap requirements.",
+                "Maintain at least 1% fall to the proposed air break. Survey downstream route. Confirm defrost collection separately from the indoor condensate.",
+                "Confirm external access, structural support, manufacturer connection offsets, opening approval and weather sealing.",
+            ]
+        ):
+            txt(37, 482 + 16 * i, line, 10, ink)
+        page(
+            "Delivered airflow and control",
+            "Daikin H fan curves intersect the supply and return pressure loss. Additional resistance is held fixed for the filter test. Flow in L/s and pressure in Pa.",
+        )
+        cols = [41, 99, 186, 268, 347, 433, 518, 602, 682, 745]
+        row(
+            119,
+            cols,
+            [
+                "ID",
+                "Target",
+                "Fan",
+                "Path",
+                "Trim",
+                "Open",
+                "Balanced",
+                "Filter",
+                "Lp dBA",
+                "NC max",
+            ],
+            True,
+        )
+        for i, t in enumerate(chunk):
+            k = t["key"]
+            q = served[k]["air"]
+            row(
+                143 + 16 * i,
+                cols,
+                [
+                    k,
+                    *[
+                        f"{q[a]:.2f}" if q[a] is not None else "Outside"
+                        for a in [
+                            "target_lps",
+                            "fan_pa",
+                            "path_pa",
+                            "trim_pa",
+                            "unbalanced_lps",
+                            "balanced_lps",
+                            "dirty_lps",
+                        ]
+                    ],
+                    q["indoor_catalogue_dba"],
+                    q["terminal_nc_upper"],
+                ],
+            )
+        txt(
+            36,
+            293,
+            "Ceiling jet reach     /     horizontal isothermal test",
+            13,
+            sea,
+            True,
+        )
+        cols = [41, 99, 192, 282, 372, 468, 566, 670]
+        row(
+            320,
+            cols,
+            [
+                "ID",
+                "T150 m",
+                "T100 m",
+                "T50 m",
+                "T50 filter m",
+                "Coverage",
+                "With filter",
+                "Filter / target",
+            ],
+            True,
+        )
+        for i, t in enumerate(chunk):
+            k = t["key"]
+            q = served[k]["air"]
+            row(
+                343 + 15 * i,
+                cols,
+                [
+                    k,
+                    *[
+                        f"{q[a]:.2f}"
+                        for a in ["t150_m", "t100_m", "t50_m", "dirty_t50_m"]
+                    ],
+                    *[
+                        f"{100 * x:.1f}%"
+                        for x in (
+                            t["coverage"],
+                            q["dirty_coverage"],
+                            q["dirty_lps"] / q["target_lps"],
+                        )
+                    ],
+                ],
+            )
+        for i, line in enumerate(
+            [
+                f"Open excludes balancing trim. Outside means no bounded root. Filter adds {b['split']['filter_allowance_pa']} Pa at design flow. Verify the H setting and actual plenum resistance.",
+                "EnergyPlus uses the balanced design flow and fan pressure including trim. Indoor catalogue pressure level and diffuser NC are distinct quantities.",
+                "T150, T100 and T50 use terminal speeds of 150, 100 and 50 ft/min. Reach is clipped to the visible plan. Cooling drop and occupied velocity need measurement.",
+                "Commissioning pending. Record supply and return flow, pressure, occupied-zone velocity, temperature and acoustic readings against the saved IDs.",
+            ]
+        ):
+            txt(37, 483 + 16 * i, line, 10, ink)
+    for floor, v in service["noise"].items():
+        page(
+            "Cooling noise at the facade",
+            "Level "
+            + floor
+            + "    /    Combined sound pressure at the ten most exposed window centres. Full contributions are recorded in services.json.",
+        )
+        critical = v["critical"]
+        txt(36, 131, "Critical window     " + critical, 14, ink, True)
+        txt(
+            395,
+            131,
+            f"{v['worst_dba']:.1f} dBA     /     {v['margin_db']:+.1f} dB margin",
+            16,
+            sea if v["status"] == "pass" else rust,
+            True,
+        )
+        row(
+            169,
+            [41, 167, 301, 416, 535, 681],
+            [
+                "Receiver",
+                "Nearest m",
+                "Loudest unit",
+                "Unit dBA",
+                "Combined level",
+                "dBA",
+            ],
+            True,
+        )
+        for i, w in enumerate(sorted(v["receivers"], key=lambda x: -x["sum_dba"])[:10]):
+            at = 196 + 23 * i
+            loud = max(w["sources_dba"], key=w["sources_dba"].get)
+            row(
+                at,
+                [41, 167, 301, 416, 535, 681],
+                [
+                    w["id"],
+                    f"{w['nearest_m']:.2f}",
+                    loud,
+                    f"{w['sources_dba'][loud]:.2f}",
+                    "",
+                    f"{w['sum_dba']:.2f}",
+                ],
+            )
+            c.setFillColor(HexColor("#e6eff0"))
+            c.rect(535, 595 - at, 121, 7, fill=1, stroke=0)
+            c.setFillColor(HexColor(sea))
+            c.rect(
+                535,
+                595 - at,
+                min(121, max(0, 121 * w["sum_dba"] / 65)),
+                7,
+                fill=1,
+                stroke=0,
+            )
+        for i, line in enumerate(
+            [
+                f"Window target {b['split']['window_dba']} dBA. Assumed directivity {b['split']['directivity']}. Doubling directivity gives {v['doubled_directivity_dba']:.1f} dBA at the critical point. Bars span 0 to 65 dBA.",
+                "Sum independent source energies after point-source spreading. No barrier credit. Check near-field geometry, neighbouring levels, reflections, vibration and tones.",
+                "Measurements and local limits remain outstanding. Nominal outdoor sound power does not establish indoor sound pressure.",
+                "Reference data     Daikin 3D081327C, 3D085960C, 3D081329C. Site guides 4P519439-12W, 3P645642-1A and 4P550955-1D.",
+                "Broadband calculations adapted from Acoustic Toolbox and Pawan Gu. See catalogue.json for the source documents and the module for licence notices.",
+            ]
+        ):
+            txt(37, 455 + 19 * i, line, 10, ink)

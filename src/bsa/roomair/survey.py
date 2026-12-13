@@ -83,7 +83,8 @@ def prepare(m, b):
     scope = set(m["scope_ids"]) if b.get("split") else None
     if scope is not None and (not scope or len(scope) != len(m["scope_ids"])):
         raise ValueError("List distinct source rooms to retrofit")
-    for floor, els in spaces.parse(m).items():
+    floors = spaces.parse(m)
+    for floor, els in floors.items():
         occupied = [
             e
             for e in els
@@ -144,6 +145,17 @@ def prepare(m, b):
         for r in level["rooms"]:
             i += 1
             r.update(index=j, key="Z%03d" % i, base=j == 0, roof=j == len(levels) - 1)
+    if scope is not None:
+        z_values = [
+            e["z"]
+            for v in floors.values()
+            for e in v
+            if e["category"] == "area" and e["kind"] not in spaces.OUTDOOR
+        ]
+        for r in flatten(levels):
+            r.update(
+                roof=r["z"] >= max(z_values) - 0.02, base=r["z"] <= min(z_values) + 0.02
+            )
     if scope is not None and scope != {r["id"] for r in flatten(levels)}:
         raise ValueError("Missing or unqualified source room")
     return levels

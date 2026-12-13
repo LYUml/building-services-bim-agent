@@ -237,7 +237,9 @@ def idf(rooms, design, b, site, shgc, targets=()):
             "",
             "DrawThrough",
             config["fan_efficiency"],
-            round(config["fan_internal_pa"] + t["external_pa"], 5),
+            round(
+                config["fan_internal_pa"] + t.get("balanced_pa", t["external_pa"]), 5
+            ),
             0.9,
             "SingleSpeedDX",
             "",

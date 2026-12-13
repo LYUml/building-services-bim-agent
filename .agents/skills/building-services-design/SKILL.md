@@ -492,3 +492,7 @@ the FDS section of docs/REUSE_SURVEY.md. Use a host-configured --fds-release
 with the workflow CLI or MCP. The uniform probe may satisfy the stated point
 temperature check at exported precision. Keep project CFD applicability and
 design review linked to their own requirements and evidence.
+
+### Ducted split retrofit
+
+For surveyed perimeter rooms with a split brief use `bsa_design_room_air` then `bsa_issue_room_air`. The latter requires the project EPW and configured Revit and AutoCAD. Review M-001, M-501, Performance.pdf, services.json and Coordination before handover. Keep the original field-template.json. Use a completed copy and its instrument record with `bsa_check_split_measurements` or `bsa coordination check-split-measurements`. Distinguish the fan operating point, the isothermal reach screen, the annual generic coil model and actual field readings. A proposed condensate air break and outdoor support require site confirmation. Do not infer installed drainage, noise compliance or occupied-zone velocities from design inputs.

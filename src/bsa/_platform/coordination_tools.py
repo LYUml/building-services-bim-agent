@@ -52,6 +52,8 @@ def catalogue():
     ]
     rows.append(('architectural survey for air design','bsa coordination survey-air','bsa_survey_air_floor',
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
+    rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
+                 'issued model and linked field evidence','point readings, supply and return balance, static, drainage and window checks'))
     rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',
                  'survey, brief and unchanged native issue folder','room claims, reservation overlaps, comfort risks and reopened BCF'))
     rows.append(('read coordination topics','bsa coordination read-bcf','bsa_read_bcf',
@@ -113,6 +115,10 @@ def configure(sub):
     survey.add_argument('model',type=Path)
     for key in ('level','family'):survey.add_argument('--'+key,required=True)
     for key in ('out','revit','runner'):survey.add_argument('--'+key,type=Path,required=True)
+    field=commands.add_parser('check-split-measurements',help='Compare linked cooling measurements with a reopened split issue')
+    for key in ('model','brief','issued','measurements'):field.add_argument(key,type=Path)
+    field.add_argument('--out',required=True,type=Path)
+    field.add_argument('--record',type=Path)
     review=commands.add_parser('review-room-air',help='Audit an unchanged issue for room coverage, clashes and performance risks')
     for key in ('model','brief','issued'):review.add_argument(key,type=Path)
     review.add_argument('--out',type=Path,required=True)
@@ -238,6 +244,9 @@ def dispatch(args):
     elif args.operation=='survey-air':
         from .air_survey import survey
         result=survey(args.model,args.level,args.family,args.out,revit=args.revit,runner=args.runner)
+    elif args.operation=='check-split-measurements':
+        from .split_system.field import run
+        result=run(args.model,args.brief,args.issued,args.measurements,args.out,record=args.record)
     elif args.operation=='review-room-air':
         from .spatial_review.review import run
         result=run(args.model,args.brief,args.issued,args.out)

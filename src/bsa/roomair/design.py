@@ -266,6 +266,10 @@ def validate(b):
 
 def plan(m, b, hashes):
     validate(b)
+    if b.get("split"):
+        from bsa.split_system.layout import plan as plan_split
+
+        return plan_split(m, b, hashes)
     levels = prepare(m, b)
     rows = []
     obstacles = spaces.parse(m)

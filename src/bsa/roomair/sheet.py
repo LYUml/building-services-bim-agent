@@ -13,10 +13,13 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         and e["kind"] in {"WALL", "WINDOW", "COLUMN", "DOOR", "ENTRANCE_DOOR"}
     ]
     xmin, ymin, xmax, ymax = sh.total_bounds([polygon(e) for e in els])
+    split = a.get("services")
+    pad = 2.6 if split else 0
     scale = next(
         f
-        for f in (20, 25, 30, 40, 50, 60, 75, 100, 125)
-        if (xmax - xmin) * 1000 / f <= 460 and (ymax - ymin) * 1000 / f <= 380
+        for f in (20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500)
+        if (xmax - xmin + 2 * pad) * 1000 / f <= 460
+        and (ymax - ymin + 2 * pad) * 1000 / f <= 380
     )
     f = scale / 1000
     x0 = (xmin + xmax) * 0.5 - 259 * f
@@ -40,6 +43,15 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         "H-NOTE": (7, 18),
         "H-DIM": (7, 18),
     }
+    if split:
+        layers.update(
+            {
+                "P-LIQUID": (1, 35),
+                "P-GAS": (5, 40),
+                "P-DRAIN": (3, 35),
+                "H-OUTDOOR": (7, 50),
+            }
+        )
     doc = dict(
         schema="bsa.drawing-document/1",
         source=m["source"],
@@ -107,8 +119,8 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             text_height=3.45 * scale,
         )
 
-    dim(xmin, ymin, xmax, ymin)
-    dim(xmin, ymax, xmin, ymin)
+    dim(xmin, ymin - pad, xmax, ymin - pad)
+    dim(xmin - pad, ymax, xmin - pad, ymin)
     for y in [571, 534, 80, 47]:
         line(5, y, 831, y)
     line(513, 80, 513, 571)
@@ -258,6 +270,37 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             if cross == 2:
                 put("line", ink, start=pts[1], end=pts[3])
 
+        if split:
+            for prefix, layer in [("L", "P-LIQUID"), ("G", "P-GAS"), ("C", "P-DRAIN")]:
+                e = split["pipes"][prefix + j]
+                put(
+                    "line",
+                    layer,
+                    start=world(*e["start"][:2]),
+                    end=world(*e["end"][:2]),
+                )
+            for prefix in ("O", "T"):
+                node = split["equipment"][prefix + j]
+                x, y, z = node["xyz"]
+                device(x, y, *node["size"][:2], "H-OUTDOOR", 0)
+                if prefix == "O":
+                    ax = x - (sx + rx) / 2
+                    ay = y - (sy + ry) / 2
+                    dist = math.hypot(ax, ay)
+                    pts = [
+                        world(x + ax / dist * ds, y + ay / dist * ds)
+                        for ds in [0.20, 0.50]
+                    ]
+                    put("line", "H-OUTDOOR", start=pts[0], end=pts[1])
+                    h = max(2.55, min(3.25, 0.23 / f))
+                    offset = max(0.85, 7 * f)
+                    text(
+                        (x + ax / dist * offset - x0) / f - 1.65 * h,
+                        (y + ay / dist * offset - y0) / f - 0.5 * h,
+                        "O" + j,
+                        h,
+                        True,
+                    )
         for key, ink, n in [
             ("U", "H-UNIT", 0),
             ("S", "H-SUPPLY", 2),
@@ -279,7 +322,14 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
                 )
             else:
                 h = min(3.25, 0.20 / f)
-                text((x - x0) / f - 1.65 * h, (y - y0) / f - 0.5 * h, k, h, True)
+                if split and h < 2.4:
+                    h = 2.55
+                    ux, uy = (x - x0) / f, (y - y0) / f
+                    tx, ty = ux - ax / dist * 13, uy - ay / dist * 13
+                    line(ux, uy, tx + ax / dist * 6, ty + ay / dist * 6)
+                    text(tx - 1.65 * h, ty - 0.5 * h, k, h, True)
+                else:
+                    text((x - x0) / f - 1.65 * h, (y - y0) / f - 0.5 * h, k, h, True)
     line(513, 161, 831, 161)
     text(524, 144, "04    Checks before installation", 5.6, True)
     for i, note in enumerate(
@@ -291,6 +341,15 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         ]
     ):
         text(524, 131 - i * 12, note, 3.56)
+    if split:
+        text(
+            524,
+            176,
+            "Liquid / gas / drain     See M-%03d for service sections and setout."
+            % (idx + 501),
+            3.75,
+            True,
+        )
     targets = [
         r["key"]
         for r in lv["rooms"]

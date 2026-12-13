@@ -385,6 +385,15 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         ]
     ):
         txt(36, 430 + j * 23, line, 10, sea if j == 0 else quiet, j == 0)
+    if any("out of range" in w.lower() for w in base["warnings"]):
+        txt(
+            36,
+            546,
+            "Check EnergyPlus rating limits. Out-of-range model inputs make annual savings provisional. See eplusout.err for each affected coil.",
+            10,
+            rust,
+            True,
+        )
     if perf.get("refinement"):
         result = perf["refinement"]
         entries = list(result["zones"].items())
@@ -464,6 +473,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     "Initial " + n.upper() + "     " + perf["initial"][n + "_sha256"],
                     9,
                 )
+    if perf.get("services"):
+        from bsa.split_system.notes import pages
+
+        pages(perf["services"], rows, b, page, row, txt, sea, ink, rust, c)
     if coordination:
         issues = coordination["issues"]
         for start in range(0, max(1, len(issues)), 9):
@@ -524,6 +537,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             for n, item in enumerate(issues[start : start + 9]):
                 zone = item["evidence"].get("zone", "")
                 action = dict(
+                    outdoor_noise="Measure sound at the window",
+                    drain_capacity="Check pump and branch limits",
+                    operating_point="Measure terminal flow and noise",
                     reach="Check farthest occupied point",
                     speed_range="Verify alternate fan settings",
                     air_speed_sensitivity="Measure local air velocity",
@@ -567,9 +583,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     for key in ["reference", "base", "alternative"]:
         for f in ["idf", "sql"]:
             records[key + " " + f] = perf[key][f + "_sha256"]
+    spacing = min(18, 309 / max(len(records) - 1, 1))
     for i, (k, v) in enumerate(records.items()):
-        txt(36, 122 + 18 * i, k, 10, sea, True)
-        txt(190, 122 + 18 * i, v, 10, ink)
+        txt(36, 122 + spacing * i, k, 10, sea, True)
+        txt(190, 122 + spacing * i, v, 10, ink)
     for i, line in enumerate(
         [
             m["credit"],

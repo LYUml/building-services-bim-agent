@@ -8,7 +8,8 @@ from bsa import drawing_document, workspace
 from bsa.plant import native as host
 from bsa.plant.issue import save, digest
 from bsa.field.design import files
-from . import design, energy, annual, native, survey, report, sheet
+from . import design, energy, annual, survey, report, sheet
+from bsa.split_system import integration
 
 
 def run(
@@ -54,8 +55,7 @@ def run(
         raw = json.dumps(p, allow_nan=False).encode("utf8")
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
-    rows = native.checked(rooms, p["rooms"], b)
-    a = native.system(m, levels, rows, b)
+    rows, a = integration.compile_submission(m, b, p, levels, rooms)
     notes = {
         k: f"Proposed solar control / SHGC {b['simulation']['variant_shgc']:g} / verify on site"
         for k in targets
@@ -72,7 +72,7 @@ def run(
     receipt, status = host.author(m, b, a, d, revit, runner)
     if receipt["survey"].get("solar_targets", {}) != notes:
         raise ValueError("Reopened RVT solar-control notes")
-    measured = native.audit(a, rooms, rows, b, receipt)
+    measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
     if status != 0:
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
@@ -90,20 +90,38 @@ def run(
     }
     from bsa.spatial_review import review
 
+    if service:
+        from bsa.split_system.field import template
+
+        save(d / "services.json", service)
+        artifacts["Services"] = digest(d / "services.json")
+        save(d / "field-template.json", template(rooms, receipt, service, artifacts))
+        artifacts["Traverse"] = digest(d / "field-template.json")
+        data["services"] = service
     analysis = review.evaluate(m, levels, a, receipt, measured, data)
     analysis["input_sha256"] = {
         k: artifacts[k]
         for k in ("Model", "Brief", "Proposal", "Revit", "Readback", "Annual")
     }
     coordination = review.publish(
-        d / "Coordination", str(m["building"]), analysis, receipt["items"]
+        d / "Coordination", str(m["building"]), analysis, integration.lookup(receipt)
     )
     artifacts["BCF"] = analysis["bcf_sha256"]
     sheets = []
-    for i, lv in enumerate(levels):
-        name = f"M-{i + 1:03d}"
+    drawings = [
+        (f"M-{i + 1:03d}", sheet.drawing(m, lv, i, measured, a, data, analysis))
+        for i, lv in enumerate(levels)
+    ]
+    if service:
+        from bsa.split_system.sheet import drawing
+
+        drawings.extend(
+            (f"M-{i + 501:03d}", drawing(m, lv, i, service, receipt, b))
+            for i, lv in enumerate(levels)
+        )
+    for name, drawing_data in drawings:
         file = d / (name + ".json")
-        save(file, sheet.drawing(m, lv, i, measured, a, data, analysis))
+        save(file, drawing_data)
         result = drawing_document.run(file, d / name, autocad=Path(autocad))
         plot = result["plot"]
         if not (
@@ -148,6 +166,8 @@ def run(
             failed.append(k)
     summary = dict(
         coordination=coordination,
+        services_review=service["status"] if service else None,
+        physical_pipe_edges=service["physical_pipe_edges"] if service else 0,
         refinement=data.get("refinement"),
         previous_issue=previous,
         speed_review={
@@ -156,7 +176,7 @@ def run(
             if any(q["status"] != "pass" for q in v["speed_checks"])
         },
         traced=2 * len(measured),
-        checked=len(receipt["items"]),
+        checked=service["native_editable"] if service else len(receipt["items"]),
         ducts=len(a["ducts"]),
         rooms=len(measured),
         checks_failed=sorted(set(failed)),

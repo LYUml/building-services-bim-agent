@@ -7,7 +7,8 @@ import shapely as sh
 from shapely import affinity
 from bsa import workspace
 from bsa.field import spaces
-from bsa.roomair import design, survey, native
+from bsa.roomair import design, survey
+from bsa.split_system import integration
 from bsa.roomair.energy import sha
 from . import bimcraft, pascal, ddc, exchange, text2bim
 
@@ -68,7 +69,7 @@ def installed(a, items, floor):
 
 
 def evaluate(m, levels, a, receipt, rows, annual):
-    items = receipt["items"]
+    items = integration.lookup(receipt)
     floors = spaces.parse(m)
     summary = []
     findings = []
@@ -146,6 +147,34 @@ def evaluate(m, levels, a, receipt, rows, annual):
                 equivalent_width_m=q["equivalent_width_m"],
             )
         shapes = installed(a, items, i)
+        if annual.get("services"):
+            for key, node in a["services"]["equipment"].items():
+                if node["floor"] != i:
+                    continue
+                x, y, z = items[key]["xyz"]
+                w, d, h = node["size"]
+                outer = affinity.rotate(
+                    sh.box(x - w / 2, y - d / 2, x + w / 2, y + d / 2),
+                    items[key]["angle"],
+                    origin=(x, y),
+                    use_radians=True,
+                )
+                shapes.append(
+                    bimcraft.Prism(key, "Unit", outer, z - h / 2, z + h / 2, True)
+                )
+            noise = annual["services"]["noise"][lv["id"]]
+            if noise["status"] != "pass":
+                sources = ["O" + r["key"][1:] for r in lv["rooms"]]
+                add(
+                    "outdoor_noise",
+                    sources,
+                    items[sources[0]]["xyz"],
+                    "Review combined cooling noise at the critical receiver.",
+                    ["HVAC", "Performance"],
+                    ["Outdoor", "Noise"],
+                    receiver=noise.get("critical"),
+                    dba=noise.get("worst_dba"),
+                )
         parts = len(shapes)
         shapes.extend(
             bimcraft.Prism(e["id"], e["kind"], e["p"], e["z"], e["z"] + e["h"], False)
@@ -196,6 +225,24 @@ def evaluate(m, levels, a, receipt, rows, annual):
                     **details,
                 )
 
+            if annual.get("services"):
+                s = annual["services"]["rooms"][key]
+                if s["condensate"]["status"] != "pass":
+                    add(
+                        "drain_capacity",
+                        ["C" + num, "T" + num],
+                        items["C" + num]["end"],
+                        "Gravity branch capacity below design discharge.",
+                        ["HVAC", "Drainage"],
+                        ["Condensate", "Air break"],
+                        zone=key,
+                    )
+                if s["air"]["status"] != "pass":
+                    issue(
+                        "operating_point",
+                        "Review filter allowance, sound or delivered flow.",
+                        air=s["air"],
+                    )
             if not t["geometry_screen"]:
                 issue(
                     "reach",
@@ -290,14 +337,21 @@ def run(model, brief, issued, out):
     design.validate(b)
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
-    rows = native.checked(rooms, p["rooms"], b)
-    a = native.system(m, levels, rows, b)
-    measured = native.audit(a, rooms, rows, b, receipt)
+    rows, a = integration.compile_submission(m, b, p, levels, rooms)
+    measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
+    if service:
+        if (
+            not workspace.allowed(d / "services.json")
+            or sha(d / "services.json") != info["sha256"]["Services"]
+            or service != load(d / "services.json")
+        ):
+            raise ValueError("Stale service review")
+        annual["services"] = service
     analysis = evaluate(m, levels, a, receipt, measured, annual)
     if before != [sha(v) for v in paths]:
         raise ValueError("Source changed during review")
     analysis["input_sha256"] = dict(zip(keys, before))
-    return publish(result, str(m["building"]), analysis, receipt["items"])
+    return publish(result, str(m["building"]), analysis, integration.lookup(receipt))
 
 
 def read_bcf(archive, out, *, receipt=None, ifc=None):
@@ -314,7 +368,7 @@ def read_bcf(archive, out, *, receipt=None, ifc=None):
     }
     hashes = {k: sha(p) for k, p in sources.items()}
     if receipt:
-        for k, v in load(receipt)["items"].items():
+        for k, v in integration.lookup(load(receipt)).items():
             if not v["uid"] or v["uid"] in lookup:
                 raise ValueError("Ambiguous Revit identity")
             lookup[v["uid"]] = k

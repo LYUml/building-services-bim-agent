@@ -171,7 +171,7 @@ def summary(con, rooms, rows, b):
         )
         equal(
             sizes[fan, "Design Electric Power Consumption", "W"],
-            (s["fan_internal_pa"] + t["external_pa"])
+            (s["fan_internal_pa"] + t.get("balanced_pa", t["external_pa"]))
             * row[5]
             * 0.001
             / s["fan_efficiency"],
