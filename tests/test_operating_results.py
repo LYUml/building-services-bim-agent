@@ -79,6 +79,44 @@ def test_post_trial_design_replay_keeps_all_decisions():
         assert a["quality"] == r["quality"] and a["checks"] == r["checks"]
 
 
+def test_no_proposal_in_installed_design_replay():
+    data = read("standalone")
+    s = data["setup"]
+    assert data["candidate"]["sha256"] == s["archive_sha256"]
+    assert not data["paired_credit"] and not data["candidate"]["release_published"]
+    assert s["command"] == ["Setup.cmd"] and not s["exit_code"]
+    assert s["empty_roaming_and_local_profiles"] and not any(
+        s["prior_tools_on_path"].values()
+    )
+    assert s["revit_exit_codes"] == [0] and all(p["accepted"] for p in s["plots"])
+    for old, new, issue, locked in zip(
+        data["original_command"],
+        read("automatic"),
+        data["reissues"],
+        read("evidence")["submissions"][::2],
+        strict=True,
+    ):
+        assert issue["case"] == locked["case"] == new["case"] == old["case"]
+        assert old["sha256"] == new["sha256"] == issue["plan_sha256"]
+        assert old["passed"] and new["passed"] and not issue["revit_exit"]
+        assert issue["tool"] == "bsa_issue_room_air"
+        assert (
+            issue["quality"] == locked["quality"]
+            and issue["checks"] == locked["checks"]
+        )
+        assert issue["empty_field_review"] == "review" and issue["pending"] > 0
+        assert not any(
+            issue[k] for k in ("field_verified", "warnings", "checks_failed", "review")
+        )
+        for k in ("pages", "editable", "physical_edges", "pipe_edges", "kwh"):
+            assert issue[k] == locked["delivery"][k]
+        assert (
+            len(issue["plots"]) == len(issue["dwgs"]) == issue["visual"]["same_plots"]
+        )
+        assert issue["visual"]["reviewed"] == [6, issue["pages"]]
+        assert not issue["visual"]["scan_alerts"]
+
+
 def test_heat_pump_spectrum_check_does_not_certify_a_different_product(tmp_path):
     checker = runpy.run_path(str(ROOT / "operating/check_hp_power.py"))
     data = read("hp_power")

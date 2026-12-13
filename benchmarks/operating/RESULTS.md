@@ -51,3 +51,15 @@ python benchmarks/exposure/ceiling.py $trial "$trial/replay-ceiling.json"
 ## Engineering follow-up outside the blind comparison
 
 After release was held, we profiled the failed invocations' inputs and improved the [search bound](../../src/bsa/split_system/shadows.py). In three empty project folders we ran `bsa coordination design-room-air building.json brief.json --out plan.json` once each with the development code. We supplied only the two frozen inputs and compared the choices with both locked plans after exit. The [automatic replay](automatic.json) retained all choices and passed all 2,399 independent checks in 22.828, 39.750 and 20.344 s respectively. The original installed command separately completed the first case in 493.953 s with a byte-identical full plan. Timings are local observations under concurrent load. The blank nonzero exits inside the paired sessions alone do not identify their cause. No credit was added.
+
+### Fresh install and automatic native delivery
+
+The [reissue record](standalone.json) covers commit `011aab4319ce43c066e08715875b7b640c144be5`. The SHA256 of its source ZIP was `e05dfb7725081959ac410fe3a4d1bf164bb26b948ecde94f775762ad6a06be48`. The same empty-profile setup procedure passed with 3,909 source members. All 68 files across the installed split, room air, plant and spatial review packages matched the archive. Both example plots were checked. The imported example leaves wide margins and contains existing zero-flow entries.
+
+| Building | Original installed design s | Updated design s | Updated installed MCP issue s | Field observations pending |
+| --- | ---: | ---: | ---: | ---: |
+| 1322 | 493.953 | 22.828 | 93.627 | 26 |
+| 18276 | 824.531 | 39.750 | 157.990 | 101 |
+| 1958 | 54.218 | 20.344 | 140.530 | 148 |
+
+Start the installed MCP with the hosts recorded by Setup.cmd and a fresh project root. Place the original building.json and brief.json in each case folder and the original climate.epw in the project root. Call `bsa_issue_room_air` with model, brief, weather and a new output folder. Omit proposal and refine_from. Run `bsa_check_split_measurements` against its blank field-template.json. Each reissue produced the same full plan bytes as the two command runs, retained the same three annual scenarios, passed the independent design and native checks and exited Revit. The 18 plotted sheets and 39 of 45 performance pages matched the original reviewed rasters. We inspected the six remaining pages directly. AutoCAD again emitted duplicate PageMode dictionary entries in its plot PDFs. The files rendered correctly. All three blank field submissions remained under review.
