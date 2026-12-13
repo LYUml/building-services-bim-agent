@@ -19,7 +19,7 @@ def overlap(a, b):
     return a0 <= b1 and b0 <= a1 and a["footprint"].intersects(b["footprint"])
 
 
-def choose(groups, limit, *, tolerance=1e-5, max_calls=100):
+def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False):
     if not groups or not math.isfinite(limit) or tolerance <= 0 or max_calls < 1:
         raise ValueError("Check simultaneous source options and project limit")
     feasible = [[c for c in group if c["ok"]] for group in groups]
@@ -58,6 +58,37 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100):
         lhs.append(-np.inf)
         rhs.append(1.0)
     conflicts = len(rhs) - n
+    if minimize_wind:
+        # First optimize the integer count, with all windows and conflicts.
+        # Only the tied minimum enters the usual quality comparison.
+        hours = np.array([c["component_hours"] for c in options])
+        if hours.dtype.kind not in "iu" or hours.min() < 0 or hours.max() > 8760:
+            raise ValueError("Invalid opposing wind hours")
+        assignment = coo_matrix(
+            (model_vals, (model_rows, model_cols)), shape=(len(rhs), counts)
+        ).tocsc()
+        result = milp(
+            hours,
+            integrality=np.ones(counts),
+            bounds=Bounds(0, 1),
+            constraints=[
+                LinearConstraint(assignment, lhs, rhs),
+                LinearConstraint(power.T, -np.inf, 100),
+            ],
+            options={"mip_rel_gap": 0.0},
+        )
+        if (
+            not result.success
+            or not math.isfinite(result.fun)
+            or abs(result.fun - round(result.fun)) > 1e-5
+        ):
+            raise ValueError("No verified wind minimum")
+        minimum = round(result.fun)
+        model_rows.extend([len(rhs)] * counts)
+        model_cols.extend(range(counts))
+        model_vals.extend(hours)
+        lhs.append(minimum)
+        rhs.append(minimum)
     # Add receiver constraints lazily. An omitted receiver can only lower
     # the optimum of this relaxation. Check ALL windows at each solution.
     included = set()
@@ -133,6 +164,8 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100):
         )
     gap = max(0.0, loss - remaining)
     chosen = [options[i] for i in selected]
+    if minimize_wind and sum(c["component_hours"] for c in chosen) != minimum:
+        raise ValueError("Wind objective changed")
     if any(overlap(v, u) for i, u in enumerate(chosen) for v in chosen[:i]):
         raise ValueError("Outdoor service reservations overlap")
     return chosen, dict(
@@ -142,6 +175,7 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100):
         receiver_count=power.shape[1],
         constrained_receivers=len(included),
         conflicts=conflicts,
+        **(dict(minimum_unit_hours=minimum) if minimize_wind else {}),
         search_complete=gap <= tolerance,
         retained_score_gap_bound=max(gap, tolerance),
     )

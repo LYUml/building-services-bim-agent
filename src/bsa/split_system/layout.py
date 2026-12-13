@@ -532,7 +532,7 @@ def optimize(groups, b):
     )
 
 
-def resolve(m, b, choices=None):
+def resolve(m, b, choices=None, *, wind_hours=None):
     terminals.models(b)
     cfg = b["split"]
     if type(cfg.get("low_tap_reach", False)) is not bool:
@@ -569,7 +569,19 @@ def resolve(m, b, choices=None):
                 options(z, prepared["mounts"][z["key"]], els[z["floor"]], windows, b)
                 for z in batch
             ]
-            if combined:
+            if wind_hours is not None:
+                for z, group in zip(batch, groups, strict=True):
+                    for item in group:
+                        item["component_hours"] = wind_hours(
+                            z["key"], item["route"]["slot"]["along"]
+                        )
+                    group[:] = [
+                        item for item in group if item["component_hours"] is not None
+                    ]
+                current, work = joint.choose(
+                    groups, b["split"]["window_dba"], minimize_wind=True
+                )
+            elif combined:
                 current, work = joint.choose(groups, b["split"]["window_dba"])
             else:
                 current, work = optimize(groups, b)

@@ -1,0 +1,562 @@
+{
+  "scope": "Post-reveal siting options using the original weather and simulated coil hours. No site observations.",
+  "baseline": "011aab4319ce43c066e08715875b7b640c144be5",
+  "release_credit": false,
+  "construction_approved": false,
+  "options": [
+    {
+      "case": "case-1",
+      "building": "1322",
+      "before": {
+        "component_hours": {
+          "O001": 39,
+          "O002": 2,
+          "O003": 121
+        },
+        "unit_hours": 162,
+        "peak_unit_hours": 121,
+        "cooling_unit_hours": 51,
+        "heating_unit_hours": 111,
+        "liquid_m": 6.760000000000001,
+        "gas_m": 6.760000000000001,
+        "drain_plan_m": 4.57,
+        "worst_dba": 41.55994424423077,
+        "minimum_clean": 0.9867394695787831,
+        "minimum_loaded": 0.983619344773791,
+        "quality": {
+          "5782": 89.30045628253325
+        },
+        "opposing_hours": 361
+      },
+      "source_sha256": {
+        "Model": "b628cbde687ba9c83d85eccf1eb6de779140b03002125290bf25d1dd00209856",
+        "Brief": "76ed108b36cd2c63398a85802c5742ec6f8df37762595f276ef95e2f274bf9af",
+        "Revit": "9c01016c9ce0134f4a4bd413f5b6787360a1d6c97e21905b20c18b62077c0c1a",
+        "Readback": "7aa940e0fb2a31cdd25d2da54bacc67f70d29a98f209911e01d746d086a62408",
+        "Services": "fa4a03877ca0a6f62c6beecaf01a604267a6743e55041004a04ed91f17d14339",
+        "Proposal": "c7eb1ddea6282cae90d5b59a74c155b542727138260a861d9b376049df3e9161",
+        "Annual": "ac29e4df039b11d7dd20e80eb764ad1ecce8d55e78c064aa6514436899faab57",
+        "SQL": "7b0edf323a34a323c267115551a55d3718bb842b6c156ad1a6642a6800687f33",
+        "Weather": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+        "Issue": "958787a59055d6081ae9b6a9460f631a555214dc191a2bddacd8975a1974e6be"
+      },
+      "annual": {
+        "protect_modes": false,
+        "after": {
+          "component_hours": {
+            "O001": 0,
+            "O002": 0,
+            "O003": 79
+          },
+          "unit_hours": 79,
+          "peak_unit_hours": 79,
+          "cooling_unit_hours": 39,
+          "heating_unit_hours": 40,
+          "liquid_m": 8.66,
+          "gas_m": 8.66,
+          "drain_plan_m": 7.07,
+          "worst_dba": 47.23467188112085,
+          "minimum_clean": 0.9921996879875195,
+          "minimum_loaded": 0.982839313572543,
+          "quality": {
+            "5782": 82.24844786068837
+          },
+          "opposing_hours": 396
+        },
+        "increases": {
+          "cooling_hours": [
+            "O003"
+          ],
+          "heating_hours": []
+        },
+        "plan_sha256": "f64b1c58d87992b5e3530b21b0bd7994b321176bbff37634f5f50c2a9fb3f71d",
+        "minimum_unit_hours": 79,
+        "retained_score_gap_bound": 1e-05,
+        "reopened": {
+          "building": "1322",
+          "checks": 184,
+          "quality": 82.24844786068839,
+          "wind": {
+            "operating_hours": 25514,
+            "opposing_hours": 396,
+            "component_hours": 79,
+            "cooling_hours": 39,
+            "heating_hours": 40
+          },
+          "receiver_dba": 47.234671881120846,
+          "revit_exit": 0,
+          "model": "5da80ecab5b5693a5f3dcf363dfe7e6fd90bc070d51fcdda3f394e156c482f71",
+          "sheets": [
+            "ece4708bce364afc061299955699c9f820a0540e67a5ad2b70fe658c0d24ee79",
+            "d61a43f2772836aabd901d5c296c277237a9e8d37007d4db7a33a13145d8af72"
+          ],
+          "plots": [
+            "47a396de760965efa4f5198750d715fcdbc45f4f7ac0fbc105319023ac6f0b33",
+            "9623fa3c3a948c5a7f738f17513c280c5922094e34835d9e2d4f7548e042cfc5"
+          ],
+          "pages": 14,
+          "report": "b5bb6cfe592a449c7defaf0643b5f06f805472fe82435c63435db527d27c2e3a",
+          "editable": 30,
+          "pipe_edges": 18,
+          "air_edges": 12,
+          "kwh": 7953.127,
+          "site_verified": false
+        },
+        "visual": {
+          "compared_to": "standalone",
+          "same": 3,
+          "changed": 13,
+          "flags": 0,
+          "reviewed": true
+        }
+      },
+      "by_mode": {
+        "protect_modes": true,
+        "after": {
+          "component_hours": {
+            "O001": 0,
+            "O002": 0,
+            "O003": 84
+          },
+          "unit_hours": 84,
+          "peak_unit_hours": 84,
+          "cooling_unit_hours": 15,
+          "heating_unit_hours": 69,
+          "liquid_m": 8.44,
+          "gas_m": 8.44,
+          "drain_plan_m": 6.25,
+          "worst_dba": 43.60849534640393,
+          "minimum_clean": 0.9953198127925117,
+          "minimum_loaded": 0.9929797191887676,
+          "quality": {
+            "5782": 86.59501029412195
+          },
+          "opposing_hours": 398
+        },
+        "increases": {
+          "cooling_hours": [],
+          "heating_hours": []
+        },
+        "plan_sha256": "55aef8863ac1d76bc0d6974f0c60c3ce8d0e2cf1e7beaf8ab255b1bf3df5d45a",
+        "minimum_unit_hours": 84,
+        "retained_score_gap_bound": 1e-05,
+        "reopened": {
+          "building": "1322",
+          "checks": 184,
+          "quality": 86.59501029412195,
+          "wind": {
+            "operating_hours": 25514,
+            "opposing_hours": 398,
+            "component_hours": 84,
+            "cooling_hours": 15,
+            "heating_hours": 69
+          },
+          "receiver_dba": 43.60849534640393,
+          "revit_exit": 0,
+          "model": "599076f7ba21c6154d9aef6fd3e80d43f8475545c86f6c27cce7d300becb2210",
+          "sheets": [
+            "ff04b6e1b6c1bb70dd4e6ca639888d6ff06fa8f7a1684c1050265e68e04c542f",
+            "b76917cfea37491fa1a0713bc80d26b7ed00dc5242134845ffe82df68c581853"
+          ],
+          "plots": [
+            "70a6146386883c325174ad573f076a6f791166cad7344076522039bb88fbe32f",
+            "5dd057ab9bde71b98db4f811728a2e73b828b81cf8f653967719d0a66ea42590"
+          ],
+          "pages": 14,
+          "report": "886f61b158fb2a1983b5c5ab31aa34531576d2382bbcad2d642ea36f5e98544a",
+          "editable": 30,
+          "pipe_edges": 18,
+          "air_edges": 12,
+          "kwh": 7953.127,
+          "site_verified": false
+        },
+        "visual": {
+          "compared_to": "annual",
+          "same": 3,
+          "changed": 13,
+          "flags": 0,
+          "reviewed": true
+        }
+      }
+    },
+    {
+      "case": "case-2",
+      "building": "18276",
+      "before": {
+        "component_hours": {
+          "O001": 8,
+          "O002": 15,
+          "O003": 0,
+          "O004": 15,
+          "O005": 15,
+          "O006": 0,
+          "O007": 15,
+          "O008": 0
+        },
+        "unit_hours": 68,
+        "peak_unit_hours": 15,
+        "cooling_unit_hours": 57,
+        "heating_unit_hours": 11,
+        "liquid_m": 20.675,
+        "gas_m": 20.675,
+        "drain_plan_m": 18.835000000000004,
+        "worst_dba": 42.74960714604495,
+        "minimum_clean": 0.9992295839753467,
+        "minimum_loaded": 0.9992295839753467,
+        "quality": {
+          "combined": 87.97777402116277
+        },
+        "opposing_hours": 1198
+      },
+      "source_sha256": {
+        "Model": "4fff16939e9dd8655e5fc52818e5476dc071fa50442678ae129175a4c8fcf649",
+        "Brief": "76ed108b36cd2c63398a85802c5742ec6f8df37762595f276ef95e2f274bf9af",
+        "Revit": "3e55086d377863f5a789c6b20793d803e153a077c893a399c9976d25a18418d1",
+        "Readback": "15e22d31bae10f38f18ada7209ce989ff811bd4f4780f83b5834bf0c0370632e",
+        "Services": "3a5fd1f75a439e31fe16ee59df37a1599d76235fb30922ac3d70ad8969324701",
+        "Proposal": "0382d9c32c1535fad8a71976d43bc8fae3f5218e48b8786beca8c81fbfbb955c",
+        "Annual": "8b09b3c369fa10b316a1898d3d79e5b7d08d1bef343372d1a9a1cb2b3d844745",
+        "SQL": "6acd6dcfb5e0ec5fe53b3abfaef425b0c896c07ca31d1f2d8a57efee3e0bc9f2",
+        "Weather": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+        "Issue": "109e519d2d04bc9a40c3bf41fe1060e6b3524d276c28817666370c51e200a721"
+      },
+      "annual": {
+        "protect_modes": false,
+        "after": {
+          "component_hours": {
+            "O001": 0,
+            "O002": 0,
+            "O003": 0,
+            "O004": 0,
+            "O005": 0,
+            "O006": 0,
+            "O007": 0,
+            "O008": 0
+          },
+          "unit_hours": 0,
+          "peak_unit_hours": 0,
+          "cooling_unit_hours": 0,
+          "heating_unit_hours": 0,
+          "liquid_m": 20.47,
+          "gas_m": 20.47,
+          "drain_plan_m": 16.830000000000005,
+          "worst_dba": 43.78091125463773,
+          "minimum_clean": 0.9992295839753467,
+          "minimum_loaded": 0.9992295839753467,
+          "quality": {
+            "combined": 86.96970365887994
+          },
+          "opposing_hours": 762
+        },
+        "increases": {
+          "cooling_hours": [],
+          "heating_hours": []
+        },
+        "plan_sha256": "9ac2360a13ae2915c2f865ee36ba0e91666660da1f14d50314d33f8c934fc3c6",
+        "minimum_unit_hours": 0,
+        "retained_score_gap_bound": 1e-05,
+        "reopened": {
+          "building": "18276",
+          "checks": 896,
+          "quality": 86.96970365887994,
+          "wind": {
+            "operating_hours": 62154,
+            "opposing_hours": 762,
+            "component_hours": 0,
+            "cooling_hours": 0,
+            "heating_hours": 0
+          },
+          "receiver_dba": 43.78091125463773,
+          "revit_exit": 0,
+          "model": "6e8bbca318c392e4d0fa117a4e3a2932f7f1f0a178015f93f66272cadc9f28f7",
+          "sheets": [
+            "10c0db5c3cf82b16889e6584810cfb793354219554a2a462009d1613518f46db",
+            "d50865d8499fd5e4072895ad3463e16cb20d86c2555a244e45ece6c95c196c72",
+            "dc99eef9238665e484c08412bfc56cf9df08c308591f77a8c56596f53883143a",
+            "3414bad199fe1986178473c06578fa4b11c96cf73e7eee8f3d5f2d90865739e0",
+            "de7182bb2b6c0385f5f48897cea24ff93af401b3866c35120a42dc092c913261",
+            "180e034b936802afda297fffa2412fb651e79ccc9716e6809c0f442a85063300",
+            "36cfa23cbbdfb51d0359abea920cc6cb8aa8e19727369a23718959e06de6a12e",
+            "60124ed79d8a4251502f11d2ba957dcc4e36fd0c2e4d28371593bd0af635c431"
+          ],
+          "plots": [
+            "a77966d9fac74d78669a30de223dc11a68f28e329faae31f51e42b6f0f6ed9ff",
+            "dabed98e701c21520832ad8887ea255c3fda86293ac5eefccb0f9b46a8140dd5",
+            "e43cccdfc4910781d34814c8734123bd87f08ddbe041c01dcc46c110a1ded6da",
+            "f411af35104860617b15e4baa456fdf5099681e8cdce62736b880117077214fc",
+            "bdf7d9f798848ec4c17df6359e0d78a1edd4b46346feecb24c7ab558d1b1368d",
+            "3e42a77cb1a7b89b4fc3497cb1125fa97d08406884a1d70c23b48da0527ec507",
+            "db1b1e54f16ef59d71a17bf6a3d5fea0f502a5c2429033998434aa7e6b4ea035",
+            "cc74e54df106f02778a1fd332df0e30e5bf024757c7c47dc118d29bec43daff4"
+          ],
+          "pages": 17,
+          "report": "44129b066d08d1e23bab21d7f693fb1352a6a7a737da5b2f51ece448b6412c25",
+          "editable": 80,
+          "pipe_edges": 48,
+          "air_edges": 32,
+          "kwh": 16770.106,
+          "site_verified": false
+        },
+        "visual": {
+          "compared_to": "standalone",
+          "same": 3,
+          "changed": 22,
+          "flags": 0,
+          "reviewed": true
+        }
+      },
+      "by_mode": {
+        "protect_modes": true,
+        "after": {
+          "component_hours": {
+            "O001": 0,
+            "O002": 0,
+            "O003": 0,
+            "O004": 0,
+            "O005": 0,
+            "O006": 0,
+            "O007": 0,
+            "O008": 0
+          },
+          "unit_hours": 0,
+          "peak_unit_hours": 0,
+          "cooling_unit_hours": 0,
+          "heating_unit_hours": 0,
+          "liquid_m": 20.47,
+          "gas_m": 20.47,
+          "drain_plan_m": 16.830000000000005,
+          "worst_dba": 43.78091125463773,
+          "minimum_clean": 0.9992295839753467,
+          "minimum_loaded": 0.9992295839753467,
+          "quality": {
+            "combined": 86.96970365887994
+          },
+          "opposing_hours": 762
+        },
+        "increases": {
+          "cooling_hours": [],
+          "heating_hours": []
+        },
+        "plan_sha256": "9ac2360a13ae2915c2f865ee36ba0e91666660da1f14d50314d33f8c934fc3c6",
+        "minimum_unit_hours": 0,
+        "retained_score_gap_bound": 1e-05,
+        "reuse": "annual"
+      }
+    },
+    {
+      "case": "case-3",
+      "building": "1958",
+      "before": {
+        "component_hours": {
+          "O001": 101,
+          "O002": 8,
+          "O003": 24,
+          "O004": 131,
+          "O005": 8,
+          "O006": 102,
+          "O007": 8,
+          "O008": 131
+        },
+        "unit_hours": 513,
+        "peak_unit_hours": 131,
+        "cooling_unit_hours": 113,
+        "heating_unit_hours": 400,
+        "liquid_m": 20.345,
+        "gas_m": 20.345,
+        "drain_plan_m": 15.504999999999995,
+        "worst_dba": 45.211494277044196,
+        "minimum_clean": 1.0,
+        "minimum_loaded": 1.0,
+        "quality": {
+          "combined": 85.83852272705901
+        },
+        "opposing_hours": 947
+      },
+      "source_sha256": {
+        "Model": "cffac2342783faab73c882a6994e01aa1f55f79116e475d276573346d7995acd",
+        "Brief": "76ed108b36cd2c63398a85802c5742ec6f8df37762595f276ef95e2f274bf9af",
+        "Revit": "a015e1811594b80e591fa0d3cc5f03116a589940e310710b94facbc96b0eea64",
+        "Readback": "60319491f626dbb2a3f219813e2a9edde50a783f5e33d5160d3814f487b99ad5",
+        "Services": "024e55d685dba73dca06c52d88d07248b31d5184420b95ce90b64a260d8adbd7",
+        "Proposal": "d3964bc59d9304f56c38655937bb54f51eb58ccd8d87f040ffaf41f3c34511de",
+        "Annual": "5d7715a7838b0e16297c2370ffb5a4b4b8cdd193a343d6880e1fa6e8fb4f6486",
+        "SQL": "8207468ea6ca0098af9d2b718f57045a660a1a3c1837cde9af92a8178cdf12d4",
+        "Weather": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+        "Issue": "e744d7f335d5478a52de1c342e2fb623a772db9f49c0a8a896fedcb94d9bb144"
+      },
+      "annual": {
+        "protect_modes": false,
+        "after": {
+          "component_hours": {
+            "O001": 101,
+            "O002": 8,
+            "O003": 8,
+            "O004": 103,
+            "O005": 8,
+            "O006": 102,
+            "O007": 8,
+            "O008": 101
+          },
+          "unit_hours": 439,
+          "peak_unit_hours": 103,
+          "cooling_unit_hours": 151,
+          "heating_unit_hours": 288,
+          "liquid_m": 18.935000000000002,
+          "gas_m": 18.935000000000002,
+          "drain_plan_m": 15.294999999999995,
+          "worst_dba": 45.65289896388927,
+          "minimum_clean": 1.0,
+          "minimum_loaded": 0.9990875912408759,
+          "quality": {
+            "combined": 85.57602151891932
+          },
+          "opposing_hours": 945
+        },
+        "increases": {
+          "cooling_hours": [
+            "O004",
+            "O008"
+          ],
+          "heating_hours": []
+        },
+        "plan_sha256": "62e3009099eb90bb76ab30e667ec35c4e1038ea3b86762bd7d904b1aef75bc1a",
+        "minimum_unit_hours": 439,
+        "retained_score_gap_bound": 1e-05,
+        "reopened": {
+          "building": "1958",
+          "checks": 1319,
+          "quality": 85.57602151891932,
+          "wind": {
+            "operating_hours": 62784,
+            "opposing_hours": 945,
+            "component_hours": 439,
+            "cooling_hours": 151,
+            "heating_hours": 288
+          },
+          "receiver_dba": 45.65289896388927,
+          "revit_exit": 0,
+          "model": "c8c29774803b0929fb4455bc09a48c965af3ebb8cfc0d6a222031d98fd09a50b",
+          "sheets": [
+            "325648f665e805481670974d4b324a75042eedb2382e2bc69ed6f93e6f1b1a37",
+            "ca1fb62b560bdd5510a46325f2b464640b892540c9c11fd6522602d339e9adc1",
+            "2ce7f873e3472dab3efd6b2be92cade9680361b93ae2ff954bd4f3a84e9bb83f",
+            "c7cae7f6f60c0c66d577f623d4af8199a10947bcbc39c9ea27d73bba2ecb6ca3",
+            "741a46e966eff6d031017a6b645b9d92f2401b9c01049841f01e4c354e36b53b",
+            "27aeac4668a1f68ec68b302ebb8ba89f9ac317e2e51bd1903254871bd1c26fbe",
+            "636e172b883a638ed526225441db7dda3bf5758b2e882b3f440ff569423e748d",
+            "609a7f473443e34d64eb9f678f0214fc96dcf60664d8d86240583888179350eb"
+          ],
+          "plots": [
+            "29d6bc577bffcdf09603993ce07b6ea5e6b607d1748b7ba5a759cf2fcf8e4fc1",
+            "087a1818f2e5140badebcd71a3dbd015db7d90d6b9479f653532117a8f0f806d",
+            "633ecf812908d6a595c193a256441fc6a0fde50816d1a4e7fe57d0e462fbf3e6",
+            "5d4f3002ab50122b7f619dbc7b5775348e589b1f16eb1b1f5c6a46b0761a95da",
+            "4b3c7e75877a1b10baad73410fac9f76afae44cd0d9ecb0e576d541bdb78da34",
+            "e11407da59f81a6d282340ba70759e136daadb0b85b43a798c3d38263f939dec",
+            "a1f415720a6f16226b2de8a7cc5c18043e949578e902babdc3efe72fc8e9e285",
+            "afcf0941149917d745c39561755c2078f3e3ff6d557739a3f986b7a5c2cc848a"
+          ],
+          "pages": 17,
+          "report": "5e989ca2d1cb83692e49a19ad2d98daf679615ea08e7c9a6ce5547666ac9cb88",
+          "editable": 80,
+          "pipe_edges": 48,
+          "air_edges": 32,
+          "kwh": 15756.883,
+          "site_verified": false
+        },
+        "visual": {
+          "compared_to": "standalone",
+          "same": 6,
+          "changed": 19,
+          "flags": 0,
+          "reviewed": true
+        }
+      },
+      "by_mode": {
+        "protect_modes": true,
+        "after": {
+          "component_hours": {
+            "O001": 101,
+            "O002": 8,
+            "O003": 8,
+            "O004": 131,
+            "O005": 8,
+            "O006": 102,
+            "O007": 8,
+            "O008": 131
+          },
+          "unit_hours": 497,
+          "peak_unit_hours": 131,
+          "cooling_unit_hours": 113,
+          "heating_unit_hours": 384,
+          "liquid_m": 17.965,
+          "gas_m": 17.965,
+          "drain_plan_m": 15.524999999999995,
+          "worst_dba": 45.77575462532692,
+          "minimum_clean": 1.0,
+          "minimum_loaded": 1.0,
+          "quality": {
+            "combined": 85.7205123787763
+          },
+          "opposing_hours": 949
+        },
+        "increases": {
+          "cooling_hours": [],
+          "heating_hours": []
+        },
+        "plan_sha256": "0a6d612c0059b7a3c2f277948cfc8227ab63acb0a1af39be722a45df2479e125",
+        "minimum_unit_hours": 497,
+        "retained_score_gap_bound": 1e-05,
+        "reopened": {
+          "building": "1958",
+          "checks": 1319,
+          "quality": 85.7205123787763,
+          "wind": {
+            "operating_hours": 62784,
+            "opposing_hours": 949,
+            "component_hours": 497,
+            "cooling_hours": 113,
+            "heating_hours": 384
+          },
+          "receiver_dba": 45.77575462532692,
+          "revit_exit": 0,
+          "model": "7b06d54a875b1d36dedfcade3318e68a115f3af224e645bf403f2bd3387b3eab",
+          "sheets": [
+            "24984e318c4156a682f26e38397158337aecea96d6e22153fb52965c850d59e1",
+            "51fe8274599e639ee49f97b1b50f4c184eaa62e3f95392bacce847be4ed4deb3",
+            "3f73f3d082188bb72ada544749aa0995d0eb826d591ab16a784281124f77109c",
+            "4eb008273632110bc721f192d2fde9bcf7748aa64314cca6b3297f5a8ab70c19",
+            "2c1c803539174b34621d30c8aafeb4165e8f7d7f74b88c38b493e4a93792bff3",
+            "0315b9501220eafbb136110d06314e95935a191a8650de1400190fc0a943c507",
+            "72da1024107d7a022ec1f3458a764fd7a905f2faa986bfb4bf91512b1cd12432",
+            "abecdbc4403ceb96a4fdc50bbd141130076c5bfbbd714a8d1abea3917c67044a"
+          ],
+          "plots": [
+            "09a03cc6a0dbee202974d6db26fc233d405d123b4978827fbee7271b48afc43e",
+            "8a18f19175dbe2ea44e41dda4f7bad3acaaeb8f0639b25cece09df155ce124eb",
+            "13bff6083dea79a10f7f0dc85b86b6c5e2dc0960382297f9df56a4da1a368088",
+            "79797b098459aa4684bed153e1a29bb4c608076299d74283695009841edeb33a",
+            "af9bf4ef028c594f8a9a1e0d8e7889d4478ce97b6a172ad20877f181ef2b485c",
+            "1dd91ba4b09bd4a974ffce39b5879f4b06b2096eaedc6f02061b34b2bbc8dd75",
+            "84617888b12fcc4b590d76dec004734396a97b1faeee17bf1f71ccf03af5053b",
+            "11c644005f3434181b334f19274333f3ed161c8628bb12b7833322796827f2c3"
+          ],
+          "pages": 17,
+          "report": "61d06bfa408ca26431e1ba3cece697cb666c66d80de2c6a992330491feec572f",
+          "editable": 80,
+          "pipe_edges": 48,
+          "air_edges": 32,
+          "kwh": 15756.883,
+          "site_verified": false
+        },
+        "visual": {
+          "compared_to": "annual",
+          "same": 6,
+          "changed": 19,
+          "flags": 0,
+          "reviewed": true
+        }
+      }
+    }
+  ]
+}

@@ -54,6 +54,8 @@ def catalogue():
                  'standalone RVT, level and equipment family','primary room boundaries, exclusions, obstacles and actual ports'))
     rows.append(('IFC rooms and facade openings','bsa coordination survey-ifc-air','bsa_survey_ifc_air',
                  'architectural IFC and optional split brief with a room schedule','metric rooms, voids, unresolved geometry and HVAC design input'))
+    rows.append(('outdoor wind option','bsa coordination optimize-outdoor-wind','bsa_optimize_outdoor_wind',
+                 'model, brief and reopened issue with hourly duty','separate siting proposal and comparison for reissue'))
     rows.append(('instrument air log','bsa coordination review-air-log','bsa_review_air_log',
                  'timestamped CSV, channel map and optional issued model','same-time supply and return, timing gaps and cooling traverse excursions'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
@@ -132,6 +134,10 @@ def configure(sub):
     field.add_argument('--out',required=True,type=Path)
     field.add_argument('--record',type=Path)
     field.add_argument('--mapping',type=Path,help='Replay the original instrument CSV against its issued channel map')
+    wind=commands.add_parser('optimize-outdoor-wind',help='Compare wind exposure at alternative condenser positions')
+    for key in ('model','brief','issued'):wind.add_argument(key,type=Path)
+    wind.add_argument('--out',required=True,type=Path)
+    wind.add_argument('--protect-modes',action='store_true',help='Prevent an exposure increase in either heating or cooling at each unit')
     review=commands.add_parser('review-room-air',help='Audit an unchanged issue for room coverage, clashes and performance risks')
     for key in ('model','brief','issued'):review.add_argument(key,type=Path)
     review.add_argument('--out',type=Path,required=True)
@@ -266,6 +272,9 @@ def dispatch(args):
     elif args.operation=='check-split-measurements':
         from .split_system.field import run
         result=run(args.model,args.brief,args.issued,args.measurements,args.out,record=args.record,mapping=args.mapping)
+    elif args.operation=='optimize-outdoor-wind':
+        from .split_system.wind_option import run
+        result=run(args.model,args.brief,args.issued,args.out,protect_modes=args.protect_modes)
     elif args.operation=='review-room-air':
         from .spatial_review.review import run
         result=run(args.model,args.brief,args.issued,args.out)

@@ -410,3 +410,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             ]
         ):
             txt(37, 451 + 17 * i, line, 10, ink)
+    if "wind" in service:
+        from .wind import pages as wind_pages
+
+        wind_pages(service["wind"], page, row, txt, ink, rust)

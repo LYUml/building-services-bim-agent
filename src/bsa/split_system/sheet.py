@@ -229,6 +229,10 @@ def drawing(m, lv, idx, service, receipt, b):
         )
         txt(182, top - 3, "SECTION", 3.5, True)
         txt(400, top - 3, "S" + j + " " + air.get("terminal", "TMRA"), 3.5, True)
+        if "wind" in service:
+            from .wind import label
+
+            txt(240, top - height + 7, label("O" + j, service["wind"]), 3.18, True)
         line(228, top + 1, 228, top - height + 15)
         w = 0.9 if spec["size_mm"][0] < 800 else 1.30
         start = 240 + w * k

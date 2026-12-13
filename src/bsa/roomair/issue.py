@@ -95,7 +95,9 @@ def run(
     if service:
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
+        from bsa.split_system import wind
 
+        service["wind"] = wind.evaluate(m, b, service, receipt, data, d / "energy")
         save(d / "services.json", service)
         artifacts["Services"] = digest(d / "services.json")
         traverse = template(rooms, receipt, service, artifacts)
@@ -159,6 +161,13 @@ def run(
                 receipt["items"],
                 name.startswith("M-5"),
             )
+            if name.startswith("M-5"):
+                wind.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    service["wind"],
+                )
             if "ifc_sha256" in m:
                 sheet.verify_ifc_text(
                     d / name / "reopened/source-export.dxf",
@@ -175,6 +184,8 @@ def run(
     )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
+    if service:
+        wind.verify_report(text, service["wind"])
     if any(t.get("terminal") == "TMS20" for t in measured):
         from bsa.split_system.terminals import TMS
 
@@ -230,6 +241,7 @@ def run(
     summary = dict(
         coordination=coordination,
         services_review=service["status"] if service else None,
+        outdoor_wind_review=service["wind"]["status"] if service else None,
         cooling_rating_review=data.get("cooling_basis", {}).get("status"),
         physical_pipe_edges=service["physical_pipe_edges"] if service else 0,
         refinement=data.get("refinement"),

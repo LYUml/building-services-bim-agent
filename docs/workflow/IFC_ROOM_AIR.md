@@ -16,6 +16,8 @@ bsa coordination issue-room-air survey/building.json brief.json --weather climat
 
 This workflow models the selected split systems in a derived architectural context. It requires explicit saved space geometry, one building, storey relationships, SI length units and a consistent true north. Sections use world coordinates rotated to north. Heights are the modelled vertical extents. The mid-height section cannot resolve a sloping roof, obstructions above the cut, split-level conditions or changes of profile. Verify suspended ceilings, actual glazing, exterior access, supports and the drainage connection on site. No automatic repair of unfilled wall openings or incomplete curtain wall assemblies is attempted. If a room label cannot fit on the sheet, its source step reference links to the full inventory.
 
+For the split M-500 sheets, [compare outdoor wind exposure](OUTDOOR_WIND.md) against the original simulation and reissue a separate option if appropriate.
+
 ## Development verification
 
 The [KIT Institute example](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples) from the Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT) was used for development only. The four selected perimeter offices were 307, 308, 301 and 319 on 2. Obergeschoss. All 12 associated windows matched external space relationships. All 206 window positions on the five source levels were included in the simultaneous noise check. The imposed Zurich comparison weather is unrelated to the actual site.

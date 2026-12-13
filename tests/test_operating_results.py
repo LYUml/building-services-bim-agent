@@ -16,6 +16,55 @@ def read(name):
     return json.loads((ROOT / "operating" / (name + ".json")).read_bytes())
 
 
+def test_wind_reissues_are_separate_and_mode_protection_is_local():
+    data = read("wind")
+    assert not data["release_credit"] and not data["construction_approved"]
+    assert data["baseline"] == read("standalone")["candidate"]["commit"]
+    distinct = []
+    for case, baseline in zip(
+        data["options"], read("standalone")["reissues"], strict=True
+    ):
+        assert case["source_sha256"]["Revit"] == baseline["model"]
+        assert case["building"] == baseline["building"]
+        start = case["before"]
+        for name in ("annual", "by_mode"):
+            option = case[name]
+            assert option["protect_modes"] == (name == "by_mode")
+            new = option["after"]
+            assert (
+                new["unit_hours"] == option["minimum_unit_hours"] < start["unit_hours"]
+            )
+            assert all(
+                v <= start["component_hours"][key]
+                for key, v in new["component_hours"].items()
+            )
+            if name == "by_mode":
+                assert not any(option["increases"].values())
+            if "reuse" in option:
+                assert case["building"] == "18276"
+                assert option["plan_sha256"] == case[option["reuse"]]["plan_sha256"]
+                continue
+            r = option["reopened"]
+            assert r["kwh"] == baseline["kwh"]["base"]
+            assert r["quality"] < baseline["quality"]
+            assert not r["site_verified"] and not r["revit_exit"]
+            assert r["wind"]["component_hours"] == new["unit_hours"]
+            assert r["wind"]["opposing_hours"] == new["opposing_hours"]
+            assert r["wind"]["cooling_hours"] == new["cooling_unit_hours"]
+            assert r["wind"]["heating_hours"] == new["heating_unit_hours"]
+            assert r["receiver_dba"] == pytest.approx(new["worst_dba"])
+            visual = option["visual"]
+            assert visual["reviewed"] and not visual["flags"]
+            assert visual["same"] + visual["changed"] == r["pages"] + len(r["plots"])
+            distinct.append(r)
+    assert len({r["model"] for r in distinct}) == 5
+    assert sum(len(r["sheets"]) for r in distinct) == 28
+    assert sum(r["pages"] for r in distinct) == 79
+    assert sum(r["editable"] for r in distinct) == 300
+    assert sum(r["air_edges"] for r in distinct) == 120
+    assert sum(r["pipe_edges"] for r in distinct) == 180
+
+
 def test_revealed_operating_gate():
     record = read("evidence")
     result = gate(record)
