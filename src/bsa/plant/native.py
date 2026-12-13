@@ -51,6 +51,8 @@ def payload(m, b, a, out, templates):
             item["size"],
             sorted(ports, key=str) if item.get("pipe_ports") else sorted(ports),
         ]
+        if "diffuser" in item:
+            family.append(item["diffuser"])
         key = next(
             (k for k, v in families.items() if v == family),
             "AT-%s-%03d" % (item["kind"], len(families) + 1),

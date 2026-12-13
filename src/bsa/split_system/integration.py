@@ -14,6 +14,7 @@ def compile_submission(m, b, p, levels, rooms):
             original = native.checked(rooms, p["rooms"], b)
             if any(
                 v["coords"] != q["coords"]
+                or v.get("terminal", "TMRA") != q.get("terminal", "TMRA")
                 for v, q in zip(original, source, strict=True)
             ):
                 raise ValueError("Decision and air placement disagree")

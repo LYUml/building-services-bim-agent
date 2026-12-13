@@ -65,6 +65,26 @@ def verify(folder, m, b, grade):
             "condenser " + k,
         )
         air = svc["rooms"][k]["air"]
+        if "terminal" in q:
+            outlet = receipt["items"]["S" + j]
+            require(
+                outlet["selection"] == q["terminal"] == air.get("terminal", "TMRA")
+                and close(air["t50_m"], q["t50_m"]),
+                "terminal selection " + k,
+            )
+            if q["terminal"] == "TMS20":
+                bodies = sorted(outlet["diffuser_solids_mm"], key=lambda row: row[2])
+                require(
+                    len(bodies) == 4
+                    and math.dist(bodies[0][:4], [501.65, 501.65, -251.75, -159.675])
+                    < 0.1
+                    and math.dist(bodies[1][:4], [250.825, 250.825, -159.675, -140.625])
+                    < 0.1
+                    and bodies[1][5] >= 2
+                    and abs(bodies[1][4] / (math.pi * 125.4125**2 * 19.05) - 1) < 1e-4
+                    and abs(bodies[3][2] - bodies[1][3] - 3.625) < 0.1,
+                    "diffuser geometry " + k,
+                )
         if "setback_m" in q:
             row = svc["rooms"][k]
             require(close(row["setback_m"], q["setback_m"]), "rack " + k)
@@ -165,6 +185,14 @@ def verify(folder, m, b, grade):
             if z["index"] == floor_idx
         }
         n = len(detail)
+        for k, q in detail.items():
+            if "terminal" in q:
+                supply = "S" + k[1:] + " " + q["terminal"]
+                require(
+                    sum(e.dxftype() == "TEXT" and e.dxf.text == supply for e in ms)
+                    == 1,
+                    label + " " + supply,
+                )
         segments = [
             e for e in ms if e.dxftype() == "LINE" and e.dxf.layer.startswith("P-")
         ]
@@ -292,6 +320,12 @@ def verify(folder, m, b, grade):
     txt = " ".join(
         p.extract_text() for p in PdfReader(folder / "Performance.pdf").pages
     )
+    if any(q.get("terminal") == "TMS20" for q in detail.values()):
+        for k, q in detail.items():
+            require(
+                "S" + k[1:] + " " + q.get("terminal", "TMRA") in txt,
+                "report outlet " + k,
+            )
     require(
         all(
             word in txt

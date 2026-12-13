@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import numpy as np
 from scipy.optimize import brentq
+from . import terminals
 
 DATA = json.loads(Path(__file__).with_name("catalogue.json").read_bytes())
 CFM = 0.4719474432
@@ -17,12 +18,12 @@ def lookup(rows, x, col):
     return float(np.interp(x, [v[0] for v in rows], [v[col] for v in rows]))
 
 
-def air(device, span, b):
+def air(device, span, b, *, model="TMRA"):
     """Find a balancing resistance once. Hold it constant under filter loading."""
     cfg = b["split"]
     prod = DATA["devices"][device[0]]
     curve = DATA["fan_samples"][prod["fan"]]
-    terminal = DATA["tmra"][str(device[8])]
+    terminal = terminals.rows(model, device[8])
     q = device[5]
     d = device[8] / 1000
     limits = b["limits"]
@@ -69,6 +70,11 @@ def air(device, span, b):
         raise ValueError("Filter condition exceeds verified fan range")
     nc = next(r[5] for r in terminal if r[0] >= q / CFM)
     return dict(
+        **(
+            dict(terminal=model, assembly=terminals.assembly(device[8]))
+            if model == "TMS20"
+            else {}
+        ),
         fan=prod["fan"],
         tap="H",
         target_lps=q,

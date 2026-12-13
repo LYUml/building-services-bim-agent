@@ -49,6 +49,26 @@ def verify_ifc_text(export, sheet, model, level, services):
                 raise ValueError("Reopened IFC room mapping " + room["key"])
 
 
+def verify_diffusers(export, sheet, level, items, services):
+    """Compare every room with the actual RVT selection at its own sheet location."""
+    import ezdxf
+
+    x0, y0 = sheet["window"][:2]
+    f = sheet["scale"]
+    entries = [
+        ((t.dxf.insert.x - x0) / f, (t.dxf.insert.y - y0) / f, t.dxf.text)
+        for t in ezdxf.readfile(export).modelspace().query("TEXT")
+    ]
+    height = min(178.0, 406 / len(level["rooms"]))
+    for i, r in enumerate(level["rooms"]):
+        k = "S" + r["key"][1:]
+        label = k + " " + items[k]["selection"]
+        x, y = (400, 520 - height * i) if services else (524 + 49 * i, 362)
+        found = [v for u, w, v in entries if abs(u - x) < 0.05 and abs(w - y) < 0.05]
+        if found != [label]:
+            raise ValueError("Reopened supply label " + k)
+
+
 def drawing(m, lv, idx, rows, a, annual, coordination=None):
     els = [
         e
@@ -208,7 +228,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     text(
         524,
         336,
-        "TMRA horizontal    /    T50 at 0.254 m/s    /    Awake hours meeting both project targets",
+        "Ceiling supply    /    T50 at 0.254 m/s    /    Awake hours meeting both project targets",
     )
     for x, label in [
         (524, "ID"),
@@ -227,6 +247,9 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         k = r["key"]
         t = index[k]
         j = k[1:]
+        if split:
+            name = "S" + j
+            text(524 + 49 * i, 362, name + " " + a["nodes"][name]["selection"], 3.3, True)
         zone = annual["base"]["zones"][k]
         ct = zone["comfort"]
         sx, sy, rx, ry = t["coords"]
@@ -351,7 +374,11 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         ]:
             obj = a["nodes"][key + j]
             x, y, _ = obj["xyz"]
-            device(x, y, *obj["size"][:2], ink, n)
+            if "diffuser" in obj:
+                side = obj["diffuser"]["face_mm"] / 1000
+                device(x, y, side, side, ink, n)
+            else:
+                device(x, y, *obj["size"][:2], ink, n)
             if n:
                 duct = a["ducts"]["B" + key + j]
                 p, q = duct["start"], duct["end"]

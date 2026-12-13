@@ -145,7 +145,7 @@ def port(f, entry):
 def family(doc, name, item):
     f = app.NewFamilyDocument(JOB["family"])
     try:
-        kind, size, ports = item
+        kind, size, ports = item[:3]
 
         def populate():
             cat = {
@@ -156,13 +156,16 @@ def family(doc, name, item):
                 f.OwnerFamily.FamilyCategory = f.Settings.Categories.get_Item(cat[kind])
             f.FamilyManager.NewType(name)
             shrink = 0.0 if kind in ("outdoor", "airbreak") else 0.024
-            solid(
-                f,
-                [0.0, 0.0, 1.0],
-                [0.0, 0.0, size[2] / 2.0 - shrink / 2.0],
-                [size[1] - shrink, size[0] - shrink],
-                size[2] - shrink,
-            )
+            if len(item) == 4:
+                diffuser_solids(f, size, item[3])
+            else:
+                solid(
+                    f,
+                    [0.0, 0.0, 1.0],
+                    [0.0, 0.0, size[2] / 2.0 - shrink / 2.0],
+                    [size[1] - shrink, size[0] - shrink],
+                    size[2] - shrink,
+                )
             for entry in ports:
                 if len(entry) == 4:
                     water_port(f, entry)
@@ -339,6 +342,8 @@ def inspect(doc, ids):
             )
         else:
             row.update(xyz=coord(e.Location.Point))
+            if "diffuser" in JOB["nodes"][key]:
+                row["diffuser_solids_mm"] = diffuser_measurements(e)
             if "levels" in JOB:
                 row.update(
                     rotation=e.Location.Rotation,

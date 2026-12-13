@@ -5,7 +5,7 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import design
-from . import geometry, intake, performance, sound, joint
+from . import geometry, intake, performance, sound, joint, terminals
 from .installation import installation
 
 
@@ -70,7 +70,8 @@ def select(zone, b, slot, choice, scene, windows):
     coords = geometry.points(slot, step, span, sense)
     width = max(0.9, device[7] * 0.001 + 0.15)
     geometry.check_geometry(zone, scene, slot, coords, width, step)
-    details = design.performance(zone, b, device, coords)
+    model = choice.get("terminal", "TMRA")
+    details = design.performance(zone, b, device, coords, terminal=model)
     t = dict(
         key=key,
         room=zone["id"],
@@ -100,7 +101,7 @@ def select(zone, b, slot, choice, scene, windows):
     )
     if drain["end"][2] - 0.06 < zone["z"] + b["limits"]["free_m"]:
         raise ValueError("No drain allowance " + key)
-    fan = performance.air(device, span, b)
+    fan = performance.air(device, span, b, model=model)
     if not math.isclose(
         fan["path_pa"], t["external_pa"], abs_tol=0.0005
     ) or not math.isclose(fan["t50_m"], t["t50_m"], abs_tol=1e-5):
@@ -209,18 +210,48 @@ def bounds(points, slot, offset, depths, radius):
 
 
 def options(zone, slots, els, windows, b):
-    scene = geometry.geo(els)
     device = design.choose(design.duty(zone, b), b)
+    scene = geometry.geo(els)
+    plans = {}
+    errors = []
+    for model in terminals.models(b):
+        try:
+            terminals.check(b, model, device, zone)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        for item in _options(zone, slots, scene, windows, b, model, device):
+            # The outside receiver vector and physical reservation are
+            # identical for all terminals on the same rack and setback.
+            v = item["choice"]
+            rack = v["mount"], v.get("setback_m")
+            prev = plans.get(rack)
+            if prev is None or (item["ok"], item["score"]) > (
+                prev["ok"],
+                prev["score"],
+            ):
+                plans[rack] = item
+    if not plans:
+        raise ValueError(
+            "No feasible facade route " + zone["id"] + " " + ", ".join(errors)
+        )
+    return list(plans.values())
+
+
+def _options(zone, slots, scene, windows, b, model, device):
     prod = performance.DATA["devices"][device[0]]
     limit = b["limits"]
     p = spaces.polygon(zone)
     pts = grid(p)
     verts = sh.get_coordinates(p)
     width = max(0.9, device[7] * 0.001 + 0.15)
-    fans = {
-        s: performance.air(device, s, b)
-        for s in {item[0] for slot in slots for item in slot["depths"]}
-    }
+    fans = {}
+    for s in {item[0] for slot in slots for item in slot["depths"]}:
+        try:
+            fans[s] = performance.air(device, s, b, model=model)
+        except ValueError:
+            # A span outside a curve cannot rule out another span or model.
+            continue
     plans = []
     safe = p.difference(scene["inside"]).buffer(-max(0.51, width / 2) + 1e-6)
     sh.prepare(safe)
@@ -229,6 +260,8 @@ def options(zone, slots, els, windows, b):
         backs = slot.get("setbacks_m", [b["split"]["back_from_inner_face_m"]])
         candidates = []
         for span, low, high in slot["depths"]:
+            if span not in fans:
+                continue
             fan = fans[span]
             beginning = max(
                 low + tolerance,
@@ -332,6 +365,8 @@ def options(zone, slots, els, windows, b):
                 )
                 if "setbacks_m" in slot:
                     choice["setback_m"] = back
+                if model != "TMRA" or "terminal_models" in b["split"] or "ifc" in b:
+                    choice["terminal"] = model
                 try:
                     item = select(zone, b, slot, choice, scene, windows)
                 except ValueError:
@@ -343,8 +378,6 @@ def options(zone, slots, els, windows, b):
                     best = item
             if best is not None:
                 plans.append(best)
-    if not plans:
-        raise ValueError("No feasible facade route " + zone["id"])
     return plans
 
 
@@ -419,6 +452,7 @@ def optimize(groups, b):
 
 
 def resolve(m, b, choices=None):
+    terminals.models(b)
     if "products" in b and b["products"] != performance.DATA:
         raise ValueError("Product reference differs from the pinned data")
     prepared = intake.intake(m, b)

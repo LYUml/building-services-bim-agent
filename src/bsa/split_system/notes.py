@@ -1,11 +1,71 @@
 """Report only the measured installation and separate it from model and field conditions."""
 
 from .performance import DATA
+from .terminals import TMS
 from reportlab.lib.colors import HexColor
 
 
 def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
     served = service["rooms"]
+    if any(t.get("terminal") == "TMS20" for t in rows):
+        for first in range(0, len(rows), 10):
+            page(
+                "Supply diffuser selection",
+                "Titus ceiling diffusers at the design flow. Total pressure in Pa, terminal velocities in ft/min, throw in m. NC is a catalogue bound.",
+            )
+            cols = [41, 150, 226, 301, 384, 464, 543, 627, 702]
+            row(
+                120,
+                cols,
+                [
+                    "Outlet",
+                    "Room",
+                    "D mm",
+                    "L/s",
+                    "TP Pa",
+                    "T150",
+                    "T100",
+                    "T50",
+                    "NC max",
+                ],
+                True,
+            )
+            for i, t in enumerate(rows[first : first + 10]):
+                q = served[t["key"]]["air"]
+                row(
+                    145 + 17 * i,
+                    cols,
+                    [
+                        "S" + t["key"][1:] + " " + q.get("terminal", "TMRA"),
+                        t["key"],
+                        f"{t['diameter_mm']:g}",
+                        f"{t['q_lps']:g}",
+                        f"{t['terminal_pa']:.2f}",
+                        *[f"{q[a]:.2f}" for a in ("t150_m", "t100_m", "t50_m")],
+                        q["terminal_nc_upper"],
+                    ],
+                )
+            txt(
+                37,
+                335,
+                "TMS20     /     Check the ceiling and turning plenum before ordering",
+                13,
+                rust,
+                True,
+            )
+            for i, line in enumerate(
+                [
+                    "Type 3 lay-in, 508 mm module. Face 501.65 mm square, 31.75 mm below ceiling. Vertical neck OD 250.825 mm, length 19.05 mm.",
+                    "Revit shows the face envelope, neck and a proposed side-entry plenum. Remaining dry gap to the inlet plate is only 3.625 mm.",
+                    "Check insulation, supports, access, air distribution and the turn loss within the assumed local losses. No plenum approval or site measurements.",
+                    "F110 at ceiling, isothermal, 10 dB room absorption for NC. Use the next tabulated NC bound. Verify throw and occupied speed with cooling active.",
+                    "Titus TMS performance   /   F110   /   " + TMS["performance"],
+                    "SHA256    " + TMS["performance_sha256"],
+                    "Titus D-TMS-1.0   /   Full face   /   " + TMS["drawing"],
+                    "SHA256    " + TMS["drawing_sha256"],
+                ]
+            ):
+                txt(37, 363 + i * 23, line, 10, sea if i >= 4 else ink)
     batch = 6 if b["split"].get("setout_tolerance_m") else 9
     for start in range(0, len(rows), batch):
         chunk = rows[start : start + batch]

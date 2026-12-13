@@ -27,7 +27,7 @@ def checked(rooms, rows, b):
             q_lps=row[5],
             diameter_mm=row[8],
             **loads,
-            **design.performance(r, b, row, coords),
+            **design.performance(r, b, row, coords, terminal=t.get("terminal", "TMRA")),
         )
         for name, tol in dict(
             q_lps=0.01,
@@ -149,10 +149,15 @@ def system(m, levels, rows, b):
                 kind="terminal",
                 xyz=point(endpoint),
                 size=[0.52, 0.52, 0.44],
-                selection="TMRA" if supply else "Return",
+                selection=t.get("terminal", "TMRA") if supply else "Return",
                 label=[x - 0.8, y + 0.94, z],
                 **args,
             )
+            if supply and t.get("terminal") == "TMS20":
+                from bsa.split_system.terminals import assembly
+
+                node = nodes[key]
+                node["diffuser"] = assembly(t["diameter_mm"], node["size"])
             service = "S" if supply else "E"
             ducts["B" + key] = dict(
                 a=name if supply else key,
@@ -170,6 +175,41 @@ def system(m, levels, rows, b):
         ducts=ducts,
         levels=[context(lv, floors[lv["id"]]) for lv in levels],
     )
+
+
+def check_diffuser(node, record):
+    """Read face and neck dimensions from native solids, not type comments."""
+    detail = node["diffuser"]
+    bottom = -node["size"][2] * 500
+    collar = bottom + detail["above_mm"]
+    base = collar - detail["neck_length_mm"]
+    solids = record["diffuser_solids_mm"]
+    for width, z0, z1, factor in (
+        (detail["face_mm"], bottom - detail["projection_mm"], base, 1),
+        (detail["neck_mm"], base, collar, math.pi / 4),
+        (node["size"][0] * 1000 - 24, collar, -bottom - 12, 1),
+    ):
+        if (
+            sum(
+                math.dist(row[:4], (width, width, z0, z1)) < 0.1
+                and (row[5] >= 2 if factor != 1 else row[5] == 0)
+                # Solid.Volume approximates some curved bodies. The rim
+                # diameters above are independently measured at both ends.
+                and math.isclose(row[4], width**2 * (z1 - z0) * factor, rel_tol=1e-4)
+                for row in solids
+            )
+            != 1
+        ):
+            raise ValueError("Reopened diffuser envelope " + record["mark"])
+    if (
+        len(solids) != 4
+        or sum(
+            math.dist(v[:4], (18, 274, collar + detail["plate_gap_mm"], 137)) < 0.1
+            for v in solids
+        )
+        != 1
+    ):
+        raise ValueError("Reopened inlet clearance " + record["mark"])
 
 
 def audit(a, rooms, rows, b, receipt):
@@ -211,6 +251,8 @@ def audit(a, rooms, rows, b, receipt):
             ):
                 raise ValueError("Position or equipment " + k)
             if node["kind"] == "terminal":
+                if "diffuser" in node:
+                    check_diffuser(node, o)
                 if (
                     not o["writable_flow"]
                     or abs(o["airflow"] - a["ducts"]["B" + k]["q"]) > 0.01

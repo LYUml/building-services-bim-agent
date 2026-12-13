@@ -55,20 +55,21 @@ def diffuser(q_lps, mm, table):
     return interp(cfm, flow, reach) * 0.3048, interp(cfm, flow, dp) * 249.08891
 
 
-def hydraulic(device, span, b):
+def hydraulic(device, span, b, *, terminal="TMRA"):
     limits = b["limits"]
     q = device[5]
     d = device[8] * 0.001
     table = b["tmra"]
     if b.get("split"):
         # One product row for duty point, pressure and throw at both filter states.
-        from bsa.split_system.performance import DATA
+        from bsa.split_system.terminals import rows
 
         table = {
-            diameter: [[v[0], v[3], v[4]] for v in rows]
-            for diameter, rows in DATA["tmra"].items()
+            str(device[8]): [[v[0], v[3], v[4]] for v in rows(terminal, device[8])]
         }
-    t50, terminal = diffuser(q, device[8], table)
+    elif terminal != "TMRA":
+        raise ValueError("Alternative terminal requires a split-system brief")
+    t50, terminal_pa = diffuser(q, device[8], table)
     length = span - 0.52 - 0.9
     v = q * 0.001 / (math.pi * d * d / 4)
     pressure = (
@@ -76,7 +77,7 @@ def hydraulic(device, span, b):
         * 0.5
         * b["loads"]["rho"]
         * v**2
-        + terminal
+        + terminal_pa
         + limits["return_pa"]
     )
     if (
@@ -87,7 +88,7 @@ def hydraulic(device, span, b):
     ):
         return dict(
             t50_m=t50,
-            terminal_pa=terminal,
+            terminal_pa=terminal_pa,
             external_pa=pressure,
             spare_pa=device[6] - pressure,
             velocity_ms=v,
@@ -136,7 +137,11 @@ def positions(p, radius, span):
             break
 
 
-def performance(r, b, device, coords):
+def performance(r, b, device, coords, *, terminal="TMRA"):
+    if b.get("split"):
+        from bsa.split_system.terminals import check
+
+        check(b, terminal, device, r)
     p = spaces.polygon(r)
     sx, sy, rx, ry = coords
     line = sh.LineString([(sx, sy), (rx, ry)])
@@ -147,7 +152,7 @@ def performance(r, b, device, coords):
         raise ValueError("Room service envelope " + r["id"])
     if r["h"] - 0.44 < b["limits"]["free_m"] - 1e-6:
         raise ValueError("Clear height")
-    h = hydraulic(device, line.length, b)
+    h = hydraulic(device, line.length, b, terminal=terminal)
     t50 = h["t50_m"]
     c = sh.Point(sx, sy)
     far = max(math.dist((sx, sy), pt) for pt in sh.get_coordinates(p))
@@ -174,7 +179,7 @@ def performance(r, b, device, coords):
         candidate = list(device)
         candidate[5] = q
         try:
-            reading = hydraulic(candidate, line.length, b)
+            reading = hydraulic(candidate, line.length, b, terminal=terminal)
         except (ValueError, KeyError):
             taps.append(dict(q_lps=q, status="review"))
             continue
@@ -189,6 +194,7 @@ def performance(r, b, device, coords):
         )
     return dict(
         **h,
+        **(dict(terminal=terminal) if terminal != "TMRA" else {}),
         speed_checks=taps,
         max_distance_m=far,
         nearest_wall_m=near,

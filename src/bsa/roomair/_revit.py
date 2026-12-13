@@ -2,6 +2,78 @@
 # ruff: noqa: F821
 
 
+def diffuser_solids(f, size, detail):
+    # Square face envelope, round factory neck and a separate proposed
+    # side-entry plenum. The inlet port is created on the host plate.
+    ceiling = -size[2] * 0.5
+    collar = ceiling + detail["above_mm"] * 0.001
+    base = collar - detail["neck_length_mm"] * 0.001
+    top = size[2] * 0.5 - 0.012
+    normal = [0.0, 0.0, 1.0]
+    solid(f, normal, [0, 0, top], [size[1] - 0.024, size[0] - 0.024], top - collar)
+    solid(
+        f,
+        normal,
+        [0, 0, base],
+        [detail["face_mm"] * 0.001] * 2,
+        base - ceiling + detail["projection_mm"] * 0.001,
+    )
+    center = pt([0, 0, base])
+    r = detail["neck_mm"] / 609.6
+    loop = DB.CurveArray()
+    for sign in (-1, 1):
+        a = DB.XYZ.BasisX.Multiply(sign * r)
+        b = DB.XYZ.BasisY.Multiply(sign * r)
+        loop.Append(DB.Arc.Create(center + a, center - a, center + b))
+    profile = DB.CurveArrArray()
+    profile.Append(loop)
+    plane = DB.Plane.CreateByNormalAndOrigin(DB.XYZ.BasisZ, center)
+    f.FamilyCreate.NewExtrusion(
+        True, profile, DB.SketchPlane.Create(f, plane), (collar - base) / 0.3048
+    )
+
+
+def diffuser_measurements(instance):
+    # Measure in symbol coordinates so rotations do not inflate face dimensions.
+    result = []
+    for item in instance.get_Geometry(DB.Options()):
+        if not isinstance(item, DB.GeometryInstance):
+            continue
+        for body in item.GetSymbolGeometry():
+            if not isinstance(body, DB.Solid) or body.Volume <= 0:
+                continue
+            box = body.GetBoundingBox()
+            a = box.Transform.OfPoint(box.Min)
+            b = box.Transform.OfPoint(box.Max)
+            width, depth = (b.X - a.X) * 304.8, (b.Y - a.Y) * 304.8
+            # Revit inflates the bounding box of curved faces. Measure every
+            # actual rim arc at both ends, separately from the volume check.
+            arcs = [edge.AsCurve() for edge in body.Edges]
+            arcs = [arc for arc in arcs if isinstance(arc, DB.Arc)]
+            if arcs:
+                if not all(
+                    abs(arc.Radius - arcs[0].Radius) < 1e-7
+                    and abs(arc.Center.X) + abs(arc.Center.Y) < 1e-7
+                    for arc in arcs
+                ) or not all(
+                    any(abs(arc.Center.Z - z) < 1e-7 for arc in arcs)
+                    for z in [a.Z, b.Z]
+                ):
+                    raise ValueError("Check concentric diffuser neck rims")
+                width = depth = arcs[0].Radius * 609.6
+            result.append(
+                [
+                    width,
+                    depth,
+                    a.Z * 304.8,
+                    b.Z * 304.8,
+                    body.Volume * 304.8**3,
+                    len(arcs),
+                ]
+            )
+    return result
+
+
 def room_enclosure(doc, levels):
     for i, level in enumerate(levels):
         record = JOB["levels"][i]

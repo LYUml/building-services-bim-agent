@@ -40,14 +40,15 @@ def line(table, q, idx):
     raise ValueError("curve range")
 
 
-def fan(d, span, b, test):
+def fan(d, span, b, test, *, alternative=None):
     p = b["products"]
     g = b["limits"]
     cfg = b["split"]
     u = p["devices"][d[0]]
     curve = p["fan_samples"][u["fan"]]
     q, diam = d[5], d[8] / 1000
-    term = [[t[0] * 0.4719474432, *t[1:]] for t in p["tmra"][str(d[8])]]
+    rows = p["tmra"][str(d[8])] if alternative is None else alternative
+    term = [[t[0] * 0.4719474432, *t[1:]] for t in rows]
     vel = q * 0.004 / (math.pi * diam**2)
     duct = (g["k"] + (span - 1.42) * g["friction_factor"] / diam) * b["loads"][
         "rho"
@@ -206,7 +207,30 @@ def review(m, b, p, hashes, *, installation=False):
             ),
             "drain",
         )
-        loaded, trim, nominal, dirty = fan(d, span, b, test)
+        choice = v.get("terminal", "TMRA")
+        offered = cfg.get(
+            "terminal_models", ["TMRA", "TMS20"] if "ifc" in b else ["TMRA"]
+        )
+        if "terminal" in v or "terminal_models" in cfg:
+            test(choice in offered and choice in ("TMRA", "TMS20"), "diffuser model")
+        rows = None
+        if choice == "TMS20":
+            # Independently read F110 at 20 in module, 10 in neck. D minus
+            # E gives the factory projection above the ceiling. Host plate
+            # for this 254 mm side inlet is 274 mm square.
+            rows = [
+                [218, 2, 5, 7, 0.020, 10],
+                [273, 3, 6, 10, 0.032, 10],
+                [327, 4, 7, 11, 0.045, 17],
+                [382, 4, 8, 14, 0.062, 20],
+            ]
+            if d[8] != 254 or z["h"] - 0.47175 < lim["free_m"] - 1e-6:
+                test(False, "TMS20 neck or headroom")
+                return dict(checks=checks, failures=failures, passed=False, quality=0)
+            test(220 - (254 + 20) / 2 > (4.375 - 1.25) * 25.4, "plenum clearance")
+            if "tms20" in b:
+                test(b["tms20"]["rows"] == rows, "TMS20 data")
+        loaded, trim, nominal, dirty = fan(d, span, b, test, alternative=rows)
         x, y, u, w = poly.bounds
         grid = np.array(
             [
@@ -266,6 +290,8 @@ def review(m, b, p, hashes, *, installation=False):
         )
         if installation:
             detail[key].update(far_m=far, t50_loaded_m=dirty, setback_m=out)
+        if "terminal" in v or "terminal_models" in cfg:
+            detail[key].update(terminal=choice, t50_m=nominal)
     peak = 10 * math.log10(max(sum(sources)))
     key = "all"
     test(peak <= cfg["window_dba"], "receiver")

@@ -228,7 +228,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         txt(
             36,
             470,
-            "ESP uses straight round duct friction, combined local losses, TMRA total pressure and an assumed return allowance. Verify at the selected speed.",
+            "ESP uses straight round duct friction, combined local losses, diffuser total pressure and an assumed return allowance. Verify at the selected speed.",
         )
         txt(
             36,
@@ -238,7 +238,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         txt(
             36,
             520,
-            "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 p.1    /    Conditions and original page hashes in the project brief.",
+            "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 and TMS F110 as scheduled    /    See project brief and diffuser checks."
+            if any(t.get("terminal") == "TMS20" for t in rows)
+            else "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 p.1    /    Conditions and original page hashes in the project brief.",
             10,
             sea,
             True,

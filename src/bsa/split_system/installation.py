@@ -184,5 +184,10 @@ def check_room(t, prod, n, des, b):
     )
     xy = math.dist(drain["start"][:2], drain["end"][:2])
     cd = drainage(xy, drain["start"][2] - drain["end"][2], t["latent_w"], b)
-    fan = air(des, math.dist(t["coords"][:2], t["coords"][2:]), b)
+    fan = air(
+        des,
+        math.dist(t["coords"][:2], t["coords"][2:]),
+        b,
+        model=t.get("terminal", "TMRA"),
+    )
     return dict(refrigerant=ref, condensate=cd, air=fan)

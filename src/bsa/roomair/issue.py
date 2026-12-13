@@ -152,10 +152,20 @@ def run(
             verify_export(
                 d / name / "reopened/source-export.dxf", drawing_data["sheet"], tags
             )
+            sheet.verify_diffusers(
+                d / name / "reopened/source-export.dxf",
+                drawing_data["sheet"],
+                floor,
+                receipt["items"],
+                name.startswith("M-5"),
+            )
             if "ifc_sha256" in m:
                 sheet.verify_ifc_text(
                     d / name / "reopened/source-export.dxf",
-                    drawing_data["sheet"], m, floor, name.startswith("M-5"),
+                    drawing_data["sheet"],
+                    m,
+                    floor,
+                    name.startswith("M-5"),
                 )
         artifacts[name] = result["dwg_sha256"]
         sheets.append(dict(sheet=name, reopened=True, plot=plot))
@@ -165,6 +175,14 @@ def run(
     )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
+    if any(t.get("terminal") == "TMS20" for t in measured):
+        from bsa.split_system.terminals import TMS
+
+        for key, item in receipt["items"].items():
+            if key.startswith("S") and key + " " + item["selection"] not in text:
+                raise ValueError("Missing report diffuser " + key)
+        if any(TMS[q + "_sha256"] not in text for q in ("drawing", "performance")):
+            raise ValueError("Missing diffuser evidence")
     if "ifc_sha256" in m and not all(
         token in text
         for token in [m["ifc_sha256"], *(r["guid"] for r in m["ifc_rooms"].values())]
