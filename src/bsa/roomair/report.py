@@ -6,6 +6,7 @@ from .annual import METERS
 
 
 def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
+    from bsa.split_system.terminals import drop_label
     c = Canvas(str(file), pagesize=(842, 595))
     c.setTitle("Room conditioning | " + str(m["building"]))
     c.setAuthor("Building Services BIM Agent")
@@ -232,7 +233,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         txt(
             36,
             445,
-            f"Ceiling void   440 mm     |     Minimum clear height   {lim['free_m']} m     |     Max duct speed   {lim['maximum_speed']} m/s     |     Return loss assumed   {lim['return_pa']} Pa",
+            f"{drop_label(rows)}     |     Minimum clear height   {lim['free_m']} m     |     Max duct speed   {lim['maximum_speed']} m/s     |     Return loss assumed   {lim['return_pa']} Pa",
         )
         txt(
             36,
@@ -247,8 +248,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         txt(
             36,
             520,
-            "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 and TMS F110 as scheduled    /    See project brief and diffuser checks."
-            if any(t.get("terminal") in ("TMS20","TMS24") for t in rows)
+            "Daikin UK UKEPLEN21-1022B p.2    /    Titus ceiling diffusers as scheduled    /    See project brief and diffuser checks."
+            if any(t.get("terminal", "TMRA") != "TMRA" for t in rows)
             else "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 p.1    /    Conditions and original page hashes in the project brief.",
             10,
             sea,

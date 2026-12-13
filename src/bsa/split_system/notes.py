@@ -2,7 +2,7 @@
 
 from . import facade
 from .performance import DATA
-from .terminals import TMS
+from .terminals import PANELS, assembly
 from reportlab.lib.colors import HexColor
 
 
@@ -43,7 +43,8 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 ]
             ):
                 txt(37, 465 + i * 17, line, 10, ink)
-    if any(t.get("terminal") in ("TMS20", "TMS24") for t in rows):
+    names = sorted({t.get("terminal") for t in rows} & PANELS.keys())
+    if names:
         for first in range(0, len(rows), 10):
             page(
                 "Supply diffuser selection",
@@ -91,17 +92,68 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             )
             for i, line in enumerate(
                 [
-                    "TMS20    /    508 mm module. Neck nominal 254 mm, OD 250.825 mm. Dry plate gap 3.625 mm. Ceiling 440 mm below soffit.",
-                    "TMS24    /    609.6 mm module. Side inlet 355.6 mm. Neck nominal 304.8 mm, OD 301.625 mm. Dry plate gap 13.775 mm. Ceiling drop 520 mm.",
-                    "Type 3 faces project 31.75 mm. Verify the assumed turn and transition losses, insulation, ceiling, supports, access and air delivery on site.",
-                    "F110 at ceiling, isothermal, 10 dB room absorption for NC. Use the next tabulated NC bound. Verify throw and occupied speed with cooling active.",
-                    "Titus TMS performance   /   F110   /   " + TMS["performance"],
-                    "SHA256    " + TMS["performance_sha256"],
-                    "Titus D-TMS-1.0   /   Full face   /   " + TMS["drawing"],
-                    "SHA256    " + TMS["drawing_sha256"],
+                    "Titus type 3 lay-in assemblies with proposed side inlets. See the next schedule for neck sizes and ceiling drops.",
+                    "Verify the assumed turn and transition losses, insulation, ceiling, supports, access and air delivery on site.",
+                    "At-ceiling isothermal throws. Confirm cooling throw and occupied speed at the installed operating point.",
+                    "NC uses 10 dB absorption and the next tabulated upper bound. Unit sound pressure and NC are separate checks.",
+                    "The face and neck are modelled as clearance envelopes. Obtain an approved fabrication detail for the complete plenum.",
                 ]
             ):
-                txt(37, 363 + i * 23, line, 10, sea if i >= 4 else ink)
+                txt(37, 363 + i * 23, line, 10, ink)
+        page(
+            "Ceiling assembly and source schedule",
+            "Dimensions in mm. Ceiling drop is from the soffit. Projection is below the ceiling. The plate gap excludes insulation and supports.",
+        )
+        xs = [41, 143, 229, 318, 416, 512, 610, 702]
+        row(
+            118,
+            xs,
+            [
+                "Model",
+                "Module",
+                "Inlet",
+                "Neck",
+                "Neck OD",
+                "Drop",
+                "Projection",
+                "Plate gap",
+            ],
+            True,
+        )
+        refs = {}
+        for i, name in enumerate(names):
+            product = PANELS[name]
+            refs[product["drawing"]] = product
+            mm = next(t["diameter_mm"] for t in rows if t.get("terminal") == name)
+            v = assembly(mm, name=name)
+            sizes = (
+                v["module_mm"],
+                mm,
+                v.get("nominal_neck_mm", mm),
+                v["neck_mm"],
+                440 + v.get("extension_mm", 0),
+                v["projection_mm"],
+                v["plate_gap_mm"],
+            )
+            row(144 + 20 * i, xs, [name, *[f"{x:g}" for x in sizes]])
+        for i, product in enumerate(refs.values()):
+            y = 232 + 152 * i
+            txt(37, y, "Titus    /    " + product["submittal"], 12, rust, True)
+            for j, label in enumerate(("performance", "drawing")):
+                txt(
+                    37,
+                    y + 22 + j * 46,
+                    label.capitalize() + "    /    " + product[label],
+                    10,
+                    ink,
+                )
+                txt(
+                    37,
+                    y + 42 + j * 46,
+                    "SHA256    " + product[label + "_sha256"],
+                    10,
+                    sea,
+                )
     batch = 6 if b["split"].get("setout_tolerance_m") else 9
     for start in range(0, len(rows), batch):
         chunk = rows[start : start + batch]

@@ -255,6 +255,8 @@ def evaluate(m, levels, a, receipt, rows, annual):
                     from bsa.split_system.low_speed import status
 
                     state = status(low)
+                    if state == "Model":
+                        state = t.get("low_duty", {}).get("status", state)
                     if state != "Model":
                         issue(
                             "low_fan_reach",
@@ -264,6 +266,7 @@ def evaluate(m, levels, a, receipt, rows, annual):
                             state=state,
                             clean=low["clean"],
                             loaded=low["loaded"],
+                            setout=t.get("low_duty"),
                             field_verified=False,
                         )
             if not t["geometry_screen"]:

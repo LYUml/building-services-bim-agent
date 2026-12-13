@@ -152,3 +152,88 @@ def test_reject_a_speed_failure_before_minimising_disruption():
     ] == [other]
     still_failed, basis = joint.choose([[unchanged, loud]], 55, preserve=True)
     assert still_failed == [unchanged] and basis["remaining_speed_checks"] == 1
+
+
+def test_reduced_duty_reselects_when_fixed_flows_pass(b):
+    b["split"].pop("low_fan_network")
+    assert reach.use_network(b)
+    assert not reach.use_network(dict(b, ifc={}))
+    assert not reach.use_network(dict(b, split=dict(b["split"], low_fan_network=False)))
+    dev = b["devices"][1]
+    p = sh.box(0, 0, 5.6, 4.4)
+    room = dict(wkt=p.wkt, h=2.7, id="office")
+    coords = [2.8, 2.2, 2.8, 0.48]
+    results = []
+    for name in ("TMS20", "OMNI24"):
+        fan = performance.air(dev, 1.72, b, model=name, include_low=True)
+        v = reach.duty(room, coords, fan, b)
+        results.append(v)
+        assert v["field_verified"] is False
+        assert v["loaded"] <= v["clean"]
+        assert reach.duty(room, [2.8, 2.2, 2.8, 3.92], fan, b) == v
+        assert (
+            reach.duty(room, coords, dict(low_fan=dict(clean=None, loaded=None)), b)[
+                "status"
+            ]
+            == "Outside"
+        )
+    original, revised = results
+    assert original["status"] == "Check" and revised["status"] == "Model"
+    assert original["loaded"] < 0.82 <= revised["loaded"]
+    assert fan["path_pa"] == pytest.approx(26.29921, abs=0.0001)
+    assert fan["terminal_nc_upper"] == 10
+    assert revised["loaded_lps"] == pytest.approx(114.925191)
+    summary = {"Z001": dict(options={}, selected="OMNI24", low_duty=revised)}
+    body = reach.NETWORK_TITLE + " " + " ".join(next(reach.duties(summary)))
+    reach.verify(body, summary)
+    with pytest.raises(ValueError, match="reduced-speed"):
+        reach.verify(body.replace("114.93", "145.00"), summary)
+
+    def option(status, score, failed=False, **changes):
+        return dict(
+            score=score,
+            ok=True,
+            energy=np.array([1.0e4]),
+            footprint=p,
+            row=dict(
+                speed_checks=[dict(status="fail" if failed else "pass")],
+                low_duty=dict(status=status),
+            ),
+            **changes,
+        )
+
+    old = option("Check", 92, retained=True)
+    replacement = option("Model", 72, terminal_only=True)
+    moved = option("Model", 95)
+    loses_rated = option("Model", 98, failed=True)
+    for choices, preferred, pending in (
+        ([old, moved, replacement], replacement, 0),
+        ([old, loses_rated], old, 1),
+    ):
+        (choice,), output = joint.choose([choices], 55, preserve=True)
+        assert choice is preferred
+        assert (
+            output["remaining_network_checks"] == pending
+            and not output["remaining_speed_checks"]
+        )
+
+
+def test_omni_above_and_below_ceiling_and_dry_limits(b):
+    assert "OMNI24" in terminals.models(b)
+    face = terminals.assembly(254, name="OMNI24")
+    assert face["above_mm"] == 98.425
+    assert face["projection_mm"] == 6.35
+    assert face["neck_mm"] == 250.825
+    assert face["plate_gap_mm"] == 64.575
+    assert not face["plenum_approved"]
+    with pytest.raises(ValueError, match="incompatible"):
+        terminals.assembly(355.6, name="OMNI24")
+    with pytest.raises(ValueError, match="height"):
+        terminals.check(b, "OMNI24", b["devices"][1], dict(h=2.62))
+    with pytest.raises(ValueError, match="reference"):
+        terminals.models(dict(b, omni24=dict(terminals.OMNI24, rows=[])))
+    notes = terminals.panel_notes(["TMS24", "OMNI24", "OMNI24"])
+    assert len(notes) == 2 and "355.6 mm" in notes[0] and "6.35 mm" in notes[1]
+    rows = [dict(terminal="OMNI24", diameter_mm=254)]
+    assert terminals.drop_label(rows) == "Supply drop 520 mm"
+    assert terminals.drop_label(rows + [{}]) == "Supply drop 440 / 520 mm"

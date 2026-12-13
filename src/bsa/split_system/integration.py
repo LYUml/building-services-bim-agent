@@ -48,6 +48,10 @@ def replay(m, b, levels, rooms, a, rows, receipt):
             stable=bool(b["split"].get("setout_tolerance_m")),
         )[0]
         low_speed.assess(p, points, t["coords"][:2], air, b)
+        from . import reach
+
+        if reach.use_network(b):
+            t["low_duty"] = reach.duty(r, t["coords"], air, b)
         t["services"] = detail
     return measured, service
 
@@ -55,7 +59,8 @@ def replay(m, b, levels, rooms, a, rows, receipt):
 def verify_reach(plan, rooms, measured, b):
     from . import reach
 
-    result = reach.study(rooms, measured, b)
+    network = any("low_duty" in t for t in plan["outlet_review"].values())
+    result = reach.study(rooms, measured, b, network=network)
     if plan["outlet_review"] != result:
         raise ValueError("Changed single-outlet assessment after reopen")
     return result

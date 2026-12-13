@@ -144,7 +144,8 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
     )
     if drain["end"][2] - 0.06 < zone["z"] + b["limits"]["free_m"]:
         raise ValueError("No drain allowance " + key)
-    fan = performance.air(device, span, b, model=model)
+    network = reach.use_network(b)
+    fan = performance.air(device, span, b, model=model, include_low=network)
     if not math.isclose(
         fan["path_pa"], t["external_pa"], abs_tol=0.0005
     ) or not math.isclose(fan["t50_m"], t["t50_m"], abs_tol=1e-5):
@@ -184,7 +185,7 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
                 < zone["z"] + b["limits"]["free_m"]
             ):
                 raise ValueError("Drain tolerance " + key)
-            reach, restricted, *extra = coverage(
+            normal, restricted, *extra = coverage(
                 p, samples, point[:2], radii, stable=True, sight=sight
             )
             dist = max(math.dist(pt, point[:2]) for pt in sh.get_coordinates(p))
@@ -193,7 +194,7 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
                 dict(
                     **(dict(low=extra[0]) if extra else {}),
                     offset_m=change,
-                    clean=reach,
+                    clean=normal,
                     loaded=restricted,
                     far_m=dist,
                     ratio=ratio,
@@ -214,6 +215,8 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
             low = min(v["low"] for v in trials)
             route["stress"].update(low=low, low_radius_m=radii[-1])
         t["stress"] = route["stress"]
+    if network:
+        t["low_duty"] = reach.duty(zone, coords, fan, b, sight)
     score = float(row_score(clean, loaded, far / fan["dirty_t50_m"], length, low))
     xyz = unit["xyz"]
     if energy is None:
@@ -318,9 +321,10 @@ def _options(zone, slots, scene, windows, b, model, device):
     width = max(0.9, device[7] * 0.001 + 0.15)
     fans = {}
     at_low = b["split"].get("low_tap_reach")
+    network = reach.use_network(b)
     for s in {item[0] for slot in slots for item in slot["depths"]}:
         try:
-            fan = performance.air(device, s, b, model=model)
+            fan = performance.air(device, s, b, model=model, include_low=network)
             if at_low:
                 checks = []
                 for flow in b["cooling_speeds_lps"][device[0]]:
@@ -328,6 +332,13 @@ def _options(zone, slots, scene, windows, b, model, device):
                     alt[5] = flow
                     checks.append(design.hydraulic(alt, s, b, terminal=model)["t50_m"])
                 fan["low_radius_m"] = reduced_radius(fan, checks, b["split"])
+                if network:
+                    fan["fixed_radii"] = checks
+                    l_fan = fan["low_fan"]
+                    if l_fan["status"] == "modelled":
+                        fan["l_radius_m"] = min(
+                            l_fan[k]["t50_m"] for k in ("clean", "loaded")
+                        )
             fans[s] = fan
         except ValueError:
             # A span outside a curve cannot rule out another span or model.
@@ -394,13 +405,15 @@ def _options(zone, slots, scene, windows, b, model, device):
                 nominal = np.ones(len(depths))
                 loaded = np.ones(len(depths))
                 reduced = np.ones(len(depths))
+                fixed_errors = np.zeros(len(depths), dtype=int)
+                duty = np.ones(len(depths))
                 for delta in (-tolerance, 0.0, tolerance) if tolerance else (0.0,):
                     at = sources + np.array([-v, u]) * delta
                     for pt in verts:
                         farthest = np.maximum(farthest, np.hypot(*(at - pt).T))
 
                     def screen(tag):
-                        radius = fan[tag]
+                        radius = fan[tag] if isinstance(tag, str) else tag
                         if tolerance:
                             radius = (round(1e6 * radius) + 0.5) / 1e6
                         return bounds(pts, slot, side, depths + delta, radius, blocked)
@@ -409,6 +422,23 @@ def _options(zone, slots, scene, windows, b, model, device):
                     loaded = np.minimum(loaded, screen("dirty_t50_m"))
                     if at_low:
                         reduced = np.minimum(reduced, screen("low_radius_m"))
+                    if network:
+                        # Optimistic bounds only. Never prune a passing placement
+                        # on the strength of a higher-scoring failed one.
+                        if "l_radius_m" in fan:
+                            duty = np.minimum(duty, screen("l_radius_m"))
+                        else:
+                            duty.fill(0)
+                        if delta == 0:
+                            dist = np.zeros(len(depths))
+                            for pt in verts:
+                                dist = np.maximum(dist, np.hypot(*(at - pt).T))
+                            for r in fan["fixed_radii"]:
+                                fixed_errors += (
+                                    (screen(r + 1e-6) < limit["minimum_coverage"])
+                                    | (r / dist < limit["min_t50_ratio"] - 1e-9)
+                                    | (r / dist > limit["max_t50_ratio"] + 1e-9)
+                                )
                 candidates.append(
                     [
                         depths,
@@ -420,13 +450,25 @@ def _options(zone, slots, scene, windows, b, model, device):
                         nominal,
                         loaded,
                         reduced,
+                        fixed_errors,
+                        duty < limit["minimum_coverage"],
                     ]
                 )
         if not candidates:
             continue
-        depth, span, sense, far, clean, dirty, nominal, loaded, reduced = map(
-            np.concatenate, zip(*candidates, strict=True)
-        )
+        (
+            depth,
+            span,
+            sense,
+            far,
+            clean,
+            dirty,
+            nominal,
+            loaded,
+            reduced,
+            missed,
+            flagged,
+        ) = map(np.concatenate, zip(*candidates, strict=True))
         upper = row_score(
             nominal,
             loaded,
@@ -441,7 +483,7 @@ def _options(zone, slots, scene, windows, b, model, device):
         )
         # For a fixed bay the acoustic footprint depends only on the rack.
         # Try all approved setbacks. A deeper rack may enable a shorter indoor run.
-        order = np.argsort(-upper - 100 * ok, kind="stable")
+        order = np.lexsort((-upper, flagged, missed, ~ok))
         for back in backs:
             best = None
             xyz = geometry.at(
@@ -454,9 +496,14 @@ def _options(zone, slots, scene, windows, b, model, device):
                 continue
             penalty = 1.5 * (back - b["split"]["back_from_inner_face_m"])
             for k in order:
-                if best is not None and (bool(ok[k]), upper[k] - penalty + 1e-9) < (
-                    best["ok"],
-                    best["score"],
+                optimistic = (
+                    bool(ok[k]),
+                    -int(missed[k]),
+                    -int(flagged[k]),
+                    upper[k] - penalty + 1e-9,
+                )
+                if best is not None and optimistic < (
+                    reach.rank(best) if network else (best["ok"], 0, 0, best["score"])
                 ):
                     break
                 if depth[k] - width / 2 + back - tolerance < prod["min_m"] + 0.00001:
@@ -487,9 +534,10 @@ def _options(zone, slots, scene, windows, b, model, device):
                     )
                 except ValueError:
                     continue
-                if best is None or (item["ok"], item["score"]) > (
-                    best["ok"],
-                    best["score"],
+                if best is None or (
+                    reach.rank(item) > reach.rank(best)
+                    if network
+                    else (item["ok"], item["score"]) > (best["ok"], best["score"])
                 ):
                     best = item
             if best is not None:
@@ -692,8 +740,12 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
 def plan(m, b, hashes, *, prior=None):
     choices, rows, _, outcomes = resolve(m, b, prior=prior)
     review = {}
-    if "ifc_scope" in m or any(c.get("terminal") == "TMS24" for c in choices):
-        review["outlet_review"] = reach.study(m["zones"], rows, b)
+    if "ifc_scope" in m or any(
+        c.get("terminal") in ("TMS24", "OMNI24") for c in choices
+    ):
+        review["outlet_review"] = reach.study(
+            m["zones"], rows, b, network=reach.use_network(b)
+        )
     return dict(
         **review,
         building=m["building"],

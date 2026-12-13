@@ -11,7 +11,7 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 import shapely as sh
-from .reach import misses
+from .reach import misses, network_miss
 
 
 def overlap(a, b):
@@ -105,7 +105,7 @@ def choose(
         else:
             # Integer priorities among retained alternatives. One fewer failed
             # flow outranks n changes, then prefer a panel-only replacement.
-            cost = np.array([misses(c) for c in options])
+            cost = np.array([misses(c) * (n + 1) + network_miss(c) for c in options])
             if preserve:
                 edits = np.array([int(not c.get("retained", False)) for c in options])
                 moves = np.array(
@@ -137,9 +137,7 @@ def choose(
             or abs(result.fun - round(result.fun)) > 1e-5
         ):
             raise ValueError(
-                "No verified wind minimum"
-                if minimize_wind
-                else "No feasible revision"
+                "No verified wind minimum" if minimize_wind else "No feasible revision"
             )
         minimum = round(result.fun)
         model_rows.extend([len(rhs)] * counts)
@@ -245,7 +243,10 @@ def choose(
             else {}
         ),
         **(
-            dict(remaining_speed_checks=sum(misses(c) for c in chosen))
+            dict(
+                remaining_speed_checks=sum(misses(c) for c in chosen),
+                remaining_network_checks=sum(network_miss(c) for c in chosen),
+            )
             if preserve or protect_flow
             else {}
         ),

@@ -1,6 +1,6 @@
 """Reduced fan checks at the reopened terminal. Preserve the H balancing resistance."""
 
-from . import layout
+from . import layout, reach
 
 TITLE = "Low fan setting on the installed circuit"
 
@@ -84,7 +84,7 @@ def pages(rooms, b, page, row, txt, ink, rust):
                 f"Check flags coverage below {100 * b['limits']['minimum_coverage']:g}% in either case at the reopened position. Outside indicates no intersection within the supported curves.",
                 "The design setting is H. Confirm L operation, control settings, air volume and occupied air speed on site. Medium and SL settings are not inferred.",
                 "Low-speed reach uses the L network and rated sensitivities at all three set-outs for selection."
-                if b["split"].get("low_fan_network")
+                if reach.use_network(b)
                 else "These L intersections are diagnostic only. The original selection and annual simulation are unchanged.",
                 "Daikin 3D081327C, 3D085960C and 3D081329C     /     Sky Air ECPEN26-100 pp. 165-166     /     Pressure curves interpolated at 5 L/s spacing.",
                 "For 3D081329C, page 166 and the FDXM-F9 specification use cubic metres per minute. The separate drawing has a conflicting hourly label.",

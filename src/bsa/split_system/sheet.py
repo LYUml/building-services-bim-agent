@@ -316,11 +316,11 @@ def drawing(m, lv, idx, service, receipt, b):
             3.18,
         )
         line(15, top - height + 3, 446, top - height + 3)
-    if any(service["rooms"][r["key"]]["air"].get("terminal") == "TMS24" for r in rows):
-        from .terminals import panel_notes
+    from .terminals import panel_notes
 
-        for i, note in enumerate(panel_notes()):
-            txt(472, 95 - i * 10, note, 3.35, i == 0)
+    names = [service["rooms"][r["key"]]["air"].get("terminal") for r in rows]
+    for i, note in enumerate(panel_notes(names)):
+        txt(472, 95 - i * 10, note, 3.35, i == 0)
     noise = service["noise"].get(lv["id"]) or service["noise"]["combined"]
     line(458, 254, 831, 254)
     txt(471, 235, "04    Critical receiver and provisions", 6.35, True)

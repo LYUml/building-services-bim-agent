@@ -1,0 +1,151 @@
+{
+  "scope": "KIT four-office development. Modelled reach only. No field or construction approval.",
+  "before": {
+    "native": {
+      "rooms": 4,
+      "sheets": 4,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z001": 1720.0,
+            "Z004": 1720.0
+          },
+          "marks": 10,
+          "editable": 194,
+          "dwg_sha256": "c58d215c83dc9defeaa54dca59e19d9647370d185156da5887ee61c0f706d7d3",
+          "plot_sha256": "e6c43b4bb277477efe65578571713bd03102eb8267b3667c89ca1c12e8f6c028"
+        },
+        {
+          "sheet": "M-102",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z002": 1720.0,
+            "Z003": 1720.0
+          },
+          "marks": 10,
+          "editable": 189,
+          "dwg_sha256": "a4421474769fc7f288fd32920898e9e00911fcfd7f3f8e925329889116fec6f4",
+          "plot_sha256": "3290732112317a4c888d392352dc28f86b9f5ae0022e5b4510ea1c2578b37fa1"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "325046fc81920fd75d6e1fdb1d744beeda7e93a04b8f25b987104d2c5aebf49a",
+      "report_sha256": "c66e0a5a0d0d6b494f28da111dc1477e470e49cc645443c9008e92ccfa90a425",
+      "occurrence": {},
+      "construction_approved": false
+    },
+    "repeated_review": [
+      [
+        "low_fan_reach",
+        "S003"
+      ]
+    ],
+    "bcf_sha256": "bffb56b276cfcb6c5e7925b76d1901dc7f78e538ba8777955ee62ac48e245b03"
+  },
+  "after": {
+    "native": {
+      "rooms": 4,
+      "sheets": 4,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z001": 1720.0,
+            "Z004": 1720.0
+          },
+          "marks": 10,
+          "editable": 194,
+          "dwg_sha256": "7342bed6c9ce3980abcccbba6d63c5a1da0c907e2eb3360696bc8178ad5805f2",
+          "plot_sha256": "cccbe4b92ccfa5f02c599d91bb017e861a58b4c8a70f34408529d14c6ffe6a0e"
+        },
+        {
+          "sheet": "M-102",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z002": 1720.0,
+            "Z003": 1720.0
+          },
+          "marks": 10,
+          "editable": 189,
+          "dwg_sha256": "2d032bdf44fb0d0384227284f08c5214605d5de84d19e1daa9196db9950624e2",
+          "plot_sha256": "162fadb6f11f23fbd268015c7dd6f981d936c6eacbc94c2789132988aa05c9b0"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "a2a6b91a86c1d02b329f83ab142acfe63a06f1139c516bfc5da92c4ff9b0eaac",
+      "report_sha256": "010b1bd85fa49c79ec525d64773db2e91a63407ed0f1a1610477b24c64a674eb",
+      "occurrence": {},
+      "construction_approved": false
+    },
+    "repeated_review": [],
+    "bcf_sha256": "4484b72b87e403ed81fbfed46bb3b02e8aae1d4a84585064132506ac2c44af29"
+  },
+  "fresh_design": [
+    "TMS24",
+    "OMNI24",
+    "OMNI24",
+    "OMNI24"
+  ],
+  "original": {
+    "model": "TMS20",
+    "results": {
+      "clean": {
+        "lps": 121.26416583832551,
+        "t50_m": 2.7810652947516012,
+        "centre": 0.8665899942495687,
+        "minimum": 0.8665899942495687
+      },
+      "loaded": {
+        "lps": 114.95384478633261,
+        "t50_m": 2.558769449464707,
+        "centre": 0.7763082231167338,
+        "minimum": 0.7757331799884991
+      }
+    },
+    "trim_pa": 7.021328664868118,
+    "path_pa": 23.01867133513188,
+    "catalogue_nc_upper": 17,
+    "dry_clearance_m": 2.2282500000000005
+  },
+  "revised": {
+    "model": "OMNI24",
+    "results": {
+      "clean": {
+        "lps": 121.28511379979625,
+        "t50_m": 2.8705354905195293,
+        "centre": 0.8999424956871765,
+        "minimum": 0.8999424956871765
+      },
+      "loaded": {
+        "lps": 114.92519074901028,
+        "t50_m": 2.7211733625722703,
+        "centre": 0.8412880966072456,
+        "minimum": 0.8412880966072456
+      }
+    },
+    "trim_pa": 3.7407908071070857,
+    "path_pa": 26.299209192892913,
+    "catalogue_nc_upper": 10,
+    "dry_clearance_m": 2.1736500000000003
+  },
+  "changed": [
+    "S003"
+  ],
+  "unchanged": 39,
+  "labels": {
+    "M-001": [
+      "S003 OMNI24"
+    ],
+    "M-102": [
+      "OMNI24 / Supply 145 L/s D254 / Return 145 L/s D254"
+    ],
+    "M-501": [
+      "OMNI24 / Side inlet and neck 254 mm / Ceiling drop 520 mm / Face drop 6.35 mm",
+      "S003 OMNI24"
+    ]
+  },
+  "unchanged_annual_kwh": 10480.527041297815
+}

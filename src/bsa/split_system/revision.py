@@ -146,8 +146,11 @@ def retain(prior, zone, slots, scene, windows, b, group):
     # A locally dominated candidate may be the best zero-move option.
     prior["candidate"] = choice
     group.append(dict(item, retained=True))
-    if reach.misses(item):
-        prior["reason"] = "Fixed-flow coverage or throw failed at the previous outlet"
+    if any(reach.priority(item)):
+        prior["reason"] = (
+            "Fixed flow review" if reach.misses(item) else "Low fan and filter review"
+        )
+        prior["duty_before"] = item["row"].get("low_duty")
         for model in terminals.models(b):
             if model == choice.get("terminal", "TMRA"):
                 continue
@@ -156,7 +159,7 @@ def retain(prior, zone, slots, scene, windows, b, group):
                 alt = layout.select(zone, b, slots[hits[0]], new, scene, windows)
             except ValueError:
                 continue
-            if alt["ok"] and reach.misses(alt) < reach.misses(item):
+            if alt["ok"] and reach.priority(alt) < reach.priority(item):
                 group.append(dict(alt, terminal_only=True))
 
 
@@ -206,13 +209,18 @@ def plan(m, b, hashes, previous):
         )
         if change_panel:
             old["reason"] = (
-                f"Fixed flow review. Replace {before_choice.get('terminal', 'TMRA')} with {choice.get('terminal', 'TMRA')} at the same position"
+                f"{old.get('reason', 'Outlet review')}. Replace {before_choice.get('terminal', 'TMRA')} with {choice.get('terminal', 'TMRA')} at the same position"
             )
         changes[row["key"]] = dict(
             **(dict(terminal_only=True) if change_panel else {}),
             source_room=row["room"],
             retained=kept,
-            reason="Prior layout remains feasible"
+            **(
+                dict(duty_before=old["duty_before"], duty_after=row["low_duty"])
+                if old.get("duty_before")
+                else {}
+            ),
+            reason=old.get("reason", "Prior layout remains feasible")
             if kept
             else old.get("reason", "Required by joint clearance or noise limits"),
             previous_choice=old["choice"],

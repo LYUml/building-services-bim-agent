@@ -153,7 +153,7 @@ def system(m, levels, rows, b):
                 label=[x - 0.8, y + 0.94, z],
                 **args,
             )
-            if supply and t.get("terminal") in ("TMS20", "TMS24"):
+            if supply and t.get("terminal", "TMRA") != "TMRA":
                 from bsa.split_system.terminals import assembly
 
                 node = nodes[key]

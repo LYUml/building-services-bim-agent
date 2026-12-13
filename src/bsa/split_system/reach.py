@@ -45,8 +45,58 @@ def misses(item):
     )
 
 
+def use_network(b):
+    cfg = b["split"]
+    return bool(
+        cfg.get("low_tap_reach")
+        and cfg.get("low_fan_network", "scope" in b.get("ifc", {}))
+    )
+
+
+def duty(room, coords, fan, b, sight=None):
+    """Both L curves at a fixed H trim. Check rail offsets in either order."""
+    from .layout import coverage
+
+    low = fan["low_fan"]
+    if not all(low[k] for k in ("clean", "loaded")):
+        return dict(status="Outside", field_verified=False)
+    if sight is None:
+        sight = design.SightGrid(spaces.polygon(room))
+    x, y, u, v = coords
+    span = math.dist((x, y), (u, v))
+    delta = b["split"]["setout_tolerance_m"] / span
+    offsets = [(x + s * (y - v) * delta, y - s * (x - u) * delta) for s in (-1, 0, 1)]
+    radii = [low[k]["t50_m"] for k in ("clean", "loaded")]
+    trials = [
+        coverage(sight.room, sight.points, pt, radii, stable=True, sight=sight)
+        for pt in offsets
+    ]
+    clean, loaded = map(min, zip(*trials, strict=True))
+    return dict(
+        status="Check"
+        if min(clean, loaded) < b["limits"]["minimum_coverage"]
+        else "Model",
+        field_verified=False,
+        tolerance_mm=round(delta * span * 1000, 6),
+        clean=clean,
+        loaded=loaded,
+        clean_lps=round(low["clean"]["lps"], 6),
+        loaded_lps=round(low["loaded"]["lps"], 6),
+    )
+
+
+def network_miss(item):
+    return int(
+        item.get("row", {}).get("low_duty", {}).get("status", "Model") != "Model"
+    )
+
+
+def priority(item):
+    return misses(item), network_miss(item)
+
+
 def rank(item):
-    return item["ok"], -misses(item), item["score"]
+    return item["ok"], -misses(item), -network_miss(item), item["score"]
 
 
 def assess(room, t, b):
@@ -114,12 +164,17 @@ def assess(room, t, b):
     )
 
 
-def study(rooms, rows, b):
-    return {
-        z["key"]: assess(z, t, b)
-        for z, t in zip(rooms, rows, strict=True)
-        if t.get("speed_checks")
-    }
+def study(rooms, rows, b, *, network=False):
+    result = {}
+    for z, t in zip(rooms, rows, strict=True):
+        if t.get("speed_checks"):
+            entry = assess(z, t, b)
+            if network:
+                entry["low_duty"] = t["low_duty"]
+                if t["low_duty"]["status"] != "Model" and not entry["failed_lps"]:
+                    entry["action"] = "Check L duty, filter resistance and coverage"
+            result[z["key"]] = entry
+    return result
 
 
 def fields(results):
@@ -143,9 +198,79 @@ def fields(results):
 
 
 TITLE = "Can one outlet cover the room?"
+NETWORK_TITLE = "Reduced-speed coverage at setting-out limits"
+
+
+def duties(results):
+    for k, t in results.items():
+        if "low_duty" in t:
+            v = t["low_duty"]
+            yield [
+                k,
+                t["selected"],
+                *[
+                    f"{v[key]:.2f}" if key in v else "-"
+                    for key in ("clean_lps", "loaded_lps")
+                ],
+                *[
+                    f"{100 * v[key]:.2f}%" if key in v else "-"
+                    for key in ("clean", "loaded")
+                ],
+                f"{v['tolerance_mm']:g}" if "tolerance_mm" in v else "-",
+                v["status"],
+            ]
 
 
 def pages(results, page, row, txt, ink, rust):
+    reviewed = list(duties(results))
+    for first in range(0, len(reviewed), 12):
+        page(
+            NETWORK_TITLE,
+            "Predicted L tap with H balancing retained. Each coverage value is the minimum over centre and both depth offsets.",
+        )
+        pos = [40, 123, 222, 323, 421, 526, 625, 729]
+        row(
+            120,
+            pos,
+            [
+                "Zone",
+                "Outlet",
+                "Clean L/s",
+                "Filter L/s",
+                "Clean",
+                "Filter",
+                "Offset mm",
+                "Result",
+            ],
+            True,
+        )
+        for j, line in enumerate(reviewed[first : first + 12]):
+            row(148 + 20 * j, pos, line)
+        txt(37, 423, "Selection priority", 13, ink, True)
+        txt(
+            37,
+            451,
+            "Among retained options, reduce failed fixed-speed tests first, then unresolved L duties and coverage checks before minimising changes.",
+        )
+        txt(
+            37,
+            471,
+            "Model means both intersections are inside the supported curves and all three positions meet the project coverage target.",
+        )
+        txt(
+            37,
+            491,
+            "Check indicates a coverage shortfall. Outside indicates an unsupported operating point. Confirm controls, filter and balance on site.",
+            10,
+            rust,
+        )
+        txt(
+            37,
+            511,
+            "This sensitivity uses the same duct length and trim throughout. Test actual velocities and comfort after installation.",
+            10,
+            rust,
+        )
     values = list(fields(results))
     for start in range(0, len(values), 12):
         page(
@@ -198,6 +323,11 @@ def pages(results, page, row, txt, ink, rust):
 
 def verify(text, results):
     body = " ".join(text.split())
+    network = list(duties(results))
+    if network and (
+        NETWORK_TITLE not in body or any(body.count(" ".join(v)) != 1 for v in network)
+    ):
+        raise ValueError("Check reduced-speed coverage and duty")
     values = list(fields(results))
     if values and (
         TITLE not in body or any(body.count(" ".join(v)) != 1 for v in values)

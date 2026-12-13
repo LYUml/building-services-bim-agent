@@ -337,14 +337,18 @@ def run(
             revision.verify_report(text, change)
         wind.verify_report(text, service["wind"])
         low_speed.verify_report(text, service["rooms"])
-    if any(t.get("terminal") in ("TMS20", "TMS24") for t in measured):
-        from bsa.split_system.terminals import TMS
+    if any(t.get("terminal", "TMRA") != "TMRA" for t in measured):
+        from bsa.split_system.terminals import PANELS, drop_label
+
+        if drop_label(measured) not in " ".join(text.split()):
+            raise ValueError("Missing supply drop in equipment schedule")
 
         for key, item in receipt["items"].items():
             if key.startswith("S") and key + " " + item["selection"] not in text:
                 raise ValueError("Missing report diffuser " + key)
-        if any(TMS[q + "_sha256"] not in text for q in ("drawing", "performance")):
-            raise ValueError("Missing diffuser evidence")
+        for name in {t.get("terminal", "TMRA") for t in measured} - {"TMRA"}:
+            if any(PANELS[name][q + "_sha256"] not in text for q in ("drawing", "performance")):
+                raise ValueError("Missing diffuser evidence " + name)
     if "ifc_scope" in m:
         from bsa.split_system import room_scope
 
