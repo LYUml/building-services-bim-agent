@@ -158,6 +158,20 @@ def run(
     )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
+    if "near_rating" in data:
+        case = data["near_rating"]
+        study = data["cooling_basis"]
+        if not all(
+            tag in text
+            for tag in [
+                "Cooling capacity and fan heat",
+                case["idf_sha256"],
+                case["sql_sha256"],
+                f"{case['total_kwh']:.2f}",
+                f"{study['annual_delta_kwh']:+.2f} kWh",
+            ]
+        ):
+            raise ValueError("Cooling sensitivity report readback")
     if len(pdf.pages) != pages or not all(
         s in text
         for s in [
@@ -186,6 +200,7 @@ def run(
     summary = dict(
         coordination=coordination,
         services_review=service["status"] if service else None,
+        cooling_rating_review=data.get("cooling_basis", {}).get("status"),
         physical_pipe_edges=service["physical_pipe_edges"] if service else 0,
         refinement=data.get("refinement"),
         previous_issue=previous,

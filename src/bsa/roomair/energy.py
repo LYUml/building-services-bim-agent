@@ -37,7 +37,7 @@ def weather(file, b):
     return list(map(float, site[6:10]))
 
 
-def idf(rooms, design, b, site, shgc, targets=()):
+def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
     config = b["simulation"]
     params = b["loads"]
     lines = []
@@ -220,6 +220,10 @@ def idf(rooms, design, b, site, shgc, targets=()):
         )
         row = next(q for q in b["devices"] if q[0] == t["indoor"])
         rate = t["q_lps"] / 1000
+        capacity, shr = row[2], round(row[3] / row[2], 7)
+        if cooling is not None:
+            capacity = cooling[k]["gross_w"]
+            shr = cooling[k]["gross_shr"]
         put(
             "HVACTemplate:Zone:PTHP",
             k,
@@ -243,8 +247,8 @@ def idf(rooms, design, b, site, shgc, targets=()):
             0.9,
             "SingleSpeedDX",
             "",
-            row[2],
-            round(row[3] / row[2], 7),
+            capacity,
+            shr,
             config["base_cooling_cop"],
             "SingleSpeedDXHeatPump",
             "",

@@ -394,6 +394,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             rust,
             True,
         )
+    if "cooling_basis" in perf:
+        from bsa.split_system import rating
+
+        rating.pages(perf, page, row, txt, sea, ink, rust)
     if perf.get("refinement"):
         result = perf["refinement"]
         entries = list(result["zones"].items())

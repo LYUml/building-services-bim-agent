@@ -198,7 +198,10 @@ def verify(folder, zones, *, split=None):
         plots.append(sha(path / "Drawing.pdf"))
     require(n == len(zones), "omitted level")
     power = {}
-    for name in ["base", "alternative", "reference"] + (["initial"] if targets else []):
+    variants = ["base", "alternative", "reference"] + (["initial"] if targets else [])
+    if meter.get("cooling_basis", {}).get("rooms"):
+        variants.append("near_rating")
+    for name in variants:
         run = folder / "energy" / name
         require(
             sha(run / "eplusout.sql") == meter[name]["sql_sha256"]
@@ -215,7 +218,7 @@ def verify(folder, zones, *, split=None):
                 glass = conn.execute(
                     "SELECT ZoneName, SurfaceName, Name FROM Surfaces JOIN Constructions USING(ConstructionIndex) JOIN Zones USING(ZoneIndex) WHERE ClassName='Window'"
                 ).fetchall()
-                changed = set(targets) if name == "base" else set()
+                changed = set(targets) if name in ("base", "near_rating") else set()
                 require(
                     {z for z, _, c in glass if c == "SOLARTARGET"} == changed
                     and all(
@@ -244,11 +247,32 @@ def verify(folder, zones, *, split=None):
             for word in [
                 *submitted,
                 *files.values(),
-                *(f"{meter[k]['total_kwh']:.1f}" for k in power),
+                *(f"{meter[k]['total_kwh']:.1f}" for k in power if k != "near_rating"),
             ]
         ),
         "report",
     )
+    if "near_rating" in power:
+        test = meter["near_rating"]
+        delta = test["total_kwh"] - meter["base"]["total_kwh"]
+        basis = meter["cooling_basis"]
+        require(
+            basis["status"] == "review"
+            and not basis["verified_rating"]
+            and basis["sensitivity_only"]
+            and abs(delta - basis["annual_delta_kwh"]) < 1e-6
+            and all(
+                word in text
+                for word in [
+                    "Cooling capacity and fan heat",
+                    test["sql_sha256"],
+                    test["idf_sha256"],
+                    f"{test['total_kwh']:.2f}",
+                    f"{delta:+.2f} kWh",
+                ]
+            ),
+            "cooling capacity comparison",
+        )
     return dict(
         rooms=n,
         physical_edges=4 * n,

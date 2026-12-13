@@ -112,7 +112,7 @@ def comfort(t, mrt, rh, month, awake, s, speed):
     )
 
 
-def summary(con, rooms, rows, b):
+def summary(con, rooms, rows, b, *, rating_points=None):
     month, hour, val = series(con)
     s = b["simulation"]
     awake = np.isin(hour, s["awake_hours"])
@@ -156,9 +156,21 @@ def summary(con, rooms, rows, b):
         cool = unit + " COOLING COIL"
         fan = unit + " SUPPLY FAN"
         row = next(q for q in b["devices"] if q[0] == t["indoor"])
+        capacity = row[2] if rating_points is None else rating_points[k]["gross_w"]
+        if rating_points is not None:
+            equal(
+                sizes[cool, "User-Specified Gross Rated Sensible Heat Ratio", ""],
+                rating_points[k]["gross_shr"],
+                k + " gross sensible ratio",
+            )
+            equal(
+                sizes[fan, "Design Electric Power Consumption", "W"],
+                rating_points[k]["fan_heat_w"],
+                k + " fan heat",
+            )
         for part, name, q, u in [
             (heat, "Gross Rated Heating Capacity", row[4], "W"),
-            (cool, "Gross Rated Total Cooling Capacity", row[2], "W"),
+            (cool, "Gross Rated Total Cooling Capacity", capacity, "W"),
             (heat, "Rated Air Flow Rate", row[5] / 1000, "m3/s"),
             (cool, "Rated Air Flow Rate", row[5] / 1000, "m3/s"),
             (fan, "Maximum Flow Rate", row[5] / 1000, "m3/s"),
@@ -217,31 +229,44 @@ def summary(con, rooms, rows, b):
 
 def annual(root, rooms, rows, b, epw, exe, targets=()):
     from .refinement import compare
+    from bsa.split_system import rating
 
     s = b["simulation"]
     site = weather(epw, b)
     report = {}
+    extra = []
+    if b.get("split"):
+        report["cooling_basis"] = rating.estimate(rows, b)
+        if report["cooling_basis"]["rooms"]:
+            extra.append(("near_rating", s["shgc"]))
     for name, shgc in [
         ("base", s["shgc"]),
         ("alternative", s["variant_shgc"]),
         ("reference", s["shgc"]),
         *([("initial", s["shgc"])] if targets else []),
+        *extra,
     ]:
-        controls = list(targets) if name == "base" else []
+        controls = list(targets) if name in ("base", "near_rating") else []
+        cooling = report["cooling_basis"]["rooms"] if name == "near_rating" else None
         settings = (
             dict(b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]))
             if name == "reference"
             else b
         )
         out = root / name
-        done = execute(out, epw, exe, idf(rooms, rows, settings, site, shgc, controls))
+        done = execute(
+            out,
+            epw,
+            exe,
+            idf(rooms, rows, settings, site, shgc, controls, cooling=cooling),
+        )
         sql = out / "eplusout.sql"
         if sha(out / "climate.epw") != s["epw_sha256"]:
             raise ValueError("Changed weather")
         with closing(
             sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)
         ) as c:
-            report[name] = summary(c, rooms, rows, b)
+            report[name] = summary(c, rooms, rows, b, rating_points=cooling)
             windows = c.execute(
                 "SELECT s.SurfaceName,c.Name FROM Surfaces s JOIN Constructions c USING(ConstructionIndex) WHERE s.ClassName='Window'"
             ).fetchall()
@@ -280,5 +305,7 @@ def annual(root, rooms, rows, b, epw, exe, targets=()):
     )
     if targets:
         report["refinement"] = compare(report)
+    if "cooling_basis" in report:
+        rating.finish(root, report)
     (root / "annual.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     return report

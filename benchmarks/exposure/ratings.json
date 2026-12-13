@@ -1,0 +1,131 @@
+{
+  "frozen": "82d692816d5d4fe36a0ee852ab3c9a1e08f5b4a3",
+  "paired_credit": false,
+  "construction_approved": false,
+  "reissues": [
+    {
+      "case": "case-1",
+      "building": "18360",
+      "checks": 50,
+      "automatic_plan": "5f2d621fd0dae1700090d5fd52c2f3205951d5ef2318aa1407ca4f5fb72694e4",
+      "model": "18a30297b30f8b95dc381f6d252e771b17b22e485e6454cac093bd7da7ec59d1",
+      "drawings": [
+        "3d0d35226af071165664c792262571bc54c539fb24c27dac98cb46b44cff2e54",
+        "352c212570ba4332379082427960554000e01da4819c7f22dd376759ca69836f"
+      ],
+      "plots": [
+        "5f8052b4466f13c29518a41244b8c9c621d5cf9d89e16a200c6f24a022389cbf",
+        "744cd0a2d77f31606ff38bdf92d65f07bb2cb9a1e7905d756a0a7429785329d6"
+      ],
+      "pages": 12,
+      "report": "bf9b8c66a862b478246d9de515a240a0db70b1c5e9eb3f666e1b61c7a2439bd2",
+      "kwh": {
+        "base": 2061.155,
+        "alternative": 2059.937,
+        "reference": 1953.928,
+        "near_rating": 2053.551
+      },
+      "rating": {
+        "delta_kwh": -7.603972,
+        "warning_counts": {
+          "base": 1,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "9299e35a626436bf9017c5b9dad4d4a217229da2118237c4a2d54cceec8ef3aa",
+        "sql": "171397857646d31a99fb9e39a89634e9fb6e60bbf7ba507c2286b6d354b47546"
+      },
+      "review_required": true,
+      "field_verified": false
+    },
+    {
+      "case": "case-2",
+      "building": "18507",
+      "checks": 380,
+      "automatic_plan": "24b4f433e86e263d970c21e8b17c1cfcb1a2b6b8a6fc0386b560f5739d2869f0",
+      "model": "f3dfc1801c8b538c1d6f64aec3548d8a09928c88c7fb5a06d53aaaafca9a4c1f",
+      "drawings": [
+        "f8a5cb04e1e5b8ed011cbef87343b73959a27c261e36668550d065fcf86ca6b1",
+        "ee0b33abdbe8f8bb93f63e797d88667d4593cbd67b5e7224e358c20a59bc7ece",
+        "4bc19abb3a89829ba0b7d8e2be6f3cedda0ee7fb212b782a8f7aca075d6892ca",
+        "722b549001dba751444d77f64f2d7309e6c0539861847f8f77deb13cab6b2e02",
+        "f0e9279f4b7d1da5ce3c186319c737f22b1d5c1f978ac5603d101793a0e6f2a7",
+        "cab70363dfc4cefae9a3bc55fc0ba501f76ebc67d3967549dff0c2255222f554"
+      ],
+      "plots": [
+        "fff2c85d326e1b249e8701164903d668658ab5776264bf42de94694eef91d72c",
+        "1402f6c77011dfda98031919a4a2880751eda1da15cecc3bad25bef6e6c3d210",
+        "de0e476159eda3feddffc0a9c9a0d961b724649372e2b69003d7c3aae04254c7",
+        "58ff23c14527e729925bc97e6b582663305f697513c8e9fc7f205a66b84f15f0",
+        "4dc9b546b78d04d68c2006f7d0834fc729b8f1a412267ec4bff11710c321df8d",
+        "a9ecdf20bc86a8298b8105fc31268ed7b0b9d5c99856c700d56d747b7fe30161"
+      ],
+      "pages": 15,
+      "report": "c330edcd1d15febed562eaa7dcd7a490826d125d0931bc81faf4c4dd12d538e1",
+      "kwh": {
+        "base": 19052.482,
+        "alternative": 19137.522,
+        "reference": 18105.473,
+        "near_rating": 18986.362
+      },
+      "rating": {
+        "delta_kwh": -66.120353,
+        "warning_counts": {
+          "base": 9,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "45f7106323074f5baa088ece6267da3a6eee631ad411ef122e1f79411718cad9",
+        "sql": "6fb6122b2b42d17708b43c5d371cc87b2b0ac4ec584b13de3608c577d22229ad"
+      },
+      "review_required": true,
+      "field_verified": false
+    },
+    {
+      "case": "case-3",
+      "building": "17151",
+      "checks": 497,
+      "automatic_plan": "e61d0f0890d7471723608ff060165aa72de84d327d2e0f6f37dd70f54e782242",
+      "model": "3fdded1eacd0117555314247329ed2d6b990acf398d4a4c23090f5635ff87e0d",
+      "drawings": [
+        "0fa0917e1b9c3454f8d3bd31425cca5be5e90aebf8c9b443fd4729008c903e2a",
+        "4f6cf2751c44d54779ad3ee27a994504ce4fd1dcf5d4467565ee5334d7b2cf3b",
+        "34b9c951519848872fa75da1ea3df2aaa062f6837714bf73f6c08254b5d8b669",
+        "c93b947d1a791e07fef35e6e31ca36a4c87c745f09c0358a67dafa111c88af4f",
+        "e9c784bfdda77814dd6533f68805532b0328d0f65ec63f8c8248665e4712e355",
+        "2a87786ac74d855b7fa548d33f9cd111e399e81731323ddc6702663e89337c77"
+      ],
+      "plots": [
+        "15465a3d290ceddd2e7feaeed9a275d334b27e96b11f80853351d6aef2f23116",
+        "74d91465a041a0fcdeed3ff8a06c2bd95f30f4a0bcadc7a27f7787da73ab9deb",
+        "27ea1120d6da2f5264844e8182b5b3ad230237d5bf27d122a145c27d2a397177",
+        "5258afeec2d3a9bc8bcd2f63cc7bfb98b36e79ceb90e3ab9d9490338ecc761b4",
+        "5f2d37384714bcf6ffe3f118577845ee53f4734a87aeab10ecba4e62d97d4412",
+        "7e39e4411868bd9da39e940a0ab84d0ff385533dba2897a63da38b297e1dd33d"
+      ],
+      "pages": 16,
+      "report": "64ceb9569d2be3ea94ea7620847e1dcbc416d8d79b23d5e5ebfe65b7b0bc8688",
+      "kwh": {
+        "base": 24931.915,
+        "alternative": 25057.296,
+        "reference": 23610.241,
+        "near_rating": 24847.28
+      },
+      "rating": {
+        "delta_kwh": -84.634924,
+        "warning_counts": {
+          "base": 12,
+          "near_rating": 0
+        },
+        "other_warnings": 0,
+        "review": [],
+        "idf": "22b6202c4e42622412561d6c824fecbad99e22ea587354e5bb23a3515b6d47d6",
+        "sql": "f78f557c3d0754f34a69ae4aef0b7d1b6707a589aedba942362f0cf0d949c2c7"
+      },
+      "review_required": true,
+      "field_verified": false
+    }
+  ]
+}

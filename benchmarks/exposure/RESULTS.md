@@ -35,6 +35,14 @@ The gas runs use the same one-way lengths. The 55 dBA receiver threshold is a br
 
 All three 8,760-hour scenarios per issue retained hourly evidence. The generic DX model flagged cooling airflow per capacity for every selected room at 0.145 m³/s and 2,350 W. The model reports 0.00006170 m³/s per W against its 0.00006041 upper rating. Annual electricity and comparisons are provisional. The largest occupied hours outside the 30–70% RH screen were 591, 610 and 607 respectively. The comfort model and project gates do not establish humidity control, actual field speeds, code compliance or construction readiness.
 
+## Post-trial cooling sensitivity
+
+The three [reissues](ratings.json) were created separately with the development MCP server and the existing licensed hosts. No prior proposal was supplied. Each plan matched the earlier automated command output byte for byte. All three retained the original airflows and scores. Native replay covered 927 design checks, three reopened RVTs, fourteen reopened DWGs and reports of 12, 15 and 16 pages. Visual inspection of the 57 printed pages found no label collisions or cut text. Every dedicated host exited. The release decision is unchanged.
+
+The [additional sensitivity run](../../docs/workflow/SPLIT_RATING.md) used 2,430.624 W gross cooling with the estimated fan heat included. The original three annual scenarios were unchanged. A fourth run in each project preserved the weather, fan, COP, heating and control inputs. The original sizing warning remained visible for every room. The extra runs had zero airflow-per-capacity warnings. The commercial and mixed runs retained an unused construction warning. The facility electricity changes were −7.60, −66.12 and −84.63 kWh/year, respectively. These changes quantify model sensitivity. No building equipment or control was improved by changing this input.
+
+For exact replay of the retained original readbacks, use `python benchmarks/exposure/verify_ratings.py $root`. Each case folder contains the unmodified building and brief, with the new issue in `issued`. For a fresh comparison, copy the original inputs and common weather to a new external project root. Call `bsa_issue_room_air` for each case with model, brief, weather and out. Omit the proposal and refinement fields. Use `--save` with a fresh results path when checking new native files, since their file digests may differ.
+
 ## Independent checks after reveal
 
 The [published record](evidence.json) includes all simultaneous and individual outcomes. Rebuild it with [collect.py](collect.py) in the source checkout containing the post-trial tools, using the external folder containing paired, results.json, candidate.json, tools.json, clean and installer-plots.json. Replay the original submissions and native readbacks with the commands below. Without the paired folder the public verifier recomputes only the recorded gate.
