@@ -215,6 +215,11 @@ def summary(con, rooms, rows, b, *, rating_points=None):
             awake_air_c=[float(temp[awake].min()), float(temp[awake].max())],
             awake_rh_outside_30_70_h=int((((rh < 30) | (rh > 70)) & awake).sum()),
         )
+        if "room_program" in b:
+            from .program import reconcile
+
+            result[k]["program"], ventilation = reconcile(r, b, awake, val, equal)
+            fans += ventilation
     equal(fans, hourly[3], "fan energy")
     equal(cooling, hourly[2], "coil cooling energy")
     return dict(

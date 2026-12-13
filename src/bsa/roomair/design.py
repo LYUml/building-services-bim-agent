@@ -29,9 +29,20 @@ def duty(r, b):
     )
     wet = a * params["latent_w_m2"] + m * params["latent_heat"] * params["delta_w"]
     heat = ua * (params["heat_c"] - params["cold_c"])
+    evidence = {}
+    if "room_program" in b:
+        from .program import design_gains
+
+        gains = design_gains(r, b)
+        sens += gains["sensible_w"] + gains["outdoor_sensible_w"]
+        wet += gains["latent_w"] + gains["outdoor_latent_w"]
+        heat += gains["outdoor_heating_w"]
+        evidence["program"] = gains
     if min(sens, wet, heat) <= 0 or not math.isfinite(sens + wet + heat):
         raise ValueError("Invalid project conditions")
-    return dict(sensible_w=sens, latent_w=wet, cooling_w=sens + wet, heating_w=heat)
+    return dict(
+        sensible_w=sens, latent_w=wet, cooling_w=sens + wet, heating_w=heat, **evidence
+    )
 
 
 def choose(load, b):
@@ -294,6 +305,15 @@ def solve(r, b, obstacles=()):
 
 
 def validate(b):
+    if "room_program" in b:
+        gains = b["simulation"]["light_w_m2"] + b["simulation"]["equipment_w_m2"]
+        if (
+            not math.isclose(b["loads"]["internal_w_m2"], gains)
+            or b["loads"]["latent_w_m2"] != 0
+        ):
+            raise ValueError(
+                "Use only lights and equipment in internal_w_m2 and zero latent_w_m2 with explicit people"
+            )
     for row in b["devices"]:
         if not all(math.isfinite(v) and v > 0 for v in row[2:]) or row[2] <= row[3]:
             raise ValueError("Invalid catalogue duties")

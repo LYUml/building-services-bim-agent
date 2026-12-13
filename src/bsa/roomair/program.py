@@ -1,0 +1,363 @@
+"""Source-bound room use, gains and an independently supplied outdoor air duty.
+
+outdoor_air adapts thermal_zone_get_outdoor_airflow_rate in the OpenStudio(R)
+standards library, Copyright (c) 2008-2023 Alliance for Sustainable Energy, LLC.
+See ventilation.LICENSE and ventilation-source.json. Other logic is BSA's.
+"""
+
+import math
+import re
+
+
+def outdoor_air(area, volume, people, policy):
+    """One zone per space. Return L/s by component as well as the specified method."""
+    flows = dict(
+        people=people * policy["lps_person"],
+        area=area * policy["lps_m2"],
+        fixed=policy["fixed_lps"],
+        volume=volume * policy["ach"] * 1000 / 3600,
+    )
+    if policy["method"] == "Maximum":
+        rate = max(flows.values())
+    elif policy["method"] == "Sum":
+        rate = sum(flows.values())
+    else:
+        raise ValueError("Unknown outdoor air method")
+    if not math.isfinite(rate) or rate <= 0:
+        raise ValueError("Positive occupied outdoor duty required")
+    return rate, flows
+
+
+def number(v, name, positive=False):
+    if (
+        type(v) not in (int, float)
+        or not math.isfinite(v)
+        or v < 0
+        or positive
+        and not v
+    ):
+        raise ValueError("Check room use parameter " + name)
+    return v
+
+
+def reference(s):
+    if not isinstance(s, str) or not s.strip() or len(s) > 112 or not s.isprintable():
+        raise ValueError("Specify a printable room programme source")
+    return s
+
+
+def validate(program, rooms):
+    if not isinstance(program, dict) or set(program) != {
+        "basis",
+        "source",
+        "uses",
+        "rooms",
+    }:
+        raise ValueError("Specify room programme source, uses and room overrides")
+    reference(program["source"])
+    if program["basis"] not in ("brief", "assumption", "survey"):
+        raise ValueError("Distinguish room use evidence and assumptions")
+    ids = {r["id"] for r in rooms}
+    if not isinstance(program["rooms"], dict) or set(program["rooms"]) - ids:
+        raise ValueError("Unknown room programme override")
+    for override in program["rooms"].values():
+        if not isinstance(override, dict) or set(override) - {
+            "use",
+            "people",
+            "source",
+        }:
+            raise ValueError("Unknown room change")
+        reference(override.get("source"))
+        if "people" in override and (
+            type(override["people"]) is not int or override["people"] < 1
+        ):
+            raise ValueError("Positive integer design headcount required")
+    uses = program["uses"]
+    required = {"m2_person", "sensible_w_person", "latent_w_person", "outdoor"}
+    air = {
+        "method",
+        "lps_person",
+        "lps_m2",
+        "fixed_lps",
+        "ach",
+        "fan_pa",
+        "fan_efficiency",
+    }
+    if not isinstance(uses, dict) or not uses:
+        raise ValueError("Provide room use profiles")
+    for name, p in uses.items():
+        if (
+            not re.fullmatch(r"[A-Z][A-Z0-9_]{0,14}", name)
+            or not isinstance(p, dict)
+            or set(p) != required
+        ):
+            raise ValueError("Check use profile " + name)
+        for key in required - {"outdoor"}:
+            number(p[key], key, True)
+        oa = p["outdoor"]
+        if (
+            not isinstance(oa, dict)
+            or set(oa) != air
+            or oa["method"] not in ("Sum", "Maximum")
+        ):
+            raise ValueError("Specify the outdoor flow method and four components")
+        for key in air - {"method"}:
+            number(oa[key], key, key in ("fan_pa", "fan_efficiency"))
+        if oa["fan_efficiency"] > 1:
+            raise ValueError("Use a fractional fan efficiency")
+    for r in rooms:
+        name = program["rooms"].get(r["id"], {}).get("use", r["kind"])
+        if not isinstance(name, str) or name not in uses:
+            raise ValueError("Missing use profile for " + r["id"])
+
+
+def requirements(room, b):
+    prog = b["room_program"]
+    override = prog["rooms"].get(room["id"], {})
+    name = override.get("use", room["kind"])
+    p = prog["uses"][name]
+    oa = p["outdoor"]
+    area = room["net_area_m2"]
+    count = override.get("people", math.ceil(area / p["m2_person"]))
+    rate, flows = outdoor_air(area, area * room["h"], count, oa)
+    fan = rate * 0.001 * oa["fan_pa"] / oa["fan_efficiency"]
+    return dict(
+        use=name,
+        people=count,
+        source=override.get("source", prog["source"]),
+        basis=prog["basis"],
+        count_basis="specified" if "people" in override else "area",
+        sensible_w=count * p["sensible_w_person"],
+        latent_w=count * p["latent_w_person"],
+        method=oa["method"],
+        components_lps=flows,
+        outdoor_lps=rate,
+        fan_each_w=fan,
+        fan_pa=oa["fan_pa"],
+        fan_efficiency=oa["fan_efficiency"],
+        ventilation_system="External balanced supply and exhaust during occupied hours",
+        field_verified=False,
+    )
+
+
+def design_gains(room, b):
+    p = requirements(room, b)
+    loads = b["loads"]
+    mass = p["outdoor_lps"] * 0.001 * loads["rho"]
+    p["outdoor_sensible_w"] = (
+        mass * loads["cp"] * (loads["hot_c"] - loads["cool_c"]) + p["fan_each_w"]
+    )
+    p["outdoor_latent_w"] = mass * loads["latent_heat"] * loads["delta_w"]
+    p["outdoor_heating_w"] = mass * loads["cp"] * (loads["heat_c"] - loads["cold_c"])
+    return p
+
+
+def schedule(put, config):
+    hours = []
+    for i in range(1, 25):
+        hours.extend([f"Until: {i:02d}:00", int(i in config["awake_hours"])])
+    put(
+        "Schedule:Compact",
+        "Occupied",
+        "Fraction",
+        "Through: 12/31",
+        "For: AllDays",
+        *hours,
+    )
+
+
+def objects(put, k, p):
+    # Explicit heat inputs keep the specified sensible / latent split.
+    for label, frac in [("sensible", 0), ("latent", 1)]:
+        put(
+            "OtherEquipment",
+            k + label,
+            "None",
+            k,
+            "Occupied",
+            "EquipmentLevel",
+            p[label + "_w"],
+            "",
+            "",
+            frac,
+            0,
+            0,
+        )
+    put(
+        "ZoneVentilation:DesignFlowRate",
+        k + "Outdoor",
+        k,
+        "Occupied",
+        "Flow/Zone",
+        p["outdoor_lps"] / 1000,
+        "",
+        "",
+        "",
+        "Balanced",
+        p["fan_pa"],
+        p["fan_efficiency"],
+        1,
+        0,
+        0,
+        0,
+        -100,
+        "",
+        100,
+        "",
+        -100,
+        "",
+        -100,
+        "",
+        100,
+        "",
+        40,
+        "Standard",
+    )
+
+
+FLOW = "Zone Ventilation Standard Density Volume Flow Rate"
+POWER = "Zone Ventilation Fan Electricity Energy"
+SENSIBLE = "Other Equipment Convective Heating Energy"
+LATENT = "Other Equipment Latent Gain Energy"
+TITLE = "Occupied loads and outdoor air"
+
+
+def reconcile(room, b, awake, val, equal):
+    k = room["key"]
+    gains = design_gains(room, b)
+    flow = val(k, FLOW, "m3/s") * 1000
+    fans = val(k, POWER) / 3600000
+    equal(flow, awake * gains["outdoor_lps"], k + " outdoor flow")
+    equal(
+        fans, awake * 2 * gains["fan_each_w"] / 1000, k + " balanced ventilation fans"
+    )
+    for source, code, watt in (
+        ("SENSIBLE", SENSIBLE, "sensible_w"),
+        ("LATENT", LATENT, "latent_w"),
+    ):
+        equal(
+            val(k + source, code) / 3600, awake * gains[watt], k + " occupied " + source
+        )
+    return dict(
+        **gains,
+        occupied_hours=int(awake.sum()),
+        min_on_lps=float(flow[awake].min()),
+        max_off_lps=float(flow[~awake].max()) if (~awake).any() else None,
+        volume_m3=float(flow.sum() * 3.6),
+        vent_fans_kwh=float(fans.sum()),
+    ), fans
+
+
+def comment(p):
+    return f"People {p['people']} / OA {p['outdoor_lps']:.2f} L/s / Existing balanced / Verify"
+
+
+def label(k, p):
+    return f"{k}  {p['people']}p  {p['outdoor_lps']:.2f}"
+
+
+def verify_sheet(export, sheet, level, annual):
+    import ezdxf
+
+    x0, y0 = sheet["window"][:2]
+    scale = sheet["scale"]
+    texts = [
+        ((e.dxf.insert.x - x0) / scale, (e.dxf.insert.y - y0) / scale, e.dxf.text)
+        for e in ezdxf.readfile(export).modelspace().query("TEXT")
+    ]
+    for i, r in enumerate(level["rooms"]):
+        k = r["key"]
+        p = annual["base"]["zones"][k]["program"]
+        if [
+            s
+            for x, y, s in texts
+            if abs(x - (524 + 49 * i)) < 0.05 and abs(y - 380) < 0.05
+        ] != [label(k, p)]:
+            raise ValueError("Reopened headcount or ventilation " + k)
+
+
+def fields(k, p):
+    return [
+        k,
+        p["use"],
+        str(p["people"]),
+        f"{p['sensible_w']:.0f}",
+        f"{p['latent_w']:.0f}",
+        p["method"],
+        f"{p['outdoor_lps']:.2f}",
+        f"{p['min_on_lps']:.2f}",
+        f"{p['vent_fans_kwh']:.2f}",
+    ]
+
+
+def pages(zones, b, page, row, txt, ink, rust):
+    keys = sorted(zones)
+    for first in range(0, len(keys), 6):
+        page(
+            TITLE,
+            "Room gains are heat from people. Outdoor L/s refer to a separate balanced system at standard density. Fan energy includes supply and exhaust.",
+        )
+        cols = [40, 93, 214, 281, 365, 443, 520, 611, 706]
+        row(
+            122,
+            cols,
+            [
+                "Room",
+                "Use",
+                "People",
+                "Sens W",
+                "Lat W",
+                "Rule",
+                "OA L/s",
+                "Min L/s",
+                "Fans kWh",
+            ],
+            True,
+        )
+        txt(37, 275, "Outdoor duty and sources", 13, ink, True)
+        txt(
+            37,
+            296,
+            "Components in L/s     /     People + floor area + fixed rate + air changes. The rule selects either their sum or the highest term.",
+            10,
+        )
+        for i, k in enumerate(keys[first : first + 6]):
+            p = zones[k]["program"]
+            row(147 + i * 18, cols, fields(k, p))
+            c = p["components_lps"]
+            value = "   /   ".join(
+                f"{c[t]:.2f}" for t in ("people", "area", "fixed", "volume")
+            )
+            txt(
+                37,
+                317 + i * 25,
+                f"{k}    {value}     /     {p['count_basis']}    /    {p['fan_pa']:g} Pa per fan at {p['fan_efficiency']:.2%} total efficiency",
+                9,
+                ink,
+            )
+            txt(63, 328 + i * 25, p["source"], 8.5)
+        prog = b["room_program"]
+        txt(37, 478, prog["basis"].upper() + "    /    " + prog["source"], 10, ink)
+        txt(
+            37,
+            501,
+            "Min L/s is the lowest simulated occupied flow. Scheduled people and ventilation are off outside the project occupied hours.",
+            10,
+        )
+        txt(
+            37,
+            521,
+            "Verify inlet and exhaust paths, controls, balance and measured delivery. No outdoor air is assigned to the recirculating heat pump.",
+            10,
+            rust,
+            True,
+        )
+
+
+def verify_report(text, zones):
+    body = " ".join(text.split())
+    if TITLE not in body:
+        raise ValueError("Missing occupied loads and outdoor air")
+    for k, z in zones.items():
+        if body.count(" ".join(fields(k, z["program"]))) != 1:
+            raise ValueError("Outdoor air report row " + k)

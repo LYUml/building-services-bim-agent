@@ -158,6 +158,12 @@ def prepare(m, b):
             )
     if scope is not None and scope != {r["id"] for r in flatten(levels)}:
         raise ValueError("Missing or unqualified source room")
+    if "room_program" in b:
+        from .program import validate
+
+        if scope is None:
+            raise ValueError("Use a scoped split brief for the occupied-room model")
+        validate(b["room_program"], flatten(levels))
     return levels
 
 

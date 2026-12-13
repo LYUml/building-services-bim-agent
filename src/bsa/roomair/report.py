@@ -158,6 +158,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             "Indoor units are connector envelopes. Confirm coil capacity at site conditions, filter loading, access, noise and the actual fan curve.",
             "Check refrigerant concentration, drainage, outdoor siting, fresh air, acoustics, fire separation and structure before detailed design.",
             "Room-average comfort cannot establish local draft, stratification, short circuiting or sleep quality. Field measurements remain necessary.",
+            "Annual electricity includes the two balanced ventilation fans for each room. Confirm actual outdoor supply and efficiency."
+            if "room_program" in b else
             "The comparison uses a generic cycling DX unit. Consumption excludes unserved areas, hot water and existing ventilation equipment.",
         ]
     ):
@@ -602,6 +604,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             txt(36, 482, "Spaces use mid-height sections and body heights. Confirm changes in profile and structure above the ceiling.", 10, ink)
             txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")
             txt(36, 528, "Original IFC SHA-256    " + m["ifc_sha256"], 10, sea)
+    if "room_program" in b:
+        from .program import pages as program_pages
+        program_pages(base["zones"],b,page,row,txt,ink,rust)
     if "revision" in perf:
         from bsa.split_system.revision import pages
         pages(perf["revision"],page,row,txt,ink,rust)

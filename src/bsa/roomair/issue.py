@@ -79,6 +79,15 @@ def run(
         for item in level["boundaries"]:
             if item["key"] in notes:
                 item["target"] = notes[item["key"]]
+    if "room_program" in b:
+        from . import program
+
+        usage = {row["key"]: row["program"] for row in rows}
+        for level in a["levels"]:
+            for item in level["boundaries"]:
+                spec = usage[item["key"]]
+                item["kind"] = spec["use"]
+                item["program"] = program.comment(spec)
     exe, _ = runpy.run_path(str(workspace.ROOT / "scripts/setup_energy.py"))["restore"](
         room_air=True
     )
@@ -96,6 +105,10 @@ def run(
     receipt, status = host.author(m, b, a, d, revit, runner)
     if receipt["survey"].get("solar_targets", {}) != notes:
         raise ValueError("Reopened RVT solar-control notes")
+    if "room_program" in b and receipt["survey"].get("program") != {
+        k: [p["use"], program.comment(p)] for k, p in usage.items()
+    }:
+        raise ValueError("Reopened RVT room use, occupants or outdoor air")
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
     if status != 0:
         raise ValueError("Revit job failed to exit")
@@ -219,6 +232,13 @@ def run(
                     floor,
                     service["wind"],
                 )
+            elif "room_program" in b:
+                program.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    data,
+                )
             if "ifc_sha256" in m:
                 sheet.verify_ifc_text(
                     d / name / "reopened/source-export.dxf",
@@ -243,6 +263,8 @@ def run(
         raise ValueError("Performance report survey orientation")
     if service:
         facade.verify_report(text, service["rooms"])
+        if "room_program" in b:
+            program.verify_report(text, data["base"]["zones"])
         if basis:
             revision.verify_report(text, change)
         wind.verify_report(text, service["wind"])

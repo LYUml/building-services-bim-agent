@@ -78,6 +78,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     ]
     xmin, ymin, xmax, ymax = sh.total_bounds([polygon(e) for e in els])
     split = a.get("services")
+    programmed=any("program" in row for row in rows)
     pad = 2.6 if split else 0
     scale = next(
         f
@@ -211,6 +212,8 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     text(
         524,
         539,
+        "Load in W thermal   /   Unit flow is recirculation   /   Separate balanced air assumed"
+        if programmed else
         "Load in W thermal    /    One ducted indoor unit per room    /    No outdoor air credit",
     )
     index = {t["key"]: t for t in rows}
@@ -247,6 +250,9 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     ]:
         text(x, 320, label, 3.25, True)
     anchors = {}
+    if programmed:
+        from .program import label as outdoor_label
+        text(524,395,"Design people and outdoor L/s    /    Existing balanced air    /    Verify on site",3.3,True)
     for i, r in enumerate(lv["rooms"]):
         k = r["key"]
         t = index[k]
@@ -255,6 +261,8 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             name = "S" + j
             text(524 + 49 * i, 362, name + " " + a["nodes"][name]["selection"], 3.3, True)
         zone = annual["base"]["zones"][k]
+        if programmed:
+            text(524 + 49*i,380,outdoor_label(k,zone["program"]),3.2,True)
         ct = zone["comfort"]
         sx, sy, rx, ry = t["coords"]
         ctr = a["nodes"]["U" + j]["xyz"][2]
@@ -286,7 +294,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             [
                 k,
                 m["ifc_rooms"][r["id"]]["number"]
-                if "ifc_rooms" in m else r["kind"].replace("_", " "),
+                if "ifc_rooms" in m else zone.get("program",{}).get("use",r["kind"]).replace("_", " "),
                 f"{r['net_area_m2']:.1f}",
                 round(t["cooling_w"]),
                 round(t["heating_w"]),

@@ -118,6 +118,10 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             ]
         )
     put("Schedule:Compact", "Use", "Fraction", "Through: 12/31", "For: AllDays", *slots)
+    if "room_program" in b:
+        from . import program
+
+        program.schedule(put, config)
     exposed = {key for key in ("base", "roof") if any(r[key] for r in rooms)}
     if any(e["out"] for r in rooms for e in r["edges"]):
         exposed.add("wall")
@@ -261,20 +265,23 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             0.3,
             0,
         )
-        put(
-            "OtherEquipment",
-            k + "Moist",
-            "None",
-            k,
-            "Use",
-            "Watts/Area",
-            "",
-            params["latent_w_m2"],
-            "",
-            1,
-            0,
-            0,
-        )
+        if "room_program" in b:
+            program.objects(put, k, program.requirements(r, b))
+        else:
+            put(
+                "OtherEquipment",
+                k + "Moist",
+                "None",
+                k,
+                "Use",
+                "Watts/Area",
+                "",
+                params["latent_w_m2"],
+                "",
+                1,
+                0,
+                0,
+            )
         row = next(q for q in b["devices"] if q[0] == t["indoor"])
         rate = t["q_lps"] / 1000
         capacity, shr = row[2], round(row[3] / row[2], 7)
@@ -323,6 +330,9 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
         )
     put("Output:SQLite", "SimpleAndTabular")
     put("Output:Table:SummaryReports", "AnnualBuildingUtilityPerformanceSummary")
+    if "room_program" in b:
+        for code in (program.FLOW, program.POWER, program.SENSIBLE, program.LATENT):
+            put("Output:Variable", "*", code, "Hourly")
     for code in [
         "Zone Mean Air Temperature",
         "Zone Mean Radiant Temperature",

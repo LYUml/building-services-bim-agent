@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/NatLabRockies/openstudio-standards",
+  "revision": "a3cf6031cb0e7d88ec1f230d8dd6c74a16c51d6a",
+  "license": "OpenStudio(R) custom license, see ventilation.LICENSE",
+  "sha256": {
+    "LICENSE.md": "4ed275dc529d4f854a2e7bf98d5e9beb3582e0f9f5a2fa32f1d0ad47e1318567",
+    "lib/openstudio-standards/thermal_zone/information.rb": "e61c6e42a9418db9f3482f19c5075781b544aafa85257f439c83f37b65807ecc"
+  },
+  "changes": "Adapted thermal_zone_get_outdoor_airflow_rate in program.outdoor_air from Ruby. One explicit space per zone, SI inputs with L/s flow rates. Return each component, validate positive duty and reject unsupported methods. No schedules or standard rate tables imported."
+}

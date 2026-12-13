@@ -1,0 +1,87 @@
+{
+  "scope": "Known building 523. Controlled headcount change, imposed weather, separate assumed balanced ventilation. No blind-test credit.",
+  "field_verified": false,
+  "sql_runs": 8,
+  "zone_hours": 140160,
+  "issues": [
+    {
+      "rows": {
+        "Z001": {
+          "people": 1,
+          "outdoor_lps": 8.508398013354281,
+          "cooling_w": 918.5222724702663,
+          "indoor": "FDXM25F9",
+          "balanced_fan_kwh": 11.180034989547524,
+          "sensitivity": 0.7890410958904109
+        },
+        "Z002": {
+          "people": 2,
+          "outdoor_lps": 16.10283851582335,
+          "cooling_w": 1610.3578882952102,
+          "indoor": "FDXM25F9",
+          "balanced_fan_kwh": 21.159129809791885,
+          "sensitivity": 0.8645357686453576
+        }
+      },
+      "hashes": {
+        "Model": "c8f4ab04bfa95716cc562fdf73d77c99f110dab776b2f6ed7285c5007a78b70c",
+        "Brief": "a4de16719ed2ab21080da6fb31fd24600bbd29dc932e8c18f83ab82e589c2347",
+        "Proposal": "094548f8e0ca92347cf6da286b44386a87698cbd5a4c0b1f761c69c0eaeb8cf4",
+        "Revit": "b96652260ab102bb4273edcfc6a22808f53292a964110d18ac5bb59bb3d98a9c",
+        "Readback": "c3243b47b742b759a92cd7950f05993a87773d5bf6a467518b83f6ce9388f85e",
+        "Annual": "b82eb03146023163441129829a0e7c3357696568335088e2236fb04d0e2f2130",
+        "Services": "3c0bb62b9ed12df03e033b10966f406474b0cfbfbfb6e43213ea7a9c7c320737",
+        "Traverse": "ea2bb49c13a155f5aec55ca4e21640ff7491d7e0fb8542c26e34c5268c91428e",
+        "Logger map": "efe73138c61648acd46f4656ff3ecf2f68b4d7683d4c46272fbdd830ec6395f4",
+        "BCF": "07947999f32a219c8e5b72ed840ec5d380c5d6ccfc03e3fc1665003fddfc1d35",
+        "M-001": "428af78e7b5e53ac65513ebdda299e2105e79e1b553694474ec75b545f412547",
+        "M-501": "77ace08948d73dd2693fd18a0984bf05f206f1d75420e9fc374c769da0988f7f"
+      },
+      "report": "7af058730c1c7b8bc0ea92397412a54e74ffd8f9f09ae7392aa930d73d468138",
+      "kwh": 4795.824885735843,
+      "review": {
+        "air_speed_sensitivity": 1
+      },
+      "native_exit": 0
+    },
+    {
+      "rows": {
+        "Z001": {
+          "people": 5,
+          "outdoor_lps": 28.50839801335428,
+          "cooling_w": 1839.8182724702663,
+          "indoor": "FDXM35F9",
+          "balanced_fan_kwh": 37.46003498954753,
+          "sensitivity": 0.837138508371385
+        },
+        "Z002": {
+          "people": 2,
+          "outdoor_lps": 16.10283851582335,
+          "cooling_w": 1610.3578882952102,
+          "indoor": "FDXM25F9",
+          "balanced_fan_kwh": 21.159129809791885,
+          "sensitivity": 0.8648401826484018
+        }
+      },
+      "hashes": {
+        "Model": "c8f4ab04bfa95716cc562fdf73d77c99f110dab776b2f6ed7285c5007a78b70c",
+        "Brief": "a076166599886037246db1bfc3e53d78e5dcc5131a42924c9fc1f59a564e58b9",
+        "Proposal": "1ebcb36ecb0d8147093cc2470a2db79dc01b92566a555c9df3b00d13d0422d1d",
+        "Revit": "81fe0c5decb62cf112a4936d41594dc6374e7c247ed7e7f2bb59c2f64aa8d39f",
+        "Readback": "cff49aadc5e5ba0366f81af4bb0c9bef56c14eceb2f1d7d2d75dcd0c193fdbff",
+        "Annual": "2d7abec18ff23d3c83bc89b53a5425a9aca10ecf3c49fecb17776509ba9a711a",
+        "Services": "270fad199dbc425e947f0f16454047ce5fe786669322665714c74fdb807d3a82",
+        "Traverse": "a0e8b123070db9e564373dcbf4b1a1381be67981687a1e79563efca415a92ca6",
+        "Logger map": "9396b2f95a2ce3c97e4c9efa6f2ceb7642f7daceaba4a6e7eeb4b81fbeb48bee",
+        "Revision": "9ee7272fb50d1db4dfef1a4da0c1381615b9c72c6d3aa983402f771a20a3d31b",
+        "BCF": "cbaacf48c1cd987ff2cb035784fc8062b6e013fbf1defe6e9885493c268fcee9",
+        "M-001": "8f527262e5e928437da07ec291cdb3f1b8b0650a1e79ad8eb7ea64b5e8f36302",
+        "M-501": "e603cf5cc4bb26704d90627443233d699febe0653acb012a9503455ee9452f96"
+      },
+      "report": "33d5d43d2ae92fe2db1a795394a464de40ce0dd88d9f781cc0f36937f551209f",
+      "kwh": 5103.414826752833,
+      "review": {},
+      "native_exit": 0
+    }
+  ]
+}

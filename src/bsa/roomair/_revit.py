@@ -137,8 +137,11 @@ def room_enclosure(doc, levels):
             room = doc.Create.NewRoom(level, DB.UV(x / 0.3048, y / 0.3048))
             room.Number = r["key"]
             room.get_Parameter(BIP.ROOM_NAME).Set(r["kind"])
-            if r.get("target"):
-                room.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).Set(r["target"])
+            lines = [r[k] for k in ("target", "program") if r.get(k)]
+            if lines:
+                room.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).Set(
+                    " || ".join(lines)
+                )
             room.get_Parameter(BIP.ROOM_UPPER_OFFSET).Set(r["h"] / 0.3048)
         for name, pieces in record["objects"].items():
             if not pieces:
@@ -168,17 +171,27 @@ def room_check(doc):
         .OfCategory(DB.BuiltInCategory.OST_Rooms)
         .WhereElementIsNotElementType()
     )
+    notes = {}
+    program = {}
+    for room in rooms:
+        value = room.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).AsString() or ""
+        for line in value.split(" || "):
+            if line.startswith("People "):
+                program[room.Number] = [
+                    room.get_Parameter(BIP.ROOM_NAME).AsString(),
+                    line,
+                ]
+            elif line:
+                notes[room.Number] = line
     result = dict(
-        solar_targets=dict(
-            (v.Number, v.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).AsString())
-            for v in rooms
-            if v.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).AsString()
-        ),
+        solar_targets=notes,
         areas=dict((v.Number, v.Area * 0.3048**2) for v in rooms),
         context=[
             mark(e) for e in collect(doc, DB.DirectShape) if e.ApplicationId == "BSA"
         ],
     )
+    if program:
+        result["program"] = program
     if JOB.get("project_angle"):
         result["frame"] = read_frame(doc)
     return result
