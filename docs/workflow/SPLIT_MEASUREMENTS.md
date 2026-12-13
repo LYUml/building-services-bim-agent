@@ -33,3 +33,9 @@ python benchmarks/split-system/check_air_log.py "$env:BSA_PROJECT_ROOT/AAU_air_s
 ~~~
 
 This independent measurement set has no connection to an issued model. Its outcome stays at review. A new survey must use its own log and mapping.
+
+To check volume flow and pressure, use `dataset__2023_09_02__2023_10_04.csv` from [Melgaard et al., AAU office data v3](https://zenodo.org/records/10673763). This BMS export uses semicolons. The checker verifies the original digest, copies three columns into a comma-delimited file and includes both operating and idle intervals. The result describes the supply fan over the full recording period. It cannot be assigned to an individual terminal.
+
+~~~powershell
+python benchmarks/split-system/check_office_flow.py "$env:BSA_PROJECT_ROOT/dataset__2023_09_02__2023_10_04.csv" "$env:BSA_PROJECT_ROOT/fan-test"
+~~~

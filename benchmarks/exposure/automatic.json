@@ -1,0 +1,114 @@
+[
+  {
+    "case": "case-1",
+    "exit": 0,
+    "seconds": 3.41,
+    "sha256": "5f2d621fd0dae1700090d5fd52c2f3205951d5ef2318aa1407ca4f5fb72694e4",
+    "submitted_sha256": "d5bbf47531faf512992936f40007d847e03254c8ef3b2b5d425dbed9f34bd7b1",
+    "choices_equal": true,
+    "passed": true,
+    "quality": 93.30355423947957,
+    "checks": 50,
+    "failures": [],
+    "search": {
+      "49889": {
+        "failed": 0,
+        "worst_dba": 36.76144576052043,
+        "quality": 93.30355423947957,
+        "states": 1,
+        "evaluated": 136,
+        "search_complete": true,
+        "stations": [
+          136
+        ]
+      }
+    }
+  },
+  {
+    "case": "case-2",
+    "exit": 0,
+    "seconds": 38.97,
+    "sha256": "24b4f433e86e263d970c21e8b17c1cfcb1a2b6b8a6fc0386b560f5739d2869f0",
+    "submitted_sha256": "24b4f433e86e263d970c21e8b17c1cfcb1a2b6b8a6fc0386b560f5739d2869f0",
+    "choices_equal": true,
+    "passed": true,
+    "quality": 84.90306505035255,
+    "checks": 380,
+    "failures": [],
+    "search": {
+      "combined": {
+        "failed": 0,
+        "worst_dba": 44.53214068533007,
+        "quality": 84.90306505035255,
+        "solver": "scipy.optimize.milp",
+        "states": 7,
+        "stations": [
+          124,
+          28,
+          320,
+          124,
+          32,
+          328,
+          124,
+          28,
+          336
+        ],
+        "receiver_count": 87,
+        "constrained_receivers": 11,
+        "conflicts": 0,
+        "search_complete": true,
+        "retained_score_gap_bound": 1e-05,
+        "source_levels": [
+          "50411",
+          "50412",
+          "50413"
+        ]
+      }
+    }
+  },
+  {
+    "case": "case-3",
+    "exit": 0,
+    "seconds": 68.18,
+    "sha256": "e61d0f0890d7471723608ff060165aa72de84d327d2e0f6f37dd70f54e782242",
+    "submitted_sha256": "e61d0f0890d7471723608ff060165aa72de84d327d2e0f6f37dd70f54e782242",
+    "choices_equal": true,
+    "passed": true,
+    "quality": 85.16591937507957,
+    "checks": 497,
+    "failures": [],
+    "search": {
+      "combined": {
+        "failed": 0,
+        "worst_dba": 45.283639668117246,
+        "quality": 85.16591937507957,
+        "solver": "scipy.optimize.milp",
+        "states": 8,
+        "stations": [
+          104,
+          392,
+          424,
+          160,
+          160,
+          104,
+          424,
+          392,
+          160,
+          104,
+          424,
+          392
+        ],
+        "receiver_count": 42,
+        "constrained_receivers": 10,
+        "conflicts": 43716,
+        "search_complete": true,
+        "retained_score_gap_bound": 1e-05,
+        "source_levels": [
+          "45576",
+          "45577",
+          "45575"
+        ]
+      }
+    }
+  }
+]
