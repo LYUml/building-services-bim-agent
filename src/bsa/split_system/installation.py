@@ -189,5 +189,6 @@ def check_room(t, prod, n, des, b):
         math.dist(t["coords"][:2], t["coords"][2:]),
         b,
         model=t.get("terminal", "TMRA"),
+        include_low=True,
     )
     return dict(refrigerant=ref, condensate=cd, air=fan)

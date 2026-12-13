@@ -316,7 +316,9 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 [
                     f"Rack setback from inside face along the service axis. Increase indoor depth by {tol:g} mm for positive shift. Check access, sleeves, drain fall and reach.",
                     "Shown shifts are discrete project checks. Confirm intermediate construction positions, structural support and actual wall thickness.",
-                    "Low tap is a reach sensitivity at the shortest catalogue throw. OK checks design flow. Confirm reduced-speed fan delivery separately."
+                    "Low tap uses the shortest of the rated throws and both L network throws. OK checks design flow. Confirm reduced-speed delivery separately."
+                    if b["split"].get("low_fan_network")
+                    else "Low tap is a reach sensitivity at the shortest catalogue throw. OK checks design flow. Confirm reduced-speed fan delivery separately."
                     if b["split"].get("low_tap_reach")
                     else "The lowest clean and loaded reach fractions and longest throw path inform selection. The circuit dimensions and annual model use the nominal setting.",
                     "Reach compares distances to one micrometre for reproducibility. This rounding does not specify installation accuracy.",
@@ -411,6 +413,8 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
         ):
             txt(37, 451 + 17 * i, line, 10, ink)
     if "wind" in service:
+        from .low_speed import pages as low_pages
         from .wind import pages as wind_pages
 
+        low_pages(served, b, page, row, txt, ink, rust)
         wind_pages(service["wind"], page, row, txt, ink, rust)

@@ -16,7 +16,7 @@ bsa coordination issue-room-air survey/building.json brief.json --weather climat
 
 This workflow models the selected split systems in a derived architectural context. It requires explicit saved space geometry, one building, storey relationships, SI length units and a consistent true north. Sections use world coordinates rotated to north. Heights are the modelled vertical extents. The mid-height section cannot resolve a sloping roof, obstructions above the cut, split-level conditions or changes of profile. Verify suspended ceilings, actual glazing, exterior access, supports and the drainage connection on site. No automatic repair of unfilled wall openings or incomplete curtain wall assemblies is attempted. If a room label cannot fit on the sheet, its source step reference links to the full inventory.
 
-For the split M-500 sheets, [compare outdoor wind exposure](OUTDOOR_WIND.md) against the original simulation and reissue a separate option if appropriate.
+For the split M-500 sheets, [review reduced fan delivery](LOW_FAN.md) and [compare outdoor wind exposure](OUTDOOR_WIND.md) against the original simulation. Reissue a separate option if appropriate.
 
 ## Development verification
 

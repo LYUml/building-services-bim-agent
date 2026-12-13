@@ -93,6 +93,28 @@ def verify(source, option, c, record):
         ),
         "native",
     )
+    totals = exposure(d, model, brief, p)
+    return dict(
+        building=c["building"],
+        checks=grade["checks"],
+        quality=grade["quality"],
+        wind=totals,
+        receiver_dba=grade["worst_dba"],
+        revit_exit=pkg["revit_exit"],
+        model=result["model"],
+        sheets=result["dwgs"],
+        plots=result["plots"],
+        pages=result["pages"],
+        report=result["report"],
+        editable=result["editable"],
+        pipe_edges=result["pipe_edges"],
+        air_edges=result["physical_edges"],
+        kwh=result["kwh"]["base"],
+        site_verified=False,
+    )
+
+
+def exposure(d, model, brief, p):
     data = read(d / "services.json")["wind"]
     sql = d / "energy/base/eplusout.sql"
     epw = d / "energy/base/climate.epw"
@@ -136,24 +158,7 @@ def verify(source, option, c, record):
             expected = [tag, sel["outdoor"], heading, *list(sim.values())[1:], 0]
             require(" ".join(map(str, expected)) in pdf, "report " + tag)
             totals.append(sim)
-    return dict(
-        building=c["building"],
-        checks=grade["checks"],
-        quality=grade["quality"],
-        wind={k: sum(r[k] for r in totals) for k in totals[0] if k != "discharge_deg"},
-        receiver_dba=grade["worst_dba"],
-        revit_exit=pkg["revit_exit"],
-        model=result["model"],
-        sheets=result["dwgs"],
-        plots=result["plots"],
-        pages=result["pages"],
-        report=result["report"],
-        editable=result["editable"],
-        pipe_edges=result["pipe_edges"],
-        air_edges=result["physical_edges"],
-        kwh=result["kwh"]["base"],
-        site_verified=False,
-    )
+    return {k: sum(r[k] for r in totals) for k in totals[0] if k != "discharge_deg"}
 
 
 if __name__ == "__main__":

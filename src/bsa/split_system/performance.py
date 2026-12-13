@@ -9,6 +9,7 @@ from scipy.optimize import brentq
 from . import terminals
 
 DATA = json.loads(Path(__file__).with_name("catalogue.json").read_bytes())
+LOW = json.loads(Path(__file__).with_name("low_fan.json").read_bytes())
 CFM = 0.4719474432
 
 
@@ -18,7 +19,7 @@ def lookup(rows, x, col):
     return float(np.interp(x, [v[0] for v in rows], [v[col] for v in rows]))
 
 
-def air(device, span, b, *, model="TMRA"):
+def air(device, span, b, *, model="TMRA", include_low=False):
     """Find a balancing resistance once. Hold it constant under filter loading."""
     cfg = b["split"]
     prod = DATA["devices"][device[0]]
@@ -49,19 +50,19 @@ def air(device, span, b, *, model="TMRA"):
             + jet(x, 4) * 249.08891
         )
 
-    lo = max(curve[0][0], terminal[0][0] * CFM)
-    hi = min(curve[-1][0], terminal[-1][0] * CFM)
     dp = available(q) - required(q)
     if not 0 <= dp <= cfg["trim_limit_pa"]:
         raise ValueError("No feasible balancing allowance")
 
-    def operating(trim, extra):
+    def operating(trim, extra, tap=curve):
         def f(x):
-            return available(x) - required(x) - (trim + extra) * (x / q) ** 2
+            return lookup(tap, x, 1) - required(x) - (trim + extra) * (x / q) ** 2
 
-        if f(lo) < 0 or f(hi) > 0:
+        start = max(tap[0][0], terminal[0][0] * CFM)
+        end = min(tap[-1][0], terminal[-1][0] * CFM)
+        if start >= end or f(start) < 0 or f(end) > 0:
             return None
-        return brentq(f, lo, hi)
+        return brentq(f, start, end)
 
     unbalanced = operating(0, 0)
     set_flow = operating(dp, 0)
@@ -69,7 +70,28 @@ def air(device, span, b, *, model="TMRA"):
     if set_flow is None or dirty is None:
         raise ValueError("Filter condition exceeds verified fan range")
     nc = next(r[5] for r in terminal if r[0] >= q / CFM)
+    reduced = {}
+    if include_low or cfg.get("low_fan_network"):
+        low = LOW["samples"][prod["fan"]]
+        duty = dict(
+            tap="L", source=DATA["sources"][prod["fan"]]["sha256"], field_verified=False
+        )
+        for name, extra in (("clean", 0), ("loaded", cfg["filter_allowance_pa"])):
+            flow = operating(dp, extra, low)
+            duty[name] = (
+                None
+                if flow is None
+                else dict(
+                    lps=flow,
+                    fan_pa=lookup(low, flow, 1),
+                    loss_pa=required(flow) + (dp + extra) * (flow / q) ** 2,
+                    t50_m=jet(flow, 3) * 0.3048,
+                )
+            )
+        duty["status"] = "modelled" if duty["clean"] and duty["loaded"] else "review"
+        reduced["low_fan"] = duty
     return dict(
+        **reduced,
         **(
             dict(terminal=model, assembly=terminals.assembly(device[8]))
             if model == "TMS20"

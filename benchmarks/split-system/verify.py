@@ -108,6 +108,26 @@ def verify(folder, m, b, grade):
             "condenser " + k,
         )
         air = svc["rooms"][k]["air"]
+        if b["split"].get("low_fan_network"):
+            network = air["low_fan"]
+            curve = b["products"]["devices"][q["indoor"]]["fan"]
+            require(
+                network["source"] == b["products"]["sources"][curve]["sha256"]
+                and not network["field_verified"]
+                and network["tap"] == "L",
+                "fan source " + k,
+            )
+            for mode, expected in q["low_fan"].items():
+                actual = network[mode]
+                require(
+                    all(
+                        close(actual[t], expected[t])
+                        for t in ("fan_pa", "lps", "t50_m")
+                    )
+                    and close(actual["loss_pa"], expected["fan_pa"])
+                    and abs(actual["coverage"] - expected["trials"][1]) < 1e-7,
+                    "L network " + k + " " + mode,
+                )
         if "terminal" in q:
             outlet = receipt["items"]["S" + j]
             require(
@@ -388,6 +408,12 @@ def verify(folder, m, b, grade):
                     "rack tag " + k,
                 )
             h = t.index(k)
+            if b["split"].get("low_fan_network"):
+                require(
+                    "L filt L/s" in t
+                    and t[h + 8] == f"{q['low_fan']['loaded']['lps']:.1f}",
+                    "low tap schedule " + k,
+                )
             require(
                 t[h + 1 : h + 4]
                 == [f"{q['run_m']:.3f}", f"{q['run_m'] * 20:.1f}", "2.0%"]
@@ -402,6 +428,31 @@ def verify(folder, m, b, grade):
     txt = " ".join(
         p.extract_text() for p in PdfReader(folder / "Performance.pdf").pages
     )
+    if b["split"].get("low_fan_network"):
+        text = " ".join(txt.split())
+        require("Low fan setting on the installed circuit" in text, "L report")
+        flagged = {}
+        for k, q in detail.items():
+            cols = [k]
+            for point in q["low_fan"].values():
+                fraction = point["trials"][1]
+                cols.extend(
+                    (
+                        f"{point['lps']:.1f}",
+                        f"{point['fan_pa']:.2f}",
+                        f"{point['t50_m']:.2f}",
+                        f"{100 * fraction:.1f}%",
+                    )
+                )
+                if fraction < b["limits"]["minimum_coverage"]:
+                    flagged[k] = "Check"
+            cols.append(flagged.get(k, "Model"))
+            require(" ".join(cols) in text, "L report " + k)
+        require(rec["low_fan_review"] == flagged, "L reach advisories")
+        check = runpy.run_path(str(HERE.parent / "operating/verify_wind.py"))[
+            "exposure"
+        ]
+        metrics["wind"] = check(folder, m, b, read(folder / "plan.json"))
     if any(q.get("terminal") == "TMS20" for q in detail.values()):
         for k, q in detail.items():
             require(

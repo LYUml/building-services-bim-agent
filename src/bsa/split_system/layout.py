@@ -46,6 +46,16 @@ def noise_score(peak, limit):
     return 20 * min(1, max(0, (limit - peak) / 20))
 
 
+def reduced_radius(fan, radii, cfg):
+    """Preserve the rated-speed scenarios. Include both L network intersections when requested."""
+    if not cfg.get("low_fan_network"):
+        return min(radii)
+    network = fan["low_fan"]
+    if network["status"] != "modelled":
+        raise ValueError("L operating point outside supported curves")
+    return min(*radii, network["clean"]["t50_m"], network["loaded"]["t50_m"])
+
+
 def _receiver_energy(xyz, prod, cfg, project):
     dist, levels = sound.contribution(
         xyz, prod["cooling_lwa"], project(xyz), cfg["directivity"]
@@ -138,7 +148,7 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
             raise ValueError(
                 "Low tap needs set-out tolerance and valid catalogue flows"
             )
-        radii.append(min(trial["t50_m"] for trial in taps))
+        radii.append(reduced_radius(fan, [trial["t50_m"] for trial in taps], cfg))
     robust = t["geometry_screen"]
     if tolerance:
         trials = []
@@ -298,7 +308,7 @@ def _options(zone, slots, scene, windows, b, model, device):
                     alt = list(device)
                     alt[5] = flow
                     checks.append(design.hydraulic(alt, s, b, terminal=model)["t50_m"])
-                fan["low_radius_m"] = min(checks)
+                fan["low_radius_m"] = reduced_radius(fan, checks, b["split"])
             fans[s] = fan
         except ValueError:
             # A span outside a curve cannot rule out another span or model.
@@ -537,6 +547,12 @@ def resolve(m, b, choices=None, *, wind_hours=None):
     cfg = b["split"]
     if type(cfg.get("low_tap_reach", False)) is not bool:
         raise ValueError("low_tap_reach must be boolean")
+    if type(cfg.get("low_fan_network", False)) is not bool or (
+        cfg.get("low_fan_network") and not cfg.get("low_tap_reach")
+    ):
+        raise ValueError("low_fan_network requires low_tap_reach")
+    if "low_fan" in b and b["low_fan"] != performance.LOW:
+        raise ValueError("L curve differs from the pinned data")
     if cfg.get("low_tap_reach") and (
         not cfg.get("setout_tolerance_m")
         or not all(b.get("cooling_speeds_lps", {}).get(d[0]) for d in b["devices"])

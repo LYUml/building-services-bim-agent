@@ -95,7 +95,7 @@ def run(
     if service:
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
-        from bsa.split_system import wind
+        from bsa.split_system import wind, low_speed
 
         service["wind"] = wind.evaluate(m, b, service, receipt, data, d / "energy")
         save(d / "services.json", service)
@@ -162,6 +162,12 @@ def run(
                 name.startswith("M-5"),
             )
             if name.startswith("M-5"):
+                low_speed.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    service["rooms"],
+                )
                 wind.verify_sheet(
                     d / name / "reopened/source-export.dxf",
                     drawing_data["sheet"],
@@ -186,6 +192,7 @@ def run(
     text = " ".join(page.extract_text() for page in pdf.pages)
     if service:
         wind.verify_report(text, service["wind"])
+        low_speed.verify_report(text, service["rooms"])
     if any(t.get("terminal") == "TMS20" for t in measured):
         from bsa.split_system.terminals import TMS
 
@@ -242,6 +249,13 @@ def run(
         coordination=coordination,
         services_review=service["status"] if service else None,
         outdoor_wind_review=service["wind"]["status"] if service else None,
+        low_fan_review={
+            k: state
+            for k, v in service["rooms"].items()
+            if (state := low_speed.status(v["air"]["low_fan"])) != "Model"
+        }
+        if service
+        else None,
         cooling_rating_review=data.get("cooling_basis", {}).get("status"),
         physical_pipe_edges=service["physical_pipe_edges"] if service else 0,
         refinement=data.get("refinement"),

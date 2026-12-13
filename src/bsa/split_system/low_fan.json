@@ -1,0 +1,47 @@
+{
+  "flow": "L/s",
+  "pressure": "Pa",
+  "tap": "L",
+  "basis": "Interpolated at 5 L/s spacing within the chart ESP envelope. Keep the H balancing setting. Verify the controller, duct resistance and actual flow on site.",
+  "reference": "https://catalogues.daikin.eu/flipbooks/EN/Air_conditioning/ECPEN26-100/165/",
+  "fan60_axis": "https://catalogues.daikin.eu/flipbooks/EN/Air_conditioning/ECPEN26-100/166/",
+  "fan60_note": "3D081329C standalone marks m3/h. The later ECPEN26-100 page 166 labels the same drawing in m3/min. The FDXM-F9 specifications confirm 13.5 and 16.0 m3/min for low and high cooling.",
+  "ratings": "https://www.daikin.eu/en_us/products/product.table.html/fdxm-f9.html",
+  "samples": {
+    "fan25": [
+      [105, 30.69],
+      [110, 28.13],
+      [115, 25.21],
+      [120, 21.98],
+      [125, 18.49],
+      [130, 14.86],
+      [135, 11.12],
+      [140, 7.28],
+      [145, 3.37]
+    ],
+    "fan50": [
+      [200, 32.99],
+      [205, 32.02],
+      [210, 30.86],
+      [215, 29.47],
+      [220, 27.97],
+      [225, 26.4],
+      [230, 24.77],
+      [235, 23.11],
+      [240, 21.42],
+      [245, 19.73]
+    ],
+    "fan60": [
+      [200, 32.99],
+      [205, 32.02],
+      [210, 30.86],
+      [215, 29.47],
+      [220, 27.97],
+      [225, 26.4],
+      [230, 24.77],
+      [235, 23.11],
+      [240, 21.42],
+      [245, 19.73]
+    ]
+  }
+}

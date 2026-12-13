@@ -2,7 +2,7 @@
 
 from bsa.roomair import native
 from bsa.field import spaces
-from . import layout, installation, audit
+from . import layout, installation, audit, low_speed
 
 
 def compile_submission(m, b, p, levels, rooms):
@@ -39,13 +39,15 @@ def replay(m, b, levels, rooms, a, rows, receipt):
         air = detail["air"]
         t["balanced_pa"] = air["fan_pa"]
         p = spaces.polygon(r)
+        points = layout.grid(p)
         air["dirty_coverage"] = layout.coverage(
             p,
-            layout.grid(p),
+            points,
             t["coords"][:2],
             [air["dirty_t50_m"]],
             stable=bool(b["split"].get("setout_tolerance_m")),
         )[0]
+        low_speed.assess(p, points, t["coords"][:2], air, b)
         t["services"] = detail
     return measured, service
 

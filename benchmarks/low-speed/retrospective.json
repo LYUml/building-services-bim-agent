@@ -1,0 +1,447 @@
+{
+  "paired_credit": false,
+  "site_verified": false,
+  "construction_approved": false,
+  "baseline": "011aab4319ce43c066e08715875b7b640c144be5",
+  "chart_samples": 29,
+  "cases": [
+    {
+      "case": "case-1",
+      "building": "1322",
+      "original_plan": "c7eb1ddea6282cae90d5b59a74c155b542727138260a861d9b376049df3e9161",
+      "new_plan": "b9c7d3720e88eb1cec418fe45a4b88c4fd0d38263ec944b5dc308e05be06116c",
+      "inputs": [
+        "b628cbde687ba9c83d85eccf1eb6de779140b03002125290bf25d1dd00209856",
+        "f40081928a0dd3110fd960b8c952d753b3e6d73e667e4c45ff11831af990e4e3"
+      ],
+      "changed": 1,
+      "revit_exit": 0,
+      "previous": {
+        "passed": true,
+        "checks": 208,
+        "quality": 88.72968117436733,
+        "rated": 89.30045628253325,
+        "min_cover": 0.8876755070202809,
+        "avg_cover": 0.9403440115226831,
+        "liquid_m": 6.76,
+        "dba": 41.55994424423077,
+        "flows": {
+          "Z001": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z002": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z003": [
+            121.26416583832551,
+            114.95384478633262
+          ]
+        }
+      },
+      "proposed": {
+        "passed": true,
+        "checks": 208,
+        "quality": 88.73138006939496,
+        "rated": 89.26348114441168,
+        "min_cover": 0.8876755070202809,
+        "avg_cover": 0.9432906045245247,
+        "liquid_m": 6.845000000000001,
+        "dba": 41.55994424423077,
+        "flows": {
+          "Z001": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z002": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z003": [
+            121.26416583832551,
+            114.95384478633262
+          ]
+        }
+      },
+      "readback": {
+        "rooms": 3,
+        "physical_edges": 12,
+        "editable": 30,
+        "plots": [
+          "3ab9b2cefadaa24450cbd93114f44a870e219859b05bddd742876c3174081173",
+          "48157f30ef10369dcf308cb6ad544f258fd500424fdeabe037511a9176b4e97b"
+        ],
+        "pages": 15,
+        "kwh": {
+          "base": 7953.127,
+          "alternative": 7964.493,
+          "reference": 7509.363,
+          "near_rating": 7928.478
+        },
+        "model": "061219665966398c043864abee1fb7a4c7ddb93dc5de66e5f30245512b42aee5",
+        "report": "47bfaafda7f8c93657e822808bed1836f2ed515a0611ffd159f1426d6fe3cb14",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 25514,
+          "opposing_hours": 361,
+          "component_hours": 162,
+          "cooling_hours": 51,
+          "heating_hours": 111
+        },
+        "pipe_edges": 18,
+        "service": "pass",
+        "dwgs": [
+          "5d724c4ca1ac8df3a1ab17da768ebb10f08760699b8523da31ab2e8e080342ea",
+          "df8643e466c7c80e08501581b5b38de4f24675f44f050d4d857e004dbb0a620c"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** DetermineShadowingCombinations: There are 1 surfaces which are receiving surfaces and are non-convex.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "same_as_annual_wind": 3,
+        "different": 14,
+        "reviewed": true
+      }
+    },
+    {
+      "case": "case-2",
+      "building": "18276",
+      "original_plan": "0382d9c32c1535fad8a71976d43bc8fae3f5218e48b8786beca8c81fbfbb955c",
+      "new_plan": "6bdc64b4b2450d873888163f1f0e1683f68d51f3e5dba339103c925fc8e14e50",
+      "inputs": [
+        "4fff16939e9dd8655e5fc52818e5476dc071fa50442678ae129175a4c8fcf649",
+        "f40081928a0dd3110fd960b8c952d753b3e6d73e667e4c45ff11831af990e4e3"
+      ],
+      "changed": 5,
+      "revit_exit": 0,
+      "previous": {
+        "passed": true,
+        "checks": 960,
+        "quality": 87.19844079333271,
+        "rated": 87.97777402116277,
+        "min_cover": 0.9146991622239147,
+        "avg_cover": 0.9264836891202638,
+        "liquid_m": 20.675,
+        "dba": 42.74960714604495,
+        "flows": {
+          "Z001": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z002": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z003": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z004": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z005": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z006": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z007": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z008": [
+            121.26416583832551,
+            114.95384478633262
+          ]
+        }
+      },
+      "proposed": {
+        "passed": true,
+        "checks": 960,
+        "quality": 87.21370537922347,
+        "rated": 87.97417374869836,
+        "min_cover": 0.9160419790104948,
+        "avg_cover": 0.9272569707367253,
+        "liquid_m": 20.67,
+        "dba": 42.74960714604495,
+        "flows": {
+          "Z001": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z002": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z003": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z004": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z005": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z006": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z007": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z008": [
+            121.26416583832551,
+            114.95384478633262
+          ]
+        }
+      },
+      "readback": {
+        "rooms": 8,
+        "physical_edges": 32,
+        "editable": 80,
+        "plots": [
+          "52eff486260b8aefaacbbf0d701ce1c282c06c2d89edd28cf0b4123321431f89",
+          "98a36ae65590ff25989c174f410ec0899649ae50a7ff9ad4a600998eb4ac6c34",
+          "f56387211ccd0f056f58c213af5c7560736159c6e3011d4532c55bbf0fd15bf3",
+          "9382770e29ce59e17883b977508e59d990a7c4421b8ab083d8ae2d1be1a35290",
+          "98b0a94cae248eff7d50bf189e172a85272032a5612cc9e4d0327ef9cc6484f0",
+          "21d7d4c710f8468b478e9744231fc94743b762dfac3dd22dcfcef4a18e628d3b",
+          "63e5708b43518918e3027baa269bac29fd7ba2d278be429247e713925e6c222f",
+          "7bcada860da505d81a926315ce2a88157344ae5d549c181a04a05ef02d2e2293"
+        ],
+        "pages": 18,
+        "kwh": {
+          "base": 16770.106,
+          "alternative": 16828.671,
+          "reference": 15999.001,
+          "near_rating": 16715.982
+        },
+        "model": "cc42a9216e2a7b107821ad27793ec83d12fc7b540010f2dfb6a472f57703b160",
+        "report": "928dfa50d8e2965a447368e571f6b92f77070153cf750aadb92829970404e341",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 62154,
+          "opposing_hours": 1198,
+          "component_hours": 68,
+          "cooling_hours": 57,
+          "heating_hours": 11
+        },
+        "pipe_edges": 48,
+        "service": "pass",
+        "dwgs": [
+          "335e461cf1ebed6df8d9890a3f22bcb5ba92dd0a8733c1b54a8a97af64ec3d31",
+          "cb719159958b874d99b7358a2b4ee2cc744458e48773b5f150ebc3e9d35f08cc",
+          "7f65bfa542f2f0bf5271c16f3df8577f57acfaeb3d0e89179340e75ba626f5b8",
+          "dff255aadc56f0eb91ef36eed371dce9e73be5f2a0a73b09a1f55a2194602d61",
+          "01f7a7253a5d0f2f59f4f4c0e1eda30fc72530b46497d646f7f0a469be5c5245",
+          "fe8482d9478aeee945d2876ec43103c7613176c2be96c867e6ff6e01167f2bc6",
+          "6922747cc587a6362b616cf363d38876447a15211fcb9509be29baffb30e53a3",
+          "7e5ffd8e4c0ed18cfb2389e4122099dbf24e006f5ef0eed0bb85d64fe8b26643"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 2 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z005 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z006 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z007 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z008 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "same_as_annual_wind": 3,
+        "different": 23,
+        "reviewed": true
+      }
+    },
+    {
+      "case": "case-3",
+      "building": "1958",
+      "original_plan": "d3964bc59d9304f56c38655937bb54f51eb58ccd8d87f040ffaf41f3c34511de",
+      "new_plan": "e4e459357e14d9eef8846827c5179b9930c6efcc0670e3f730f415307f13a351",
+      "inputs": [
+        "cffac2342783faab73c882a6994e01aa1f55f79116e475d276573346d7995acd",
+        "f40081928a0dd3110fd960b8c952d753b3e6d73e667e4c45ff11831af990e4e3"
+      ],
+      "changed": 7,
+      "revit_exit": 0,
+      "previous": {
+        "passed": true,
+        "checks": 1383,
+        "quality": 85.4357143264335,
+        "rated": 85.83852272705901,
+        "min_cover": 0.9625912408759124,
+        "avg_cover": 0.9642206839950527,
+        "liquid_m": 20.345,
+        "dba": 45.211494277044196,
+        "flows": {
+          "Z001": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z002": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z003": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z004": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z005": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z006": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z007": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z008": [
+            121.26416583832551,
+            114.95384478633262
+          ]
+        }
+      },
+      "proposed": {
+        "passed": true,
+        "checks": 1383,
+        "quality": 85.45671018283308,
+        "rated": 85.82478309243342,
+        "min_cover": 0.9653284671532847,
+        "avg_cover": 0.9669986768567679,
+        "liquid_m": 20.46,
+        "dba": 45.211494277044196,
+        "flows": {
+          "Z001": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z002": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z003": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z004": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z005": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z006": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z007": [
+            121.26416583832551,
+            114.95384478633262
+          ],
+          "Z008": [
+            121.26416583832551,
+            114.95384478633262
+          ]
+        }
+      },
+      "readback": {
+        "rooms": 8,
+        "physical_edges": 32,
+        "editable": 80,
+        "plots": [
+          "9c7f48a28f1e29df1e7b1b10008a9825c751fafe52e0a2ba59e60fec63af5136",
+          "98173cf7ab3c8f1df86731e84ff3bf7fbf785b9b3fdb1fea13c6555f0dd902f0",
+          "8d5a775d2fa2c8c4791dcc1f8d571a3854328f6419c160e1b5be6d2a37da90af",
+          "8b271a3929f310a9f41dae929611fde18dae060480c9df93532c8ee154044dc1",
+          "743c61dd77ac2c144dd5051393f5a80c3ab7e68ca42046a28efec7cfe8f5d82d",
+          "647d4ace8807aa004232bf0be9304b4bc5f22d6c70dc7075dfbc6195b3f9f5bd",
+          "282e50a529dbadd4ebf141c1eb48333185e7911280a3055219fb97ca95a1fd58",
+          "baa32df49f2f4794fe9f3c065b4595b940f615ebd98f70bd9ec0dcd688ee7d82"
+        ],
+        "pages": 18,
+        "kwh": {
+          "base": 15756.883,
+          "alternative": 15818.223,
+          "reference": 14996.115,
+          "near_rating": 15720.029
+        },
+        "model": "3de8b43b2e17586f8b6522f72a0d15e8955ca15ad25730f9973978a16973efdc",
+        "report": "58abea86e8cc716e6234eefffed355cfebe26df4e3dc36c52a3a451474100bd0",
+        "warnings": [],
+        "checks_failed": [],
+        "review": [],
+        "speed": {},
+        "wind": {
+          "operating_hours": 62784,
+          "opposing_hours": 947,
+          "component_hours": 513,
+          "cooling_hours": 113,
+          "heating_hours": 400
+        },
+        "pipe_edges": 48,
+        "service": "pass",
+        "dwgs": [
+          "fb4f48fca8e4aca2aef866046b82b744ef465b5caea7bae88e097d6085de6226",
+          "c90cfb18a7886bfec87f1cc8a5acd679edc04180a7494ced21401c01f87ee9bb",
+          "22080c5d2aafa2457f35dcc335015da77e9c98864db04106466043145a90b18a",
+          "209d899c268aa4a400ff333626068f228b2538c3437add03de9d1be75cce8982",
+          "c0c7255e4107d6e95c930b8faad24d1f36e62e32ae0af93867b158a6a202f1b6",
+          "00227378bc48eed07875767f11f43f19cb33da9ec31273a70809ee2329918a82",
+          "314c8273492b2f0a422b878daa239a6698e75d14d89de0b6e2a82a8be55b6140",
+          "068c21fd3dad8ba277654076dc3a7e0db9f17f03bea26bd3a5a3626ca784c3b1"
+        ],
+        "coordination": {},
+        "annual_warnings": [
+          "** Warning ** CheckUsedConstructions: There are 1 nominally unused constructions in input.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z001 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z002 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z003 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z004 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z005 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z006 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z007 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range.",
+          "** Warning ** Sizing: Coil:Cooling:DX:SingleSpeed \"Z008 PTHP COOLING COIL\": Rated air volume flow rate per watt of rated total cooling capacity is out of range."
+        ],
+        "field_verified": false
+      },
+      "visual": {
+        "same_as_annual_wind": 5,
+        "different": 21,
+        "reviewed": true
+      }
+    }
+  ]
+}

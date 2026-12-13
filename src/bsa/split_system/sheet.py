@@ -1,6 +1,7 @@
 """Longitudinal sections and a readback schedule on a native A1 sheet."""
 
 from .performance import DATA
+from .low_speed import sheet_value
 
 
 def drawing(m, lv, idx, service, receipt, b):
@@ -138,10 +139,10 @@ def drawing(m, lv, idx, service, receipt, b):
     txt(
         471,
         388,
-        "Gravity to a proposed air break. Check each connection to the downstream drainage system on site.",
+        "Gravity to proposed air break. H and L filter flows use the same balancing setting. Verify delivery and drainage on site.",
         3.4,
     )
-    airhead = [472, 500, 542, 583, 625, 665, 707, 748, 790]
+    airhead = [472, 499, 532, 568, 603, 634, 665, 706, 748, 790]
     table(
         372,
         airhead,
@@ -151,9 +152,10 @@ def drawing(m, lv, idx, service, receipt, b):
             "FALL mm",
             "GRADE",
             "L/h",
-            "L/s",
+            "H L/s",
             "TRIM Pa",
-            "FILTER L/s",
+            "H filt L/s",
+            "L filt L/s",
             "NC max",
         ],
         True,
@@ -201,6 +203,7 @@ def drawing(m, lv, idx, service, receipt, b):
                 f"{air['target_lps']:g}",
                 f"{air['trim_pa']:.1f}",
                 f"{air['dirty_lps']:.1f}",
+                sheet_value(air),
                 air["terminal_nc_upper"],
             ],
         )
