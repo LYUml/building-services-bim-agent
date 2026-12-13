@@ -42,11 +42,14 @@ def frozen(revision):
 
 
 def sample(a):
-    if a.study == "roomair":
+    if a.study in ("roomair", "split-system"):
         import sys
 
         sys.path.insert(0, str(HERE))
-        from sample import draw, source
+        if a.study == "split-system":
+            from source_cases import draw, source
+        else:
+            from sample import draw, source
 
         CHECKSUM = source.MD5
 
@@ -197,12 +200,14 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("action", choices=["sample", "work", "grade"])
     p.add_argument("revision")
-    p.add_argument("--study", choices=["plant", "roomair"], default="plant")
+    p.add_argument(
+        "--study", choices=["plant", "roomair", "split-system"], default="plant"
+    )
     for flag in ("out", "archive", "bsa", "stock", "codex"):
         p.add_argument("--" + flag, type=Path, required=flag == "out")
     a = p.parse_args()
-    if a.study == "roomair":
-        HERE = HERE.parent / "roomair"
+    if a.study in ("roomair", "split-system"):
+        HERE = HERE.parent / a.study
         PROMPT = HERE / "task.txt"
         BRIEF = HERE / "brief.json"
         review = runpy.run_path(str(HERE / "judge.py"))["review"]

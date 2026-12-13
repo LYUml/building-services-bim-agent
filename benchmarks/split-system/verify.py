@@ -1,0 +1,305 @@
+"""Cross-check each anonymous physical issue. Uses independent room-air SQL and DWG checks."""
+
+from pathlib import Path
+from pypdf import PdfReader
+import math
+import json
+import runpy
+import sys
+import shapely as sh
+
+HERE = Path(__file__).resolve().parent
+base = runpy.run_path(str(HERE.parent / "roomair" / "readback.py"))
+read, sha, require = (base[k] for k in ("read", "sha", "require"))
+
+
+def close(a, b):
+    return abs(a - b) < 0.0002
+
+
+def verify(folder, m, b, grade):
+    rec = read(folder / "issue.json")
+    receipt = read(folder / "reopened.json")
+    svc = read(folder / "services.json")
+    ids = receipt["services"]["items"]
+    doc = rec["sha256"]
+    detail = grade["details"]
+    n = len(detail)
+    require(
+        sha(folder / "services.json") == doc["Services"]
+        and sha(folder / "field-template.json") == doc["Traverse"]
+        and sha(folder / "Coordination/Coordination.bcf") == doc["BCF"],
+        "service or coordination record",
+    )
+    require(
+        [v["sheet"] for v in rec["sheets"]] == ["M-001", "M-501"]
+        and receipt["services"]["editable"] == 5 * n
+        and rec["checked"] == 10 * n
+        and rec["physical_pipe_edges"] == 6 * n,
+        "native inventory",
+    )
+    require(
+        len({v["uid"] for v in [*receipt["items"].values(), *ids.values()]}) == 10 * n
+        and len(ids) == 6 * n,
+        "native identities",
+    )
+    required = {}
+    for k, q in detail.items():
+        j = k[1:]
+        required[k] = dict(
+            coords=q["supply"] + q["ret"],
+            indoor=q["indoor"],
+            outdoor=q["pair"],
+            q_lps=q["lps"],
+            diameter_mm=q["mm"],
+        )
+        p = b["products"]["devices"][q["indoor"]]
+        require(
+            ids["U" + j]["uid"] == receipt["items"]["U" + j]["uid"]
+            and math.dist(ids["O" + j]["xyz"], q["outdoor"]) < 0.0002
+            and ids["O" + j]["comment"] == q["pair"],
+            "condenser " + k,
+        )
+        air = svc["rooms"][k]["air"]
+        require(
+            close(air["dirty_lps"], q["loaded_lps"])
+            and close(air["dirty_coverage"], q["filtered"])
+            and close(air["trim_pa"], q["trim_pa"]),
+            "delivered flow " + k,
+        )
+        for mark, kind, od, nominal, to in (
+            ("C", "Condensate", 26, 20, "T"),
+            ("L", "Liquid", p["liquid_mm"], p["liquid_mm"], "O"),
+            ("G", "Gas", p["gas_mm"], p["gas_mm"], "O"),
+        ):
+            key = mark + j
+            item = ids[key]
+            require(
+                item["system"] == "SS " + kind
+                and close(item["od_mm"], od)
+                and close(item["nominal_mm"], nominal)
+                and not item["penetrations"]
+                and item["uid"]
+                and len(item["ports"]) == 2,
+                "pipe " + key,
+            )
+            length = math.dist(item["start"][:2], item["end"][:2])
+            fall = item["start"][2] - item["end"][2]
+            require(
+                close(math.hypot(length, fall), item["m"])
+                and close(length, q["run_m"] if mark == "C" else q["length_m"])
+                and close(fall / length, 0.02 if mark == "C" else 0),
+                "run " + key,
+            )
+            for peer, pos in [("U" + j, "start"), (to + j, "end")]:
+                for first, other in ((key, peer), (peer, key)):
+                    ends = [
+                        port
+                        for port in ids[first]["ports"]
+                        if port["owners"] == [other]
+                        and port["connected"]
+                        and close(port["mm"], nominal)
+                        and math.dist(port["xyz"], item[pos]) < 0.0002
+                    ]
+                    require(
+                        len(ends) == 1, "physical connection " + first + " to " + other
+                    )
+    peak = next(iter(svc["noise"].values()))["worst_dba"]
+    require(close(peak, grade["worst_dba"]), "reopened receiver level")
+
+    def drawing(label, ms):
+        segments = [
+            e for e in ms if e.dxftype() == "LINE" and e.dxf.layer.startswith("P-")
+        ]
+        if label == "M-001":
+            require(len(segments) == 3 * n, "plan pipe inventory")
+            for k, q in detail.items():
+                j = k[1:]
+                pt = sh.Point([1000 * x for x in q["outdoor"][:2]])
+                require(
+                    any(
+                        sh.Polygon(e.get_points("xy")).centroid.distance(pt) < 0.1
+                        for e in ms
+                        if e.dxftype() == "LWPOLYLINE" and e.dxf.layer == "H-OUTDOOR"
+                    ),
+                    "plan condenser " + k,
+                )
+                for prefix, layer in [
+                    ("C", "P-DRAIN"),
+                    ("L", "P-LIQUID"),
+                    ("G", "P-GAS"),
+                ]:
+                    pipe = ids[prefix + j]
+                    require(
+                        any(
+                            e.dxf.layer == layer
+                            and all(
+                                math.dist(
+                                    list(getattr(e.dxf, end))[:2],
+                                    [1000 * x for x in pipe[end][:2]],
+                                )
+                                < 0.1
+                                for end in ("start", "end")
+                            )
+                            for e in segments
+                        ),
+                        "plan route " + prefix + j,
+                    )
+            return
+        t = [
+            e.dxf.text for e in ms if e.dxftype() == "TEXT" and e.dxf.layer == "H-TEXT"
+        ]
+        require(
+            any(label in v for v in t) and any(f"{peak:.1f} dBA" in v for v in t),
+            "noise and sheet identity",
+        )
+        dims = sorted(e.get_measurement() for e in ms if e.dxftype() == "DIMENSION")
+        require(
+            len(dims) == 2 * n
+            and math.dist(
+                dims,
+                sorted(
+                    q[field] * 1000
+                    for q in detail.values()
+                    for field in ("length_m", "run_m")
+                ),
+            )
+            < 0.1,
+            "physical section and plan dimensions",
+        )
+        # Legend lines share the pipe layers. Verify and remove the two 24 mm swatches.
+        legends = [
+            e
+            for e in segments
+            if abs(e.dxf.start.y - e.dxf.end.y) < 0.001
+            and abs(e.dxf.start.y * 24 - e.dxf.start.distance(e.dxf.end) * 66) < 0.01
+        ]
+        require(
+            sorted(e.dxf.layer for e in legends) == ["P-DRAIN", "P-PAIR"],
+            "section legend",
+        )
+        segments = [e for e in segments if e not in legends]
+        for layer, prefix in [("P-DRAIN", "C"), ("P-PAIR", "L")]:
+            lengths = sorted(
+                e.dxf.start.distance(e.dxf.end)
+                for e in segments
+                if e.dxf.layer == layer
+            )
+            expected = []
+            for k, q in detail.items():
+                length = ids[prefix + k[1:]]["m"] * 1000
+                expected.extend(
+                    [length, q["run_m"] * 1000] if prefix == "C" else [length] * 3
+                )
+            require(
+                len(lengths) == len(expected)
+                and math.dist(lengths, sorted(expected)) < 0.1,
+                "section geometry " + layer,
+            )
+        for k, q in detail.items():
+            j = k[1:]
+            prod = b["products"]["devices"][q["indoor"]]
+            i = t.index("O" + j)
+            require(
+                t[i + 1 : i + 5] == [q["pair"], *[f"{v:+.3f}" for v in q["outdoor"]]]
+                and t[i + 6 : i + 9]
+                == [
+                    f"{prod['liquid_mm']:g}",
+                    f"{prod['gas_mm']:g}",
+                    f"{q['length_m']:.3f}",
+                ],
+                "equipment schedule " + k,
+            )
+            h = t.index(k)
+            require(
+                t[h + 1 : h + 4]
+                == [f"{q['run_m']:.3f}", f"{q['run_m'] * 20:.1f}", "2.0%"]
+                and t[h + 5 : h + 8]
+                == [f"{q['lps']:g}", f"{q['trim_pa']:.1f}", f"{q['loaded_lps']:.1f}"],
+                "fall and duty " + k,
+            )
+
+    metrics = base["verify"](
+        folder, m["zones"], split=dict(submitted=required, drawing=drawing)
+    )
+    txt = " ".join(
+        p.extract_text() for p in PdfReader(folder / "Performance.pdf").pages
+    )
+    require(
+        all(
+            word in txt
+            for word in [
+                "Outdoor equipment and routes",
+                "Delivered airflow and control",
+                "Cooling noise at the facade",
+                f"{peak:.1f} dBA",
+                *(f"{q['loaded_lps']:.2f}" for q in detail.values()),
+            ]
+        ),
+        "services report",
+    )
+    require(
+        not read(folder / "field-template.json")["measured"]
+        and not svc["field_verified"]
+        and not svc["construction_approved"],
+        "measurement boundary",
+    )
+    bc = read(folder / "Coordination/review.json")
+    require(
+        bc["bcf_sha256"] == doc["BCF"]
+        and bc["occurrence"] == rec["coordination"]["occurrence"],
+        "coordination",
+    )
+    metrics.update(
+        editable=10 * n,
+        pipe_edges=6 * n,
+        service=svc["status"],
+        dwgs=[doc["M-001"], doc["M-501"]],
+        coordination=bc["occurrence"],
+        annual_warnings=read(folder / "energy/annual.json")["base"]["warnings"],
+        field_verified=False,
+    )
+    if (
+        svc["status"] != "pass"
+        or rec["host_warnings"]
+        or any(
+            key == "envelope_intersection" or "clash" in key or "overlap" in key
+            for key in bc["occurrence"]
+        )
+    ):
+        metrics["checks_failed"].append("native service or conflict review")
+    return metrics
+
+
+def audit(root):
+    result = []
+    for entry in read(root / "anonymous.json"):
+        case, slot = entry["case"], entry["slot"]
+        d = root / case
+        native = read(d / (slot + "-native.json"))
+        if not native["completed"]:
+            result.append(dict(case=case, slot=slot, completed=False))
+            continue
+        folder = d / (slot + "-issue")
+        orig = [d / "inputs/building.json", d / "inputs/brief.json"]
+        required = [sha(p) for p in orig]
+        data = read(folder / "issue.json")["sha256"]
+        require(
+            [data["Model"], data["Brief"]] == required
+            and sha(folder / "plan.json") == entry["plan_sha256"],
+            "submitted hashes",
+        )
+        m, b = map(read, orig)
+        grade = runpy.run_path(str(HERE / "judge.py"))["review"](
+            m, b, read(folder / "plan.json"), required
+        )
+        require(all(entry[k] == v for k, v in grade.items()), "grade changed")
+        metrics = verify(folder, m, b, grade)
+        result.append(dict(case=case, slot=slot, completed=True, **metrics))
+        print(case, slot, "verified", metrics["editable"], metrics["pages"])
+    with (root / "independent.json").open("x") as f:
+        json.dump(result, f, indent=2)
+
+
+if __name__ == "__main__":
+    audit(Path(sys.argv[1]).resolve())

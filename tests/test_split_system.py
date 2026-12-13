@@ -177,3 +177,19 @@ def test_combined_noise_and_reservations(b):
     assert floor_result(winners, b)["failed"] == 0
     with pytest.raises(ValueError):
         floor_result([g[0][0], g[0][0]], b)
+
+
+def test_interval_upper_bound():
+    from bsa.split_system.layout import bounds
+
+    pts = np.random.default_rng(6).uniform(-4, 5, (2300, 2))
+    slot = dict(anchor=[1.0, 2.0], along=[0.6, 0.8])
+    depth = np.arange(1, 6, 0.005)
+    curve = bounds(pts, slot, -0.86, depth, 3.0)
+    for i in range(0, len(depth), 17):
+        loc = (
+            np.array([1, 2])
+            + depth[i] * np.array([-0.8, 0.6])
+            - 0.86 * np.array([0.6, 0.8])
+        )
+        assert curve[i] == np.mean(np.linalg.norm(pts - loc, axis=1) <= 3.0)

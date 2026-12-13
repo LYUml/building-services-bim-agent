@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE.parent / "field"))
 import source  # noqa: E402
 
 B = json.loads((HERE / "brief.json").read_bytes())
-PAST = {"392", "11262", "1003", "210", "3432", "1194", "158"}
+PAST = {"392", "11262", "1003", "210", "3432", "1194", "158", "11667", "11863", "11905"}
 
 
 def classify(m):
@@ -54,29 +54,67 @@ def prepare(m):
     return survey
 
 
-if __name__ == "__main__":
-    counts = Counter()
-    for m in json.loads(Path(sys.argv[1]).read_bytes()):
-        if m["site"] in PAST:
-            continue
+def eligible(m):
+    kind = classify(m)
+    if m["site"] in PAST or not kind:
+        return
+    if kind == "housing":
+        # Low-rise multi-unit buildings. Limit the source size before polygon processing.
+        if not (
+            2 <= len({e["floor"] for e in m["elements"]}) <= 3
+            and 125 <= len(m["elements"]) <= 380
+        ):
+            return
+        if not 3 <= len(zones(m)) <= 12:
+            return
+    survey = prepare(m)
+    if not survey:
+        return
+    floors = {}
+    for room in survey["zones"]:
+        if room["windows"] and len(survey["mounts"][room["key"]]) >= 5:
+            floors.setdefault(room["floor"], []).append(room["id"])
+    minimum = 3 if kind == "housing" else 2
+    good = sorted(
+        (
+            (-len(ids), floor, ids)
+            for floor, ids in floors.items()
+            if minimum <= len(ids) <= 5
+        )
+    )
+    if not good:
+        return
+    count, floor, ids = good[0]
+    return kind, dict(m, use=kind, scope_ids=sorted(ids), retrofit_level=floor)
+
+
+def candidates(archive):
+    for m in source.buildings(source.records(archive), False):
         try:
-            trial = prepare(m)
+            r = eligible(m)
         except (ValueError, sh.errors.GEOSException):
             continue
-        if not trial:
-            continue
-        grouped = Counter()
-        for q in trial["zones"]:
-            n = len(trial["mounts"][q["key"]])
-            if n and q["windows"]:
-                grouped[q["floor"]] += 1
-        if grouped:
-            dev = source.development(m["site"])
-            counts[(classify(m), dev)] += 1
-            print(
-                classify(m),
-                m["building"] if dev else "holdout",
-                sorted(grouped.values()),
-                flush=True,
-            )
-    print(counts)
+        if r:
+            yield r
+
+
+def draw(archive, revision):
+    import hashlib
+
+    ranked = []
+    for use, m in candidates(archive):
+        key = hashlib.sha256(
+            (revision + "/" + m["site"] + "/" + m["building"]).encode()
+        ).hexdigest()
+        ranked.append((key, use, m))
+    used = set()
+    for kind in ("commercial", "mixed", "housing"):
+        model = next(
+            m for key, typ, m in sorted(ranked) if typ == kind and m["site"] not in used
+        )
+        used.add(model["site"])
+        yield intake.intake(model, B)
+
+
+if __name__ == "__main__":
+    print(Counter((k, len(m["scope_ids"])) for k, m in candidates(Path(sys.argv[1]))))

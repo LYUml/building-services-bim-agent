@@ -82,6 +82,9 @@ def reveal(root, out):
     proofs = {(v["case"], v["slot"]): v for v in read(root / "independent.json")}
     data = read(root / "anonymous.json")
     manifest = read(root / "frozen.json")
+    spec = Path(__file__).parent
+    if manifest.get("study") == "split-system":
+        spec = spec.parent / "split-system"
     grouped = {}
     for row in data:
         case = row["case"]
@@ -126,7 +129,7 @@ def reveal(root, out):
             require(
                 metrics["arm"] == arm
                 and (log / "prompt.txt").read_text(encoding="utf8")
-                == Path(__file__).with_name("task.txt").read_text(encoding="utf8"),
+                == (spec / "task.txt").read_text(encoding="utf8"),
                 "arm or task mismatch",
             )
             table.append(

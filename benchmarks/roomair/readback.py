@@ -25,7 +25,7 @@ def require(condition, where):
         raise ValueError("Readback discrepancy " + where)
 
 
-def verify(folder, zones):
+def verify(folder, zones, *, split=None):
     record = read(folder / "issue.json")
     files = record["sha256"]
     for name, p in [
@@ -36,7 +36,11 @@ def verify(folder, zones):
     ]:
         require(files[name] == sha(folder / p), p)
     receipt = read(folder / "reopened.json")
-    submitted = {v["key"]: v for v in read(folder / "plan.json")["rooms"]}
+    submitted = (
+        {v["key"]: v for v in read(folder / "plan.json")["rooms"]}
+        if split is None
+        else split["submitted"]
+    )
     meter = read(folder / "energy/annual.json")
     rooms = receipt["survey"]["areas"]
     objects = receipt["items"]
@@ -112,6 +116,11 @@ def verify(folder, zones):
         export = path / "reopened/source-export.dxf"
         require(sha(export) == d["native_export_sha256"], "export " + label)
         ms = ezdxf.readfile(export).modelspace()
+        if split:
+            split["drawing"](label, ms)
+            if label.startswith("M-5"):
+                plots.append(sha(path / "Drawing.pdf"))
+                continue
         text = [
             e.dxf.text for e in ms if e.dxftype() == "TEXT" and e.dxf.layer == "H-NOTE"
         ]

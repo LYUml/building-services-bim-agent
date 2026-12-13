@@ -139,6 +139,24 @@ def floor_result(items, b):
     )
 
 
+def bounds(points, slot, offset, depths, radius):
+    """Upper coverage along one rail. Each point yields one closed interval of depths."""
+    tangent = np.asarray(slot["along"])
+    delta = points - np.asarray(slot["anchor"])
+    across = delta @ tangent - offset
+    centre = delta @ [-tangent[1], tangent[0]]
+    # Expand by floating-point tolerance only. The winning candidate still sees every ray.
+    radicand = (radius + 1e-10) ** 2 - across**2
+    ok = radicand >= 0
+    half = np.sqrt(radicand[ok])
+    enters = np.searchsorted(depths, centre[ok] - half, side="left")
+    leaves = np.searchsorted(depths, centre[ok] + half, side="right")
+    size = len(depths) + 1
+    return np.cumsum(
+        np.bincount(enters, minlength=size) - np.bincount(leaves, minlength=size)
+    )[:-1] / len(points)
+
+
 def options(zone, slots, els, windows, b):
     scene = geometry.geo(els)
     device = design.choose(design.duty(zone, b), b)
@@ -164,34 +182,42 @@ def options(zone, slots, els, windows, b):
                 - b["split"]["back_from_inner_face_m"]
                 + 0.00001,
             )
-            for depth in range(math.ceil(beginning * 20 - 1e-7), round(high * 20) + 1):
-                for sense in (-1, 1):
-                    c = geometry.points(slot, depth / 20, span, sense)
-                    candidates.append(
-                        (
-                            c[:2],
-                            fan["t50_m"],
-                            fan["dirty_t50_m"],
-                            depth / 20,
-                            span,
-                            sense,
-                        )
-                    )
+            # Five-millimetre set-out increments. Avoid a candidate-by-grid distance matrix.
+            depths = (
+                np.arange(math.ceil(beginning * 200 - 1e-7), round(high * 200) + 1)
+                / 200
+            )
+            if not len(depths):
+                continue
+            u, v = slot["along"]
+            for sign in (-1, 1):
+                side = sign * span / 2
+                org = np.asarray(slot["anchor"]) + np.array([u, v]) * side
+                sources = org + depths[:, None] * [-v, u]
+                farthest = np.zeros(len(depths))
+                for pt in verts:
+                    farthest = np.maximum(farthest, np.hypot(*(sources - pt).T))
+                nominal, loaded = [
+                    bounds(pts, slot, side, depths, fan[k])
+                    for k in ("t50_m", "dirty_t50_m")
+                ]
+                candidates.append(
+                    [
+                        depths,
+                        np.full_like(depths, span),
+                        np.full(len(depths), sign),
+                        farthest,
+                        np.full_like(depths, fan["t50_m"]),
+                        np.full_like(depths, fan["dirty_t50_m"]),
+                        nominal,
+                        loaded,
+                    ]
+                )
         if not candidates:
             continue
-        # Range circles give an upper bound before checking exact sight lines.
-        src, clean, dirty, depth, span, sense = zip(*candidates, strict=True)
-        src, clean, dirty, depth = map(np.asarray, [src, clean, dirty, depth])
-
-        def distance(points):
-            return (src[:, 0, None] - points[:, 0]) ** 2 + (
-                src[:, 1, None] - points[:, 1]
-            ) ** 2
-
-        far = np.sqrt(distance(verts).max(axis=1))
-        dist = distance(pts)
-        nominal = (dist <= clean[:, None] ** 2).mean(axis=1)
-        loaded = (dist <= dirty[:, None] ** 2).mean(axis=1)
+        depth, span, sense, far, clean, dirty, nominal, loaded = map(
+            np.concatenate, zip(*candidates, strict=True)
+        )
         upper = row_score(
             nominal,
             loaded,
@@ -213,9 +239,9 @@ def options(zone, slots, els, windows, b):
             choice = dict(
                 key=zone["key"],
                 mount=i,
-                span_m=span[k],
+                span_m=float(span[k]),
                 depth_m=float(depth[k]),
-                sense=sense[k],
+                sense=int(sense[k]),
                 indoor=device[0],
                 outdoor=device[1],
             )

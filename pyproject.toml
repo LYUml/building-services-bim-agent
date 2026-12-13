@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "building-services-agent"
-version = "0.1.0b6"
+version = "0.1.0b7"
 description = "Source-backed MEP workflows from requirements to drawings and analysis"
 requires-python = ">=3.11"
 dependencies = ["ezdxf==1.4.5"]
