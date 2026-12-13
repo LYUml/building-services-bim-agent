@@ -607,7 +607,11 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     f"{z['net_area_m2']:.2f}", len(r["windows"]), r["guid"],
                 ])
             txt(36, 482, "Spaces use mid-height sections and body heights. Confirm changes in profile and structure above the ceiling.", 10, ink)
-            txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")
+            from bsa.split_system.wall_cells import NOTE
+            if any("boundary_source" in r for r in m["ifc_rooms"].values()):
+                txt(36, 505, NOTE, 10, rust)
+            else:
+                txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")
             txt(36, 528, "Original IFC SHA-256    " + m["ifc_sha256"], 10, sea)
     if "ifc_scope" in m:
         from bsa.split_system.room_scope import pages as scope_pages

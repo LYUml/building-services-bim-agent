@@ -1,5 +1,15 @@
 # Partitioned HVAC design from IFC
 
+## When the export omits room boundaries
+
+Start with `bsa coordination survey-ifc-air building.ifc --out inventory` or `bsa_survey_ifc_air`. Inspect `wall_sections` in survey.json. The counts for geometry errors, missing boundary assignments, inferred spaces and candidate footprints are separate. An empty geometry error list alone cannot clear a room.
+
+* With explicit spaces but no boundary relationships on a storey, BSA compares **every** space section to the enclosed cells left by full wall footprints. It excludes the unbounded exterior. The test uses a one-micrometre calculation grid with no gap repair. Wall sections must be constant and cover the room height. Opposite wall faces, neighbouring spaces, external wall flags where present and individual hosted window openings must agree. A partial export keeps its existing references. A failed storey remains unresolved.
+* Each recovered wall records its IFC wall identity, contact length, inferred exposure, `kind=INFERRED` and a null relationship ID. Retain the original IFC. Check the proposed classification against the architecture, including courtyards, unrepresented partitions, roof profile, slabs and actual enclosure. The normal split and shared-air entries carry this evidence into design. Both reports disclose the inference.
+* If the IFC contains walls without spaces, a review-only survey uses wall body sections on the storey active at a reference 1.2 m above the storey placement. This is a screening assumption. Review the stored polygons, enclosed islands, areas, wall IDs and missing geometry. The cells may include a shaft, void or entire private dwelling. No identities, uses, heights, people, loads or equipment are assigned to them. Supply a verified spatial export or an independently checked space schedule with geometry before sizing services.
+
+See the [controlled boundary omission experiment](../../benchmarks/independent-hvac/README.md#missing-ifc-boundaries).
+
 ## Starting from a named storey
 
 Use the original IFC and a project brief with the split system, equipment references, loads and simulation inputs. You can replace the GUID schedule in the `ifc` block with a storey and a project glossary. This development excerpt selects all offices called Buero on one storey. Set the exclusions and criteria from your own task. The [room programme](OCCUPIED_ROOMS.md) supplies the people, heat gains and outdoor airflow assumptions.

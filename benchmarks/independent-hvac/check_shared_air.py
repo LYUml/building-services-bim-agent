@@ -80,7 +80,7 @@ def occupants(path, b):
     return result
 
 
-def check_project(folder, zones, b):
+def check_project(folder, zones, b, *, model_path=None):
     d = folder / "issued"
     rec = read(d / "reopened.json")
     raw = rec["items"]
@@ -98,7 +98,7 @@ def check_project(folder, zones, b):
         "default issue changed design",
     )
     for name, file in dict(
-        Model=folder.parent / "institute.ifc",
+        Model=folder.parent / "institute.ifc" if model_path is None else model_path,
         Brief=folder / "brief.json",
         Proposal=d / "plan.json",
         Readback=d / "reopened.json",

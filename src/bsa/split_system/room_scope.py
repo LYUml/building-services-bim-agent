@@ -133,6 +133,7 @@ def classify(data, brief):
             labels=labels,
             quantities=r.get("quantities", {}),
             wall_boundaries=r.get("wall_boundaries", []),
+            **(dict(boundary_source=r["boundary_source"]) if "boundary_source" in r else {}),
             section_m2=r["section_m2"],
             **match(labels, table, cfg["match"]),
         )

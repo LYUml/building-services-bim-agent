@@ -362,6 +362,11 @@ def run(
         for token in [m["ifc_sha256"], *(r["guid"] for r in m["ifc_rooms"].values())]
     ):
         raise ValueError("IFC references missing from performance report")
+    if any("boundary_source" in r for r in m.get("ifc_rooms", {}).values()):
+        from bsa.split_system.wall_cells import NOTE
+
+        if NOTE not in " ".join(text.split()):
+            raise ValueError("Inferred IFC boundary status missing from report")
     if "near_rating" in data:
         case = data["near_rating"]
         study = data["cooling_basis"]

@@ -62,7 +62,11 @@ def partitions(room, index, links):
     for ref in links:
         key = ref["wall"]
         kind = ref["boundary"]
-        if ref["kind"] != "PHYSICAL" or kind not in ("INTERNAL", "EXTERNAL"):
+        inferred = (
+            ref["kind"] == "INFERRED" and ref.get("source") == "closed_wall_sections"
+            and ref.get("relationship") is None and ref.get("contact_m", 0)>GRID
+        )
+        if (ref["kind"] != "PHYSICAL" and not inferred) or kind not in ("INTERNAL", "EXTERNAL"):
             raise ValueError("Unresolved physical wall boundary for " + room["id"])
         if by_wall.setdefault(key, kind) != kind:
             raise ValueError("Conflicting wall exposure for " + room["id"])

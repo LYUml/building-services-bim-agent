@@ -145,7 +145,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_survey_ifc_air(model:str,out:str,brief:str|None=None)->dict[str,Any]:
-        """Read IFC rooms, wall sections and openings. A named storey brief maps uses, records exclusions, checks duties and returns scope.json. Use building.json only when prepared."""
+        """Read IFC rooms, openings and wall evidence. Check wall_sections when space boundaries are missing. Unlabelled cells are for review only. A named storey brief maps uses and checks duties. Use building.json only when prepared."""
         return invoke("bsa.split_system.ifc_survey.run",local(model),local(out),brief=local(brief) if brief else None)
 
     @server.tool(annotations=write)

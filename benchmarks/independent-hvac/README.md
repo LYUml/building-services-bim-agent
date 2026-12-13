@@ -13,6 +13,24 @@ Before selecting projects, freeze a committed candidate with all four spatial in
 5. Reopen RVT and DWG in the actual hosts in each round. Check physical and editable service components, routes, clearance, sources and terminals, measured dimensions, duty, pressure, commissioning status, schedule quantities, plot scale, labelling and report consistency. Perform anonymous visual review. Seal all independent results before revealing the mappings. Keep separate the observed, declared, simulated and unresolved conditions.
 6. Retain the existing minimum of three accepted BSA deliveries, at least two valid pairs, at least two engineering wins and superior means across accepted pairs and overall. Require both rounds. Freeze additional, domain-specific materiality thresholds and disqualifying regressions before the draw. A rounded numerical edge alone, invalid opponent, incomplete host access or shorter runtime cannot establish an engineering win. Report quality, completeness, change integrity, trade-offs and elapsed time separately.
 
+## Missing IFC boundaries
+
+This development fault test uses the existing [KIT example by IAI](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples) and three [BIM4EEB Project demonstration buildings](https://doi.org/10.5281/zenodo.6685810), 2022, CC BY 4.0. The latter omit the internal apartment layouts for privacy. Keep all project files local. See the [record](wall-result.json), [independent check](check_wall_cells.py) and [workflow](../../docs/workflow/IFC_ROOM_AIR.md#when-the-export-omits-room-boundaries).
+
+In a new project put AC20-Institute-Var-2.ifc at original.ifc, keep the three BIM4EEB filenames and use the changed annual brief and station.epw below. Run the commands from the repository with an absolute ROOT. The first command creates two local fault fixtures with IfcOpenShell. No original is modified.
+
+```text
+python benchmarks/independent-hvac/check_wall_cells.py ROOT --strip
+python benchmarks/independent-hvac/check_wall_cells.py ROOT
+python benchmarks/independent-hvac/check_wall_cells.py ROOT --issue ROOT/air-1
+```
+
+Before running the second command call `bsa_survey_ifc_air` on each of the six files with the output `verified/STEM`. Before the third, put the changed annual brief in air-1/brief.json. Use links-omitted.ifc and this brief with `bsa_design_plant` to air-1/design.json and `bsa_issue_plant` to air-1/issued. Give each the same weather, no proposal. Run `bsa_review_plant` and then `bsa_reopen_hvac` with Air.rvt and the three Drawing.dwg files in sheet order into air-1/independent. Include the independent comfort dependency specified in the annual exercise. The checker uses the **original** declarations to reconstruct the loads and checks the modified source hash against the issue.
+
+Removed all 1,000 space boundary relationships. Four floors recovered 79 rooms covering 1,790.74 m². Checked all 326 room and wall pairs against the original wall identities and exposure flags, and 206 external windows against the original owners. Three roof rooms remained unresolved. Removing the space records too left the same 79 candidate outlines with zero confirmed rooms. The three privacy shells returned 7, 134 and 5 closed cells respectively in Finland, Italy and Poland. All stayed under review, with 57 and 56 unfilled wall opening holds in Italy and Poland.
+
+The 17-office design and issue searches returned identical design and comparison records. Recomputed every completed trial, the selected system and the installed case from hourly outputs. The selected banks and networks, 45 occupants, 6,678 m³/h each way, 1,397 m³/h outdoor, 30.0492 Pa minimum spare and 22,546.253 kWh HVAC match the intact case. Verified 204 reopened objects, 400 physical ports, 42 terminal paths, 34 openings and no native warnings. Both dedicated Revit processes exited. The separate review checked 942 keyed sheet texts. The complete AutoCAD census contained 951 texts, including frame details. Only the source fingerprint changed on each sheet. Visually inspected M-101, M-501 and M-601 and the last report page, which now identifies the inference. The other 19 pages rendered identically to the reviewed original. AutoCAD plot PDFs still have duplicate PageMode entries. Geometry inference does not confirm airborne performance or construction details.
+
 ## Windows preflight and two-round records
 
 The [development preflight](preflight.json) used the committed reader candidate. Build the archive from the specified commit, retain the build receipt and run [clean_release.py](../whole-floor/clean_release.py) once with the installed Autodesk hosts. In the following command SETUP is the folder containing BSA and clean-release.json. CONTROL is a new directory. Omit `--prepare` on repeat checks.

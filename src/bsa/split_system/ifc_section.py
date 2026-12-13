@@ -78,7 +78,7 @@ def section(mesh, height):
     return footprint
 
 
-def body(settings, product):
+def body(settings, product, *, constant_walls=None):
     import ifcopenshell.geom as geom
 
     opening = filled_opening(product)
@@ -96,6 +96,16 @@ def body(settings, product):
     if h <= 1e-5:
         raise ValueError("No vertical extent")
     p = section(mesh, low + h / 2)
+    if constant_walls is not None and product.is_a("IfcWall"):
+        # Require both ends of every vertical generator. Reject sloping ends,
+        # intermediate changes in profile and skewed wall faces.
+        ends = np.isclose(vertices[:, 2], low, rtol=0, atol=1e-6)
+        tops = np.isclose(vertices[:, 2], high, rtol=0, atol=1e-6)
+        def points(mask):
+            return set(map(tuple, vertices[mask, :2].round(6)))
+        if (np.all(ends | tops) and points(ends) == points(tops)
+                and all(abs(n[2]) < 1e-8 or abs(n[2]) > 1 - 1e-8 for n in mesh.face_normals)):
+            constant_walls.add(product.GlobalId)
     mode = "body"
     if opening:
         mode = "void"

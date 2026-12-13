@@ -525,6 +525,10 @@ def publish(path, m, b, plan, live, hashes):
         "Design methods include the BSA adaptations of OpenStudio Standards, Wenta, ht, PsychroLib and fluids. See source notices.",
         9,
     )
+    if any("boundary_source" in r for r in m["ifc_rooms"].values()):
+        from bsa.split_system.wall_cells import NOTE
+        text(36, 319, NOTE, 9, True, warning)
+        checks.append(NOTE)
     text(36, 346, "SHA-256    /    Inputs and reopened deliverables", 15, True, navy)
     for j, (k, v) in enumerate(hashes.items()):
         text(36, 377 + 21 * j, k, 9, True)

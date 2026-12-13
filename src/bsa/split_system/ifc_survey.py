@@ -10,12 +10,13 @@ from tempfile import TemporaryDirectory
 import ifcopenshell
 import ifcopenshell.geom as geom
 import ifcopenshell.util.element as rel
+import ifcopenshell.util.placement as placement
 import ifcopenshell.util.unit as unit
 from shapely import affinity
 
 from bsa import workspace
 from bsa.plant.issue import digest, save
-from . import ifc_faces, room_scope
+from . import ifc_faces, room_scope, wall_cells
 from .ifc_section import body
 from .intake import intake
 
@@ -59,6 +60,11 @@ def survey(path, fingerprint):
     settings.set("disable-opening-subtractions", True)
     rows, pending, rooms = [], [], {}
     seen = set()
+    storeys, hosts, external, constant = {}, {}, {}, set()
+    scale = unit.calculate_unit_scale(model)
+    missing = not model.by_type("IfcSpace") or any(
+        not space.BoundedBy for space in model.by_type("IfcSpace")
+    )
 
     def reject(obj, reason):
         pending.append(dict(guid=obj.GlobalId, step=obj.id(), kind=obj.is_a(), reason=reason))
@@ -74,13 +80,26 @@ def survey(path, fingerprint):
                 reject(item, "No storey relationship")
                 continue
             try:
-                p, z, h, mode, geom_id = body(settings, item)
+                p, z, h, mode, geom_id = body(settings, item, constant_walls=constant if missing else None)
             except (RuntimeError, ValueError) as ex:
                 reject(item, str(ex))
                 continue
             p = affinity.rotate(p, rotation, origin=(0, 0))
             tag = category[0] + str(item.id())
             floor = "F" + str(level.id())
+            if missing and floor not in storeys:
+                place = level.ObjectPlacement
+                storeys[floor] = dict(
+                    name=level.Name,
+                    z=float(placement.get_local_placement(place)[2, 3]) * scale
+                    if place and place.is_a("IfcLocalPlacement") else None,
+                )
+            if missing and kind == "WALL":
+                external[guid] = rel.get_pset(item, "Pset_WallCommon", "IsExternal")
+            if missing and kind == "WINDOW" and mode == "void":
+                links = item.FillsVoids[0].RelatingOpeningElement.VoidsElements
+                if len(links) == 1 and links[0].RelatingBuildingElement.is_a("IfcWall"):
+                    hosts[guid] = links[0].RelatingBuildingElement.GlobalId
             rows.append(dict(
                 id=tag, floor=floor, unit="", usage="UNASSIGNED",
                 category=category, kind=kind, wkt=p.wkt, z=z, h=h,
@@ -88,6 +107,7 @@ def survey(path, fingerprint):
             ))
             if category == "area":
                 rooms[guid] = dict(
+                    has_boundaries=bool(item.BoundedBy),
                     id=tag, floor=floor, storey=level.Name, number=item.Name,
                     label=item.LongName, names=room_scope.names(item, rel), section_m2=p.area, z=z, height_m=h,
                     wall_boundaries=ifc_faces.walls(item), quantities=ifc_faces.quantities(item, area_unit),
@@ -106,19 +126,25 @@ def survey(path, fingerprint):
             r.RelatingBuildingElement.is_a("IfcWall") for r in opening.VoidsElements
         ):
             reject(opening, "Unfilled wall opening needs an exclusion")
-    if not rooms:
+    findings = wall_cells.resolve(rows, rooms, storeys, hosts, external, constant) if missing else {}
+    for room in rooms.values():
+        room.pop("has_boundaries")
+    if not rooms and not findings:
         raise ValueError("No usable IfcSpace sections")
+    if not rooms:
+        reject(buildings[0], "Wall cells alone do not confirm rooms, occupancies or heights")
     return dict(
         schema="bsa.ifc-room-survey/1",
         ifc_sha256=fingerprint,
         building_guid=buildings[0].GlobalId,
         site_guid=sites[0].GlobalId if sites else None,
-        metres_per_input_unit=unit.calculate_unit_scale(model),
+        metres_per_input_unit=scale,
         rotation_to_north_deg=rotation,
         inventory=dict(Counter(r["kind"] for r in rows)),
         rooms=rooms,
         elements=rows,
         pending=pending,
+        **(dict(wall_sections=findings) if findings else {}),
         construction_approved=False,
         scope="World SI mid-height sections with full body height. Verify vertical variations, ceiling, structure, glazing, use and installation access separately.",
     )
@@ -169,6 +195,7 @@ def architecture(data, brief, scope):
         m["ifc_rooms"][r["id"]] = dict(
             guid=guid, number=drawing_label(r["number"], r["id"], 10),
             windows=r["exterior_windows"],
+            **(dict(boundary_source=r["boundary_source"]) if "boundary_source" in r else {}),
             **(dict(wall_boundaries=r["wall_boundaries"]) if "wall_boundaries" in r else {}),
         )
         m["ifc_floors"][r["floor"]] = drawing_label(r["storey"], r["floor"], 28)
@@ -251,6 +278,10 @@ def store(d, data, building, report):
         model=str(d / "building.json") if building is not None else None,
         pending=len(data["pending"]),
         rooms=len(data["rooms"]),
+        **(dict(wall_candidates=sum(len(row.get("candidates", [])) for row in data["wall_sections"].values()),
+                unresolved_boundary_spaces=sum(len(row.get("unresolved", [])) for row in data["wall_sections"].values()),
+                inferred_spaces=sum(row.get("matched", 0) for row in data["wall_sections"].values()))
+           if "wall_sections" in data else {}),
         selected=report["counts"]["selected"]
         if report
         else len(building["scope_ids"])

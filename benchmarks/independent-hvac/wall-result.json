@@ -1,0 +1,99 @@
+{
+  "original": "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c",
+  "missing_links": "b8ec9c2e354ebc50ca8bc6786d5e828a8df9217ffa642eb0b78ad549fa724c97",
+  "missing_spaces": "a08c3c907fd702480a6637723f4a131c5d8691148e340eb405b74ca0d99a5baf",
+  "removed_relations": 1000,
+  "verified_rooms": 79,
+  "storeys": {
+    "Keller": 17,
+    "Erdgeschoss": 18,
+    "1. Obergeschoss": 22,
+    "2. Obergeschoss": 22
+  },
+  "unresolved": 3,
+  "area_m2": 1790.74,
+  "wall_identities": 111,
+  "room_wall_pairs": 326,
+  "windows": 206,
+  "shells": {
+    "FIN": {
+      "sha256": "dc58869b12b33b322dbd14a22559aa6b54614baa516288a4c10e60f50bfbc6ab",
+      "candidates": 7,
+      "issues": 1,
+      "confirmed": 0
+    },
+    "ITA": {
+      "sha256": "3724efd564e378acebabbbaad57f171f52acc2a3f6d4e59e15332dcae8f99fc1",
+      "candidates": 134,
+      "issues": 58,
+      "confirmed": 0
+    },
+    "POL": {
+      "sha256": "e3e452604ce83836e395c57fe0f6eb2b2340e97d46a5e5057d27c612b0aa57f3",
+      "candidates": 5,
+      "issues": 57,
+      "confirmed": 0
+    }
+  },
+  "delivery": {
+    "hashes": {
+      "Model": "b8ec9c2e354ebc50ca8bc6786d5e828a8df9217ffa642eb0b78ad549fa724c97",
+      "Brief": "1cedcfea60e0ca366a5ec39e0a50d4716499e669873a9a88e60d23b1ef9514ee",
+      "Proposal": "7278aa9d89620420442480c05cff22f99feb31494ea3c43395b5ca51225ba4eb",
+      "Revit": "45e92ceccd8786c0e8bfedec6cd9753656b1254a6bd77c71cf81339cababed33",
+      "Readback": "e928d4c5895130bcd635ab52a9428f3c815bd4c8fe99feed84eddb3cf7834980",
+      "Duties": "da6d41cc6cc0d03b64f09454586049973197cc32616433acf0b86e80d2a7fd1d",
+      "M-101": "07345e3a840be00bf32b47904f2312a4cf9fc5277293c3b223029abfaea2fcaa",
+      "M-501": "62126a11d1e82eb566678a54d63fd2de3447bf8ccb8b9773cb24549de73c035c",
+      "M-601": "97668c3c6b37ea6ea71ca41fbbe7ee4541aa64bd2013d0e9130d1544ee5f5555"
+    },
+    "report": "fc4de396a56b5ee1f09552f1ed7959203799e7d31ce940483c2cae245a7cdd4c",
+    "pages": 20,
+    "selected": "selective",
+    "trials": 6,
+    "annual": {
+      "failed": [],
+      "worst_unmet_h": 9.249999999999998,
+      "min_hours": [
+        2991,
+        2666
+      ],
+      "hvac_kwh": 22546.253
+    },
+    "people": 45,
+    "rooms": 17,
+    "outdoor_m3h": 1397.0,
+    "openings": 34,
+    "minimum_reserve_pa": 30.0492,
+    "independent": {
+      "status": "pass",
+      "errors": [],
+      "pending": [],
+      "objects": 204,
+      "ports": 400,
+      "connections": 200,
+      "flow_m3h": {
+        "ReturnAir": 6678.0,
+        "SupplyAir": 6678.0
+      },
+      "duct_m": 155.27,
+      "model_sha256": "45e92ceccd8786c0e8bfedec6cd9753656b1254a6bd77c71cf81339cababed33",
+      "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+      "capture_sha256": "736b44a8a8988ae9366910da1274240d546ce6cca4230364d07b6547456ee8c3",
+      "observations_sha256": "cd715c15665efda5cd116f1f18f0cd69a7ea74b6c2cdb79b96829790590e6a5c",
+      "warnings": 0,
+      "links": 0,
+      "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+      "trace_sha256": "18f62e9a9d41e31c5b517fbf34cde94244560ce540ce1f3bf51ebe5f54703932",
+      "terminal_paths": 42,
+      "service_lines": 0,
+      "dwg_sha256": [
+        "07345e3a840be00bf32b47904f2312a4cf9fc5277293c3b223029abfaea2fcaa",
+        "62126a11d1e82eb566678a54d63fd2de3447bf8ccb8b9773cb24549de73c035c",
+        "97668c3c6b37ea6ea71ca41fbbe7ee4541aa64bd2013d0e9130d1544ee5f5555"
+      ],
+      "linear_dimensions": 18,
+      "text_items": 951
+    }
+  }
+}
