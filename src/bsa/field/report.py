@@ -4,6 +4,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.lib.utils import simpleSplit
 import math
 import pymupdf
 
@@ -21,6 +22,14 @@ def transfer_notes(t):
     def number(x):
         return type(x) in (float, int) and math.isfinite(x) and x >= 0
 
+    if isinstance(t, dict) and number(t.get("door_only_shortfall_m3h")):
+        after = t.get("shortfall_allowing_modeled_open_passages_m3h")
+        residual = ("%.2f m3/h" % after) if number(after) else "pending verification"
+        return (
+            "Door-only shortfall   %.2f m3/h   |   Shortfall with assumed open passages   %s"
+            % (t["door_only_shortfall_m3h"], residual),
+            "Open passages are unconfirmed. Check door positions and supplementary free area.",
+        )
     if not isinstance(t, dict) or not number(t.get("shortfall_m3h")):
         return (
             "Transfer duty pending. See submitted basis and survey the actual door paths.",
@@ -222,7 +231,8 @@ def publish(path, m, b, p, reopen, plan_hash):
         )
         for j, alt in enumerate(u.get("alternatives", [])[:3]):
             try:
-                cp = alt["critical_pa"]
+                cp = alt.get("critical_pa", alt.get("worst_pa"))
+                index = alt.get("cost_index", alt.get("relative_cost_index"))
                 row(
                     390 + j * 16,
                     [
@@ -233,7 +243,7 @@ def publish(path, m, b, p, reopen, plan_hash):
                         "%.1f" % (cp["water"] / 1000),
                         "Rejected"
                         if alt.get("failures")
-                        else "%.2f" % alt["cost_index"],
+                        else ("%.2f" % index if index is not None else "Pending"),
                     ],
                 )
             except (KeyError, TypeError, ValueError):
@@ -247,18 +257,21 @@ def publish(path, m, b, p, reopen, plan_hash):
         string(36, 478, status, 10, RUST if "pending" in status else NAVY, width=763)
         if details:
             string(36, 497, details, 9, GREY, width=763)
-        string(
-            36,
-            524,
-            "Review    /    "
-            + "  |  ".join(
-                (u.get("failures", []) + u.get("review", []))[:3]
-                or ["Check installation conditions"]
-            ),
-            9,
-            RUST,
-            width=760,
+        notes = u.get("failures", []) + u.get("review", [])
+        message = "Review    /    " + (
+            "  |  ".join(notes) or "Check installation conditions"
         )
+        lines = simpleSplit(message, "Helvetica", 9, 750)
+        for j, line in enumerate(lines[:2]):
+            string(36, 514 + j * 12, line, 9, RUST)
+        if len(lines) > 2:
+            string(
+                36,
+                538,
+                "Additional review items are in the apartment record in plan.json.",
+                8,
+                GREY,
+            )
         c.showPage()
     page("Sources and conditions", len(p["units"]) + 2)
     l, a = b["loads"], b["air"]

@@ -20,6 +20,10 @@ def test_external_input_names_and_missing_transfer_evidence(tmp_path, monkeypatc
     p = design.plan(m, b)
     hashes = {x.name: sha256(x.read_bytes()).hexdigest() for x in (brief, source)}
     p["input_sha256"] = hashes
+    p["units"][0]["review"] = ["Check access to all equipment. " * 30]
+    option = p["units"][0]["alternatives"][0]
+    option["worst_pa"] = option.pop("critical_pa")
+    option["relative_cost_index"] = option.pop("cost_index")
     p["units"][0]["transfer"] = {
         "shortfall_m3h": 2.2,
         "proposed_openings": [{"status": "unknown"}],
@@ -30,6 +34,15 @@ def test_external_input_names_and_missing_transfer_evidence(tmp_path, monkeypatc
     assert (target / "plan.json").read_bytes() == proposal.read_bytes()
     with report.pymupdf.open(target / "Performance.pdf") as pdf:
         assert "pending verification" in pdf[1].get_text()
+        assert "Additional review items" in pdf[1].get_text()
+        assert "Alternative details in submission" not in pdf[1].get_text()
+    status, _ = report.transfer_notes(
+        {
+            "door_only_shortfall_m3h": 32,
+            "shortfall_allowing_modeled_open_passages_m3h": 11.234,
+        }
+    )
+    assert "11.23 m3/h" in status
     for invalid in [
         dict(reversed(list(hashes.items())[:1])),
         dict(hashes, third="unexpected"),
