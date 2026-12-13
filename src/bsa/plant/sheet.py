@@ -1,6 +1,59 @@
 """Scale model-space plans and a keyed rooftop and riser diagram on A1."""
 
 import math
+from collections import Counter
+
+
+def schedule(r, i):
+    """Supply and extract carry equal flows. Their bores and trim can differ."""
+    ducts = r["ducts"]
+    terms = sorted(k for k in r["paths"] if k.startswith("S" + str(i + 1)))
+    for j, k in enumerate(terms):
+        other = "E" + k[1:]
+        d, e = ducts["B" + k], ducts["B" + other]
+        s, t = ducts["M" + k], ducts["M" + other]
+        for a, b, fmt in ((d, e, "%.0f"), (s, t, "%.0f")):
+            if fmt % a["q"] != fmt % b["q"]:
+                raise ValueError("Asymmetric flow in pair " + k)
+        if "%.2f" % d["m"] != "%.2f" % e["m"]:
+            raise ValueError("Asymmetric branch length in pair " + k)
+        yield (
+            104 - 14 * j,
+            (
+                (14, k + "   /   " + other),
+                (94, "%.0f / %.0f" % (d["mm"], e["mm"])),
+                (163, "%.0f" % d["q"]),
+                (237, "%.0f / %.0f" % (s["mm"], t["mm"])),
+                (308, "%.0f" % s["q"]),
+                (393, "%.2f" % d["m"]),
+                (456, "%.1f / %.1f" % (r["balance_pa"][k], r["balance_pa"][other])),
+            ),
+        )
+
+
+def verify_export(file, sheet, r, i):
+    """Read text back from the AutoCAD export of the saved DWG."""
+    import ezdxf
+
+    x0, y0 = sheet["window"][:2]
+    scale = sheet["scale"]
+    expected = Counter(
+        (x, y, " ".join(value.split())) for y, row in schedule(r, i) for x, value in row
+    )
+    found = Counter()
+    for entity in ezdxf.readfile(file).modelspace().query("TEXT"):
+        point = entity.dxf.insert
+        x, y = (point.x - x0) / scale, (point.y - y0) / scale
+        if 8 < x < 538 and 52 < y < 113 and entity.dxf.layer == "H-NOTE":
+            found[round(x, 2), round(y, 2), " ".join(entity.dxf.text.split())] += 1
+    if not expected or expected != found:
+        raise ValueError(
+            "Reopened branch schedule "
+            + sheet["number"]
+            + " / "
+            + str(list((expected - found) or (found - expected))[:3])
+        )
+    return len(expected)
 
 
 def drawing(m, b, r, i):
@@ -245,7 +298,7 @@ def drawing(m, b, r, i):
     text(
         14,
         138,
-        "Each zone has a supply and an extract terminal. Main values are cumulative. Check balancing pressures against the report.",
+        "Paired bores and trim pressures in supply / extract order. Main flows are cumulative. Verify balancing devices.",
     )
     for x, label in (
         (14, "PAIR"),
@@ -257,20 +310,9 @@ def drawing(m, b, r, i):
         (456, "TRIM Pa"),
     ):
         text(x, 118, label, 3.8, True)
-    for j, k in enumerate(sorted(terms)):
-        d = ducts["B" + k]
-        t = ducts["M" + k]
-        y = 104 - 14 * j
+    for y, row in schedule(r, i):
         line(14, y + 8, 531, y + 8)
-        for x, s in (
-            (14, k + "   /   E" + k[1:]),
-            (94, "%.0f" % d["mm"]),
-            (163, "%.0f" % d["q"]),
-            (237, "%.0f" % t["mm"]),
-            (308, "%.0f" % t["q"]),
-            (393, "%.2f" % d["m"]),
-            (456, "%.1f" % r["balance_pa"][k]),
-        ):
+        for x, s in row:
             text(x, y, s, 4.25)
     text(553, 152, "05    Design basis", 6.35, True)
     text(

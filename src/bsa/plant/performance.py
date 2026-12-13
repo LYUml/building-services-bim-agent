@@ -4,6 +4,14 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
 
 
+def change_text(change):
+    return "%s   %.0f to %.0f mm" % (
+        change["duct"],
+        change["before_mm"],
+        change["after_mm"],
+    )
+
+
 def publish(path, m, b, zones, r, hashes):
     c = Canvas(str(path), pagesize=(842, 595))
     c.setTitle("Air system performance | " + m["building"])
@@ -70,7 +78,7 @@ def publish(path, m, b, zones, r, hashes):
             [
                 ["Outdoor to supply", "Extract to relief"][i],
                 k,
-                "%.2f" % d["static_pa"][i],
+                "%.2f Pa" % d["static_pa"][i],
                 "%.3f" % d["fan_electric_kw"][i],
                 "%.2f" % sum(r["ducts"][key]["m"] for key in r["paths"][k]),
             ],
@@ -105,6 +113,85 @@ def publish(path, m, b, zones, r, hashes):
     ):
         text(36, 470 + j * 20, s, 10)
     c.showPage()
+    history = r.get("pressure_revision", {})
+    changes = history.get("steps", [])
+    for start in range(0, len(changes), 12):
+        page(
+            "Pressure and duct selection",
+            "Fixed geometry and design flows    /    Least additional straight duct surface within the tested sizes    /    Verify installed fan curves",
+        )
+        cols = [40, 207, 374, 541, 680]
+        row(
+            132,
+            cols,
+            ["AIR PATH", "INITIAL   Pa", "LIMIT   Pa", "REOPENED   Pa", "RESERVE   Pa"],
+            True,
+        )
+        for index, code in enumerate("SE"):
+            end = d["static_pa"][index]
+            cap = r["limits_pa"][code]
+            row(
+                156 + index * 20,
+                cols,
+                [
+                    ["Supply", "Extract"][index],
+                    "%.2f" % history["original_pa"][code],
+                    "%.2f" % cap,
+                    "%.2f" % end,
+                    "%.2f" % (cap - end),
+                ],
+            )
+        text(
+            36,
+            207,
+            "Added barrel surface %.3f m2. Joint bodies, insulation and fittings excluded. Local resistance follows project assumptions."
+            % history["added_m2"],
+        )
+        cols = [40, 230, 359, 487, 642]
+        row(
+            237,
+            cols,
+            [
+                "REVISED SEGMENT",
+                "FLOW   m3/h",
+                "LENGTH   m",
+                "LOSS REDUCTION   Pa",
+                "PATHS AFFECTED",
+            ],
+            True,
+        )
+        for j, change in enumerate(changes[start : start + 12]):
+            duct = r["ducts"][change["duct"]]
+            row(
+                262 + 20 * j,
+                cols,
+                [
+                    change_text(change),
+                    "%.0f" % duct["q"],
+                    "%.3f" % duct["m"],
+                    "%.3f" % change["relief_pa"],
+                    len(change["affected"]),
+                ],
+            )
+        text(
+            36,
+            517,
+            "Pressure limit from "
+            + (
+                "the project budget and supplied fan curves."
+                if "fan_curves" in b
+                else "the project budget. No fan curve verified."
+            ),
+            10,
+            rust,
+        )
+        text(
+            36,
+            535,
+            "Allow for uncertainty, fouling, access and unmodelled losses before selecting equipment. Airflow requires commissioning.",
+            10,
+        )
+        c.showPage()
     for i in range(m["storeys"]):
         page(
             "Zone and terminal schedule    /    Level %02d" % (i + 1),
@@ -140,6 +227,7 @@ def publish(path, m, b, zones, r, hashes):
                     "%.0f" % r["ducts"]["BS" + k]["q"],
                 ],
             )
+        cols = [40, 130, 225, 329, 436, 545, 635, 745]
         row(
             275,
             cols,
@@ -151,6 +239,7 @@ def publish(path, m, b, zones, r, hashes):
                 "FRICTION Pa/m",
                 "PATH  Pa",
                 "BALANCE  Pa",
+                "ZETA",
             ],
             True,
         )
@@ -167,12 +256,13 @@ def publish(path, m, b, zones, r, hashes):
                     "%.2f" % v["gradient"],
                     "%.2f" % r["path_pa"][k],
                     "%.2f" % r["balance_pa"][k],
+                    "%.3f" % r["balance_zeta"][k],
                 ],
             )
         text(
             36,
             504,
-            "Balance is the additional pressure drop to the index circuit at design flow. Specify and commission balancing devices.",
+            "Balance is the drop to add. Zeta is based on branch velocity pressure. Select and commission actual balancing devices.",
             10,
             rust,
         )
@@ -253,13 +343,21 @@ def publish(path, m, b, zones, r, hashes):
             b["terminal_pa"],
             100 * b["fan_eff"],
         ),
-        "Source methods    /    ht by Caleb Bell, PsychroLib contributors and fluids. See the packaged source notices.",
+        "Pressure budget %.2f Pa, protected reserve %.2f Pa. Net supply / extract limits %.2f / %.2f Pa. %s"
+        % (
+            b["fan_budget_pa"],
+            b.get("fan_reserve_pa", 0),
+            r["limits_pa"]["S"],
+            r["limits_pa"]["E"],
+            "Curve source in brief." if "fan_curves" in b else "No fan curve verified.",
+        ),
+        "Source methods    /    ht by Caleb Bell, PsychroLib contributors, fluids and Wenta by Bartlomiej Tokarzewski. See the source notices.",
         "Check measured heights, shaft fire separation, roof structure, weather recirculation, service clearances and final product data.",
         "Revit review    /    %d recorded warnings. Refer to reopened.json for affected objects and host messages."
         % len(r["alerts"]),
     ]
     for j, s in enumerate(lines):
-        text(36, 132 + j * 25, s, 10)
+        text(36, 132 + j * 23, s, 10)
     text(36, 403, "SHA-256    /    input and issued files", 13, navy, True)
     for j, (tag, value) in enumerate(hashes.items()):
         text(36, 427 + j * 17, tag + "    /    " + value, 8.5)

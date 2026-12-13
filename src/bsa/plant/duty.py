@@ -148,7 +148,9 @@ def plant(q, b, pressure):
     eps = effectiveness(b["ua_w_k"] / cap, 1.0)
     summer = b["summer_c"] - eps * (b["summer_c"] - b["cool_c"])
     winter = b["winter_c"] + eps * (b["heat_c"] - b["winter_c"])
-    fan = [q / 3600 * v / b["fan_eff"] for v in pressure]
+    from .wenta import power_w
+
+    fan = [power_w(q / 3600, v, b["fan_eff"]) for v in pressure]
     # Ideal saturated coil followed by supply fan and trim heat, no mixing.
     lo, hi = -40.0, b["supply_c"]
 

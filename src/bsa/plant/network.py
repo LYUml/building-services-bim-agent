@@ -4,7 +4,7 @@ import math
 from itertools import combinations
 import shapely as sh
 from bsa.field.routes import section
-from . import duty
+from . import duty, pressure
 
 # Outside envelope dimensions, m. Air connections sit at face centres.
 SIZES = {
@@ -191,6 +191,10 @@ def validate(m, b, spec, zones):
 def evaluate(m, b, spec, zones, *, select=False):
     validate(m, b, spec, zones)
     nodes, ducts, paths = graph(m, b, spec, select=select)
+    revision = {}
+    if select:
+        ducts, history = pressure.revise(ducts, paths, b)
+        revision["pressure_revision"] = history
     p = sh.Polygon(m["outline"])
     shapes = {}
     for key, u in nodes.items():
@@ -231,28 +235,26 @@ def evaluate(m, b, spec, zones, *, select=False):
                 ):
                     raise ValueError("Duct interference " + key)
     summary = metrics(b, ducts, paths)
-    return dict(nodes=nodes, ducts=ducts, paths=paths, **summary)
+    return dict(nodes=nodes, ducts=ducts, paths=paths, **summary, **revision)
 
 
 def metrics(b, ducts, paths):
-    losses = {
-        key: b["unit_pa"]["SE".index(key[0])]
-        + b["terminal_pa"]
-        + sum(ducts[i]["pa"] for i in path)
-        for key, path in paths.items()
-    }
-    critical = [
-        max((k for k in losses if k.startswith(s)), key=losses.get) for s in "SE"
-    ]
-    pressure = [losses[k] for k in critical]
-    if max(pressure) > b["fan_budget_pa"]:
+    sides = pressure.circuits(ducts, paths, b)
+    available = {s: pressure.limit(b, s, v["q_m3h"]) for s, v in sides.items()}
+    if any(v["required_pa"] > available[s] + 1e-8 for s, v in sides.items()):
         raise ValueError("Excessive fan duty")
-    balance = {k: pressure["SE".index(k[0])] - v for k, v in losses.items()}
+
+    def combined(name):
+        return {**sides["S"][name], **sides["E"][name]}
+
     return dict(
-        critical=critical,
-        path_pa=losses,
-        balance_pa=balance,
+        critical=[sides[s]["critical"] for s in "SE"],
+        path_pa=combined("path_pa"),
+        balance_pa=combined("balance_pa"),
+        balance_zeta=combined("balance_zeta"),
+        limits_pa=available,
+        damper_settings_verified=False,
         length_m=sum(d["m"] for d in ducts.values()),
         surface_m2=sum(math.pi * d["mm"] / 1000 * d["m"] for d in ducts.values()),
-        plant=duty.plant(ducts["DOA"]["q"], b, pressure),
+        plant=duty.plant(ducts["DOA"]["q"], b, [sides[s]["required_pa"] for s in "SE"]),
     )

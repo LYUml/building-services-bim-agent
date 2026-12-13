@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/ModelTok/wenta",
+  "revision": "3e2e2577d6b042c53883f2fe3b8214dddae78ac9",
+  "license": "MIT (wenta.LICENSE)",
+  "attribution": "Copyright (c) 2024 Bartłomiej Tokarzewski",
+  "sha256": {
+    "LICENSE": "efce71f01ff600a39360b72f5e184f2321434030479c4528110d48e6a7096e54",
+    "csharp/Wenta.Core/Solver.cs": "5d733347bb2426f1faa38f10aa34537ea1c96d292402d324e22b0c49d3b27b55",
+    "csharp/Wenta.Core/Balancing.cs": "39495d17c38c80c73ca5e52a344d56f1a441a1273efc42a567dd30dd01735d45",
+    "csharp/Wenta.Core/Fan.cs": "3cc0cb3c24948b0b8fee1278b816d1ac6df6f3f1f77baeba73c104a23b2d8f4f"
+  },
+  "changes": {
+    "Solver.cs": "Port of PropagateFlowrates and CriticalPath to Python in wenta.py. The caller identifies the root and end duties. Reject cycles, merged feeds, unserved leaves, disconnected components and pressure basis errors. Accumulate individual path losses.",
+    "Balancing.cs": "Adapted RequiredZeta and BalancingZeta. Reject nonpositive dynamic pressure. The empirical damper opening estimate is excluded. Require a product curve for a setting.",
+    "Fan.cs": "Ported fan pressure interpolation, margin and fan power in SI. Retain the input pressure basis. Reject extrapolation and nonfinite or nonphysical inputs."
+  }
+}

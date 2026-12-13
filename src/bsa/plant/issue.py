@@ -23,6 +23,15 @@ def validated(m, b, submitted, hashes):
         raise ValueError("Proposal and architectural inputs differ")
     zones = duty.zones(m, b)
     expected = network.evaluate(m, b, submitted["spec"], zones)
+    if "pressure_revision" in submitted:
+        replay = network.evaluate(m, b, submitted["spec"], zones, select=True)
+        if (
+            replay["pressure_revision"] != submitted["pressure_revision"]
+            or {k: d["mm"] for k, d in replay["ducts"].items()}
+            != submitted["spec"]["mm"]
+        ):
+            raise ValueError("Pressure revision does not reproduce the proposed bores")
+        expected["pressure_revision"] = replay["pressure_revision"]
     return dict(zones=zones, **expected)
 
 
@@ -42,6 +51,8 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad):
     (d / "plan.json").write_bytes(raw)
     receipt, exit_code = native.author(m, b, a, d, revit, runner)
     r = readback.audit(m, b, a, receipt)
+    if "pressure_revision" in a:
+        r["pressure_revision"] = a["pressure_revision"]
     save(d / "performance.json", r)
     artifacts = {
         "Model": hashes[0],
@@ -53,7 +64,8 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad):
     for i in range(m["storeys"]):
         name = "M-%03d" % (i + 1)
         document = d / (name + ".json")
-        save(document, sheet.drawing(m, b, r, i))
+        drawing = sheet.drawing(m, b, r, i)
+        save(document, drawing)
         result = drawing_document.run(document, d / name, autocad=Path(autocad))
         plot = result["plot"]
         if not (
@@ -62,8 +74,11 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad):
             and plot["pdf_reference_pass"]
         ):
             raise ValueError("Check native drawing " + name)
+        cells = sheet.verify_export(
+            d / name / "reopened/source-export.dxf", drawing["sheet"], r, i
+        )
         artifacts[name] = result["dwg_sha256"]
-        sheets.append(dict(sheet=name, reopened=True, plot=plot))
+        sheets.append(dict(sheet=name, reopened=True, schedule_cells=cells, plot=plot))
     report = d / "Performance.pdf"
     pages = performance.publish(report, m, b, a["zones"], r, artifacts)
     pdf = PdfReader(report)
@@ -75,6 +90,11 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad):
             *a["paths"],
             *artifacts.values(),
             "%.2f kW thermal" % r["plant"]["cooling_coil_kw"],
+            *["%.2f Pa" % pa for pa in r["plant"]["static_pa"]],
+            *[
+                performance.change_text(v)
+                for v in r.get("pressure_revision", {}).get("steps", [])
+            ],
         ]
     ):
         raise ValueError("Report readback failed")

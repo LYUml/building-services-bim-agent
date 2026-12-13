@@ -46,6 +46,7 @@ def plan(m, b):
                 length_m=result["length_m"],
                 surface_m2=result["surface_m2"],
                 static_pa=pa,
+                pressure_revision=result["pressure_revision"],
                 max_reach_m=reach,
             )
         )
@@ -67,6 +68,7 @@ def plan(m, b):
         spec=best,
         options=selected,
         candidates=len(candidates),
+        pressure_revision=ranked[0]["pressure_revision"],
         review=[
             "Check access, fire dampers, penetration support, fan curves and product selections.",
             "Review throw, CO2, acoustic design, controls and operating energy. Verify all design inputs.",

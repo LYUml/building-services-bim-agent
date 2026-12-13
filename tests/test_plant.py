@@ -46,6 +46,92 @@ def test_counterflow():
             recovery.effectiveness(n, c)
 
 
+def test_pressure_change_replays_the_real_proposal_and_paired_schedule(tmp_path):
+    from pypdf import PdfReader
+
+    m, b = pair()
+    original = design.plan(m, b)
+    hashes = ["shell", "reduced"]
+    original["input_sha256"] = hashes
+    assert original["pressure_revision"]["steps"] == []
+    b["fan_budget_pa"] = 397
+    with pytest.raises(ValueError, match="Excessive fan duty"):
+        issue.validated(m, b, original, hashes)
+    p = design.plan(m, b)
+    p["input_sha256"] = hashes
+    a = issue.validated(m, b, json.loads(json.dumps(p)), hashes)
+    h = a["pressure_revision"]
+    assert h["original_pa"]["S"] > 397 >= h["final_pa"]["S"]
+    assert h["original_pa"]["E"] == h["final_pa"]["E"]
+    assert h["added_m2"] > 0
+    assert all(change["duct"][1] == "S" for change in h["steps"])
+    assert a["plant"]["q"] == original["plant"]["q"]
+    assert a["plant"]["fan_electric_kw"][0] < original["plant"]["fan_electric_kw"][0]
+    assert a["plant"]["reheat_kw"] > original["plant"]["reheat_kw"]
+    r = readback.audit(m, b, a, specimen(m, a))
+    r["pressure_revision"] = h
+    assert r["damper_settings_verified"] is False
+    assert r["balance_zeta"] == p["balance_zeta"]
+    doc = sheet.drawing(m, b, r, 0)
+    target = tmp_path / "export.dxf"
+    model, _ = issue.drawing_document.author(doc)
+    model.saveas(target)
+    assert sheet.verify_export(target, doc["sheet"], r, 0) == 28
+    txt = next(e for e in model.modelspace().query("TEXT") if e.dxf.text == "400 / 355")
+    txt.dxf.text = "400 / 400"
+    model.saveas(target)
+    with pytest.raises(ValueError, match="schedule"):
+        sheet.verify_export(target, doc["sheet"], r, 0)
+    pdf = tmp_path / "report.pdf"
+    performance.publish(pdf, m, b, p["zones"], r, {})
+    page = PdfReader(pdf).pages[1].extract_text()
+    assert all(performance.change_text(row) in page for row in h["steps"])
+    p["pressure_revision"]["steps"][0]["before_mm"] = 12
+    with pytest.raises(ValueError, match="does not reproduce"):
+        issue.validated(m, b, p, hashes)
+    with pytest.raises(ValueError, match="No remaining bore"):
+        design.plan(m, dict(b, fan_budget_pa=330))
+
+
+def test_fan_curve_must_cover_the_duty_and_match_the_pressure_basis():
+    from bsa.plant.pressure import limit
+
+    m, b = pair()
+    zones = duty.zones(m, b)
+    spec = design.plan(m, b)["spec"]
+    q = sum(spec["flow"])
+    curves = b["fan_curves"] = dict(
+        S=[[0, 430], [4, 390]],
+        E=[[0, 400], [4, 340]],
+        source="Synthetic duty test",
+        basis="design_path_pa",
+    )
+    a = network.evaluate(m, b, spec, zones, select=True)
+    assert a["limits_pa"]["S"] == pytest.approx(430 - 10 * q / 3600)
+    assert a["plant"]["static_pa"][0] <= a["limits_pa"]["S"]
+    assert a["pressure_revision"]["steps"]
+    assert limit(dict(b, fan_reserve_pa=10), "S", q) == pytest.approx(
+        a["limits_pa"]["S"] - 10
+    )
+    assert limit(dict(b, fan_budget_pa=350, fan_reserve_pa=12), "E", q) == 338
+    with pytest.raises(ValueError, match="fan reserve"):
+        limit(dict(b, fan_reserve_pa=-10), "E", q)
+    assert (
+        network.flow_data(q, 630, dict(b, kinematic_viscosity=2e-5))[2]
+        > network.flow_data(q, 630, b)[2]
+    )
+    with pytest.raises(ValueError, match="outside supported"):
+        limit(b, "E", 5 * 3600)
+    for k, v in (("source", "  "), ("basis", "external_static"), ("S", None)):
+        data = dict(curves)
+        if v is None:
+            del data[k]
+        else:
+            data[k] = v
+        with pytest.raises(ValueError, match="Both fan curves"):
+            limit(dict(b, fan_curves=data), "E", q)
+
+
 def test_recompute_and_stale_inputs():
     m, b = pair()
     a = design.plan(m, b)

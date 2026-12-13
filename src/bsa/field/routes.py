@@ -34,7 +34,10 @@ def section(flow, mm, water, config):
     dia = mm / 1000
     v = flow / (1000 if water else 3600) / (math.pi * dia**2 / 4)
     dyn = config["rho"] * v**2 / 2
-    re = v * dia / (1.31e-6 if water else 1.51e-5)
+    viscosity = 1.31e-6 if water else config.get("kinematic_viscosity", 1.51e-5)
+    if type(viscosity) not in (int, float) or not math.isfinite(viscosity) or viscosity <= 0:
+        raise ValueError("Expected a positive kinematic viscosity in m2/s")
+    re = v * dia / viscosity
     f, method = factor(re, config["roughness_mm"] / mm)
     return v, dyn, f * dyn / dia, method
 

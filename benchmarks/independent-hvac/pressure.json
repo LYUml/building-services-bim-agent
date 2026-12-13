@@ -1,0 +1,146 @@
+{
+  "550": {
+    "inputs": {
+      "Model": "217471248805aae6e7ae7ccb083c8cff3a114ea8c99602f6ab69b25c65ed672b",
+      "Brief": "940f635f9d448d9f5890d736905bb066e8adb4336c5b429a20292adce1f6f589",
+      "Proposal": "4c75996bed648f3e0e121cf2e1d0ce62985a93f388abb56a0967d3047d6bdfbf",
+      "Revit": "83984bb57d660fd621eec9446d4650cb527ed8f7a1824432ccae398ae6a9c9dc",
+      "M-001": "4ecc3011ca55f93276346c863e9dd05a3a4cf603136ab503c9a663d93c53b705",
+      "M-002": "7a63c1a1a9a96b7a64054887ac1b3403cec75ced640113c1d4852d96eefa74c9"
+    },
+    "report": "fdda2471984682b45a34b696af01b876ad4dec75f398182de3a9c01041b52538",
+    "reopen": "a7a941ce89c1c6ea9d53fa84e7654fbb8c32de73b531bb5c4d60086271e24476",
+    "fan_budget_pa": 550,
+    "protected_pa": 0,
+    "recalculated_pa": {
+      "S": 404.9345766088959,
+      "E": 299.9345766088959
+    },
+    "fan_electric_kw": [
+      1.3715514479428164,
+      1.015906584913276
+    ],
+    "area_m2": 53.92447154496854,
+    "terminals": 16,
+    "cells": 56,
+    "ducts": 38,
+    "warnings": 30,
+    "report_pages": 7,
+    "bores_mm": {}
+  },
+  "385": {
+    "inputs": {
+      "Model": "217471248805aae6e7ae7ccb083c8cff3a114ea8c99602f6ab69b25c65ed672b",
+      "Brief": "5e208760dea1c411595862bbb6436f57d517e8930282a5cc0edff4759dac6d64",
+      "Proposal": "6cee7189a51a50ea1f039c92d41663da9c1406bc0b02414f54e05b963ade6328",
+      "Revit": "27eb059e91dec5a631e41fc691cbdde51c24408a6fb1f4cc7ff3fc0d0fac9076",
+      "M-001": "0dbbfaf3c09224c0a99f18ec98388005988a9d4d654150de6dd4c83c554d1585",
+      "M-002": "0eaa5dabb6f4e9c56b71bffb58f29d9e445e5817a964a184f36b9d4cf0aeab68"
+    },
+    "report": "424d469a318061d25d90937dadd05ac5cced0814f93a931276f9d22b61e93d12",
+    "reopen": "54ef59c6e67a1cb6eaa01e930823e4faeadb7df52260e140c88ccf27ef1692f9",
+    "fan_budget_pa": 385,
+    "protected_pa": 0,
+    "recalculated_pa": {
+      "S": 384.8205527562908,
+      "E": 299.9345766088959
+    },
+    "fan_electric_kw": [
+      1.303423359771077,
+      1.015906584913276
+    ],
+    "area_m2": 55.20443493185736,
+    "terminals": 16,
+    "cells": 56,
+    "ducts": 38,
+    "warnings": 30,
+    "report_pages": 8,
+    "bores_mm": {
+      "BS14": [
+        355,
+        450
+      ],
+      "BS11": [
+        355,
+        450
+      ],
+      "VS2": [
+        630,
+        900
+      ],
+      "VS1": [
+        450,
+        500
+      ]
+    }
+  },
+  "reserve": {
+    "inputs": {
+      "Model": "217471248805aae6e7ae7ccb083c8cff3a114ea8c99602f6ab69b25c65ed672b",
+      "Brief": "3739a193025329af8fd5ccb151f292b3dd3bc70b88040dd893c2a3d404e99926",
+      "Proposal": "b536ed8262ae0b5967488e798fc403cfac716a3e94833c3ee83fcdf152ef00c7",
+      "Revit": "acc89c4c0f766ea51c711bef172077fdd14f8096f976d8365c7f6d47f04fc2c5",
+      "M-001": "bc0ed51ed150d5ebd1249213c981f44257ac52fff03a96e8ac331b544b08ba81",
+      "M-002": "2b162d8c08a8bcedf756d7cfdd990eec0a263c80c987139b9315ab2223bf11fa"
+    },
+    "report": "8cbc36f6899bb0bf38a1e3ee17e9e9be5587118dc0ff21509781fdfc75ac5cbc",
+    "reopen": "e8205c108057359cd66a3f103c774cfb0fb3fd82f6ffc62c8683a8810119b092",
+    "fan_budget_pa": 385,
+    "protected_pa": 15,
+    "recalculated_pa": {
+      "S": 369.8677863917146,
+      "E": 299.9345766088959
+    },
+    "fan_electric_kw": [
+      1.2527771403068546,
+      1.015906750974237
+    ],
+    "area_m2": 56.65365225127686,
+    "terminals": 16,
+    "cells": 56,
+    "ducts": 38,
+    "warnings": 30,
+    "report_pages": 8,
+    "bores_mm": {
+      "BS11": [
+        355,
+        450
+      ],
+      "MS14": [
+        280,
+        315
+      ],
+      "MS12": [
+        355,
+        400
+      ],
+      "VS2": [
+        630,
+        900
+      ],
+      "BS14": [
+        355,
+        450
+      ],
+      "VS1": [
+        450,
+        500
+      ],
+      "MS13": [
+        355,
+        400
+      ],
+      "DOA": [
+        630,
+        710
+      ],
+      "MS11": [
+        280,
+        315
+      ]
+    }
+  },
+  "330": {
+    "no_issue": true
+  }
+}
