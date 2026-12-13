@@ -13,8 +13,13 @@ def save(path, data):
     path.write_bytes(json.dumps(data, allow_nan=False, indent=2).encode())
 
 
-def check_data(m, p, hashes):
-    if p.get("input_sha256", hashes) != hashes:
+def check_data(m, p, hashes, input_names):
+    declared = p.get("input_sha256", hashes)
+    if isinstance(declared, dict):
+        if len(set(input_names)) != 2 or set(declared) != set(input_names):
+            raise ValueError("Plan refers to different inputs")
+        declared = [declared[name] for name in input_names]
+    if declared != hashes:
         raise ValueError("Plan refers to different inputs")
     floors = spaces.parse(m)
     expected = {
@@ -57,7 +62,7 @@ def run(model, brief, out, *, proposal=None, autocad=None):
         p = design.plan(m, b)
         p["input_sha256"] = hashes
         raw = json.dumps(p, allow_nan=False).encode()
-    check_data(m, p, hashes)
+    check_data(m, p, hashes, [Path(model).name, Path(brief).name])
     d.mkdir(parents=True, exist_ok=False)
     (d / "plan.json").write_bytes(raw)
     ph = sha256(raw).hexdigest()

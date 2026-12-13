@@ -7,6 +7,48 @@ pytest.importorskip("reportlab")
 from bsa.field import issue, model
 
 
+def test_external_input_names_and_missing_transfer_evidence(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from bsa.field import design, report
+
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    m, b = fixture()
+    source, brief = tmp_path / "input.json", tmp_path / "request.json"
+    source.write_text(json.dumps(m))
+    brief.write_text(json.dumps(b))
+    proposal = tmp_path / "submission.json"
+    p = design.plan(m, b)
+    hashes = {x.name: sha256(x.read_bytes()).hexdigest() for x in (brief, source)}
+    p["input_sha256"] = hashes
+    p["units"][0]["transfer"] = {
+        "shortfall_m3h": 2.2,
+        "proposed_openings": [{"status": "unknown"}],
+    }
+    proposal.write_text(json.dumps(p))
+    target = tmp_path / "issued"
+    issue.run(source, brief, target, proposal=proposal)
+    assert (target / "plan.json").read_bytes() == proposal.read_bytes()
+    with report.pymupdf.open(target / "Performance.pdf") as pdf:
+        assert "pending verification" in pdf[1].get_text()
+    for invalid in [
+        dict(reversed(list(hashes.items())[:1])),
+        dict(hashes, third="unexpected"),
+        dict(zip(hashes, reversed(list(hashes.values())))),
+    ]:
+        p["input_sha256"] = invalid
+        proposal.write_text(json.dumps(p))
+        with pytest.raises(ValueError, match="different inputs"):
+            issue.run(source, brief, tmp_path / "bad", proposal=proposal)
+    assert (
+        "pending"
+        in report.transfer_notes({"shortfall_m3h": 3, "remaining_m3h": None})[0]
+    )
+    assert (
+        "pending"
+        not in report.transfer_notes({"shortfall_m3h": 3, "remaining_m3h": 0})[0]
+    )
+
+
 def test_reopen_and_faults(tmp_path, monkeypatch):
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     m, b = fixture()

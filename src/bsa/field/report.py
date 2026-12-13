@@ -4,6 +4,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.pdfbase.pdfmetrics import stringWidth
+import math
 import pymupdf
 
 NAVY = "#122c43"
@@ -12,6 +13,44 @@ TEAL = "#087862"
 RUST = "#ab4c28"
 GREY = "#546579"
 W, H = landscape(A4)
+
+
+def transfer_notes(t):
+    """Unspecified residuals and opening evidence must stay visibly unresolved."""
+
+    def number(x):
+        return type(x) in (float, int) and math.isfinite(x) and x >= 0
+
+    if not isinstance(t, dict) or not number(t.get("shortfall_m3h")):
+        return (
+            "Transfer duty pending. See submitted basis and survey the actual door paths.",
+            "",
+        )
+    remaining = t.get("remaining_m3h")
+    residual = (
+        ("%.1f m3/h short" % remaining) if number(remaining) else "pending verification"
+    )
+    status = (
+        "Before improvements   %.1f m3/h short    |    Residual   %s    |    Verify each door before changes."
+        % (t["shortfall_m3h"], residual)
+    )
+    rows = t.get("proposed_openings")
+    if (
+        isinstance(rows, list)
+        and rows
+        and all(
+            isinstance(q, dict)
+            and q.get("door")
+            and number(q.get("additional_free_cm2"))
+            for q in rows
+        )
+    ):
+        area = ", ".join(f"{q['door']}  {q['additional_free_cm2']} cm2" for q in rows)
+        return status, "Additional free area   /   " + area
+    return (
+        status,
+        "Opening details require review. Refer to the submitted transfer record.",
+    )
 
 
 def publish(path, m, b, p, reopen, plan_hash):
@@ -124,8 +163,10 @@ def publish(path, m, b, p, reopen, plan_hash):
         "Physical connectors in the saved IFC were read back for "
         + str(reopen["connections"])
         + " connections. This does not verify constructability or site compliance.",
-        "Submitted design flags: "
+        "Building flags   "
         + str(len(p.get("failures", [])))
+        + "   /   Unit flags   "
+        + str(sum(len(u.get("failures", [])) for u in p["units"]))
         + ". See the independent review separately. A missing flag is not engineering approval.",
     ]
     for i, t in enumerate(notes):
@@ -202,33 +243,10 @@ def publish(path, m, b, p, reopen, plan_hash):
         rule(36, 435, 768)
         t = u.get("transfer", {})
         string(36, 458, "Door transfer    /    required improvement", 11, NAVY, True)
-        if "shortfall_m3h" in t:
-            string(
-                36,
-                478,
-                "Before improvements   %.1f m3/h short    |    Residual   %.1f m3/h short    |    Verify each door before changes."
-                % (t["shortfall_m3h"], t["remaining_m3h"]),
-                10,
-            )
-            string(
-                36,
-                497,
-                "Additional free area   /   "
-                + (
-                    ", ".join(
-                        str(q["door"]) + "  " + str(q["additional_free_cm2"]) + " cm2"
-                        for q in t.get("proposed_openings", [])
-                    )
-                    or "No door additions calculated"
-                ),
-                9,
-                GREY,
-                width=763,
-            )
-        else:
-            string(
-                36, 478, "Transfer sizing not submitted in the common format.", 9, RUST
-            )
+        status, details = transfer_notes(t)
+        string(36, 478, status, 10, RUST if "pending" in status else NAVY, width=763)
+        if details:
+            string(36, 497, details, 9, GREY, width=763)
         string(
             36,
             524,
