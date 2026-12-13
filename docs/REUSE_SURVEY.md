@@ -1,3 +1,7 @@
+## True room clearance
+
+The [independent grid bound](../benchmarks/platform/ceiling.py) exposed a 0.028 mm shortfall hidden by a polygonal cap. The [clearance test](../src/bsa/split_system/geometry.py) uses line-to-boundary distance and column distance from the existing Shapely runtime. No new upstream code or data are included. The software test checks a wall normal between polygon vertices, exact contact with the allowed clearance, and the recorded Z004 near miss through the project solver. The installed solver's unchanged valid choices were confirmed separately through development MCP. See the [frozen study and later diagnostics](../benchmarks/platform/RESULTS.md).
+
 ## Readable room tags and complete rack search
 
 Review of [the platform plots](../benchmarks/platform/RESULTS.md) identified a wall behind a room identifier and outdoor labels wider than their section outlines. The default [split label placer](../src/bsa/split_system/labels.py) now uses [the existing MIT textalloc candidates](../src/bsa/_cad/textalloc/upstream.json) from ckjellson/textalloc at 5ab4319e9798e76e07d05eb105b555855061e05f. The pinned file hashes and licence stay in that module. We reused its candidate grid and the BSA CAD text measurement function. Placement, nearest-edge leaders and the separate post-AutoCAD audit are BSA code. These are conservative font-box tests. Visual review remains required.

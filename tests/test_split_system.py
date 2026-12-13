@@ -379,3 +379,32 @@ def test_wall_through_tag_relocated_and_rechecked(tmp_path):
     assert labels.verify_export(p, sheet, ["Z001"]) == 1
     with pytest.raises(ValueError, match="Missing"):
         labels.verify_export(p, sheet, ["Z001", "O001"])
+
+
+def test_true_clearance_at_a_rounded_slot_end():
+    import shapely as sh
+    from bsa.split_system import geometry
+
+    # Place a wall between consecutive directions of a sixteen-segment quarter arc.
+    angle = math.pi / 64
+    slot = dict(anchor=[2.0, 0.0], along=[1.0, 0.0])
+    coords = geometry.points(slot, 2.0, 1.8, 1)
+    axis = sh.LineString([coords[:2], coords[2:]])
+
+    def room(distance):
+        mid = 2.9 + distance / math.cos(angle)
+        shift = 2 * math.tan(angle)
+        return sh.Polygon(
+            [(0.0, 0.0), (mid + shift, 0.0), (mid - shift, 4.0), (0.0, 4.0)]
+        )
+
+    p = room(0.509972)
+    assert p.covers(axis.buffer(0.51))
+    assert axis.distance(p.boundary) == pytest.approx(0.509972)
+    with pytest.raises(ValueError, match="Ceiling access"):
+        geometry.check_geometry(
+            dict(wkt=p.wkt), geometry.geo([]), slot, coords, 0.9, 2.0
+        )
+    geometry.check_geometry(
+        dict(wkt=room(0.51).wkt), geometry.geo([]), slot, coords, 0.9, 2.0
+    )

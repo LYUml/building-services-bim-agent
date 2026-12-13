@@ -124,12 +124,17 @@ def check_geometry(room, scene, slot, coords, width, depth):
     a = slot["anchor"]
     p = spaces.polygon(room)
     center = at(a, slot["along"], -depth)
-    aisle = sh.LineString([coords[:2], coords[2:]]).buffer(max(0.51, width / 2))
+    axis = sh.LineString([coords[:2], coords[2:]])
+    clearance = max(0.51, width / 2)
+    columns = scene["inside"]
     route = rectangle(a, slot["along"], -depth, -0.15, 0.22)
     if (
-        not p.covers(aisle)
+        # A faceted round cap is inscribed and can miss a shortfall at a corner.
+        not p.covers(axis)
+        or axis.distance(p.boundary) < clearance - 1e-9
+        or (not columns.is_empty and axis.distance(columns) <= clearance)
         or not p.buffer(0.005).covers(route)
-        or scene["inside"].intersects(sh.union(aisle, route))
+        or columns.intersects(route)
     ):
         raise ValueError("Ceiling access or service corridor blocked")
     if (
