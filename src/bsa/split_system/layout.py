@@ -5,7 +5,7 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import design
-from . import geometry, intake, performance, sound
+from . import geometry, intake, performance, sound, joint
 from .installation import installation
 
 
@@ -172,16 +172,13 @@ def select(zone, b, slot, choice, scene, windows):
         score=score,
         ok=ok,
         footprint=sh.Polygon(job["reservation"]),
+        z_band=(xyz[2] - unit["size"][2] / 2, xyz[2] + unit["size"][2] / 2),
         energy=10 ** (levels / 10),
     )
 
 
 def floor_result(items, b):
-    if any(
-        u["footprint"].intersects(v["footprint"])
-        for i, u in enumerate(items)
-        for v in items[:i]
-    ):
+    if any(joint.overlap(u, v) for i, u in enumerate(items) for v in items[:i]):
         raise ValueError("Outdoor access or discharge overlap")
     peak = 10 * math.log10(np.sum([a["energy"] for a in items], axis=0).max())
     limit = b["split"]["window_dba"]
@@ -402,7 +399,7 @@ def optimize(groups, b):
             if not complete or bounds[j] <= best + 1e-10:
                 break
             cand = groups[depth][j]
-            if any(cand["footprint"].intersects(z["footprint"]) for z in selected):
+            if any(joint.overlap(cand, z) for z in selected):
                 continue
             if depth + 1 == count:
                 best = float(bounds[j])
@@ -439,27 +436,37 @@ def resolve(m, b, choices=None):
         raise ValueError("Every room needs one selection")
     outcomes = {}
     selected = []
+    combined = b["split"].get("all_storeys") and len({z["floor"] for z in zones}) > 1
     for floor, windows in prepared["receivers"].items():
         if not windows:
             raise ValueError("Noise receiver survey required")
-        batch = [z for z in zones if z["floor"] == floor]
+        batch = zones if combined else [z for z in zones if z["floor"] == floor]
         if choices is None:
             groups = [
-                options(z, prepared["mounts"][z["key"]], els[floor], windows, b)
+                options(z, prepared["mounts"][z["key"]], els[z["floor"]], windows, b)
                 for z in batch
             ]
-            current, work = optimize(groups, b)
+            if combined:
+                current, work = joint.choose(groups, b["split"]["window_dba"])
+            else:
+                current, work = optimize(groups, b)
         else:
             current = []
-            scene = geometry.geo(els[floor])
+            scenes = {k: geometry.geo(els[k]) for k in {z["floor"] for z in batch}}
             for z in batch:
                 v = next(q for q in choices if q["key"] == z["key"])
                 slots = prepared["mounts"][z["key"]]
                 if type(v["mount"]) is not int or not 0 <= v["mount"] < len(slots):
                     raise ValueError("Unknown mount " + z["key"])
-                current.append(select(z, b, slots[v["mount"]], v, scene, windows))
+                current.append(
+                    select(z, b, slots[v["mount"]], v, scenes[z["floor"]], windows)
+                )
             work = dict(supplied=True)
         outcomes[floor] = dict(**floor_result(current, b), **work)
+        if combined:
+            outcomes[floor]["source_levels"] = list(
+                dict.fromkeys(z["floor"] for z in batch)
+            )
         selected.extend(current)
     return (
         [s["choice"] for s in selected],

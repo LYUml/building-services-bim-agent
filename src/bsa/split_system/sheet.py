@@ -304,14 +304,16 @@ def drawing(m, lv, idx, service, receipt, b):
             3.18,
         )
         line(15, top - height + 3, 446, top - height + 3)
-    noise = service["noise"][lv["id"]]
+    noise = service["noise"].get(lv["id"]) or service["noise"]["combined"]
     line(458, 254, 831, 254)
     txt(471, 235, "04    Critical receiver and provisions", 6.35, True)
     for i, msg in enumerate(
         [
             f"Cooling noise at {noise['critical']}    {noise['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
             (
-                "All surveyed floors."
+                f"{noise['source_count']} units across {len(noise['source_levels'])} source floors."
+                if "source_levels" in noise
+                else "All surveyed floors."
                 if b["split"].get("all_storeys")
                 else "This floor only."
             )

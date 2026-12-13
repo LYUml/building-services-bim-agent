@@ -69,8 +69,7 @@ def stations(room, scene, b):
 def intake(m, b):
     levels = survey.prepare(m, b)
     cfg = b["split"]
-    if cfg.get("all_storeys") and len(levels) != 1:
-        raise ValueError("All-storey receiver study needs one active source floor")
+    combined = cfg.get("all_storeys") and len(levels) > 1
     distances = cfg.get("platforms_m", [])
     if "platforms_m" in cfg and (
         not distances
@@ -87,7 +86,10 @@ def intake(m, b):
     for level in levels:
         els = by[level["id"]]
         scene = g.geo(els)
-        glazing[level["id"]] = sound.survey_windows(by, level["id"], cfg)
+        if not combined or not glazing:
+            glazing["combined" if combined else level["id"]] = sound.survey_windows(
+                by, level["id"], cfg
+            )
         for room in level["rooms"]:
             if cfg.get("survey_bays_only"):
                 spans = cfg["spans_m"]

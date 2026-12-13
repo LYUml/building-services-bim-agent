@@ -31,8 +31,11 @@ def verify(folder, m, b, grade):
         and sha(folder / "Coordination/Coordination.bcf") == doc["BCF"],
         "service or coordination record",
     )
+    floors = sorted({z["index"] for z in m["zones"]})
+    labels = [f"M-{prefix + floor:03}" for prefix in (1, 501) for floor in floors]
     require(
-        [v["sheet"] for v in rec["sheets"]] == ["M-001", "M-501"]
+        floors == list(range(len(floors)))
+        and [v["sheet"] for v in rec["sheets"]] == labels
         and receipt["services"]["editable"] == 5 * n
         and rec["checked"] == 10 * n
         and rec["physical_pipe_edges"] == 6 * n,
@@ -126,12 +129,46 @@ def verify(folder, m, b, grade):
                     )
     peak = next(iter(svc["noise"].values()))["worst_dba"]
     require(close(peak, grade["worst_dba"]), "reopened receiver level")
+    if len(floors) > 1:
+        all_sources = svc["noise"]["combined"]
+        windows = {w["id"]: w for w in all_sources["receivers"]}
+        require(
+            all_sources["source_count"] == n
+            and all_sources["source_levels"]
+            == list(dict.fromkeys(z["floor"] for z in m["zones"]))
+            and len(windows) == len(all_sources["receivers"]) == grade["windows"]
+            and set(windows) == set(grade["window_levels"]),
+            "combined source and receiver identities",
+        )
+        for name, values in grade["window_levels"].items():
+            expected = windows[name]["sources_dba"]
+            require(
+                set(expected) == set(values)
+                and all(close(v, expected[k]) for k, v in values.items())
+                and close(
+                    windows[name]["sum_dba"],
+                    10 * math.log10(sum(10 ** (v / 10) for v in values.values())),
+                ),
+                "source energies " + name,
+            )
+        require(
+            sha(folder / "logger-map.json") == doc["Logger map"]
+            and read(folder / "logger-map.json")["template_sha256"] == doc["Traverse"],
+            "instrument binding",
+        )
 
     def drawing(label, ms):
+        floor_idx = int(label[2:]) - (501 if label.startswith("M-5") else 1)
+        detail = {
+            z["key"]: grade["details"][z["key"]]
+            for z in m["zones"]
+            if z["index"] == floor_idx
+        }
+        n = len(detail)
         segments = [
             e for e in ms if e.dxftype() == "LINE" and e.dxf.layer.startswith("P-")
         ]
-        if label == "M-001":
+        if not label.startswith("M-5"):
             require(len(segments) == 3 * n, "plan pipe inventory")
             for k, q in detail.items():
                 j = k[1:]
@@ -307,7 +344,7 @@ def verify(folder, m, b, grade):
         editable=10 * n,
         pipe_edges=6 * n,
         service=svc["status"],
-        dwgs=[doc["M-001"], doc["M-501"]],
+        dwgs=[doc[k] for k in labels],
         coordination=bc["occurrence"],
         annual_warnings=read(folder / "energy/annual.json")["base"]["warnings"],
         field_verified=False,

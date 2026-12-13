@@ -1,0 +1,147 @@
+"""Select one real service bay per room against simultaneous window sound.
+
+After normalization, peak energy e is in [1,100]. Maximize mean room
+utility + 20 - 10 log10(e). Minimize the equivalent loss. A chord of
+log10 is a lower bound, tight at both ends. Re-solve at interior optima.
+Only the retained feasible engineering options enter this discrete search.
+"""
+
+import math
+import numpy as np
+from scipy.optimize import Bounds, LinearConstraint, milp
+from scipy.sparse import coo_matrix
+import shapely as sh
+
+
+def overlap(a, b):
+    a0, a1 = a.get("z_band", (-math.inf, math.inf))
+    b0, b1 = b.get("z_band", (-math.inf, math.inf))
+    return a0 <= b1 and b0 <= a1 and a["footprint"].intersects(b["footprint"])
+
+
+def choose(groups, limit, *, tolerance=1e-5, max_calls=100):
+    if not groups or not math.isfinite(limit) or tolerance <= 0 or max_calls < 1:
+        raise ValueError("Check simultaneous source options and project limit")
+    feasible = [[c for c in group if c["ok"]] for group in groups]
+    if not all(feasible):
+        raise ValueError("No compliant indoor alternative for one or more rooms")
+    n = len(feasible)
+    options = [c for group in feasible for c in group]
+    ids = np.repeat(np.arange(n), list(map(len, feasible)))
+    counts = len(ids)
+    # Any energy below the 20 dB credit cap has equal value.
+    power = np.stack([c["energy"] for c in options]) / 10 ** ((limit - 20) / 10)
+    if (
+        power.ndim != 2
+        or not power.shape[1]
+        or not np.isfinite(power).all()
+        or (power <= 0).any()
+    ):
+        raise ValueError("Invalid common acoustic energy table")
+    score = np.asarray([c["score"] for c in options])
+    high = np.array([score[ids == i].max() for i in range(n)])
+    penalty = (high[ids] - score) / n
+    model_rows = ids.tolist()
+    model_cols = list(range(counts))
+    model_vals = [1.0] * counts
+    lhs = [1.0] * n
+    rhs = [1.0] * n
+    # Intersect real plan footprints only when the elevation bands overlap.
+    shapes = [q["footprint"] for q in options]
+    i, j = sh.STRtree(shapes).query(shapes, predicate="intersects")
+    for a, b in zip(i, j, strict=True):
+        if a >= b or ids[a] == ids[b] or not overlap(options[a], options[b]):
+            continue
+        model_rows.extend([len(rhs)] * 2)
+        model_cols.extend([a, b])
+        model_vals.extend([1.0, 1.0])
+        lhs.append(-np.inf)
+        rhs.append(1.0)
+    conflicts = len(rhs) - n
+    # Add receiver constraints lazily. An omitted receiver can only lower
+    # the optimum of this relaxation. Check ALL windows at each solution.
+    included = set()
+
+    def include(k):
+        model_rows.extend([len(rhs)] * (counts + 1))
+        model_cols.extend(range(counts + 1))
+        model_vals.extend([*power[:, k], -1.0])
+        lhs.append(-np.inf)
+        rhs.append(0.0)
+        included.add(k)
+
+    floor = sum(power[ids == i].min(axis=0) for i in range(n))
+    include(int(floor.argmax()))
+    lower = max(1.0, float(floor.max()))
+    if lower > 100:
+        raise ValueError("No simultaneous placement below the window limit")
+    todo = [(lower, 100.0, 0.0)]
+    loss = math.inf
+    selected = None
+    calls = 0
+    remaining = math.inf
+    while todo:
+        left, right, bound = todo.pop()
+        if loss - bound <= tolerance:
+            continue
+        if calls >= max_calls:
+            remaining = min(remaining, bound)
+            continue
+        slope = 10 * math.log10(right / left) / (right - left) if right > left else 0.0
+        intercept = 10 * math.log10(left) - slope * left
+        model = coo_matrix(
+            (model_vals, (model_rows, model_cols)), shape=(len(rhs), counts + 1)
+        ).tocsc()
+        solution = milp(
+            np.r_[penalty, slope],
+            integrality=np.r_[np.ones(counts), 0],
+            bounds=Bounds(np.r_[np.zeros(counts), left], np.r_[np.ones(counts), right]),
+            constraints=LinearConstraint(model, lhs, rhs),
+            options={"mip_rel_gap": 0.0},
+        )
+        calls += 1
+        if solution.status == 2:
+            continue
+        if not solution.success or not np.isfinite(solution.mip_dual_bound):
+            raise ValueError("No trustworthy simultaneous placement bound")
+        idx = np.flatnonzero(solution.x[:-1] > 0.5)
+        if len(idx) != n or list(ids[idx]) != list(range(n)):
+            raise ValueError("Incomplete simultaneous solution")
+        at = power[idx].sum(axis=0)
+        peak = max(1.0, float(at.max()))
+        y = float(np.clip(solution.x[-1], left, right))
+        lb = max(bound, float(solution.mip_dual_bound) + intercept - 1e-7)
+        if peak <= 100:
+            exact = float(penalty[idx].sum()) + 10 * math.log10(peak)
+            if exact < loss:
+                selected = idx
+                loss = exact
+        if loss - lb <= tolerance:
+            continue
+        missed = [int(k) for k in np.flatnonzero(at > y + 1e-8) if k not in included]
+        if missed:
+            for k in missed:
+                include(k)
+            todo.append((left, right, lb))
+        elif left + 1e-8 < y < right - 1e-8:
+            todo.extend([(y, right, lb), (left, y, lb)])
+        else:
+            remaining = min(remaining, lb)
+    if selected is None:
+        raise ValueError(
+            "No verified simultaneous placement under the current constraints"
+        )
+    gap = max(0.0, loss - remaining)
+    chosen = [options[i] for i in selected]
+    if any(overlap(v, u) for i, u in enumerate(chosen) for v in chosen[:i]):
+        raise ValueError("Outdoor service reservations overlap")
+    return chosen, dict(
+        solver="scipy.optimize.milp",
+        states=calls,
+        stations=list(map(len, feasible)),
+        receiver_count=power.shape[1],
+        constrained_receivers=len(included),
+        conflicts=conflicts,
+        search_complete=gap <= tolerance,
+        retained_score_gap_bound=max(gap, tolerance),
+    )

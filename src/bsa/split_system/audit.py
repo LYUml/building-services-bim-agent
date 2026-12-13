@@ -86,6 +86,8 @@ def review(model, b, levels, system, rows, receipt):
     source = spaces.parse(model)
     acoustic = {}
     results = {}
+    combined = b["split"].get("all_storeys") and len(levels) > 1
+    active = {}
     for level in levels:
         units = {}
         for room in level["rooms"]:
@@ -125,9 +127,22 @@ def review(model, b, levels, system, rows, receipt):
             units[name] = dict(
                 xyz=metrics["outdoor_xyz"], cooling_lwa=metrics["cooling_lwa"]
             )
-        acoustic[level["id"]] = sound.review(
-            units, sound.survey_windows(source, level["id"], b["split"]), b["split"]
-        )
+        if combined:
+            active.update(units)
+        else:
+            acoustic[level["id"]] = sound.review(
+                units, sound.survey_windows(source, level["id"], b["split"]), b["split"]
+            )
+    if combined:
+        windows = sound.survey_windows(source, levels[0]["id"], b["split"])
+        total = sound.review(active, windows, b["split"])
+        if not close(
+            total["worst_dba"], system["outcome"]["combined"]["worst_dba"], 0.005
+        ):
+            raise ValueError("Combined noise differs after native reopening")
+        total["source_levels"] = [lv["id"] for lv in levels]
+        total["source_count"] = len(active)
+        acoustic["combined"] = total
     return dict(
         rooms=results,
         noise=acoustic,

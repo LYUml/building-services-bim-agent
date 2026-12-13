@@ -258,9 +258,14 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             ):
                 txt(37, 469 + j * 18, line, 10, ink)
     for floor, v in service["noise"].items():
+        source = (
+            f"{v['source_count']} units on {len(v['source_levels'])} floors together"
+            if "source_levels" in v
+            else f"Source floor {floor}"
+        )
         page(
             "Cooling noise at the facade",
-            f"Source floor {floor}   /   Top ten of {len(v['receivers'])} window centres   /   "
+            f"{source}   /   Top ten of {len(v['receivers'])} window centres   /   "
             + (
                 "All surveyed storeys"
                 if b["split"].get("all_storeys")

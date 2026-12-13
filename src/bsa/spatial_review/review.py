@@ -162,7 +162,8 @@ def evaluate(m, levels, a, receipt, rows, annual):
                 shapes.append(
                     bimcraft.Prism(key, "Unit", outer, z - h / 2, z + h / 2, True)
                 )
-            noise = annual["services"]["noise"][lv["id"]]
+            surveyed = annual["services"]["noise"]
+            noise = surveyed.get(lv["id"]) or surveyed["combined"]
             if noise["status"] != "pass":
                 sources = ["O" + r["key"][1:] for r in lv["rooms"]]
                 add(
