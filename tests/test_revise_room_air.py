@@ -150,6 +150,40 @@ def test_any_changed_source_or_issued_file_stops_reuse(tmp_path, monkeypatch, na
         revision.snapshot(root, tmp_path / "new")
 
 
+def test_previous_thermostat_trials_are_retained(tmp_path, monkeypatch):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    root = issue(tmp_path)
+    folder = root / "Control" / "0"
+    folder.mkdir(parents=True)
+    old = folder.parent / "original.json"
+    old.write_text("{}")
+    data = {"weather_sha256": digest(old)}
+    for mode in ("base", "near_rating"):
+        data[mode] = dict(idf_sha256=digest(old), sql_sha256=digest(old))
+        (folder / mode).mkdir()
+        for file in ("model.idf", "eplusout.sql", "climate.epw"):
+            (folder / mode / file).write_bytes(old.read_bytes())
+    annual = folder / "annual.json"
+    annual.write_text(json.dumps(data))
+    decision = dict(
+        original_sha256=digest(old),
+        attempts=[
+            dict(cases={}, annual_sha256=digest(annual)),
+            dict(reasons=["capacity"]),
+        ],
+    )
+    files = {}
+    revision.bind_controls(root, decision, files)
+    assert len(files) == 8
+    revision.check_manifest({"files": files})
+    (folder / "near_rating/eplusout.sql").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Changed previous issue"):
+        revision.check_manifest({"files": files})
+    annual.write_text("{}")
+    with pytest.raises(ValueError, match="previous control study"):
+        revision.bind_controls(root, decision, {})
+
+
 def test_sibling_rollback_and_path_selection(tmp_path, monkeypatch):
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     root = issue(tmp_path)

@@ -220,6 +220,19 @@ def summary(con, rooms, rows, b, *, rating_points=None):
 
             result[k]["program"], ventilation = reconcile(r, b, awake, val, equal)
             fans += ventilation
+        if "control_study" in b:
+            from .design import heating
+
+            result[k]["heat_c"] = heating(r, b)
+            for mode, value in (
+                ("Heating", heating(r, b)),
+                ("Cooling", b["loads"]["cool_c"]),
+            ):
+                equal(
+                    val(k, "Zone Thermostat " + mode + " Setpoint Temperature", "C"),
+                    value,
+                    k + " " + mode + " control",
+                )
     equal(fans, hourly[3], "fan energy")
     equal(cooling, hourly[2], "coil cooling energy")
     return dict(
@@ -246,12 +259,12 @@ def reviewed_warnings(path):
     return warnings
 
 
-def replay_base(root, rooms, rows, b, report):
+def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
     """Rebuild the primary simulation input and reconcile its original hourly database."""
     from bsa import workspace
 
-    base = report["base"]
-    folder = root / "base"
+    base = report[mode]
+    folder = root / mode
     epw, template, model, sql = [
         folder / name for name in ("climate.epw", "in.idf", "model.idf", "eplusout.sql")
     ]
@@ -271,20 +284,28 @@ def replay_base(root, rooms, rows, b, report):
     ]
     if [sha(v) for v in files] != expected:
         raise ValueError("Changed annual replay evidence")
+    extra = {"cooling": cooling} if cooling is not None else {}
     design = idf(
-        rooms, rows, b, weather(epw, b), b["simulation"]["shgc"], base["solar_targets"]
+        rooms,
+        rows,
+        b,
+        weather(epw, b),
+        b["simulation"]["shgc"],
+        base["solar_targets"],
+        **extra,
     )
     if template.read_text(encoding="ascii") != design:
         raise ValueError("Primary simulation input disagrees with installation")
     with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as con:
-        actual = summary(con, rooms, rows, b)
+        args = {"rating_points": cooling} if cooling is not None else {}
+        actual = summary(con, rooms, rows, b, **args)
     if any(base.get(k) != v for k, v in actual.items()):
         raise ValueError("Primary simulation summary disagrees with SQL")
     if [sha(v) for v in files] != expected:
         raise ValueError("Annual evidence changed during review")
 
 
-def annual(root, rooms, rows, b, epw, exe, targets=()):
+def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
     from .refinement import compare
     from bsa.split_system import rating
 
@@ -303,10 +324,14 @@ def annual(root, rooms, rows, b, epw, exe, targets=()):
         *([("initial", s["shgc"])] if targets else []),
         *extra,
     ]:
+        if screen and name not in ("base", "near_rating"):
+            continue
         controls = list(targets) if name in ("base", "near_rating") else []
         cooling = report["cooling_basis"]["rooms"] if name == "near_rating" else None
         settings = (
-            dict(b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]))
+            dict(
+                b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]), _room_heat_c={}
+            )
             if name == "reference"
             else b
         )
@@ -323,7 +348,7 @@ def annual(root, rooms, rows, b, epw, exe, targets=()):
         with closing(
             sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)
         ) as c:
-            report[name] = summary(c, rooms, rows, b, rating_points=cooling)
+            report[name] = summary(c, rooms, rows, settings, rating_points=cooling)
             windows = c.execute(
                 "SELECT s.SurfaceName,c.Name FROM Surfaces s JOIN Constructions c USING(ConstructionIndex) WHERE s.ClassName='Window'"
             ).fetchall()
@@ -349,6 +374,12 @@ def annual(root, rooms, rows, b, epw, exe, targets=()):
             idf_sha256=sha(out / "model.idf"),
             sql_sha256=sha(sql),
         )
+        if "control_study" in b:
+            report[name]["room_heat_c"] = settings.get("_room_heat_c", {})
+    if screen:
+        report.update(weather_sha256=s["epw_sha256"], construction_approved=False)
+        (root / "annual.json").write_text(json.dumps(report, indent=2, allow_nan=False))
+        return report
     report.update(
         control_change_kwh=report["initial" if targets else "base"]["total_kwh"]
         - report["reference"]["total_kwh"],

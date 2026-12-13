@@ -29,6 +29,9 @@ def run(
 
     (m, b), hashes, d = files(model, brief, out)
     design.validate(b)
+    controlled = "control_study" in b
+    if controlled and refine_from:
+        raise ValueError("Study thermostat changes separately from a glazing amendment")
     if not workspace.allowed(weather):
         raise ValueError("Project weather required")
     energy.weather(weather, b)
@@ -70,7 +73,26 @@ def run(
         raw = json.dumps(p, allow_nan=False).encode("utf8")
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
+    if "control_study" in p:
+        raise ValueError(
+            "Recompute controls from the initial proposal and original task"
+        )
     rows, a = integration.compile_submission(m, b, p, levels, rooms)
+    exe, _ = runpy.run_path(str(workspace.ROOT / "scripts/setup_energy.py"))["restore"](
+        room_air=True
+    )
+    d.mkdir(parents=True, exist_ok=False)
+    if controlled:
+        from . import controls, control_report
+
+        b, p = controls.study(
+            d / "Control", m, b, p, rooms, run=dict(raw=raw, weather=weather, exe=exe)
+        )
+        rows, a = integration.compile_submission(m, b, p, levels, rooms)
+        raw = json.dumps(p, allow_nan=False).encode("utf8")
+        for level in a["levels"]:
+            for item in level["boundaries"]:
+                item["control"] = controls.note(item, b)
     notes = {
         k: f"Proposed solar control / SHGC {b['simulation']['variant_shgc']:g} / verify on site"
         for k in targets
@@ -88,10 +110,6 @@ def run(
                 spec = usage[item["key"]]
                 item["kind"] = spec["use"]
                 item["program"] = program.comment(spec)
-    exe, _ = runpy.run_path(str(workspace.ROOT / "scripts/setup_energy.py"))["restore"](
-        room_air=True
-    )
-    d.mkdir(parents=True, exist_ok=False)
     if b.get("split"):
         (d / "inputs").mkdir()
         for name, source, expected in zip(
@@ -112,6 +130,9 @@ def run(
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
     data = annual.annual(d / "energy", rooms, measured, b, weather, exe, targets)
+    if controlled:
+        controls.verify_final(p, receipt, data, b)
+        data["control_study"] = p["control_study"]
     if "frame" in receipt["survey"]:
         edges = [*a["ducts"].values(), *a.get("services", {}).get("pipes", {}).values()]
         angle = frame.rotation(a["levels"], edges)
@@ -237,6 +258,13 @@ def run(
                     floor,
                     data,
                 )
+            if name.startswith("M-0") and controlled:
+                control_report.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    data,
+                )
             if "ifc_sha256" in m:
                 sheet.verify_ifc_text(
                     d / name / "reopened/source-export.dxf",
@@ -263,6 +291,8 @@ def run(
         facade.verify_report(text, service["rooms"])
         if "room_program" in b:
             program.verify_report(text, data["base"]["zones"])
+        if controlled:
+            control_report.verify_report(text, p["control_study"])
         if basis:
             revision.verify_report(text, change)
         wind.verify_report(text, service["wind"])
@@ -308,7 +338,12 @@ def run(
     if (
         [digest(x) for x in (model, brief)] != hashes
         or proposal
-        and digest(proposal) != artifacts["Proposal"]
+        and digest(proposal)
+        != (
+            p["control_study"]["original_sha256"]
+            if controlled
+            else artifacts["Proposal"]
+        )
         or digest(weather) != data["weather_sha256"]
     ):
         raise ValueError("Input changed")
@@ -316,12 +351,19 @@ def run(
     if basis:
         revision.check_manifest(basis)
     uncertain = []
+    if controlled and controls.status(p["control_study"])["hold"]:
+        uncertain.extend(controls.target_keys(data))
     for k, v in data["base"]["zones"].items():
-        if v["comfort"]["status"] == "review":
+        if v["comfort"]["status"] == "review" and k not in uncertain:
             uncertain.append(k)
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        **(
+            dict(control_study=controls.status(p["control_study"]))
+            if controlled
+            else {}
+        ),
         **(
             dict(
                 revision=revision.disposition(

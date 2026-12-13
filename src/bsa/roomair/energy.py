@@ -156,6 +156,9 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
     put(
         "HVACTemplate:Thermostat", "Control", "", params["heat_c"], "", params["cool_c"]
     )
+    settings = b.get("_room_heat_c", {})
+    for key, value in sorted(settings.items()):
+        put("HVACTemplate:Thermostat", key + "Control", "", value, "", params["cool_c"])
 
     def surface(zone, name, kind, exposed, coords):
         condition = "Outdoors" if exposed else "Adiabatic"
@@ -291,7 +294,7 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
         put(
             "HVACTemplate:Zone:PTHP",
             k,
-            "Control",
+            k + "Control" if k in settings else "Control",
             rate,
             rate,
             0,
@@ -329,6 +332,14 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
             0,
         )
     put("Output:SQLite", "SimpleAndTabular")
+    if "control_study" in b:
+        for mode in ("Heating", "Cooling"):
+            put(
+                "Output:Variable",
+                "*",
+                "Zone Thermostat " + mode + " Setpoint Temperature",
+                "Hourly",
+            )
     put("Output:Table:SummaryReports", "AnnualBuildingUtilityPerformanceSummary")
     if "room_program" in b:
         for code in (program.FLOW, program.POWER, program.SENSIBLE, program.LATENT):

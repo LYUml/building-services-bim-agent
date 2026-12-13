@@ -137,7 +137,7 @@ def room_enclosure(doc, levels):
             room = doc.Create.NewRoom(level, DB.UV(x / 0.3048, y / 0.3048))
             room.Number = r["key"]
             room.get_Parameter(BIP.ROOM_NAME).Set(r["kind"])
-            lines = [r[k] for k in ("target", "program") if r.get(k)]
+            lines = [r[k] for k in ("target", "program", "control") if r.get(k)]
             if lines:
                 room.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).Set(
                     " || ".join(lines)
@@ -173,6 +173,7 @@ def room_check(doc):
     )
     notes = {}
     program = {}
+    control = {}
     for room in rooms:
         value = room.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).AsString() or ""
         for line in value.split(" || "):
@@ -181,6 +182,8 @@ def room_check(doc):
                     room.get_Parameter(BIP.ROOM_NAME).AsString(),
                     line,
                 ]
+            elif line.startswith("Heat "):
+                control[room.Number] = line
             elif line:
                 notes[room.Number] = line
     result = dict(
@@ -192,6 +195,8 @@ def room_check(doc):
     )
     if program:
         result["program"] = program
+    if control:
+        result["control"] = control
     if JOB.get("project_angle"):
         result["frame"] = read_frame(doc)
     return result

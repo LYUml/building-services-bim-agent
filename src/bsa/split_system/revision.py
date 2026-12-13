@@ -91,8 +91,31 @@ def snapshot(folder, destination):
     )
     if prev["plan"]["input_sha256"] != [sha["Model"], sha["Brief"]]:
         raise ValueError("Previous proposal identity")
+    if "control_study" in prev["plan"]:
+        bind_controls(root, prev["plan"]["control_study"], files)
     check_manifest(prev)
     return prev
+
+
+def bind_controls(root, decision, files):
+    """Retain the original control proposal and every completed comparison."""
+    files[load(root, "Control/original.json")] = decision["original_sha256"]
+    for i, option in enumerate(decision["attempts"]):
+        if "cases" not in option:
+            continue
+        folder = "Control/" + str(i) + "/"
+        path = load(root, folder + "annual.json")
+        files[path] = option["annual_sha256"]
+        if digest(path) != files[path]:
+            raise ValueError("Changed previous control study")
+        data = read(path)
+        for mode in ("base", "near_rating"):
+            for name, expected in (
+                ("model.idf", data[mode]["idf_sha256"]),
+                ("eplusout.sql", data[mode]["sql_sha256"]),
+                ("climate.epw", data["weather_sha256"]),
+            ):
+                files[load(root, folder + mode + "/" + name)] = expected
 
 
 def retain(prior, zone, slots, scene, windows, b, group):

@@ -28,7 +28,7 @@ def duty(r, b):
         + gl * params["solar_glass_w_m2"]
     )
     wet = a * params["latent_w_m2"] + m * params["latent_heat"] * params["delta_w"]
-    heat = ua * (params["heat_c"] - params["cold_c"])
+    heat = ua * (heating(r, b) - params["cold_c"])
     evidence = {}
     if "room_program" in b:
         from .program import design_gains
@@ -43,6 +43,12 @@ def duty(r, b):
     return dict(
         sensible_w=sens, latent_w=wet, cooling_w=sens + wet, heating_w=heat, **evidence
     )
+
+
+def heating(room, b):
+    if "_room_heat_c" in b:
+        return b["_room_heat_c"].get(room["key"], b["loads"]["heat_c"])
+    return b["loads"]["heat_c"]
 
 
 def choose(load, b):
@@ -305,6 +311,12 @@ def solve(r, b, obstacles=()):
 
 
 def validate(b):
+    if "_room_heat_c" in b:
+        raise ValueError("Heating decisions belong to the verified plan")
+    if "control_study" in b:
+        from .controls import validate
+
+        validate(b)
     if "room_program" in b:
         gains = b["simulation"]["light_w_m2"] + b["simulation"]["equipment_w_m2"]
         if (

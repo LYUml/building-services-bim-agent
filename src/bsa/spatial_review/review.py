@@ -338,6 +338,15 @@ def run(model, brief, issued, out):
     design.validate(b)
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
+    if "control_study" in b:
+        from bsa.roomair import controls
+
+        b, reconstructed = controls.study(d / "Control", m, b, p, rooms)
+        if p != json.loads(json.dumps(reconstructed, allow_nan=False)):
+            raise ValueError("Changed control proposal")
+        controls.verify_final(p, receipt, annual, b)
+    elif "control_study" in p:
+        raise ValueError("Missing control authority")
     rows, a = integration.compile_submission(m, b, p, levels, rooms)
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
     if "room_program" in b:
@@ -349,6 +358,19 @@ def run(model, brief, issued, out):
         from bsa.split_system import wind
 
         replay_base(d / "energy", rooms, measured, b, annual)
+        if "control_study" in b:
+            from bsa.split_system import rating
+
+            points = rating.estimate(measured, b)["rooms"]
+            replay_base(
+                d / "energy",
+                rooms,
+                measured,
+                b,
+                annual,
+                mode="near_rating",
+                cooling=points,
+            )
         service["wind"] = wind.evaluate(m, b, service, receipt, annual, d / "energy")
         if (
             not workspace.allowed(d / "services.json")

@@ -250,6 +250,9 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     ]:
         text(x, 320, label, 3.25, True)
     anchors = {}
+    if "control_study" in annual:
+        from .control_report import label as control_label
+        text(524,422,"Proposed heating setpoints    /    Confirm thermostat resolution",3.3,True)
     if programmed:
         from .program import label as outdoor_label
         text(524,395,"Design people and outdoor L/s    /    Existing balanced air    /    Verify on site",3.3,True)
@@ -261,6 +264,8 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             name = "S" + j
             text(524 + 49 * i, 362, name + " " + a["nodes"][name]["selection"], 3.3, True)
         zone = annual["base"]["zones"][k]
+        if "control_study" in annual:
+            text(524 + 49*i,409,control_label(k,zone),3.2,True)
         if programmed:
             text(524 + 49*i,380,outdoor_label(k,zone["program"]),3.2,True)
         ct = zone["comfort"]

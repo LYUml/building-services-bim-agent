@@ -34,3 +34,29 @@ For a room-air design, include `room_program` in the project brief. Supply the p
 4. Keep the first issue and run with `revise_from` after a change. Verify changes in equipment size, capacity, operating point, physical routing and schedules individually. Adjacent zones can show small numerical or physical changes. Check the review issues and hourly outputs before accepting a revision.
 
 This mode does not size outdoor-air ducts or approve an existing installation. Field flows, controls, intake quality, balance, operating hours, pressure and fan performance all need evidence. A missing use profile stops the run. Omitting the entire block retains the earlier aggregate load model.
+
+## Automatic control review
+
+When the task allows specific alternative heating setpoints, add the following block at the top level of the split brief. Replace the example with project values, including a source and an electricity allowance for the entire model. Check the controller and permitted deadband. Without this input, the original heating setting remains fixed.
+
+```json
+{
+  "control_study": {
+    "source": "Development assumption. Verify controller increments and operating limits.",
+    "heating_c": [23.1, 23.2, 23.5],
+    "max_extra_kwh": 30
+  }
+}
+```
+
+Use `bsa_issue_room_air` over MCP or run the commands below. The design-only command produces the initial proposal. The issue command simulates, checks and amends the authoritative plan before creating native components. Supply `--revise-from issued` and a fresh output path on a later issue. Issue glazing refinements separately.
+
+~~~powershell
+bsa coordination issue-room-air building.json brief.json --weather climate.epw --out issued --revit $revit --runner $runner --autocad $autocad
+bsa coordination review-room-air building.json brief.json issued --out reviewed
+~~~
+
+* The control study checks primary and near-rating cooling assumptions with the same proposed split equipment, fan pressure and site weather. It tries each permitted alternative once across the rooms that fail at either speed in either calculation. All other rooms retain the task's heating setpoint. Up to six alternatives are supported, with precision up to 0.01 C. No field capability is inferred from the permitted precision.
+* The search stops immediately when there is no comfort issue. Each trial checks equipment duty first. A required equipment change disqualifies the control-only option. Completed trials must meet both comfort tests with complete data in every room, preserve in-band hours and avoid additional heating or cooling unmet hours, new simulation warnings or exceeding either annual allowance. Choose the lowest total electricity in the primary calculation, then in the rating sensitivity. If none qualify, keep the original settings and review the outstanding issues.
+* Inspect `Control/original.json`, `Control/<index>/annual.json`, the associated EnergyPlus inputs and SQL outputs, `plan.json` and `issue.json`. Each attempted setting records its own reasons. Preserve the full folder. To roll back, remove the optional control study in a fresh brief and reissue from the original source model. The original proposal remains bound to its original brief hash.
+* Compare room comments on the reopened model, heating duty and proposed temperature on M-001 and the control decision in Performance.pdf. The heating setting is a proposed operating condition in the room properties. Verify actual thermostats and commissioning separately. The reopened simulation must reproduce the selected comparison. The independent `bsa_review_room_air` command rechecks saved trials, hourly setpoints, primary and rating results and service evidence without authoring.

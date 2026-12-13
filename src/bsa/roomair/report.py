@@ -68,8 +68,11 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     lz = b["loads"]
     lim = b["limits"]
 
+    def comfortable(z):
+        return all(z[c]["status"] == "pass" for c in ("comfort", "sensitivity"))
+
     def passing(r):
-        return sum(z["comfort"]["status"] == "pass" for z in r["zones"].values())
+        return sum(comfortable(z) for z in r["zones"].values())
 
     page(
         "Room performance and control choice",
@@ -79,7 +82,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         (36, "CONDITIONED AREA", f"{base['area_m2']:.1f} m2"),
         (242, "ELECTRICITY", f"{base['total_kwh']:.1f} kWh"),
         (446, "SPACE HVAC", f"{base['hvac_kwh']:.1f} kWh"),
-        (645, "COMFORT", f"{passing(base)} / {len(rows)} rooms"),
+        (645, "COMFORT AT BOTH SPEEDS", f"{passing(base)} / {len(rows)} rooms"),
     ]:
         txt(x, 133, label, 9, sea, True)
         txt(x, 162, kpi, 18, ink, True)
@@ -113,7 +116,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             xs,
             [
                 title,
-                v["heat_c"],
+                "By room" if v.get("room_heat_c") else v["heat_c"],
                 "Mixed" if v.get("solar_targets") else v["shgc"],
                 f"{v['hvac_kwh']:.1f}",
                 f"{v['total_kwh']:.1f}",
@@ -143,13 +146,13 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     unset = [
         k
         for k, z in base["zones"].items()
-        if not z["unmet_pass"] or z["comfort"]["status"] != "pass"
+        if not z["unmet_pass"] or not comfortable(z)
     ]
     for i, line in enumerate(
         [
             "Review distribution     "
             + (", ".join(fail) or "All rooms within project reach and area limits"),
-            "Review temperature or comfort     "
+            "Review unmet hours or comfort at either speed     "
             + (
                 ", ".join(unset)
                 or "All rooms within project control and awake-hour limits"
@@ -610,6 +613,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if "revision" in perf:
         from bsa.split_system.revision import pages
         pages(perf["revision"],page,row,txt,ink,rust)
+    if "control_study" in perf:
+        from .control_report import pages as control_pages
+        control_pages(perf["control_study"],b,page,row,txt,ink,rust)
     page(
         "Model and calculation records",
         "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",

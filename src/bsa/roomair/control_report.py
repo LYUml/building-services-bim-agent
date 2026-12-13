@@ -1,0 +1,167 @@
+"""Review the setpoint decision in the reopened schedule and performance report."""
+
+TITLE = "Heating setpoint decision"
+
+
+def label(key, zone):
+    return f"{key}  {zone['heat_c']:g} C"
+
+
+def verify_sheet(export, sheet, level, annual):
+    import ezdxf
+
+    x0, y0 = sheet["window"][:2]
+    scale = sheet["scale"]
+    values = [
+        ((t.dxf.insert.x - x0) / scale, (t.dxf.insert.y - y0) / scale, t.dxf.text)
+        for t in ezdxf.readfile(export).modelspace().query("TEXT")
+    ]
+    for i, r in enumerate(level["rooms"]):
+        k = r["key"]
+        expected = label(k, annual["base"]["zones"][k])
+        if [
+            s
+            for x, y, s in values
+            if abs(x - (524 + 49 * i)) < 0.05 and abs(y - 409) < 0.05
+        ] != [expected]:
+            raise ValueError("Reopened thermostat schedule " + k)
+
+
+def trial_fields(study, i):
+    t = study["attempts"][i]
+    first = study["attempts"][0]["cases"]
+    name = "Initial" if not i else "Trial " + str(i)
+    if "cases" not in t:
+        return [name, f"{t['heating_c']:g}", "-", "-", "-", "-", t["reasons"][0]]
+    data = t["cases"]
+    reason = "Selected" if i == study["selected"] and not t["reasons"] else "Feasible"
+    if t["reasons"]:
+        reason = t["reasons"][0]
+        if len(t["reasons"]) > 1:
+            reason += f" +{len(t['reasons']) - 1}"
+    return [
+        name,
+        f"{t['heating_c']:g}",
+        *[f"{data[k]['total_kwh']:.2f}" for k in ("base", "near_rating")],
+        *[
+            f"{data[k]['total_kwh'] - first[k]['total_kwh']:+.2f}"
+            for k in ("base", "near_rating")
+        ],
+        reason,
+    ]
+
+
+def zone_fields(study, k):
+    before = study["attempts"][0]["cases"]
+    after = study["attempts"][study["selected"]]["cases"]
+    start, end = [c["base"]["rooms"][k] for c in (before, after)]
+    return [
+        k,
+        f"{start['heat_c']:g}",
+        f"{end['heat_c']:g}",
+        str(end["hours"]),
+        *[
+            str(c[m]["rooms"][k]["sensitivity"])
+            for m in ("base", "near_rating")
+            for c in (before, after)
+        ],
+        f"{end['unmet_h']:.2f}",
+    ]
+
+
+def pages(study, b, page, row, txt, ink, rust):
+    initial = study["attempts"][0]["cases"]["base"]
+    rooms = sorted(initial["rooms"])
+    for start in range(0, len(rooms), 6):
+        page(
+            TITLE,
+            "Two annual cooling capacity assumptions. Electricity in kWh. The rating sensitivity uses the same heating settings and cooling setpoint.",
+        )
+        cols = [41, 113, 170, 264, 360, 454, 544]
+        row(
+            122,
+            cols,
+            [
+                "Setting",
+                "Heat C",
+                "Primary",
+                "Rating",
+                "Change P",
+                "Change R",
+                "Finding or decision",
+            ],
+            True,
+        )
+        for i, t in enumerate(study["attempts"]):
+            row(146 + i * 18, cols, trial_fields(study, i))
+        txt(
+            37,
+            275,
+            study["reason"]
+            + f"     /     Limit in each calculation   {study['max_extra_kwh']:g} kWh above the initial proposal",
+            11,
+            ink,
+            True,
+        )
+        txt(
+            37,
+            296,
+            "Only rooms missing an occupied comfort target are eligible. All settings keep the same equipment and cooling setpoint.",
+            10,
+        )
+        s = b["simulation"]
+        txt(
+            37,
+            324,
+            f"Occupied hours meeting PMV and PPD at {s['sensitivity_ms']:g} m/s     /     Required fraction   {s['comfort_fraction']:.1%}     /     P and R refer to primary and rating",
+            10,
+            ink,
+            True,
+        )
+        cols = [41, 104, 184, 259, 328, 414, 502, 587, 680]
+        row(
+            350,
+            cols,
+            [
+                "Room",
+                "Initial C",
+                "Final C",
+                "Hours",
+                "P before",
+                "P after",
+                "R before",
+                "R after",
+                "P unmet h",
+            ],
+            True,
+        )
+        for j, k in enumerate(rooms[start : start + 6]):
+            row(374 + 17 * j, cols, zone_fields(study, k))
+        txt(37, 481, "Authority    /    " + study["source"], 10, ink)
+        txt(
+            37,
+            502,
+            "Check the installed thermostat resolution and verify local air speed. The zone model does not establish occupant air movement.",
+            10,
+            rust,
+            True,
+        )
+        txt(
+            37,
+            523,
+            "Plan records include all attempts and reasons. Revert by using the original settings and rechecking the original proposal.",
+            10,
+        )
+
+
+def verify_report(text, study):
+    body = " ".join(text.split())
+    count = (len(study["attempts"][0]["cases"]["base"]["rooms"]) + 5) // 6
+    if body.count(TITLE) != count or study["reason"] not in body:
+        raise ValueError("Missing thermostat decision")
+    for i in range(len(study["attempts"])):
+        if body.count(" ".join(trial_fields(study, i))) != count:
+            raise ValueError("Missing thermostat trial " + str(i))
+    for key in study["attempts"][0]["cases"]["base"]["rooms"]:
+        if body.count(" ".join(zone_fields(study, key))) != 1:
+            raise ValueError("Missing thermostat change " + key)

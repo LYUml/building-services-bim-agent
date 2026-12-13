@@ -78,8 +78,8 @@ def check_sql(path, rates, counts):
         return fans
 
 
-def run(root, first):
-    d = root / str(first) / "issued"
+def run(root, first, *, name=None, setpoints=None):
+    d = root / (name or str(first)) / "issued"
     manifest = read(d / "issue.json")
     require(
         not manifest["host_warnings"] and manifest["revit_exit"] == 0, "Revit status"
@@ -157,6 +157,8 @@ def run(root, first):
         sensible = ua * 9 + 11 * a + 86 * gl + n * 70 + 0.2 * rate
         latent = mass * 10000 + 45 * n
         cooling = sensible + latent
+        heat_c = setpoints[k] if setpoints else 23
+        heating = ua * (heat_c + 7)
         candidates = [
             ("FDXM25F9", "RXM25R9", 2350, 1810, 3200),
             ("FDXM35F9", "RXM35R9", 3320, 2260, 4000),
@@ -167,7 +169,7 @@ def run(root, first):
             if t[2] >= 1.1 * cooling
             and t[3] >= 1.1 * sensible
             and t[2] - t[3] >= 1.1 * latent
-            and t[4] >= 1.1 * ua * 30
+            and t[4] >= 1.1 * heating
         )
         r = receipt["survey"]["program"][k]
         require(
@@ -203,9 +205,20 @@ def run(root, first):
                     "air flow and neck",
                 )
         require(cell(524 + 49 * i, 380) == f"{k}  {n}p  {rate:.2f}", "DWG occupancy")
+        if setpoints:
+            require(
+                receipt["survey"]["control"][k]
+                == f"Heat {heat_c:g} C / Cool 24 C / Proposed"
+                and cell(524 + 49 * i, 409) == f"{k}  {heat_c:g} C",
+                "reopened thermostats",
+            )
+            require(
+                f"{round(sensible)} {round(latent)} {round(heating)} 145 254" in report,
+                "thermal duties in report",
+            )
         require(
             [cell(x, 508 - 14 * i) for x in (524, 633, 660, 689, 737, 758)]
-            == [k, str(round(cooling)), str(round(30 * ua)), indoor, "145", "254"],
+            == [k, str(round(cooling)), str(round(heating)), indoor, "145", "254"],
             "DWG duty",
         )
         require(
