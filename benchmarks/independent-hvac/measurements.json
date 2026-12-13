@@ -1,0 +1,36 @@
+{
+  "scope": "Separate development checks only. No pairing, grading or field claims.",
+  "shared_initial": {
+    "duct_skin_m2": 120.573132,
+    "pipe_m": 0.0,
+    "equipment": 12,
+    "observations_sha256": "2dfcd58471584ceb4f7f06a8e25943081c1236f5555d700af6f363632d3e4c8e",
+    "duct_m": 152.53,
+    "hvac_kwh": 17983.033908,
+    "peak_kw": 14.549859,
+    "comfort_pct": 81.15677321156774,
+    "unmet_h": 9.25,
+    "rooms": 17
+  },
+  "shared_revision": {
+    "duct_skin_m2": 128.566846,
+    "pipe_m": 0.0,
+    "equipment": 12,
+    "observations_sha256": "685cd05ed975dbccc37bc3013b08faab9eaba3a67897eeccce3fb8ec88da7280",
+    "duct_m": 155.27,
+    "hvac_kwh": 22546.252709,
+    "peak_kw": 16.582465,
+    "comfort_pct": 81.15677321156774,
+    "unmet_h": 9.25,
+    "rooms": 17
+  },
+  "split_revision": {
+    "duct_skin_m2": 1.149069,
+    "pipe_m": 32.576809,
+    "equipment": 12,
+    "observations_sha256": "8a3a40165bc2d4e9942bcefdb8fb95300bae4c14f8411ffd1023ade3540c554c",
+    "duct_m": 1.2,
+    "receptors": 206,
+    "receptor_dba": 44.927012
+  }
+}

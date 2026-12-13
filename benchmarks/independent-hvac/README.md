@@ -2,6 +2,8 @@
 
 ## Release criteria under development
 
+See the [independent measurements and materiality rules](REVIEW.md) for the two rounds and the [separate development checks](measurements.json). Run `python benchmarks/independent-hvac/quality.py ROOT DRAW_SHA REVIEW_SHA` only after locking every anonymous review. A comparison still needs a frozen release, eligible draw, independent execution, drawings and engineering evidence.
+
 This is the scope for the next comparison. No cases are drawn and no benchmark result is claimed here. [Low-speed](../low-speed/RESULTS.md) remains a failed release attempt and a placement regression. Its shared authoring and energy pipeline cannot establish an advantage in autonomous delivery.
 
 Before selecting projects, freeze a committed candidate with all four spatial integrations, package manifest, installer, original task, sealed change, professional reference pack, sampling code, execution limits, independent review code and scoring rules. Reproduce installation by running Setup.cmd once in a clean Windows profile with only the licensed hosts provided. Compare installed bytes with the frozen package. Resume development on a new revision after any failed trial. Never revise the frozen trial or replace a failed submission.

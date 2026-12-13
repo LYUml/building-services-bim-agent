@@ -50,7 +50,7 @@ def profiles(path):
         return {columns[k]: q for k, q in data.items()}, np.array(periods).T
 
 
-def calculate(out, plan):
+def calculate(out, plan, *, hourly=None):
     proof = read(out / "proof.json")
     for name in [
         "balance.json",
@@ -211,6 +211,21 @@ def calculate(out, plan):
         "HVAC monthly",
     )
     require(bool(faults) == (report["status"] != "pass"), "annual decision")
+    if hourly is not None:
+        hourly.update(
+            hour=list(range(1, 8761)),
+            hvac_electric_kwh=electricity.tolist(),
+            zones={
+                k: dict(
+                    db_c=v[k, "Zone Mean Air Temperature"].tolist(),
+                    mrt_c=v[k, "Zone Mean Radiant Temperature"].tolist(),
+                    rh_pct=v[k, "Zone Air Relative Humidity"].tolist(),
+                    heat_unmet_h=v[k, "Zone Heating Setpoint Not Met Time"].tolist(),
+                    cool_unmet_h=v[k, "Zone Cooling Setpoint Not Met Time"].tolist(),
+                )
+                for k in stats
+            },
+        )
     return dict(
         failed=sorted(faults),
         worst_unmet_h=max(q[0] for q in stats.values()),

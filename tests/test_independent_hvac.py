@@ -11,7 +11,9 @@ BENCH = Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac"
 sys.path.insert(0, str(BENCH))
 try:
     import isolation
+    import measurements
     import parity
+    import quality
     import seals
 finally:
     sys.path.pop(0)
@@ -192,6 +194,10 @@ def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path
     stamp = seals.lock_review(root, d, last, reviews)
     keys = seals.reveal(root, d, stamp)
     assert all(set(row.values()) == set(seals.PARTIES) for row in keys.values())
+    decision = quality.result(root, d, stamp)
+    assert (
+        not decision["comparison_pass"] and decision["wins"] == decision["pairs"] == 0
+    )
     put(root / "reviews/revision/case-3/A/trace", "replacement")
     with pytest.raises(ValueError, match="verdicts changed"):
         seals.reveal(root, d, stamp)
@@ -322,3 +328,141 @@ def test_runtime_library_parity(tmp_path, monkeypatch):
         plain = dict(original, **kw)
         with pytest.raises(ValueError):
             parity.compare(candidate, py)
+
+
+def comparison_fixture():
+    mapping = {
+        case: dict(A="control", B="augmented")
+        if i % 2
+        else dict(A="augmented", B="control")
+        for i, case in enumerate(seals.CASES)
+    }
+    values = dict(
+        hvac_kwh=10000,
+        peak_kw=10,
+        comfort_pct=85,
+        unmet_h=22,
+        receptor_dba=47,
+        duct_skin_m2=110,
+        duct_m=95,
+        pipe_m=20,
+        equipment=3,
+        terminal_paths=24,
+        supply_m3h=3000,
+    )
+    results = {}
+    for phase in seals.ROUNDS:
+        for case, slot in seals.entries():
+            key = "/".join((phase, case, slot))
+            enhanced = mapping[case][slot] == "augmented"
+            results[key] = dict(
+                entry=key,
+                valid=True,
+                basis=phase + case,
+                elapsed_s=100 if enhanced else 200,
+                values=dict(values, hvac_kwh=9450 if enhanced else 10000),
+            )
+    return results, mapping
+
+
+def test_preserve_pairs_reversal_and_absolute_deltas():
+    results, mapping = comparison_fixture()
+    d = quality.compare_all(results, mapping)
+    assert d["wins"] == 3 and d["comparison_pass"]
+    for row in d["cases"].values():
+        assert row["outcome"] == "first"
+        for v in row["metrics"].values():
+            power = v["hvac_kwh"]
+            assert power["delta"] == -550 and power["relative_pct"] == -5.5
+            assert "relative_pct" not in v["receptor_dba"]
+    other = quality.compare_all(
+        results, {k: dict(A=v["B"], B=v["A"]) for k, v in mapping.items()}
+    )
+    assert other["wins"] == 0 and other["losses"] == 3 and not other["comparison_pass"]
+    assert d["mean_advantage"]["paired"] == -other["mean_advantage"]["paired"]
+
+
+@pytest.mark.parametrize(
+    "change,expected",
+    [
+        (dict(hvac_kwh=9999.99), "tie"),
+        (dict(hvac_kwh=10000, duct_skin_m2=60, duct_m=10), "limited"),
+        (dict(comfort_pct=81.9), "trade-off"),
+        (dict(peak_kw=11), "trade-off"),
+        (dict(receptor_dba=50), "trade-off"),
+        (dict(unmet_h=34), "trade-off"),
+        (dict(hvac_kwh=10000, comfort_pct=88), "first"),
+        (dict(hvac_kwh=10000, receptor_dba=44), "first"),
+        (dict(hvac_kwh=10000, unmet_h=10), "first"),
+    ],
+)
+def test_materiality_speed_does_not_score(change, expected):
+    records, labels = comparison_fixture()
+    for record in records.values():
+        if record["elapsed_s"] == 100:
+            record["values"].update(change)
+    d = quality.compare_all(records, labels)
+    assert {v["outcome"] for v in d["cases"].values()} == {expected}
+    assert d["comparison_pass"] == (expected == "first")
+
+
+def test_only_persistent_benefits_count_and_no_invalid_awards():
+    records, labels = comparison_fixture()
+    records["revision/case-1/A"]["values"].update(hvac_kwh=10000, peak_kw=9)
+    d = quality.compare_all(records, labels)
+    assert d["cases"]["case-1"]["outcome"] == "limited" and d["wins"] == 2
+    records["initial/case-3/B"]["valid"] = False
+    d = quality.compare_all(records, labels)
+    assert d["pairs"] == 2 and d["wins"] == 1 and not d["comparison_pass"]
+    assert d["cases"]["case-3"]["outcome"] == "ineligible"
+    records["revision/case-1/A"]["valid"] = False
+    d = quality.compare_all(records, labels)
+    assert d["accepted"]["augmented"] == 2 and not d["comparison_pass"]
+
+
+def test_reject_unequal_boundary_conditions():
+    records, labels = comparison_fixture()
+    records["initial/case-2/A"]["basis"] = "other"
+    result = quality.compare_all(records, labels)
+    assert (
+        result["pairs"] == 2 and result["wins"] == 2 and not result["comparison_pass"]
+    )
+    assert result["cases"]["case-2"]["outcome"] == "incomparable"
+    del records["initial/case-2/A"]
+    with pytest.raises(ValueError, match="Keep all"):
+        quality.compare_all(records, labels)
+
+
+def test_acoustic_sum_and_receiver_scope():
+    key, q = measurements.receivers(
+        dict(a=dict(x=42.0, y=42.0), b=dict(x=20.0, y=22.0)), ["a", "b"]
+    )
+    assert key == "a" and q == pytest.approx(45.0102999566)
+    for bad in (
+        {},
+        dict(a={}),
+        dict(a=dict(x=30)),
+        dict(a=dict(x=30), b=dict(y=25)),
+        dict(a=dict(x=30), b=dict(x=float("nan"))),
+    ):
+        with pytest.raises(ValueError):
+            measurements.receivers(bad, ["a", "b"])
+
+
+def test_takeoff_and_hourly_data_validation():
+    specs = [
+        dict(shape="Rectangular", width_mm=300, height_mm=200),
+        dict(shape="Round", diameter_mm=250),
+    ]
+    ducts = [
+        dict(role="Duct", native_class="Duct", length_m=10, connectors=[d, d])
+        for d in specs
+    ]
+    take = measurements.distribution({"elements": ducts})
+    assert take["duct_skin_m2"] == pytest.approx(17.853982)
+    ducts[-1]["connectors"][0] = dict(specs[-1], diameter_mm=180)
+    with pytest.raises(ValueError, match="Nonuniform"):
+        measurements.distribution({"elements": ducts})
+    for bad in ([0] * 8759, [0] * 8759 + [float("nan")], [True] * 8760):
+        with pytest.raises(ValueError):
+            measurements.vector(bad)

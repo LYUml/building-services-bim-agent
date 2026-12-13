@@ -24,6 +24,9 @@ GATES = (
     "sound",
     "comfort",
     "annual",
+    "outdoor",
+    "refrigerant",
+    "condensate",
     "native",
     "drawings",
     "report",
@@ -387,9 +390,12 @@ def validate_verdict(key, attempt, source, rows):
             for p, h in attempt["files"].items()
         ):
             require(gates[gate]["status"] == "fail", "Missing deliverable must fail")
+    return verdict
 
 
 def lock_review(root, draw_hash, last, reviews):
+    from quality import evaluate
+
     check(root, draw_hash)
     revision = verify_round(root, draw_hash, "revision", last)
     states = dict(revision=revision, initial=read(root / "initial.json"))
@@ -398,18 +404,35 @@ def lock_review(root, draw_hash, last, reviews):
         == {(phase, case, slot) for phase in ROUNDS for case, slot in entries()},
         "Review every attempt before revealing labels",
     )
-    files = {}
+    files, observations = {}, {}
     for key, source in sorted(reviews.items()):
         rows = index(source)
         phase, case, slot = key
-        validate_verdict(key, states[phase]["attempts"][case + slot], source, rows)
+        attempt = states[phase]["attempts"][case + slot]
+        verdict = validate_verdict(key, attempt, source, rows)
+        submission = root.joinpath("locked", *key, "submission")
+        if all(row["status"] == "pass" for row in verdict["gates"].values()):
+            basis = read(source / "basis.json")
+            originals = common(root, phase, case)
+            require(
+                basis["input_sha256"] == digest(originals)
+                and any(
+                    p.lower().endswith(".epw") and h == basis["climate_sha256"]
+                    for p, h in originals.items()
+                ),
+                "Review inputs or weather differ from the frozen issue",
+            )
+        observations["/".join(key)] = evaluate(submission, source, verdict, attempt)
         files["/".join(key)] = rows
     for key, source in sorted(reviews.items()):
         require(
             snapshot(source, root.joinpath("reviews", *key)) == files["/".join(key)],
             "Review changed during lock",
         )
-    return commit(root / "reviews.json", dict(draw=draw_hash, last=last, files=files))
+    return commit(
+        root / "reviews.json",
+        dict(draw=draw_hash, last=last, files=files, observations=observations),
+    )
 
 
 def reveal(root, draw_hash, review):
