@@ -44,6 +44,8 @@ def record(case, row, paired, frozen):
         annual = read(issued / "energy/annual.json")["base"]
         svc = read(issued / "services.json")
         noise = next(iter(svc["noise"].values()))
+        if noise.get("whole_window"):
+            result.update(sample_peak_dba=noise["sample_peak_dba"])
         for label, filename in (
             ("Services", "services.json"),
             ("Annual", "energy/annual.json"),
@@ -91,6 +93,10 @@ def record(case, row, paired, frozen):
             nominal_far_m=q["far_m"],
             loaded_t50_m=q["t50_loaded_m"],
         )
+        if "worst_low" in q:
+            part.update(
+                terminal=q["terminal"], low=q["worst_low"], low_trials=q["low_trials"]
+            )
         for k in (
             "indoor",
             "pair",
@@ -142,7 +148,10 @@ def collect(root, gate):
     raw = read(root / "results.json")
     assert raw["visual"] == read(paired / "visual.json")
     frozen = raw["frozen"]
-    assert frozen == read(paired / "frozen.json") and frozen["study"] == "exposure"
+    assert frozen == read(paired / "frozen.json") and frozen["study"] in (
+        "exposure",
+        "operating",
+    )
     cases = {c["case"]: c for c in frozen["cases"]}
     setup = read(root / "clean/clean-release.json")
     keys = (

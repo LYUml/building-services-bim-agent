@@ -83,7 +83,7 @@ def reveal(root, out):
     data = read(root / "anonymous.json")
     manifest = read(root / "frozen.json")
     spec = Path(__file__).parent
-    if manifest.get("study") in ("split-system", "platform", "exposure"):
+    if manifest.get("study") in ("split-system", "platform", "exposure", "operating"):
         spec = spec.parent / manifest["study"]
     grouped = {}
     for row in data:

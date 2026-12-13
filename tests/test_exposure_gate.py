@@ -123,3 +123,40 @@ def test_reject_incomplete_source_check(records):
     records["submissions"][4]["checks"] -= 1
     with pytest.raises(ValueError, match="technical checks"):
         gate(records)
+
+
+def test_operating_needs_a_complete_opening_and_tap_audit(records):
+    records["frozen"]["study"] = "operating"
+    for i, c in enumerate(records["frozen"]["cases"]):
+        c.update(use=("single", "mixed", "stack")[i], levels=4 if i else 1)
+        for r in records["submissions"][2 * i : 2 * i + 2]:
+            if i:
+                for n in (6, 7):
+                    label = f"{i}/{r['slot']}/{n}"
+                    r["visual"][label] = True
+                    records["visual"][label] = dict(
+                        accepted=True, note="fixture", sha256=label
+                    )
+                    r["delivery"]["plots"].append(label)
+            for z in r["rooms"]:
+                z.update(
+                    terminal="TMS20",
+                    low=1,
+                    low_trials=[1, 1, 1],
+                    offsets=[dict(low=1)] * 3,
+                )
+            r.update(
+                windows=8,
+                window_count=8,
+                sample_peak_dba=41,
+                checks=9 * c["levels"] + 51 * c["rooms"] + 2 + 8 * (1 + c["rooms"]),
+            )
+    assert gate(records)["ready"]
+    r = records["submissions"][1]
+    r["checks"] -= 1
+    with pytest.raises(ValueError, match="technical checks"):
+        gate(records)
+    r["checks"] += 1
+    r["rooms"][0]["low_trials"][1] = 0.90
+    with pytest.raises(ValueError, match="native window"):
+        gate(records)

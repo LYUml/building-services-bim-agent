@@ -17,6 +17,49 @@ def close(a, b):
     return abs(a - b) < 0.0002
 
 
+def check_projection(entry, source, emitters, b):
+    """Recalculate every closest point from reopened centres and source geometry."""
+    p = sh.from_wkt(source["wkt"])
+    z = source["z"]
+    high = z + source["h"]
+    sample = entry["sample_xyz"]
+    for key, unit in emitters.items():
+        xyz = unit["xyz"]
+        x, y, h = entry["nearest_xyz"][key]
+        require(
+            p.distance(sh.Point(x, y)) < 1e-6
+            and z - 1e-6 <= h <= high + 1e-6
+            and close(
+                math.dist(xyz, [x, y, h]),
+                math.hypot(
+                    p.distance(sh.Point(xyz[:2])), max(0, z - xyz[2], xyz[2] - high)
+                ),
+            ),
+            "nearest " + key,
+        )
+    top = max(entry["sources_dba"].values())
+    require(
+        any(
+            close(value, top) and math.dist(entry["nearest_xyz"][k], sample) < 1e-6
+            for k, value in entry["sources_dba"].items()
+        ),
+        "acoustic sample location",
+    )
+    for field, point in (
+        ("sample_dba", sample),
+        ("centre_dba", [*p.centroid.coords[0], (z + high) * 0.5]),
+    ):
+        estimate = 10 * math.log10(
+            sum(
+                b["split"]["directivity"]
+                * 10 ** ((v["power"] - 11) / 10)
+                / math.dist(v["xyz"], point) ** 2
+                for v in emitters.values()
+            )
+        )
+        require(close(entry[field], estimate), "common receiver " + field)
+
+
 def verify(folder, m, b, grade):
     rec = read(folder / "issue.json")
     receipt = read(folder / "reopened.json")
@@ -89,6 +132,13 @@ def verify(folder, m, b, grade):
             row = svc["rooms"][k]
             require(close(row["setback_m"], q["setback_m"]), "rack " + k)
             stress = row["stress"]
+            if "low_trials" in q:
+                require(
+                    close(stress["low"], q["worst_low"])
+                    and math.dist([t["low"] for t in stress["trials"]], q["low_trials"])
+                    < 1e-6,
+                    "low-speed tolerance " + k,
+                )
             require(
                 all(
                     close(stress[a], q[c])
@@ -149,13 +199,28 @@ def verify(folder, m, b, grade):
                     )
     peak = next(iter(svc["noise"].values()))["worst_dba"]
     require(close(peak, grade["worst_dba"]), "reopened receiver level")
-    if len(floors) > 1:
-        all_sources = svc["noise"]["combined"]
+    whole = b["split"].get("whole_window")
+    if len(floors) > 1 or whole:
+        all_sources = next(iter(svc["noise"].values()))
         windows = {w["id"]: w for w in all_sources["receivers"]}
+        if whole:
+            opening = {e["id"]: e for e in m["elements"] if e["kind"] == "WINDOW"}
+            emitters = {
+                "O" + k[1:]: dict(
+                    xyz=ids["O" + k[1:]]["xyz"],
+                    power=b["products"]["devices"][q["indoor"]]["cooling_lwa"],
+                )
+                for k, q in detail.items()
+            }
         require(
-            all_sources["source_count"] == n
-            and all_sources["source_levels"]
-            == list(dict.fromkeys(z["floor"] for z in m["zones"]))
+            (
+                len(floors) == 1
+                or (
+                    all_sources["source_count"] == n
+                    and all_sources["source_levels"]
+                    == list(dict.fromkeys(z["floor"] for z in m["zones"]))
+                )
+            )
             and len(windows) == len(all_sources["receivers"]) == grade["windows"]
             and set(windows) == set(grade["window_levels"]),
             "combined source and receiver identities",
@@ -170,6 +235,23 @@ def verify(folder, m, b, grade):
                     10 * math.log10(sum(10 ** (v / 10) for v in values.values())),
                 ),
                 "source energies " + name,
+            )
+            if whole:
+                entry = windows[name]
+                check_projection(entry, opening[name], emitters, b)
+                require(
+                    entry["sample_dba"] <= entry["upper_dba"] + 1e-6
+                    and close(entry["upper_dba"], entry["sum_dba"])
+                    and close(all_sources["centre_peak_dba"], grade["centre_peak_dba"]),
+                    "window bound " + name,
+                )
+        if whole:
+            require(
+                close(
+                    max(w["sample_dba"] for w in windows.values()),
+                    all_sources["sample_peak_dba"],
+                ),
+                "common receiver peak",
             )
         require(
             sha(folder / "logger-map.json") == doc["Logger map"]
@@ -362,9 +444,10 @@ def verify(folder, m, b, grade):
     )
     if "windows" in grade:
         n_window = grade["windows"]
+        caption = "window bounds" if whole else "window centres"
         require(
             "Installation sensitivity" in txt
-            and f"Top ten of {n_window} window centres" in txt
+            and f"Top ten of {n_window} {caption}" in txt
             and len(read(folder / "field-template.json")["windows"]) == n_window,
             "stack exposure report",
         )
@@ -404,7 +487,7 @@ def audit(root):
     study = read(root / "frozen.json")["study"]
     judge = (
         HERE.parent / study / "judge.py"
-        if study in ("platform", "exposure")
+        if study in ("platform", "exposure", "operating")
         else HERE / "judge.py"
     )
     result = []

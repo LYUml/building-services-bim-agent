@@ -29,10 +29,13 @@ def coverage(p, points, src, radii, stable=False):
     return [float((visible & (near <= r * r)).mean()) for r in radii]
 
 
-def row_score(regular, dirty, far, length):
+def row_score(regular, dirty, far, length, low=None):
+    # When the project evaluates reduced speed, retain 20 of the original
+    # 35 loaded-filter points and reserve 15 for the low-tap screen.
+    distribution = 35 * dirty if low is None else 20 * dirty + 15 * low
     return (
         15 * regular
-        + 35 * dirty
+        + distribution
         + 15 * np.minimum(1, 1 / far)
         + 15 * np.maximum(0, 1 - length / 10)
     )
@@ -42,7 +45,16 @@ def noise_score(peak, limit):
     return 20 * min(1, max(0, (limit - peak) / 20))
 
 
-def select(zone, b, slot, choice, scene, windows):
+def _receiver_energy(xyz, prod, cfg, project):
+    dist, levels = sound.contribution(
+        xyz, prod["cooling_lwa"], project(xyz), cfg["directivity"]
+    )
+    if not len(dist) or float(dist.min()) < cfg["far_field_m"]:
+        raise ValueError("Window receiver too close")
+    return 10 ** (levels / 10)
+
+
+def select(zone, b, slot, choice, scene, windows, *, energy=None):
     key = zone["key"]
     load = design.duty(zone, b)
     device = design.choose(load, b)
@@ -112,6 +124,15 @@ def select(zone, b, slot, choice, scene, windows):
         p, samples, coords[:2], [fan["dirty_t50_m"]], stable=bool(tolerance)
     )[0]
     clean, loaded, far = t["coverage"], dirty, t["max_distance_m"]
+    low = None
+    radii = [fan["t50_m"], fan["dirty_t50_m"]]
+    if cfg.get("low_tap_reach"):
+        taps = t["speed_checks"]
+        if not tolerance or not taps or any("t50_m" not in trial for trial in taps):
+            raise ValueError(
+                "Low tap needs set-out tolerance and valid catalogue flows"
+            )
+        radii.append(min(trial["t50_m"] for trial in taps))
     robust = t["geometry_screen"]
     if tolerance:
         trials = []
@@ -127,13 +148,14 @@ def select(zone, b, slot, choice, scene, windows):
                 < zone["z"] + b["limits"]["free_m"]
             ):
                 raise ValueError("Drain tolerance " + key)
-            reach, restricted = coverage(
-                p, samples, point[:2], [fan["t50_m"], fan["dirty_t50_m"]], stable=True
+            reach, restricted, *extra = coverage(
+                p, samples, point[:2], radii, stable=True
             )
             dist = max(math.dist(pt, point[:2]) for pt in sh.get_coordinates(p))
             ratio = fan["t50_m"] / dist
             trials.append(
                 dict(
+                    **(dict(low=extra[0]) if extra else {}),
                     offset_m=change,
                     clean=reach,
                     loaded=restricted,
@@ -152,14 +174,14 @@ def select(zone, b, slot, choice, scene, windows):
         route["stress"] = dict(
             trials=trials, clean=clean, loaded=loaded, far_m=far, passed=robust
         )
+        if cfg.get("low_tap_reach"):
+            low = min(v["low"] for v in trials)
+            route["stress"].update(low=low, low_radius_m=radii[-1])
         t["stress"] = route["stress"]
-    score = float(row_score(clean, loaded, far / fan["dirty_t50_m"], length))
+    score = float(row_score(clean, loaded, far / fan["dirty_t50_m"], length, low))
     xyz = unit["xyz"]
-    dist, levels = sound.contribution(
-        xyz, prod["cooling_lwa"], [w["xyz"] for w in windows], b["split"]["directivity"]
-    )
-    if not len(dist) or float(dist.min()) < b["split"]["far_field_m"]:
-        raise ValueError("Window receiver too close")
+    if energy is None:
+        energy = _receiver_energy(xyz, prod, cfg, sound.receiver_field(windows, cfg))
     t.update(
         dirty_coverage=dirty,
         quality=score,
@@ -174,7 +196,7 @@ def select(zone, b, slot, choice, scene, windows):
         ok=ok,
         footprint=sh.Polygon(job["reservation"]),
         z_band=(xyz[2] - unit["size"][2] / 2, xyz[2] + unit["size"][2] / 2),
-        energy=10 ** (levels / 10),
+        energy=energy,
     )
 
 
@@ -239,6 +261,7 @@ def options(zone, slots, els, windows, b):
 
 
 def _options(zone, slots, scene, windows, b, model, device):
+    project = sound.receiver_field(windows, b["split"])
     prod = performance.DATA["devices"][device[0]]
     limit = b["limits"]
     p = spaces.polygon(zone)
@@ -246,9 +269,18 @@ def _options(zone, slots, scene, windows, b, model, device):
     verts = sh.get_coordinates(p)
     width = max(0.9, device[7] * 0.001 + 0.15)
     fans = {}
+    at_low = b["split"].get("low_tap_reach")
     for s in {item[0] for slot in slots for item in slot["depths"]}:
         try:
-            fans[s] = performance.air(device, s, b, model=model)
+            fan = performance.air(device, s, b, model=model)
+            if at_low:
+                checks = []
+                for flow in b["cooling_speeds_lps"][device[0]]:
+                    alt = list(device)
+                    alt[5] = flow
+                    checks.append(design.hydraulic(alt, s, b, terminal=model)["t50_m"])
+                fan["low_radius_m"] = min(checks)
+            fans[s] = fan
         except ValueError:
             # A span outside a curve cannot rule out another span or model.
             continue
@@ -299,6 +331,7 @@ def _options(zone, slots, scene, windows, b, model, device):
                 farthest = np.zeros(len(depths))
                 nominal = np.ones(len(depths))
                 loaded = np.ones(len(depths))
+                reduced = np.ones(len(depths))
                 for delta in (-tolerance, 0.0, tolerance) if tolerance else (0.0,):
                     at = sources + np.array([-v, u]) * delta
                     for pt in verts:
@@ -312,6 +345,8 @@ def _options(zone, slots, scene, windows, b, model, device):
 
                     nominal = np.minimum(nominal, screen("t50_m"))
                     loaded = np.minimum(loaded, screen("dirty_t50_m"))
+                    if at_low:
+                        reduced = np.minimum(reduced, screen("low_radius_m"))
                 candidates.append(
                     [
                         depths,
@@ -322,11 +357,12 @@ def _options(zone, slots, scene, windows, b, model, device):
                         np.full_like(depths, fan["dirty_t50_m"]),
                         nominal,
                         loaded,
+                        reduced,
                     ]
                 )
         if not candidates:
             continue
-        depth, span, sense, far, clean, dirty, nominal, loaded = map(
+        depth, span, sense, far, clean, dirty, nominal, loaded, reduced = map(
             np.concatenate, zip(*candidates, strict=True)
         )
         upper = row_score(
@@ -334,6 +370,7 @@ def _options(zone, slots, scene, windows, b, model, device):
             loaded,
             far / dirty,
             depth - width / 2 + b["split"]["back_from_inner_face_m"],
+            reduced if at_low else None,
         )
         ok = (
             (nominal >= limit["minimum_coverage"])
@@ -345,6 +382,14 @@ def _options(zone, slots, scene, windows, b, model, device):
         order = np.argsort(-upper - 100 * ok, kind="stable")
         for back in backs:
             best = None
+            xyz = geometry.at(
+                slot["anchor"], slot["along"], back + prod["size_mm"][1] / 2000
+            )
+            xyz.append(zone["z"] + zone["h"] - b["split"]["condenser_drop_m"])
+            try:
+                energy = _receiver_energy(xyz, prod, b["split"], project)
+            except ValueError:
+                continue
             penalty = 1.5 * (back - b["split"]["back_from_inner_face_m"])
             for k in order:
                 if best is not None and (bool(ok[k]), upper[k] - penalty + 1e-9) < (
@@ -368,7 +413,7 @@ def _options(zone, slots, scene, windows, b, model, device):
                 if model != "TMRA" or "terminal_models" in b["split"] or "ifc" in b:
                     choice["terminal"] = model
                 try:
-                    item = select(zone, b, slot, choice, scene, windows)
+                    item = select(zone, b, slot, choice, scene, windows, energy=energy)
                 except ValueError:
                     continue
                 if best is None or (item["ok"], item["score"]) > (
@@ -453,6 +498,14 @@ def optimize(groups, b):
 
 def resolve(m, b, choices=None):
     terminals.models(b)
+    cfg = b["split"]
+    if type(cfg.get("low_tap_reach", False)) is not bool:
+        raise ValueError("low_tap_reach must be boolean")
+    if cfg.get("low_tap_reach") and (
+        not cfg.get("setout_tolerance_m")
+        or not all(b.get("cooling_speeds_lps", {}).get(d[0]) for d in b["devices"])
+    ):
+        raise ValueError("Low tap requires flows and positive set-out tolerance")
     if "products" in b and b["products"] != performance.DATA:
         raise ValueError("Product reference differs from the pinned data")
     prepared = intake.intake(m, b)

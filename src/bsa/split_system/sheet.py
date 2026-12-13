@@ -94,7 +94,9 @@ def drawing(m, lv, idx, service, receipt, b):
     txt(
         319,
         576,
-        "BUILDING  " + str(m["building"]) + "    /    FLOOR  "
+        "BUILDING  "
+        + str(m["building"])
+        + "    /    FLOOR  "
         + str(m.get("ifc_floors", {}).get(lv["id"], lv["id"])),
         3.6,
         True,
@@ -311,7 +313,12 @@ def drawing(m, lv, idx, service, receipt, b):
     txt(471, 235, "04    Critical receiver and provisions", 6.35, True)
     for i, msg in enumerate(
         [
-            f"Cooling noise at {noise['critical']}    {noise['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
+            (
+                "Cooling upper bound at "
+                if noise.get("whole_window")
+                else "Cooling noise at "
+            )
+            + f"{noise['critical']}    {noise['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
             (
                 f"{noise['source_count']} units across {len(noise['source_levels'])} source floors."
                 if "source_levels" in noise
@@ -324,7 +331,9 @@ def drawing(m, lv, idx, service, receipt, b):
             "The service opening is proposed. Survey the wall and confirm fire and weather sealing.",
             "Verify pipe insulation, R32 application limits, pump batch flow and receptor capacity before installation.",
             "Fan H setting. Check final balancing, noise, measured airflow and local air speed after commissioning.",
-            "See the performance report for pressure, resistance, receiver assumptions and annual comparison.",
+            f"Peak at window centres {noise['centre_peak_dba']:.1f} dBA. Upper bound uses nearest point per unit. Verify on site."
+            if noise.get("whole_window")
+            else "See the performance report for pressure, resistance, receiver assumptions and annual comparison.",
         ]
     ):
         txt(472, 213 - i * 17, msg, 3.66, i == 0)

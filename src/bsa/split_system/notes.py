@@ -283,7 +283,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                     "Loaded",
                     "Far m",
                     "T50 / far",
-                    "ODU",
+                    "Low tap" if b["split"].get("low_tap_reach") else "ODU",
                     "Review",
                 ],
                 True,
@@ -302,7 +302,11 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                             f"{100 * w['loaded']:.2f}%",
                             f"{w['far_m']:.3f}",
                             f"{w['ratio']:.3f}",
-                            data["outdoor"] if j == 0 else "",
+                            f"{100 * w['low']:.2f}%"
+                            if "low" in w
+                            else data["outdoor"]
+                            if j == 0
+                            else "",
                             ("OK" if data["stress"]["passed"] else "CHECK")
                             if j == 0
                             else "",
@@ -312,12 +316,15 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 [
                     f"Rack setback from inside face along the service axis. Increase indoor depth by {tol:g} mm for positive shift. Check access, sleeves, drain fall and reach.",
                     "Shown shifts are discrete project checks. Confirm intermediate construction positions, structural support and actual wall thickness.",
-                    "The lowest clean and loaded reach fractions and longest throw path inform selection. The circuit dimensions and annual model use the nominal setting.",
+                    "Low tap is a reach sensitivity at the shortest catalogue throw. OK checks design flow. Confirm reduced-speed fan delivery separately."
+                    if b["split"].get("low_tap_reach")
+                    else "The lowest clean and loaded reach fractions and longest throw path inform selection. The circuit dimensions and annual model use the nominal setting.",
                     "Reach compares distances to one micrometre for reproducibility. This rounding does not specify installation accuracy.",
                 ]
             ):
                 txt(37, 469 + j * 18, line, 10, ink)
     for floor, v in service["noise"].items():
+        whole = v.get("whole_window")
         source = (
             f"{v['source_count']} units on {len(v['source_levels'])} floors together"
             if "source_levels" in v
@@ -325,7 +332,9 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
         )
         page(
             "Cooling noise at the facade",
-            f"{source}   /   Top ten of {len(v['receivers'])} window centres   /   "
+            f"{source}   /   Top ten of {len(v['receivers'])} "
+            + ("window bounds" if whole else "window centres")
+            + "   /   "
             + (
                 "All surveyed storeys"
                 if b["split"].get("all_storeys")
@@ -351,7 +360,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 "Nearest m",
                 "Loudest unit",
                 "Unit dBA",
-                "Combined level",
+                "Upper bound" if whole else "Combined level",
                 "dBA",
             ],
             True,
@@ -384,11 +393,20 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             )
         for i, line in enumerate(
             [
-                f"Window target {b['split']['window_dba']} dBA. Assumed directivity {b['split']['directivity']}. Doubling directivity gives {v['doubled_directivity_dba']:.1f} dBA at the critical point. Bars span 0 to 65 dBA.",
-                "Sum independent source energies after point-source spreading. No barrier credit. Check near-field geometry, neighbouring levels, reflections, vibration and tones.",
+                f"Window target {b['split']['window_dba']} dBA. Assumed directivity {b['split']['directivity']}. Doubling directivity gives {v['doubled_directivity_dba']:.1f} dBA at the critical window. Bars span 0 to 65 dBA.",
+                "Each unit uses its own closest point on the window volume. Adding these energies gives an upper bound. No barrier credit."
+                if whole
+                else "Sum independent source energies after point-source spreading. No barrier credit. Check near-field geometry, neighbouring levels, reflections, vibration and tones.",
+                *(
+                    [
+                        f"Peak at centres {v['centre_peak_dba']:.2f} dBA. Peak at common sample points {v['sample_peak_dba']:.2f} dBA. Each sample is closest to the loudest contributor."
+                    ]
+                    if whole
+                    else []
+                ),
                 "Measurements and local limits remain outstanding. Nominal outdoor sound power does not establish indoor sound pressure.",
                 "Reference data     Daikin 3D081327C, 3D085960C, 3D081329C. Site guides 4P519439-12W, 3P645642-1A and 4P550955-1D.",
                 "Broadband calculations adapted from Acoustic Toolbox and Pawan Gu. See catalogue.json for the source documents and the module for licence notices.",
             ]
         ):
-            txt(37, 455 + 19 * i, line, 10, ink)
+            txt(37, 451 + 17 * i, line, 10, ink)

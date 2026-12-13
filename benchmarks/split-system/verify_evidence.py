@@ -25,7 +25,7 @@ def require(ok, what):
         raise ValueError("Split evidence mismatch " + what)
 
 
-def quality(row):
+def quality(row, operating=False):
     if not row["passed"]:
         return 0.0
     scores = []
@@ -37,9 +37,17 @@ def quality(row):
             and z["far_m"] > 0,
             "reach",
         )
+        if operating:
+            require(
+                0 <= z["low"] <= 1
+                and len(z["low_trials"]) == 3
+                and min(z["low_trials"]) == z["low"]
+                and z["terminal"] in ("TMRA", "TMS20"),
+                "operating states",
+            )
         pts = (
             15 * z["clean"]
-            + 35 * z["filtered"]
+            + (20 * z["filtered"] + 15 * z["low"] if operating else 35 * z["filtered"])
             + 15 * min(1, z["loaded_t50_m"] / z["far_m"])
             + 15 * max(0, 1 - z["length_m"] / 10)
         )
@@ -53,8 +61,17 @@ def quality(row):
 def gate(data):
     frozen = data["frozen"]
     cases = frozen["cases"]
-    simultaneous = frozen["study"] == "exposure"
-    if simultaneous:
+    operating = frozen["study"] == "operating"
+    simultaneous = frozen["study"] == "exposure" or operating
+    if operating:
+        require(
+            [(c["use"], c["levels"]) for c in cases]
+            == [("single", 1), ("mixed", 4), ("stack", 4)]
+            and len({c["building"] for c in cases}) == 3
+            and len({c["case"] for c in cases}) == 3,
+            "operating scope",
+        )
+    elif simultaneous:
         require(
             [(c["use"], c["levels"]) for c in cases]
             == [("commercial", 1), ("mixed", 3), ("housing", 3)]
@@ -115,15 +132,31 @@ def gate(data):
                 "input",
             )
             if r["passed"]:
+                checks = expected
+                if operating:
+                    checks += 6 * n + 6 * sum(
+                        z["terminal"] == "TMS20" for z in r["rooms"]
+                    )
+                    checks += r["windows"] * (1 + n)
                 require(
                     len(r["rooms"]) == n
-                    and r["checks"] == expected
+                    and r["checks"] == checks
                     and not r["failures"]
                     and r["inputs_unchanged"],
                     "technical checks",
                 )
             x = r["delivery"]
             if x["completed"]:
+                if operating:
+                    require(
+                        r["windows"] == r["window_count"]
+                        and r["sample_peak_dba"] <= r["worst_dba"] + 1e-6
+                        and all(
+                            [v["low"] for v in z["offsets"]] == z["low_trials"]
+                            for z in r["rooms"]
+                        ),
+                        "native window and tap checks",
+                    )
                 require(
                     x["editable"] == n * 10
                     and x["physical_edges"] == 4 * n
@@ -167,7 +200,7 @@ def gate(data):
             require(accepted == r["limited_pass"], "issue decision")
             if r["arm"] == "bsa":
                 passed.append(accepted and r["exit_code"] == 0)
-            case[r["arm"]] = quality(r)
+            case[r["arm"]] = quality(r, operating=operating)
         delta = case["bsa"] - case["stock"]
         if all(r["passed"] for r in pair) and (
             not simultaneous
@@ -211,7 +244,7 @@ def replay(data, paired):
         str(
             (
                 HERE.parent / data["frozen"]["study"]
-                if data["frozen"]["study"] in ("platform", "exposure")
+                if data["frozen"]["study"] in ("platform", "exposure", "operating")
                 else HERE
             )
             / "judge.py"

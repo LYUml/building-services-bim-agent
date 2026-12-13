@@ -133,6 +133,12 @@ def review(model, b, levels, system, rows, receipt):
             acoustic[level["id"]] = sound.review(
                 units, sound.survey_windows(source, level["id"], b["split"]), b["split"]
             )
+            if b["split"].get("whole_window") and not close(
+                acoustic[level["id"]]["worst_dba"],
+                system["outcome"][level["id"]]["worst_dba"],
+                0.005,
+            ):
+                raise ValueError("Window bound differs after native reopening")
     if combined:
         windows = sound.survey_windows(source, levels[0]["id"], b["split"])
         total = sound.review(active, windows, b["split"])
