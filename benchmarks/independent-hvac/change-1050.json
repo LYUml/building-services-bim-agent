@@ -1,0 +1,112 @@
+{
+  "scope": "1050, development issue. Authorised simulation scenarios, assumed occupied-zone air speeds, no field or competitive credit.",
+  "pmv_ppd_iso": "4.8.1",
+  "sql_runs": 12,
+  "zone_hours": 840960,
+  "unchanged_physical_marks": 80,
+  "reopened_sheets": 16,
+  "heat_duty_w": [
+    800.4955294115722,
+    803.1638478429442
+  ],
+  "revised_zone": "Z002",
+  "unchanged_comfort_counts": 7,
+  "eligible_c": [
+    23.1
+  ],
+  "selected_c": 23.1,
+  "options": [
+    {
+      "heating_c": 23,
+      "base": {
+        "kwh": 15117.26451951759,
+        "inside_hours": [
+          3109,
+          2603
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      },
+      "near_rating": {
+        "kwh": 15076.692868070466,
+        "inside_hours": [
+          3109,
+          2612
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      }
+    },
+    {
+      "heating_c": 23.1,
+      "base": {
+        "kwh": 15127.312451963367,
+        "inside_hours": [
+          3131,
+          2686
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      },
+      "near_rating": {
+        "kwh": 15086.70334853353,
+        "inside_hours": [
+          3131,
+          2694
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      }
+    },
+    {
+      "heating_c": 23.2,
+      "base": {
+        "kwh": 15137.507954924124,
+        "inside_hours": [
+          3149,
+          2758
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      },
+      "near_rating": {
+        "kwh": 15096.859825873473,
+        "inside_hours": [
+          3149,
+          2765
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      }
+    },
+    {
+      "heating_c": 23.5,
+      "base": {
+        "kwh": 15168.951920937714,
+        "inside_hours": [
+          3212,
+          2901
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      },
+      "near_rating": {
+        "kwh": 15128.180228621604,
+        "inside_hours": [
+          3211,
+          2908
+        ],
+        "unmet_h": 0.0,
+        "new_warnings": 0
+      }
+    }
+  ],
+  "issue_sha256": [
+    "785a906a7984a3d2c837209c5a838f1fdcbc19a7e9cff927f99ddd5afa87fe04",
+    "0a8b4b04ee8cb24602b1c429a1b300d9da4f0191db48832583fed80c9cd98454"
+  ],
+  "report_sha256": "3568886e4ab01bc040a3f8423ac346ce685b84fa2425af2def2c406ac1e45912",
+  "revit_sha256": "b2b668207f381691f63751d4376ad9538998deddc0169fc440ff09d3727efacb",
+  "revit_exit": 0,
+  "construction_approved": false
+}
