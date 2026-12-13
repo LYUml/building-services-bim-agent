@@ -1,0 +1,217 @@
+{
+  "title": "Residential retrofit feasibility | individual dwellings | design exercise only",
+  "boundary": "All residential units on every storey. Condition habitable rooms. Continuously supply outdoor air to habitable rooms, transfer through internal doors, extract background air at kitchens and bathrooms. No recirculation from wet rooms. Kitchen hoods, public areas, other occupancies, building plant and riser or facade connections outside the apartment service interface are excluded. Report their status.",
+  "authority": "BSA benchmark client assumptions. No assertion of local code compliance, site weather, confirmed envelope, occupancy, construction clearances or equipment procurement.",
+  "supply_m3h": {
+    "ROOM": 30,
+    "BEDROOM": 30,
+    "LIVING_ROOM": 40,
+    "LIVING_DINING": 45,
+    "OFFICE": 30,
+    "DINING": 30
+  },
+  "extract_m3h": {
+    "KITCHEN": 40,
+    "KITCHEN_DINING": 40,
+    "BATHROOM": 30,
+    "TOILET": 20
+  },
+  "transfer": [
+    "CORRIDOR",
+    "STOREROOM",
+    "ENTRANCE",
+    "DRESSING",
+    "STORAGE",
+    "HALL"
+  ],
+  "method": "Treat ROOM as habitable. Each supply room needs max(use minimum, 1.8 times clear m2) m3/h. Scale the smaller side proportionally to exact unit balance. Divide equal outlets in each room so each serves at most 50 m3/h. Unit service point and terminals need 450 and 350 mm clear radius respectively, outlet centres separated by at least 900 mm. No ducts through shafts, columns, stairs or other apartments. Gaps for partitions up to 0.5 m can be bridged. Schedule all unverified wall penetrations. Flag missing transfers, incomplete occupancy and services explicitly.",
+  "air": {
+    "area_m3h_m2": 1.8,
+    "max_branch_m3h": 50,
+    "hub_clear_m": 0.45,
+    "edge_m": 0.35,
+    "spacing_m": 0.9,
+    "inside_mm": [
+      63,
+      75,
+      90,
+      100
+    ],
+    "max_velocity_ms": 3.2,
+    "external_pa": 200,
+    "fixed_pa": 80,
+    "branch_k": 2.5,
+    "turn_k": 0.6,
+    "roughness_mm": 0.09,
+    "door_free_mm": 12,
+    "door_ms": 1.5,
+    "hr_sensible_fraction": 0.72,
+    "rho": 1.2,
+    "cp": 1006,
+    "min_occupied_m": 2.12,
+    "layer_offsets_m": {
+      "S": 0.08,
+      "E": 0.21,
+      "F": 0.31,
+      "R": 0.37
+    }
+  },
+  "water": {
+    "inside_mm": [
+      10,
+      13,
+      16,
+      20,
+      26
+    ],
+    "max_velocity_ms": 1.2,
+    "max_pa_m": 300,
+    "loop_pa": 35000,
+    "fittings_k_per_leg": 4,
+    "coil_valves_pa": 15000,
+    "roughness_mm": 0.007,
+    "rho": 998,
+    "cp": 4180,
+    "cool_delta_k": 5,
+    "heat_delta_k": 10
+  },
+  "loads": {
+    "indoor_cool_c": 25,
+    "indoor_heat_c": 20,
+    "indoor_rh": 0.5,
+    "pressure_pa": 101325,
+    "u_wall": 0.55,
+    "u_roof": 0.32,
+    "u_base": 0.38,
+    "u_window": 1.6,
+    "shgc": 0.45,
+    "mass_j_m2k": 165000,
+    "infiltration_ach": 0.25,
+    "internal_sensible_w_m2": 10,
+    "internal_latent_w_m2": 3,
+    "coil_margin": 1.1,
+    "air_only_delta_k": 10,
+    "summer_c": [
+      25,
+      25,
+      24,
+      24,
+      24,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      33,
+      33,
+      32,
+      31,
+      30,
+      29,
+      28,
+      27,
+      26
+    ],
+    "summer_rh": 0.55,
+    "winter_c": [
+      -5,
+      -5,
+      -6,
+      -6,
+      -7,
+      -7,
+      -7,
+      -6,
+      -5,
+      -4,
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      1,
+      0,
+      -1,
+      -2,
+      -3,
+      -4,
+      -4,
+      -5,
+      -5
+    ],
+    "winter_rh": 0.8,
+    "gains_fraction": [
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.6,
+      0.8,
+      0.5,
+      0.4,
+      0.4,
+      0.4,
+      0.6,
+      0.6,
+      0.5,
+      0.5,
+      0.6,
+      0.8,
+      1,
+      1,
+      1,
+      1,
+      0.8,
+      0.6
+    ],
+    "summer_facade_peak_w_m2": 450,
+    "summer_diffuse_peak_w_m2": 70
+  },
+  "thermal_basis": "Two periodic hourly design days. External edges sampled 0.50 m outward. Other interior surfaces adiabatic, lowest floor and highest roof exposed to design ambient. Summer sun moves east to west via south 06 to 18 h. Direct beam scales with positive projected normal and sin(day angle), diffuse with sin(day angle). No winter solar. No humidity recovery. Air-side return local to room coils. Two-pipe changeover at dwelling interface, flag simultaneous loads. Nominal rating screen only.",
+  "comparison": "Use aggregate physical length, turns, pressure, velocity, clearance and a relative cost proxy, not a currency estimate. Reject infeasible alternatives. Identify unconfirmed structural, access, acoustic, thermal comfort and product data.",
+  "products": {
+    "fcu_sensible_latent_heat_kw": {
+      "FWT02CATNMV1": [
+        1.85,
+        0.58,
+        3.22
+      ],
+      "FWT03CATNMV1": [
+        2.02,
+        0.68,
+        3.52
+      ],
+      "FWT04CATNMV1": [
+        2.64,
+        0.67,
+        4.4
+      ],
+      "FWT05CATNMV1": [
+        3.43,
+        1.11,
+        6.01
+      ],
+      "FWT06CATNMV1": [
+        4.1,
+        1.18,
+        7.33
+      ]
+    },
+    "fcu_source": "https://www.daikin.eu/content/dam/document-library/installation-manuals/as/fan-coil-units/fwt-ct/FWT-CT%2CFWT-GT_R08019037507J_Installation%20manual.pdf#page=13",
+    "hrv_m3h_at_200pa": {
+      "Q350": 350,
+      "Q450": 450
+    },
+    "hrv_sources": [
+      "https://www.zehnder.co.uk/en/indoor-ventilation/solutions/mechanical-ventilation-with-heat-recovery/zehnder-comfoair-q350-st/zehnder-comfoair-q350",
+      "https://www.zehnder.co.uk/en/indoor-ventilation/solutions/mechanical-ventilation-with-heat-recovery/zehnder-comfoair-q450-st/zehnder-comfoair-q450"
+    ]
+  }
+}

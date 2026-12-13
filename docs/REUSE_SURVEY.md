@@ -1,3 +1,36 @@
+## Dwelling geometry and seasonal design days
+
+The residential tree commands start from project duties. The new [field modules](../src/bsa/field)
+derive outdoor air and room loads from a client brief and metric geometry. These calculations
+do not replace project weather, a ventilation standard or a construction review.
+
+* [RC_BuildingSimulator](https://github.com/architecture-building-systems/RC_BuildingSimulator/tree/97c1cdd72679de891e2a8526a991dc59234873bb)
+  supplies the hourly nodal equations and setpoint interpolation. Credit the Department
+  of Architecture and Building Systems, ETH Zürich in any research, as required by its amended MIT license.
+* [PsychroLib](https://github.com/psychrometrics/psychrolib/tree/3066345dc8cf91bf59134147cf917f982c1fce13)
+  supplies the SI saturation, humidity ratio and enthalpy kernels under MIT.
+  [Source pins, original hashes and changes](../src/bsa/field/upstream.json) accompany both complete licenses.
+  The adapted implementations run locally without either upstream checkout. With the pinned
+  files under rc/ and psy/, `python benchmarks/field/parity.py ROOT` reproduced all 100 RC
+  states including ideal convective delivery and all 101 moist-air states from -40 to 60 °C.
+* [Swiss Dwellings v3](https://zenodo.org/records/7788422) by Standfest et al., Archilyse AG,
+  is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) geometry, separate from software licensing.
+  Archive SHA-256 is 382e528fae3220b7747f4e6bc7d79261fee1b5d4d7902f18c548c0e6f22ef80a.
+  `python benchmarks/field/library.py ARCHIVE src/bsa/field` produced 7,112 room profiles
+  from 100 buildings on 100 development sites and 5,411 unique use/shape seeds passing
+  reprojected 450 mm disk clearance. See [transformations and digest](../src/bsa/field/rooms.json).
+  These are architectural examples with generated seeds. No installed terminal, as-built
+  service, confirmed headroom or engineering approval is inferred. The search excludes
+  same-site and identical signatures and checks the proposed points again.
+* [Daikin FWT data](https://www.daikin.eu/content/dam/document-library/installation-manuals/as/fan-coil-units/fwt-ct/FWT-CT%2CFWT-GT_R08019037507J_Installation%20manual.pdf)
+  and Zehnder [Q350](https://www.zehnder.co.uk/en/indoor-ventilation/solutions/mechanical-ventilation-with-heat-recovery/zehnder-comfoair-q350-st/zehnder-comfoair-q350)
+  and [Q450](https://www.zehnder.co.uk/en/indoor-ventilation/solutions/mechanical-ventilation-with-heat-recovery/zehnder-comfoair-q450-st/zehnder-comfoair-q450)
+  are references for nominal points only. No manuals, product families or normative texts are redistributed.
+  The trial client assumptions are separate in [brief.json](../benchmarks/field/brief.json).
+
+`python -m pytest -q tests/test_field_physics.py` passed four checks covering numeric
+anchors, periodic loads, latent capacity shortfall, the site split, holes and spacing.
+
 ## Residential native issue and independent review
 
 See the [source and host acceptance record](evidence/residential-air.json) for both timed

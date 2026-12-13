@@ -121,3 +121,7 @@ src/bsa/_cad/room_label/** -text -whitespace
 src/bsa/_cad/ring_area/** -text -whitespace
 src/bsa/_cad/duct_label/** -text -whitespace
 src/bsa/_air/section_duty/** -text -whitespace
+src/bsa/field/*.LICENSE -text -whitespace
+src/bsa/field/*.csv text eol=lf
+src/bsa/field/*.json text eol=lf
+benchmarks/field/*.json text eol=lf

@@ -1,0 +1,22 @@
+{
+  "rc": {
+    "source": "https://github.com/architecture-building-systems/RC_BuildingSimulator/tree/97c1cdd72679de891e2a8526a991dc59234873bb",
+    "revision": "97c1cdd72679de891e2a8526a991dc59234873bb",
+    "files_sha256": {
+      "LICENSE": "2f17296e6d5ba66ddd58538922aa1d8179b60e0096dc17f1c994e9af6ff49a4e",
+      "rc_simulator/building_physics.py": "2d63912d6364d20d9c26fad0eec5a4341f462fb6edda0dac25071efc335fb328"
+    },
+    "notice": "rc.LICENSE",
+    "adaptation": "Zone conductances, heat split, nodal update and linear interpolation. BSA supplies boundaries, schedules and ideal convective emission. Cite Department of Architecture and Building Systems, ETH Zurich in research."
+  },
+  "psy": {
+    "source": "https://github.com/psychrometrics/psychrolib/tree/3066345dc8cf91bf59134147cf917f982c1fce13",
+    "revision": "3066345dc8cf91bf59134147cf917f982c1fce13",
+    "files_sha256": {
+      "LICENSE.txt": "3372ab6db04ab898605cd8a4c47eee35e668d14ca05481f00107239be0e3b46e",
+      "src/python/psychrolib/__init__.py": "37e08506bdc2e652a77026e7107ece7eaabb1c40997b563b88fe2951385aefdf"
+    },
+    "notice": "psy.LICENSE",
+    "adaptation": "SI branches of GetSatVapPres, GetHumRatioFromVapPres and GetMoistAirEnthalpy. Inline SI constants and validate state without global units or JIT."
+  }
+}
