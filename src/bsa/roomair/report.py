@@ -616,18 +616,24 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if "control_study" in perf:
         from .control_report import pages as control_pages
         control_pages(perf["control_study"],b,page,row,txt,ink,rust)
-    page(
-        "Model and calculation records",
-        "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",
-    )
+    if perf.get("installation_plans"):
+        from bsa.split_system.detail import pages as detail_pages
+
+        detail_pages(perf["installation_plans"],page,row,txt,ink)
     records = dict(hashes, Weather=perf["weather_sha256"])
     for key in ["reference", "base", "alternative"]:
         for f in ["idf", "sql"]:
             records[key + " " + f] = perf[key][f + "_sha256"]
-    spacing = min(18, 309 / max(len(records) - 1, 1))
-    for i, (k, v) in enumerate(records.items()):
-        txt(36, 122 + spacing * i, k, 10, sea, True)
-        txt(190, 122 + spacing * i, v, 10, ink)
+    for start in range(0,len(records),25):
+        page(
+            "Model and calculation records",
+            "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",
+        )
+        part=list(records.items())[start:start+25]
+        spacing = min(18, 309 / max(len(part) - 1, 1))
+        for i, (k, v) in enumerate(part):
+            txt(36, 122 + spacing * i, k, 10, sea, True)
+            txt(190, 122 + spacing * i, v, 10, ink)
     for i, line in enumerate(
         [
             m["credit"],

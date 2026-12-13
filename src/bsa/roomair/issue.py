@@ -189,8 +189,15 @@ def run(
         for i, lv in enumerate(levels)
     ]
     if service:
+        from bsa.split_system import detail
         from bsa.split_system.sheet import drawing
 
+        installation_plans, index = detail.expand(
+            m, levels, drawings, a, integration.lookup(receipt)
+        )
+        if index:
+            data["installation_plans"] = index
+            drawings.extend(installation_plans)
         drawings.extend(
             (f"M-{i + 501:03d}", drawing(m, lv, i, service, receipt, b))
             for i, lv in enumerate(levels)
@@ -207,7 +214,14 @@ def run(
             and result["native_audit"]["editable_entity_correspondence"]
         ):
             raise ValueError("Check sheet " + name)
-        if service:
+        if service and name in index:
+            detail.verify_export(
+                d / name / "reopened/source-export.dxf",
+                drawing_data["sheet"],
+                index[name],
+                integration.lookup(receipt),
+            )
+        elif service:
             from bsa.split_system.labels import verify_export
 
             floor = next(
@@ -289,6 +303,8 @@ def run(
         raise ValueError("Performance report survey orientation")
     if service:
         facade.verify_report(text, service["rooms"])
+        if index:
+            detail.verify_report(text, index)
         if "room_program" in b:
             program.verify_report(text, data["base"]["zones"])
         if controlled:
@@ -359,6 +375,7 @@ def run(
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        **(dict(installation_plans=index) if service and index else {}),
         **(
             dict(control_study=controls.status(p["control_study"]))
             if controlled

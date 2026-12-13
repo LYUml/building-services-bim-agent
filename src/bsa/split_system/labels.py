@@ -26,7 +26,8 @@ def lines_or_box(e):
 
 
 def tag(e, sheet):
-    if e.dxftype() != "TEXT" or not re.fullmatch("[ZUO][0-9]{3,}", e.dxf.text):
+    mark = "[SURTO]" if sheet.get("number", "").startswith("M-1") else "[ZUO]"
+    if e.dxftype() != "TEXT" or not re.fullmatch(mark + "[0-9]{3,}", e.dxf.text):
         return False
     # Schedule cells repeat identifiers in a separate column.
     return (

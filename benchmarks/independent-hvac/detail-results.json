@@ -1,0 +1,174 @@
+{
+  "scope": "Existing development cases. Installation plan regression only.",
+  "results": {
+    "523": {
+      "rooms": 2,
+      "sheets": 3,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 25,
+          "supply_return_mm": {
+            "Z001": 1720.0,
+            "Z002": 1720.0
+          },
+          "marks": 10,
+          "editable": 197,
+          "dwg_sha256": "98a4e0fdf30ac03aeabe85efec5e3be670c434edb73cfabd9a93acd14c18bfc6",
+          "plot_sha256": "18216c98a0020e48fbe03b3901345e928b94b82d73771faeabce6f9d990eb455"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "6b8b49cae3a74ab49678a5946aaf53c32a7b8af295cb945a1e95eeff18566cea",
+      "report_sha256": "95082170be7a4a80c392f7c36075ddb1659a75b9a103932ea72881b2dc05176c",
+      "occurrence": {},
+      "construction_approved": false
+    },
+    "2925": {
+      "rooms": 4,
+      "sheets": 5,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z001": 1720.0
+          },
+          "marks": 5,
+          "editable": 113,
+          "dwg_sha256": "585577686842ed9ecb72d8c31049111ec1d0802f7d12f18c7e68f16c95148eb5",
+          "plot_sha256": "32a6672633f091109184a03e648068e6182344fe3a3bc9bbb7a3e7b914b45d7e"
+        },
+        {
+          "sheet": "M-102",
+          "scale": 50,
+          "supply_return_mm": {
+            "Z002": 1840.0,
+            "Z003": 1980.0
+          },
+          "marks": 10,
+          "editable": 329,
+          "dwg_sha256": "721cdf4e8d8d7857e0281bd3b25c42cc324088b27a9e3ce7f96ef0053b217d4b",
+          "plot_sha256": "69ef9d67cb3205cb6806e3b732019b9cdb76471cda906ffa8d3530029f137ddd"
+        },
+        {
+          "sheet": "M-103",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z004": 1720.0
+          },
+          "marks": 5,
+          "editable": 137,
+          "dwg_sha256": "6db357c92cfa315ae5e38c056881770a19d85700dc369c5832e423d6897920aa",
+          "plot_sha256": "b2e3f9b0d1160bde7d8166f1f9fc3f46e1459b62448a87c852fae9cb67ff3a2d"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "4f49263e10d9cd0067cef94b4faad3614e61cca6397b2afcaf0fcde7e0436b7e",
+      "report_sha256": "5f64efc5dcc3380a1b50da8da18e14435a2545b95c20e112d7704555398b9c3c",
+      "occurrence": {},
+      "construction_approved": false
+    },
+    "1050": {
+      "rooms": 8,
+      "sheets": 16,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z001": 1980.0
+          },
+          "marks": 5,
+          "editable": 117,
+          "dwg_sha256": "0d877b8c5addad4283731300bf554e724e95a42c5e59b31c895fd48f02fb77f4",
+          "plot_sha256": "dc394109addd27de03fe3f9cffddc3a251547d7cfa53423bdd3bc972dcaf982f"
+        },
+        {
+          "sheet": "M-102",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z002": 1720.0
+          },
+          "marks": 5,
+          "editable": 117,
+          "dwg_sha256": "5514c302b9e7277d6f48a5767e30bf506ab868967e696d1a689184ac6bbf8202",
+          "plot_sha256": "2163cf814ae63a38f7775e1c29d4f377ef58e8f0aa25f1d3d0d8156b040d1e96"
+        },
+        {
+          "sheet": "M-103",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z003": 1840.0
+          },
+          "marks": 5,
+          "editable": 116,
+          "dwg_sha256": "bceccdcdc520818fd8ab457887bb1e12a71a30d4df8f71dcd2fd321976f347ab",
+          "plot_sha256": "38360889da46b106fafa522fc12a4656d0ec187fae1ff0c5e2740b8ade9cfcff"
+        },
+        {
+          "sheet": "M-104",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z004": 1720.0
+          },
+          "marks": 5,
+          "editable": 115,
+          "dwg_sha256": "b3bc32c011303799185b30427d0665a490c7e658edfb2b4650a91f79470321ce",
+          "plot_sha256": "d0dfb599b456f478e66965cd48ed9323214e528b0af5a4506fbe4e0493c4e7d4"
+        },
+        {
+          "sheet": "M-105",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z005": 1980.0
+          },
+          "marks": 5,
+          "editable": 117,
+          "dwg_sha256": "fa9a7256d6244c65515e86e3f5872b2ffa7179992e98c98ffd555eed6174f4e7",
+          "plot_sha256": "4a66745912f9e0b04ebb7569605717cd14fec40b47815514a22a8fe88b3241a9"
+        },
+        {
+          "sheet": "M-106",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z006": 1720.0
+          },
+          "marks": 5,
+          "editable": 115,
+          "dwg_sha256": "ae07389f0a2f40c6b7be957302dd7d3934160364760bdd4de826446fff93b4c5",
+          "plot_sha256": "6c3cd78bc6240da6cfd0d1b3c2d13d39ba1902ade0420744f206892f1f77d338"
+        },
+        {
+          "sheet": "M-107",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z007": 2100.0
+          },
+          "marks": 5,
+          "editable": 120,
+          "dwg_sha256": "e6e433bdcca134e1f83303250811c592168a1cf5423e7be72e32b9608ee78333",
+          "plot_sha256": "bab7be234fc7c3789b1675e11d4ab4acb6d1acc0e1a10c44fbf3cc0931919844"
+        },
+        {
+          "sheet": "M-108",
+          "scale": 20,
+          "supply_return_mm": {
+            "Z008": 1720.0
+          },
+          "marks": 5,
+          "editable": 117,
+          "dwg_sha256": "a266f199b3d221dfe0a8a0567cfabe0fdfd721517f00622f4f43b40021142f29",
+          "plot_sha256": "77d4afdbeadd842bad20e0282a2f73fa836c03e6bc952b9e5db7cd3591e4f3e8"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "cf6288978e30d13f512aa6466cea27ccf574fc2f24d36a222fe8c69c11541cec",
+      "report_sha256": "c5bf4a99e0a51de435e2a922713c3d90b85a2356eeff1d1ed4736a91f5ebc854",
+      "occurrence": {
+        "air_speed_sensitivity": 1
+      },
+      "construction_approved": false
+    }
+  }
+}

@@ -379,6 +379,10 @@ def run(model, brief, issued, out):
         ):
             raise ValueError("Stale service review")
         annual["services"] = service
+        if "sheets" in info:
+            from bsa.split_system import detail
+
+            detail.replay(d, info, levels, integration.lookup(receipt))
     analysis = evaluate(m, levels, a, receipt, measured, annual)
     if before != [sha(v) for v in paths]:
         raise ValueError("Source changed during review")
