@@ -32,9 +32,17 @@ The initial design selects room volumes, diffuser quantities, layout, groups, AH
 
 Both assumed speeds, occupied room shortfalls, air balance, saturation and coil limits enter the decision. Prefer lower estimated HVAC electricity among qualifying trials. This bounded search can miss a feasible alternative. See `study/comparison.json` for rejections and `study/original.json` for rollback. A hold preserves the study and stops before authoring. CLI returns 2. Fix missing evidence or revise the design constraints before issuing into a new directory.
 
+### Seasonal requests
+
+For a qualified fixed design with lighter clothing in May through September, the solver reads occupied hours from the simulation. At both assumed speeds together it looks for more warm than cold failures in October through April and the opposite in May through September. A room needs an active heater and a fixed request strictly inside the 15% to 85% interval. One extra simulation tests those two fractions of the existing heating to cooling band. This changes the branch heat request only. The thermostat limits, plant, people, air volumes and operating hours stay fixed.
+
+The study rejects a saving of 0.1 kWh or less, a peak increase above 1%, a lower worst comfort share at either speed, any new occupied unmet duration or a failed service check. Within the affected systems one occupied comfort hour may be lost per room and speed. See the individual deltas, including losses, in the seasonal report. On other systems the hour counts must stay fixed and the annual local heat difference must stay within 0.1 kWh per room. A rejected trial retains the qualifying fixed design. These are search choices developed on the office example. Use the project limits for equipment approval and obtain field evidence before adopting the settings.
+
 ## Readback
 
 Read `Air.rvt`, M-101, M-501, M-601 and `Performance.pdf` together. M-601 accompanies the annual workflow. It identifies terminal heaters, assumed duties and simulated operating results. `annual/` uses flows and pressure requirements from the reopened installation. Keep the original model, brief, calculation files, AutoCAD exports, plots and receipts.
+
+Check seasonal requests in the reopened Revit room records and the operating targets on M-601. The room evidence describes a proposed control sequence. There is no connection to an installed building automation system. The annual readback checks occupied hours at each speed, heating and cooling shortfalls separately, minimum outdoor supply and local electricity in every room, including the rooms served by other units. Any changed comfort count between the selected simulation and the reopened simulation stops issue. Replay retains the earlier search when reviewing an archived pre-seasonal issue.
 
 Call `bsa_review_plant` with `model`, `brief` and `issued` to replay the saved evidence. It reconstructs the design and searches, checks the model and drawing hashes, revisits ports, room data and openings, rebuilds the simulator input, reads hourly SQL and checks drawing texts and report text. It does not run a new host session or simulation. Reopen changed files in their native applications and obtain fresh readbacks. Review plots visually before acceptance.
 

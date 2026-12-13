@@ -3,7 +3,10 @@
 from .bank_space import context
 
 
-def physical_model(model, level, plan):
+def physical_model(model, level, plan, brief):
+    from .bank_season import registers
+
+    targets = registers(plan["banks"], brief["loads"])
     lv = context(model, level, plan)
     lv["air_openings"] = [c for v in plan["banks"] for c in v["cuts"]]
     rows = {k: r for v in plan["banks"] for k, r in v["rooms"].items()}
@@ -16,6 +19,10 @@ def physical_model(model, level, plan):
         .items()
     }
     for room in lv["boundaries"]:
+        if room["key"] in targets:
+            room["control"] = "Heat trim Oct-Apr %.2f C / May-Sep %.2f C" % tuple(
+                targets[room["key"]]
+            )
         row = rows[room["key"]]
         p = row["duty"]["program"]
         room["program"] = (
@@ -61,6 +68,10 @@ def audit(model, b, a, plan, receipt):
         r["key"]: [r["kind"], r["program"]] for r in context["boundaries"]
     }:
         raise ValueError("Reopened occupancy or duty")
+    if survey.get("control", {}) != {
+        r["key"]: r["control"] for r in context["boundaries"] if "control" in r
+    }:
+        raise ValueError("Reopened seasonal control")
     cuts = context["air_openings"]
     if len(cuts) != len(survey["air_openings"]):
         raise ValueError("Reopened opening count")
@@ -122,8 +133,12 @@ def audit(model, b, a, plan, receipt):
                 raise ValueError("Reopened pressure drift " + bank["tag"] + s)
         bank["revision"] = {k: original[k] for k in ("initial_pa", "changes")}
         bank["performance"] = live
+    from .bank_season import registers
+
+    settings = registers(banks, b["loads"])
     return dict(
         banks=banks,
+        **(dict(seasonal_c=settings) if settings else {}),
         traced=len(labels),
         checked=len(items),
         openings=len(cuts),
@@ -159,7 +174,7 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
         old = json.loads(Path(proposal).read_text(encoding="utf-8-sig"))
         if old != json.loads(json.dumps(design, allow_nan=False)):
             raise ValueError("Shared air proposal or project inputs changed")
-    a = physical_model(m, level, design)
+    a = physical_model(m, level, design, b)
     if not simulated:
         d.mkdir(parents=True, exist_ok=False)
     save(d / "plan.json", design)

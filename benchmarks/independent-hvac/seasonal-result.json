@@ -1,0 +1,303 @@
+{
+  "delivery": {
+    "hashes": {
+      "Model": "b8ec9c2e354ebc50ca8bc6786d5e828a8df9217ffa642eb0b78ad549fa724c97",
+      "Brief": "1cedcfea60e0ca366a5ec39e0a50d4716499e669873a9a88e60d23b1ef9514ee",
+      "Proposal": "e8ddd64c669db3ed7606709e9bf96124c89900279e1375186ad8e9458d4cd58c",
+      "Revit": "c5ae01fe7e5704fd0318fc44b6a062a6bdb121005ad6733af5f9cc4d059832ba",
+      "Readback": "22b8ad583b12e251bbf4b6c058f53f44bb44a8cc5503ee949eee87fb07784295",
+      "Duties": "7373677b1f76beeccc37c99ef0fa3f60c8aa54dee20097b7d66d30a9bebc9b38",
+      "M-101": "42d85074bbd8eed131a39390a1745651339d4d3cda9142dcbefdff8b3c4d4754",
+      "M-501": "ca3afb65bc6c4647c3af2b0ff9affb882334a831a9774b78a65e45fe9b5f0365",
+      "M-601": "e79cddf47c53daf15d5ffdbba33145528d85fda2f8fc57399d7379a32c515637"
+    },
+    "report": "cf51fabaf8c0a8e6638b03ca08c950677ebef504475e3a279270893d8b74cde7",
+    "pages": 21,
+    "selected": "seasonal",
+    "trials": 7,
+    "annual": {
+      "failed": [],
+      "worst_unmet_h": 9.249999999999998,
+      "min_hours": [
+        2991,
+        2666
+      ],
+      "hvac_kwh": 21807.211
+    },
+    "people": 45,
+    "rooms": 17,
+    "outdoor_m3h": 1397.0,
+    "openings": 34,
+    "minimum_reserve_pa": 30.0492,
+    "independent": {
+      "status": "pass",
+      "errors": [],
+      "pending": [],
+      "objects": 204,
+      "ports": 400,
+      "connections": 200,
+      "flow_m3h": {
+        "ReturnAir": 6678.0,
+        "SupplyAir": 6678.0
+      },
+      "duct_m": 155.27,
+      "model_sha256": "c5ae01fe7e5704fd0318fc44b6a062a6bdb121005ad6733af5f9cc4d059832ba",
+      "reader_sha256": "4b75333adb0310d40e7fb54dbfc5eb3ca59c77acf5bb0f3075d7b884cc82d57c",
+      "capture_sha256": "a2ea9389c5b1ba5c090bf89169505812cf307bcb9e3c5029b2acbf1f5fa65bc3",
+      "observations_sha256": "164f9b3969f14020676ccd14443cb0cd96e54f87343f9050654524708f9d573e",
+      "warnings": 0,
+      "links": 0,
+      "scope": "Physical continuity of balanced air trees and direct split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately.",
+      "trace_sha256": "d3712dd883f35f981dc129cc25f2a2a15505dd1a5903fa4553e7b2ca9e2b6ea0",
+      "terminal_paths": 42,
+      "service_lines": 0,
+      "dwg_sha256": [
+        "42d85074bbd8eed131a39390a1745651339d4d3cda9142dcbefdff8b3c4d4754",
+        "ca3afb65bc6c4647c3af2b0ff9affb882334a831a9774b78a65e45fe9b5f0365",
+        "e79cddf47c53daf15d5ffdbba33145528d85fda2f8fc57399d7379a32c515637"
+      ],
+      "linear_dimensions": 18,
+      "text_items": 951
+    }
+  },
+  "fixed": {
+    "hvac_kwh": 22546.254095,
+    "peak_kw": 16.582465,
+    "comfort_pct": 81.15677321156774,
+    "unmet_h": 9.25,
+    "local_kwh": 3834.231034
+  },
+  "seasonal": {
+    "hvac_kwh": 21807.211159,
+    "peak_kw": 16.586052,
+    "comfort_pct": 81.15677321156774,
+    "unmet_h": 9.25,
+    "local_kwh": 3031.819059
+  },
+  "change_pct": -3.2779,
+  "controls": "301, 302, 303",
+  "rooms": {
+    "301": {
+      "id": "Z016",
+      "inside_h": [
+        3216,
+        2963
+      ],
+      "change_h": [
+        79,
+        32
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": -302.710951
+    },
+    "302": {
+      "id": "Z001",
+      "inside_h": [
+        3228,
+        3109
+      ],
+      "change_h": [
+        103,
+        96
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": -249.852804
+    },
+    "303": {
+      "id": "Z002",
+      "inside_h": [
+        3228,
+        3109
+      ],
+      "change_h": [
+        103,
+        96
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": -249.852804
+    },
+    "304": {
+      "id": "Z003",
+      "inside_h": [
+        2991,
+        3133
+      ],
+      "change_h": [
+        0,
+        -1
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "307": {
+      "id": "Z010",
+      "inside_h": [
+        3160,
+        2880
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 9.25,
+      "heater_change_kwh": 0.0
+    },
+    "306": {
+      "id": "Z009",
+      "inside_h": [
+        3003,
+        3129
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "305": {
+      "id": "Z004",
+      "inside_h": [
+        3003,
+        3129
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "319": {
+      "id": "Z017",
+      "inside_h": [
+        3218,
+        2666
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.000131
+    },
+    "318": {
+      "id": "Z005",
+      "inside_h": [
+        3271,
+        2821
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "317": {
+      "id": "Z006",
+      "inside_h": [
+        3271,
+        2821
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "316": {
+      "id": "Z007",
+      "inside_h": [
+        3271,
+        2821
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "315": {
+      "id": "Z008",
+      "inside_h": [
+        3271,
+        2821
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "308": {
+      "id": "Z015",
+      "inside_h": [
+        3231,
+        2725
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.004454
+    },
+    "309": {
+      "id": "Z014",
+      "inside_h": [
+        3272,
+        2826
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "310": {
+      "id": "Z013",
+      "inside_h": [
+        3272,
+        2826
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "311": {
+      "id": "Z012",
+      "inside_h": [
+        3272,
+        2826
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    },
+    "312": {
+      "id": "Z011",
+      "inside_h": [
+        3272,
+        2826
+      ],
+      "change_h": [
+        0,
+        0
+      ],
+      "unmet_h": 0.0,
+      "heater_change_kwh": 0.0
+    }
+  },
+  "measured": false
+}

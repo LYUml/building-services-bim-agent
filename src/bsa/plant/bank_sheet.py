@@ -570,11 +570,26 @@ def controls(m, level, measured):
         page.text(14, 197, "No local electric heaters proposed.", 4)
     page.line(425, 49, 425, 241)
     page.text(440, 220, "03    Operating targets", 6, True)
+    message = (
+        "Refer to the controls report for the simulated sequence and annual demand."
+    )
+    if settings := measured.get("seasonal_c"):
+        winter, summer = next(iter(settings.values()))
+        if not all(v == [winter, summer] for v in settings.values()):
+            raise ValueError("Review seasonal settings individually")
+        labels = ", ".join(sorted(numbers[k] for k in settings))
+        if len(labels) > 38:
+            labels = "See seasonal register"
+        message = "Oct-Apr %.2f C / May-Sep %.2f C    |    %s" % (
+            winter,
+            summer,
+            labels,
+        )
     for i, s in enumerate(
         [
             "Each unit uses a common discharge temperature and fixed room volumes.",
             "Local heat modulates within the room setpoint band. The AHU reheats separately.",
-            "Refer to the controls report for the simulated sequence and annual demand.",
+            message,
             "Check electrical feeds, flow interlocks, temperature limits, access and fire provisions.",
             "Confirm straight lengths, heater loss and duct supports with the selected supplier.",
             "Illustrative equipment envelope only. No construction or product approval.",

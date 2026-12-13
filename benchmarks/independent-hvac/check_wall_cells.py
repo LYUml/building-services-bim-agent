@@ -181,7 +181,7 @@ def audit(root):
     )
 
 
-def issued(root, folder):
+def issued(root, folder, *, same_annual=True):
     brief = read(folder / "brief.json")
     task = with_simulation(read(HERE / "shared-air.json"))
     task["room_program"]["rooms"] = {
@@ -197,7 +197,7 @@ def issued(root, folder):
     result = check_project(folder, zones, brief, model_path=root / "links-omitted.ifc")
     require(result.keys() == comparison.keys(), "comparison scope")
     for k, v in comparison.items():
-        if k not in ("report", "sha256"):
+        if k not in ("report", "sha256") and (k != "annual" or same_annual):
             require(result[k] == v, "original design differs " + k)
     reader = ports.summary(
         ports.verify(

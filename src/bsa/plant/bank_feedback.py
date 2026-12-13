@@ -1,10 +1,11 @@
 """Bounded revisions to the source design before authoring a shared-air system."""
 
+import json
 import runpy
 
 from bsa import workspace
 from bsa.roomair import energy
-from . import banks, bank_annual
+from . import banks, bank_annual, bank_season
 from .issue import save, digest
 
 
@@ -29,6 +30,11 @@ def describe(p):
             supply=r["supply"],
             extract=r["extract"],
             trim_target=unit.get("trim_target", {}).get(k),
+            **(
+                {"seasonal_trim": unit["seasonal_trim"][k]}
+                if k in unit.get("seasonal_trim", {})
+                else {}
+            ),
             reset=unit.get("reset", "centre"),
         )
         for unit in p["banks"]
@@ -41,7 +47,11 @@ def changes(p, q):
     if old.keys() != new.keys():
         raise ValueError("Revisions must preserve occupied scope")
     return {
-        k: {n: [old[k][n], v] for n, v in row.items() if old[k][n] != v}
+        k: {
+            n: [old[k].get(n), row.get(n)]
+            for n in sorted(set(old[k]) | set(row))
+            if old[k].get(n) != row.get(n)
+        }
         for k, row in new.items()
         if old[k] != row
     }
@@ -89,9 +99,14 @@ def flow_trial(p, result, step):
     }
 
 
-def compare(m, b, hashes, base, folder, weather=None, exe=None, *, review=None):
+def compare(
+    m, b, hashes, base, folder, weather=None, exe=None, *, review=None, legacy=False
+):
     attempts = {}
     candidates = {}
+    accepted = {}
+    if legacy and review is None:
+        raise ValueError("Historic search replay only")
     if review is None:
         folder.mkdir(parents=True, exist_ok=False)
 
@@ -130,6 +145,7 @@ def compare(m, b, hashes, base, folder, weather=None, exe=None, *, review=None):
         )
         if result["status"] == "pass":
             candidates[name] = choice
+            accepted[name] = result
         return result
 
     start = test(
@@ -181,6 +197,32 @@ def compare(m, b, hashes, base, folder, weather=None, exe=None, *, review=None):
                         "Raise only residual cold requests to the cooling setpoint",
                         targets=settings,
                     )
+    if not legacy and candidates:
+        previous = min(
+            candidates,
+            key=lambda k: (attempts[k]["electric_kwh"], attempts[k]["installed_w"], k),
+        )
+        qualified = candidates[previous]
+        update = bank_season.propose(
+            qualified, accepted[previous], folder / previous, b["simulation"]
+        )
+        if update:
+            variant, profile = update
+            old = attempts[previous]
+            result = test(
+                "seasonal",
+                "Check seasonal heat requests after opposite comfort failures",
+                initial=variant,
+                targets=old["trim_target"],
+                reset=old["reset"],
+                floors=old["flow_floors"],
+            )
+            effect = bank_season.compare(accepted[previous], result, variant["banks"])
+            attempts["seasonal"].update(
+                parent=previous, seasonal_evidence=profile, effect=effect
+            )
+            if effect["holds"]:
+                candidates.pop("seasonal", None)
     selected = min(
         candidates,
         key=lambda key: (
@@ -192,6 +234,7 @@ def compare(m, b, hashes, base, folder, weather=None, exe=None, *, review=None):
     )
     status = "selected" if selected else "hold"
     record = dict(
+        **({} if legacy else dict(search_policy=bank_season.POLICY)),
         status=status,
         selected=selected,
         attempts=attempts,
@@ -216,7 +259,40 @@ def hold(folder):
 
 def replay(path, rooms, plan, live, b, weather, exe, record):
     after = bank_annual.run(path, rooms, live["banks"], b, weather, exe)
-    return check_replay(after, plan, record)
+    check_replay(after, plan, record)
+    selected = path.parent / "study" / record["selected"] / "balance.json"
+    check_rooms(json.loads(selected.read_text(encoding="utf8")), after)
+    return after
+
+
+def check_rooms(selected, actual):
+    """A lost hour in a non-controlling zone can leave every minimum unchanged."""
+    old, new = selected["zones"], actual["zones"]
+    if old.keys() != new.keys():
+        raise ValueError("Room scope changed after native reopening")
+    if abs(selected["hvac_peak_hour_kw"] - actual["hvac_peak_hour_kw"]) > 0.001:
+        raise ValueError("Peak demand changed after native reopening")
+    for key, r in old.items():
+        t = new[key]
+        if (
+            any(r[name] != t[name] for name in ("unit", "people", "trim_w"))
+            or any(
+                r[name]["inside_hours"] != t[name]["inside_hours"]
+                for name in ("comfort", "sensitivity")
+            )
+            or any(
+                abs(r[name] - t[name]) > tol
+                for name, tol in [
+                    ("outdoor_lps", 0.001),
+                    ("supply_lps", 0.001),
+                    ("min_on_lps", 0.001),
+                    ("trim_kwh", 0.01),
+                    ("heat_unmet_h", 1e-6),
+                    ("cool_unmet_h", 1e-6),
+                ]
+            )
+        ):
+            raise ValueError("Room " + key + " changed after native reopening")
 
 
 def check_replay(after, plan, record):

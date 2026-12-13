@@ -83,6 +83,9 @@ def equipment(put, k):
 
 
 def reset(bank, b, rooms):
+    from . import bank_season
+
+    bank_season.validate(bank)
     p = b["loads"]
     heat = p["heat_c"]
     cool = p["cool_c"]
@@ -109,7 +112,23 @@ def reset(bank, b, rooms):
         fraction = bank.get("trim_target", {}).get(k, 0)
         if not 0 <= fraction <= 1:
             raise ValueError("Outside shared thermostat band")
-        local = (cool - heat) * fraction
+
+        def request(f):
+            local = (cool - heat) * f
+            return f"SET Want{k} = {heat + local:.8f} + ((H{k} + ({local:.8f} * Gradient)) / Capacity)"
+
+        seasonal = bank.get("seasonal_trim", {}).get(k)
+        control = (
+            [
+                "IF (Month >= 5) && (Month <= 9)",
+                request(seasonal["summer"]),
+                "ELSE",
+                request(seasonal["winter"]),
+                "ENDIF",
+            ]
+            if seasonal
+            else [request(fraction)]
+        )
         upper = (cool - heat) * (
             1 if 1 in bank.get("trim_target", {}).values() else 0.90
         )
@@ -123,7 +142,7 @@ def reset(bank, b, rooms):
                 "SET Numerator = Numerator + (Weight * Request)",
                 "SET Weights = Weights + Weight",
                 f"SET Upper = @Min Upper ({heat + upper:.8f} + ((H{k} + ({upper:.8f} * Gradient)) / Capacity))",
-                f"SET Want{k} = {heat + local:.8f} + ((H{k} + ({local:.8f} * Gradient)) / Capacity)",
+                *control,
                 f"SET Infil = {infiltration:.10f} * (WeatherW - {wmax:.10f})",
                 f"SET TargetW = @Min TargetW ({wmax:.10f} - ((Infil + ({vapour:.12f} * PeopleOn)) / {g:.10f}))",
                 f"SET RetW = RetW + ({g:.10f} * W{k})",

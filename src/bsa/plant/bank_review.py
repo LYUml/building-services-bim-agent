@@ -98,14 +98,27 @@ def run(model, brief, issued):
     simulated = "simulation" in b
     if simulated:
         folder = d / "study"
+        trials = {}
 
         def replay(path, candidate):
             check_json(safe(path), candidate)
-            return simulation(
+            trials[path.stem] = simulation(
                 path.with_suffix(""), m["zones"], candidate["banks"], b, safe
             )
+            return trials[path.stem]
 
-        plan, record = bank_feedback.compare(m, b, inputs, plan, folder, review=replay)
+        prior_record = json.loads(
+            safe(folder / "comparison.json").read_text(encoding="utf8")
+        )
+        plan, record = bank_feedback.compare(
+            m,
+            b,
+            inputs,
+            plan,
+            folder,
+            review=replay,
+            legacy="search_policy" not in prior_record,
+        )
         same(
             digest(safe(folder / "comparison.json")),
             issue["comparison_sha256"],
@@ -117,7 +130,7 @@ def run(model, brief, issued):
             raise ValueError("Unqualified annual proposal")
     check_json(d / "plan.json", plan)
     receipt = json.loads((d / "reopened.json").read_text())
-    a = bank_issue.physical_model(m, level, plan)
+    a = bank_issue.physical_model(m, level, plan, b)
     live = bank_issue.audit(m, b, a, plan, receipt)
     for key in ("checked", "traced", "openings"):
         same(live[key], issue[key], key)
@@ -131,6 +144,7 @@ def run(model, brief, issued):
         )
         result = simulation(d / "annual", m["zones"], live["banks"], b, safe)
         bank_feedback.check_replay(result, plan, record)
+        bank_feedback.check_rooms(trials[record["selected"]], result)
         live.update(annual=result, comparison=record)
         sheets["M-601"] = bank_sheet.controls
         details = dict(

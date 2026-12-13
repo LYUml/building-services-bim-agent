@@ -15,6 +15,21 @@ Before selecting projects, freeze a committed candidate with all four spatial in
 5. Reopen RVT and DWG in the actual hosts in each round. Check physical and editable service components, routes, clearance, sources and terminals, measured dimensions, duty, pressure, commissioning status, schedule quantities, plot scale, labelling and report consistency. Perform anonymous visual review. Seal all independent results before revealing the mappings. Keep separate the observed, declared, simulated and unresolved conditions.
 6. Retain the existing minimum of three accepted BSA deliveries, at least two valid pairs, at least two engineering wins and superior means across accepted pairs and overall. Require both rounds. Freeze additional, domain-specific materiality thresholds and disqualifying regressions before the draw. A rounded numerical edge alone, invalid opponent, incomplete host access or shorter runtime cannot establish an engineering win. Report quality, completeness, change integrity, trade-offs and elapsed time separately.
 
+## Seasonal correction in the office development case
+
+Use the same local ROOT, links-omitted.ifc, revised brief and weather as in the boundary check below. Keep the prior air-1 issue from commit `8faecd6` for the fixed comparison. Put the identical brief in season-run/brief.json. Follow the [shared air workflow](../../docs/workflow/SHARED_AIR.md) with `bsa_design_plant` to season-run/design.json and `bsa_issue_plant` from the original inputs to season-run/issued. Replay with `bsa_review_plant` and run `bsa_reopen_hvac` on Air.rvt and the three DWGs to season-run/independent. Run the checker in the independent annual environment.
+
+```text
+python benchmarks/independent-hvac/check_seasonal.py ROOT ROOT/season-run
+python -B -m pytest -p no:cacheprovider -q tests/test_bank_season.py tests/test_shared_annual.py
+```
+
+The [record](seasonal-result.json) covers 17 offices. The independent check repeats the source, duty, selection, port, sheet, report, annual and control checks. The submitted design and issue searches agreed. Eight alternatives included one infeasible flow trial. Seven completed 8,760-hour trials and the reopened simulation passed the evidence checks. The original common reset failed service with 2,057.58 occupied hours unmet in the worst room. The fixed qualified option and the seasonal option each recorded 9.25 hours. Their lower comfort share across rooms and assumed velocities was 81.16%.
+
+At the same duties, simulated HVAC electricity fell from 22,546.25 to 21,807.21 kWh. The peak rose by 0.0036 kW. Rooms 301, 302 and 303 gained 79, 103 and 103 comfortable occupied hours at 0.1 m/s and 32, 96 and 96 at 0.2 m/s. Room 304 lost one hour at the latter speed. The one-hour tolerance and 1% peak bound were chosen during development after examining the trade-offs. Wider requests in exploratory runs cost several hours in individual rooms. The 3.28% saving is below the separate study threshold. This comparison uses the same development building, an imposed climate and assumed speeds. No field or blind result follows.
+
+Verified 204 objects, 400 ports, 200 physical connections, 42 terminal paths, 34 openings and 155.27 m of duct on the shared design. The two task Revit processes exited. Visually reviewed the revised M-601 and report pages 2 to 6 and 21. M-101 and M-501 rendered identically to the previous reviewed AutoCAD plots. The remaining report bodies matched after excluding the page footer. The existing AutoCAD PDF PageMode warning recurred. The prior 20-page issue and new 21-page issue both passed read-only replay.
+
 ## Missing IFC boundaries
 
 This development fault test uses the existing [KIT example by IAI](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples) and three [BIM4EEB Project demonstration buildings](https://doi.org/10.5281/zenodo.6685810), 2022, CC BY 4.0. The latter omit the internal apartment layouts for privacy. Keep all project files local. See the [record](wall-result.json), [independent check](check_wall_cells.py) and [workflow](../../docs/workflow/IFC_ROOM_AIR.md#when-the-export-omits-room-boundaries).

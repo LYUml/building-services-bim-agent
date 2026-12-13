@@ -101,7 +101,7 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         True,
     )
     for i, (name, v) in enumerate(record["attempts"].items()):
-        cells = [name, v["status"]]
+        cells = [name, "hold" if v.get("effect", {}).get("holds") else v["status"]]
         if v["status"] != "infeasible":
             cells.extend(
                 [
@@ -149,6 +149,92 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
     ):
         text(36, 392 + 25 * i, line, 9.5, False, warning if i == 5 else "#334C59")
     numbers = {r["key"]: m["ifc_rooms"][r["id"]]["number"] for r in m["zones"]}
+    if trial := record["attempts"].get("seasonal"):
+        selected = record["selected"] == "seasonal"
+        effect = trial["effect"]
+        page(
+            "Seasonal branch heat review",
+            "Compared with the qualified fixed requests on the same networks. The room thermostat and operating hours are unchanged.",
+        )
+        text(
+            36,
+            130,
+            ("Selected" if selected else "Retained for review only")
+            + "    /    Annual HVAC change %+.1f kWh    /    Peak hour change %+.4f kW"
+            % (effect["delta_kwh"], effect["delta_peak_kw"]),
+            12,
+            True,
+            teal if selected else warning,
+        )
+        text(
+            36,
+            155,
+            "Warm and cold counts combine two velocity checks in the parent simulation. The two hour changes are reported separately.",
+        )
+        cols = [40, 105, 176, 260, 351, 435, 516, 600, 685]
+        row(
+            182,
+            cols,
+            [
+                "ROOM",
+                "ZONE",
+                "OCT-APR C",
+                "MAY-SEP C",
+                "WARM",
+                "COLD",
+                "BASE h",
+                "CHECK h",
+                "HEAT kWh",
+            ],
+            True,
+        )
+        for i, k in enumerate(
+            sorted(
+                effect["rooms"].keys() | trial["seasonal_evidence"].keys(),
+                key=numbers.get,
+            )
+        ):
+            change = effect["rooms"].get(k, dict(inside_h=[0, 0], trim_kwh=0))
+            data = trial["seasonal_evidence"].get(k)
+            settings = ["-"] * 4
+            if data:
+                from .bank_season import temperatures
+
+                temps = temperatures(trial["changes"][k]["seasonal_trim"][1], p)
+                settings = ["%.2f" % t for t in temps] + [
+                    str(sum(t[metric] for t in data[season]))
+                    for season, metric in (("winter", "warm"), ("summer", "cold"))
+                ]
+            row(
+                203 + 16 * i,
+                cols,
+                [
+                    numbers[k],
+                    k,
+                    *settings,
+                    *["%+d" % v for v in change["inside_h"]],
+                    "%.3f" % change["trim_kwh"],
+                ],
+            )
+        text(
+            36,
+            504,
+            "BASE and CHECK show changes in comfortable occupied hours. HEAT shows the change in simulated terminal electricity.",
+        )
+        text(
+            36,
+            524,
+            "The trial uses the existing heater and the two assumed clothing periods. Confirm local schedules, controls and calibration.",
+        )
+        text(
+            36,
+            544,
+            "Review holds    /    " + (", ".join(effect["holds"]) or "None"),
+            9,
+            True,
+            warning,
+        )
+        checks.append("Seasonal branch heat review")
     ordered = sorted(annual["zones"], key=numbers.get)
     for start in range(0, len(ordered), 17):
         page(
@@ -250,6 +336,7 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
             [
                 (numbers[k], p["heat_c"] + f * (p["cool_c"] - p["heat_c"]))
                 for k, f in bank.get("trim_target", {}).items()
+                if k not in bank.get("seasonal_trim", {})
             ]
         )
     text(
@@ -271,12 +358,14 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
     text(
         36,
         390,
-        "Local trim requests    /    Room and target temperature",
+        "Fixed trim requests    /    See seasonal review for the other heaters"
+        if live.get("seasonal_c")
+        else "Local trim requests    /    Room and target temperature",
         13,
         True,
         teal,
     )
-    if local:
+    if local or live.get("seasonal_c"):
         spec = a["electric_trim"]
         for i in range(0, len(local), 6):
             text(
