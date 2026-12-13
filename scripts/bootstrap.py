@@ -14,7 +14,7 @@ ORIGIN = 'https://github.com/LYUml/building-services-bim-agent.git'
 PROFILES = {
     'cad': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts'],
     'hvac': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts',
-             'network', 'spatial', 'rooms', 'clash', 'ids', 'bcf', 'section'],
+             'network', 'spatial', 'rooms', 'clash', 'ids', 'bcf', 'section', 'energy'],
 }
 
 
@@ -142,6 +142,14 @@ def main(argv=None):
         if len(candidates) == 1:
             autocad = candidates[0]
     command = [python, '-m', 'bsa.codex_setup', '--python', python, '--refresh']
+    engine = None
+    if os.name == 'nt' and args.profile == 'hvac':
+        from setup_energy import restore
+        print('Preparing the verified EnergyPlus runtime for HVAC and annual analysis', flush=True)
+        energyplus, checksum = restore(room_air=True)
+        run([python, '-I', '-c', 'import openstudio; print(openstudio.openStudioVersion())'])
+        command += ['--energyplus', energyplus]
+        engine = dict(energyplus=str(energyplus), archive_sha256=checksum)
     revit_mcp = None
     runner = None
     if os.name == 'nt' and args.profile == 'hvac' and revit and revit.parent.name == 'Revit 2027':
@@ -178,6 +186,7 @@ def main(argv=None):
                    autocad_path_present=bool(autocad), dwg_readback_paths_supplied=bool(dwg_options),
                    native_execution_verified=False,
                    host_connection_verified=False, design_accepted=False)
+    receipt['annual_engine'] = engine
     receipt['revit_mcp'] = revit_mcp
     receipt['revit_batch_runner'] = str(runner) if runner else None
     receipt['revit_path_present'] = bool(revit)

@@ -36,6 +36,7 @@ mcp==1.30.0
 networkx==3.7
 numpy==2.5.4
 odfpy==1.4.1
+openstudio==3.11.0
 packaging==26.4
 pillow==13.0.0
 pluggy==1.7.0

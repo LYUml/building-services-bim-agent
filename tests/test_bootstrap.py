@@ -13,6 +13,16 @@ SPEC.loader.exec_module(setup)
 
 
 class BootstrapTests(unittest.TestCase):
+    def test_annual_dependency_is_pinned_for_default_hvac_only(self):
+        import tomllib
+        pyproject = tomllib.loads((setup.ROOT / "pyproject.toml").read_text(encoding="utf8"))
+        self.assertIn("energy", setup.PROFILES["hvac"])
+        self.assertNotIn("energy", setup.PROFILES["cad"])
+        requirements = pyproject["project"]["optional-dependencies"]["energy"]
+        lock = (setup.ROOT / "locks/hvac-mcp-windows-py312.txt").read_text().splitlines()
+        self.assertTrue(any(r.startswith("openstudio==") for r in requirements))
+        self.assertTrue(set(requirements).issubset(lock))
+
     def test_reference_pack_works_without_git_and_detects_changed_sources(self):
         from bsa import reference_library, release_source
         spec = importlib.util.spec_from_file_location('candidate', setup.ROOT / 'scripts/build_candidate.py')

@@ -14,7 +14,7 @@ AUTOCAD=Path('C:/Program Files/Autodesk/AutoCAD 2027/accoreconsole.exe')
 
 @unittest.skipUnless(importlib.util.find_spec('mcp'),'MCP SDK required')
 class MCPDrawingTests(unittest.IsolatedAsyncioTestCase):
-    @unittest.skipUnless(AUTOCAD.is_file() and importlib.util.find_spec('textalloc'),'AutoCAD and pinned textalloc required')
+    @unittest.skipUnless(AUTOCAD.is_file(),'AutoCAD required')
     async def test_actual_native_label_allocation_protocol(self):
         from mcp import ClientSession,StdioServerParameters
         from mcp.client.stdio import stdio_client
