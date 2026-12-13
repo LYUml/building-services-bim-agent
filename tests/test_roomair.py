@@ -177,3 +177,90 @@ def test_independent_proposal_and_port_rejection(b):
     items["U001"]["ports"][0]["owners"] = []
     with pytest.raises(ValueError, match="Physical port"):
         native.audit(a, rooms, rows, b, receipt)
+
+
+def test_refine_only_supported_inputs(b):
+    from bsa.roomair.refinement import eligible, compare
+
+    s = b["simulation"]
+
+    def point(f, speed):
+        return dict(
+            comfort=dict(
+                status="pass" if f >= 0.8 else "fail", fraction=f, unavailable_hours=0
+            ),
+            sensitivity=dict(fraction=speed, unavailable_hours=0),
+            unmet_pass=True,
+            unmet_cooling_h=20,
+        )
+
+    def case(d, shgc):
+        return dict(zones=d, heat_c=22, hours=8760, shgc=shgc, total_kwh=100)
+
+    baseline = case(
+        {
+            "Z001": point(0.70, 0.75),
+            "Z002": point(0.83, 0.80),
+            "Z003": point(0.71, 0.90),
+        },
+        0.45,
+    )
+    option = case(
+        {
+            "Z001": point(0.92, 0.75),
+            "Z002": point(0.84, 0.79),
+            "Z003": point(0.88, 0.72),
+        },
+        0.31,
+    )
+    data = dict(weather_sha256=s["epw_sha256"], base=baseline, alternative=option)
+    assert eligible(data, s) == ["Z001"]
+
+    from bsa.roomair.refinement import verify_replay
+
+    baseline.update(idf_sha256="initial", meters={"kwh": 100})
+    option.update(idf_sha256="alt", meters={"kwh": 100})
+    repeat = dict(data, initial=baseline, base=dict(solar_targets=["Z001"]))
+    verify_replay(data, repeat, s)
+    with pytest.raises(ValueError, match="reproduce meters"):
+        verify_replay(data, dict(repeat, initial=dict(baseline, meters={})), s)
+    with pytest.raises(ValueError, match="targets changed"):
+        verify_replay(data, dict(repeat, base=dict(solar_targets=["Z002"])), s)
+    with pytest.raises(ValueError, match="Incompatible"):
+        eligible(dict(data, alternative=dict(option, hours=8784)), s)
+    option["zones"]["Z001"]["sensitivity"]["unavailable_hours"] = 1
+    assert eligible(data, s) == []
+    option["zones"]["Z001"]["sensitivity"]["unavailable_hours"] = 0
+    baseline["zones"]["Z001"]["comfort"]["unavailable_hours"] = 1
+    assert eligible(data, s) == []
+    with pytest.raises(ValueError):
+        eligible(dict(data, weather_sha256="wrong"), s)
+    targeted = dict(baseline, solar_targets=["Z001"], total_kwh=101)
+    assert not compare(dict(initial=baseline, base=targeted))["all_rooms_pass"]
+    with pytest.raises(ValueError):
+        eligible(dict(data, base=targeted), s)
+
+
+def test_epw_glazing_map(b):
+    from shapely.geometry import box
+
+    m = single()
+    m["elements"].append(
+        dict(
+            id="W",
+            z=0.8,
+            h=1.4,
+            unit="U",
+            floor="F",
+            category="opening",
+            kind="WINDOW",
+            wkt=box(0.8, -0.1, 2.8, 0.1).wkt,
+        )
+    )
+    r = design.prepare(m, b)[0]["rooms"][0]
+    assert r["glass_m2"] > 0
+    t = design.solve(r, b)
+    text = energy.idf([r], [t], b, [1, 2, 3, 4], 0.45, ["Z001"])
+    assert ",Window,SolarTarget," in text and "Selective,1.6,0.31," in text
+    with pytest.raises(ValueError):
+        energy.idf([r], [t], b, [1, 2, 3, 4], 0.45, ["Z002"])

@@ -86,6 +86,16 @@ def verify(folder, zones):
                 math.dist(peer(lhs, rhs, "Out"), peer(rhs, lhs, "In")) < 0.0002,
                 "port position " + k,
             )
+    targets = meter["base"].get("solar_targets", [])
+    shgc = f"{meter['alternative']['shgc']:g}"
+    require(
+        receipt["survey"].get("solar_targets", {})
+        == {
+            k: f"Proposed solar control / SHGC {shgc} / verify on site" for k in targets
+        },
+        "room solar targets",
+    )
+    require(bool(targets) == ("initial" in meter), "missing original control")
     n = 0
     plots = []
     for idx, entry in enumerate(record["sheets"]):
@@ -106,6 +116,22 @@ def verify(folder, zones):
             e.dxf.text for e in ms if e.dxftype() == "TEXT" and e.dxf.layer == "H-NOTE"
         ]
         require(any(label in v for v in text), "sheet identity")
+        affected = [
+            z["key"] for z in zones if z["index"] == idx and z["key"] in targets
+        ]
+        require(
+            [v for v in text if "Proposed SHGC" in v]
+            == (
+                [
+                    f"Proposed SHGC {shgc}   /   "
+                    + ", ".join(affected)
+                    + "   /   Verify glazing on site."
+                ]
+                if affected
+                else []
+            ),
+            "drawing solar targets " + label,
+        )
         walls = [
             e
             for e in ms
@@ -163,7 +189,7 @@ def verify(folder, zones):
         plots.append(sha(path / "Drawing.pdf"))
     require(n == len(zones), "omitted level")
     power = {}
-    for name in ["base", "alternative", "reference"]:
+    for name in ["base", "alternative", "reference"] + (["initial"] if targets else []):
         run = folder / "energy" / name
         require(
             sha(run / "eplusout.sql") == meter[name]["sql_sha256"]
@@ -176,6 +202,20 @@ def verify(folder, zones):
                 (run / "eplusout.sql").resolve().as_uri() + "?mode=ro", uri=True
             )
         ) as conn:
+            if targets:
+                glass = conn.execute(
+                    "SELECT ZoneName, SurfaceName, Name FROM Surfaces JOIN Constructions USING(ConstructionIndex) JOIN Zones USING(ZoneIndex) WHERE ClassName='Window'"
+                ).fetchall()
+                changed = set(targets) if name == "base" else set()
+                require(
+                    {z for z, _, c in glass if c == "SOLARTARGET"} == changed
+                    and all(
+                        c == ("SOLARTARGET" if zone in changed else "WINDOW")
+                        and meter[name]["windows"].get(w) == c
+                        for zone, w, c in glass
+                    ),
+                    "glazing construction " + name,
+                )
             rows = conn.execute(
                 "SELECT COUNT(*),COUNT(DISTINCT TimeIndex),SUM(Value) FROM ReportData JOIN ReportDataDictionary USING(ReportDataDictionaryIndex) WHERE Name='Electricity:Facility' AND ReportingFrequency='Hourly' AND Units='J'"
             ).fetchone()

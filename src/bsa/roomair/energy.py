@@ -37,7 +37,7 @@ def weather(file, b):
     return list(map(float, site[6:10]))
 
 
-def idf(rooms, design, b, site, shgc):
+def idf(rooms, design, b, site, shgc, targets=()):
     config = b["simulation"]
     params = b["loads"]
     lines = []
@@ -87,6 +87,17 @@ def idf(rooms, design, b, site, shgc):
     put("Construction", "Shared", "Interior")
     put("WindowMaterial:SimpleGlazingSystem", "Clear", params["glass"], shgc, 0.60)
     put("Construction", "Window", "Clear")
+    if targets:
+        if not set(targets) <= {r["key"] for r in rooms if r["glass_m2"] > 0}:
+            raise ValueError("Missing solar control glazing")
+        put(
+            "WindowMaterial:SimpleGlazingSystem",
+            "Selective",
+            params["glass"],
+            config["variant_shgc"],
+            0.60,
+        )
+        put("Construction", "SolarTarget", "Selective")
     put(
         "HVACTemplate:Thermostat", "Control", "", params["heat_c"], "", params["cool_c"]
     )
@@ -138,7 +149,7 @@ def idf(rooms, design, b, site, shgc):
                     "FenestrationSurface:Detailed",
                     tag + "G",
                     "Window",
-                    "Window",
+                    "SolarTarget" if k in targets else "Window",
                     tag,
                     "",
                     "",

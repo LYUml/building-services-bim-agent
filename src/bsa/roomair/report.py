@@ -102,8 +102,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     for i, (name, title) in enumerate(
         [
             ("reference", "Reference control"),
-            ("base", "Proposed control"),
-            ("alternative", "Lower solar gain"),
+            *([("initial", "Control only")] if "initial" in perf else []),
+            ("base", "Targeted glazing" if "initial" in perf else "Proposed control"),
+            ("alternative", "All windows at lower SHGC"),
         ]
     ):
         v = perf[name]
@@ -113,7 +114,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             [
                 title,
                 v["heat_c"],
-                v["shgc"],
+                "Mixed" if v.get("solar_targets") else v["shgc"],
                 f"{v['hvac_kwh']:.1f}",
                 f"{v['total_kwh']:.1f}",
                 f"{v['eui_kwh_m2']:.1f}",
@@ -123,8 +124,12 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         )
     txt(
         36,
-        319,
-        f"Control change   {perf['control_change_kwh']:+.1f} kWh/year          |          Glazing change at proposed settings   {perf['change_kwh']:+.1f} kWh/year",
+        334 if "initial" in perf else 319,
+        (
+            f"Control only   {perf['control_change_kwh']:+.1f} kWh/year    |    Targeted glazing   {perf['refinement']['change_kwh']:+.1f}    |    Extending to all windows   {perf['change_kwh']:+.1f}"
+            if "initial" in perf
+            else f"Control change   {perf['control_change_kwh']:+.1f} kWh/year          |          Glazing change at proposed settings   {perf['change_kwh']:+.1f} kWh/year"
+        ),
         13,
         sea,
         True,
@@ -380,6 +385,85 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         ]
     ):
         txt(36, 430 + j * 23, line, 10, sea if j == 0 else quiet, j == 0)
+    if perf.get("refinement"):
+        result = perf["refinement"]
+        entries = list(result["zones"].items())
+        for offset in range(0, len(entries), 12):
+            page(
+                "Conditional solar control",
+                "Design option. Retain the original heating and cooling setpoints, room duties and equipment. Confirm glazing properties before proceeding.",
+            )
+            txt(
+                36,
+                123,
+                f"SHGC {s['shgc']:g} to {s['variant_shgc']:g} in the listed rooms only. All other rooms keep the original value.",
+                13,
+                sea,
+                True,
+            )
+            txt(
+                36,
+                145,
+                f"Original control use   {perf['initial']['total_kwh']:.1f} kWh/year      |      Proposed use   {base['total_kwh']:.1f} kWh/year      |      Change   {result['change_kwh']:+.1f} kWh/year",
+                11,
+                ink,
+            )
+            xs = [40, 110, 211, 317, 423, 551, 689]
+            row(
+                177,
+                xs,
+                [
+                    "Room",
+                    "Before",
+                    "After",
+                    "Faster before",
+                    "Faster after",
+                    "Cooling unmet h",
+                    "Check",
+                ],
+                True,
+            )
+            for j, (k, v) in enumerate(entries[offset : offset + 12]):
+                row(
+                    202 + 18 * j,
+                    xs,
+                    [
+                        k,
+                        *[
+                            f"{v[n] * 100:.1f}%"
+                            for n in (
+                                "before",
+                                "after",
+                                "sensitivity_before",
+                                "sensitivity_after",
+                            )
+                        ],
+                        f"{v['unmet_before_h']:.2f} to {v['unmet_after_h']:.2f}",
+                        "OK" if v["meets"] else "Review",
+                    ],
+                )
+            txt(
+                36,
+                437,
+                "Each percentage uses the same awake-hour denominator. The baseline and targeted cases were both simulated again from the reopened model.",
+            )
+            txt(
+                36,
+                458,
+                "Room comments and sheet notes record proposed solar heat gain coefficients. Retain the higher design load for capacity screening.",
+            )
+            txt(
+                36,
+                480,
+                "The physical glass, installation cost, daylight and realized shading remain subject to confirmation. This study holds visible transmission and U-value fixed.",
+            )
+            for i, n in enumerate(["idf", "sql"]):
+                txt(
+                    36,
+                    508 + 18 * i,
+                    "Initial " + n.upper() + "     " + perf["initial"][n + "_sha256"],
+                    9,
+                )
     if coordination:
         issues = coordination["issues"]
         for start in range(0, max(1, len(issues)), 9):

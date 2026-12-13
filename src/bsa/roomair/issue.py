@@ -11,12 +11,33 @@ from bsa.field.design import files
 from . import design, energy, annual, native, survey, report, sheet
 
 
-def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
+def run(
+    model,
+    brief,
+    out,
+    *,
+    weather,
+    proposal=None,
+    refine_from=None,
+    revit,
+    runner,
+    autocad,
+):
+    from .refinement import prior, verify_replay
+
     (m, b), hashes, d = files(model, brief, out)
     design.validate(b)
     if not workspace.allowed(weather):
         raise ValueError("Project weather required")
     energy.weather(weather, b)
+    targets = []
+    previous = None
+    if refine_from:
+        if proposal:
+            raise ValueError("Use the unchanged proposal in the prior issue")
+        proposal, targets, previous, original = prior(
+            refine_from, hashes, b["simulation"]
+        )
     if proposal:
         if not workspace.allowed(proposal):
             raise ValueError("Project proposal required")
@@ -35,17 +56,29 @@ def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
     rooms = survey.flatten(levels)
     rows = native.checked(rooms, p["rooms"], b)
     a = native.system(m, levels, rows, b)
+    notes = {
+        k: f"Proposed solar control / SHGC {b['simulation']['variant_shgc']:g} / verify on site"
+        for k in targets
+    }
+    for level in a["levels"]:
+        for item in level["boundaries"]:
+            if item["key"] in notes:
+                item["target"] = notes[item["key"]]
     exe, _ = runpy.run_path(str(workspace.ROOT / "scripts/setup_energy.py"))["restore"](
         room_air=True
     )
     d.mkdir(parents=True, exist_ok=False)
     (d / "plan.json").write_bytes(raw)
     receipt, status = host.author(m, b, a, d, revit, runner)
+    if receipt["survey"].get("solar_targets", {}) != notes:
+        raise ValueError("Reopened RVT solar-control notes")
     measured = native.audit(a, rooms, rows, b, receipt)
     if status != 0:
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
-    data = annual.annual(d / "energy", rooms, measured, b, weather, exe)
+    data = annual.annual(d / "energy", rooms, measured, b, weather, exe, targets)
+    if targets:
+        verify_replay(original, data, b["simulation"])
     alerts = receipt["warnings"] + [u["message"] for u in receipt["alerts"]]
     artifacts = {
         "Model": hashes[0],
@@ -115,6 +148,8 @@ def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
             failed.append(k)
     summary = dict(
         coordination=coordination,
+        refinement=data.get("refinement"),
+        previous_issue=previous,
         speed_review={
             v["key"]: [q["q_lps"] for q in v["speed_checks"] if q["status"] != "pass"]
             for v in measured

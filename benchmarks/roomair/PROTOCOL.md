@@ -35,3 +35,22 @@ python benchmarks/plant/operator_native.py $package $dir
 ```
 
 Retain frozen.json, anonymous.json, each native receipt and sheet review before opening mapping.json. Any diagnostic reruns must use separate directories and leave original grades unchanged.
+
+
+## Post-run verification
+
+The following supplementary commands were added after design freeze. They neither submit designs nor update the grade. The original runner exposed arm names in a progress message. The current runner keeps that metadata in the private metrics logs. Use the extra shuffle for plotted files even if CLI output is hidden.
+
+```powershell
+python benchmarks/roomair/readback.py $dir
+python benchmarks/roomair/visual.py prepare $dir $review
+```
+
+Review every numbered sheet and report in the new review folder. In inspection.json record a Boolean acceptance and a short observation per file. Keep the order file hidden from the reviewer. Then run the following commands.
+
+```powershell
+python benchmarks/roomair/visual.py lock $dir $review
+python benchmarks/roomair/visual.py reveal $dir $result
+```
+
+The readback checks the extracted DWG entity positions, schedule fields, reported load context, duct adjacency, SQL totals, report and model file hashes. Visual acceptance concerns title, key, symbols, dimensions, schedule readability, clipping and report pagination. A limited pass requires all original design checks, native delivery, visual acceptance, and no failed or indeterminate primary comfort checks. The sensitivity experiments and subsequent coordination review remain separate. The comparison cannot support a finding of regulatory compliance.

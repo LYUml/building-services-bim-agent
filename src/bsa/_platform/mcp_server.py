@@ -155,11 +155,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       receipt=local(receipt) if receipt else None,ifc=local(ifc) if ifc else None)
 
     @server.tool(annotations=write)
-    def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None)->dict[str,Any]:
-        """Reopen room HVAC circuits and DWGs, restore pinned EnergyPlus if needed and reconcile three annual simulations."""
+    def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None,refine_from:str|None=None)->dict[str,Any]:
+        """Issue native room HVAC and annual evidence. Optional refine_from compares solar control only in failed rooms of a saved issue."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
-        return invoke("bsa.roomair.issue.run",local(model),local(brief),local(out),weather=local(weather),
+        return invoke("bsa.roomair.issue.run",local(model),local(brief),local(out),weather=local(weather),refine_from=local(refine_from) if refine_from else None,
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)

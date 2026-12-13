@@ -215,7 +215,9 @@ def summary(con, rooms, rows, b):
     )
 
 
-def annual(root, rooms, rows, b, epw, exe):
+def annual(root, rooms, rows, b, epw, exe, targets=()):
+    from .refinement import compare
+
     s = b["simulation"]
     site = weather(epw, b)
     report = {}
@@ -223,14 +225,16 @@ def annual(root, rooms, rows, b, epw, exe):
         ("base", s["shgc"]),
         ("alternative", s["variant_shgc"]),
         ("reference", s["shgc"]),
+        *([("initial", s["shgc"])] if targets else []),
     ]:
+        controls = list(targets) if name == "base" else []
         settings = (
             dict(b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]))
             if name == "reference"
             else b
         )
         out = root / name
-        done = execute(out, epw, exe, idf(rooms, rows, settings, site, shgc))
+        done = execute(out, epw, exe, idf(rooms, rows, settings, site, shgc, controls))
         sql = out / "eplusout.sql"
         if sha(out / "climate.epw") != s["epw_sha256"]:
             raise ValueError("Changed weather")
@@ -238,11 +242,26 @@ def annual(root, rooms, rows, b, epw, exe):
             sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)
         ) as c:
             report[name] = summary(c, rooms, rows, b)
+            windows = c.execute(
+                "SELECT s.SurfaceName,c.Name FROM Surfaces s JOIN Constructions c USING(ConstructionIndex) WHERE s.ClassName='Window'"
+            ).fetchall()
+            expected = {
+                r["key"] + "W" + str(i) + "G": (
+                    "SOLARTARGET" if r["key"] in controls else "WINDOW"
+                )
+                for r in rooms
+                for i, e in enumerate(r["edges"])
+                if e["glass"] > 1e-7
+            }
+            if dict(windows) != expected:
+                raise ValueError("SQL window assignment mismatch")
         if sha(sql) != done["artifacts"][sql.name]:
             raise ValueError("Changed SQL")
         report[name].update(
             heat_c=settings["loads"]["heat_c"],
             shgc=shgc,
+            solar_targets=controls,
+            windows=dict(windows),
             completion=done["status"],
             warnings=[
                 t.strip()
@@ -253,11 +272,13 @@ def annual(root, rooms, rows, b, epw, exe):
             sql_sha256=sha(sql),
         )
     report.update(
-        control_change_kwh=report["base"]["total_kwh"]
+        control_change_kwh=report["initial" if targets else "base"]["total_kwh"]
         - report["reference"]["total_kwh"],
         change_kwh=report["alternative"]["total_kwh"] - report["base"]["total_kwh"],
         weather_sha256=s["epw_sha256"],
         construction_approved=False,
     )
+    if targets:
+        report["refinement"] = compare(report)
     (root / "annual.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     return report
