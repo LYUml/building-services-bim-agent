@@ -391,7 +391,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         [
             f"Peak hourly mean   {base['peak_hour_kw']:.2f} kW electric      |      Heating delivered   {sum(v['heating_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal      |      Cooling removed   {sum(v['cooling_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal",
             s["station"],
-            f"EnergyPlus 25.2    /    8760 hours    /    {base['completion']}    /    See completion.json, engine.log and eplusout.err for each run.",
+            f"EnergyPlus 25.2    /    {base.get('zone_timesteps_per_hour',4)} zone steps per hour    /    8760 hours    /    {base['completion']}    /    See completion.json, engine.log and eplusout.err.",
             f"Heating COP   {s['base_heating_cop']}    |    Cooling COP   {s['base_cooling_cop']}    |    Background   {lz['ach']} ACH    |    Lights   {s['light_w_m2']} W/m2    |    Plug loads   {s['equipment_w_m2']} W/m2",
             "Simplified glazing placement and opaque surfaces. Shared boundaries assumed adiabatic. Existing envelope, occupancy and ventilation require confirmation.",
         ]

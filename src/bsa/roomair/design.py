@@ -312,6 +312,9 @@ def solve(r, b, obstacles=()):
 
 
 def validate(b):
+    from .energy import zone_steps
+
+    zone_steps(b)
     if "_room_heat_c" in b:
         raise ValueError("Heating decisions belong to the verified plan")
     if "control_study" in b:

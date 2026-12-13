@@ -13,6 +13,15 @@ import shapely as sh
 VERSION = "25.2.0-cf7368216c"
 
 
+def zone_steps(b):
+    """Minute steps for new named IFC studies. Keep historical inputs replayable."""
+    default = 60 if "scope" in b.get("ifc", {}) else 4
+    count = b.get("simulation", {}).get("zone_timesteps_per_hour", default)
+    if type(count) is not int or count <= 0 or count > 60 or 60 % count:
+        raise ValueError("EnergyPlus zone timesteps per hour must divide 60")
+    return count
+
+
 def sha(p):
     with Path(p).open("rb") as fp:
         return hashlib.file_digest(fp, "sha256").hexdigest()
@@ -88,7 +97,7 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None):
     put("Version", 25.2)
     put("SimulationControl", "No", "No", "No", "No", "Yes")
     put("Building", "Room heat pumps", 0, "Suburbs", 0.04, 0.4, "FullExterior", 45, 6)
-    put("Timestep", 4)
+    put("Timestep", zone_steps(b))
     put("Site:Location", "Station", *site)
     put(
         "RunPeriod",

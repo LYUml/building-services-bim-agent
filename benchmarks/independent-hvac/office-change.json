@@ -1,0 +1,481 @@
+{
+  "scope": "Two KIT office development pairs. Compare within each pair. Cross-pair totals also reflect design and controls.",
+  "comfort_library": "4.8.1",
+  "held": {
+    "steps_per_hour": 4,
+    "previous": {
+      "people": 3,
+      "cooling_w": 2134.6360544,
+      "heat_w": 1913.9388479999998,
+      "indoor": "FDXM35F9",
+      "outdoor": "RXM35R9",
+      "air_lps": 145,
+      "duct_mm": 254,
+      "outdoor_lps": 22.392,
+      "gas_mm": 9.525,
+      "branch_m": 3.4249999999999994,
+      "fall_mm": 57.9,
+      "supply_xyz": [
+        3.106435964111425,
+        4.518355264959355,
+        5.48
+      ],
+      "energy_kwh": 10480.527041297815,
+      "checks": {
+        "native": {
+          "rooms": 4,
+          "sheets": 4,
+          "detail": [
+            {
+              "sheet": "M-101",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z001": 1720.0,
+                "Z004": 1720.0
+              },
+              "marks": 10,
+              "editable": 194,
+              "dwg_sha256": "7342bed6c9ce3980abcccbba6d63c5a1da0c907e2eb3360696bc8178ad5805f2",
+              "plot_sha256": "cccbe4b92ccfa5f02c599d91bb017e861a58b4c8a70f34408529d14c6ffe6a0e"
+            },
+            {
+              "sheet": "M-102",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z002": 1720.0,
+                "Z003": 1720.0
+              },
+              "marks": 10,
+              "editable": 189,
+              "dwg_sha256": "2d032bdf44fb0d0384227284f08c5214605d5de84d19e1daa9196db9950624e2",
+              "plot_sha256": "162fadb6f11f23fbd268015c7dd6f981d936c6eacbc94c2789132988aa05c9b0"
+            }
+          ],
+          "revit_exit": 0,
+          "revit_sha256": "a2a6b91a86c1d02b329f83ab142acfe63a06f1139c516bfc5da92c4ff9b0eaac",
+          "report_sha256": "010b1bd85fa49c79ec525d64773db2e91a63407ed0f1a1610477b24c64a674eb",
+          "occurrence": {},
+          "construction_approved": false
+        },
+        "repeated_review": [],
+        "bcf_sha256": "4484b72b87e403ed81fbfed46bb3b02e8aae1d4a84585064132506ac2c44af29"
+      }
+    },
+    "current": {
+      "people": 7,
+      "cooling_w": 3055.9320544,
+      "heat_w": 2638.258848,
+      "indoor": "FDXM50F9",
+      "outdoor": "RXM50R",
+      "air_lps": 263,
+      "duct_mm": 355.6,
+      "outdoor_lps": 42.391999999999996,
+      "gas_mm": 12.7,
+      "branch_m": 3.1900000000000004,
+      "fall_mm": 41.2,
+      "supply_xyz": [
+        2.34,
+        3.7199999999999998,
+        5.48
+      ],
+      "energy_kwh": 10823.651870775637,
+      "checks": {
+        "native": {
+          "rooms": 4,
+          "sheets": 4,
+          "detail": [
+            {
+              "sheet": "M-101",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z001": 1720.0,
+                "Z004": 1720.0
+              },
+              "marks": 10,
+              "editable": 194,
+              "dwg_sha256": "398e6f60c777ecfc4b548bb0f50a05b5819703453bbe376178d962dda5f25cc6",
+              "plot_sha256": "5001a4361bb22d0321bfcaf05209ba17d0fb0005f8befbaee293d5cce3191614"
+            },
+            {
+              "sheet": "M-102",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z002": 1720.0,
+                "Z003": 1720.0
+              },
+              "marks": 10,
+              "editable": 189,
+              "dwg_sha256": "0cf7f87e9357caec51b313022221a4ed6866ad1ab2d7d96dc4cb6872c4784712",
+              "plot_sha256": "d5a4cba6618e677d74901bc42f029597ad59594d07594683b5ed97030befeafa"
+            }
+          ],
+          "revit_exit": 0,
+          "revit_sha256": "44f087597a742fc41a0f024f06aef32d18e51aa00177715d1e435d4db481530e",
+          "report_sha256": "09c24b8709e495134c6b4e62467564abb2175afe0c556d08525bb62356b99e74",
+          "occurrence": {},
+          "construction_approved": false
+        },
+        "repeated_review": [],
+        "bcf_sha256": "97b5cf126fc5ea269b68864c1340131c3b2e4e104c382dd89ef3dc76ced2f4ba"
+      }
+    },
+    "review": [
+      "Z001 sensitivity"
+    ],
+    "changed": [
+      "BR003",
+      "BS003",
+      "C003",
+      "G003",
+      "L003",
+      "O003",
+      "R003",
+      "S003",
+      "T003",
+      "U003"
+    ],
+    "unchanged": 30,
+    "room207_crossings": [
+      {
+        "day": "2025-06-16",
+        "hour": 9,
+        "ppd_before": 9.956116472254024,
+        "ppd_after": 10.10459710766007
+      },
+      {
+        "day": "2025-07-09",
+        "hour": 9,
+        "ppd_before": 9.981890161298324,
+        "ppd_after": 10.047815458472613
+      }
+    ],
+    "annual_change_kwh": 343.12482947782155
+  },
+  "refined": {
+    "steps_per_hour": 60,
+    "previous": {
+      "people": 3,
+      "cooling_w": 2134.6360544,
+      "heat_w": 1913.9388479999998,
+      "indoor": "FDXM35F9",
+      "outdoor": "RXM35R9",
+      "air_lps": 145,
+      "duct_mm": 254,
+      "outdoor_lps": 22.392,
+      "gas_mm": 9.525,
+      "branch_m": 3.419999999999999,
+      "fall_mm": 57.8,
+      "supply_xyz": [
+        3.10160633497998,
+        4.519649360184867,
+        5.48
+      ],
+      "energy_kwh": 10534.830330971734,
+      "checks": {
+        "native": {
+          "rooms": 4,
+          "sheets": 4,
+          "detail": [
+            {
+              "sheet": "M-101",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z001": 1720.0,
+                "Z004": 1720.0
+              },
+              "marks": 10,
+              "editable": 194,
+              "dwg_sha256": "82a72ec92ab7fc5b3cfb634e9b0662424c57b8c12691d1acf81c2e10c0d7626c",
+              "plot_sha256": "947923a09b2c8d9ed088bffaed458d7ec6637f4b02cd98a27202a93946ab43a6"
+            },
+            {
+              "sheet": "M-102",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z002": 1720.0,
+                "Z003": 1720.0
+              },
+              "marks": 10,
+              "editable": 189,
+              "dwg_sha256": "5fc4b737be4508aeef227eaed610e592e9e9dc0bf5f89d6dd52a9ca456493304",
+              "plot_sha256": "72e6d91a28bfeb47e74ff2496d5ca25668e0920dcd1a67838c89676a3cd61ffa"
+            }
+          ],
+          "revit_exit": 0,
+          "revit_sha256": "d370c32083ab3608ac50c680e57407e3e3b650895c388d6b933e3ec54b034912",
+          "report_sha256": "6632afb54eb45e9e97d703d13d27ad12e2121a702ad1ae2d662b48337933365d",
+          "occurrence": {},
+          "construction_approved": false
+        },
+        "repeated_review": [],
+        "bcf_sha256": "e2447b83b96d698ada8140aa2b6b162dbb58f068c9c551ae956af1e5fe0c08ac"
+      },
+      "control": {
+        "selected_c": 23.1,
+        "initial": [
+          {
+            "kwh": 10524.991192454374,
+            "passed": {
+              "Z001": [
+                2957,
+                3069
+              ],
+              "Z002": [
+                3069,
+                2604
+              ],
+              "Z003": [
+                2981,
+                3038
+              ],
+              "Z004": [
+                3091,
+                2735
+              ]
+            }
+          },
+          {
+            "kwh": 10484.233894678482,
+            "passed": {
+              "Z001": [
+                2948,
+                3067
+              ],
+              "Z002": [
+                3069,
+                2620
+              ],
+              "Z003": [
+                2974,
+                3039
+              ],
+              "Z004": [
+                3091,
+                2748
+              ]
+            }
+          }
+        ],
+        "selected": [
+          {
+            "kwh": 10534.830330971734,
+            "passed": {
+              "Z001": [
+                2957,
+                3069
+              ],
+              "Z002": [
+                3087,
+                2652
+              ],
+              "Z003": [
+                2981,
+                3038
+              ],
+              "Z004": [
+                3091,
+                2735
+              ]
+            }
+          },
+          {
+            "kwh": 10494.028108597875,
+            "passed": {
+              "Z001": [
+                2948,
+                3067
+              ],
+              "Z002": [
+                3087,
+                2664
+              ],
+              "Z003": [
+                2974,
+                3039
+              ],
+              "Z004": [
+                3091,
+                2748
+              ]
+            }
+          }
+        ],
+        "kwh": [
+          10524.9912,
+          10534.8303,
+          10544.8951
+        ]
+      }
+    },
+    "current": {
+      "people": 7,
+      "cooling_w": 3055.9320544,
+      "heat_w": 2638.258848,
+      "indoor": "FDXM50F9",
+      "outdoor": "RXM50R",
+      "air_lps": 263,
+      "duct_mm": 355.6,
+      "outdoor_lps": 42.391999999999996,
+      "gas_mm": 12.7,
+      "branch_m": 3.1900000000000004,
+      "fall_mm": 41.2,
+      "supply_xyz": [
+        2.34,
+        3.7199999999999998,
+        5.48
+      ],
+      "energy_kwh": 10876.819559929398,
+      "checks": {
+        "native": {
+          "rooms": 4,
+          "sheets": 4,
+          "detail": [
+            {
+              "sheet": "M-101",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z001": 1720.0,
+                "Z004": 1720.0
+              },
+              "marks": 10,
+              "editable": 194,
+              "dwg_sha256": "f58eda6558ad2c5b0a13be3565db71578e4fe93061b6ffd62de0fd5364abfce8",
+              "plot_sha256": "beaa69cd78d26c49c6f182d73d398e17f6d48a3e10874484f912ee3c34ce2fda"
+            },
+            {
+              "sheet": "M-102",
+              "scale": 40,
+              "supply_return_mm": {
+                "Z002": 1720.0,
+                "Z003": 1720.0
+              },
+              "marks": 10,
+              "editable": 189,
+              "dwg_sha256": "a856a6567be0e09c2fed7a9d09a71c5b213bfc956f251d23e3b54dc029fa54bb",
+              "plot_sha256": "1015bfc4cce5ee442d0e7a41da054c6cbab27c25187adca32d87607932723b82"
+            }
+          ],
+          "revit_exit": 0,
+          "revit_sha256": "fbfa171f42c8a72abe0d73e4c11130cfc386c28b70221a61b40f3d43d11fc3f0",
+          "report_sha256": "5da9bfae2e98b0d85c9657c84d4348f2219a592866c41f5e604b95cbb164ee43",
+          "occurrence": {},
+          "construction_approved": false
+        },
+        "repeated_review": [],
+        "bcf_sha256": "e4e5c46fe2e08ca83482bd5a49b58ff1c07eded686cd250ec5bb56103a5ecfb2"
+      },
+      "control": {
+        "selected_c": 23.1,
+        "initial": [
+          {
+            "kwh": 10866.98041334129,
+            "passed": {
+              "Z001": [
+                2957,
+                3069
+              ],
+              "Z002": [
+                3069,
+                2604
+              ],
+              "Z003": [
+                2958,
+                3055
+              ],
+              "Z004": [
+                3091,
+                2735
+              ]
+            }
+          },
+          {
+            "kwh": 10822.125607401853,
+            "passed": {
+              "Z001": [
+                2948,
+                3067
+              ],
+              "Z002": [
+                3069,
+                2620
+              ],
+              "Z003": [
+                2955,
+                3056
+              ],
+              "Z004": [
+                3091,
+                2748
+              ]
+            }
+          }
+        ],
+        "selected": [
+          {
+            "kwh": 10876.819559929398,
+            "passed": {
+              "Z001": [
+                2957,
+                3069
+              ],
+              "Z002": [
+                3087,
+                2652
+              ],
+              "Z003": [
+                2958,
+                3055
+              ],
+              "Z004": [
+                3091,
+                2735
+              ]
+            }
+          },
+          {
+            "kwh": 10831.919829332533,
+            "passed": {
+              "Z001": [
+                2948,
+                3067
+              ],
+              "Z002": [
+                3087,
+                2664
+              ],
+              "Z003": [
+                2955,
+                3056
+              ],
+              "Z004": [
+                3091,
+                2748
+              ]
+            }
+          }
+        ],
+        "kwh": [
+          10866.9804,
+          10876.8196,
+          10886.8844
+        ]
+      }
+    },
+    "review": [],
+    "changed": [
+      "BR003",
+      "BS003",
+      "C003",
+      "G003",
+      "L003",
+      "O003",
+      "R003",
+      "S003",
+      "T003",
+      "U003"
+    ],
+    "unchanged": 30,
+    "room207_crossings": [],
+    "annual_change_kwh": 341.9892289576637
+  }
+}

@@ -7,7 +7,7 @@ import re
 
 from bsa import workspace
 from bsa.plant.issue import digest
-from bsa.roomair import design
+from bsa.roomair import design, energy
 from . import layout, reach, terminals
 
 TITLE = "Changes from the previous issue"
@@ -184,6 +184,8 @@ def plan(m, b, hashes, previous):
         raise ValueError("Revision requires the same split retrofit building and frame")
     if b["simulation"]["epw_sha256"] != brief["simulation"]["epw_sha256"]:
         raise ValueError("Use the same weather for an issue comparison")
+    if previous["annual"]["base"].get("zone_timesteps_per_hour",4) != energy.zone_steps(b):
+        raise ValueError("Use the same EnergyPlus zone timestep or reissue both designs")
     design.validate(b)
     choices, rows, routes, _ = layout.resolve(
         before, brief, previous["plan"]["choices"]

@@ -48,6 +48,14 @@ TMS24 uses a proposed side-entry box with a 355.6 mm inlet, 304.8 mm nominal bot
 
 OMNI24 has a 254 mm side inlet and nominal bottom neck. The BSA envelope uses a 520 mm supply drop with a 6.35 mm projection. Confirm the change in ceiling depth relative to any return or adjacent TMS20 panel. The manufacturer curve applies to at-ceiling isothermal operation. The coverage check cannot establish non-isothermal air motion or occupied-zone comfort.
 
+## Comparing a change in use
+
+For a new named IFC study the zone calculation now uses one-minute steps. Reported temperatures and relative humidity still represent hourly simulation output. The other workflows retain four steps per hour by default. A project may specify a positive integer divisor of 60 in `simulation.zone_timesteps_per_hour`. Use the same resolution for both issues. If an older study used 15-minute steps, keep its results intact. Reproduce at four steps per hour, or reissue both designs at the chosen resolution.
+
+Change only the relevant `room_program.rooms` record using its surveyed source identity and a stated basis for the new occupancy. Pass the original issue directory as `revise_from`. Compare the room load components, ventilation provision, regenerated selections, editable duties, pipe sizes, condensate route and setting-out coordinates. Inspect revision.json for changes in retained rooms. A threshold crossing in another room deserves investigation even when a building total or a rounded percentage is unchanged. Keep the previous issue and failed comparisons.
+
+Where the brief supplies `control_study`, the workflow evaluates the authorised setpoints on both the primary and alternate equipment assumptions. Check the temperature resolution of the proposed controller and confirm occupied-zone conditions. Time resolution, assumed air speed and actual performance are separate evidence.
+
 ## Starting from a GUID schedule
 
 Use the host-selected project folder. The drawing installation already includes IfcOpenShell, trimesh and Shapely. The two survey calls share the same architectural file. Use a fresh output directory for each call.

@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 import json
 import numpy as np
-from .energy import execute, weather, idf, sha
+from .energy import execute, weather, idf, sha, zone_steps
 from .comfort import pmv_ppd
 
 METERS = [
@@ -285,6 +285,12 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
     if [sha(v) for v in files] != expected:
         raise ValueError("Changed annual replay evidence")
     extra = {"cooling": cooling} if cooling is not None else {}
+    if "zone_timesteps_per_hour" in base:
+        if base["zone_timesteps_per_hour"] != zone_steps(b):
+            raise ValueError("Changed zone timestep")
+    elif "zone_timesteps_per_hour" not in b["simulation"]:
+        # Legacy BSA wrote four steps per hour regardless of the IFC scope.
+        b = dict(b, simulation=dict(b["simulation"], zone_timesteps_per_hour=4))
     design = idf(
         rooms,
         rows,
@@ -317,15 +323,18 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
         report["cooling_basis"] = rating.estimate(rows, b)
         if report["cooling_basis"]["rooms"]:
             extra.append(("near_rating", s["shgc"]))
-    for name, shgc in [
+    scenarios = [
         ("base", s["shgc"]),
         ("alternative", s["variant_shgc"]),
         ("reference", s["shgc"]),
         *([("initial", s["shgc"])] if targets else []),
         *extra,
-    ]:
-        if screen and name not in ("base", "near_rating"):
-            continue
+    ]
+    if screen:
+        scenarios = [s for s in scenarios if s[0] in ("base", "near_rating")]
+
+    def simulate(scenario):
+        name, shgc = scenario
         controls = list(targets) if name in ("base", "near_rating") else []
         cooling = report["cooling_basis"]["rooms"] if name == "near_rating" else None
         settings = (
@@ -348,7 +357,7 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
         with closing(
             sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)
         ) as c:
-            report[name] = summary(c, rooms, rows, settings, rating_points=cooling)
+            result = summary(c, rooms, rows, settings, rating_points=cooling)
             windows = c.execute(
                 "SELECT s.SurfaceName,c.Name FROM Surfaces s JOIN Constructions c USING(ConstructionIndex) WHERE s.ClassName='Window'"
             ).fetchall()
@@ -364,7 +373,8 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
                 raise ValueError("SQL window assignment mismatch")
         if sha(sql) != done["artifacts"][sql.name]:
             raise ValueError("Changed SQL")
-        report[name].update(
+        result.update(
+            zone_timesteps_per_hour=zone_steps(settings),
             heat_c=settings["loads"]["heat_c"],
             shgc=shgc,
             solar_targets=controls,
@@ -375,7 +385,17 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
             sql_sha256=sha(sql),
         )
         if "control_study" in b:
-            report[name]["room_heat_c"] = settings.get("_room_heat_c", {})
+            result["room_heat_c"] = settings.get("_room_heat_c", {})
+        return name, result
+
+    if zone_steps(b) > 4 and len(scenarios) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+
+        # Each engine owns its model, process, SQL and working directory.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            report.update(pool.map(simulate, scenarios))
+    else:
+        report.update(map(simulate, scenarios))
     if screen:
         report.update(weather_sha256=s["epw_sha256"], construction_approved=False)
         (root / "annual.json").write_text(json.dumps(report, indent=2, allow_nan=False))
