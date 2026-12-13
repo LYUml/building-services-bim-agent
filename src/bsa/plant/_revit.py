@@ -214,12 +214,20 @@ def mount(doc, levels, symbols):
             DB.Structure.StructuralType.NonStructural,
         )
         tag(obj, key)
+        if "selection" in item:
+            obj.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).Set(item["selection"])
         objs[key] = obj
     doc.Regenerate()
     for key, obj in objs.items():
         move = pt(JOB["nodes"][key]["xyz"]) - obj.Location.Point
         if move.GetLength() > 0.00001:
             DB.ElementTransformUtils.MoveElement(doc, obj.Id, move)
+        if "angle" in JOB["nodes"][key]:
+            center = pt(JOB["nodes"][key]["xyz"])
+            axis = DB.Line.CreateBound(center, center + DB.XYZ.BasisZ)
+            DB.ElementTransformUtils.RotateElement(
+                doc, obj.Id, axis, JOB["nodes"][key]["angle"]
+            )
     doc.Regenerate()
     dt = next(
         t
@@ -258,12 +266,13 @@ def mount(doc, levels, symbols):
         tag(duct, code)
         objs[code] = duct
     doc.Regenerate()
-    for s in ("S", "E", "OA", "EA"):
-        log("system " + s)
+    circuits = {d.get("circuit", d["system"]): d["system"] for d in edges.values()}
+    for circuit, s in sorted(circuits.items()):
+        log("system " + circuit)
         base = None
         members = DB.ConnectorSet()
         for d in edges.values():
-            if d["system"] != s:
+            if d.get("circuit", d["system"]) != circuit:
                 continue
             for k, loc in [("a", "start"), ("b", "end")]:
                 kind = JOB["nodes"][d[k]]["kind"]
@@ -274,7 +283,7 @@ def mount(doc, levels, symbols):
                 else:
                     base = endpoint(d, k, loc)
         system = doc.Create.NewMechanicalSystem(base, members, systems[s])
-        system.Name = "AT-" + s
+        system.Name = "AT-" + circuit
         doc.Regenerate()
     return identify(doc, objs)
 
@@ -319,6 +328,13 @@ def inspect(doc, ids):
             )
         else:
             row.update(xyz=coord(e.Location.Point))
+            if "levels" in JOB:
+                row.update(
+                    rotation=e.Location.Rotation,
+                    selection=e.get_Parameter(
+                        BIP.ALL_MODEL_INSTANCE_COMMENTS
+                    ).AsString(),
+                )
             duty_param = e.LookupParameter("Design airflow")
             if duty_param:
                 row.update(
@@ -351,6 +367,7 @@ def inspect(doc, ids):
         for i in range(schedule.Definition.GetFieldCount())
     ]
     return dict(
+        survey=room_check(doc) if "levels" in JOB else None,
         items=data,
         fields=fields,
         labels=labels,
@@ -399,6 +416,8 @@ def build_type(doc, types, name, size):
 
 def architecture(doc, levels):
     log("enclosure")
+    if "levels" in JOB:
+        return room_enclosure(doc, levels)
     sx = JOB["sx"]
     height = JOB["height"]
     wall = build_type(
@@ -464,7 +483,11 @@ def views(doc, levels):
         view.DetailLevel = DB.ViewDetailLevel.Fine
         vr = view.GetViewRange()
         plane = DB.PlanViewPlane
-        top = 3.2 if i == len(levels) - 1 else JOB["height"] - 0.17
+        top = (
+            JOB["levels"][i]["h"]
+            if "levels" in JOB
+            else (3.2 if i == len(levels) - 1 else JOB["height"] - 0.17)
+        )
         for side, offset in [
             (plane.TopClipPlane, top),
             (plane.CutPlane, top - 0.12),
@@ -484,6 +507,11 @@ def views(doc, levels):
             label = "{}   D{}\r{} m3/h".format(key, int(d["mm"]), int(d["q"]))
             sign = 1 if y > 0 else -1
             loc = pt([x - 0.87, y + (0.99 if sign == 1 else -0.51), 0.0])
+            if "levels" in JOB:
+                if key.startswith("R"):
+                    continue
+                label = "{}   D{:g}\r{:g} m3/h".format("Z" + key[1:], d["mm"], d["q"])
+                loc = pt(item["label"])
             note = doc.GetDefaultElementTypeId(DB.ElementTypeGroup.TextNoteType)
             DB.TextNote.Create(doc, view.Id, loc, label, note)
     schedule = DB.ViewSchedule.CreateSchedule(
@@ -508,7 +536,7 @@ def views(doc, levels):
 def structure(doc):
     levels = []
     for i in range(JOB["storeys"] + 1):
-        z = i * JOB["height"] / 0.3048
+        z = (JOB["levels"][i]["z"] if "levels" in JOB else i * JOB["height"]) / 0.3048
         lv = next(
             (
                 level
@@ -519,7 +547,11 @@ def structure(doc):
         )
         if lv is None:
             lv = DB.Level.Create(doc, z)
-        lv.Name = "AT Roof" if i == JOB["storeys"] else "AT Floor " + str(i + 1)
+        lv.Name = (
+            "AT Roof"
+            if i == JOB["storeys"] and "levels" not in JOB
+            else "AT Floor " + str(i + 1)
+        )
         levels.append(lv)
     return levels
 

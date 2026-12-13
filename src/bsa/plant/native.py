@@ -17,6 +17,14 @@ def payload(m, b, a, out, templates):
             outgoing = d["a"] == name
             pos = d["start" if outgoing else "end"]
             loc = [round(x - y, 6) for x, y in zip(pos, item["xyz"])]
+            if "angle" in item:
+                w = item["angle"]
+                x, y, z = [u - v for u, v in zip(pos, item["xyz"])]
+                loc = [
+                    round(x * math.cos(w) + y * math.sin(w), 6),
+                    round(y * math.cos(w) - x * math.sin(w), 6),
+                    round(z, 6),
+                ]
             axis = next(
                 i for i in range(3) if abs(abs(loc[i]) - item["size"][i] / 2) < 1e-5
             )
@@ -46,13 +54,19 @@ def payload(m, b, a, out, templates):
         nodes=nodes,
         families=families,
         ducts=a["ducts"],
-        height=m["height_m"] / m["storeys"],
-        storeys=m["storeys"],
-        outline=m["outline"],
-        slab=b["slab_m"],
-        wall=b["wall_m"],
-        sx=nodes["AHU"]["xyz"][0],
-        gap=b["shaft_gap_m"],
+        **(
+            dict(levels=a["levels"], storeys=len(a["levels"]) - 1)
+            if "levels" in a
+            else dict(
+                height=m["height_m"] / m["storeys"],
+                storeys=m["storeys"],
+                outline=m["outline"],
+                slab=b["slab_m"],
+                wall=b["wall_m"],
+                sx=nodes["AHU"]["xyz"][0],
+                gap=b["shaft_gap_m"],
+            )
+        ),
         output=str(out / "reopened.json"),
         model=str(out / "Air.rvt"),
         template=str(templates / "Templates/English/Mechanical-Default_Metric.rte"),
@@ -73,6 +87,11 @@ def author(m, b, a, out, revit, runner):
         if not Path(job[name]).is_file():
             raise ValueError("Missing metric template " + job[name])
     script = Path(__file__).with_name("_revit.py").read_text(encoding="utf8")
+    if "levels" in job:
+        extra = Path(__file__).parents[1] / "roomair" / "_revit.py"
+        script = script.replace(
+            "def run():", extra.read_text(encoding="utf8") + "\n\ndef run():"
+        )
     proc = revit_batch.start(out / "host", revit, runner, job, script)
     try:
         data = revit_batch.wait(out / "reopened.json", proc, timeout=660)

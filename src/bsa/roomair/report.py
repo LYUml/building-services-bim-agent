@@ -1,0 +1,405 @@
+"""A compact room-level audit of the reopened design. All values from the actual run."""
+
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.lib.colors import HexColor
+from .annual import METERS
+
+
+def publish(file, m, b, rooms, rows, perf, hashes, alerts):
+    c = Canvas(str(file), pagesize=(842, 595))
+    c.setTitle("Room conditioning | " + str(m["building"]))
+    c.setAuthor("Building Services BIM Agent")
+    ink = "#12384A"
+    quiet = "#455F6A"
+    sea = "#04746A"
+    rust = "#A04120"
+    number = 0
+
+    def txt(x, y, t, h=10, color=quiet, strong=False, limit=805):
+        face = "Helvetica-Bold" if strong else "Helvetica"
+        value = str(t)
+        width = c.stringWidth(value, face, h)
+        if width > limit - x:
+            h = h * (limit - x) / width
+        if h < 5.8:
+            raise ValueError("Report text overflows " + value[:32])
+        c.setFont(face, h)
+        c.setFillColor(HexColor(color))
+        c.drawString(x, 595 - y, value)
+
+    def rect(x, y, w, h, color):
+        c.setFillColor(HexColor(color))
+        c.rect(x, 595 - y - h, w, h, stroke=0, fill=1)
+
+    def page(title, sub):
+        nonlocal number
+        if number:
+            c.showPage()
+        number += 1
+        txt(
+            36,
+            32,
+            "BUILDING SERVICES     /     AIR CONDITIONING                                              BUILDING  "
+            + str(m["building"]),
+            10,
+            sea,
+            True,
+        )
+        txt(685, 32, "DESIGN REVIEW", 10, rust, True)
+        txt(36, 68, title, 25, ink, True)
+        txt(36, 89, sub)
+        rect(36, 554, 770, 1, "#ACC3C9")
+        txt(
+            36,
+            574,
+            "BSA     /     Room conditioning       |       Model-based comparison       |       Verify site and product constraints before selection",
+            9,
+        )
+        txt(770, 574, "%02d" % number, 10, ink, True)
+
+    def row(y, xs, values, bold=False):
+        if bold:
+            rect(36, y - 14, 770, 21, "#E6F1F0")
+        for x, end, v in zip(xs, xs[1:] + [806], values, strict=True):
+            txt(x, y, v, 9.5, ink if bold else quiet, bold, end - 5)
+
+    s = b["simulation"]
+    base = perf["base"]
+    lz = b["loads"]
+    lim = b["limits"]
+
+    def passing(r):
+        return sum(z["comfort"]["status"] == "pass" for z in r["zones"].values())
+
+    page(
+        "Room performance and control choice",
+        "Occupied rooms only. Existing ventilation and wet areas remain outside the proposed recirculation systems.",
+    )
+    for x, label, kpi in [
+        (36, "CONDITIONED AREA", f"{base['area_m2']:.1f} m2"),
+        (242, "ELECTRICITY", f"{base['total_kwh']:.1f} kWh"),
+        (446, "SPACE HVAC", f"{base['hvac_kwh']:.1f} kWh"),
+        (645, "COMFORT", f"{passing(base)} / {len(rows)} rooms"),
+    ]:
+        txt(x, 133, label, 9, sea, True)
+        txt(x, 162, kpi, 18, ink, True)
+    xs = [41, 224, 299, 376, 460, 553, 637, 724]
+    row(
+        204,
+        xs,
+        [
+            "Annual test",
+            "Heat C",
+            "SHGC",
+            "HVAC kWh",
+            "Total kWh",
+            "kWh/m2",
+            "Comfort",
+            "Warnings",
+        ],
+        True,
+    )
+    for i, (name, title) in enumerate(
+        [
+            ("reference", "Reference control"),
+            ("base", "Proposed control"),
+            ("alternative", "Lower solar gain"),
+        ]
+    ):
+        v = perf[name]
+        row(
+            230 + i * 24,
+            xs,
+            [
+                title,
+                v["heat_c"],
+                v["shgc"],
+                f"{v['hvac_kwh']:.1f}",
+                f"{v['total_kwh']:.1f}",
+                f"{v['eui_kwh_m2']:.1f}",
+                f"{passing(v)} / {len(rows)}",
+                len(v["warnings"]),
+            ],
+        )
+    txt(
+        36,
+        319,
+        f"Control change   {perf['control_change_kwh']:+.1f} kWh/year          |          Glazing change at proposed settings   {perf['change_kwh']:+.1f} kWh/year",
+        13,
+        sea,
+        True,
+    )
+    txt(36, 360, "Review before equipment release", 14, ink, True)
+    fail = [t["key"] for t in rows if not t["geometry_screen"]]
+    unset = [
+        k
+        for k, z in base["zones"].items()
+        if not z["unmet_pass"] or z["comfort"]["status"] != "pass"
+    ]
+    for i, line in enumerate(
+        [
+            "Review distribution     "
+            + (", ".join(fail) or "All rooms within project reach and area limits"),
+            "Review temperature or comfort     "
+            + (
+                ", ".join(unset)
+                or "All rooms within project control and awake-hour limits"
+            ),
+            f"Reopened model     {len(rows)} independent units, {2 * len(rows)} terminals, {2 * len(rows)} ducts. Recorded native notices   {len(alerts)}.",
+            "Indoor units are connector envelopes. Confirm coil capacity at site conditions, filter loading, access, noise and the actual fan curve.",
+            "Check refrigerant concentration, drainage, outdoor siting, fresh air, acoustics, fire separation and structure before detailed design.",
+            "Room-average comfort cannot establish local draft, stratification, short circuiting or sleep quality. Field measurements remain necessary.",
+            "The comparison uses a generic cycling DX unit. Consumption excludes unserved areas, hot water and existing ventilation equipment.",
+        ]
+    ):
+        txt(
+            36,
+            386 + i * 22,
+            line,
+            10,
+            rust if (i == 0 and fail or i == 1 and unset) else quiet,
+        )
+    for block in range(0, len(rooms), 13):
+        chunk = list(zip(rooms, rows, strict=True))[block : block + 13]
+        page(
+            "Equipment selection and air delivery",
+            "Loads in thermal W. Supply and return are equal. T50 is the horizontal isothermal distance to 50 ft/min, approximately 0.254 m/s.",
+        )
+        xs = [40, 86, 176, 251, 318, 380, 439, 497, 568, 642, 720]
+        row(
+            125,
+            xs,
+            [
+                "Room",
+                "Source area",
+                "Indoor",
+                "Outdoor",
+                "Sens W",
+                "Lat W",
+                "Heat W",
+                "Flow L/s",
+                "D mm",
+                "ESP Pa",
+                "Spare Pa",
+            ],
+            True,
+        )
+        for j, (r, t) in enumerate(chunk):
+            row(
+                148 + 18 * j,
+                xs,
+                [
+                    r["key"],
+                    r["id"],
+                    t["indoor"],
+                    t["outdoor"],
+                    round(t["sensible_w"]),
+                    round(t["latent_w"]),
+                    round(t["heating_w"]),
+                    t["q_lps"],
+                    t["diameter_mm"],
+                    f"{t['external_pa']:.2f}",
+                    f"{t['spare_pa']:.2f}",
+                ],
+            )
+        txt(
+            36,
+            393,
+            f"Capacity includes a {(lz['margin'] - 1) * 100:.0f}% margin on total, sensible, latent and heating duties. Latent capacity uses UK total less sensible at one point.",
+            10,
+            ink,
+            True,
+        )
+        txt(
+            36,
+            420,
+            "Heat transfer includes opaque and glazed surfaces, exposed floor and roof, background air exchange, sensible gains and peak solar load.",
+        )
+        txt(
+            36,
+            445,
+            f"Ceiling void   440 mm     |     Minimum clear height   {lim['free_m']} m     |     Max duct speed   {lim['maximum_speed']} m/s     |     Return loss assumed   {lim['return_pa']} Pa",
+        )
+        txt(
+            36,
+            470,
+            "ESP uses straight round duct friction, combined local losses, TMRA total pressure and an assumed return allowance. Verify at the selected speed.",
+        )
+        txt(
+            36,
+            495,
+            "Room keys map to U indoor, S supply, R return and BS / BR ducts by numeric suffix. Revit room numbers and sheet callouts use the same keys.",
+        )
+        txt(
+            36,
+            520,
+            "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 p.1    /    Conditions and original page hashes in the project brief.",
+            10,
+            sea,
+            True,
+        )
+        page(
+            "Reach and occupied hours",
+            "PMV percentiles are calculated over valid awake hours. Missing hours count against the target. The sensitivity case changes relative speed only.",
+        )
+        xs = [40, 87, 137, 187, 249, 316, 384, 508, 573, 642, 710, 762]
+        row(
+            125,
+            xs,
+            [
+                "Zone",
+                "T50 m",
+                "Far m",
+                "Cover",
+                "Target",
+                "Faster",
+                "PMV 5 / 50 / 95",
+                "PPD 95",
+                "Unmet h",
+                "RH out h",
+                "N/A h",
+                "Flag",
+            ],
+            True,
+        )
+        for j, (r, t) in enumerate(chunk):
+            k = r["key"]
+            v = base["zones"][k]
+            ct = v["comfort"]
+            row(
+                148 + 18 * j,
+                xs,
+                [
+                    k,
+                    f"{t['t50_m']:.2f}",
+                    f"{t['max_distance_m']:.2f}",
+                    f"{100 * t['coverage']:.1f}%",
+                    f"{ct['fraction'] * 100:.1f}%",
+                    f"{v['sensitivity']['fraction'] * 100:.1f}%",
+                    " / ".join(f"{x:.2f}" for x in ct["pmv_p05_p50_p95"])
+                    if ct["pmv_p05_p50_p95"]
+                    else "N/A",
+                    f"{ct['ppd_p95']:.1f}%" if ct["ppd_p95"] else "N/A",
+                    round(v["unmet_heating_h"] + v["unmet_cooling_h"], 2),
+                    v["awake_rh_outside_30_70_h"],
+                    ct["unavailable_hours"],
+                    "CHK" if k in fail + unset else "OK",
+                ],
+            )
+        for j, line in enumerate(
+            [
+                f"Plan screen     T50 / farthest vertex   {lim['min_t50_ratio']} to {lim['max_t50_ratio']}     |     Visible 120 mm grid coverage at least {lim['minimum_coverage'] * 100:g}%     |     No extrapolation",
+                f"Awake test     |PMV| <= {s['pmv_limit']} and PPD <= {s['ppd_limit']}% during at least {s['comfort_fraction'] * 100:g}% of {len(s['awake_hours']) * 365} hours     |     Unmet heating and cooling limited to {s['unmet_h_limit']} h/year",
+                f"Relative speed   {s['vr_ms']} and {s['sensitivity_ms']} m/s     |     Activity   {s['met']} met     |     May to September   {s['summer_clo']} clo     |     Other months   {s['winter_clo']} clo",
+                "RH out shows awake hours outside 30 to 70 percent humidity as a diagnostic. The task has no humidification or dehumidification criterion.",
+                "Hour-ending local times   "
+                + ", ".join(map(str, s["awake_hours"]))
+                + "     |     PMV and PPD adapted from pythermalcomfort, Federico Tartarini, MIT.",
+                "T50 covers visible room points within catalogue radius. Verify non-isothermal flow, occupied velocities, return position and low speed operation.",
+            ]
+        ):
+            txt(36, 391 + 25 * j, line, 10, sea if j == 0 else quiet, j == 0)
+        if all(len(t["speed_checks"]) == 3 for _, t in chunk):
+            page(
+                "Fan speed sensitivity",
+                "Reopened terminal positions held fixed. Each cell shows flow in L/s, T50 in m, covered area in percent and required external static pressure in Pa.",
+            )
+            xs = [41, 97, 284, 471, 661]
+            row(125, xs, ["Room", "Low", "Medium", "High", "Check before use"], True)
+            for j, (_, t) in enumerate(chunk):
+                taps = t["speed_checks"]
+
+                def tap(q):
+                    return (
+                        f"{q['q_lps']}   /   {q['t50_m']:.2f}   /   {q['coverage'] * 100:.1f}%   /   {q['external_pa']:.1f}"
+                        if q["status"] != "review"
+                        else "Verify range"
+                    )
+
+                bad = [
+                    label
+                    for label, q in zip(["Low", "Medium", "High"], taps)
+                    if q["status"] != "pass"
+                ]
+                row(
+                    148 + 18 * j,
+                    xs,
+                    [t["key"], *map(tap, taps), ", ".join(bad) or "Confirm fan curve"],
+                )
+            for j, line in enumerate(
+                [
+                    "Flagged speeds fall outside the catalogue, pressure or spatial limits. Do not assume the same distribution at reduced speed.",
+                    "All speeds require a manufacturer fan curve for the installed filter and plenum. Listed external static is a nominal screening value.",
+                    "The annual run uses only the selected operating flow while the unit cycles. This table evaluates alternate steady cooling taps separately.",
+                    "Visible plan reach is an isothermal proxy. A room-average comfort score does not establish occupied-zone air speed.",
+                ]
+            ):
+                txt(36, 400 + 27 * j, line, 10, sea if j == 0 else quiet, j == 0)
+    page(
+        "Electricity by month",
+        "Proposed controls. Native hourly meters were checked against monthly and annual registers. Heat and cooling columns show electrical input in kWh.",
+    )
+    xs = [41, 125, 221, 313, 398, 482, 577, 674]
+    row(
+        125,
+        xs,
+        [
+            "Month",
+            "Heating",
+            "Cooling",
+            "Fans",
+            "Lighting",
+            "Equipment",
+            "Total",
+            "Low SHGC total",
+        ],
+        True,
+    )
+    for j in range(13):
+
+        def kwh(v, key):
+            return f"{(v[key]['kwh'] if j == 12 else v[key]['monthly_kwh'][j]):.1f}"
+
+        row(
+            149 + j * 20,
+            xs,
+            [
+                j + 1 if j < 12 else "Year",
+                *[kwh(base["meters"], k) for k in METERS[1:] + METERS[:1]],
+                kwh(perf["alternative"]["meters"], METERS[0]),
+            ],
+            j == 12,
+        )
+    for j, line in enumerate(
+        [
+            f"Peak hourly mean   {base['peak_hour_kw']:.2f} kW electric      |      Heating delivered   {sum(v['heating_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal      |      Cooling removed   {sum(v['cooling_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal",
+            s["station"],
+            f"EnergyPlus 25.2    /    8760 hours    /    {base['completion']}    /    See completion.json, engine.log and eplusout.err for each run.",
+            f"Heating COP   {s['base_heating_cop']}    |    Cooling COP   {s['base_cooling_cop']}    |    Background   {lz['ach']} ACH    |    Lights   {s['light_w_m2']} W/m2    |    Plug loads   {s['equipment_w_m2']} W/m2",
+            "Simplified glazing placement and opaque surfaces. Shared boundaries assumed adiabatic. Existing envelope, occupancy and ventilation require confirmation.",
+        ]
+    ):
+        txt(36, 430 + j * 23, line, 10, sea if j == 0 else quiet, j == 0)
+    page(
+        "Model and calculation records",
+        "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",
+    )
+    records = dict(hashes, Weather=perf["weather_sha256"])
+    for key in ["reference", "base", "alternative"]:
+        for f in ["idf", "sql"]:
+            records[key + " " + f] = perf[key][f + "_sha256"]
+    for i, (k, v) in enumerate(records.items()):
+        txt(36, 122 + 18 * i, k, 10, sea, True)
+        txt(190, 122 + 18 * i, v, 10, ink)
+    for i, line in enumerate(
+        [
+            m["credit"],
+            m["source"],
+            b["references"]["units"],
+            b["references"]["supply"],
+            b["references"]["weather"],
+        ]
+    ):
+        txt(36, 447 + 20 * i, line, 9)
+    c.save()
+    return number

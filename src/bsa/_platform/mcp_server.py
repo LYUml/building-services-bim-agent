@@ -144,6 +144,14 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None)->dict[str,Any]:
+        """Reopen room HVAC circuits and DWGs, restore pinned EnergyPlus if needed and reconcile three annual simulations."""
+        if not (revit and pyrevit_runner and options.get("autocad")):
+            raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
+        return invoke("bsa.roomair.issue.run",local(model),local(brief),local(out),weather=local(weather),
+                      proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
+
+    @server.tool(annotations=write)
     def bsa_design_room_air(model:str,brief:str,out:str)->dict[str,Any]:
         """Size ducted splits in surveyed rooms. Screen isothermal throw, clearances and air-side pressure."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out))

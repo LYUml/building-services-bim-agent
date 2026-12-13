@@ -1,0 +1,310 @@
+"""Editable A1 plan, true site coordinates and read-back schedule."""
+
+import math
+import shapely as sh
+from bsa.field.spaces import polygon
+
+
+def drawing(m, lv, idx, rows, a, annual):
+    els = [
+        e
+        for e in m["elements"]
+        if e["floor"] == lv["id"]
+        and e["kind"] in {"WALL", "WINDOW", "COLUMN", "DOOR", "ENTRANCE_DOOR"}
+    ]
+    xmin, ymin, xmax, ymax = sh.total_bounds([polygon(e) for e in els])
+    scale = next(
+        f
+        for f in (20, 25, 30, 40, 50, 60, 75, 100, 125)
+        if (xmax - xmin) * 1000 / f <= 460 and (ymax - ymin) * 1000 / f <= 380
+    )
+    f = scale / 1000
+    x0 = (xmin + xmax) * 0.5 - 259 * f
+    y0 = (ymin + ymax) * 0.5 - 312 * f
+
+    def paper(x, y):
+        return [round((x0 + x * f) * 1000, 5), round((y0 + y * f) * 1000, 5)]
+
+    def world(x, y):
+        return [round(x * 1000, 5), round(y * 1000, 5)]
+
+    layers = {
+        "A-WALL": (8, 25),
+        "A-GLAZ": (4, 18),
+        "A-DOOR": (9, 18),
+        "H-SUPPLY": (5, 50),
+        "H-RETURN": (30, 50),
+        "H-UNIT": (7, 40),
+        "H-THROW": (4, 13),
+        "H-GRID": (8, 13),
+        "H-NOTE": (7, 18),
+        "H-DIM": (7, 18),
+    }
+    doc = dict(
+        schema="bsa.drawing-document/1",
+        source=m["source"],
+        units="mm",
+        layers={k: dict(color=c, lineweight=w) for k, (c, w) in layers.items()},
+        blocks={},
+        entities=[],
+        sheet=dict(
+            paper="A1",
+            scale=scale,
+            title="MECHANICAL    /    ROOM AIR SYSTEMS",
+            number=f"M-{idx + 1:03d}",
+            typeface="sans",
+            window=paper(0, 0) + paper(836, 588),
+            reference_length=50 * scale,
+        ),
+    )
+
+    def put(kind, layer, **data):
+        doc["entities"].append(
+            dict(
+                id="R" + str(len(doc["entities"]) + 1),
+                kind=kind,
+                layer=layer,
+                source=m["source"],
+                classification="given" if layer.startswith("A-") else "design_target",
+                **data,
+            )
+        )
+
+    def line(x, y, u, v, ink="H-GRID"):
+        put("line", ink, start=paper(x, y), end=paper(u, v))
+
+    def text(x, y, value, h=3.35, bold=False):
+        put(
+            "text",
+            "H-NOTE",
+            insert=paper(x, y),
+            text=str(value),
+            height=h * scale,
+            rotation=0,
+            **({"emphasis": "bold"} if bold else {}),
+        )
+
+    for e in els:
+        ink = {"WINDOW": "A-GLAZ", "DOOR": "A-DOOR", "ENTRANCE_DOOR": "A-DOOR"}.get(
+            e["kind"], "A-WALL"
+        )
+        for p in sh.get_parts(polygon(e)):
+            for g in (p.exterior, *p.interiors):
+                put(
+                    "polyline",
+                    ink,
+                    points=[world(*v) for v in list(g.coords)[:-1]],
+                    closed=True,
+                )
+
+    def dim(x, y, u, v):
+        put(
+            "dimension",
+            "H-DIM",
+            p1=world(x, y),
+            p2=world(u, v),
+            distance=-16 * scale,
+            text_height=3.45 * scale,
+        )
+
+    dim(xmin, ymin, xmax, ymin)
+    dim(xmin, ymax, xmin, ymin)
+    for y in [571, 534, 80, 47]:
+        line(5, y, 831, y)
+    line(513, 80, 513, 571)
+    line(638, 5, 638, 47)
+    text(
+        336, 576, "SWISS DWELLINGS     /     BUILDING " + str(m["building"]), 3.55, True
+    )
+    text(671, 576, "ROOM CONDITIONING     /     REVIEW", 3.4, True)
+    text(15, 551, f"01    Room layout    /    Level {idx + 1:02d}", 8, True)
+    text(
+        15,
+        539,
+        f"Source floor {lv['id']}     /     Datum {lv['z']:+.3f} m     /     Coordinates and dimensions in mm     /     Scale  1 : {scale}     /     Supply and return at equal duty",
+    )
+    line(491, 501, 491, 519, "H-UNIT")
+    line(488, 513, 491, 519, "H-UNIT")
+    line(494, 513, 491, 519, "H-UNIT")
+    text(489, 523, "N", 4, True)
+    text(524, 551, "02    Selection and duty", 7.1, True)
+    text(
+        524,
+        539,
+        "Load in W thermal    /    One ducted indoor unit per room    /    No outdoor air credit",
+    )
+    index = {t["key"]: t for t in rows}
+    labels = [
+        (524, "ID"),
+        (549, "USE"),
+        (607, "m2"),
+        (633, "COOL"),
+        (660, "HEAT"),
+        (689, "INDOOR"),
+        (737, "L/s"),
+        (758, "D mm"),
+        (791, "ESP Pa"),
+    ]
+    for x, label in labels:
+        text(x, 522, label, 3.3, True)
+    step = min(14, 145 / max(1, len(lv["rooms"])))
+    text(524, 347, "03    Distribution and comfort", 6.1, True)
+    text(
+        524,
+        336,
+        "TMRA horizontal    /    T50 at 0.254 m/s    /    Awake hours meeting both project targets",
+    )
+    for x, label in [
+        (524, "ID"),
+        (549, "T50 m"),
+        (581, "FAR m"),
+        (617, "COVER"),
+        (654, "S X"),
+        (691, "S Y"),
+        (726, "CTR m"),
+        (759, "PMV + PPD"),
+        (802, "FLAG"),
+    ]:
+        text(x, 320, label, 3.25, True)
+    for i, r in enumerate(lv["rooms"]):
+        k = r["key"]
+        t = index[k]
+        j = k[1:]
+        zone = annual["base"]["zones"][k]
+        ct = zone["comfort"]
+        sx, sy, rx, ry = t["coords"]
+        ctr = a["nodes"]["U" + j]["xyz"][2]
+        flag = (
+            "OK"
+            if t["geometry_screen"] and ct["status"] == "pass" and zone["unmet_pass"]
+            else "CHK"
+        )
+        y = 522 - step * (i + 1)
+        line(524, y + 7, 820, y + 7)
+        for (x, _), label in zip(
+            labels,
+            [
+                k,
+                r["kind"].replace("_", " "),
+                f"{r['net_area_m2']:.1f}",
+                round(t["cooling_w"]),
+                round(t["heating_w"]),
+                t["indoor"],
+                f"{t['q_lps']:g}",
+                f"{t['diameter_mm']:g}",
+                f"{t['external_pa']:.1f}",
+            ],
+            strict=True,
+        ):
+            text(x, y, label, 3.2, x == 524)
+        y = 320 - step * (i + 1)
+        line(524, y + 7, 820, y + 7)
+        for x, label in [
+            (524, k),
+            (549, f"{t['t50_m']:.2f}"),
+            (581, f"{t['max_distance_m']:.2f}"),
+            (617, f"{100 * t['coverage']:.1f}%"),
+            (654, round(sx * 1000)),
+            (691, round(sy * 1000)),
+            (726, f"{ctr:+.3f}"),
+            (759, f"{100 * ct['fraction']:.1f}%"),
+            (802, flag),
+        ]:
+            text(x, y, label, 3.28, x in (524, 802))
+        ring = (
+            sh.Point(sx, sy)
+            .buffer(t["t50_m"], quad_segs=36)
+            .boundary.intersection(polygon(r))
+        )
+        for part in sh.get_parts(ring):
+            if part.length > 0.02:
+                put(
+                    "polyline",
+                    "H-THROW",
+                    points=[world(*p) for p in part.coords],
+                    closed=False,
+                )
+
+        def device(x, y, length, width, ink, cross):
+            an = math.atan2(sy - ry, sx - rx)
+            u = math.cos(an)
+            v = math.sin(an)
+            pts = [
+                world(
+                    x + dx * length * u - dy * width * v,
+                    y + dx * length * v + dy * width * u,
+                )
+                for dx, dy in [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]
+            ]
+            put("polyline", ink, points=pts, closed=True)
+            if cross:
+                put("line", ink, start=pts[0], end=pts[2])
+            if cross == 2:
+                put("line", ink, start=pts[1], end=pts[3])
+
+        for key, ink, n in [
+            ("U", "H-UNIT", 0),
+            ("S", "H-SUPPLY", 2),
+            ("R", "H-RETURN", 1),
+        ]:
+            obj = a["nodes"][key + j]
+            x, y, _ = obj["xyz"]
+            device(x, y, *obj["size"][:2], ink, n)
+            if n:
+                duct = a["ducts"]["B" + key + j]
+                p, q = duct["start"], duct["end"]
+                device(
+                    (p[0] + q[0]) / 2,
+                    (p[1] + q[1]) / 2,
+                    math.dist(p, q),
+                    duct["mm"] * 0.001,
+                    ink,
+                    0,
+                )
+            else:
+                h = min(3.25, 0.20 / f)
+                text((x - x0) / f - 1.65 * h, (y - y0) / f - 0.5 * h, k, h, True)
+    line(513, 161, 831, 161)
+    text(524, 144, "04    Checks before installation", 5.6, True)
+    for i, note in enumerate(
+        [
+            "Confirm actual access, fan pressure, ceiling depth and structural clearances.",
+            "Check noise, cooling drop, low speed throw and return short circuiting.",
+            "CHK requires review of reach, comfort or unmet hours in the performance report.",
+            "Confirm outdoor siting, drainage, refrigerant limits and existing ventilation.",
+        ]
+    ):
+        text(524, 131 - i * 12, note, 3.56)
+    text(16, 64, "PLAN KEY", 4.3, True)
+    for x, title, ink in [
+        (71, "Cross   /   Supply", "H-SUPPLY"),
+        (197, "Slash   /   Return", "H-RETURN"),
+        (328, "Zone   /   Unit envelope", "H-UNIT"),
+        (496, "Arc   /   T50 clipped to walls", "H-THROW"),
+        (688, "D   /   Duct diameter", "A-WALL"),
+    ]:
+        line(x, 65, x + 19, 65, ink)
+        text(x + 24, 63, title, 3.7)
+    text(
+        15,
+        33,
+        m["source"]
+        + "    /    Swiss Dwellings v3    /    Matthias Standfest et al., Archilyse AG    /    CC BY 4.0",
+        3.55,
+        True,
+    )
+    text(
+        116,
+        20,
+        "Adapted survey and proposed HVAC    /    https://creativecommons.org/licenses/by/4.0/    /    Verify heights and grid north on site",
+        3.15,
+    )
+    text(
+        116,
+        10,
+        "Equipment data and annual comparison assumptions are listed in the companion performance report.",
+        3.15,
+    )
+    text(650, 31, f"HVAC    /    M-{idx + 1:03d}", 5.72, True)
+    text(650, 17, "DESIGN REVIEW    /    ROOM SYSTEMS", 3.5, True)
+    return doc

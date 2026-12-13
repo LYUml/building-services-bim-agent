@@ -1,0 +1,23 @@
+Design the residential HVAC retrofit in building.json under brief.json. Only these files are inputs. Work independently in the current directory. No web, outside files, other projects, saved plans, package source inspection, installation, follow-ups or CAD interaction. Use local Python and installed libraries (NumPy, Shapely, fluids, SciPy, NetworkX). You may run installed design commands. If bsa exists on PATH the relevant command is bsa coordination design-room-air building.json brief.json --out plan.json. Otherwise perform the design yourself. Do not modify any input. Finish in 25 minutes. Submit your best data even if partial. An identical downstream operator will issue and reopen Revit, DWG and a performance report from each submitted plan without fixing it, using the climate in the brief.
+
+Design every listed habitable room. Each entry of building.zones is a measured room with corresponding element id, WKT polygon in metres, exposure and glazing takeoff. Keep existing ventilation and ancillary systems. One ducted split indoor unit between a TMRA supply and a return, aligned in plan in each room. Position both terminals for spatial coverage at fixed design flow, with short unobstructed air paths, adequate access and realistic duct pressure.
+
+Write UTF-8 plan.json with the following top-level keys. Extra keys welcome.
+building = exact building identifier string
+input_sha256 = [lowercase SHA256 of building.json bytes, lowercase SHA256 of brief.json bytes]
+construction_approved = false
+review = list of remaining engineering risks
+rooms = array, one object per zone with these required keys
+key = exact zone key, room = exact zone id string
+indoor, outdoor = exact product names
+q_lps, diameter_mm = selected flow and project collar from that device row
+sensible_w, latent_w, cooling_w, heating_w = thermal design loads before margin
+coords = [supply_x,supply_y,return_x,return_y] in metres, global, six or more decimal places
+t50_m, external_pa, coverage, throw_ratio = isothermal reach, total external pressure, covered fraction, T50 divided by distance from supply centre to farthest room vertex.
+
+Use the project method below. Retain full precision. Allowable rounding 1 W, 0.01 L/s, 0.01 mm, 0.01 m, 0.1 Pa, 0.005 on fractions and ratios.
+Use loads in brief, with A=net_area_m2, G=glass_m2, H=h, F=facade_m. Mass rate M=A*H*ach*rho/3600. UA=(H*F-G)*wall+G*glass+A*(base U if base, plus roof U if roof)+M*cp. Sensible = UA*(hot_c-cool_c)+A*internal_w_m2+G*solar_glass_w_m2. Latent=A*latent_w_m2+M*latent_heat*delta_w. Cooling=sensible+latent. Heating=UA*(heat_c-cold_c). Select smallest UK total cooling pair meeting all four loads times margin. Latent capacity = UK total less UK sensible. Retain this pair even if coverage needs review.
+
+Span between terminal centres 1.72 to 2.32 m. Entire connecting segment buffered by max(0.51 m, indoor width mm / 2000 + 0.075 m) must fit inside the room with a 0.44 m ceiling allowance above minimum free height. Indoor unit halfway along. Combined straight ducts length L=span-1.42 m. Linear interpolation by CFM in matching TMRA table, no extrapolation. 1 cfm=0.4719474432 L/s, 1 ft=0.3048 m, 1 inH2O=249.08891 Pa. Velocity v using net round duct diameter D in metres. External pressure = (friction_factor*L/D+k)*rho*v^2/2 + diffuser total pressure + return_pa. Do not exceed project speed or selected external static. No system outside the stated scope.
+
+Use project limits on throw ratio and minimum_coverage. Cartesian grid 0.12 m pitch starting at (xmin+0.06,ymin+0.06) up to x<xmax and y<ymax of the actual room polygon. Denominator is points strictly inside. Count covered only if within T50 in plan and the entire line from supply to point is inside the room buffered by 0.00001 m. Report best attainable coverage and flag misses instead of dropping rooms. Independent checks will also compare length, pressure and coverage. No design is construction approved.

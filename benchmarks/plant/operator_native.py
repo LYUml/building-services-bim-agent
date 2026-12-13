@@ -76,7 +76,11 @@ async def operate(package, study):
                     out=case + "/" + slot + "-issue",
                 )
                 print("Native issue", case, slot, flush=True)
-                x = await client.call_tool("bsa_issue_plant", arguments=args)
+                operation = "bsa_issue_plant"
+                if frozen.get("study") == "roomair":
+                    operation = "bsa_issue_room_air"
+                    args["weather"] = "climate.epw"
+                x = await client.call_tool(operation, arguments=args)
                 if x.isError:
                     data.update(
                         error=" ".join(i.text for i in x.content if i.type == "text")[

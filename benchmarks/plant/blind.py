@@ -42,18 +42,34 @@ def frozen(revision):
 
 
 def sample(a):
-    from source import draw, CHECKSUM
+    if a.study == "roomair":
+        import sys
+
+        sys.path.insert(0, str(HERE))
+        from sample import draw, source
+
+        CHECKSUM = source.MD5
+
+        def inputs():
+            for m in draw(a.archive, a.revision):
+                yield m, dict(site=m["site"], rooms=len(m["zones"]))
+    else:
+        from source import draw, CHECKSUM
+
+        def inputs():
+            return draw(a.archive, a.out, a.revision)
 
     frozen(a.revision)
     a.out.mkdir(parents=True, exist_ok=False)
     rec = dict(
+        study=a.study,
         revision=a.revision,
         archive=CHECKSUM,
         task=digest(PROMPT),
         brief=digest(BRIEF),
         cases=[],
     )
-    for i, (m, info) in enumerate(draw(a.archive, a.out, a.revision), 1):
+    for i, (m, info) in enumerate(inputs(), 1):
         case = "case-" + str(i)
         target = a.out / case / "inputs"
         path = target / "building.json"
@@ -62,7 +78,13 @@ def sample(a):
         rec["cases"].append(
             dict(case=case, building=m["building"], input=digest(path), **info)
         )
-        print("Locked", case, m["use"], len(info["rejected"]), flush=True)
+        print(
+            "Locked",
+            case,
+            m.get("use", "residential"),
+            len(info.get("rejected", [])),
+            flush=True,
+        )
     store(a.out / "frozen.json", rec)
 
 
@@ -174,9 +196,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("action", choices=["sample", "work", "grade"])
     p.add_argument("revision")
+    p.add_argument("--study", choices=["plant", "roomair"], default="plant")
     for flag in ("out", "archive", "bsa", "stock", "codex"):
         p.add_argument("--" + flag, type=Path, required=flag == "out")
     a = p.parse_args()
+    if a.study == "roomair":
+        HERE = HERE.parent / "roomair"
+        PROMPT = HERE / "task.txt"
+        BRIEF = HERE / "brief.json"
+        review = runpy.run_path(str(HERE / "judge.py"))["review"]
     a.out = a.out.resolve()
     if a.out.is_relative_to(ROOT):
         raise ValueError("External study directory required")

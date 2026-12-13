@@ -120,7 +120,10 @@ def positions(p, radius, span):
             route = sh.LineString([(sx[i], sy[i]), (rx[i], ry[i])])
             if not room.covers(route):
                 continue
-            yield float(score[i]), [round(t, 6) for t in (sx[i], sy[i], rx[i], ry[i])]
+            yield (
+                float(score[i]),
+                [float(round(t, 6)) for t in (sx[i], sy[i], rx[i], ry[i])],
+            )
             break
 
 
@@ -149,15 +152,35 @@ def performance(r, b, device, coords):
         p.buffer(0.00001),
         sh.linestrings(np.stack([np.tile([sx, sy], (len(pts), 1)), pts], axis=1)),
     )
-    cover = float(np.mean(visible & (np.hypot(pts[:, 0] - sx, pts[:, 1] - sy) <= t50)))
+    distance = np.hypot(pts[:, 0] - sx, pts[:, 1] - sy)
+    cover = float(np.mean(visible & (distance <= t50)))
     ratio = t50 / far
     limits = b["limits"]
     passed = (
         limits["min_t50_ratio"] <= ratio <= limits["max_t50_ratio"]
         and cover >= limits["minimum_coverage"]
     )
+    taps = []
+    for q in b.get("cooling_speeds_lps", {}).get(device[0], []):
+        candidate = list(device)
+        candidate[5] = q
+        try:
+            reading = hydraulic(candidate, line.length, b)
+        except (ValueError, KeyError):
+            taps.append(dict(q_lps=q, status="review"))
+            continue
+        radius = reading["t50_m"]
+        fraction = float(np.mean(visible & (distance <= radius)))
+        ok = (
+            limits["min_t50_ratio"] <= radius / far <= limits["max_t50_ratio"]
+            and fraction >= limits["minimum_coverage"]
+        )
+        taps.append(
+            dict(q_lps=q, coverage=fraction, status="pass" if ok else "fail", **reading)
+        )
     return dict(
         **h,
+        speed_checks=taps,
         max_distance_m=far,
         nearest_wall_m=near,
         throw_ratio=ratio,
@@ -187,6 +210,10 @@ def solve(r, b):
                 + 0.25 * span
                 + 8 * (1 - result["coverage"])
                 + 5 * (not result["geometry_screen"])
+                + sum(
+                    0.25 * (q["status"] != "pass") + 0.5 * (1 - q.get("coverage", 0))
+                    for q in result["speed_checks"]
+                )
             )
             plans.append(dict(score=score, coords=coords, **result))
     if not plans:

@@ -1,0 +1,268 @@
+"""Mechanical families and independent native circuits in a measured room context."""
+
+import math
+import shapely as sh
+from bsa.field import spaces
+from .survey import flatten
+from . import design
+
+
+def checked(rooms, rows, b):
+    if len(rows) != len(rooms) or len({r["key"] for r in rows}) != len(rows):
+        raise ValueError("Duplicate or missing room")
+    by = {t["key"]: t for t in rows}
+    result = []
+    for r in rooms:
+        t = by[r["key"]]
+        loads = design.duty(r, b)
+        row = design.choose(loads, b)
+        if (r["id"], row[0], row[1]) != (t["room"], t["indoor"], t["outdoor"]):
+            raise ValueError("Equipment or source mismatch " + r["key"])
+        coords = t["coords"]
+        if len(coords) != 4 or not all(
+            type(v) in (int, float) and math.isfinite(v) for v in coords
+        ):
+            raise ValueError("Invalid location")
+        expected = dict(
+            q_lps=row[5],
+            diameter_mm=row[8],
+            **loads,
+            **design.performance(r, b, row, coords),
+        )
+        for name, tol in dict(
+            q_lps=0.01,
+            diameter_mm=0.01,
+            cooling_w=1,
+            sensible_w=1,
+            latent_w=1,
+            heating_w=1,
+            t50_m=0.01,
+            external_pa=0.1,
+            coverage=0.005,
+            throw_ratio=0.005,
+        ).items():
+            if not math.isclose(t[name], expected[name], abs_tol=tol):
+                raise ValueError("Check " + r["key"] + " " + name)
+        result.append(
+            dict(
+                key=r["key"],
+                room=r["id"],
+                indoor=row[0],
+                outdoor=row[1],
+                coords=coords,
+                **expected,
+            )
+        )
+    return result
+
+
+def loops(p):
+    q = sh.orient_polygons(sh.remove_repeated_points(p.simplify(0.003), 0.002))
+    if q.is_empty or not q.is_valid or abs(q.area - p.area) > 0.01 * p.area + 0.002:
+        raise ValueError("Review boundary")
+    return [sh.get_coordinates(r).tolist() for r in (q.exterior, *q.interiors)]
+
+
+def context(level, els):
+    bounds = []
+    for r in level["rooms"]:
+        p = spaces.polygon(r)
+        bounds.append(
+            dict(
+                key=r["key"],
+                seed=list(spaces.seed(p).coords[0]),
+                h=r["h"],
+                kind=r["kind"],
+                ring=loops(p)[0],
+            )
+        )
+    objects = dict(WALL=[], WINDOW=[], DOOR=[], COLUMN=[])
+    openings = [e for e in els if e["category"] == "opening"]
+    for e in els:
+        name = e["kind"].replace("ENTRANCE_DOOR", "DOOR")
+        if name not in objects:
+            continue
+        z = e["z"]
+        top = z + e["h"]
+        cuts = [o for o in openings if name == "WALL" and o["p"].intersects(e["p"])]
+        zs = sorted(
+            {
+                z,
+                top,
+                *[
+                    h
+                    for o in cuts
+                    for h in (o["z"], o["z"] + o["h"])
+                    if z + 0.002 < h < top - 0.002
+                ],
+            }
+        )
+        for low, high in zip(zs, zs[1:]):
+            if high - low < 0.002:
+                continue
+            shape = e["p"]
+            for o in cuts:
+                if o["z"] <= (low + high) * 0.5 <= o["z"] + o["h"]:
+                    shape = shape.difference(o["p"].buffer(0.002, join_style="mitre"))
+            if name in ("DOOR", "WINDOW"):
+                # Slim infill at each opening so the host shows the separate frames.
+                shape = shape.difference(shape.buffer(-0.032, join_style="mitre"))
+            for p in sh.get_parts(shape):
+                if p.geom_type != "Polygon" or p.area < 0.0005:
+                    continue
+                objects[name].append(dict(z=low, h=high - low, rings=loops(p)))
+    return dict(h=level["h"], z=level["z"], boundaries=bounds, objects=objects)
+
+
+def system(m, levels, rows, b):
+    nodes = {}
+    ducts = {}
+    for r, t in zip(flatten(levels), rows, strict=True):
+        sx, sy, rx, ry = t["coords"]
+        length = math.hypot(sx - rx, sy - ry)
+        x = (sx + rx) / 2
+        y = (sy + ry) / 2
+        z = r["z"] + r["h"] - 0.22
+        u = (sx - rx) / length
+        v = (sy - ry) / length
+
+        def point(dist):
+            return [x + u * dist, y + v * dist, z]
+
+        j = r["key"][1:]
+        name = "U" + j
+        device = next(q for q in b["devices"] if q[0] == t["indoor"])
+        q = round(t["q_lps"] * 3.6, 4)
+        args = dict(floor=r["index"], angle=math.atan2(v, u))
+        nodes[name] = dict(
+            kind="AHU",
+            xyz=point(0),
+            size=[0.9, max(0.90, device[7] / 1000 + 0.15), 0.44],
+            selection=t["indoor"] + " / " + t["outdoor"],
+            **args,
+        )
+        for supply in (True, False):
+            sign = 1 if supply else -1
+            key = ("S" if supply else "R") + j
+            endpoint = sign * length / 2
+            nodes[key] = dict(
+                kind="terminal",
+                xyz=point(endpoint),
+                size=[0.52, 0.52, 0.44],
+                selection="TMRA" if supply else "Return",
+                label=[x - 0.8, y + 0.94, z],
+                **args,
+            )
+            service = "S" if supply else "E"
+            ducts["B" + key] = dict(
+                a=name if supply else key,
+                b=key if supply else name,
+                system=service,
+                circuit=r["key"] + service,
+                mm=t["diameter_mm"],
+                q=q,
+                start=point(0.45 if supply else endpoint + 0.26),
+                end=point(endpoint - 0.26 if supply else -0.45),
+            )
+    floors = spaces.parse(m)
+    return dict(
+        nodes=nodes,
+        ducts=ducts,
+        levels=[context(lv, floors[lv["id"]]) for lv in levels],
+    )
+
+
+def audit(a, rooms, rows, b, receipt):
+    items = receipt["items"]
+    if (
+        set(items) != set(a["nodes"]) | set(a["ducts"])
+        or len(items) != receipt["editable"]
+        or len({o["uid"] for o in items.values()}) != len(items)
+    ):
+        raise ValueError("Inventory or editability")
+    if len(receipt["views"]) != len(a["levels"]) + 1 or set(receipt["fields"]) != {
+        "Mark",
+        "System Name",
+        "Diameter",
+        "Flow",
+        "Length",
+    }:
+        raise ValueError("Duct schedule")
+    survey = receipt["survey"]
+    if set(survey["areas"]) != {r["key"] for r in rooms}:
+        raise ValueError("Native room inventory")
+    context = {
+        f"AT Floor {i + 1} {name}"
+        for i, lv in enumerate(a["levels"])
+        for name, v in lv["objects"].items()
+        if v
+    }
+    if set(survey["context"]) != context:
+        raise ValueError("Missing building context")
+    for k, o in items.items():
+        if o["mark"] != k or o["pinned"]:
+            raise ValueError("Locked or changed " + k)
+        if k in a["nodes"]:
+            node = a["nodes"][k]
+            if (
+                math.dist(o["xyz"], node["xyz"]) > 0.0002
+                or math.cos(o["rotation"] - node["angle"]) < 0.999999
+                or o["selection"] != node["selection"]
+            ):
+                raise ValueError("Position or equipment " + k)
+            if node["kind"] == "terminal":
+                if (
+                    not o["writable_flow"]
+                    or abs(o["airflow"] - a["ducts"]["B" + k]["q"]) > 0.01
+                    or len(o["ports"]) != 1
+                ):
+                    raise ValueError("Terminal " + k)
+            elif len(o["ports"]) != 2:
+                raise ValueError("Unit " + k)
+    for name, d in a["ducts"].items():
+        row = items[name]
+        if (
+            len(row["ports"]) != 2
+            or row["system"] != "AT-" + d["circuit"]
+            or abs(row["m"] - math.dist(d["start"], d["end"])) > 0.0002
+            or abs(row["mm"] - d["mm"]) > 0.01
+            or abs(row["q"] - d["q"]) > 0.01
+        ):
+            raise ValueError("Duct " + name)
+        for key, loc, forward in [
+            (d["a"], d["start"], True),
+            (d["b"], d["end"], False),
+        ]:
+            for x, y, sign in [(name, key, forward), (key, name, not forward)]:
+                ok = [
+                    p
+                    for p in items[x]["ports"]
+                    if p["connected"]
+                    and p["owners"] == [y]
+                    and p["direction"] == ("In" if sign else "Out")
+                    and abs(p["flow"] - d["q"]) < 0.01
+                    and abs(p["mm"] - d["mm"]) < 0.01
+                    and math.dist(p["xyz"], loc) < 0.0002
+                ]
+                if len(ok) != 1:
+                    raise ValueError("Physical port " + x + " to " + y)
+    measured = []
+    labels = []
+    for r, t in zip(rooms, rows, strict=True):
+        k = r["key"]
+        j = k[1:]
+        if abs(survey["areas"][k] / r["net_area_m2"] - 1) > 0.01:
+            raise ValueError("Room area " + k)
+        s = items["S" + j]
+        ret = items["R" + j]
+        actual = dict(
+            t,
+            coords=s["xyz"][:2] + ret["xyz"][:2],
+            q_lps=s["airflow"] / 3.6,
+            diameter_mm=items["BS" + j]["mm"],
+        )
+        measured.append(actual)
+        labels.append(f"{k}   D{actual['diameter_mm']:g}\r{s['airflow']:g} m3/h")
+    if sorted(labels) != sorted(receipt["labels"]):
+        raise ValueError("RVT tags")
+    return checked(rooms, measured, b)

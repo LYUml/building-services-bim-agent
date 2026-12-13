@@ -38,6 +38,25 @@ def verify_installation(archive, target):
                     raise RuntimeError(f"installed EnergyPlus file differs from verified archive: {member.filename}")
 
 
+def restore(*,room_air=False):
+    downloads=ROOT/"tools/downloads";downloads.mkdir(parents=True,exist_ok=True)
+    archive=downloads/"energyplus.zip"
+    if not archive.exists():
+        with TemporaryDirectory(dir=downloads) as temp:
+            candidate=Path(temp)/"package.zip"
+            urllib.request.urlretrieve(URL,candidate)
+            with candidate.open("rb") as fp:
+                if hashlib.file_digest(fp,"sha256").hexdigest()!=SHA:raise RuntimeError("Invalid EnergyPlus download")
+            candidate.rename(archive)
+    with archive.open("rb") as archive_file:
+        actual=hashlib.file_digest(archive_file,"sha256").hexdigest()
+    if actual!=SHA:raise RuntimeError("EnergyPlus archive checksum mismatch; refusing extraction")
+    target=ROOT/("tools/roomair-energyplus-25.2" if room_air else "tools/energyplus-25.2")
+    exe=target/"EnergyPlus-25.2.0-cf7368216c-Windows-x86_64/energyplus.exe"
+    verify_installation(archive, target)
+    return exe,actual
+
+
 def main():
     if sys.prefix==sys.base_prefix:
         raise RuntimeError("activate/create this repository's .venv first")
@@ -46,15 +65,7 @@ def main():
     if platform.system()!="Windows" or platform.machine().lower() not in ("amd64","x86_64"):
         raise RuntimeError("bootstrap currently supports Windows x64 only")
     subprocess.run([sys.executable,"-m","pip","install","openstudio==3.11.0"],check=True)
-    downloads=ROOT/"tools/downloads";downloads.mkdir(parents=True,exist_ok=True)
-    archive=downloads/"energyplus.zip"
-    if not archive.exists():urllib.request.urlretrieve(URL,archive)
-    with archive.open("rb") as archive_file:
-        actual=hashlib.file_digest(archive_file,"sha256").hexdigest()
-    if actual!=SHA:raise RuntimeError("EnergyPlus archive checksum mismatch; refusing extraction")
-    target=ROOT/"tools/energyplus-25.2"
-    exe=target/"EnergyPlus-25.2.0-cf7368216c-Windows-x86_64/energyplus.exe"
-    verify_installation(archive, target)
+    exe,actual=restore()
     repo=ROOT/"tools/openstudio-mcp"
     if not repo.exists():
         subprocess.run(["git","clone","https://github.com/NatLabRockies/openstudio-mcp.git",str(repo)],check=True)

@@ -104,3 +104,76 @@ def test_incomplete_energy_evidence(tmp_path, b):
         energy.weather(sample, b)
     with pytest.raises(ValueError):
         energy.fixed_flow("autosize, !- Unknown", {"Z001": 1})
+
+
+def test_independent_proposal_and_port_rejection(b):
+    import runpy
+    from bsa.roomair import native
+
+    m = single()
+    levels = design.prepare(m, b)
+    rooms = design.flatten(levels)
+    packet = design.plan(m, b, ["m", "b"])
+    judge = runpy.run_path(str(base / "benchmarks/roomair/judge.py"))["review"]
+    m["zones"] = rooms
+    assert judge(m, b, packet, ["m", "b"])["passed"]
+    proposal = packet["rooms"]
+    rows = native.checked(rooms, proposal, b)
+    proposal[0]["t50_m"] += 0.02
+    assert "Z001 air" in judge(m, b, packet, ["m", "b"])["failures"]
+    with pytest.raises(ValueError, match="t50_m"):
+        native.checked(rooms, proposal, b)
+    a = native.system(m, levels, rows, b)
+    items = {
+        k: dict(
+            uid=k,
+            mark=k,
+            pinned=False,
+            ports=[],
+            xyz=node["xyz"],
+            writable_flow=True,
+            airflow=round(rows[0]["q_lps"] * 3.6, 4),
+            rotation=node["angle"],
+            selection=node["selection"],
+        )
+        for k, node in a["nodes"].items()
+    }
+    for k, d in a["ducts"].items():
+        items[k] = dict(
+            uid=k,
+            mark=k,
+            pinned=False,
+            ports=[],
+            system="AT-" + d["circuit"],
+            m=rows[0]["duct_m"] / 2,
+            q=d["q"],
+            mm=d["mm"],
+        )
+        for side, end, forward in [("a", "start", True), ("b", "end", False)]:
+            for x, y, sign in [(k, d[side], forward), (d[side], k, not forward)]:
+                items[x]["ports"].append(
+                    dict(
+                        owners=[y],
+                        connected=True,
+                        xyz=d[end],
+                        direction="In" if sign else "Out",
+                        flow=d["q"],
+                        mm=d["mm"],
+                    )
+                )
+    receipt = dict(
+        editable=len(items),
+        views=["Plan", "Schedule"],
+        fields=["Mark", "System Name", "Diameter", "Flow", "Length"],
+        survey=dict(areas={"Z001": 15}, context=[]),
+        items=items,
+        labels=["Z001   D254\r478.8 m3/h"],
+    )
+    assert native.audit(a, rooms, rows, b, receipt)[0]["geometry_screen"]
+    items["BS001"]["q"] += 1
+    with pytest.raises(ValueError, match="Duct BS001"):
+        native.audit(a, rooms, rows, b, receipt)
+    items["BS001"]["q"] -= 1
+    items["U001"]["ports"][0]["owners"] = []
+    with pytest.raises(ValueError, match="Physical port"):
+        native.audit(a, rooms, rows, b, receipt)

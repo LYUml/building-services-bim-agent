@@ -178,5 +178,27 @@
     "supply": "Titus TMRA F69 page 1. Isothermal, mounted on a ceiling. https://www.titus-hvac.com/file/827/TMRAperf_diffusers_2017.pdf",
     "supply_sha256": "8b4c07a0cec57c1b9ed3dcc6e361281bf557dc8c6f9462da7bf055e0b8e5ea27",
     "weather": "https://climate.onebuilding.org/WMO_Region_6_Europe/CHE_Switzerland/ZH_Zurich/CHE_ZH_Zurich.Affoltern.066640_TMYx.2009-2023.zip"
+  },
+  "cooling_speeds_lps": {
+    "FDXM25F9": [
+      122,
+      133,
+      145
+    ],
+    "FDXM35F9": [
+      122,
+      133,
+      145
+    ],
+    "FDXM50F9": [
+      222,
+      243,
+      263
+    ],
+    "FDXM60F9": [
+      225,
+      247,
+      267
+    ]
   }
 }

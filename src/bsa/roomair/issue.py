@@ -1,0 +1,136 @@
+"""Reopen first, then use the read-back installation for performance and plotting."""
+
+from pathlib import Path
+import json
+import runpy
+from pypdf import PdfReader
+from bsa import drawing_document, workspace
+from bsa.plant import native as host
+from bsa.plant.issue import save, digest
+from bsa.field.design import files
+from . import design, energy, annual, native, survey, report, sheet
+
+
+def run(model, brief, out, *, weather, proposal=None, revit, runner, autocad):
+    (m, b), hashes, d = files(model, brief, out)
+    design.validate(b)
+    if not workspace.allowed(weather):
+        raise ValueError("Project weather required")
+    energy.weather(weather, b)
+    if proposal:
+        if not workspace.allowed(proposal):
+            raise ValueError("Project proposal required")
+        raw = Path(proposal).read_bytes()
+        p = json.loads(raw.decode("utf-8-sig"))
+        if (
+            p["input_sha256"] != hashes
+            or p["building"] != m["building"]
+            or p.get("construction_approved") is not False
+        ):
+            raise ValueError("Submission identity or issue status")
+    else:
+        p = design.plan(m, b, hashes)
+        raw = json.dumps(p, allow_nan=False).encode("utf8")
+    levels = survey.prepare(m, b)
+    rooms = survey.flatten(levels)
+    rows = native.checked(rooms, p["rooms"], b)
+    a = native.system(m, levels, rows, b)
+    exe, _ = runpy.run_path(str(workspace.ROOT / "scripts/setup_energy.py"))["restore"](
+        room_air=True
+    )
+    d.mkdir(parents=True, exist_ok=False)
+    (d / "plan.json").write_bytes(raw)
+    receipt, status = host.author(m, b, a, d, revit, runner)
+    measured = native.audit(a, rooms, rows, b, receipt)
+    if status != 0:
+        raise ValueError("Revit job failed to exit")
+    save(d / "verified.json", measured)
+    data = annual.annual(d / "energy", rooms, measured, b, weather, exe)
+    alerts = receipt["warnings"] + [u["message"] for u in receipt["alerts"]]
+    artifacts = {
+        "Model": hashes[0],
+        "Brief": hashes[1],
+        "Proposal": digest(d / "plan.json"),
+        "Revit": digest(d / "Air.rvt"),
+        "Readback": digest(d / "reopened.json"),
+        "Annual": digest(d / "energy/annual.json"),
+    }
+    sheets = []
+    for i, lv in enumerate(levels):
+        name = f"M-{i + 1:03d}"
+        file = d / (name + ".json")
+        save(file, sheet.drawing(m, lv, i, measured, a, data))
+        result = drawing_document.run(file, d / name, autocad=Path(autocad))
+        plot = result["plot"]
+        if not (
+            result["native_reopen_pass"]
+            and plot["dwg_unchanged"]
+            and plot["pdf_reference_pass"]
+            and result["native_audit"]["editable_entity_correspondence"]
+        ):
+            raise ValueError("Check sheet " + name)
+        artifacts[name] = result["dwg_sha256"]
+        sheets.append(dict(sheet=name, reopened=True, plot=plot))
+    file = d / "Performance.pdf"
+    pages = report.publish(file, m, b, rooms, measured, data, artifacts, alerts)
+    pdf = PdfReader(file)
+    text = " ".join(page.extract_text() for page in pdf.pages)
+    if len(pdf.pages) != pages or not all(
+        s in text
+        for s in [
+            *artifacts.values(),
+            *(t["key"] for t in measured),
+            *(t["indoor"] for t in measured),
+            *(t["outdoor"] for t in measured),
+            f"{data['base']['total_kwh']:.1f} kWh",
+        ]
+    ):
+        raise ValueError("Report readback")
+    if (
+        [digest(x) for x in (model, brief)] != hashes
+        or proposal
+        and digest(proposal) != artifacts["Proposal"]
+        or digest(weather) != data["weather_sha256"]
+    ):
+        raise ValueError("Input changed")
+    failed = [v["key"] for v in measured if not v["geometry_screen"]]
+    uncertain = []
+    for k, v in data["base"]["zones"].items():
+        if v["comfort"]["status"] == "review":
+            uncertain.append(k)
+        if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
+            failed.append(k)
+    summary = dict(
+        speed_review={
+            v["key"]: [q["q_lps"] for q in v["speed_checks"] if q["status"] != "pass"]
+            for v in measured
+            if any(q["status"] != "pass" for q in v["speed_checks"])
+        },
+        traced=2 * len(measured),
+        checked=len(receipt["items"]),
+        ducts=len(a["ducts"]),
+        rooms=len(measured),
+        checks_failed=sorted(set(failed)),
+        comfort_review=uncertain,
+        construction_approved=False,
+        visual_review="pending",
+    )
+    save(
+        d / "issue.json",
+        dict(
+            building=m["building"],
+            sha256=artifacts,
+            report_sha256=digest(file),
+            pages=pages,
+            revit_exit=status,
+            sheets=sheets,
+            host_warnings=alerts,
+            **summary,
+        ),
+    )
+    return dict(
+        issue=str(d / "issue.json"),
+        dwg_reopened=len(sheets),
+        report_pages=pages,
+        **summary,
+    )
