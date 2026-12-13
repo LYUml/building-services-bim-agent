@@ -1,0 +1,121 @@
+{
+  "revision": "2a07a91563d387d01c366196a64224925184d48b",
+  "locked_review": "03aef6b576b11634210725471dca7aca5b07e89f0b55c229cfc9925bcd804c3e",
+  "submissions": [
+    {
+      "case": "case-1",
+      "arm": "bsa",
+      "prompt_sha256": "5c0e620d1dd0d984849d30e8a5229102e45e1d4ffceb1ceb4ed0873574d71a55",
+      "choices_sha256": "2e68ad15a3b0fb8175a8c6868e2d6468d506a1185406f81541994bb87cb10b3c",
+      "design_command_exits": [
+        1
+      ],
+      "annual_sensitivity": {
+        "delta_kwh": -24.648272,
+        "warning_counts": {
+          "base": 3,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "db14eb8ecc9ad4962f8d622fc7fa95e9d3d34e91487a6b344ed6eff8e50e4db1",
+        "sql": "efc602cc1bf30d705ee0f78a804cc4909fd8200b7e216c1cac55e04a1b75f9a1"
+      }
+    },
+    {
+      "case": "case-1",
+      "arm": "stock",
+      "prompt_sha256": "5c0e620d1dd0d984849d30e8a5229102e45e1d4ffceb1ceb4ed0873574d71a55",
+      "choices_sha256": "2e68ad15a3b0fb8175a8c6868e2d6468d506a1185406f81541994bb87cb10b3c",
+      "design_command_exits": [],
+      "annual_sensitivity": {
+        "delta_kwh": -24.648272,
+        "warning_counts": {
+          "base": 3,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "db14eb8ecc9ad4962f8d622fc7fa95e9d3d34e91487a6b344ed6eff8e50e4db1",
+        "sql": "e10ee06315d7c421218966e8ba047bf37e14557d3c9781764dc1e5c1d41d2fcd"
+      }
+    },
+    {
+      "case": "case-2",
+      "arm": "bsa",
+      "prompt_sha256": "5c0e620d1dd0d984849d30e8a5229102e45e1d4ffceb1ceb4ed0873574d71a55",
+      "choices_sha256": "070c128fd7897f0e33edb985dc2082cb79a1ed66eba3432f57fdf760be60d0c0",
+      "design_command_exits": [
+        1
+      ],
+      "annual_sensitivity": {
+        "delta_kwh": -54.124554,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "aec05fef777dcf33d4ad5a655d690f22b9e368e645d2e7e46e725e2fbd24cf3b",
+        "sql": "0a6bb126eb8e204a588499e7d724819374217c1738b19696ebe0a0901151df58"
+      }
+    },
+    {
+      "case": "case-2",
+      "arm": "stock",
+      "prompt_sha256": "5c0e620d1dd0d984849d30e8a5229102e45e1d4ffceb1ceb4ed0873574d71a55",
+      "choices_sha256": "070c128fd7897f0e33edb985dc2082cb79a1ed66eba3432f57fdf760be60d0c0",
+      "design_command_exits": [],
+      "annual_sensitivity": {
+        "delta_kwh": -54.124554,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "aec05fef777dcf33d4ad5a655d690f22b9e368e645d2e7e46e725e2fbd24cf3b",
+        "sql": "18f3df26c4edb484803a206aa5382725b85bf1327d642084964b4a4e1a5be733"
+      }
+    },
+    {
+      "case": "case-3",
+      "arm": "bsa",
+      "prompt_sha256": "5c0e620d1dd0d984849d30e8a5229102e45e1d4ffceb1ceb4ed0873574d71a55",
+      "choices_sha256": "bb8d3c3c4cabe2f7dde3db388a61165533270314d95c1f150efde0eabd7e8833",
+      "design_command_exits": [
+        0
+      ],
+      "annual_sensitivity": {
+        "delta_kwh": -36.853612,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "892bd268635f6b54c190287107ada2badf69632246a0dc81dda7990ba856a0fa",
+        "sql": "f0d8a041edaf4c674c36029cfb930fcb62c1dcc30de82c3f469ef97095ccb11d"
+      }
+    },
+    {
+      "case": "case-3",
+      "arm": "stock",
+      "prompt_sha256": "5c0e620d1dd0d984849d30e8a5229102e45e1d4ffceb1ceb4ed0873574d71a55",
+      "choices_sha256": "bb8d3c3c4cabe2f7dde3db388a61165533270314d95c1f150efde0eabd7e8833",
+      "design_command_exits": [],
+      "annual_sensitivity": {
+        "delta_kwh": -36.853612,
+        "warning_counts": {
+          "base": 8,
+          "near_rating": 0
+        },
+        "other_warnings": 1,
+        "review": [],
+        "idf": "892bd268635f6b54c190287107ada2badf69632246a0dc81dda7990ba856a0fa",
+        "sql": "73afa218e8076c803e40c20d411b1b180ef3425d2e3ebc86861cf365840f47fe"
+      }
+    }
+  ],
+  "release_credit": false
+}

@@ -28,7 +28,24 @@ def sha(f):
     return hashlib.sha256(f.read_bytes()).hexdigest()
 
 
-def ceiling_rows(m, b, z, points, circular):
+def operating_reaches(d, b, span):
+    """Optimistically combine the longest throws of all offered terminals."""
+    curves = {"TMRA": b["products"]["tmra"][str(d[8])]}
+    if d[8] == 254:
+        curves["TMS20"] = b["tms20"]["rows"]
+    q = min(b["cooling_speeds_lps"][d[0]]) / 0.4719474432
+    radii = []
+    for name in b["split"]["terminal_models"]:
+        if name == "TMS20" and d[8] != 254:
+            continue
+        rows = curves[name]
+        clean, dirty = judge["fan"](d, span, b, lambda *_: None, alternative=rows)[2:]
+        low = 0.3048 * judge["line"](rows, q, 3)
+        radii.append([clean, dirty, low])
+    return np.max(radii, axis=0)
+
+
+def ceiling_rows(m, b, z, points, circular, *, prism_distances=None):
     d, _ = judge["unit"](z, b)
     cfg = b["split"]
     prod = b["products"]["devices"][d[0]]
@@ -60,9 +77,15 @@ def ceiling_rows(m, b, z, points, circular):
     tol = cfg["setout_tolerance_m"]
     rows = []
     relaxed = 0
-    fans = {
-        span: judge["fan"](d, span, b, lambda *_: None)[2:] for span in cfg["spans_m"]
-    }
+    operating = prism_distances is not None
+    fans = {}
+    for span in cfg["spans_m"]:
+        if operating:
+            fans[span] = operating_reaches(d, b, span)
+        else:
+            clean, dirty = judge["fan"](d, span, b, lambda *_: None)[2:]
+            fans[span] = clean, dirty, dirty
+    low_weight = 15 if operating else 0
     for bay in m["mounts"][z["key"]]:
         a = np.asarray(bay["anchor"])
         axis = np.asarray(bay["along"])
@@ -96,7 +119,7 @@ def ceiling_rows(m, b, z, points, circular):
             if not len(depths):
                 continue
             relaxed += len(depths) * 2
-            clean, dirty = fans[span]
+            clean, dirty, low_throw = fans[span]
             for start in [a + ends, a - ends]:
                 diffs = grid - start
                 station = diffs @ inside
@@ -129,9 +152,11 @@ def ceiling_rows(m, b, z, points, circular):
                     raise ValueError("Outside the linear route term")
                 reach = count(clean)
                 restricted = count(dirty)
+                reduced = count(low_throw) if operating else restricted
                 score = (
                     15 * reach
-                    + 35 * restricted
+                    + (35 - low_weight) * restricted
+                    + low_weight * reduced
                     + 15 * np.minimum(1, dirty / far)
                     + 15
                     - 1.5 * (depths - side)
@@ -190,7 +215,8 @@ def ceiling_rows(m, b, z, points, circular):
                         float(
                             score[ix]
                             + 15 * (cap_reach(clean) - reach[ix])
-                            + 35 * (cap_reach(dirty) - restricted[ix])
+                            + (35 - low_weight) * (cap_reach(dirty) - restricted[ix])
+                            + low_weight * (cap_reach(low_throw) - reduced[ix])
                         ),
                     )
         if not np.isfinite(upper):
@@ -200,7 +226,11 @@ def ceiling_rows(m, b, z, points, circular):
                 *(a - (back + radius) * inside),
                 z["z"] + z["h"] - cfg["condenser_drop_m"],
             ]
-            distance = np.linalg.norm(points - xyz, axis=1)
+            distance = (
+                prism_distances(xyz)
+                if operating
+                else np.linalg.norm(points - xyz, axis=1)
+            )
             energy = (
                 10 ** ((prod["cooling_lwa"] - 11) / 10)
                 * cfg["directivity"]

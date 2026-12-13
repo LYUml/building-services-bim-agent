@@ -15,6 +15,7 @@ from pathlib import Path
 from math import log10
 import runpy
 import numpy as np
+import shapely as sh
 from scipy import sparse
 from scipy.optimize import linprog
 
@@ -146,20 +147,36 @@ def discrete(groups, limit, target, max_nodes=40):
     return dict(closed=True, calls=calls, target=target, intervals=sorted(leaves))
 
 
+def prism_ranges(elements):
+    """Use the surveyed solids directly, independently of proposed receivers."""
+    windows = [e for e in elements if e["kind"] == "WINDOW"]
+    polygons = sh.from_wkt([e["wkt"] for e in windows])
+    low = np.array([e["z"] for e in windows])
+    high = low + np.array([e["h"] for e in windows])
+
+    def distances(xyz):
+        x, y, z = xyz
+        planar = sh.distance(polygons, sh.Point(x, y))
+        vertical = np.maximum(0, np.maximum(low - z, z - high))
+        return np.hypot(planar, vertical)
+
+    return distances
+
+
 def certify(trial, benchmarks):
     # Open only after the blinded inspection and identities have been locked.
     paired = trial / "paired"
     prior = runpy.run_path(str(benchmarks / "platform/ceiling.py"))
-    judge = runpy.run_path(str(benchmarks / "exposure/judge.py"))["review"]
     read, sha = prior["read"], prior["sha"]
     file = read(trial / "results.json")
     frozen = file["frozen"]
     if (
-        frozen["study"] != "exposure"
+        frozen["study"] not in ("exposure", "operating")
         or frozen != read(paired / "frozen.json")
         or read(paired / "visual.json") != file["visual"]
     ):
         raise ValueError("Revealed evidence required")
+    judge = runpy.run_path(str(benchmarks / frozen["study"] / "judge.py"))["review"]
     out = []
     for c in frozen["cases"]:
         eligible = [
@@ -184,7 +201,11 @@ def certify(trial, benchmarks):
             scores[r["arm"]] = v["quality"]
         (windows,) = m["receivers"].values()
         points = np.array([w["xyz"] for w in windows])
-        groups = [prior["ceiling_rows"](m, b, z, points, True) for z in m["zones"]]
+        ranges = prism_ranges(m["elements"]) if frozen["study"] == "operating" else None
+        groups = [
+            prior["ceiling_rows"](m, b, z, points, True, prism_distances=ranges)
+            for z in m["zones"]
+        ]
         bound = relaxed(groups, b["split"]["window_dba"], max(scores.values()))
         bound["discrete"] = discrete(
             groups, b["split"]["window_dba"], max(scores.values()) + 1e-4
