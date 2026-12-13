@@ -5,7 +5,17 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import design
-from . import facade, geometry, intake, performance, sound, joint, terminals, shadows
+from . import (
+    facade,
+    geometry,
+    intake,
+    performance,
+    sound,
+    joint,
+    terminals,
+    shadows,
+    reach,
+)
 from .installation import installation
 
 
@@ -287,10 +297,7 @@ def options(zone, slots, els, windows, b, *, survey=None):
             v = item["choice"]
             rack = v["mount"], v.get("setback_m")
             prev = plans.get(rack)
-            if prev is None or (item["ok"], item["score"]) > (
-                prev["ok"],
-                prev["score"],
-            ):
+            if prev is None or reach.rank(item) > reach.rank(prev):
                 plans[rack] = item
     if not plans:
         raise ValueError(
@@ -642,6 +649,10 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
                 current, work = joint.choose(
                     groups, b["split"]["window_dba"], minimize_wind=True
                 )
+            elif "ifc_scope" in m and all(any(c["ok"] for c in g) for g in groups):
+                current, work = joint.choose(
+                    groups, cfg["window_dba"], protect_flow=True
+                )
             elif combined or (
                 "station_pitch_mm" in cfg
                 and all(any(c["ok"] for c in g) for g in groups)
@@ -680,7 +691,11 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
 
 def plan(m, b, hashes, *, prior=None):
     choices, rows, _, outcomes = resolve(m, b, prior=prior)
+    review = {}
+    if "ifc_scope" in m or any(c.get("terminal") == "TMS24" for c in choices):
+        review["outlet_review"] = reach.study(m["zones"], rows, b)
     return dict(
+        **review,
         building=m["building"],
         input_sha256=hashes,
         construction_approved=False,

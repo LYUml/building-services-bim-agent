@@ -11,6 +11,7 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 import shapely as sh
+from .reach import misses
 
 
 def overlap(a, b):
@@ -49,7 +50,14 @@ def conflicts(groups):
 
 
 def choose(
-    groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False, preserve=False
+    groups,
+    limit,
+    *,
+    tolerance=1e-5,
+    max_calls=100,
+    minimize_wind=False,
+    preserve=False,
+    protect_flow=False,
 ):
     if not groups or not math.isfinite(limit) or tolerance <= 0 or max_calls < 1:
         raise ValueError("Check simultaneous source options and project limit")
@@ -85,17 +93,31 @@ def choose(
         lhs.append(-np.inf)
         rhs.append(1.0)
     conflict_count = len(rhs) - n
-    if minimize_wind and preserve:
+    if minimize_wind and (preserve or protect_flow):
         raise ValueError("Select one primary optimisation objective")
-    if minimize_wind or preserve:
+    if minimize_wind or preserve or protect_flow:
         # First optimize the integer count, with all windows and conflicts.
         # Only the tied minimum enters the usual quality comparison.
-        if preserve:
-            cost = np.array([int(not c.get("retained", False)) for c in options])
-        else:
+        if minimize_wind:
             cost = np.array([c["component_hours"] for c in options])
-        if cost.dtype.kind not in "iu" or cost.min() < 0 or cost.max() > 8760:
-            raise ValueError("Invalid opposing wind hours")
+            if cost.dtype.kind not in "iu" or cost.min() < 0 or cost.max() > 8760:
+                raise ValueError("Invalid opposing wind hours")
+        else:
+            # Integer priorities among retained alternatives. One fewer failed
+            # flow outranks n changes, then prefer a panel-only replacement.
+            cost = np.array([misses(c) for c in options])
+            if preserve:
+                edits = np.array([int(not c.get("retained", False)) for c in options])
+                moves = np.array(
+                    [
+                        int(
+                            not c.get("retained", False)
+                            and not c.get("terminal_only", False)
+                        )
+                        for c in options
+                    ]
+                )
+                cost = cost * (n + 1) ** 2 + edits * (n + 1) + moves
         assignment = coo_matrix(
             (model_vals, (model_rows, model_cols)), shape=(len(rhs), counts)
         ).tocsc()
@@ -115,7 +137,9 @@ def choose(
             or abs(result.fun - round(result.fun)) > 1e-5
         ):
             raise ValueError(
-                "No feasible revision" if preserve else "No verified wind minimum"
+                "No verified wind minimum"
+                if minimize_wind
+                else "No feasible revision"
             )
         minimum = round(result.fun)
         model_rows.extend([len(rhs)] * counts)
@@ -200,8 +224,8 @@ def choose(
     chosen = [options[i] for i in selected]
     if minimize_wind and sum(c["component_hours"] for c in chosen) != minimum:
         raise ValueError("Wind objective changed")
-    if preserve and int(cost[selected].sum()) != minimum:
-        raise ValueError("Revision count changed")
+    if (preserve or protect_flow) and int(cost[selected].sum()) != minimum:
+        raise ValueError("Flow review or revision count changed")
     if any(overlap(v, u) for i, u in enumerate(chosen) for v in chosen[:i]):
         raise ValueError("Outdoor service reservations overlap")
     return chosen, dict(
@@ -212,7 +236,19 @@ def choose(
         constrained_receivers=len(included),
         conflicts=conflict_count,
         **(dict(minimum_unit_hours=minimum) if minimize_wind else {}),
-        **(dict(minimum_replacements=minimum) if preserve else {}),
+        **(
+            dict(
+                minimum_replacements=int(edits[selected].sum()),
+                terminal_only=sum(bool(c.get("terminal_only")) for c in chosen),
+            )
+            if preserve
+            else {}
+        ),
+        **(
+            dict(remaining_speed_checks=sum(misses(c) for c in chosen))
+            if preserve or protect_flow
+            else {}
+        ),
         search_complete=gap <= tolerance,
         retained_score_gap_bound=max(gap, tolerance),
     )

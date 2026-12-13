@@ -5,7 +5,7 @@
 def diffuser_solids(f, size, detail):
     # Square face envelope, round factory neck and a separate proposed
     # side-entry plenum. The inlet port is created on the host plate.
-    ceiling = -size[2] * 0.5
+    ceiling = -size[2] * 0.5 - detail.get("extension_mm", 0) * 0.001
     collar = ceiling + detail["above_mm"] * 0.001
     base = collar - detail["neck_length_mm"] * 0.001
     top = size[2] * 0.5 - 0.012

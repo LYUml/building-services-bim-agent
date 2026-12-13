@@ -8,7 +8,7 @@ import re
 from bsa import workspace
 from bsa.plant.issue import digest
 from bsa.roomair import design
-from . import layout
+from . import layout, reach, terminals
 
 TITLE = "Changes from the previous issue"
 
@@ -146,6 +146,18 @@ def retain(prior, zone, slots, scene, windows, b, group):
     # A locally dominated candidate may be the best zero-move option.
     prior["candidate"] = choice
     group.append(dict(item, retained=True))
+    if reach.misses(item):
+        prior["reason"] = "Fixed-flow coverage or throw failed at the previous outlet"
+        for model in terminals.models(b):
+            if model == choice.get("terminal", "TMRA"):
+                continue
+            new = dict(choice, terminal=model)
+            try:
+                alt = layout.select(zone, b, slots[hits[0]], new, scene, windows)
+            except ValueError:
+                continue
+            if alt["ok"] and reach.misses(alt) < reach.misses(item):
+                group.append(dict(alt, terminal_only=True))
 
 
 def plan(m, b, hashes, previous):
@@ -185,7 +197,19 @@ def plan(m, b, hashes, previous):
     for choice, row in zip(result["choices"], result["rooms"], strict=True):
         old = prior[row["room"]]
         kept = old.get("candidate") == choice
+        before_choice = old.get("candidate")
+        change_panel = (
+            not kept
+            and before_choice
+            and dict(before_choice, terminal=choice.get("terminal", "TMRA"))
+            == dict(choice, terminal=choice.get("terminal", "TMRA"))
+        )
+        if change_panel:
+            old["reason"] = (
+                f"Fixed flow review. Replace {before_choice.get('terminal', 'TMRA')} with {choice.get('terminal', 'TMRA')} at the same position"
+            )
         changes[row["key"]] = dict(
+            **(dict(terminal_only=True) if change_panel else {}),
             source_room=row["room"],
             retained=kept,
             reason="Prior layout remains feasible"
@@ -213,12 +237,14 @@ def prior_installation(native, key):
     return [nodes[letter + j] for letter in "LGC"]
 
 
-def air_consistent(before, after, key):
+def air_consistent(before, after, key, *, allow_terminal=False):
     """Compare both ends of the air circuit, independent of generated element IDs."""
     j = key[1:]
     for prefix in ("S", "R", "U"):
         a, b = (v["items"][prefix + j] for v in (before, after))
-        if math.dist(a["xyz"], b["xyz"]) > 0.0002 or a["selection"] != b["selection"]:
+        if math.dist(a["xyz"], b["xyz"]) > 0.0002 or (
+            a["selection"] != b["selection"] and not (allow_terminal and prefix == "S")
+        ):
             return False
         if prefix != "U" and abs(a["airflow"] - b["airflow"]) > 0.01:
             return False
@@ -257,6 +283,11 @@ def compare(previous, proposal, native, service, annual):
             and abs(a["od_mm"] - b["od_mm"]) < 0.01
             for a, b in zip(old, new, strict=True)
         )
+        if reason.get("terminal_only") and not (
+            same
+            and air_consistent(previous["native"], native, key, allow_terminal=True)
+        ):
+            findings.append(key + " pipe or air route moved during outlet replacement")
         same = same and air_consistent(previous["native"], native, key)
         if reason["retained"] and not same:
             findings.append(key + " installation changed")

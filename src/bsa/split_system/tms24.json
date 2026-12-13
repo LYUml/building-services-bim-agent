@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Titus",
+  "product": "TMS 24 x 24 in, 12 in round neck, steel, border type 3 full face",
+  "performance": "https://www.titus-hvac.com/file/871/TMSperf_diffusers_2017.pdf#page=1",
+  "performance_sha256": "610778484c2afbdd1def6f847a05c413fa0e2ea4f192d3dd79b4d75a2d58c697",
+  "drawing": "https://www.titus-hvac.com/file/287/TMS.pdf#page=1",
+  "drawing_sha256": "8f1961066808df5f622a70ce721695eee5741f0c2a7777918b053ea2dc2bea82",
+  "conditions": "F110, at-ceiling horizontal isothermal throw. NC based on 10 dB absorption. A dash is bounded by 10. Use within tabulated data only.",
+  "columns": ["cfm", "T150_ft", "T100_ft", "T50_ft", "total_inwg", "NC_upper"],
+  "rows": [[314,3,5,9,0.017,10],[393,4,6,11,0.027,11],[471,5,7,14,0.038,16],[550,5,8,16,0.052,21],[628,6,9,18,0.068,24],[785,8,11,20,0.106,31]],
+  "submittal": "D-TMS-1.0, 1-4-12, sheet 1, top detail",
+  "inches": {"A":24,"B":12,"C":1.375,"D":5.125,"E":1.25,"face_reduction":0.25,"neck_reduction":0.125}
+}

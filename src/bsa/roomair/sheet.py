@@ -53,6 +53,10 @@ def verify_diffusers(export, sheet, level, items, services):
     """Compare every room with the actual RVT selection at its own sheet location."""
     import ezdxf
 
+    if services:
+        from bsa.split_system.terminals import verify_panel_notes
+        verify_panel_notes(export,sheet,[r["key"] for r in level["rooms"]],items)
+
     x0, y0 = sheet["window"][:2]
     f = sheet["scale"]
     entries = [

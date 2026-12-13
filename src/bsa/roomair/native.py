@@ -153,11 +153,13 @@ def system(m, levels, rows, b):
                 label=[x - 0.8, y + 0.94, z],
                 **args,
             )
-            if supply and t.get("terminal") == "TMS20":
+            if supply and t.get("terminal") in ("TMS20", "TMS24"):
                 from bsa.split_system.terminals import assembly
 
                 node = nodes[key]
-                node["diffuser"] = assembly(t["diameter_mm"], node["size"])
+                node["diffuser"] = assembly(
+                    t["diameter_mm"], node["size"], name=t["terminal"]
+                )
             service = "S" if supply else "E"
             ducts["B" + key] = dict(
                 a=name if supply else key,
@@ -180,14 +182,15 @@ def system(m, levels, rows, b):
 def check_diffuser(node, record):
     """Read face and neck dimensions from native solids, not type comments."""
     detail = node["diffuser"]
-    bottom = -node["size"][2] * 500
+    top = node["size"][2] * 500
+    bottom = -top - detail.get("extension_mm", 0)
     collar = bottom + detail["above_mm"]
     base = collar - detail["neck_length_mm"]
     solids = record["diffuser_solids_mm"]
     for width, z0, z1, factor in (
         (detail["face_mm"], bottom - detail["projection_mm"], base, 1),
         (detail["neck_mm"], base, collar, math.pi / 4),
-        (node["size"][0] * 1000 - 24, collar, -bottom - 12, 1),
+        (node["size"][0] * 1000 - 24, collar, top - 12, 1),
     ):
         if (
             sum(
@@ -201,10 +204,12 @@ def check_diffuser(node, record):
             != 1
         ):
             raise ValueError("Reopened diffuser envelope " + record["mark"])
+    plate = detail.get("inlet_mm", 254) + 20
     if (
         len(solids) != 4
         or sum(
-            math.dist(v[:4], (18, 274, collar + detail["plate_gap_mm"], 137)) < 0.1
+            math.dist(v[:4], (18, plate, collar + detail["plate_gap_mm"], plate / 2))
+            < 0.1
             for v in solids
         )
         != 1

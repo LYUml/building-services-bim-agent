@@ -248,7 +248,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             36,
             520,
             "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 and TMS F110 as scheduled    /    See project brief and diffuser checks."
-            if any(t.get("terminal") == "TMS20" for t in rows)
+            if any(t.get("terminal") in ("TMS20","TMS24") for t in rows)
             else "Daikin UK UKEPLEN21-1022B p.2    /    Titus TMRA F69 p.1    /    Conditions and original page hashes in the project brief.",
             10,
             sea,
@@ -557,6 +557,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     operating_point="Measure terminal flow and noise",
                     reach="Check farthest occupied point",
                     speed_range="Verify alternate fan settings",
+                    low_fan_reach="Check L fan flow and diffuser reach",
                     air_speed_sensitivity="Measure local air velocity",
                     comfort="Review controls and weather",
                     floor_unclaimed="Confirm area classification",
@@ -610,6 +611,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if "ifc_scope" in m:
         from bsa.split_system.room_scope import pages as scope_pages
         scope_pages(m["ifc_scope"],page,row,txt,ink,rust)
+    if perf.get("outlet_review"):
+        from bsa.split_system.reach import pages as reach_pages
+        reach_pages(perf["outlet_review"],page,row,txt,ink,rust)
     if "room_program" in b:
         from .program import pages as program_pages
         program_pages(base["zones"],b,page,row,txt,ink,rust)

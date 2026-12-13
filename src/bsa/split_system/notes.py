@@ -43,7 +43,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 ]
             ):
                 txt(37, 465 + i * 17, line, 10, ink)
-    if any(t.get("terminal") == "TMS20" for t in rows):
+    if any(t.get("terminal") in ("TMS20", "TMS24") for t in rows):
         for first in range(0, len(rows), 10):
             page(
                 "Supply diffuser selection",
@@ -56,7 +56,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 [
                     "Outlet",
                     "Room",
-                    "D mm",
+                    "Inlet mm",
                     "L/s",
                     "TP Pa",
                     "T150",
@@ -84,16 +84,16 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             txt(
                 37,
                 335,
-                "TMS20     /     Check the ceiling and turning plenum before ordering",
+                "Check the ceiling and turning plenum before ordering",
                 13,
                 rust,
                 True,
             )
             for i, line in enumerate(
                 [
-                    "Type 3 lay-in, 508 mm module. Face 501.65 mm square, 31.75 mm below ceiling. Vertical neck OD 250.825 mm, length 19.05 mm.",
-                    "Revit shows the face envelope, neck and a proposed side-entry plenum. Remaining dry gap to the inlet plate is only 3.625 mm.",
-                    "Check insulation, supports, access, air distribution and the turn loss within the assumed local losses. No plenum approval or site measurements.",
+                    "TMS20    /    508 mm module. Neck nominal 254 mm, OD 250.825 mm. Dry plate gap 3.625 mm. Ceiling 440 mm below soffit.",
+                    "TMS24    /    609.6 mm module. Side inlet 355.6 mm. Neck nominal 304.8 mm, OD 301.625 mm. Dry plate gap 13.775 mm. Ceiling drop 520 mm.",
+                    "Type 3 faces project 31.75 mm. Verify the assumed turn and transition losses, insulation, ceiling, supports, access and air delivery on site.",
                     "F110 at ceiling, isothermal, 10 dB room absorption for NC. Use the next tabulated NC bound. Verify throw and occupied speed with cooling active.",
                     "Titus TMS performance   /   F110   /   " + TMS["performance"],
                     "SHA256    " + TMS["performance_sha256"],

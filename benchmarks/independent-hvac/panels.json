@@ -1,0 +1,141 @@
+{
+  "scope": "KIT development, modelled reach and dry envelope only. No commissioning or comparative credit.",
+  "before": {
+    "native": {
+      "rooms": 4,
+      "sheets": 4,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z001": 1720.0,
+            "Z004": 1720.0
+          },
+          "marks": 10,
+          "editable": 194,
+          "dwg_sha256": "4b048b420f204fadc95773c3299bbaafe825d7ba72ba3a43fc700639aed608a1",
+          "plot_sha256": "ab6e40f53af2fe593f105e775a22a3c7b42bff949d99ed71eff53e4d109b0c77"
+        },
+        {
+          "sheet": "M-102",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z002": 1720.0,
+            "Z003": 1720.0
+          },
+          "marks": 10,
+          "editable": 189,
+          "dwg_sha256": "3f5b57785b55150c36399d92d98ee5cd5739f0345583f60c6dc310b4c85cac21",
+          "plot_sha256": "aa580ff1f67eab46663b09cc2ad0b44e4328d9efa70b85c030ab2844415251c3"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "a31a40c78e1aa7d0305672fd10a6595351f06e2ec6e9370cd5d4bf7188ffe931",
+      "report_sha256": "4ceb5b2eccca8d6ba503d2b7f0ba516944d77f42d5070c6a89232731da3d440c",
+      "occurrence": {
+        "speed_range": 1
+      },
+      "construction_approved": false
+    },
+    "repeated_review": [
+      [
+        "low_fan_reach",
+        "S001"
+      ],
+      [
+        "low_fan_reach",
+        "S003"
+      ],
+      [
+        "speed_range",
+        "S001"
+      ]
+    ],
+    "bcf_sha256": "1d8f60ae4faa0b372bc77e750f684dcae8c2706d38c961a44e62bdf73c7d6c66"
+  },
+  "after": {
+    "native": {
+      "rooms": 4,
+      "sheets": 4,
+      "detail": [
+        {
+          "sheet": "M-101",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z001": 1720.0,
+            "Z004": 1720.0
+          },
+          "marks": 10,
+          "editable": 194,
+          "dwg_sha256": "c58d215c83dc9defeaa54dca59e19d9647370d185156da5887ee61c0f706d7d3",
+          "plot_sha256": "e6c43b4bb277477efe65578571713bd03102eb8267b3667c89ca1c12e8f6c028"
+        },
+        {
+          "sheet": "M-102",
+          "scale": 40,
+          "supply_return_mm": {
+            "Z002": 1720.0,
+            "Z003": 1720.0
+          },
+          "marks": 10,
+          "editable": 189,
+          "dwg_sha256": "a4421474769fc7f288fd32920898e9e00911fcfd7f3f8e925329889116fec6f4",
+          "plot_sha256": "3290732112317a4c888d392352dc28f86b9f5ae0022e5b4510ea1c2578b37fa1"
+        }
+      ],
+      "revit_exit": 0,
+      "revit_sha256": "325046fc81920fd75d6e1fdb1d744beeda7e93a04b8f25b987104d2c5aebf49a",
+      "report_sha256": "c66e0a5a0d0d6b494f28da111dc1477e470e49cc645443c9008e92ccfa90a425",
+      "occurrence": {},
+      "construction_approved": false
+    },
+    "repeated_review": [
+      [
+        "low_fan_reach",
+        "S003"
+      ]
+    ],
+    "bcf_sha256": "bffb56b276cfcb6c5e7925b76d1901dc7f78e538ba8777955ee62ac48e245b03"
+  },
+  "required_points": 2185,
+  "previous_upper_points": 2146,
+  "changed": [
+    "S001"
+  ],
+  "unchanged_marks": 39,
+  "original": {
+    "model": "TMRA",
+    "rated_coverage": [
+      0.7120870870870871,
+      0.8096846846846847,
+      0.8885135135135135
+    ],
+    "path_pa": 20.939297410571257,
+    "trim_pa": 19.13470258942874,
+    "l_loaded_lps": 208.06096374653026,
+    "l_loaded_coverage": 0.6422672672672672,
+    "worst_across_offsets": 0.6418918918918919,
+    "indoor_catalogue_dba": 38,
+    "nc_upper": 23
+  },
+  "revised": {
+    "model": "TMS24",
+    "rated_coverage": [
+      0.9207957957957958,
+      0.9744744744744744,
+      0.9943693693693694
+    ],
+    "path_pa": 25.13767971206134,
+    "trim_pa": 14.936320287938656,
+    "l_loaded_lps": 207.87764836411867,
+    "l_loaded_coverage": 0.8322072072072072,
+    "worst_across_offsets": 0.8322072072072072,
+    "indoor_catalogue_dba": 38,
+    "nc_upper": 24
+  },
+  "dry_clearance_m": 2.1482500000000004,
+  "uninsulated_gap_mm": 13.774999999999977,
+  "outdoor_peak_dba": 44.94494913178153,
+  "unchanged_annual_kwh": 10480.527041297815
+}

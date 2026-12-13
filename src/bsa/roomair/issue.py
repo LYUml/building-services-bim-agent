@@ -152,6 +152,8 @@ def run(
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
     data = annual.annual(d / "energy", rooms, measured, b, weather, exe, targets)
+    if "outlet_review" in p:
+        data["outlet_review"] = integration.verify_reach(p, rooms, measured, b)
     if controlled:
         controls.verify_final(p, receipt, data, b)
         data["control_study"] = p["control_study"]
@@ -335,7 +337,7 @@ def run(
             revision.verify_report(text, change)
         wind.verify_report(text, service["wind"])
         low_speed.verify_report(text, service["rooms"])
-    if any(t.get("terminal") == "TMS20" for t in measured):
+    if any(t.get("terminal") in ("TMS20", "TMS24") for t in measured):
         from bsa.split_system.terminals import TMS
 
         for key, item in receipt["items"].items():
@@ -347,6 +349,10 @@ def run(
         from bsa.split_system import room_scope
 
         room_scope.verify_report(text, m["ifc_scope"])
+    if "outlet_review" in data:
+        from bsa.split_system import reach
+
+        reach.verify(text, data["outlet_review"])
     if "ifc_sha256" in m and not all(
         token in text
         for token in [m["ifc_sha256"], *(r["guid"] for r in m["ifc_rooms"].values())]

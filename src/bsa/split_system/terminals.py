@@ -1,38 +1,61 @@
 """Ceiling assemblies. A dry clearance is not a fabrication allowance."""
 
 import json
+import math
 from pathlib import Path
 
 TMS = json.loads(Path(__file__).with_name("tms20.json").read_bytes())
+TMS24 = json.loads(Path(__file__).with_name("tms24.json").read_bytes())
+PANELS = {"TMS20": TMS, "TMS24": TMS24}
 BOX_M = (0.52, 0.52, 0.44)
 
 
 def models(b):
     if "tms20" in b and b["tms20"] != TMS:
         raise ValueError("TMS20 reference differs from the pinned data")
+    if "tms24" in b and b["tms24"] != TMS24:
+        raise ValueError("TMS24 reference differs from the pinned data")
     # Historical briefs specify TMRA only. The IFC survey workflow also
     # considers lay-in assemblies unless the designer restricts the list.
     default = ["TMRA", "TMS20"] if "ifc" in b else ["TMRA"]
+    if "scope" in b.get("ifc", {}):
+        default.append("TMS24")
     selected = b["split"].get("terminal_models", default)
     if (
         not isinstance(selected, list)
         or not selected
-        or any(name not in ("TMRA", "TMS20") for name in selected)
+        or any(name not in ("TMRA", *PANELS) for name in selected)
         or len(set(selected)) != len(selected)
     ):
         raise ValueError("Expected a nonempty list of distinct terminal models")
     return selected
 
 
-def assembly(mm, box=BOX_M):
-    dim = {k: round(v * 25.4, 6) for k, v in TMS["inches"].items()}
-    above = dim["D"] - dim["E"]
+def assembly(mm, box=BOX_M, *, name="TMS20"):
+    """BSA side-entry plenum proposal. The bottom outlet has its own nominal bore."""
+    dim = {k: round(v * 25.4, 6) for k, v in PANELS[name]["inches"].items()}
+    above = round(dim["D"] - dim["E"], 6)
     # The native face hosting the side duct connector is 20 mm wider than
     # the round port. Check its lower edge too, not just the duct invert.
-    gap = box[2] * 500 - mm / 2 - above
-    if mm != dim["B"] or dim["A"] > 1000 * min(box[:2]) or gap <= 10:
-        raise ValueError("TMS20 assembly or nominal neck incompatible")
+    # For a 24-inch panel the ceiling and neck sit 80 mm lower while
+    # the side inlet remains on the air-unit centreline.
+    extension = 80 if name == "TMS24" else 0
+    inlet = 355.6 if name == "TMS24" else dim["B"]
+    gap = round(box[2] * 500 + extension - mm / 2 - above, 6)
+    if (
+        mm != inlet
+        or gap <= 10
+        or min(box[:2]) < 0.52
+        or box[2] * 500 < mm / 2 + 22
+        or (name == "TMS24" and tuple(box) != BOX_M)
+    ):
+        raise ValueError(name + " assembly or nominal neck incompatible")
     return dict(
+        **(
+            dict(extension_mm=extension, inlet_mm=mm, nominal_neck_mm=dim["B"])
+            if extension
+            else {}
+        ),
         module_mm=dim["A"],
         face_mm=dim["A"] - dim["face_reduction"],
         neck_mm=dim["B"] - dim["neck_reduction"],
@@ -40,7 +63,7 @@ def assembly(mm, box=BOX_M):
         above_mm=above,
         projection_mm=dim["E"],
         duct_gap_mm=gap,
-        plate_gap_mm=gap - 10,
+        plate_gap_mm=round(gap - 10, 6),
         plenum_approved=False,
     )
 
@@ -48,19 +71,56 @@ def assembly(mm, box=BOX_M):
 def check(b, name, device, room):
     if name not in models(b):
         raise ValueError("Terminal model outside the project scope")
-    if name == "TMS20":
-        face = assembly(device[8])
-        free = room["h"] - BOX_M[2] - face["projection_mm"] / 1000
+    if name in PANELS:
+        face = assembly(device[8], name=name)
+        free = (
+            room["h"]
+            - BOX_M[2]
+            - (face.get("extension_mm", 0) + face["projection_mm"]) / 1000
+        )
         if free < b["limits"]["free_m"] - 1e-6:
-            raise ValueError("Clear height below TMS20 face")
+            raise ValueError("Clear height below " + name + " face")
+        if name == "TMS24":
+            speed = (
+                device[5] * 0.001 / (math.pi * (face["nominal_neck_mm"] * 0.0005) ** 2)
+            )
+            if speed > b["limits"]["maximum_speed"]:
+                raise ValueError("TMS24 diffuser neck velocity")
 
 
 def rows(name, mm):
-    if name == "TMS20":
-        assembly(mm)
-        return TMS["rows"]
+    if name in PANELS:
+        assembly(mm, name=name)
+        return PANELS[name]["rows"]
     if name != "TMRA":
         raise ValueError("Unknown diffuser")
     from .performance import DATA
 
     return DATA["tmra"][str(mm)]
+
+
+def panel_notes():
+    v = assembly(355.6, name="TMS24")
+    return [
+        f"TMS24    /    Side inlet {v['inlet_mm']:g} mm    /    Vertical neck nominal {v['nominal_neck_mm']:g} mm    /    Module {v['module_mm']:g} mm",
+        f"Ceiling 520 mm below soffit. Face projects {v['projection_mm']:g} mm. Check support, insulation and turn loss.",
+    ]
+
+
+def verify_panel_notes(path, sheet, keys, items):
+    if not any(items["S" + k[1:]]["selection"] == "TMS24" for k in keys):
+        return
+    import ezdxf
+
+    x0, y0 = sheet["window"][:2]
+    scale = sheet["scale"]
+    entities = list(ezdxf.readfile(path).modelspace().query("TEXT"))
+    for i, s in enumerate(panel_notes()):
+        vals = [
+            e.dxf.text
+            for e in entities
+            if abs((e.dxf.insert.x - x0) / scale - 472) < 0.05
+            and abs((e.dxf.insert.y - y0) / scale - (95 - i * 10)) < 0.05
+        ]
+        if vals != [s]:
+            raise ValueError("TMS24 service sheet inlet and neck")

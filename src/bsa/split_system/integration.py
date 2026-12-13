@@ -52,5 +52,14 @@ def replay(m, b, levels, rooms, a, rows, receipt):
     return measured, service
 
 
+def verify_reach(plan, rooms, measured, b):
+    from . import reach
+
+    result = reach.study(rooms, measured, b)
+    if plan["outlet_review"] != result:
+        raise ValueError("Changed single-outlet assessment after reopen")
+    return result
+
+
 def lookup(receipt):
     return {**(receipt.get("services") or {}).get("items", {}), **receipt["items"]}

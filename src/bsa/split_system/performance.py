@@ -93,8 +93,8 @@ def air(device, span, b, *, model="TMRA", include_low=False):
     return dict(
         **reduced,
         **(
-            dict(terminal=model, assembly=terminals.assembly(device[8]))
-            if model == "TMS20"
+            dict(terminal=model, assembly=terminals.assembly(device[8], name=model))
+            if model in terminals.PANELS
             else {}
         ),
         fan=prod["fan"],

@@ -38,6 +38,12 @@ def installed(a, items, floor):
         obj = items[key]
         x, y, z = obj["xyz"]
         depth, width, height = node["size"]
+        lower = z - height / 2
+        if "diffuser" in node:
+            panel = node["diffuser"]
+            depth = max(depth, panel["module_mm"] / 1000)
+            width = max(width, panel["module_mm"] / 1000)
+            lower -= (panel["projection_mm"] + panel.get("extension_mm", 0)) / 1000
         footprint = sh.box(x - depth / 2, y - width / 2, x + depth / 2, y + width / 2)
         parts.append(
             bimcraft.Prism(
@@ -46,7 +52,7 @@ def installed(a, items, floor):
                 affinity.rotate(
                     footprint, obj["rotation"], origin=(x, y), use_radians=True
                 ),
-                z - height / 2,
+                lower,
                 z + height / 2,
                 True,
             )
@@ -244,6 +250,22 @@ def evaluate(m, levels, a, receipt, rows, annual):
                         "Review filter allowance, sound or delivered flow.",
                         air=s["air"],
                     )
+                low = s["air"].get("low_fan")
+                if low:
+                    from bsa.split_system.low_speed import status
+
+                    state = status(low)
+                    if state != "Model":
+                        issue(
+                            "low_fan_reach",
+                            "Review L fan coverage with both clean and loaded filters."
+                            if state == "Check"
+                            else "Confirm the L fan duty outside the supported pressure curves.",
+                            state=state,
+                            clean=low["clean"],
+                            loaded=low["loaded"],
+                            field_verified=False,
+                        )
             if not t["geometry_screen"]:
                 issue(
                     "reach",
@@ -374,6 +396,17 @@ def run(model, brief, issued, out):
         raise ValueError("Missing control authority")
     rows, a = integration.compile_submission(m, b, p, levels, rooms)
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
+    if "outlet_review" in p:
+        from bsa.split_system import reach
+        from pypdf import PdfReader
+
+        pdf = d / "Performance.pdf"
+        if not workspace.allowed(pdf) or sha(pdf) != info["report_sha256"]:
+            raise ValueError("Changed single-outlet report")
+        reach.verify(
+            " ".join(t.extract_text() for t in PdfReader(pdf).pages),
+            integration.verify_reach(p, rooms, measured, b),
+        )
     if "room_program" in b:
         from bsa.roomair import program
 

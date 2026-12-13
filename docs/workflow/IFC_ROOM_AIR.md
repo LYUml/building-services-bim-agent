@@ -36,6 +36,14 @@ On a hold, the survey and issue return `status=review` with records in survey.js
 
 Room loads use section areas. The report lists declared IFC net and gross areas separately where explicit SI square metres are available. Check the applicable area definition before using the occupancy calculation. Exterior wall lengths follow the room perimeter intersected with the full-height physical walls referenced by IfcRelSpaceBoundary. Unresolved, mixed, incomplete and overlapping wall assignments require review. This method assumes one exposure per referenced wall within a room and a full-height uniform wall profile. The room-duty sum precedes selection margin and lacks diversity. Nominal capacity and a surveyed straight mounting axis are preliminary screens. Retain project verification of equipment, substrate, outdoor air, exhaust, clearance, weather and actual flow.
 
+## Screening and revising the outlet
+
+For named-storey tasks inspect `outlet_review` in plan.json and the single-outlet table in Performance.pdf. Each horizontal or vertical line of sample points can intersect a throw circle over at most one diameter. The smaller sum of the two sets of line maxima bounds how many points one outlet could possibly cover. A bound below the required count rules out moving that model alone. Passing the bound still requires testing a real layout. The count estimate assumes an unchanged radius per jet. Multiple outlets need new branch flows, throw, pressure and connection checks.
+
+The default named-storey search includes TMS24. An explicit `split.terminal_models` limits the search. When revising with `revise_from`, the solver considers a compatible replacement at the original position ahead of moving equipment when coverage failures can be resolved. Check the retained rooms and changes in revision.json and the returned physical BCF marks from `bsa_review_room_air`. The L fan curve intersections are separate from the fixed cooling flows. Inspect clean and loaded conditions even if all fixed flows pass.
+
+TMS24 uses a proposed side-entry box with a 355.6 mm inlet, 304.8 mm nominal bottom neck and a lay-in module 520 mm below the soffit. Its pressure calculation includes the project loss coefficient for the turn and transition. Validate that coefficient, the ceiling, support, access, insulation and an actual plenum before installation. Check the supply tag, service sheet, clearance and balancing allowance after a substitution. Catalogue NC, unit sound pressure and receptor estimates are separate quantities. Confirm installed throw and noise in the field.
+
 ## Starting from a GUID schedule
 
 Use the host-selected project folder. The drawing installation already includes IfcOpenShell, trimesh and Shapely. The two survey calls share the same architectural file. Use a fresh output directory for each call.
