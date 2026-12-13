@@ -53,6 +53,15 @@ def quality(row):
 def gate(data):
     frozen = data["frozen"]
     cases = frozen["cases"]
+    simultaneous = frozen["study"] == "exposure"
+    if simultaneous:
+        require(
+            [(c["use"], c["levels"]) for c in cases]
+            == [("commercial", 1), ("mixed", 3), ("housing", 3)]
+            and len({c["building"] for c in cases}) == 3
+            and len({c["case"] for c in cases}) == 3,
+            "exposure scope",
+        )
     rows = data["submissions"]
     setup = data["setup"]
     installed = bool(
@@ -81,6 +90,7 @@ def gate(data):
     )
     plots = Counter()
     valid = []
+    comparable = []
     all_scores = []
     passed = []
     for c in cases:
@@ -92,6 +102,12 @@ def gate(data):
             "pair",
         )
         n = c["rooms"]
+        levels = c["levels"] if simultaneous else 1
+        expected = 3 + 11 * n
+        if simultaneous:
+            expected = 9 * levels + 39 * n + 2
+        elif frozen["study"] == "platform":
+            expected = 3 * (3 + 12 * n)
         case = {}
         for r in pair:
             require(
@@ -101,12 +117,7 @@ def gate(data):
             if r["passed"]:
                 require(
                     len(r["rooms"]) == n
-                    and r["checks"]
-                    == (
-                        3 * (3 + 12 * n)
-                        if frozen["study"] == "platform"
-                        else 3 + 11 * n
-                    )
+                    and r["checks"] == expected
                     and not r["failures"]
                     and r["inputs_unchanged"],
                     "technical checks",
@@ -117,13 +128,13 @@ def gate(data):
                     x["editable"] == n * 10
                     and x["physical_edges"] == 4 * n
                     and x["pipe_edges"] == 6 * n
-                    and len(x["plots"]) == len(x["dwgs"]) == 2
+                    and len(x["plots"]) == len(x["dwgs"]) == 2 * levels
                     and not x["field_verified"],
                     "installation",
                 )
                 plots.update([x["report"], *x["plots"]])
                 require(
-                    len(r["visual"]) == 3
+                    len(r["visual"]) == 2 * levels + 1
                     and all(
                         data["visual"][k]["accepted"] == v
                         for k, v in r["visual"].items()
@@ -158,8 +169,12 @@ def gate(data):
                 passed.append(accepted and r["exit_code"] == 0)
             case[r["arm"]] = quality(r)
         delta = case["bsa"] - case["stock"]
-        if all(r["passed"] for r in pair):
+        if all(r["passed"] for r in pair) and (
+            not simultaneous
+            or all(r["limited_pass"] and r["exit_code"] == 0 for r in pair)
+        ):
             valid.append(delta)
+            comparable.append(case)
         all_scores.append(case)
     require(
         plots == Counter(v["sha256"] for v in data["visual"].values())
@@ -167,7 +182,10 @@ def gate(data):
         "visual records",
     )
     means = {a: statistics.mean(q[a] for q in all_scores) for a in ("bsa", "stock")}
-    wins = sum(round(q["bsa"], 2) > round(q["stock"], 2) for q in all_scores)
+    wins = sum(
+        round(q["bsa"], 2) > round(q["stock"], 2)
+        for q in (comparable if simultaneous else all_scores)
+    )
     ready = (
         installed
         and all(passed)
@@ -192,8 +210,8 @@ def replay(data, paired):
     judge = runpy.run_path(
         str(
             (
-                HERE.parent / "platform"
-                if data["frozen"]["study"] == "platform"
+                HERE.parent / data["frozen"]["study"]
+                if data["frozen"]["study"] in ("platform", "exposure")
                 else HERE
             )
             / "judge.py"

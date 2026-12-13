@@ -77,7 +77,12 @@ async def operate(package, study):
                 )
                 print("Native issue", case, slot, flush=True)
                 operation = "bsa_issue_plant"
-                if frozen.get("study") in ("roomair", "split-system", "platform"):
+                if frozen.get("study") in (
+                    "roomair",
+                    "split-system",
+                    "platform",
+                    "exposure",
+                ):
                     operation = "bsa_issue_room_air"
                     args["weather"] = "climate.epw"
                 x = await client.call_tool(operation, arguments=args)

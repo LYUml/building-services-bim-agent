@@ -369,8 +369,8 @@ def verify(folder, m, b, grade):
 def audit(root):
     study = read(root / "frozen.json")["study"]
     judge = (
-        HERE.parent / "platform" / "judge.py"
-        if study == "platform"
+        HERE.parent / study / "judge.py"
+        if study in ("platform", "exposure")
         else HERE / "judge.py"
     )
     result = []

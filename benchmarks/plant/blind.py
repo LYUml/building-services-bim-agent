@@ -42,11 +42,13 @@ def frozen(revision):
 
 
 def sample(a):
-    if a.study in ("roomair", "split-system", "platform"):
+    if a.study in ("roomair", "split-system", "platform", "exposure"):
         import sys
 
         sys.path.insert(0, str(HERE))
-        if a.study == "platform":
+        if a.study == "exposure":
+            from exposure_cases import draw, source
+        elif a.study == "platform":
             from platform_cases import draw, source
         elif a.study == "split-system":
             from source_cases import draw, source
@@ -57,7 +59,14 @@ def sample(a):
 
         def inputs():
             for m in draw(a.archive, a.revision):
-                yield m, dict(site=m["site"], rooms=len(m["zones"]))
+                info = dict(site=m["site"], rooms=len(m["zones"]))
+                if a.study == "exposure":
+                    info.update(use=m["use"], levels=len(m["retrofit_levels"]))
+                    if set(m["scope_ids"]) != {z["id"] for z in m["zones"]} or set(
+                        m["retrofit_levels"]
+                    ) != {z["floor"] for z in m["zones"]}:
+                        raise ValueError("Survey changed the frozen scope")
+                yield m, info
     else:
         from source import draw, CHECKSUM
 
@@ -204,13 +213,13 @@ if __name__ == "__main__":
     p.add_argument("revision")
     p.add_argument(
         "--study",
-        choices=["plant", "roomair", "split-system", "platform"],
+        choices=["plant", "roomair", "split-system", "platform", "exposure"],
         default="plant",
     )
     for flag in ("out", "archive", "bsa", "stock", "codex"):
         p.add_argument("--" + flag, type=Path, required=flag == "out")
     a = p.parse_args()
-    if a.study in ("roomair", "split-system", "platform"):
+    if a.study in ("roomair", "split-system", "platform", "exposure"):
         HERE = HERE.parent / a.study
         PROMPT = HERE / "task.txt"
         BRIEF = HERE / "brief.json"
