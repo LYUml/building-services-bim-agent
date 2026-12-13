@@ -1,0 +1,405 @@
+"""Recheck the preceding issue, minimise physical changes, then compare readbacks."""
+
+import json
+import math
+from pathlib import Path
+import re
+
+from bsa import workspace
+from bsa.plant.issue import digest
+from bsa.roomair import design
+from . import layout
+
+TITLE = "Changes from the previous issue"
+
+
+def load(root, path):
+    resolved = (root / path).resolve()
+    if (
+        not resolved.is_relative_to(root)
+        or not workspace.allowed(resolved)
+        or not resolved.is_file()
+    ):
+        raise ValueError("Missing project evidence " + path)
+    return resolved
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def check_manifest(previous):
+    for path, expected in previous["files"].items():
+        if (
+            not workspace.allowed(path)
+            or not path.is_file()
+            or digest(path) != expected
+        ):
+            raise ValueError("Changed previous issue " + path.name)
+
+
+def snapshot(folder, destination):
+    root = Path(folder).resolve()
+    dest = Path(destination).resolve()
+    if dest.is_relative_to(root):
+        raise ValueError("Keep the previous issue separate from new output")
+    path = load(root, "issue.json")
+    manifest = digest(path)
+    info = read(path)
+    sha = info["sha256"]
+    files = {path: manifest}
+    if info["revit_exit"] != 0 or not info["sheets"] or info.get("refinement"):
+        raise ValueError(
+            "Use a completed split issue without a conditional glazing amendment"
+        )
+    for key, relative in {
+        "Proposal": "plan.json",
+        "Revit": "Air.rvt",
+        "Annual": "energy/annual.json",
+        "Readback": "reopened.json",
+        "Services": "services.json",
+        "BCF": "Coordination/Coordination.bcf",
+        "Traverse": "field-template.json",
+        "Logger map": "logger-map.json",
+    }.items():
+        files[load(root, relative)] = sha[key]
+    if "Revision" in sha:
+        files[load(root, "revision.json")] = sha["Revision"]
+    files[load(root, "Performance.pdf")] = info["report_sha256"]
+    for record in info["sheets"]:
+        label = record["sheet"]
+        if not re.fullmatch(r"M-[0-9]{3}", label) or record["reopened"] is not True:
+            raise ValueError("Missing previously reopened drawing")
+        files[load(root, label + "/Drawing.dwg")] = sha[label]
+        files[load(root, label + "/Drawing.pdf")] = record["plot"]["pdf_sha256"]
+    # Earlier exports kept the pair alongside the issued folder. Bind both
+    # files by their original hashes, never by a path embedded in a document.
+    source = root / "inputs" if (root / "inputs").is_dir() else root.parent
+    model = load(source, "building.json")
+    brief = load(source, "brief.json")
+    files[model] = sha["Model"]
+    files[brief] = sha["Brief"]
+    prev = dict(files=files, digest=manifest, info=info)
+    check_manifest(prev)
+    prev.update(
+        model=read(model),
+        brief=read(brief),
+        plan=read(root / "plan.json"),
+        native=read(root / "reopened.json"),
+        service=read(root / "services.json"),
+        annual=read(root / "energy/annual.json"),
+    )
+    if prev["plan"]["input_sha256"] != [sha["Model"], sha["Brief"]]:
+        raise ValueError("Previous proposal identity")
+    check_manifest(prev)
+    return prev
+
+
+def retain(prior, zone, slots, scene, windows, b, group):
+    """Recover physical coordinates. A regenerated station index is never an identity."""
+    if prior["zone"]["floor"] != zone["floor"] or prior["zone"]["key"] != zone["key"]:
+        raise ValueError("Source room or level mapping changed")
+    old = prior["slot"]
+    if abs(prior["zone"]["z"] + prior["zone"]["h"] - zone["z"] - zone["h"]) > 0.0002:
+        prior["reason"] = "Installation elevation changed"
+        return
+    hits = [
+        i
+        for i, s in enumerate(slots)
+        if all(math.dist(s[k], old[k]) < 1e-7 for k in ("anchor", "along"))
+    ]
+    if len(hits) != 1:
+        prior["reason"] = "Prior station unavailable or ambiguous"
+        return
+    choice = dict(prior["choice"], mount=hits[0], setback_m=old["setback_m"])
+    try:
+        item = layout.select(zone, b, slots[hits[0]], choice, scene, windows)
+    except ValueError as e:
+        prior["reason"] = str(e)
+        return
+    if not item["ok"]:
+        prior["reason"] = "Prior selection failed room checks"
+        return
+    # A locally dominated candidate may be the best zero-move option.
+    prior["candidate"] = choice
+    group.append(dict(item, retained=True))
+
+
+def plan(m, b, hashes, previous):
+    before = previous["model"]
+    brief = previous["brief"]
+    if (
+        not b.get("split")
+        or not brief.get("split")
+        or any(
+            m.get(k) != before.get(k)
+            for k in (
+                "site",
+                "building",
+                "building_guid",
+                "source",
+                "units",
+                "rotation_to_north_deg",
+            )
+        )
+    ):
+        raise ValueError("Revision requires the same split retrofit building and frame")
+    if b["simulation"]["epw_sha256"] != brief["simulation"]["epw_sha256"]:
+        raise ValueError("Use the same weather for an issue comparison")
+    design.validate(b)
+    choices, rows, routes, _ = layout.resolve(
+        before, brief, previous["plan"]["choices"]
+    )
+    from bsa.roomair import survey
+
+    zones = survey.flatten(survey.prepare(before, brief))
+    prior = {
+        z["id"]: dict(choice=q, zone=z, slot=routes[z["key"]]["slot"], row=r)
+        for z, q, r in zip(zones, choices, rows, strict=True)
+    }
+    result = layout.plan(m, b, hashes, prior=prior)
+    changes = {}
+    for choice, row in zip(result["choices"], result["rooms"], strict=True):
+        old = prior[row["room"]]
+        kept = old.get("candidate") == choice
+        changes[row["key"]] = dict(
+            source_room=row["room"],
+            retained=kept,
+            reason="Prior layout remains feasible"
+            if kept
+            else old.get("reason", "Required by joint clearance or noise limits"),
+            previous_choice=old["choice"],
+            before_cooling_w=old["row"]["cooling_w"],
+            after_cooling_w=row["cooling_w"],
+        )
+    count = sum(q["minimum_replacements"] for q in result["floors"].values())
+    if sum(not r["retained"] for r in changes.values()) != count:
+        raise ValueError("Unreconciled change count")
+    result["revision"] = dict(
+        previous_issue_sha256=previous["digest"],
+        minimum_replacements=count,
+        rooms=changes,
+    )
+    check_manifest(previous)
+    return result
+
+
+def prior_installation(native, key):
+    j = key[1:]
+    nodes = native["services"]["items"]
+    return [nodes[letter + j] for letter in "LGC"]
+
+
+def air_consistent(before, after, key):
+    """Compare both ends of the air circuit, independent of generated element IDs."""
+    j = key[1:]
+    for prefix in ("S", "R", "U"):
+        a, b = (v["items"][prefix + j] for v in (before, after))
+        if math.dist(a["xyz"], b["xyz"]) > 0.0002 or a["selection"] != b["selection"]:
+            return False
+        if prefix != "U" and abs(a["airflow"] - b["airflow"]) > 0.01:
+            return False
+    for prefix in ("BS", "BR"):
+        a, b = (v["items"][prefix + j] for v in (before, after))
+        if (
+            abs(a["mm"] - b["mm"]) > 0.01
+            or abs(a["m"] - b["m"]) > 0.0002
+            or abs(a["q"] - b["q"]) > 0.01
+        ):
+            return False
+    return True
+
+
+def limits(annual, key):
+    z = annual["base"]["zones"][key]
+    return dict(
+        comfort=z["comfort"]["fraction"],
+        sensitivity=z["sensitivity"]["fraction"],
+        unmet_cooling_h=z["unmet_cooling_h"],
+        unmet_heating_h=z["unmet_heating_h"],
+    )
+
+
+def compare(previous, proposal, native, service, annual):
+    record = proposal["revision"]
+    rooms = {}
+    findings = []
+    for key, reason in record["rooms"].items():
+        before = previous["service"]["rooms"][key]
+        after = service["rooms"][key]
+        old = prior_installation(previous["native"], key)
+        new = prior_installation(native, key)
+        same = all(
+            all(math.dist(a[k], b[k]) <= 0.0002 for k in ("start", "end"))
+            and abs(a["od_mm"] - b["od_mm"]) < 0.01
+            for a, b in zip(old, new, strict=True)
+        )
+        same = same and air_consistent(previous["native"], native, key)
+        if reason["retained"] and not same:
+            findings.append(key + " installation changed")
+        prior = limits(previous["annual"], key)
+        final = limits(annual, key)
+        if (
+            reason["retained"]
+            and abs(reason["before_cooling_w"] - reason["after_cooling_w"]) < 1
+        ):
+            # Same cooling demand and layout. Flag any degradation on replay.
+            if after["air"]["dirty_lps"] < before["air"]["dirty_lps"] - 0.01:
+                findings.append(key + " loaded airflow")
+            for field in ("clean", "loaded", "low"):
+                original = before.get("stress", {}).get(field)
+                if (
+                    original is not None
+                    and after.get("stress", {}).get(field, -1) < original - 1e-6
+                ):
+                    findings.append(key + " reach " + field)
+            for field in ("comfort", "sensitivity"):
+                if (
+                    prior[field] is None
+                    or final[field] is None
+                    or final[field] < prior[field] - 1e-6
+                ):
+                    findings.append(key + " " + field)
+            for field in ("unmet_cooling_h", "unmet_heating_h"):
+                if final[field] > prior[field]:
+                    findings.append(key + " " + field)
+
+        def measured(r):
+            return dict(
+                outdoor=r["outdoor"],
+                xyz=r["outdoor_xyz"],
+                liquid_m=r["refrigerant"]["liquid_m"],
+                gas_m=r["refrigerant"]["gas_m"],
+                drain_m=r["condensate"]["plan_m"],
+                fall_mm=r["condensate"]["fall_mm"],
+                target_lps=r["air"]["target_lps"],
+                loaded_lps=r["air"]["dirty_lps"],
+            )
+
+        rooms[key] = dict(
+            **reason,
+            same_geometry=same,
+            previous=measured(before),
+            current=measured(after),
+            previous_operation=prior,
+            current_operation=final,
+        )
+
+    def totals(s, a):
+        return dict(
+            peak_dba=max(x["worst_dba"] for x in s["noise"].values()),
+            annual_kwh=a["base"]["total_kwh"],
+        )
+
+    return dict(
+        previous_issue_sha256=previous["digest"],
+        rooms=rooms,
+        review=findings,
+        previous=totals(previous["service"], previous["annual"]),
+        current=totals(service, annual),
+        construction_approved=False,
+    )
+
+
+def disposition(change, failed, uncertain, alerts, service, coordination):
+    problems = list(change["review"])
+    if alerts:
+        problems.append("Host warnings")
+    if service["status"] != "pass":
+        problems.append("Service checks")
+    if coordination["topics"]:
+        problems.append("Coordination topics")
+    problems.extend(sorted(set(failed) | set(uncertain)))
+    return dict(
+        previous_issue_sha256=change["previous_issue_sha256"],
+        status="hold" if problems else "awaiting_visual_review",
+        findings=problems,
+        modified=[k for k, v in change["rooms"].items() if not v["retained"]],
+        retained=[k for k, v in change["rooms"].items() if v["retained"]],
+        rollback="Retain the preceding issue intact. Reconcile current conditions before reuse.",
+    )
+
+
+def fields(k, v):
+    old, new = v["previous"], v["current"]
+    return [
+        k,
+        "Keep" if v["retained"] else "Change",
+        f"{v['before_cooling_w']:.0f}",
+        f"{v['after_cooling_w']:.0f}",
+        f"{old['target_lps']:g}",
+        f"{new['target_lps']:g}",
+        f"{old['liquid_m']:.3f}",
+        f"{new['liquid_m']:.3f}",
+        f"{old['fall_mm']:.1f}",
+        f"{new['fall_mm']:.1f}",
+    ]
+
+
+def totals_line(data):
+    a, b = data["previous"], data["current"]
+    return (
+        f"Cooling sound bound {a['peak_dba']:.2f} to {b['peak_dba']:.2f} dBA"
+        f"    /    Annual model {a['annual_kwh']:.2f} to {b['annual_kwh']:.2f} kWh"
+    )
+
+
+def pages(data, page, row, txt, ink, rust):
+    keys = sorted(data["rooms"])
+    for i in range(0, len(keys), 8):
+        page(
+            TITLE,
+            "Previous and revised duties, design airflow, liquid line length and condensate fall. Keep denotes the same installation layout.",
+        )
+        cols = [40, 92, 174, 254, 326, 413, 490, 572, 646, 728]
+        row(
+            125,
+            cols,
+            [
+                "Zone",
+                "Layout",
+                "Prior W",
+                "Cool W",
+                "Prior L/s",
+                "New L/s",
+                "Prior m",
+                "Line m",
+                "Prior mm",
+                "Fall mm",
+            ],
+            True,
+        )
+        for j, k in enumerate(keys[i : i + 8]):
+            v = data["rooms"][k]
+            row(149 + j * 18, cols, fields(k, v))
+            txt(
+                40,
+                329 + j * 18,
+                k + "    " + v["reason"][:104],
+                10,
+                ink if v["retained"] else rust,
+            )
+        txt(37, 302, "Why the installation changed", 13, ink, True)
+        txt(37, 491, totals_line(data), 11, ink, True)
+        txt(
+            37,
+            512,
+            f"Additional review items in revision.json     {len(data['review'])}     /     Check field conditions and verify the plots before acceptance.",
+            10,
+            rust,
+        )
+        txt(
+            37, 534, "Previous issue SHA256    " + data["previous_issue_sha256"], 9, ink
+        )
+
+
+def verify_report(text, change):
+    body = " ".join(text.split())
+    if any(
+        " ".join(s.split()) not in body
+        for s in (TITLE, totals_line(change), change["previous_issue_sha256"])
+    ):
+        raise ValueError("Missing previous issue comparison")
+    for k, v in change["rooms"].items():
+        if body.count(" ".join(fields(k, v))) != 1:
+            raise ValueError("Revision report row " + k)

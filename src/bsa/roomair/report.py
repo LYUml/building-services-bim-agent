@@ -602,6 +602,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             txt(36, 482, "Spaces use mid-height sections and body heights. Confirm changes in profile and structure above the ceiling.", 10, ink)
             txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")
             txt(36, 528, "Original IFC SHA-256    " + m["ifc_sha256"], 10, sea)
+    if "revision" in perf:
+        from bsa.split_system.revision import pages
+        pages(perf["revision"],page,row,txt,ink,rust)
     page(
         "Model and calculation records",
         "SHA-256 of source inputs, operating point, reopened deliverables and simulation files. Native warning details accompany each result.",

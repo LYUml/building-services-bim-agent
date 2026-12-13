@@ -1,0 +1,184 @@
+{
+  "scope": "Controlled reroute, same 523 brief and obstruction as facade.json. Excluded from independent comparison.",
+  "entry_points": [
+    "bsa coordination design-room-air --revise-from",
+    "bsa_issue_room_air(revise_from=...)"
+  ],
+  "same_proposal": true,
+  "source_hashes": {
+    "Model": "306ee257f89e62f4346c20dd713a7d42d166ef8d64e687ed02a51c772e232d05",
+    "Brief": "cdcce603af7b9181b8f88dff6ccad8c71453855f84ecb8772059f6305fbead33",
+    "Proposal": "5f53b7558f1ede21d7db66be49c802a39e2d5bddf65c12a63ee87f364ba445a5",
+    "Revit": "128600d240d5938c8d08b6d241f31082b591512392de7bf06828cf4e5815af5f",
+    "Readback": "397369464059fd69acaa94e127dc2a42816efb98ab965ffee60be8c6d2d08c76",
+    "Annual": "bbbfc0772facb37ad1f63af4e9b9acded686c97ebe32c3f7a12ef6636baac2e8",
+    "Services": "fe7e3751ae8368ef8ab0d1d61040d2ee14ccb6be17bd9a8ea00976c7a5d9b716",
+    "Traverse": "1b8df42927ad4d690dcd254f7b4699726fff91930d05a4ad8f233b4502db5abf",
+    "Logger map": "1d94acc9cca13835b96c12ab02845d58f892f5900eb4c5b18005444b12734f04",
+    "Revision": "a1767baf9a95d2a8c27a8266fee599c7654aed6713be2f74dac02f091facf8e8",
+    "BCF": "e81b52edee7385b5ce99dfd35820a838e2d6ddc65b4c15148e8458e24f59525c",
+    "M-001": "d4d0ebcbc623ae73c87e6a3606c2a6df3066dcc1a909388a2c358d2eaa3ce82d",
+    "M-501": "453cc811f6d803671533ca6efbf753fa383e61ce55e2802b6b04a32108111df3"
+  },
+  "report_sha256": "78b994f0312074917afdd8875ef8c1cc432deb5254c79b1c731937c528f3ce93",
+  "revit_exit": 0,
+  "editable": 20,
+  "air_edges": 4,
+  "service_edges": 12,
+  "host_warnings": [],
+  "native_sheets": 2,
+  "published_pages": 17,
+  "field_verified": false,
+  "independent_checks": 654,
+  "minimum_replacements": 1,
+  "reopened": {
+    "previous_issue_sha256": "81f14c7d7b8729dfc2e456168aebbb12d1dbfcfb73cc6e7aec2b5d9822fba667",
+    "rooms": {
+      "Z001": {
+        "source_room": "49042-1598652",
+        "retained": false,
+        "reason": "Exterior reservation O001 intersects fixture-overhang",
+        "previous_choice": {
+          "key": "Z001",
+          "mount": 78,
+          "span_m": 1.72,
+          "depth_m": 1.12,
+          "sense": 1,
+          "indoor": "FDXM25F9",
+          "outdoor": "RXM25R9",
+          "setback_m": 1.8,
+          "terminal": "TMS20"
+        },
+        "before_cooling_w": 642.3617541053952,
+        "after_cooling_w": 642.3617541053952,
+        "same_geometry": false,
+        "previous": {
+          "outdoor": "RXM25R9",
+          "xyz": [
+            16.16487926820185,
+            9.68657414884614,
+            7.999999999999999
+          ],
+          "liquid_m": 2.469999999999996,
+          "gas_m": 2.4700000000000006,
+          "drain_m": 1.3400000000000014,
+          "fall_mm": 26.799999999999713,
+          "target_lps": 145,
+          "loaded_lps": 137.7895142129337
+        },
+        "current": {
+          "outdoor": "RXM25R9",
+          "xyz": [
+            16.00162116995738,
+            8.801505341714403,
+            7.999999999999999
+          ],
+          "liquid_m": 1.5699999999999983,
+          "gas_m": 1.5699999999999994,
+          "drain_m": 1.3400000000000014,
+          "fall_mm": 26.799999999999713,
+          "target_lps": 145,
+          "loaded_lps": 137.7895142129337
+        },
+        "previous_operation": {
+          "comfort": 0.9388127853881278,
+          "sensitivity": 0.8225266362252663,
+          "unmet_cooling_h": 0.0,
+          "unmet_heating_h": 0.0
+        },
+        "current_operation": {
+          "comfort": 0.9388127853881278,
+          "sensitivity": 0.8225266362252663,
+          "unmet_cooling_h": 0.0,
+          "unmet_heating_h": 0.0
+        }
+      },
+      "Z002": {
+        "source_room": "49042-1598682",
+        "retained": true,
+        "reason": "Prior layout remains feasible",
+        "previous_choice": {
+          "key": "Z002",
+          "mount": 215,
+          "span_m": 1.72,
+          "depth_m": 2.045,
+          "sense": -1,
+          "indoor": "FDXM25F9",
+          "outdoor": "RXM25R9",
+          "setback_m": 0.9,
+          "terminal": "TMS20"
+        },
+        "before_cooling_w": 1069.9775236536811,
+        "after_cooling_w": 1069.9775236536811,
+        "same_geometry": true,
+        "previous": {
+          "outdoor": "RXM25R9",
+          "xyz": [
+            20.814965767629968,
+            8.779438794320653,
+            7.999999999999999
+          ],
+          "liquid_m": 2.494999999999999,
+          "gas_m": 2.4950000000000028,
+          "drain_m": 2.2649999999999983,
+          "fall_mm": 45.29999999999923,
+          "target_lps": 145,
+          "loaded_lps": 137.7895142129337
+        },
+        "current": {
+          "outdoor": "RXM25R9",
+          "xyz": [
+            20.814965767629968,
+            8.779438794320653,
+            7.999999999999999
+          ],
+          "liquid_m": 2.494999999999999,
+          "gas_m": 2.4950000000000028,
+          "drain_m": 2.2649999999999983,
+          "fall_mm": 45.29999999999923,
+          "target_lps": 145,
+          "loaded_lps": 137.7895142129337
+        },
+        "previous_operation": {
+          "comfort": 0.971689497716895,
+          "sensitivity": 0.8834094368340943,
+          "unmet_cooling_h": 0.0,
+          "unmet_heating_h": 0.0
+        },
+        "current_operation": {
+          "comfort": 0.971689497716895,
+          "sensitivity": 0.8834094368340943,
+          "unmet_cooling_h": 0.0,
+          "unmet_heating_h": 0.0
+        }
+      }
+    },
+    "review": [],
+    "previous": {
+      "peak_dba": 38.708881353929556,
+      "annual_kwh": 4406.346663644263
+    },
+    "current": {
+      "peak_dba": 39.90845603959603,
+      "annual_kwh": 4406.346663644263
+    },
+    "construction_approved": false
+  },
+  "rejected_readback_mutations": {
+    "airflow": [
+      "Z002 installation changed"
+    ],
+    "size": [
+      "Z002 installation changed"
+    ],
+    "pipe": [
+      "Z002 installation changed"
+    ],
+    "throw": [
+      "Z002 reach low"
+    ],
+    "comfort": [
+      "Z002 comfort"
+    ]
+  }
+}

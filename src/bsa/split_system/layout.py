@@ -560,7 +560,9 @@ def optimize(groups, b):
     )
 
 
-def resolve(m, b, choices=None, *, wind_hours=None):
+def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
+    if prior is not None and (wind_hours is not None or choices is not None):
+        raise ValueError("Revision requires independent re-selection")
     terminals.models(b)
     cfg = b["split"]
     if type(cfg.get("low_tap_reach", False)) is not bool:
@@ -586,6 +588,8 @@ def resolve(m, b, choices=None, *, wind_hours=None):
     els = spaces.parse(m)
     survey = facade.Survey(els)
     zones = prepared["zones"]
+    if prior is not None and {z["id"] for z in zones} != set(prior):
+        raise ValueError("Revision requires the same set of source rooms")
     if choices is not None and (
         not isinstance(choices, list)
         or len(choices) != len(zones)
@@ -611,7 +615,22 @@ def resolve(m, b, choices=None, *, wind_hours=None):
                 )
                 for z in batch
             ]
-            if wind_hours is not None:
+            if prior is not None:
+                from .revision import retain
+
+                for z, group in zip(batch, groups, strict=True):
+                    scene = dict(geometry.geo(els[z["floor"]]), survey=survey)
+                    retain(
+                        prior[z["id"]],
+                        z,
+                        prepared["mounts"][z["key"]],
+                        scene,
+                        windows,
+                        b,
+                        group,
+                    )
+                current, work = joint.choose(groups, cfg["window_dba"], preserve=True)
+            elif wind_hours is not None:
                 for z, group in zip(batch, groups, strict=True):
                     for item in group:
                         item["component_hours"] = wind_hours(
@@ -659,8 +678,8 @@ def resolve(m, b, choices=None, *, wind_hours=None):
     )
 
 
-def plan(m, b, hashes):
-    choices, rows, _, outcomes = resolve(m, b)
+def plan(m, b, hashes, *, prior=None):
+    choices, rows, _, outcomes = resolve(m, b, prior=prior)
     return dict(
         building=m["building"],
         input_sha256=hashes,

@@ -48,7 +48,9 @@ def conflicts(groups):
         start += len(group)
 
 
-def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False):
+def choose(
+    groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False, preserve=False
+):
     if not groups or not math.isfinite(limit) or tolerance <= 0 or max_calls < 1:
         raise ValueError("Check simultaneous source options and project limit")
     feasible = [[c for c in group if c["ok"]] for group in groups]
@@ -83,17 +85,22 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False)
         lhs.append(-np.inf)
         rhs.append(1.0)
     conflict_count = len(rhs) - n
-    if minimize_wind:
+    if minimize_wind and preserve:
+        raise ValueError("Select one primary optimisation objective")
+    if minimize_wind or preserve:
         # First optimize the integer count, with all windows and conflicts.
         # Only the tied minimum enters the usual quality comparison.
-        hours = np.array([c["component_hours"] for c in options])
-        if hours.dtype.kind not in "iu" or hours.min() < 0 or hours.max() > 8760:
+        if preserve:
+            cost = np.array([int(not c.get("retained", False)) for c in options])
+        else:
+            cost = np.array([c["component_hours"] for c in options])
+        if cost.dtype.kind not in "iu" or cost.min() < 0 or cost.max() > 8760:
             raise ValueError("Invalid opposing wind hours")
         assignment = coo_matrix(
             (model_vals, (model_rows, model_cols)), shape=(len(rhs), counts)
         ).tocsc()
         result = milp(
-            hours,
+            cost,
             integrality=np.ones(counts),
             bounds=Bounds(0, 1),
             constraints=[
@@ -107,11 +114,13 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False)
             or not math.isfinite(result.fun)
             or abs(result.fun - round(result.fun)) > 1e-5
         ):
-            raise ValueError("No verified wind minimum")
+            raise ValueError(
+                "No feasible revision" if preserve else "No verified wind minimum"
+            )
         minimum = round(result.fun)
         model_rows.extend([len(rhs)] * counts)
         model_cols.extend(range(counts))
-        model_vals.extend(hours)
+        model_vals.extend(cost)
         lhs.append(minimum)
         rhs.append(minimum)
     # Add receiver constraints lazily. An omitted receiver can only lower
@@ -191,6 +200,8 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False)
     chosen = [options[i] for i in selected]
     if minimize_wind and sum(c["component_hours"] for c in chosen) != minimum:
         raise ValueError("Wind objective changed")
+    if preserve and int(cost[selected].sum()) != minimum:
+        raise ValueError("Revision count changed")
     if any(overlap(v, u) for i, u in enumerate(chosen) for v in chosen[:i]):
         raise ValueError("Outdoor service reservations overlap")
     return chosen, dict(
@@ -201,6 +212,7 @@ def choose(groups, limit, *, tolerance=1e-5, max_calls=100, minimize_wind=False)
         constrained_receivers=len(included),
         conflicts=conflict_count,
         **(dict(minimum_unit_hours=minimum) if minimize_wind else {}),
+        **(dict(minimum_replacements=minimum) if preserve else {}),
         search_complete=gap <= tolerance,
         retained_score_gap_bound=max(gap, tolerance),
     )

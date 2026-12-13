@@ -338,15 +338,21 @@ def plan(m, b, hashes):
     )
 
 
-def run(model, brief, out):
+def run(model, brief, out, *, revise_from=None):
     (m, b), hashes, dest = files(model, brief, out)
-    result = plan(m, b, hashes)
+    if revise_from:
+        from bsa.split_system import revision
+
+        result = revision.plan(m, b, hashes, revision.snapshot(revise_from, dest))
+    else:
+        result = plan(m, b, hashes)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("x", encoding="utf8") as f:
         json.dump(result, f, allow_nan=False)
     return dict(
         rooms=len(result["rooms"]),
         plan=str(dest),
+        **({"revision": result["revision"]} if revise_from else {}),
         coverage_review=[r["key"] for r in result["rooms"] if not r["geometry_screen"]],
         construction_approved=False,
     )

@@ -175,17 +175,17 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       receipt=local(receipt) if receipt else None,ifc=local(ifc) if ifc else None)
 
     @server.tool(annotations=write)
-    def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None,refine_from:str|None=None)->dict[str,Any]:
-        """Issue native room HVAC and annual evidence. Optional refine_from compares solar control only in failed rooms of a saved issue."""
+    def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None,refine_from:str|None=None,revise_from:str|None=None)->dict[str,Any]:
+        """Issue native room HVAC and annual evidence. revise_from replans changed inputs against a previous split issue. refine_from compares solar control on unchanged inputs."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.roomair.issue.run",local(model),local(brief),local(out),weather=local(weather),refine_from=local(refine_from) if refine_from else None,
-                      proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
+                      revise_from=local(revise_from) if revise_from else None,proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
-    def bsa_design_room_air(model:str,brief:str,out:str)->dict[str,Any]:
-        """Size ducted splits. With a split brief also search outdoor sites, service runs, H-tap flow and receiver noise."""
-        return invoke("bsa.roomair.design.run",local(model),local(brief),local(out))
+    def bsa_design_room_air(model:str,brief:str,out:str,revise_from:str|None=None)->dict[str,Any]:
+        """Size ducted splits. Pass revise_from to recheck a previous native issue and minimise changed installations."""
+        return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None)
 
     @server.tool(annotations=write)
     def bsa_design_plant(model:str,brief:str,out:str)->dict[str,Any]:

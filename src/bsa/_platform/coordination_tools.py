@@ -148,6 +148,8 @@ def configure(sub):
         plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Open-floor air system with rooftop recovery, risers and terminals')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
         plant.add_argument('--out',required=True,type=Path)
+        if operation in ('design-room-air','issue-room-air'):
+            plant.add_argument('--revise-from',type=Path,help='Replan changed inputs while retaining compliant installations from this split issue')
         if operation=='issue-room-air':
             plant.add_argument('--weather',type=Path,required=True)
             plant.add_argument('--refine-from',type=Path)
@@ -283,10 +285,10 @@ def dispatch(args):
         result=read_bcf(args.archive,args.out,receipt=args.receipt,ifc=args.ifc)
     elif args.operation=='issue-room-air':
         from .roomair.issue import run
-        result=run(args.model,args.brief,args.out,weather=args.weather,refine_from=args.refine_from,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad)
+        result=run(args.model,args.brief,args.out,weather=args.weather,refine_from=args.refine_from,revise_from=args.revise_from,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad)
     elif args.operation=='design-room-air':
         from .roomair.design import run
-        result=run(args.model,args.brief,args.out)
+        result=run(args.model,args.brief,args.out,revise_from=args.revise_from)
     elif args.operation=='design-plant':
         from .plant.design import run
         result=run(args.model,args.brief,args.out)

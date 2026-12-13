@@ -20,6 +20,7 @@ def run(
     weather,
     proposal=None,
     refine_from=None,
+    revise_from=None,
     revit,
     runner,
     autocad,
@@ -33,17 +34,31 @@ def run(
     energy.weather(weather, b)
     targets = []
     previous = None
+    basis = None
+    if revise_from:
+        from bsa.split_system import revision
+
+        if refine_from or proposal:
+            raise ValueError(
+                "Replan from the previous issue without an overriding proposal or glazing refinement"
+            )
+        basis = revision.snapshot(revise_from, d)
     if refine_from:
         if proposal:
             raise ValueError("Use the unchanged proposal in the prior issue")
         proposal, targets, previous, original = prior(
             refine_from, hashes, b["simulation"]
         )
-    if proposal:
+    if basis:
+        p = revision.plan(m, b, hashes, basis)
+        raw = json.dumps(p, allow_nan=False).encode("utf8")
+    elif proposal:
         if not workspace.allowed(proposal):
             raise ValueError("Project proposal required")
         raw = Path(proposal).read_bytes()
         p = json.loads(raw.decode("utf-8-sig"))
+        if "revision" in p and not refine_from:
+            raise ValueError("Issue source revisions using revise_from")
         if (
             p["input_sha256"] != hashes
             or p["building"] != m["building"]
@@ -68,6 +83,15 @@ def run(
         room_air=True
     )
     d.mkdir(parents=True, exist_ok=False)
+    if b.get("split"):
+        (d / "inputs").mkdir()
+        for name, source, expected in zip(
+            ("building.json", "brief.json"), (model, brief), hashes, strict=True
+        ):
+            stored = d / "inputs" / name
+            stored.write_bytes(Path(source).read_bytes())
+            if digest(stored) != expected:
+                raise ValueError("Changed design input during snapshot")
     (d / "plan.json").write_bytes(raw)
     receipt, status = host.author(m, b, a, d, revit, runner)
     if receipt["survey"].get("solar_targets", {}) != notes:
@@ -113,6 +137,11 @@ def run(
         save(d / "logger-map.json", suggested(traverse, artifacts["Traverse"]))
         artifacts["Logger map"] = digest(d / "logger-map.json")
         data["services"] = service
+        if basis:
+            change = revision.compare(basis, p, receipt, service, data)
+            save(d / "revision.json", change)
+            data["revision"] = change
+            artifacts["Revision"] = digest(d / "revision.json")
     analysis = review.evaluate(m, levels, a, receipt, measured, data)
     analysis["input_sha256"] = {
         k: artifacts[k]
@@ -214,6 +243,8 @@ def run(
         raise ValueError("Performance report survey orientation")
     if service:
         facade.verify_report(text, service["rooms"])
+        if basis:
+            revision.verify_report(text, change)
         wind.verify_report(text, service["wind"])
         low_speed.verify_report(text, service["rooms"])
     if any(t.get("terminal") == "TMS20" for t in measured):
@@ -262,6 +293,8 @@ def run(
     ):
         raise ValueError("Input changed")
     failed = [v["key"] for v in measured if not v["geometry_screen"]]
+    if basis:
+        revision.check_manifest(basis)
     uncertain = []
     for k, v in data["base"]["zones"].items():
         if v["comfort"]["status"] == "review":
@@ -269,6 +302,15 @@ def run(
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        **(
+            dict(
+                revision=revision.disposition(
+                    change, failed, uncertain, alerts, service, coordination
+                )
+            )
+            if basis
+            else {}
+        ),
         host_warnings=alerts,
         project_frame=data.get("project_frame"),
         coordination=coordination,
