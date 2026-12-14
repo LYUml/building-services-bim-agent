@@ -62,6 +62,48 @@ On the previously seen KIT 1. Obergeschoss, the scope covered 17 offices with fi
 
 The MCP design and direct issue regenerated the same proposal. The reopened year confirmed the selected result. The independent read found 344 physical ports, 38 terminal paths, 124 schedule flow values and no open ports, zero-duty assignments, straight overlaps or warnings. The review reconstructed 34 opening references, three AutoCAD sheets, 868 drawing texts and 21 report pages. All plots and the two system comparison pages were inspected visually. The PDF parser flagged duplicate PageMode metadata. This development check covers air distribution with illustrative central plant. No refrigerant or drain connection was certified.
 
+## Protect other rooms after a service boundary moves
+
+A change in duty can move a room to another unit and reduce reach or clear height in an unchanged room. The issue process now tests the prior service groups early in that case. It uses original space GUIDs, resizes the supply and return branches and checks the installed heating capacity at both winter load points. With explicit permission for electric heat, the solver can put heaters into previously unheated neighbouring branches. It can try separate seasonal settings when the simulated comfort votes change sign. The annual checks still apply to every room. A failed trial stays in the comparison. The original issue is the rollback point.
+
+By default the solver runs the whole floor in one EnergyPlus model. For independent air systems, you can set `simulation.thermal_domains` to `independent_air_handlers` in **both** briefs before the first run. This option requires the generated zone models to have adiabatic interior partitions, independent air connections, world coordinates and no potential shadow across groups. A conservative check at each exposed face rejects another group's vertices in its outer half-space. A new coupling, shading object or unknown model object blocks the separate run. Keep a coupled floor together. Changing the simulation basis requires a new paired study.
+
+The independent option stores an input model, weather, completion record and SQL for each air handler under every trial and under `annual`. Each simulation covers all 8,760 hours. Floor electricity is added hour by hour before taking the peak. The root proof identifies each unit proof. The reviewer rebuilds the grouping and the engine inputs and reads the SQL again. A missing room, changed group, incomplete year or unexplained comfort loss is a hold.
+
+For the combined split and shared brief, follow the first issue example above. Keep the two issue directories and place the independent native observations beside them. In PowerShell use
+
+```powershell
+& $bsa coordination issue-room-air "$project\building.ifc" "$project\changed.json" --weather "$project\station.epw" --revise-from "$project\issued" --out "$project\revised" --revit $hosts.revit --runner $hosts.runner --autocad $hosts.autocad
+foreach ($name in @("issued", "revised")) {
+    $folder = Join-Path $project $name
+    & $bsa coordination reopen-hvac "$folder\Air.rvt" --dwg "$folder\M-101\Drawing.dwg" --dwg "$folder\M-501\Drawing.dwg" --dwg "$folder\M-601\Drawing.dwg" --out "$folder-verify" --revit $hosts.revit --runner $hosts.runner --autocad $hosts.autocad
+}
+& $bsa coordination review-plant "$project\building.ifc" "$project\changed.json" "$project\revised" --revise-from "$project\issued"
+```
+
+### Office occupancy regression
+
+The KIT first upper floor study above was repeated at 60 zone steps per hour. The additional change concerned only office 204, from three to nine occupants. The original whole-floor solver produced one fewer hour inside the 0.20 m/s comfort limit in four rooms of another air system in the targeted trial. These crossings near PPD 10% remain recorded. With the separate, explicitly declared basis, the three unchanged units reproduced identical IDF inputs and hourly SQL values across the two final issues. Reopened flow and fan values have floating-point differences. This exercise assumes adiabatic interiors and no inter-unit effects.
+
+| Reopened check | Initial | Targeted seasonal change |
+|---|---:|---:|
+| Office 204 outdoor requirement, L/s | 22.656 | 52.656 |
+| Office 204 supply, L/s | 120 | 160 |
+| Office 204 supply and return pairs | 1 | 2 |
+| Office 204 compliant occupied hours at 0.10 and 0.20 m/s | 2994 / 3130 | 2978 / 3103 |
+| Floor supply / outside air, m³/h | 6318 / 1114 | 6462 / 1406 |
+| Fan input at design, kW electrical | 1.635 | 1.685 |
+| Cooling coil total, kW thermal | 46.966 | 49.096 |
+| Minimum pressure reserve, Pa | 36.96 | 33.65 |
+| Estimated annual HVAC electricity, kWh | 18491.87 | 21419.91 |
+| Highest concurrent hourly average, kW electrical | 14.087 | 15.394 |
+| Physical ports / terminal paths / flow cells | 344 / 38 / 124 | 372 / 40 / 133 |
+| DWG texts / performance pages | 868 / 21 | 905 / 24 |
+
+Both issues ran from the source IFC through `bsa_issue_room_air`, `bsa_reopen_hvac` and `bsa_review_plant`. No project authoring scripts or manual model edits were needed. All six AutoCAD plots were visually inspected. The PDF reader reported duplicate PageMode metadata. The changed room retained its NC bound and clear height but estimated reach fell from 86.94% to 85.47%. Of the 16 rooms with unchanged requirements, three received new terminal heat and 13 retained their systems. None lost comfort hours, clear height or coverage under the paired study. The study does not establish product ratings or measured airflow. The five excluded spaces, condenser and drainage design remain outside this office regression.
+
+With the private KIT files and the separate review environment, run `python benchmarks/independent-hvac/check_service_revision.py MODEL INITIAL CHANGED`. The checker reads the original rooms, branch pressure and thermal duties, native connector paths, displayed flows, openings, sheet cells and the independent hourly electricity and comfort calculations. It requires the sibling `-verify` folders above. It is specific to this development brief and does not score a blind entry.
+
 ## Change an issued floor programme
 
 For an occupancy or room-use change, retain the whole native issue including `inputs/brief.json`. Use the same IFC, floor selection, EPW and simulation conditions. The first native issue may use the older sibling `brief.json` only when its digest matches. Never point outputs into the previous issue. Pass `revise_from` to the normal `bsa_issue_plant` and `bsa_review_plant` MCP calls, or use these commands with the installed paths above.

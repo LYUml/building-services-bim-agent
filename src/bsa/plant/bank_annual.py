@@ -5,13 +5,14 @@ import sqlite3
 import numpy as np
 
 from bsa.roomair import annual, energy, program
-from . import bank_control, bank_trim
+from . import bank_control, bank_trim, bank_domains
 from .wenta import number
 from .issue import save
 
 
 def validate(b):
     s = b["simulation"]
+    bank_domains.enabled(s)
     for name in ("station", "notes"):
         if not isinstance(s[name], str) or not s[name].strip():
             raise ValueError("Identify climate and control assumptions")
@@ -145,7 +146,7 @@ def room_summary(room, r, q, val, b, month, awake, on, share, capacity):
     )
 
 
-def summary(con, rooms, banks, b):
+def summary(con, rooms, banks, b, *, hourly=None):
     month, hour, val = annual.series(con)
     s = b["simulation"]
     awake = np.isin(hour, s["awake_hours"])
@@ -257,6 +258,8 @@ def summary(con, rooms, banks, b):
         )
     if zones.keys() != areas.keys():
         raise ValueError("Supply and room inventory mismatch")
+    if hourly is not None:
+        hourly.extend(hvac.tolist())
     failed = {k: r["issues"] for k, r in {**systems, **zones}.items() if r["issues"]}
     return dict(
         hours=len(hour),
@@ -286,12 +289,12 @@ def summary(con, rooms, banks, b):
     )
 
 
-def review(out, rooms, banks, b):
+def review(out, rooms, banks, b, *, hourly=None):
     warnings = annual.reviewed_warnings(out / "eplusout.err")
     with closing(
         sqlite3.connect((out / "eplusout.sql").as_uri() + "?mode=ro", uri=True)
     ) as con:
-        data = summary(con, rooms, banks, b)
+        data = summary(con, rooms, banks, b, hourly=hourly)
     data["warnings"] = warnings
     data["status"] = (
         "fail"
@@ -304,13 +307,19 @@ def review(out, rooms, banks, b):
 
 
 def run(out, rooms, banks, b, weather, exe):
+    if bank_domains.enabled(b["simulation"]):
+        return bank_domains.run(out, rooms, banks, b, weather, exe)
+    return one(out, rooms, banks, b, weather, exe)
+
+
+def one(out, rooms, banks, b, weather, exe, *, hourly=None):
     validate(b)
     site = energy.weather(weather, b)
     text = bank_control.model(rooms, banks, b, site)
     done = energy.execute(out, weather, exe, text, expand=False)
     if energy.sha(out / "climate.epw") != b["simulation"]["epw_sha256"]:
         raise ValueError("Changed simulation weather")
-    result = review(out, rooms, banks, b)
+    result = review(out, rooms, banks, b, hourly=hourly)
     save(out / "balance.json", result)
     manifest = {
         n: energy.sha(out / n)

@@ -79,6 +79,13 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         ]
     ):
         text(36, 380 + 24 * i, line, 9.5)
+    if "thermal_domains" in annual:
+        note = (
+            "%d separate air handler runs. Checked %d exposed faces for shading between systems. Peak is the largest simultaneous hourly sum."
+            % (len(annual["systems"]), annual["exterior_faces_checked"])
+        )
+        text(36, 545, note, 9.0)
+        checks.append(note)
     page(
         "Automatic design revisions",
         "Peak selection first. Each simulated alternative uses the same weather, space gains, schedule and comfort criteria.",
@@ -104,7 +111,18 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
     first = [
         (k, v)
         for k, v in record["attempts"].items()
-        if k not in ("retain", "limit", "lower", "joint")
+        if k
+        not in (
+            "retain",
+            "limit",
+            "lower",
+            "joint",
+            "zones",
+            "season",
+            "reserve",
+            "band",
+            "targeted",
+        )
     ]
     for i, (name, v) in enumerate(first):
         cells = [name, "hold" if v.get("effect", {}).get("holds") else v["status"]]

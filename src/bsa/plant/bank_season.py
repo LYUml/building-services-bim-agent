@@ -47,6 +47,29 @@ def reversal(periods):
     return net("winter") > 0 and net("summer") < 0
 
 
+def profiles(folder, s, records):
+    """Read each relevant handler once, from verified simulation folders."""
+    from . import bank_domains
+
+    if not records:
+        return
+    if bank_domains.enabled(s):
+        for tag in sorted({r["unit"] for r in records.values()}):
+            raw = bank_domains.series(folder, tag)
+            for key in sorted(records):
+                if records[key]["unit"] == tag:
+                    yield key, raw
+    else:
+        with closing(
+            sqlite3.connect(
+                (folder / "eplusout.sql").resolve().as_uri() + "?mode=ro", uri=True
+            )
+        ) as db:
+            raw = annual.series(db)
+            for key in sorted(records):
+                yield key, raw
+
+
 def propose(plan, baseline, folder, s):
     """Limit the extra search to one candidate and the existing emitters."""
     eligible = {
@@ -58,16 +81,12 @@ def propose(plan, baseline, folder, s):
     if not eligible or s["summer_clo"] >= s["winter_clo"]:
         return None
     data = {}
-    with closing(
-        sqlite3.connect(
-            (folder / "eplusout.sql").resolve().as_uri() + "?mode=ro", uri=True
-        )
-    ) as con:
-        month, hour, val = annual.series(con)
-        for k in sorted(eligible):
-            evidence = discomfort(month, hour, val, k, s)
-            if reversal(evidence):
-                data[k] = evidence
+    for k, raw in profiles(
+        folder, s, {key: baseline["zones"][key] for key in eligible}
+    ):
+        evidence = discomfort(*raw, k, s)
+        if reversal(evidence):
+            data[k] = evidence
     if not data:
         return None
     revised = deepcopy(plan)

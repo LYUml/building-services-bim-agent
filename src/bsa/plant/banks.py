@@ -92,7 +92,7 @@ def balance(rooms, temp, air, select):
     raise ValueError("No common winter control range")
 
 
-def controls(rows, b, air):
+def controls(rows, b, air, *, assisted=frozenset()):
     """Recompute CAV supply resets at estimated peaks and at the sizing margin."""
     results = {}
     for label, margin in (("design", b["loads"]["margin"]), ("peak", 1.0)):
@@ -114,21 +114,32 @@ def controls(rows, b, air):
                 room_c={k: target + common - t for k, t in request.items()},
             )
 
-        results[label] = dict(
-            cooling=point(cold, air["cool_c"]), heating=point(hot, air["heat_c"])
-        )
+        if assisted:
+            from .bank_zoning import heat_balance
+
+            heating = heat_balance(hot, rows, assisted, air)
+        else:
+            heating = point(hot, air["heat_c"])
+        results[label] = dict(cooling=point(cold, air["cool_c"]), heating=heating)
     return results
 
 
-def choose_bank(tag, rooms, sign, air, b, select, scene, *, heaters=frozenset()):
+def choose_bank(
+    tag, rooms, sign, air, b, select, scene, *, heaters=frozenset(), assist=False
+):
     from .bank_space import coordinate_height, penetrations
 
     trials = []
     rejects = Counter()
     for temp in sorted(set(air["design_supply_c"])):
         try:
-            rows, changes = balance(rooms, temp, air, select)
-            reset = controls(rows, b, air)
+            if assist:
+                rows = {r["key"]: select(r["key"], temp, 0) for r in rooms}
+                changes = []
+                reset = controls(rows, b, air, assisted=heaters.intersection(rows))
+            else:
+                rows, changes = balance(rooms, temp, air, select)
+                reset = controls(rows, b, air)
         except ValueError as err:
             rejects[str(err)] += 1
             continue
@@ -256,13 +267,17 @@ def coordinate(groups, air):
     )
 
 
-def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
+def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None):
     air = bank_rooms.conditions(b)
     validate_products(air)
     rooms = {r["key"]: r for r in model["zones"]}
     flow_floors = flow_floors or {}
     if not (set(heaters) | set(flow_floors)) <= set(rooms):
         raise ValueError("Unknown revised room")
+    if zoning and (
+        set(zoning["owners"]) != set(rooms) or not set(zoning["assist"]) <= heaters
+    ):
+        raise ValueError("Incomplete branch assignment")
     scene = spaces.parse(model)[model["zones"][0]["floor"]]
     from .bank_columns import screen
 
@@ -285,10 +300,20 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
         variants = []
         held = []
         for parts in bank_rooms.partitions(band):
+            tagged = [
+                ("%02d%s" % (i + 1, "W" if sign == 1 else "E"), sign, group)
+                for sign, group in parts
+            ]
+            if zoning and any(
+                zoning["owners"][r["key"]] != "AH" + tag
+                for tag, _, group in tagged
+                for r in group
+            ):
+                continue
             try:
                 banks = [
                     choose_bank(
-                        "%02d%s" % (i + 1, "W" if sign == 1 else "E"),
+                        tag,
                         group,
                         sign,
                         air,
@@ -296,8 +321,11 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
                         select,
                         scene,
                         heaters=heaters,
+                        assist=bool(
+                            zoning and any(r["key"] in zoning["assist"] for r in group)
+                        ),
                     )
-                    for sign, group in parts
+                    for tag, sign, group in tagged
                 ]
             except ValueError as exc:
                 held.append(str(exc))

@@ -83,7 +83,6 @@ def occupants(path, b):
 def check_project(folder, zones, b, *, model_path=None):
     d = folder / "issued"
     rec = read(d / "reopened.json")
-    raw = rec["items"]
     issue = read(d / "issue.json")
     drawings = issue["sha256"]
     require(issue["revit_exit"] == 0 and not issue["host_warnings"], "host result")
@@ -106,6 +105,13 @@ def check_project(folder, zones, b, *, model_path=None):
         Duties=d / "performance.json",
     ).items():
         require(drawings[name] == sha(file) and drawings[name] in text, name)
+    return check_services(d, zones, b, rec, issue, text)
+
+
+def check_services(d, zones, b, rec, issue, text, *, exports=None):
+    """Independent KIT hydraulics, coil duty and sheet checks on the issued files."""
+    raw = rec["items"]
+    drawings = issue["sha256"]
     report = read(d / "performance.json")
     ducts = {k: r for k, r in raw.items() if r["category"] == "Ducts"}
     terms = {k: r for k, r in raw.items() if r["category"] == "Air Terminals"}
@@ -199,7 +205,21 @@ def check_project(folder, zones, b, *, model_path=None):
                     ("heating", -1, 23, "heating_w"),
                 ]:
                     reset = bank["controls"][point][name]
-                    temp = reset["supply_c"] + sign * factor * orig[field] / (
+                    watts = reset.get("branch_w", {}).get(key, 0)
+                    if watts:
+                        heater_ids = ["HT" + m for m in marks]
+                        require(
+                            name == "heating"
+                            and all(
+                                raw.get(h, {}).get("category") == "Duct Accessories"
+                                for h in heater_ids
+                            )
+                            and 0
+                            < watts
+                            <= len(marks) * config["electric_trim"]["each_w"] + 1e-6,
+                            "branch heat " + key,
+                        )
+                    temp = reset["supply_c"] + (watts + sign * factor * orig[field]) / (
                         rhoq * 1006
                     )
                     require(
@@ -402,7 +422,11 @@ def check_project(folder, zones, b, *, model_path=None):
                 round(t.dxf.insert.y / plot["scale_denominator"], 3),
                 " ".join(t.dxf.text.split()),
             )
-            for t in ezdxf.readfile(base / "reopened/source-export.dxf")
+            for t in ezdxf.readfile(
+                base / "reopened/source-export.dxf"
+                if exports is None
+                else exports[drawings[code]]
+            )
             .modelspace()
             .query("TEXT")
             if t.dxf.layer == "H-NOTE"
@@ -471,7 +495,8 @@ def check_project(folder, zones, b, *, model_path=None):
         )
         pts = [p["xyz"] for p in ducts[code]["ports"]]
         z = pts[0][2]
-        require(z + width / 2 <= 8.650001, "wall head")
+        head = min(v["bounds"][2][1] for v in zones.values())
+        require(z + width / 2 <= head - 0.05 + 1e-6, "wall head")
         entries = [(x, y) for x, y, t in plans["M-501"] if t == code]
         require(len(entries) == 1, "opening tag")
         x, y = entries[0]

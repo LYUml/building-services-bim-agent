@@ -46,6 +46,14 @@ def inside(root, *, evidence=None):
 
 
 def simulation(d, rooms, units, b, safe):
+    from . import bank_domains
+
+    if bank_domains.enabled(b["simulation"]):
+        return bank_domains.replay(d, rooms, units, b, safe)
+    return single(d, rooms, units, b, safe)
+
+
+def single(d, rooms, units, b, safe, *, hourly=None):
     bank_annual.validate(b)
     proof = json.loads(safe(d / "proof.json").read_text())
     done = json.loads(safe(d / "completion.json").read_text())
@@ -70,7 +78,7 @@ def simulation(d, rooms, units, b, safe):
         bank_control.model(rooms, units, b, site),
         "simulation input",
     )
-    data = bank_annual.review(d, rooms, units, b)
+    data = bank_annual.review(d, rooms, units, b, hourly=hourly)
     check_json(d / "balance.json", data)
     return data
 
@@ -132,6 +140,8 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             folder,
             review=replay,
             legacy="search_policy" not in prior_record,
+            protect_routes=prior_record.get("revision_trials", {}).get("policy")
+            == "shared-revision/2",
             basis=bank_revision.replay_basis(d, issue, m, prior, safe),
         )
         same(

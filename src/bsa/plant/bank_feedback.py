@@ -118,6 +118,7 @@ def compare(
     review=None,
     legacy=False,
     basis=None,
+    protect_routes=True,
 ):
     attempts = {}
     candidates = {}
@@ -174,7 +175,33 @@ def compare(
         initial=base,
         reset="centre",
     )
-    if not candidates:
+    recovery = None
+    protected = None
+    if basis and protect_routes:
+        from . import bank_response
+
+        if bank_response.disrupted(m, basis, base, start):
+            # Correct a change of equipment boundary before spending annual
+            # trials on a layout with a known physical regression.
+            protected, recovery = bank_response.evaluate(
+                m,
+                b,
+                hashes,
+                folder,
+                basis,
+                "original",
+                {"original": base},
+                {"original": start},
+                test,
+                attempts,
+            )
+            recovery["route_first"] = True
+            if protected is None:
+                # Preserve the attempts for review. A pass on the annual limits
+                # alone must not block the ordinary search or enter its ranking.
+                candidates.clear()
+                accepted.clear()
+    if not candidates and protected is None:
         revised = test("reset", "Limit the common discharge by the warmest room")
         steps = flow_trial(base, start, b["shared_air"]["step_lps"])
         if steps:
@@ -217,7 +244,7 @@ def compare(
                         "Raise only residual cold requests to the cooling setpoint",
                         targets=settings,
                     )
-    if not legacy and candidates:
+    if not legacy and candidates and protected is None:
         previous = min(
             candidates,
             key=lambda k: (attempts[k]["electric_kwh"], attempts[k]["installed_w"], k),
@@ -253,12 +280,27 @@ def compare(
         default=None,
     )
     response = {}
-    if selected is not None and basis:
+    if protected:
+        selected = protected
+    elif basis and (selected is not None or (protect_routes and recovery is None)):
         from . import bank_response
 
         selected, recovery = bank_response.evaluate(
-            m, b, hashes, folder, basis, selected, candidates, accepted, test, attempts
+            m,
+            b,
+            hashes,
+            folder,
+            basis,
+            selected or "original",
+            candidates or {"original": base},
+            accepted or {"original": start},
+            test,
+            attempts,
+            prior_trials=recovery,
         )
+    if recovery:
+        if protect_routes:
+            recovery["policy"] = "shared-revision/2"
         response["revision_trials"] = recovery
     status = "selected" if selected else "hold"
     record = dict(
@@ -280,6 +322,10 @@ def compare(
             "Check prior airflow floors, then up to three control alternatives on banks with winter discomfort. Hold if none qualifies."
         )
         record["rollback"] = dict(previous_issue_sha256=basis["previous_issue_sha256"])
+        if "zoning" in recovery:
+            record["stop"] += (
+                " Before holding, allow one regrouping with branch heat and up to four seasonal settings."
+            )
     if review is None:
         for path, pair in snapshots.items():
             check_trial(path, *pair)

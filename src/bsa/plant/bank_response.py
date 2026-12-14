@@ -1,10 +1,6 @@
 """Bounded trials after a changed load degrades an otherwise qualified floor."""
 
 from copy import deepcopy
-import sqlite3
-from contextlib import closing
-
-from bsa.roomair import annual
 from . import banks, bank_season, bank_revision
 
 
@@ -19,7 +15,7 @@ def predicted(model, plan, result):
     )
 
 
-def restore(model, b, hashes, baseline):
+def restore(model, b, hashes, baseline, *, zoning=None):
     """Use the prior supply as a lower bound. Size all equipment and branches again."""
     old = baseline["rooms"]
     keys = {model["ifc_rooms"][r["id"]]["guid"]: r["key"] for r in model["zones"]}
@@ -28,9 +24,13 @@ def restore(model, b, hashes, baseline):
     flows = {keys[g]: r["supply_lps"] for g, r in old.items()}
     settings = {keys[g]: r["control"] for g, r in old.items()}
     heaters = {k for k, v in settings.items() if v["trim"] is not None}
+    if zoning:
+        heaters.update(zoning["assist"])
     if heaters and "electric_trim" not in b["shared_air"]:
         raise ValueError("Previous local heat no longer permitted")
-    plan = banks.plan(model, b, hashes, heaters=heaters, flow_floors=flows)
+    plan = banks.plan(
+        model, b, hashes, heaters=heaters, flow_floors=flows, zoning=zoning
+    )
     for unit in plan["banks"]:
         served = unit["rooms"]
         modes = {(settings[k]["reset"], settings[k]["winter_limit"]) for k in served}
@@ -41,6 +41,10 @@ def restore(model, b, hashes, baseline):
         if upper is not None:
             unit["winter_limit"] = upper
         unit["trim_target"] = {k: settings[k]["trim"] for k in served if k in heaters}
+        if zoning:
+            for k in zoning["assist"]:
+                if k in served:
+                    unit["trim_target"][k] = 0.7
         seasonal = {
             k: deepcopy(settings[k]["seasonal"])
             for k in served
@@ -57,24 +61,20 @@ def winter_loads(folder, s, prior, state, affected):
     if s["summer_clo"] >= s["winter_clo"]:
         return {}
     result = {}
-    with closing(
-        sqlite3.connect(
-            (folder / "eplusout.sql").resolve().as_uri() + "?mode=ro", uri=True
-        )
-    ) as db:
-        raw = annual.series(db)
-        for row in affected:
-            guid = row["guid"]
-            zone = state["rooms"][guid]
-            if (
-                not set(row["worse"]).intersection(("comfort", "sensitivity"))
-                or zone["control"]["reset"] != "warmest"
-                or prior["rooms"][guid]["requirements"] != zone["requirements"]
-            ):
-                continue
-            periods = bank_season.discomfort(*raw, zone["key"], s)
-            if bank_season.reversal(periods):
-                result[zone["key"]] = periods
+    included = {}
+    for row in affected:
+        guid = row["guid"]
+        zone = state["rooms"][guid]
+        if (
+            set(row["worse"]).intersection(("comfort", "sensitivity"))
+            and zone["control"]["reset"] == "warmest"
+            and prior["rooms"][guid]["requirements"] == zone["requirements"]
+        ):
+            included[zone["key"]] = zone
+    for key, raw in bank_season.profiles(folder, s, included):
+        periods = bank_season.discomfort(*raw, key, s)
+        if bank_season.reversal(periods):
+            result[key] = periods
     return result
 
 
@@ -109,12 +109,35 @@ def variants(plan, warm):
             yield name, option
 
 
+def disrupted(model, basis, plan, result):
+    """Detect an adverse physical change before retrying the same layout with new controls."""
+    before = basis["previous"]
+    after = predicted(model, plan, result)
+    change = bank_revision.compare(basis["previous_issue_sha256"], before, after)
+    moved = any("unit" in v["changed"] for v in change["effects"].values())
+    return moved and any(
+        set(item["worse"]).intersection({"available_m", "reach_fraction", "nc_bound"})
+        for item in change["review"]
+    )
+
+
 def evaluate(
-    model, b, hashes, folder, basis, preferred, candidates, accepted, test, attempts
+    model,
+    b,
+    hashes,
+    folder,
+    basis,
+    preferred,
+    candidates,
+    accepted,
+    test,
+    attempts,
+    *,
+    prior_trials=None,
 ):
     before = basis["previous"]
     sha = basis["previous_issue_sha256"]
-    record = dict(
+    record = prior_trials or dict(
         previous_issue_sha256=sha,
         initial=preferred,
         trials={},
@@ -143,9 +166,10 @@ def evaluate(
             eligible.append(name)
         return state
 
+    initial = {}
     for name in sorted(candidates):
-        screen(name, candidates[name], accepted[name])
-    if not eligible:
+        initial[name] = screen(name, candidates[name], accepted[name])
+    if not eligible and not prior_trials:
         try:
             seed = restore(model, b, hashes, before)
         except ValueError as err:
@@ -175,6 +199,57 @@ def evaluate(
                         reset="seasonal",
                     )
                     screen(name, option, result)
+    if not eligible and not prior_trials and "electric_trim" in b.get("shared_air", {}):
+        from . import bank_zoning
+
+        zoning = bank_zoning.assignment(before, initial[preferred])
+        if zoning:
+            record["zoning"] = zoning
+            try:
+                option = restore(model, b, hashes, before, zoning=zoning)
+            except ValueError as exc:
+                zoning["infeasible"] = str(exc)
+            else:
+                reason = "Rebuild prior service groups and check branch heat at both winter peaks"
+                result = test("zones", reason, initial=option, reset="prior")
+                screen("zones", option, result)
+                if not eligible:
+                    for name, variant, proof in bank_zoning.seasonal(
+                        option,
+                        result,
+                        folder / "zones",
+                        b["simulation"],
+                        zoning["assist"],
+                    ):
+                        zoning["reversals"] = proof
+                        checked = test(
+                            name,
+                            "Reset new heaters within the existing thermostat band",
+                            initial=variant,
+                            reset="seasonal",
+                        )
+                        state = screen(name, variant, checked)
+                        if (
+                            name == "season"
+                            and not eligible
+                            and checked["status"] == "pass"
+                        ):
+                            adjusted = bank_zoning.targeted(
+                                variant,
+                                state,
+                                record["trials"][name]["regressions"],
+                                proof,
+                            )
+                            if adjusted:
+                                revised = test(
+                                    "targeted",
+                                    "Raise only the remaining cold branch requests in summer",
+                                    initial=adjusted,
+                                    reset="seasonal",
+                                )
+                                screen("targeted", adjusted, revised)
+                        if eligible:
+                            break
     selected = min(
         eligible,
         key=lambda n: (attempts[n]["electric_kwh"], attempts[n]["installed_w"], n),
@@ -247,7 +322,9 @@ def report(recovery, record, live, page, text, row, checks, numbers):
     text(
         36,
         367,
-        "Retain preserves prior minimum flows. Limit and lower reduce the winter request. Joint also adjusts local heat within that band.",
+        "Zones restores prior groups with branch heat. Seasonal trials adjust the new heaters. Targeted raises only residual cold requests."
+        if "zoning" in recovery
+        else "Retain preserves prior minimum flows. Limit and lower reduce the winter request. Joint also adjusts local heat within that band.",
         9,
     )
     text(

@@ -572,7 +572,13 @@ def publish(path, m, b, plan, live, hashes):
         text(
             36,
             338,
-            "Temperature deviations are steady heat-balance estimates at coincident loads. Validate part-load diversity and controls.",
+            "Steady heating balance includes %.1f W local heat with margin and %.1f W at peak. Check controller and coil performance."
+            % tuple(
+                sum(c["heating"]["branch_w"].values())
+                for c in bank["controls"].values()
+            )
+            if "branch_w" in bank["controls"]["design"]["heating"]
+            else "Temperature deviations are steady heat-balance estimates at coincident loads. Validate part-load diversity and controls.",
         )
         heights = bank["heights"]
         text(36, 372, "Set-out and balance", 14, True, navy)
