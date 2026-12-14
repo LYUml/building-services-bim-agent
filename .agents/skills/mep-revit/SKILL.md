@@ -12,6 +12,13 @@ actual system types, pressure and fit before transferring a change. Never run
 this edit as part of a read-only audit. A nearby connector alone gives no
 authority to join systems.
 
+To install and check the joints before updating terminal flows, pass `intent`
+to `bsa_reconcile_airflow`. Bind both inputs to the original RVT. Use
+`stage_presets=True` only for an explicitly unissued design trial. Distinguish
+a live instance flow from a unique directed path and a fully closed tree.
+Check the actual scheduled rows and unresolved ports in `presets.json`. See
+[staging limits](../../../docs/workflow/HVAC_JOINTS.md#recover-air-controls-during-design).
+
 For a standalone HVAC submission call `bsa_reopen_hvac` with the saved same-version
 RVT, a new output folder and the issued DWGs. Compare the original hashes and
 inspect physical ports without using the submitter's element list. Separate family

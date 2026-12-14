@@ -84,8 +84,12 @@ def reconcile(doc):
     )
     targets = {row["uid"]: row for row in JOB["targets"]}
     families = {}
+    passive = set(JOB.get("passive", []))
     for e in instances:
         uid = e.UniqueId
+        if uid in passive:
+            passive.remove(uid)
+            continue
         if (
             uid not in targets
             or e.Pinned
@@ -95,7 +99,7 @@ def reconcile(doc):
         ):
             raise ValueError("Scope must cover all independent, editable terminals")
         families.setdefault(e.Symbol.Family.UniqueId, []).append(uid)
-    if set(targets) != set(x for group in families.values() for x in group):
+    if passive or set(targets) != set(x for group in families.values() for x in group):
         raise ValueError("Terminal inventory changed")
     rows, parameters = [], {}
     for key in sorted(families):
@@ -159,11 +163,21 @@ def reconcile(doc):
                 )
 
     edit(doc, "Set each terminal from the design schedule", apply_duties)
+    equipment = set_equipment(doc, JOB["equipment"]) if JOB.get("equipment") else []
+    tables = []
+    if JOB.get("schedule"):
+        edit(
+            doc,
+            "Create live terminal schedule",
+            lambda: tables.append(terminal_schedule(doc, JOB["schedule"])),
+        )
     drains = write_drains(doc, JOB["drains"]) if JOB.get("drains") else None
     doc.Save()
     return dict(
         families=rows,
         instances=len(targets),
+        equipment=equipment,
+        new_table=tables[0] if tables else None,
         comments=len(JOB["comments"]),
         drains=drains,
     )

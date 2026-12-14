@@ -45,6 +45,63 @@ Inspect `Intent.json` and `plan.json` together. The first retains the source. Th
 
 `connect.json` records the input and output hashes. Exit code 2 and `review` withhold the output when a request is unresolved. A working file may exist for diagnosis. Discard that candidate and rerun the corrected design from its source to roll back. Exit code 0 and `connected` promote `Connected.rvt` for the requested scope only. Check the full network for other open ends, lost duties, altered pressure requirements, changed schedules, actual interferences and unresolved warnings. A straight-run witness omits fittings, plant, insulation, supports, architecture and linked files. Recalculate the affected circuits and reissue documentation before use. No result here approves construction.
 
+## Recover air controls during design
+
+Use `bsa_reconcile_airflow(model, duties, out, stage_presets=True)` or add `--stage-presets` to the [reconciliation command](COORDINATION_TOOLS.md#reconcile-terminal-airflow) when a project schedule covers the full active air inventory but routing is still in progress. Use the SHA-256 of the exact working RVT. Keep the source model and the schedule. The flag requests an editable development copy at `work/Candidate.rvt`. The command deliberately returns `review` (CLI exit code 2), including for a closed test model. It cannot issue a final RVT, drawing or performance report. Check that `presets.json` and its matching receipt hash exist before interpreting a run. The default issue checks remain strict.
+
+Start with the regular `bsa.air-duties/1` terminal definition. This mode excludes downstream pressure, drainage and comment revisions. Only include this optional object if the source explicitly identifies passive devices without MEP connectors or approves converting fixed equipment quantities to calculated totals.
+
+```json
+{
+  "stage_controls": {
+    "basis": "Identify the approved terminal schedule and equipment control decision",
+    "passive_transfers": ["Transfer-01"],
+    "calculate_from_terminals": ["Fan-01"]
+  }
+}
+```
+
+Every active terminal needs one declared equipment mark and service. A compatible equipment face must exist even where a physical path is missing. Crossed roots, one-way references, mixed services, ambiguous families and inconsistent terminal sums stop the edit. Only listed loadable equipment families with all their instances in scope, no associated flow controls and matching existing preset totals can change. A passive transfer mark must identify exactly one terminal without any service connectors. Its free area, pressure difference, attenuation and actual airflow remain unverified.
+
+A family reload may consolidate Revit system instances. The comparison permits only a complete consolidation onto a surviving system of that same physical component, with unchanged service types, geometry and physical references. It rejects a shared logical ID across separate components. Inspect `components.json` before the change and `presets.json` afterward. Read the assigned duty, live model quantity and directed equipment path separately. A local reading can agree while another branch is open. Check every reported disagreement on a closed tree and every unverified terminal. Revit calculations do not substitute for site measurements.
+
+The connection and airflow edits can run in a single call. Pass `intent` to `bsa_reconcile_airflow` with the model, duties and output folder. Bind both JSON files to the original model. The first operation runs the physical connection workflow above, then a separate process checks the reviewed model before any family changes. Use this command in the same shell as the connection example.
+
+```powershell
+& .\.bsa\venv\Scripts\bsa.exe coordination reconcile-airflow "$root\design\Source.rvt" "$root\design\Duties.json" --intent "$root\design\Intent.json" --out "$root\staging" --stage-presets --revit $hosts.revit --runner $hosts.runner
+& .\.bsa\venv\Scripts\python.exe benchmarks\plant\check_staging.py "$root\staging"
+```
+
+In normal mode omit `--stage-presets` and the `stage_controls` block. An incomplete joint revision stops before any airflow edit. Staging may proceed on a partial result only if there are verified joints and no audit faults. Check `connections/connect.json`, the matching capture, joint audit and new working file. Any unexpected change prevents handoff. Preserve each source and output directory to compare revisions. To undo a trial, return to the original and its matching schedules.
+
+If needed the writer adds an itemized native terminal airflow table, using the same Revit fields as the plant issuer. Reopen and inspect the formatted cells alongside the instance, assigned and live flows. Stale design text still needs a separate revision. The [independent development check](../../benchmarks/plant/check_staging.py) requires explicit L/s for each terminal and a source checkout. It reads the saved evidence without BSA imports, tests each reference in both directions and follows each terminal to its specified equipment. It compares the actual sets of traced and closed terminals as well as their counts. It cannot approve an incomplete model or substitute for an independent host reopen.
+
+## Terminal control replays
+
+Two development replays started from unchanged copies of the earlier change submissions and their design records. Each used one `bsa_reconcile_airflow` call with the design joints, explicit duties and staging enabled. The joint and schedule inputs were prepared for these cases. The operation requires no additional host script. This measures recovery of an existing issue. It does not test autonomous generation from an architectural model.
+
+| After independent Revit reopen | School | Residential |
+|---|---:|---:|
+| Verified joints / requested | 390 / 405 | 361 / 429 |
+| Equipment with balanced scheduled volumes | 82 | 27 |
+| Active terminals at zero before control revision | 351 | 42 |
+| Positive instance, preset, port and schedule matches | 351 / 351 | 94 / 94 |
+| Unique directional paths to the specified equipment | 309 | 45 |
+| Terminals on closed, fully checked trees | 307 | 42 |
+| Ports on these trees / duty discrepancies | 3,780 / 0 | 516 / 0 |
+| Active terminals outside closed trees | 44 | 52 |
+| Passive transfers without service ports | 0 | 23 |
+| Remaining open ports, all services | 30 | 136 |
+| Air ports with nonpositive model flow | 102 | 187 |
+| Revit warnings before → after control revision | 82 → 82 | 80 → 47 |
+| Remaining straight overlap witnesses | 102 | 78 |
+
+The school gained an itemized schedule. Its 23 terminal families were processed, and Revit consolidated 31 numbered system identities affecting 769 ports. Incomplete components fell from 41 to 29. The residential run preserved the existing table and changed the approved controls on 27 pieces of equipment across 13 families. Its 91 incomplete components remained incomplete. Positive model values alone cannot clear physical gaps.
+
+The first path comparison found 323 school and 53 residential routes reported by the design tool. In each disputed path an intermediate fitting offered more than one direction back toward the equipment, even though only one equipment port was reachable. After the change, the design and independent checks agreed on all terminal identities and totals in the table. The 14 and 8 ambiguous paths are pending. The read-only check consumes the separate native captures and cannot modify or approve the candidate. Neither run promoted an RVT or issued sheets. No results from this development work change the sealed trial.
+
+The SHA-256 digests of the final private `reconcile.json` receipts are `cf84eaa266e47a630a37fac9be1acad9c3b5df2c6411ce4dbab32ccaaf24ab4e` for the school and `f83d49c2a302e24b62d75a7abfec77ec64f0f589e7719664c0fd7efe387a7b45` for the residence.
+
 ## Development replays
 
 Run the offline contract, fault and rollback cases with `python -B -m pytest -p no:cacheprovider -q tests/test_hvac_joints.py`. The dedicated `tests/test_plant_placement.py` test also accepts host paths through `BSA_TEST_REVIT` and `BSA_TEST_PYREVIT`. A displaced terminal stopped the live negative control before routing.

@@ -141,6 +141,8 @@ def run(model, intent, out, *, revit, runner):
             raise ValueError(
                 "Source, evidence or candidate changed during native review"
             )
+        if not review["faults"] and record["verified"]:
+            record["reviewed_sha256"] = after["sha256"]
         if review["faults"] or record["verified"] != len(requests):
             raise ValueError(
                 "Incomplete or changed connections. Inspect plan.json, work/edit.json and connections.json."

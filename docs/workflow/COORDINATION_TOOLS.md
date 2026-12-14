@@ -52,6 +52,8 @@ For balanced four-port units, include a [pressure basis](VENTILATION_REPLAY.md) 
 
 For independent gravity drains, add [condensate sizing inputs](VENTILATION_REPLAY.md#condensate-at-air-equipment) to the same schedule. Verify the equipment sizing table, physical port flows, M-710 and the drainage pages. Report unavailable system totals and missing loads separately.
 
+For a combined revision pass the optional joint `intent` to the same tool or use `--intent path`. Bind both inputs to the starting RVT. All requested connections must pass the independent recheck before the normal edit. During design only, [stage presets](HVAC_JOINTS.md#recover-air-controls-during-design) with `stage_presets=True` to study incomplete systems, report unresolved branches and verify a native terminal schedule. This mode always withholds issue.
+
 ## Reopen a standalone HVAC submission
 
 Use `bsa_reopen_hvac` with project paths `model`, `out` and an optional ordered list `drawings`. Configure Revit, the pinned runner and AutoCAD Core Console at server start. Use a new destination for every capture. For a trusted standalone RVT saved in the installed version, the tool opens a private copy and closes it without saving. It records all supported air and piping elements, including unmarked equipment, and collects ports independently of the author's element list. Each supplied DWG is opened on a separate copy in AutoCAD. Compare the file digests with the locked submission.

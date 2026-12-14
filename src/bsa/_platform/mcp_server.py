@@ -195,11 +195,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         return invoke("bsa.plant.connect.run",local(model),local(intent),local(out),revit=revit,runner=pyrevit_runner)
 
     @server.tool(annotations=write)
-    def bsa_reconcile_airflow(model:str,duties:str,out:str)->dict[str,Any]:
-        """Bind all single-port air duties in a fresh standalone RVT from a bsa.air-duties/1 schedule. Optional pressure and condensate blocks recalculate ventilation and size single-source gravity drains. Independently reopen to check flows and schedules. Issue performance pages and AutoCAD registers when configured. Review status withholds Air.rvt. Read missing loads and unavailable totals separately. No field verdict."""
+    def bsa_reconcile_airflow(model:str,duties:str,out:str,stage_presets:bool=False,intent:str|None=None)->dict[str,Any]:
+        """Bind a bsa.air-duties/1 schedule on a fresh standalone RVT. Pass intent to repair and verify bsa.hvac-joints/1 connections from the same source first. Optional pressure and condensate blocks recalculate ventilation and gravity drains. Independently reopen, verify and issue registers when configured. For incomplete networks stage_presets applies only the full terminal schedule and approved stage_controls to a working copy. It always returns review and withholds Air.rvt. No field verdict."""
         if not (revit and pyrevit_runner):
             raise ValueError("Select Revit and its runner at server start")
-        return invoke("bsa.plant.reconcile.run",local(model),local(duties),local(out),revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"))
+        return invoke("bsa.plant.reconcile.run",local(model),local(duties),local(out),revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"),stage_presets=stage_presets,intent=local(intent) if intent is not None else None)
 
     @server.tool(annotations=write)
     def bsa_reopen_hvac(model:str,out:str,drawings:list[str]|None=None)->dict[str,Any]:

@@ -469,6 +469,23 @@ def test_trace_rejects_unproven_physical_links(model, change):
     assert r["faults"] and r["reciprocal_pairs"] < 10
 
 
+def test_reachable_equipment_and_a_second_open_upstream_leg_remain_unresolved(model):
+    tee = model["D1"]
+    tee["role"] = "DuctFitting"
+    spur = deepcopy(tee["connectors"][0])
+    spur.update(id=8, physically_connected=False, references=[], flow_m3h=60)
+    tee["connectors"].append(spur)
+    model["AH"]["connectors"][0]["flow_m3h"] = 120
+    tee["connectors"][0]["flow_m3h"] = 120
+    r = observed(model)
+    assert [x["terminal"]["mark"] for x in r["paths"]] == ["R"]
+    problem = next(
+        e for e in r["pending"] if e["reason"] == "ambiguous branch toward equipment"
+    )
+    assert problem["mark"] == "S" and problem["branches"][0]["mark"] == "D1"
+    assert len(problem["branches"][0]["choices"]) == 2
+
+
 def test_trace_missing_duty_is_pending_zero_is_a_fault(model):
     p = model["S"]["connectors"][0]
     p.pop("flow_m3h")
@@ -1069,6 +1086,397 @@ def test_no_partial_edit(air_tree, model, fault):
         d["terminals"][0]["equipment"] = "OU"
     with pytest.raises(ValueError):
         air_duties.plan(after, air_duties.schedule(d, digest))
+
+
+def staged_air(air_tree):
+    first, last, design = air_tree
+    for snapshot in [first, last]:
+        for item in snapshot["elements"]:
+            for p in item["connectors"]:
+                if p["domain"] == continuity.AIR:
+                    p.update(
+                        system_type=p["classification"],
+                        system_type_id=1 if p["system"] == "SupplyAir" else 2,
+                        normal=[1 if p["assigned_direction"] == "Out" else -1, 0, 0],
+                    )
+    return first, last, air_duties.schedule(design, design["model_sha256"])
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "open",
+        "split",
+        "disconnected system",
+        "valid",
+        "wrong root",
+        "lost type",
+        "false API",
+        "stale",
+        "assigned only",
+        "wrong orientation",
+        "unexplained",
+    ],
+)
+def test_stage_reports_physical_and_logical_gaps(air_tree, fault):
+    from bsa.plant import air_recovery
+
+    first, last, rows = staged_air(air_tree)
+    for snapshot in [first, last]:
+        items = {e["mark"]: e for e in snapshot["elements"]}
+        end = items["S"]["connectors"][0]
+        branch = items["D1"]["connectors"][1]
+        if fault in ("open", "disconnected system"):
+            for p in [end, branch]:
+                p.update(physically_connected=False, references=[])
+            if fault == "open":
+                end.update(system_id=18, system="isolated")
+        if fault == "split":
+            for p in [end, branch]:
+                p.update(system_id=19, system="secondary")
+        if fault == "wrong root":
+            rows["S"]["equipment"] = "OU"
+        if fault == "lost type":
+            end.pop("system_type_id")
+        if fault == "false API":
+            branch["references"][0]["api_connected_to"] = False
+        if fault == "wrong orientation":
+            end["normal"] = branch["normal"]
+    if fault in {
+        "lost type",
+        "wrong root",
+        "false API",
+        "wrong orientation",
+        "disconnected system",
+    }:
+        with pytest.raises(ValueError):
+            air_recovery.scope(first, rows)
+        return
+    if fault in {"open", "split"}:
+        with pytest.raises(ValueError):
+            air_duties.plan(first, rows)
+    plan = air_recovery.scope(first, rows)
+    assert len(plan["instances"]) == 3
+    if fault == "stale":
+        end["assigned_flow_m3h"] = 12
+    if fault == "unexplained":
+        items["C"]["mark"] = "replacement"
+    if fault in {"stale", "unexplained"}:
+        with pytest.raises(ValueError):
+            air_recovery.verify(first, last, rows, plan)
+        return
+    if fault == "assigned only":
+        end["flow_m3h"] = 0
+    proof = air_recovery.verify(first, last, rows, plan)
+    assert len(proof["terminals"]) == 3
+    assert sum(not t["live_match"] for t in proof["terminals"]) == (
+        fault == "assigned only"
+    )
+    assert all(c["closed_tree_one_system"] for c in proof["components"]) == (
+        fault not in ("split", "open")
+    )
+    if fault == "open":
+        assert sum(len(c["open_ports"]) for c in proof["components"]) == 2
+    if fault == "split":
+        assert any(len(c["systems"]) == 2 for c in proof["components"])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "consolidated",
+        "rename",
+        "replace",
+        "partial",
+        "reversed",
+        "cross",
+        "changed preset",
+        "concentrated",
+    ],
+)
+def test_stage_audits_every_physical_port_during_system_consolidation(air_tree, change):
+    from bsa.plant import air_recovery
+
+    first, last, rows = staged_air(air_tree)
+    pre = {e["mark"]: e for e in first["elements"]}
+    post = {e["mark"]: e for e in last["elements"]}
+
+    def split(items, system, name):
+        for p in [items["S"]["connectors"][0], items["D1"]["connectors"][1]]:
+            p.update(system_id=system, system=name)
+
+    split(pre, 9, "second")
+    plan = air_recovery.scope(first, rows)
+    if change == "replace":
+        split(post, 7, "unexpected")
+    if change == "partial":
+        post["D1"]["connectors"][1].update(system_id=9, system="second")
+    if change == "rename":
+        split(post, 1, "changed")
+    if change == "cross":
+        split(post, 2, "ReturnAir")
+    if change == "changed preset":
+        post["S"]["connectors"][0]["assigned_flow_m3h"] = 72.5
+    if change == "reversed":
+        post["S"]["connectors"][0]["direction"] = "Out"
+    if change == "concentrated":
+        post["S"]["connectors"][0]["flow_m3h"] = 86.4
+        post["S2"]["connectors"][0]["flow_m3h"] = 93.6
+    if change not in {"consolidated", "reversed", "concentrated"}:
+        with pytest.raises(ValueError):
+            air_recovery.verify(first, last, rows, plan)
+        return
+    proof = air_recovery.verify(first, last, rows, plan)
+    assert proof["consolidation"] == dict(
+        mapping=[dict(previous=9, current=1)], ports=2
+    )
+    assert proof["closed_ports"] == 10
+    assert (
+        len(proof["closed_disagreements"])
+        == {"consolidated": 0, "reversed": 1, "concentrated": 2}[change]
+    )
+
+
+@pytest.mark.parametrize(
+    "joint",
+    [
+        "none",
+        "partial",
+        "strict",
+        "fault",
+        "missed",
+        "stale",
+        "changed",
+        "swapped",
+        "connected",
+        "tampered",
+        "wrong service",
+        "row",
+        "tag",
+    ],
+)
+def test_reconcile_preset_mode_stays_in_review_even_for_clean_loop(
+    air_tree, tmp_path, monkeypatch, joint
+):
+    from bsa.plant import connect
+
+    first, last, _ = staged_air(air_tree)
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    source = tmp_path / "Source.rvt"
+    source.write_bytes(b"original")
+    data = air_tree[-1]
+    data["model_sha256"] = reconcile.file_hash(source)
+    duties = tmp_path / "design.json"
+    capture.write(duties, data)
+    out = tmp_path / "result"
+    intent = tmp_path / "intent.json" if joint != "none" else None
+    if intent:
+        capture.write(intent, dict(test=True))
+
+    def install(model, design, directory, **hosts):
+        assert (model, design) == (source, intent)
+        assert hosts == dict(revit="x", runner="y")
+        complete = joint == "connected"
+        (directory / "work").mkdir(parents=True)
+        (directory / "after").mkdir()
+        (directory / "Intent.json").write_bytes(intent.read_bytes())
+        revised = directory / ("Connected.rvt" if complete else "work/Working.rvt")
+        revised.write_bytes(b"connected")
+        capture.write(directory / "after/services.json", first)
+        capture.write(directory / "connections.json", dict(verified=[{}], faults=[]))
+        stamp = reconcile.file_hash(revised)
+        receipt = dict(
+            status="connected" if complete else "review",
+            source_sha256=reconcile.file_hash(source),
+            intent_sha256=reconcile.file_hash(intent),
+            verified=0 if joint == "missed" else 1,
+            requested=1 if complete else 2,
+            reviewed_sha256=stamp,
+            faults=int(joint == "fault"),
+            audit_sha256=reconcile.file_hash(directory / "connections.json"),
+            after=dict(
+                sha256=stamp,
+                capture_sha256=reconcile.file_hash(directory / "after/services.json"),
+            ),
+        )
+        capture.write(directory / "connect.json", receipt)
+        if joint == "stale":
+            revised.write_bytes(b"unverified")
+        return receipt
+
+    monkeypatch.setattr(connect, "run", install)
+
+    def observe(path, folder, *args):
+        assert joint not in ("strict", "fault", "stale", "missed")
+        before = folder.name == "before"
+        capture.write(folder / "services.json", first if before else last)
+        if not before and joint == "changed":
+            (out / "connections/connections.json").write_bytes(b"replaced")
+        if not before and joint == "swapped":
+            (out / "connections/work/Working.rvt").write_bytes(b"replaced")
+        return dict(
+            sha256=reconcile.file_hash(path),
+            capture_sha256=reconcile.file_hash(folder / "services.json"),
+        )
+
+    def edit(path, folder, targets, *args, comments, schedule):
+        assert schedule == "BSA terminal airflow"
+        assert path.read_bytes() == (b"connected" if intent else b"original")
+        assert path != source and len(targets) == 3 and comments == []
+        path.write_bytes(b"revised")
+        capture.write(folder / "edits.json", targets)
+        return dict(
+            receipt_sha256=reconcile.file_hash(folder / "edits.json"), new_table=333
+        )
+
+    first["air_tables"] = []
+    last["views"].append(dict(id=333, kind="Schedule", name="BSA terminal airflow"))
+    table = dict(
+        id=333,
+        role="DuctTerminal",
+        name="BSA terminal airflow",
+        columns={"mark": 0, "flow": 2},
+        rows=[],
+    )
+    for e in last["elements"]:
+        if e["role"] == "DuctTerminal":
+            q = e["connectors"][0]["flow_m3h"]
+            e["displayed_flow"] = dict(m3h=q, text=str(q))
+            table["rows"].append(dict(mark=e["mark"], flow=str(q)))
+    last["air_tables"] = [table]
+
+    monkeypatch.setattr(capture, "observe", observe)
+    monkeypatch.setattr(reconcile, "_write", edit)
+    record = reconcile.run(
+        source,
+        duties,
+        out,
+        revit="x",
+        runner="y",
+        stage_presets=joint != "strict",
+        intent=intent,
+    )
+    assert not (out / "Air.rvt").exists() and record["status"] == "review"
+    if joint in ("strict", "fault", "stale", "missed", "changed", "swapped"):
+        assert (
+            record["reason"]
+            and not (out / "presets.json").exists()
+            and "evidence_sha256" not in record
+        )
+        return
+    assert record["closed_traced_matches"] == 3 and not record["closed_disagreements"]
+    assert record["live_matches"] == 3 and record["remaining_components"] == 0
+    assert (
+        source.read_bytes() == b"original"
+        and (out / "work/Candidate.rvt").read_bytes() == b"revised"
+    )
+    verify = runpy.run_path(
+        str(Path(__file__).resolve().parents[1] / "benchmarks/plant/check_staging.py")
+    )["verify"]
+    assert verify(out)["closed_traced_matches"] == 3
+    if joint == "tampered":
+        (out / "work/Candidate.rvt").write_bytes(b"replacement")
+        with pytest.raises(ValueError, match="Candidate changed"):
+            verify(out)
+    if joint in ("tag", "row", "wrong service"):
+        if joint == "tag":
+            evidence = out / "presets.json"
+            rows = reconcile.read_json(evidence)
+            rows["terminals"][0]["mark"] = "extra"
+            evidence.write_text(json.dumps(rows), encoding="utf8")
+            record["evidence_sha256"] = reconcile.file_hash(evidence)
+        else:
+            if joint == "row":
+                table["rows"][0]["flow"] = "999"
+            else:
+                next(e for e in last["elements"] if e["mark"] == "S")["connectors"][0][
+                    "classification"
+                ] = "ExhaustAir"
+            evidence = out / "after/services.json"
+            evidence.write_text(json.dumps(last), encoding="utf8")
+            record["after"]["capture_sha256"] = reconcile.file_hash(evidence)
+        (out / "reconcile.json").write_text(json.dumps(record), encoding="utf8")
+        with pytest.raises(
+            ValueError, match="Reported terminal identities|Duty or schedule"
+        ):
+            verify(out)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "ok",
+        "unknown",
+        "active",
+        "insufficient",
+        "missing",
+        "pinned",
+        "duplicate",
+        "still preset",
+        "other",
+    ],
+)
+def test_control_staging_preserves_passive_and_rejects_wrong_equipment(air_tree, fault):
+    from bsa.plant import air_recovery
+
+    first, last, rows = staged_air(air_tree)
+    for snapshot in (first, last):
+        snapshot["elements"].append(
+            dict(
+                mark="transfer",
+                id=210,
+                unique_id="transfer",
+                role="DuctTerminal",
+                connectors=[],
+                pinned=False,
+                grouped=False,
+            )
+        )
+    pre = {e["mark"]: e for e in first["elements"]}
+    post = {e["mark"]: e for e in last["elements"]}
+    for p in pre["AH"]["connectors"]:
+        if p["domain"] == continuity.AIR:
+            p.update(flow_configuration="Preset", assigned_flow_m3h=180)
+    block = dict(
+        basis="Synthetic schedule",
+        passive_transfers=["transfer"],
+        calculate_from_terminals=["AH"],
+    )
+    data = dict(stage_controls=block)
+    if fault == "duplicate":
+        block["passive_transfers"].append("AH")
+        with pytest.raises(ValueError):
+            air_recovery.controls(data)
+        return
+    if fault == "unknown":
+        block["passive_transfers"].append("unknown")
+    if fault == "active":
+        block["passive_transfers"].append("S")
+    if fault == "insufficient":
+        pre["AH"]["connectors"][0]["assigned_flow_m3h"] = 50
+    if fault == "missing":
+        block["calculate_from_terminals"].append("absent")
+    if fault == "pinned":
+        pre["AH"]["pinned"] = True
+    if fault in ("unknown", "active", "insufficient", "missing", "pinned"):
+        with pytest.raises(ValueError):
+            air_recovery.scope(first, rows, *air_recovery.controls(data))
+        return
+    plan = air_recovery.scope(first, rows, *air_recovery.controls(data))
+    assert len(plan["instances"]) == 3 and len(plan["equipment"][0]["ports"]) == 2
+    if fault == "still preset":
+        post["AH"]["connectors"][0]["flow_configuration"] = "Preset"
+    if fault == "other":
+        post["D1"]["connectors"][0]["assigned_flow_m3h"] = 99
+    if fault != "ok":
+        with pytest.raises(ValueError):
+            air_recovery.verify(first, last, rows, plan)
+        return
+    report = air_recovery.verify(first, last, rows, plan)
+    assert report["passive_transfers_unverified"] == ["transfer"]
+    assert not report["closed_disagreements"]
+    with pytest.raises(ValueError):
+        air_duties.plan(first, rows)
 
 
 def test_external_weather_grilles_need_design_service(air_tree, model):

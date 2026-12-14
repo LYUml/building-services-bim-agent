@@ -3,6 +3,20 @@
 # ruff: noqa: F821
 
 
+def terminal_schedule(doc, title):
+    table = DB.ViewSchedule.CreateSchedule(
+        doc, DB.ElementId(DB.BuiltInCategory.OST_DuctTerminal)
+    )
+    table.Name = title
+    definition = table.Definition
+    definition.IsItemized = True
+    for key in (BIP.ALL_MODEL_MARK, BIP.ELEM_TYPE_PARAM, BIP.RBS_DUCT_FLOW_PARAM):
+        field = definition.AddField(DB.ScheduleFieldType.Instance, DB.ElementId(key))
+        if key == BIP.ALL_MODEL_MARK:
+            definition.AddSortGroupField(DB.ScheduleSortGroupField(field.FieldId))
+    return int(table.Id.Value)
+
+
 def preset(family_doc, connector, label, internal_flow):
     """Drive a terminal from an instance quantity, never from a text label."""
     if not internal_flow > 0:

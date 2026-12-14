@@ -608,16 +608,7 @@ def views(doc, levels):
     if schedule.Definition.GetFieldCount() != 5:
         raise ValueError("Schedule fields missing")
     schedule.Definition.IsItemized = True
-    terminals = DB.ViewSchedule.CreateSchedule(
-        doc, DB.ElementId(DB.BuiltInCategory.OST_DuctTerminal)
-    )
-    terminals.Name = "Terminal design airflow"
-    definition = terminals.Definition
-    definition.IsItemized = True
-    for key in (BIP.ALL_MODEL_MARK, BIP.ELEM_TYPE_PARAM, BIP.RBS_DUCT_FLOW_PARAM):
-        field = definition.AddField(DB.ScheduleFieldType.Instance, DB.ElementId(key))
-        if key == BIP.ALL_MODEL_MARK:
-            definition.AddSortGroupField(DB.ScheduleSortGroupField(field.FieldId))
+    terminal_schedule(doc, "Terminal design airflow")
 
 
 def structure(doc):

@@ -159,6 +159,8 @@ def configure(sub):
     for key in ('model','duties'):reconcile.add_argument(key,type=Path)
     for key in ('out','revit','runner'):reconcile.add_argument('--'+key,type=Path,required=True)
     reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
+    reconcile.add_argument('--stage-presets',action='store_true',help='Set all terminal presets on a working copy only, including incomplete systems. Always returns review.')
+    reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
     inspect_hvac=commands.add_parser('reopen-hvac',help='Trace air terminal paths, check joint flows and inspect straight service overlaps on an independent RVT copy with optional DWGs')
     inspect_hvac.add_argument('model',type=Path)
     for key in ('out','revit','runner','autocad'):inspect_hvac.add_argument('--'+key,type=Path,required=key!='autocad')
@@ -317,7 +319,7 @@ def dispatch(args):
         result=run(args.model,args.intent,args.out,revit=args.revit,runner=args.runner)
     elif args.operation=='reconcile-airflow':
         from .plant.reconcile import run
-        result=run(args.model,args.duties,args.out,revit=args.revit,runner=args.runner,autocad=args.autocad)
+        result=run(args.model,args.duties,args.out,revit=args.revit,runner=args.runner,autocad=args.autocad,stage_presets=args.stage_presets,intent=args.intent)
     elif args.operation=='reopen-hvac':
         from .revit_services import run
         result=run(args.model,args.out,revit=args.revit,runner=args.runner,drawings=args.dwg,autocad=args.autocad)

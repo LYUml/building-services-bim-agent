@@ -233,6 +233,21 @@ def inspect(elements, warnings=(), *, terminal_directions=None):
             )
             continue
         line = reach[ends[0]]
+        # A single reachable piece of equipment does not make a route
+        # unique. A second arm may lead to a disconnected end. In a radial
+        # system each step toward the equipment must have just one successor.
+        divided = [t for t in line[:-1] if len(graph[t]) != 1]
+        if divided:
+            note(
+                k,
+                "ambiguous branch toward equipment",
+                True,
+                branches=[
+                    dict(**location(t), choices=[location(c) for c in graph[t]])
+                    for t in divided
+                ],
+            )
+            continue
         groups[ends[0]].append(k)
         paths.append(
             dict(

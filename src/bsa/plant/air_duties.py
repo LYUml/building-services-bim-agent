@@ -185,8 +185,7 @@ def _circuit(items, ports, keys, duties, target, directions, routes):
         raise ValueError(f"{system} has unserved or invalid branches")
 
 
-def plan(capture, duties):
-    """Refuse partial edits, unsupported families, ambiguous marks and hidden branches."""
+def inventory(capture, duties, *, allow_split=False, passive=(), calculate=()):
     elements = capture["elements"]
     items = {e["unique_id"]: e for e in elements}
     if (
@@ -200,6 +199,12 @@ def plan(capture, duties):
     for uid, e in items.items():
         mark, role = e["mark"], e["role"]
         air = [p for p in e["connectors"] if p["domain"] == continuity.AIR]
+        if mark in passive:
+            if role != "DuctTerminal" or e["connectors"] or marks[mark] != 1:
+                raise ValueError(
+                    "Passive transfer must have no service connectors " + str(mark)
+                )
+            continue
         if role == "DuctTerminal":
             if (
                 len(air) != 1
@@ -214,11 +219,15 @@ def plan(capture, duties):
             if (
                 len(air) < 2
                 or (role != "DuctFitting" and len(air) != 2)
-                or len({p.get("system_id") for p in air}) != 1
+                or not allow_split
+                and len({p.get("system_id") for p in air}) != 1
             ):
                 raise ValueError(f"{mark} has an ambiguous internal passage")
         elif role == "MechanicalEquipment":
-            if any(p.get("flow_configuration") != "Calculated" for p in air):
+            expected = "Preset" if mark in calculate else "Calculated"
+            if any(p.get("flow_configuration") != expected for p in air):
+                if mark in calculate:
+                    raise ValueError(f"{mark} needs unambiguous equipment presets")
                 raise ValueError(f"{mark} needs calculated equipment ports")
         elif air:
             raise ValueError(f"{mark} has an unknown air function")
@@ -248,6 +257,12 @@ def plan(capture, duties):
             "Cover all terminals exactly once. Check "
             + str(sorted(set(terminals) ^ set(duties)))
         )
+    return items, systems, ports, terminals
+
+
+def plan(capture, duties):
+    """Refuse partial edits, unsupported families, ambiguous marks and hidden branches."""
+    items, systems, ports, terminals = inventory(capture, duties)
     target, directions, routes = defaultdict(float), {}, {}
     for keys in systems.values():
         if len({(ports[k]["system"], ports[k]["classification"]) for k in keys}) != 1:
