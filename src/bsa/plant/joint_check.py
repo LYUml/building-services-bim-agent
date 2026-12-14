@@ -238,7 +238,10 @@ def compare(before, after, plan, log):
     matched = set()
     for tag in sorted(done):
         row = requests[tag]
-        if "offset" in row and row["offset"]["mate"] not in done:
+        if "offset" in row and (
+            row["offset"]["mate"] not in done
+            or any(k not in done for k in row["offset"]["batch"])
+        ):
             raise ValueError("Partial paired offset")
         for end in row["ports"]:
             changed[end["uid"], end["port"]] = row

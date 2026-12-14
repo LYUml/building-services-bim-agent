@@ -76,6 +76,32 @@ In normal mode omit `--stage-presets` and the `stage_controls` block. An incompl
 
 If needed the writer adds an itemized native terminal airflow table, using the same Revit fields as the plant issuer. Reopen and inspect the formatted cells alongside the instance, assigned and live flows. Stale design text still needs a separate revision. The [independent development check](../../benchmarks/plant/check_staging.py) requires explicit L/s for each terminal and a source checkout. It reads the saved evidence without BSA imports, tests each reference in both directions and follows each terminal to its specified equipment. It compares the actual sets of traced and closed terminals as well as their counts. It cannot approve an incomplete model or substitute for an independent host reopen.
 
+## Interacting round bends
+
+A trial offset can consume the same straight as a second pair. The [offset search](../../src/bsa/plant/joint_offsets.py) groups these decisions by shared runs. It considers only the permitted angles and travel distances declared on both bends. It reserves the actual takeouts and remaining straight at both ends. If two alternatives need the same bend, it tries moving only one pair and retaining the normal turn next to it. A reversed duct, a short straight or a detected straight overlap rejects that combination. The first feasible set in deterministic search order wins. The search is bounded at 1,024 combinations per group. A limit or an exhausted search leaves an explicit hold in `offset_search`. Normal bends still require sufficient length in the final plan.
+
+Inspect `plan.json` for the number of alternatives tried, rejection reasons, first witness and selected junction IDs. Interacting moves share a transaction. Reopened verification rejects a partially installed group and checks all edited straights without exemptions. This procedure makes no optimality, loss, insulation or installation claim.
+
+### Chain replays
+
+Ran the combined MCP operation again from the original two development RVTs and matching duties. Compared with the residential rectangular-turn case, the new residential trial specified a common geometry rule for equal-diameter perpendicular round air bends. It used 0.75 diameter radius, 5 mm tails, 10 mm minimum straight and permitted 45°, 30°, 15°, 10° or 5° offsets with at most 150 mm pullback. The school retained its trial sections and added a 60° choice alongside 45°. These are inputs to geometric development tests. They do not supply product or performance evidence.
+
+| Quantity | School | Residential |
+|---|---:|---:|
+| Verified joints | 390 → 392 of 405 | 395 → 422 of 429 |
+| Open service ports | 30 → 26 | 68 → 14 |
+| Straight overlap witnesses | 102 → 100 | 44 → 16 |
+| Unique paths to the specified equipment | 309 → 311 | 67 → 87 |
+| Terminals on closed trees | 307 → 309 of 351 | 64 → 80 of 94 |
+| Closed ports / duty discrepancies | 3,812 / 0 | 1,172 / 0 |
+| Reopened air schedule matches | 351 | 94 |
+| Remaining nonpositive air ports | 88 | 11 |
+| Revit warnings after the airflow change | 82 | 47 |
+
+On the school model, two three-bend groups could each retain one ordinary elbow after changing the adjacent pair. The residential search admitted eight groups of four interacting bends. One group succeeded on the ninth try. Another exhausted 24 combinations against a refrigerant liquid line and was held. Six residential joints were held at planning, one during placement. Both models retained every previously closed terminal in the [independent audit](../../benchmarks/plant/check_staging.py). The 56 other active terminals, 23 passive transfers and incomplete networks still block issue. No final drawing or performance result is claimed.
+
+The private `reconcile.json` SHA-256 digests in table order are `306516870ddf0b2aead51f42565fad25951dc98c1db66270f6bf00ec88b3a4ef` and `b2afc35d0b645736abdb9a0b7729f1f9936e972d5f7388657aaaf8631dd19866`.
+
 ## Native rectangular turns
 
 For a 90° rectangular duct bend add `rectangular_elbow` to the joint row in place of `round_elbow`. Use a project-specific `basis`, `radius_mm` to the centreline, `tail_mm` per end and `minimum_straight_mm`. The section must be constant. The solver checks both local width axes so it can distinguish a horizontal turn from a turn about the other section axis. It rejects twisted sections and nonpositive inside radii. The solid represents the nominal duct envelope. Allow separately for wall thickness, insulation, fabrication tolerance, joint hardware and access.

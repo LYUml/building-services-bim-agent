@@ -366,12 +366,18 @@ def compile_plan(capture, requests):
         work.append(entry)
     order = ["device", "tee", "union", "transition", "elbow"]
     work.sort(key=lambda j: (order.index(j["kind"]), j["id"]))
+    search = []
     if any(
         {"max_pullback_mm", "max_translation_mm"}.intersection(r.get("sweep", {}))
         for r in work
     ):
         from . import joint_offsets
 
-        joint_offsets.redesign(work, items, capture["elements"])
+        search = joint_offsets.redesign(work, items, capture["elements"])
     work = list(reserve_lengths(work, items, holds))
-    return dict(joints=work, holds=holds, kinds=dict(Counter(r["kind"] for r in work)))
+    return dict(
+        joints=work,
+        holds=holds,
+        kinds=dict(Counter(r["kind"] for r in work)),
+        offset_search=search,
+    )

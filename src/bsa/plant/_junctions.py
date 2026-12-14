@@ -235,8 +235,8 @@ def install(doc, entries):
     for r in entries:
         if "offset" not in r:
             groups.append([r])
-        elif r["id"] < r["offset"]["mate"]:
-            groups.append([r, rows[r["offset"]["mate"]]])
+        elif r["id"] == r["offset"]["batch"][0]:
+            groups.append([rows[tag] for tag in r["offset"]["batch"]])
     for i in range(0, len(groups), 32):
         fit_batch(doc, groups[i : i + 32], report)
         with open(

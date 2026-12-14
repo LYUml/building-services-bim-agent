@@ -367,6 +367,123 @@ def test_shift_requires_both_ends_and_a_bounded_feasible_route(coplanar):
     assert plan()["holds"] and all("offset" not in r for r in plan()["joints"])
 
 
+def chain(points, mm=100, radius=75, tail=5, minimum=10, pull=160, angles=(45, 15, 10)):
+    elements = []
+    rows = []
+    for i, (start, end) in enumerate(zip(points, points[1:])):
+        e = run(i + 1, "D" + str(i), start, end)
+        e.update(diameter_mm=mm)
+        for p in e["connectors"]:
+            p.update(diameter_mm=mm)
+        if elements:
+            row = request("E" + str(i), [elements[-1]["mark"], e["mark"]], start)
+            row["round_elbow"] = dict(
+                basis="Synthetic route",
+                radius_mm=radius,
+                tail_mm=tail,
+                minimum_straight_mm=minimum,
+                max_pullback_mm=pull,
+                offset_angles_deg=list(angles),
+            )
+            rows.append(row)
+        elements.append(e)
+    return inventory(*elements), rows
+
+
+def four_turns(arm):
+    return chain(
+        [
+            [-1, 0, 0],
+            [0, 0, 0],
+            [0, 0.01, 0],
+            [arm, 0.01, 0],
+            [arm, 0.01, 0.121],
+            [arm + 1, 0.01, 0.121],
+        ]
+    )
+
+
+@pytest.mark.parametrize("arm,retry", [(0.195, False), (0.125, True)])
+def test_continuous_route_accounts_for_both_ends_of_common_run(arm, retry):
+    data, rows = four_turns(arm)
+    before = deepcopy(data)
+    p = joints.compile_plan(data, joints.validate(design(rows), "digest"))
+    assert data == before
+    (log,) = p["offset_search"]
+    assert not p["holds"] and log["selected"] and (log["tried"] > 1) == retry
+    if retry:
+        assert log["first_rejection"] == dict(
+            reason="insufficient shared straight", marks=["D2"]
+        )
+    groups = [r["offset"]["batch"] for r in p["joints"]]
+    assert groups == [["E1", "E2", "E3", "E4"]] * 4
+    a, b = [r["offset"]["faces"]["D2"]["point"] for r in p["joints"][1:3]]
+    assert b[0] - a[0] >= 0.01 - 1e-9
+    reverse = joints.compile_plan(data, rows[::-1])
+    assert reverse["joints"] == p["joints"]
+
+
+def test_retry_after_obstruction_preserves_failure_and_source():
+    data, rows = chain(
+        [[-1, 0, 0], [0, 0, 0], [0, 0.16, 0], [1, 0.16, 0]], 60, 120, 5, 10, 170, (45,)
+    )
+    pipe = run(4, "Coil", [0, 0.08, -1], [0, 0.08, 1])
+    pipe.update(diameter_mm=8, native_class="Pipe", role="PipeCurves")
+    data["elements"].append(pipe)
+    before = deepcopy(data)
+    plan = joints.compile_plan(data, joints.validate(design(rows), "digest"))
+    (log,) = plan["offset_search"]
+    assert data == before and not plan["holds"]
+    assert log["selected"] and log["tried"] == 2
+    assert log["rejected"] == {"straight overlap": 1}
+    assert sorted(log["first_rejection"]["marks"]) == ["Coil", "D1"]
+    assert plan["joints"][0]["offset"]["pullback_mm"] == pytest.approx(160)
+    assert plan["joints"][1]["offset"]["pullback_mm"] == 0
+
+
+def test_no_silent_relaxation_when_route_search_is_exhausted():
+    from bsa.plant import joint_offsets
+
+    data, rows = four_turns(0.125)
+    items = {e["mark"]: e for e in data["elements"]}
+    work = [joints.match(r, items) for r in rows]
+    (log,) = joint_offsets.redesign(work, items, data["elements"], limit=1)
+    assert not log["selected"] and log["tried"] == 1
+    assert log["hold"] == "Search limit reached"
+    assert not any("offset" in r for r in work)
+
+
+def test_shared_vertex_can_be_released_by_just_one_pair():
+    data, rows = chain(
+        [[-0.28, 0, 0], [0, 0, 0], [0, 0.24, 0], [0.25, 0.24, 0], [0.25, 0.24, -0.205]],
+        254,
+        139.7,
+        4,
+        4,
+        250,
+        (60, 45),
+    )
+    p = joints.compile_plan(data, joints.validate(design(rows), "digest"))
+    (log,) = p["offset_search"]
+    assert log["selected"] and not p["holds"]
+    assert log["joints"] == ["E1", "E2", "E3"]
+    assert log["applied"] == ["E1", "E2"]
+    assert log["rejected"]["competing or untreated offsets"] >= 1
+    assert "offset" not in p["joints"][2]
+    centre = p["joints"][1]["offset"]
+    assert centre["angle_deg"] == 60
+    assert centre["faces"]["D2"]["point"][0] + 0.1437 + 0.004 <= 0.25
+
+
+def test_batch_reopen_rejects_one_surviving_pair(sample):
+    before, after, rows, log = sample
+    plan = joints.compile_plan(before, rows)
+    turn = plan["joints"][0]
+    turn["offset"] = dict(mate="E1", batch=["E1", "absent"])
+    with pytest.raises(ValueError, match="Partial paired offset"):
+        joint_check.compare(before, after, plan, log)
+
+
 def test_short_step_uses_permitted_shallow_turns_only():
     data, rows = offset(coplanar=True)
     for row in rows:
