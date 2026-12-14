@@ -52,6 +52,7 @@ def ref(c, r):
 
 def port(c):
     air = c.Domain == DB.Domain.DomainHvac
+    family_air = air and isinstance(c.Owner, DB.FamilyInstance)
     data = dict(
         id=int(c.Id),
         domain=c.Domain.ToString(),
@@ -81,6 +82,15 @@ def port(c):
             else None,
         ),
         ("flow_m3h", lambda: c.Flow * (3600.0 * 0.3048**3)),
+        (
+            "assigned_flow_m3h",
+            lambda: c.AssignedFlow * (3600.0 * 0.3048**3) if family_air else None,
+        ),
+        (
+            "flow_configuration",
+            lambda: c.AssignedDuctFlowConfiguration.ToString() if family_air else None,
+        ),
+        ("system_id", lambda: int(c.MEPSystem.Id.Value) if c.MEPSystem else None),
         ("system", lambda: c.MEPSystem.Name if c.MEPSystem else None),
         (
             "classification",

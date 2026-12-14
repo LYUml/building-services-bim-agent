@@ -1,5 +1,45 @@
 # BIM and CAD coordination tools
 
+## Reconcile terminal airflow
+
+Use `bsa_reconcile_airflow(model, duties, out)` on a trusted standalone RVT and a complete project JSON schedule. This is a design operation. Use `bsa_reopen_hvac` alone when judging an unchanged submission. Inspect `assigned_flow_m3h`, `flow_configuration` and native `flow_m3h` independently. A calculated terminal connected to calculated equipment can have a positive assignment and zero actual model flow.
+
+```powershell
+$root = $env:BSA_PROJECT_ROOT
+$hosts = (Get-Content .\.bsa\setup-result.json -Raw | ConvertFrom-Json).floor_hosts
+& .\.bsa\venv\Scripts\bsa.exe coordination reconcile-airflow "$root\design\Air.rvt" "$root\design\Duties.json" --out "$root\working" --revit $hosts.revit --runner $hosts.runner
+```
+
+The following synthetic example assumes balanced ventilation with one intake and one discharge. Replace the digest with the exact input RVT SHA-256, identify the independent source in `basis` and include every terminal. Omit `sum_of` for fixed design duties.
+
+```json
+{
+  "schema": "bsa.air-duties/1",
+  "model_sha256": "<input RVT SHA-256>",
+  "basis": "Development brief, balanced ventilation for room A",
+  "terminals": [
+    {"mark":"S1", "equipment":"A1", "service":"supply", "flow_lps":30},
+    {"mark":"E1", "equipment":"A1", "service":"extract", "sum_of":["S1"]},
+    {"mark":"I1", "equipment":"A1", "service":"intake", "sum_of":["S1"]},
+    {"mark":"X1", "equipment":"A1", "service":"discharge", "sum_of":["E1"]}
+  ]
+}
+```
+
+| Service | Native classification | Terminal direction | Optional source on the same equipment |
+|---|---|---|---|
+| supply | SupplyAir | In | Fixed L/s |
+| return | ReturnAir | Out | Supply marks |
+| extract | ExhaustAir | Out | Supply marks |
+| intake | OtherAir | Out | Supply marks |
+| discharge | ExhaustAir | In | Extract marks |
+
+Declare tracking only where specified. Check `resolved.json` for derived duties and equipment totals. Two-sided schedules with unequal inlet and outlet volumes stop before a native edit. A one-sided boundary remains unverified. Volume agreement alone cannot prove zone balance, density corrections or safe exhaust separation.
+
+The command supports unlinked trees with a unique calculated equipment port per system, matching round or rectangular joints and editable single-port terminal families. It rejects incomplete scope, grouped, pinned or shared families and foreign parameter controls. It follows reciprocal joints before editing, creates or reuses instance bindings in an isolated working file, then opens a separate copy in another Revit process. It verifies native port directions, duct parameters, directed paths, sizes, duties and captured geometry. The agreement tolerance is 0.1 m³/h, a model comparison tolerance only.
+
+Read `reconcile.json`, both native captures and `air-duties.json`. Only a reconciled run promotes `Air.rvt`. A review hold returns CLI exit 2. Keep the previous model as rollback. Never issue files under `work`. Bind subsequent revisions to the new RVT hash. Changes to terminal duties require fresh sizing, performance checks, schedule and drawing review. Neither field performance nor delivery is approved here.
+
 ## Reopen a standalone HVAC submission
 
 Use `bsa_reopen_hvac` with project paths `model`, `out` and an optional ordered list `drawings`. Configure Revit, the pinned runner and AutoCAD Core Console at server start. Use a new destination for every capture. For a trusted standalone RVT saved in the installed version, the tool opens a private copy and closes it without saving. It records all supported air and piping elements, including unmarked equipment, and collects ports independently of the author's element list. Each supplied DWG is opened on a separate copy in AutoCAD. Compare the file digests with the locked submission.

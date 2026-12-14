@@ -74,6 +74,13 @@ def observe(model, out, revit, runner):
         raise ValueError("Unrecognized native readback")
     elements = capture["elements"]
     ports = [p for item in elements for p in item["connectors"]]
+    terminals = [
+        p
+        for item in elements
+        if item["role"] == "DuctTerminal"
+        for p in item["connectors"]
+        if p["domain"] == continuity.AIR
+    ]
     metadata = dict(
         sha256=digest,
         reader_sha256=file_hash(reader),
@@ -84,6 +91,13 @@ def observe(model, out, revit, runner):
         elements=len(elements),
         by_class=dict(Counter(e["native_class"] for e in elements)),
         ports=len(ports),
+        calculated_terminal_ports=sum(
+            p.get("flow_configuration") == "Calculated" for p in terminals
+        ),
+        assigned_but_zero_terminal_ports=sum(
+            (p.get("assigned_flow_m3h") or 0) > 0 and p.get("flow_m3h") == 0
+            for p in terminals
+        ),
         open_ports=sum(not p["physically_connected"] for p in ports),
         without_ports=sum(not e["connectors"] for e in elements),
         unmarked=sum(not (e["mark"] or "").strip() for e in elements),

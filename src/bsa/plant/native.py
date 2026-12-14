@@ -100,7 +100,8 @@ def author(m, b, a, out, revit, runner):
             raise ValueError("Missing metric template " + job[name])
     script = Path(__file__).with_name("_revit.py").read_text(encoding="utf8")
     placement = Path(__file__).with_name("placement.py").read_text(encoding="utf8")
-    script = placement + "\n\n" + script
+    preset = Path(__file__).with_name("_preset.py").read_text(encoding="utf8")
+    script = placement + "\n\n" + preset + "\n\n" + script
     if "levels" in job:
         from bsa.roomair import frame
 

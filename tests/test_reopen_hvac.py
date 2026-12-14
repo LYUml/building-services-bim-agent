@@ -1,5 +1,6 @@
 """Independent physical checks and host boundary tests without writing Autodesk files."""
 
+from copy import deepcopy
 import json
 import math
 from pathlib import Path
@@ -9,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 from bsa import revit_services as capture
-from bsa.plant import continuity
+from bsa.plant import air_duties, continuity, reconcile
 from bsa.split_system.audit import check_flow_direction
 
 check = runpy.run_path(
@@ -738,3 +739,277 @@ def test_unknown_utility_names_are_not_gravity_evidence(model, name):
     trace = observed(model)["condensate"]
     assert not trace["named_ports"] and not trace["routes"]
     assert not trace["ambiguous_ports"] and not trace["pending"]
+
+
+@pytest.fixture
+def air_tree(model):
+    # A 20 + 30 L/s supply split, a return and independent piping.
+    tee = model["D1"]
+    tee["role"] = "DuctFitting"
+    s = model["S"]["connectors"][0]
+    s.update(flow_m3h=72)
+    tee["connectors"][1]["flow_m3h"] = 72
+    second = deepcopy(model["S"])
+    model["S2"] = second
+    second.update(id=88, unique_id="S2", mark="S2")
+    extra = deepcopy(tee["connectors"][1])
+    extra.update(id=2, flow_m3h=108)
+    extra["references"][0]["owner_unique_id"] = "S2"
+    tee["connectors"].append(extra)
+    outlet = second["connectors"][0]
+    outlet["references"][0]["connector_id"] = 2
+    outlet["flow_m3h"] = 108
+    for e in model.values():
+        for port in e["connectors"]:
+            if port["domain"] == continuity.AIR:
+                port.update(
+                    system_id=1 if port["system"] == "SupplyAir" else 2,
+                    flow_configuration="Preset"
+                    if e["role"] == "DuctTerminal"
+                    else "Calculated",
+                    assigned_flow_m3h=port["flow_m3h"],
+                )
+    after = dict(
+        elements=list(model.values()), link_instances=[], warnings=[], views=[]
+    )
+    before = deepcopy(after)
+    for e in before["elements"]:
+        for port in e["connectors"]:
+            if port["domain"] == continuity.AIR:
+                port.update(
+                    direction="Bidirectional",
+                    flow_m3h=0,
+                    flow_configuration="Calculated",
+                )
+    design = dict(
+        schema="bsa.air-duties/1",
+        basis="Test brief",
+        model_sha256="a" * 64,
+        terminals=[
+            dict(mark=m, equipment="AH", service=service, flow_lps=q)
+            for m, service, q in [
+                ("S", "supply", 20),
+                ("S2", "supply", 30),
+                ("R", "return", 50),
+            ]
+        ],
+    )
+    return before, after, design
+
+
+def test_port_duties_from_directionless_network(air_tree, model):
+    before, after, d = air_tree
+    rows = air_duties.schedule(d, d["model_sha256"])
+    old = air_duties.plan(before, rows)
+    assert old["targets"]["AH", 0] == 50
+    assert old["targets"]["D1", 2] == 30
+    proof = air_duties.audit(before, after, rows)
+    assert not proof["problems"] and len(proof["paths"]) == 3
+    assert all(r["before_m3h"] == 0 for r in proof["ports"])
+    # Swap branches and their preset assignments. The equipment still agrees.
+    for i, m, q in ((1, "S", 108), (2, "S2", 72)):
+        model["D1"]["connectors"][i]["flow_m3h"] = q
+        model[m]["connectors"][0].update(flow_m3h=q, assigned_flow_m3h=q)
+    proof = air_duties.audit(before, after, rows)
+    assert all(r["residual_m3h"] == 0 for r in proof["totals"])
+    assert {x["mark"] for x in proof["problems"]} == {"D1", "S", "S2"}
+
+
+@pytest.mark.parametrize("invalid", [True, 0, -1, math.inf, math.nan, "50", None])
+def test_positive_duties_only(air_tree, invalid):
+    d = air_tree[2]
+    d["terminals"][0]["flow_lps"] = invalid
+    with pytest.raises(ValueError):
+        air_duties.schedule(d, d["model_sha256"])
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "stale",
+        "duplicate",
+        "missing",
+        "group",
+        "pinned",
+        "link",
+        "wrong size",
+        "service",
+        "direction",
+        "gap",
+        "different system",
+        "no demand",
+        "wrong equipment",
+    ],
+)
+def test_no_partial_edit(air_tree, model, fault):
+    _, after, d = air_tree
+    p = model["S"]["connectors"][0]
+    digest = d["model_sha256"]
+    if fault == "stale":
+        digest = "b" * 64
+    if fault == "duplicate":
+        d["terminals"].append(d["terminals"][0])
+    if fault == "missing":
+        d["terminals"].pop()
+    if fault == "group":
+        model["S"]["grouped"] = True
+    if fault == "pinned":
+        model["S"]["pinned"] = True
+    if fault == "link":
+        after["link_instances"].append(88)
+    if fault == "wrong size":
+        p["diameter_mm"] -= 15
+    if fault == "service":
+        d["terminals"][0]["service"] = "return"
+    if fault == "direction":
+        p["assigned_direction"] = "Out"
+    if fault == "gap":
+        p["references"][0]["separation_m"] = 0.01
+    if fault == "different system":
+        p["system_id"] = 7
+    if fault == "no demand":
+        model["AH"]["connectors"][0]["flow_configuration"] = "Preset"
+    if fault == "wrong equipment":
+        d["terminals"][0]["equipment"] = "OU"
+    with pytest.raises(ValueError):
+        air_duties.plan(after, air_duties.schedule(d, digest))
+
+
+def test_external_weather_grilles_need_design_service(air_tree, model):
+    before, after, d = air_tree
+    for cap in (before, after):
+        for e in cap["elements"]:
+            for p in e["connectors"]:
+                if p["domain"] == continuity.AIR:
+                    p["classification"] = (
+                        "ExhaustAir" if p["system_id"] == 1 else "OtherAir"
+                    )
+    for t in d["terminals"]:
+        t["service"] = "intake" if t["mark"] == "R" else "discharge"
+    assert not observed(model)["paths"]
+    rows = air_duties.schedule(d, d["model_sha256"])
+    assert len(air_duties.audit(before, after, rows)["paths"]) == 3
+    model["S"]["connectors"][0]["direction"] = "Out"
+    assert air_duties.audit(before, after, rows)["problems"]
+
+
+@pytest.mark.parametrize(
+    "fault", ["warning", "pipe", "views", "zero", "preset", "duct", "tampered", "valid"]
+)
+def test_publish_only_reopened_revision(tmp_path, monkeypatch, air_tree, model, fault):
+    before, after, d = air_tree
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    source = tmp_path / "source.rvt"
+    source.write_bytes(b"source")
+    duties = tmp_path / "duties.json"
+    d["model_sha256"] = reconcile.file_hash(source)
+    capture.write(duties, d)
+    out = tmp_path / "revision"
+    if fault == "warning":
+        after["warnings"].append(dict(message="new", ids=[4]))
+    if fault == "pipe":
+        model["C"]["length_m"] += 1
+    if fault == "views":
+        after["views"].append(dict(id=12))
+    if fault == "zero":
+        model["S"]["connectors"][0]["flow_m3h"] = 0
+    if fault == "preset":
+        model["S"]["connectors"][0]["assigned_flow_m3h"] = 0
+    if fault == "duct":
+        model["D2"]["flow_m3h"] = 0
+
+    def observe(path, folder, *args):
+        data = before if path == source else after
+        assert path.read_bytes() == (b"source" if path == source else b"written")
+        file = folder / "services.json"
+        capture.write(file, data)
+        if fault == "tampered" and path != source:
+            duties.write_bytes(b"changed")
+        return dict(
+            sha256=reconcile.file_hash(path), capture_sha256=reconcile.file_hash(file)
+        )
+
+    def write(path, work, targets, *args):
+        assert path != source and len(targets) == 3
+        path.write_bytes(b"written")
+        return dict(instances=len(targets))
+
+    monkeypatch.setattr(capture, "observe", observe)
+    monkeypatch.setattr(reconcile, "_write", write)
+    result = reconcile.run(source, duties, out, revit="revit", runner="runner")
+    assert result == reconcile.read_json(out / "reconcile.json")
+    assert not result["design_accepted"] and source.read_bytes() == b"source"
+    assert (result["status"] == "reconciled") == (fault == "valid")
+    assert (out / "Air.rvt").exists() == (fault == "valid")
+    if fault != "valid":
+        assert result["reason"]
+
+
+def test_linked_duties_recompute_in_service_order(air_tree):
+    brief = air_tree[2]
+    supply, second, _ = brief["terminals"]
+    brief["terminals"] = [
+        dict(mark="X", equipment="AH", service="discharge", sum_of=["E"]),
+        dict(mark="I", equipment="AH", service="intake", sum_of=["S", "S2"]),
+        dict(mark="E", equipment="AH", service="extract", sum_of=["S", "S2"]),
+        supply,
+        second,
+    ]
+    snapshot = deepcopy(brief)
+    first = air_duties.schedule(brief, brief["model_sha256"])
+    assert snapshot == brief
+    supply["flow_lps"] += 3
+    second_run = air_duties.schedule(brief, brief["model_sha256"])
+    for mark in ("X", "I", "E"):
+        assert first[mark]["flow_lps"] == 50
+        assert second_run[mark]["flow_lps"] == 53
+    assert air_duties.equipment_balances(second_run)[0]["status"] == "balanced"
+    assert air_duties.equipment_balances({"S": supply})[0]["status"] == "unverified"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["cycle", "unknown", "repeated", "shared", "other", "fixed", "empty", "supply"],
+)
+def test_invalid_dependency(air_tree, fault):
+    d = air_tree[2]
+    t = d["terminals"][-1]
+    t.pop("flow_lps")
+    t["sum_of"] = ["S", "S2"]
+    if fault == "cycle":
+        t["sum_of"] = ["R"]
+    if fault == "unknown":
+        t["sum_of"] = ["unassigned"]
+    if fault == "repeated":
+        t["sum_of"].append("S")
+    if fault == "shared":
+        d["terminals"].append(dict(t, mark="R2"))
+    if fault == "other":
+        t["equipment"] = "Other"
+    if fault == "fixed":
+        t["flow_lps"] = 50
+    if fault == "empty":
+        t["sum_of"] = []
+    if fault == "supply":
+        t["service"] = "supply"
+    with pytest.raises(ValueError):
+        air_duties.schedule(d, d["model_sha256"])
+
+
+def test_balance_hold_does_not_launch_revit(air_tree, tmp_path, monkeypatch):
+    d = air_tree[2]
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.setattr(capture, "observe", lambda *args: pytest.fail("host launched"))
+    source = tmp_path / "source.rvt"
+    source.write_bytes(b"original")
+    d["model_sha256"] = reconcile.file_hash(source)
+    d["terminals"][0]["flow_lps"] += 3
+    duties = tmp_path / "duties.json"
+    capture.write(duties, d)
+    out = tmp_path / "result"
+    r = reconcile.run(source, duties, out, revit="host", runner="runner")
+    assert r["status"] == "review" and "AH" in r["reason"]
+    assert not (out / "Air.rvt").exists()
+    assert (
+        reconcile.read_json(out / "resolved.json")["equipment"][0]["residual_lps"] == -3
+    )

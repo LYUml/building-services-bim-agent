@@ -138,22 +138,14 @@ def port(f, entry):
     c.get_Parameter(BIP.CONNECTOR_RADIUS).Set(dia / 609.6)
     if direction:
         c.get_Parameter(BIP.RBS_DUCT_FLOW_DIRECTION_PARAM).Set(direction)
-        c.get_Parameter(BIP.RBS_DUCT_FLOW_CONFIGURATION_PARAM).Set(1 if q else 0)
-        f.Regenerate()
         if q:
-            # Bind the actual physical connector, so each terminal's operating
-            # point can be edited on the placed instance without a type swap.
             label = {"OA": "Outdoor intake flow", "EA": "Exhaust discharge flow"}.get(
                 service, "Design airflow"
             )
-            fm = f.FamilyManager
-            fp = fm.AddParameter(
-                label, DB.GroupTypeId.MechanicalAirflow, DB.SpecTypeId.AirFlow, True
-            )
-            fm.AssociateElementParameterToFamilyParameter(
-                c.get_Parameter(BIP.RBS_DUCT_FLOW_PARAM), fp
-            )
-            fm.Set(fp, q / factor)
+            preset(f, c, label, q / factor)
+        else:
+            c.get_Parameter(BIP.RBS_DUCT_FLOW_CONFIGURATION_PARAM).Set(0)
+            f.Regenerate()
 
 
 def family(doc, name, item):

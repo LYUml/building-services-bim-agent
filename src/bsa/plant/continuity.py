@@ -37,6 +37,27 @@ def _reference(ref):
     return ref["owner_unique_id"], ref["connector_id"]
 
 
+def reciprocal(key, ports):
+    """Return the single verified peer even if live flow direction is unresolved."""
+    p = ports[key]
+    refs = p["references"]
+    if len(refs) != 1:
+        return None
+    other = _reference(refs[0])
+    if other not in ports:
+        return None
+    peer = ports[other]
+    reverse = peer["references"]
+    if (
+        len(reverse) == 1
+        and _reference(reverse[0]) == key
+        and _physical(key, p, peer, refs[0])
+        and _physical(other, peer, p, reverse[0])
+    ):
+        return other
+    return None
+
+
 def _flow(p):
     return _number(p.get("flow_m3h")) and p["flow_m3h"] > 0
 
@@ -45,7 +66,7 @@ def _service(p):
     return p.get("classification"), p.get("system")
 
 
-def inspect(elements, warnings=()):
+def inspect(elements, warnings=(), *, terminal_directions=None):
     """Trace only documented air passages. A physically connected pipe has no implied duty."""
     owners = {x["unique_id"]: x for x in elements}
     if len(owners) != len(elements) or len({x["id"] for x in elements}) != len(
@@ -84,6 +105,8 @@ def inspect(elements, warnings=()):
                         "missing or nonpositive air duty",
                         not _number(p.get("flow_m3h")),
                         m3h=p.get("flow_m3h"),
+                        assigned_m3h=p.get("assigned_flow_m3h"),
+                        configuration=p.get("flow_configuration"),
                     )
                 if p.get("direction") not in ("In", "Out") or not all(_service(p)):
                     note(key, "incomplete air system or direction", True)
@@ -150,13 +173,7 @@ def inspect(elements, warnings=()):
             note(key, "neighbour outside inventory", True)
             continue
         peer = ports[other]
-        reverse = peer["references"]
-        if not (
-            len(reverse) == 1
-            and _reference(reverse[0]) == key
-            and _physical(key, p, peer, ref)
-            and _physical(other, peer, p, reverse[0])
-        ):
+        if reciprocal(key, ports) is None:
             note(key, "asymmetric or displaced physical joint", peer=location(other))
             continue
         if key > other:
@@ -197,8 +214,10 @@ def inspect(elements, warnings=()):
     groups = defaultdict(list)
     for k in sorted(terminal_keys):
         p = ports[k]
-        expected = SERVICES.get(p.get("classification"))
-        if expected is None or p.get("direction") != expected:
+        expected = (terminal_directions or {}).get(
+            k, SERVICES.get(p.get("classification"))
+        )
+        if expected not in ("In", "Out") or p.get("direction") != expected:
             note(k, "unresolved air terminal direction", True)
             continue
         graph = reverse if expected == "In" else network

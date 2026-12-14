@@ -188,6 +188,13 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None)
 
     @server.tool(annotations=write)
+    def bsa_reconcile_airflow(model:str,duties:str,out:str)->dict[str,Any]:
+        """Bind all single-port terminal duties in a fresh standalone RVT from a bsa.air-duties/1 project JSON schedule. Trace physical trees first and independently reopen to check terminal, branch and equipment flows. Review status withholds Air.rvt. No resizing or field verdict."""
+        if not (revit and pyrevit_runner):
+            raise ValueError("Select Revit and its runner at server start")
+        return invoke("bsa.plant.reconcile.run",local(model),local(duties),local(out),revit=revit,runner=pyrevit_runner)
+
+    @server.tool(annotations=write)
     def bsa_reopen_hvac(model:str,out:str,drawings:list[str]|None=None)->dict[str,Any]:
         """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air paths, model duties, named condensate routes, local falls, warning leads, straight service overlaps and native CAD exports in a new project folder. Review faults and pending evidence separately. No field, visual or engineering verdict."""
         if not (revit and pyrevit_runner and (not drawings or options.get("autocad"))):

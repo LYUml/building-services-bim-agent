@@ -11,6 +11,13 @@ inspect physical ports without using the submitter's element list. Separate fami
 flow assignments from instantaneous directions. Verify linked models, change
 behaviour, calculations and plots separately.
 
+If a complete air tree has zero native flow despite positive family assignments,
+check `flow_configuration` and the upstream equipment. Use `bsa_reconcile_airflow`
+with the original model and [source-bound duties](../../../docs/workflow/COORDINATION_TOOLS.md#reconcile-terminal-airflow)
+for a new working RVT. Declare dependencies from the design brief. Never derive a
+requested duty from the same connector under test. Preserve the prior issue and
+recheck pressure, capacity, annotations, schedules and plots before delivery.
+
 For the Pacific Residence L1 recirculating cooling exercise, call `bsa_survey_air_floor` with
 the authorised standalone building, level and family from `benchmarks/residential/order.json`.
 Pass its floor.json and the brief to `bsa_issue_residential_air` with a fresh output directory.
