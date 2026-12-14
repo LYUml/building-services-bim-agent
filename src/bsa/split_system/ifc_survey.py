@@ -16,7 +16,7 @@ from shapely import affinity
 
 from bsa import workspace
 from bsa.plant.issue import digest, save
-from . import ifc_faces, room_scope, wall_cells
+from . import ifc_faces, ifc_footprint, room_scope, wall_cells
 from .ifc_section import body
 from .intake import intake
 
@@ -59,6 +59,8 @@ def survey(path, fingerprint):
     # Collect full wall sections. The native context cuts voids at their own Z.
     settings.set("disable-opening-subtractions", True)
     rows, pending, rooms = [], [], {}
+    curves = ifc_footprint.space_geometry_settings()
+    area_review = {}
     seen = set()
     storeys, hosts, external, constant = {}, {}, {}, set()
     scale = unit.calculate_unit_scale(model)
@@ -75,15 +77,27 @@ def survey(path, fingerprint):
             if not guid or guid in seen:
                 raise ValueError("Missing or duplicate IFC GUID")
             seen.add(guid)
-            level = rel.get_aggregate(item) if category == "area" else rel.get_container(item)
+            trail = None
+            if category == "area":
+                level = rel.get_aggregate(item)
+            else:
+                level, trail = ifc_footprint.room_storey(item, rel)
             if not level or not level.is_a("IfcBuildingStorey"):
                 reject(item, "No storey relationship")
                 continue
             try:
-                p, z, h, mode, geom_id = body(settings, item, constant_walls=constant if missing else None)
+                if category == "area":
+                    quantities = ifc_faces.quantities(item, area_unit)
+                    p, z, h, mode, geom_id = ifc_footprint.space(
+                        item, settings, curves, quantities, rotation, area_review
+                    )
+                else:
+                    p, z, h, mode, geom_id = body(settings, item, constant_walls=constant if missing else None)
             except (RuntimeError, ValueError) as ex:
                 reject(item, str(ex))
                 continue
+            if guid in area_review:
+                ifc_footprint.height_evidence(item, scale, area_review[guid])
             p = affinity.rotate(p, rotation, origin=(0, 0))
             tag = category[0] + str(item.id())
             floor = "F" + str(level.id())
@@ -104,13 +118,15 @@ def survey(path, fingerprint):
                 id=tag, floor=floor, unit="", usage="UNASSIGNED",
                 category=category, kind=kind, wkt=p.wkt, z=z, h=h,
                 guid=guid, section=mode, geometry_guid=geom_id,
+                **(dict(storey_path=trail) if trail else {}),
             ))
             if category == "area":
                 rooms[guid] = dict(
                     has_boundaries=bool(item.BoundedBy),
                     id=tag, floor=floor, storey=level.Name, number=item.Name,
                     label=item.LongName, names=room_scope.names(item, rel), section_m2=p.area, z=z, height_m=h,
-                    wall_boundaries=ifc_faces.walls(item), quantities=ifc_faces.quantities(item, area_unit),
+                    wall_boundaries=ifc_faces.walls(item), quantities=quantities,
+                    **(dict(area_source=mode, area_status="review") if guid in area_review else {}),
                     exterior_windows=sorted({
                         b.RelatedBuildingElement.GlobalId
                         for b in (item.BoundedBy or ())
@@ -148,10 +164,12 @@ def survey(path, fingerprint):
         rooms=rooms,
         elements=rows,
         pending=pending,
+        **(dict(area_review=area_review) if area_review else {}),
         **(dict(wall_sections=findings) if findings else {}),
         **(dict(enclosure_review=closed) if closed else {}),
         construction_approved=False,
-        scope="World SI mid-height sections with full body height. Verify vertical variations, ceiling, structure, glazing, use and installation access separately.",
+        scope=("World SI space cuts. FootPrint rows retain plan area and body extent for review only. Check section, height, ceiling and access before sizing."
+               if area_review else "World SI mid-height sections with full body height. Verify vertical variations, ceiling, structure, glazing, use and installation access separately."),
     )
 
 
@@ -181,6 +199,8 @@ def architecture(data, brief, scope):
         raise ValueError("Unrecognised room use in the brief")
     if data["pending"]:
         raise ValueError("Unresolved geometry in the IFC survey")
+    if held := ifc_footprint.selected_holds(data, scope):
+        raise ValueError("Check IFC FootPrint and body before sizing " + ", ".join(held))
     for name, width in (("building", 18), ("source", 80), ("credit", 118)):
         v = cfg.get(name)
         if not isinstance(v, str) or not v.strip() or len(v) > width or not v.isprintable():
@@ -230,7 +250,8 @@ def prepare(data, brief):
 
 def schedule(data, b):
     if "scope" not in b["ifc"]:
-        return (None if data["pending"] else prepare(data, b)), None
+        held = data["pending"] or ifc_footprint.selected_holds(data, b["ifc"].get("rooms", {}))
+        return (None if held else prepare(data, b)), None
     scope, report = room_scope.classify(data, b)
     if not report["issues"]:
         try:
@@ -273,13 +294,20 @@ def store(d, data, building, report):
     d.mkdir(parents=True, exist_ok=False)
     save(d / "survey.json", data)
     plates = {}
+    if data.get("area_review"):
+        from importlib.util import find_spec
+        plates.update(area_holds=len(data["area_review"]),
+            plan_only=sum(v.get("source") == "plan" for v in data["area_review"].values()))
+        if find_spec("reportlab"):
+            from . import footprint_plate
+            plates.update(footprint_plate.generate(data, d / "Footprints.pdf"))
     if data.get("enclosure_review"):
         from importlib.util import find_spec
         if find_spec("reportlab"):
             from . import enclosure_plate
-            plates=enclosure_plate.generate(data,d/"Enclosures.pdf")
+            plates.update(enclosure_plate.generate(data,d/"Enclosures.pdf"))
         else:
-            plates=dict(section_review=None, section_pages=0, section_note="PDF requires the reports profile. See survey.json.")
+            plates.update(section_review=None, section_pages=0, section_note="PDF requires the reports profile. See survey.json.")
     if report is not None:
         save(d / "scope.json", report)
     if building is not None:
@@ -292,6 +320,7 @@ def store(d, data, building, report):
         model=str(d / "building.json") if building is not None else None,
         pending=len(data["pending"]),
         rooms=len(data["rooms"]),
+        through_spaces=sum(bool(r.get("storey_path")) for r in data.get("elements", [])),
         **(dict(section_cells=sum(len(x["cells"]) for x in data["enclosure_review"].values()),
                 cells_with_door=sum(x["door_linked"] for x in data["enclosure_review"].values()),
                 section_holds=sum(len(x["pending"]) for x in data["enclosure_review"].values()))
@@ -336,6 +365,7 @@ def dispatch(operation, model, brief, out, callback):
                     status="review",
                     scope=report,
                     pending=data["pending"],
+                    **(dict(area_review=data["area_review"]) if data.get("area_review") else {}),
                     ifc_sha256=data["ifc_sha256"],
                     brief_sha256=data["brief_sha256"],
                     construction_approved=False,

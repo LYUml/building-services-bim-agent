@@ -10,6 +10,18 @@ Start with `bsa coordination survey-ifc-air building.ifc --out inventory` or `bs
 
 See the [controlled boundary omission experiment](../../benchmarks/independent-hvac/README.md#missing-ifc-boundaries).
 
+## Compare room outlines and quantities
+
+When IFC products belong to a space, the survey follows a single explicit containment and aggregation path to the storey. The relationship IDs remain in `elements[].storey_path`. A missing storey, multiple parents or a cycle cannot be resolved from the nearest elevation.
+
+For a space with a failed horizontal cut, or a cut that cannot reproduce any of its declared gross and net floor quantities, BSA checks for an explicit IFC FootPrint. See `area_review` in the normal survey and `Footprints.pdf` with the reports profile. Use the space GUID and STEP number to find the source. Each panel overlays the plan and the mid-height body cut at one scale. The difference is their symmetric difference, including offsets even when two areas are equal. Matching compares one declared quantity per name in square metres with an allowance of one micrometre times the perimeter plus one square millimetre, expressed in SI units. This numerical check cannot define an acceptable construction tolerance.
+
+* A valid cut stays in the model. A sloped ceiling, shaft or change of section can explain a different plan area. Check the room profile before using either value.
+* A failed cut can retain an outline for review when a single horizontal plan and matching body base are available. In that case `section` is `footprint`, `section_m2` records plan area and the body extent is for identification only. Net area, gross area, extent and declared height remain separate. No clear height is inferred. Review any geometry error even when the plan area agrees with the quantity.
+* A selected room with an outstanding comparison blocks both shared and split design. Other floors keep their existing eligibility, subject to geometry and boundary checks. An unselected space is never substituted for a held room. Resolve the source conflict and survey again before authoring.
+
+The retired social services building provided 70 declared spaces. The original mid-height survey read 65 cuts. Five additional space records now carry plan geometry only. Twenty comparisons required review, including sixteen with at least one matching plan quantity and two with conflicting heights. The IFC relationships identified a storey for 77 more products. Of those, 75 had readable sections and two walls still failed geometry checks. Across the building seven wall geometry issues and 32 unfilled wall openings remained. The survey did not establish any of the 70 missing boundary assignments. No occupied area or system was approved from the comparison.
+
 ## Survey buildings exported without spaces
 
 When the source contains no readable rooms, run the same `survey-ifc-air` command without a brief. Keep the source model unchanged. Mid-height wall footprints can leave every space open when the exporter cut the insert into the wall body itself. Inspect `enclosure_review` in `survey.json` and `Enclosures.pdf` with the reports profile. The geometry and candidate references remain available in the section profile without ReportLab.

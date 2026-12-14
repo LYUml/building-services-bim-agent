@@ -80,6 +80,25 @@ def inventory():
     )
 
 
+def test_declared_plan_review_follows_the_selected_design_scope(inventory, task):
+    inventory["area_review"] = {
+        "B": dict(reason="review hall"),
+        "C": dict(reason="other level"),
+    }
+    assert not scope.classify(inventory, task)[1]["issues"]
+    inventory["area_review"]["A"] = dict(reason="Unverified height", source="plan")
+    rooms, report = scope.classify(inventory, task)
+    assert report["issues"] == [
+        dict(code="space_area", guid="A", reason="Unverified height")
+    ]
+    assert report["rooms"]["A"]["area_review"]["source"] == "plan"
+    with pytest.raises(ValueError, match="FootPrint"):
+        reader.architecture(inventory, task, rooms)
+    task["ifc"].pop("scope")
+    task["ifc"]["rooms"] = rooms
+    assert reader.schedule(inventory, task) == (None, None)
+
+
 def test_raw_labels_and_exclusion(inventory, task):
     item = Obj(ObjectType="Office space ", LongName=" Büro 5")
     rel = Obj(get_pset=lambda e, p, n: " BÜRO 3 ")

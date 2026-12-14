@@ -143,6 +143,10 @@ def classify(data, brief):
         if r["status"] == "unresolved":
             failures.append(dict(code="room_use", guid=guid, reason=r["reason"]))
     scope = {g: r["use"] for g, r in rows.items() if r["status"] == "selected"}
+    for guid in sorted(scope.keys() & data.get("area_review", {}).keys()):
+        info = data["area_review"][guid]
+        failures.append(dict(code="space_area", guid=guid, reason=info["reason"]))
+        rows[guid]["area_review"] = info
     if not scope:
         failures.append(dict(code="no_selected_rooms"))
     report["counts"] = {

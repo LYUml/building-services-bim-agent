@@ -235,6 +235,14 @@ def resolve(rows, rooms, storeys, hosts, external, prismatic):
         ]
         if spaces_here and not missing:
             continue
+        if any(s.get("section") == "footprint" for s in spaces_here):
+            findings[floor] = dict(
+                storey=level["name"],
+                status="review",
+                unresolved=sorted(missing),
+                reason="Check vertical profile of FootPrint-only spaces before boundary inference.",
+            )
+            continue
         if len(missing) != len(spaces_here):
             findings[floor] = dict(
                 storey=level["name"],
