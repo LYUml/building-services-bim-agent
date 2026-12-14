@@ -645,6 +645,7 @@ def run():
             log(key)
             symbols[key] = family(doc, key, item)
         ids = transaction(doc, "Air distribution", lambda: mount(doc, levels, symbols))
+        restore_job(doc, ids)
         doc.SaveAs(JOB["model"])
     finally:
         doc.Close(False)

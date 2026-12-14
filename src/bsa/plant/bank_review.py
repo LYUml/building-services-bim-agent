@@ -131,6 +131,19 @@ def run(model, brief, issued):
     check_json(d / "plan.json", plan)
     receipt = json.loads((d / "reopened.json").read_text())
     a = bank_issue.physical_model(m, level, plan, b)
+    if "native_review" in issue or (d / "NativeReview").is_dir():
+        from . import issue_audit
+
+        proof = issue_audit.certificate(d)
+        same(proof, issue.get("native_review"), "independent native review")
+        observed = issue_audit.verify(
+            a,
+            json.loads(safe(d / "NativeReview/services.json").read_bytes()),
+            json.loads(safe(d / "NativeReview/physical-paths.json").read_bytes()),
+        )
+        note = json.loads(safe(d / "NativeReview/check.json").read_bytes())
+        for field, value in observed.items():
+            same(note[field], value, field)
     if "air_tables" in receipt:
         from .air_tables import verify_issue
 

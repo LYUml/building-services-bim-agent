@@ -234,6 +234,7 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
         raise ValueError("Shared air source changed during issue")
     result = dict(
         building=m["building"],
+        native_review=native.issue_audit.certificate(d),
         sha256=artifacts,
         report_sha256=digest(report),
         pages=pages,
@@ -261,6 +262,7 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
     save(d / "issue.json", result)
     return dict(
         issue=str(d / "issue.json"),
+        native_review=result["native_review"],
         **details,
         traced=live["traced"],
         checked=live["checked"],

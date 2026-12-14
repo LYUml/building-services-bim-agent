@@ -51,7 +51,11 @@ def prior(folder, hashes, config):
     inputs = {k: source / v for k, v in names.items()}
     if not all(workspace.allowed(p) for p in [*inputs.values(), source / "issue.json"]):
         raise ValueError("Previous project issue required")
-    saved = json.loads((source / "issue.json").read_bytes())["sha256"]
+    from bsa.plant.issue_audit import bind_previous
+
+    issue = json.loads((source / "issue.json").read_bytes())
+    bind_previous(source, issue)
+    saved = issue["sha256"]
     if [saved[k] for k in ("Model", "Brief")] != hashes or any(
         sha(p) != saved[k] for k, p in inputs.items()
     ):

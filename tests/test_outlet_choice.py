@@ -237,3 +237,27 @@ def test_omni_above_and_below_ceiling_and_dry_limits(b):
     rows = [dict(terminal="OMNI24", diameter_mm=254)]
     assert terminals.drop_label(rows) == "Supply drop 520 mm"
     assert terminals.drop_label(rows + [{}]) == "Supply drop 440 / 520 mm"
+
+
+def test_service_panel_notes_clear_the_legend_after_reopen(tmp_path):
+    import ezdxf
+
+    path = tmp_path / "readback.dxf"
+    names = ["TMS24", "OMNI24"]
+    items = {"S01": dict(selection=names[0]), "S02": dict(selection=names[1])}
+    sheet = dict(window=[200, 100, 0, 0], scale=40)
+    doc = ezdxf.new("R2013")
+    for i, text in enumerate(terminals.panel_notes(names)):
+        y = terminals.panel_note_y(i)
+        assert y - 84 >= 8 and 111 - y >= 9
+        note = doc.modelspace().add_text(
+            text, dxfattribs=dict(insert=(200 + 472 * 40, 100 + y * 40))
+        )
+    doc.saveas(path)
+    terminals.verify_panel_notes(path, sheet, ["Z01", "Z02"], items)
+    note.dxf.insert = (200 + 472 * 40, 100 + 85 * 40)
+    doc.saveas(path)
+    with pytest.raises(ValueError, match="inlet and neck"):
+        terminals.verify_panel_notes(path, sheet, ["Z01", "Z02"], items)
+    with pytest.raises(ValueError, match="layout"):
+        terminals.panel_note_y(2)

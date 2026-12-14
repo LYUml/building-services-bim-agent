@@ -4,6 +4,52 @@
 
 `bsa_issue_plant` and `bsa_issue_room_air` check the two actual Revit ends on direct links during authoring and after reopening. On a standalone project with documented missing junctions, `bsa_connect_hvac` creates only the requested links and fittings in a fresh copy. The issuer and repair writer share [face checks](../../src/bsa/plant/_physical.py). A separate Revit process inventories all MEP elements in the saved copy. The [read-only comparison](../../src/bsa/plant/joint_check.py) cannot create or reconnect elements. Use `bsa_reopen_hvac` alone when judging a submission.
 
+## Automatic checks during issue
+
+Use the normal [room air](IFC_ROOM_AIR.md) or [shared air](SHARED_AIR.md) command on a supported source model. No project authoring script, prior RVT, joint list or repair flag is needed. Both use the same [native author](../../src/bsa/plant/native.py). Supply the weather file named by the simulation brief. Keep outputs separate from every earlier issue.
+
+```powershell
+bsa coordination issue-room-air building.ifc brief.json --weather station.epw --out initial --revit $revit --runner $runner --autocad $autocad
+bsa coordination issue-room-air building.ifc changed.json --weather station.epw --revise-from initial --out revised --revit $revit --runner $runner --autocad $autocad
+bsa coordination issue-plant building.ifc shared.json --weather station.epw --out shared --revit $revit --runner $runner --autocad $autocad
+```
+
+1. The generated design specifies each run, both owners, connector positions, size, service and branch duty. Before saving, [the writer](../../src/bsa/plant/_feedback.py) checks every direct joint and the live parameter on each preset terminal. It can join two matching empty faces or restore a writable instance duty on a generated terminal in one transaction. The checks run again after regeneration and commit. Ambiguous faces, occupied ports, conflicting drivers, wrong geometry and protected elements stop the job. There is no nearest-neighbour fallback or change to the specified air demand.
+2. The author reopens its own saved candidate. A separate Revit process then reads `host/Unissued.rvt` without changing any elements. The [comparison](../../src/bsa/plant/issue_audit.py) requires full coverage of the design and the observed inventory, opposing reciprocal faces, sizes and lengths, positive duties, direction, every terminal path to the intended unit, condensate continuity and grades, displayed schedule cells and the straight-run interference screen. A mismatch withholds `Air.rvt`. A failed issue may retain diagnostic files. Only an issue with its final manifest is ready for further review.
+3. Inspect `reopened.json` under `placement.feedback` for actual corrections and `NativeReview/check.json` for the independent inventory. `issue.json` binds the check to the model, design and both readbacks. Preserve all of these for replay. A new split issue with `revise_from` rechecks the preceding evidence again before delivery. Use a fresh directory and retain the previous issue for rollback.
+4. Check performance, literature limits, actual service space, clearance outside the straight runs and the AutoCAD plots independently. A verified connection record says nothing about field delivery or product approval. A split revision with pending wind, cooling rating or low fan evidence stays on hold.
+
+### Development checks
+
+With the dedicated Revit host paths set in `BSA_TEST_REVIT` and `BSA_TEST_PYREVIT`, run the following from the installed development checkout.
+
+```powershell
+python -B -m pytest -p no:cacheprovider -q tests/test_plant_feedback.py tests/test_plant_placement.py
+```
+
+Both host tests ran in the 43 passing cases. In a three-storey fixture the test disconnected one terminal and assigned zero flow to a different one before saving. The writer restored the pair and raised the duty from 0 to the specified 710 m³/h in one transaction. Independent readback found 224 ports, 112 physical pairs, 24 directed traces, 56 duct and 24 terminal flow cells, zero open ports and zero warnings. Moving one family target 2 mm in the negative test stopped the job before the first duct and produced no issued RVT.
+
+The KIT Institute shared-air development replay used the source IFC, named floor brief and weather through `bsa_issue_plant`. The independent Revit capture contained 400 ports in 200 pairs, all 42 terminal paths and 142 matching schedule flows. No corrections, open ports, zero assignments on active terminals, straight-run overlaps or Revit warnings were observed. A further `bsa_reopen_hvac` read the same RVT. The read-only `bsa_review_plant` replay covered 204 elements, 34 openings, 942 drawing texts, eight simulation cases and 21 report pages. AutoCAD reopened M-101, M-501 and M-601. The operator inspected all three plots. The selected simulation predicted 21,807.21 kWh of annual electricity for the specified scope and at most 9.25 occupied hours outside the temperature limits in any room. Field air delivery and equipment approval remain open.
+
+The split regression used four offices on a different KIT storey. The operator supplied the same IFC and EPW in both calls to `bsa_issue_room_air`, changing only the assumed headcount in room 201 from three to seven in the second brief. Both rounds used the built-in author. There was no manual model intervention. The second call passed `revise_from` and preserved the original manifest and checked files.
+
+| Reopened design or model result | First issue | Changed occupancy |
+|---|---:|---:|
+| Room 201 cooling duty, W | 2,135 | 3,056 |
+| Required outdoor air, L/s | 22.39 | 42.39 |
+| Supply and return, L/s each | 145 | 263 |
+| Branch diameter, mm | 254 | 355.6 |
+| Indoor and outdoor units | FDXM35F9 / RXM35R9 | FDXM50F9 / RXM50R |
+| Outlet | OMNI24 | TMS24 |
+| Liquid and gas line, m each | 3.42 | 3.19 |
+| Condensate fall, mm | 57.8 | 41.2 |
+| Room 201 occupied comfort compliance | 90.75% | 90.05% |
+| Four-room annual model electricity, kWh | 10,534.83 | 10,876.82 |
+
+The other three installations were retained. No degradation was found in their replayed coverage, loaded air, comfort or unmet hours. Both revisions had 40 reciprocal pairs, eight directed terminal paths, four condensate routes, 16 matching airflow cells, zero open ports, zero assigned-but-zero active terminal flows, zero straight overlaps and zero Revit warnings. Both went through fresh AutoCAD reopen and visual plot inspection on M-001, M-101, M-102 and M-501. The printed M-501 note bounding box previously overlapped a divider by 0.07 mm. After repositioning, the printed clearance on the initial issue was 6.95 mm.
+
+The air quantities are design and model values. The annual result is simulated. Existing balanced outdoor air requires site confirmation. The change disposition holds for wind and discharge evidence and the cooling rating basis. These are development runs on seen architecture. None counts as a new comparison or a construction approval.
+
 ## Run in a project workspace
 
 Start with a same-release local RVT, the host paths provisioned at setup and a fresh folder under the explicitly selected project root. Preserve the original RVT for rollback. The following example assumes the user has selected the project root in the host environment.

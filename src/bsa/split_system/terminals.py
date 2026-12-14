@@ -137,6 +137,14 @@ def panel_notes(names):
     ]
 
 
+def panel_note_y(index):
+    # A1 paper millimetres. Leave space below the last provision at 111
+    # and above the legend divider at 84, including font descenders.
+    if index not in (0, 1):
+        raise ValueError("Additional assembly notes need a new sheet layout")
+    return 102 - 10 * index
+
+
 def verify_panel_notes(path, sheet, keys, items):
     notes = panel_notes(items["S" + k[1:]]["selection"] for k in keys)
     if not notes:
@@ -151,7 +159,7 @@ def verify_panel_notes(path, sheet, keys, items):
             e.dxf.text
             for e in entities
             if abs((e.dxf.insert.x - x0) / scale - 472) < 0.05
-            and abs((e.dxf.insert.y - y0) / scale - (95 - i * 10)) < 0.05
+            and abs((e.dxf.insert.y - y0) / scale - panel_note_y(i)) < 0.05
         ]
         if vals != [s]:
             raise ValueError("Service sheet inlet and neck")

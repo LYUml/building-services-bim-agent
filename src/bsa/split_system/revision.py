@@ -81,6 +81,9 @@ def snapshot(folder, destination):
     files[brief] = sha["Brief"]
     prev = dict(files=files, digest=manifest, info=info)
     check_manifest(prev)
+    from bsa.plant.issue_audit import bind_previous
+
+    bind_previous(root, info, files=files)
     prev.update(
         model=read(model),
         brief=read(brief),
@@ -279,6 +282,24 @@ def limits(annual, key):
     )
 
 
+def open_evidence(service, annual):
+    """Outstanding site and product evidence is independent of layout retention."""
+    from . import low_speed
+
+    pending = []
+    wind = service.get("wind", {})
+    if wind.get("status") != "pass" or wind.get("site_verified") is not True:
+        pending.append("Outdoor wind and discharge")
+    rating = annual.get("cooling_basis", {})
+    if rating.get("status") != "pass" or rating.get("verified_rating") is not True:
+        pending.append("Cooling rating basis")
+    for key, item in sorted(service["rooms"].items()):
+        low = item["air"].get("low_fan")
+        if not low or low_speed.status(low) != "Model":
+            pending.append(key + " low fan duty")
+    return pending
+
+
 def compare(previous, proposal, native, service, annual):
     record = proposal["revision"]
     rooms = {}
@@ -359,6 +380,7 @@ def compare(previous, proposal, native, service, annual):
         previous_issue_sha256=previous["digest"],
         rooms=rooms,
         review=findings,
+        open_evidence=open_evidence(service, annual),
         previous=totals(previous["service"], previous["annual"]),
         current=totals(service, annual),
         construction_approved=False,
@@ -367,6 +389,7 @@ def compare(previous, proposal, native, service, annual):
 
 def disposition(change, failed, uncertain, alerts, service, coordination):
     problems = list(change["review"])
+    problems.extend(change.get("open_evidence", []))
     if alerts:
         problems.append("Host warnings")
     if service["status"] != "pass":
@@ -448,7 +471,7 @@ def pages(data, page, row, txt, ink, rust):
         txt(
             37,
             512,
-            f"Additional review items in revision.json     {len(data['review'])}     /     Check field conditions and verify the plots before acceptance.",
+            f"Changes to review    {len(data['review'])}     /     Evidence pending    {len(data.get('open_evidence', []))}     /     See revision.json and verify the plots before acceptance.",
             10,
             rust,
         )

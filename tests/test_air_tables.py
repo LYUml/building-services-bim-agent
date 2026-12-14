@@ -7,7 +7,9 @@ from bsa.plant import air_tables
 
 @pytest.fixture
 def sample():
-    quantities = dict(ducts=dict(BS=dict(q=90)), nodes=dict(S=dict(kind="terminal")))
+    quantities = dict(
+        ducts=dict(BS=dict(q=90, a="Fan", b="S")), nodes=dict(S=dict(kind="terminal"))
+    )
     receipt = dict(items={}, air_tables=[])
     for idx, (role, mark) in enumerate((("DuctTerminal", "S"), ("DuctCurves", "BS"))):
         row = dict(index=1, mark=mark, flow="25.0 L/s", comment="Design duty 25.00 L/s")
@@ -30,6 +32,18 @@ def sample():
             displayed_flow=dict(m3h=90, text=row["flow"]),
         )
     return quantities, receipt
+
+
+def test_issue_uses_graph_without_duct_mark_convention(sample):
+    plan, receipt = sample
+    branch = plan["ducts"].pop("BS")
+    plan["ducts"]["Nonstandard"] = branch
+    receipt["items"]["Nonstandard"] = receipt["items"].pop("BS")
+    receipt["air_tables"][1]["rows"][0]["mark"] = "Nonstandard"
+    assert air_tables.verify_issue(*sample)["DuctTerminal"] == 1
+    plan["ducts"]["extra"] = branch
+    with pytest.raises(ValueError, match="ambiguous design branch"):
+        air_tables.verify_issue(*sample)
 
 
 def test_issue_cross_checks_both_schedules(sample):

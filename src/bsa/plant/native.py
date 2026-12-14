@@ -4,7 +4,8 @@ import os
 import math
 from pathlib import Path
 from bsa import revit_batch
-from . import air_tables, interference
+from bsa.source_refs import file_hash
+from . import air_tables, interference, issue_audit
 
 
 def payload(m, b, a, out, templates):
@@ -95,6 +96,12 @@ def author(m, b, a, out, revit, runner):
         / ("RVT " + Path(revit).parent.name.split()[-1])
     )
     job = payload(m, b, a, out, templates)
+    source = file_hash(out / "plan.json") if (out / "plan.json").is_file() else None
+    candidate = out / "host" / "Unissued.rvt"
+    final = out / "Air.rvt"
+    if final.exists():
+        raise ValueError("Preserve the prior issue. Select a fresh directory.")
+    job["model"] = str(candidate)
     for name in ("template", "family"):
         if not Path(job[name]).is_file():
             raise ValueError("Missing metric template " + job[name])
@@ -104,8 +111,16 @@ def author(m, b, a, out, revit, runner):
     tables = Path(__file__).parents[1] / "_bim" / "_air_tables.py"
     job["tables"] = True
     physical = Path(__file__).with_name("_physical.py").read_text(encoding="utf8")
+    feedback = Path(__file__).with_name("_feedback.py").read_text(encoding="utf8")
     script = "\n\n".join(
-        [physical, placement, preset, tables.read_text(encoding="utf8"), script]
+        [
+            physical,
+            placement,
+            preset,
+            feedback,
+            tables.read_text(encoding="utf8"),
+            script,
+        ]
     )
     if "levels" in job:
         from bsa.roomair import frame
@@ -128,4 +143,19 @@ def author(m, b, a, out, revit, runner):
     if job.get("project_angle"):
         frame.verify(a["levels"], job["project_angle"], data["survey"]["frame"])
     air_tables.verify_issue(a, data)
+    if status != 0:
+        raise ValueError("Native author did not exit cleanly")
+    record = issue_audit.run(
+        a, candidate, out / "NativeReview", revit, runner, source=source
+    )
+    if (
+        record["status"] != "verified"
+        or final.exists()
+        or file_hash(candidate) != record["native"]["sha256"]
+        or file_hash(out / "reopened.json") != record["author_sha256"]
+        or source is not None
+        and file_hash(out / "plan.json") != source
+    ):
+        raise ValueError("Source or reviewed native files changed before promotion")
+    candidate.rename(final)
     return data, status

@@ -243,6 +243,22 @@ def test_review_never_promotes_an_unverified_change():
         dict(alerts=["warning"]),
         dict(service={"status": "review"}),
         dict(coordination={"topics": 1}),
+        dict(change=dict(change, open_evidence=["Cooling rating basis"])),
         dict(change=dict(change, review=["Z002 loaded airflow"])),
     ):
         assert run(**opts)["status"] == "hold"
+
+
+def test_outstanding_evidence_is_independent_of_physical_replay():
+    service = dict(
+        rooms={"X": dict(air={})}, wind=dict(status="pass", site_verified=False)
+    )
+    annual = dict(cooling_basis=dict(status="review", verified_rating=False))
+    assert revision.open_evidence(service, annual) == [
+        "Outdoor wind and discharge",
+        "Cooling rating basis",
+        "X low fan duty",
+    ]
+    service["wind"]["site_verified"] = True
+    annual["cooling_basis"].update(status="pass", verified_rating=True)
+    assert revision.open_evidence(service, annual) == ["X low fan duty"]

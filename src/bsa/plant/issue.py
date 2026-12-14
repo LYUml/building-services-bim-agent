@@ -121,6 +121,7 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad, weather=Non
         raise ValueError("Inputs changed during issue")
     result = dict(
         building=m["building"],
+        native_review=native.issue_audit.certificate(d),
         sha256=artifacts,
         report_sha256=digest(report),
         pages=pages,
@@ -136,6 +137,7 @@ def run(model, brief, out, *, proposal=None, revit, runner, autocad, weather=Non
     save(d / "issue.json", result)
     return dict(
         issue=str(d / "issue.json"),
+        native_review=result["native_review"],
         traced=r["traced"],
         checked=r["checked"],
         dwg_reopened=len(sheets),

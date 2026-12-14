@@ -35,13 +35,19 @@ def verify_flow(mark, display, text, target):
 
 def verify_issue(plan, receipt):
     """BSA authors one complete itemized schedule for terminals and one for ducts."""
+    incident = defaultdict(list)
+    for d in plan["ducts"].values():
+        for side in ("a", "b"):
+            incident[d[side]].append(d)
+    terminals = {}
+    for mark, node in plan["nodes"].items():
+        if node["kind"] == "terminal":
+            if len(incident[mark]) != 1:
+                raise ValueError("Missing or ambiguous design branch at " + mark)
+            terminals[mark] = incident[mark][0]["q"]
     expected = {
         "DuctCurves": {k: d["q"] for k, d in plan["ducts"].items()},
-        "DuctTerminal": {
-            k: plan["ducts"]["B" + k]["q"]
-            for k, n in plan["nodes"].items()
-            if n["kind"] == "terminal"
-        },
+        "DuctTerminal": terminals,
     }
     checked = {}
     for role, targets in expected.items():

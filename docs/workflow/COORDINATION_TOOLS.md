@@ -1,5 +1,9 @@
 # BIM and CAD coordination tools
 
+## Issue from architecture
+
+Use `bsa_issue_plant` for [shared air](SHARED_AIR.md) or `bsa_issue_room_air` for [split rooms](IFC_ROOM_AIR.md). Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs.
+
 ## Install designed HVAC connections
 
 Call `bsa_connect_hvac(model, intent, out)` on a local standalone RVT with a source-bound connection design. Read the [joint contract and development evidence](HVAC_JOINTS.md) before allowing an offset. Use `bsa_reopen_hvac` alone for independent inspection. The authoring command changes a fresh project copy and withholds `Connected.rvt` on any failed request. Successful joint checks cover the specified connections only.

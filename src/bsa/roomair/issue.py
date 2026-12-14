@@ -416,6 +416,7 @@ def run(
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        native_review=host.issue_audit.certificate(d),
         **(dict(installation_plans=index) if service and index else {}),
         **(
             dict(control_study=controls.status(p["control_study"]))

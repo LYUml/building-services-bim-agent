@@ -128,6 +128,14 @@ creation, saved authored persistence or successful IFC interchange.
 
 Read [the native adapter guide](../../../adapters/revit/README.md) for invocation, request fields, supported observations and current evidence. Use [the Revit/MOOSAS review](../../../docs/bim/REVIT_MOOSAS_DIRECTION.md) when choosing a bridge or analysis interface. Commands below run from the repository root.
 
+For supported IFC shared-air or split design, start with `bsa_issue_plant` or
+`bsa_issue_room_air` from the source and brief. Read the [native issue checks](../../../docs/workflow/HVAC_JOINTS.md#automatic-checks-during-issue).
+Keep the previous folder for a revision. Inspect `placement.feedback` and
+`NativeReview/check.json` as well as the issue manifest. The author can restore
+empty intended joints and terminal settings once on its own new model.
+The independent capture has no write operation. Preserve every held item and
+verify performance and plotted drawings separately.
+
 ## Select the actual capability
 
 The C# adapter is compiled against the installed Revit 2027 API. Revit has discovered its registered read-only command, but actual invocation was blocked by Windows Code Integrity (events 3077/3033); no native inventory was produced. See [the load evidence](../../../docs/evidence/moosas-review/revit-native-policy-block.json). Do not repeat registration or switch loaders as a remedy for this policy failure. Revit Home startup, a successful build or a generated manifest does not establish model access. A bridge advertising pipe creation may only generate DirectShape cylinders; inspect actual native Pipe objects and connectors before calling it MEP authoring.
