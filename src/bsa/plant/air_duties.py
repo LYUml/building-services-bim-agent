@@ -73,7 +73,7 @@ def _resolve(rows):
 def schedule(data, digest):
     if (
         not isinstance(data, dict)
-        or set(data) - {"design_comments"}
+        or set(data) - {"design_comments", "pressure"}
         != {"schema", "model_sha256", "basis", "terminals"}
         or data["schema"] != "bsa.air-duties/1"
         or data["model_sha256"] != digest
@@ -116,7 +116,7 @@ def schedule(data, digest):
     return _resolve(rows)
 
 
-def _circuit(items, ports, keys, duties, target, directions):
+def _circuit(items, ports, keys, duties, target, directions, routes):
     """Each component is a single physical tree with one equipment port."""
     system = ports[keys[0]]["system"]
     graph, sides, sources, leaves = defaultdict(list), {}, [], []
@@ -177,6 +177,7 @@ def _circuit(items, ports, keys, duties, target, directions):
             )
         directions[k] = direction
         path = paths[k[0]]
+        routes[mark] = [sides[a, b] for a, b in zip(path, path[1:])] + [k]
         for a, b in zip(path, path[1:]):
             target[sides[a, b]] += t["flow_lps"]
             target[sides[b, a]] += t["flow_lps"]
@@ -247,12 +248,13 @@ def plan(capture, duties):
             "Cover all terminals exactly once. Check "
             + str(sorted(set(terminals) ^ set(duties)))
         )
-    target, directions = defaultdict(float), {}
+    target, directions, routes = defaultdict(float), {}, {}
     for keys in systems.values():
         if len({(ports[k]["system"], ports[k]["classification"]) for k in keys}) != 1:
             raise ValueError("Inconsistent system name or classification")
-        _circuit(items, ports, keys, duties, target, directions)
+        _circuit(items, ports, keys, duties, target, directions, routes)
     return dict(
+        routes=routes,
         ports=ports,
         targets=dict(target),
         directions=directions,

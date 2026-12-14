@@ -10,7 +10,7 @@ from .bank_space import solids
 
 
 class Page:
-    def __init__(self, m, name, title, scale, origin):
+    def __init__(self, m, name, title, scale, origin, *, register=False):
         self.scale = scale
         self.origin = origin
         layers = {
@@ -47,24 +47,50 @@ class Page:
         self.text(
             347,
             576,
-            "HVAC    /    " + m["building"] + "    /    " + m["ifc_scope"]["storey"],
+            "HVAC    /    VENTILATION    /    AIR BALANCE"
+            if register
+            else "HVAC    /    "
+            + m["building"]
+            + "    /    "
+            + m["ifc_scope"]["storey"],
             3.7,
             True,
         )
         self.text(676, 576, "MECHANICAL    /    FOR REVIEW", 3.7, True)
         self.text(14, 549, title, 8, True)
         self.text(
-            14, 34, m["source"] + "    /    IFC    " + m["ifc_sha256"][:16], 4, True
+            14,
+            34,
+            m["source"]
+            if register
+            else m["source"] + "    /    IFC    " + m["ifc_sha256"][:16],
+            4,
+            True,
         )
         self.text(14, 21, m["credit"], 3.1)
         self.text(
             139,
             9,
-            "Proposed service spaces and wall penetrations. Confirm structure, fire protection, access and equipment before use.",
+            "Review pressure allowances, fan controls and damper authority before installation."
+            if register
+            else "Proposed service spaces and wall penetrations. Confirm structure, fire protection, access and equipment before use.",
             3.1,
         )
-        self.text(623, 29, name + "    /    1 : " + str(scale), 6, True)
-        self.text(623, 11, "Dimensions in mm    /    Airflows in m3/h", 3.4)
+        self.text(
+            623,
+            29,
+            name + ("    /    NTS" if register else "    /    1 : " + str(scale)),
+            6,
+            True,
+        )
+        self.text(
+            623,
+            11,
+            "Diameter in mm    /    Airflows in L/s"
+            if register
+            else "Dimensions in mm    /    Airflows in m3/h",
+            3.4,
+        )
 
     def pt(self, x, y):
         return [

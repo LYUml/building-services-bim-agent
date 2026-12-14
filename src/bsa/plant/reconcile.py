@@ -49,7 +49,7 @@ def _write(model, work, targets, revit, runner, *, comments):
     )
 
 
-def run(model, duties, out, *, revit, runner):
+def run(model, duties, out, *, revit, runner, autocad=None):
     model, duties, out = (Path(p).resolve() for p in (model, duties, out))
     if not workspace.intake_output(out) or out.exists():
         raise ValueError("Use a fresh project directory")
@@ -63,6 +63,15 @@ def run(model, duties, out, *, revit, runner):
     original, inputs = file_hash(model), file_hash(duties)
     data = read_json(duties)
     rows = air_duties.schedule(data, original)
+    if "pressure" in data:
+        from . import air_pressure
+
+        air_pressure.validate(data["pressure"])
+        if autocad and (
+            Path(autocad).name.lower() != "accoreconsole.exe"
+            or not Path(autocad).is_file()
+        ):
+            raise ValueError("Pressure drawings need AutoCAD Core Console")
     out.mkdir(parents=True)
     schedule = out / "Duties.json"
     shutil.copyfile(duties, schedule)
@@ -101,8 +110,23 @@ def run(model, duties, out, *, revit, runner):
         ):
             raise ValueError("Design inputs changed before family edit")
         plan = air_duties.plan(first, rows)
+        scheduled = None
+        if "pressure" in data:
+            basis = data["pressure"]
+            scheduled = air_pressure.evaluate(first, plan, rows, basis, observed=False)
+            path = out / "pressure-plan.json"
+            revit_services.write(path, scheduled)
+            record["pressure_plan_sha256"] = file_hash(path)
+            if not scheduled["supported"]:
+                raise ValueError(
+                    "Fan or duct limit. Inspect pressure-plan.json before changing the design."
+                )
+            try:
+                initial = air_pressure.evaluate(first, plan, rows, basis, observed=True)
+            except ValueError as error:
+                initial = dict(unavailable=str(error))
         comments, pending = air_tables.comment_changes(
-            first, plan, data.get("design_comments", [])
+            first, plan, data.get("design_comments", []), pressure=scheduled
         )
         revit_services.write(
             out / "comments.json", dict(updates=comments, pending=pending)
@@ -146,6 +170,56 @@ def run(model, duties, out, *, revit, runner):
             raise ValueError(
                 "Reopened air evidence disagrees with design. See air-duties.json"
             )
+        if scheduled:
+            measured_plan = air_duties.plan(second, rows)
+            live = air_pressure.evaluate(
+                second, measured_plan, rows, basis, observed=True
+            )
+            path = out / "pressure.json"
+            revit_services.write(
+                path,
+                dict(
+                    before=initial,
+                    after=live,
+                    design_sha256=inputs,
+                    model_sha256=after["sha256"],
+                    capture_sha256=after["capture_sha256"],
+                ),
+            )
+            record["pressure_sha256"] = file_hash(path)
+            air_pressure.compare(scheduled, live)
+            for edit in comments:
+                mark = edit["mark"]
+                if mark in live["equipment"] and air_tables.PRESSURE.search(
+                    edit["after"]
+                ):
+                    if (
+                        air_tables.pressure_text(edit["after"], live["equipment"][mark])
+                        != edit["after"]
+                    ):
+                        raise ValueError(
+                            mark
+                            + " / pressure annotation differs from reopened calculation"
+                        )
+            record["ventilation_units_checked"] = len(live["equipment"])
+            from . import air_report
+
+            packet = read_json(path)
+            report = out / "Performance.pdf"
+            record["report_pages"] = air_report.publish(report, packet, record)
+            record["report_sha256"] = file_hash(report)
+            record["register"] = "AutoCAD unavailable"
+            if autocad:
+                from . import air_register
+
+                record["register"] = air_register.publish_drawings(out, packet, autocad)
+            if (
+                record["pressure_sha256"] != file_hash(path)
+                or record["pressure_plan_sha256"]
+                != file_hash(out / "pressure-plan.json")
+                or record["report_sha256"] != file_hash(report)
+            ):
+                raise ValueError("Pressure evidence changed while issuing the register")
         if (
             file_hash(model) != original
             or file_hash(duties) != inputs

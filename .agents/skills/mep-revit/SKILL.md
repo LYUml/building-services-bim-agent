@@ -21,6 +21,12 @@ List only confirmed design fields in `design_comments`. Inspect the actual
 formatted schedule cells and `comments.json` after every change. Check any
 pressure or performance text against a fresh calculation.
 
+For round, dedicated four-port ventilation, supply the [pressure inputs](../../../docs/workflow/VENTILATION_REPLAY.md).
+Check both weather legs, full-speed margin, critical paths and each balancing
+allowance. Verify the design basis and real products before changing equipment.
+Compare the saved model, M-610 register and performance pages independently.
+Report outstanding Revit warnings even when every air path agrees.
+
 For the Pacific Residence L1 recirculating cooling exercise, call `bsa_survey_air_floor` with
 the authorised standalone building, level and family from `benchmarks/residential/order.json`.
 Pass its floor.json and the brief to `bsa_issue_residential_air` with a fresh output directory.

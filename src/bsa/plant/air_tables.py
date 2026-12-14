@@ -78,7 +78,27 @@ def _design_text(text, old, new):
     return text[: match.start(1)] + value + text[match.end(1) :]
 
 
-def comment_changes(capture, plan, bindings):
+PRESSURE = re.compile(r"\bloaded (supply|extract) ([0-9]+(?:\.[0-9]+)?) Pa\b", re.I)
+
+
+def pressure_text(text, unit):
+    """Only the two explicitly designated loaded design pressure fields."""
+
+    def update(match):
+        name = "S" if match[1].lower() == "supply" else "E"
+        decimals = len(match[2].partition(".")[2])
+        value = unit["sides"][name]["loaded_pa"]
+        return f"loaded {match[1]} {value:.{decimals}f} Pa"
+
+    if sorted(m[1].lower() for m in PRESSURE.finditer(text)) != [
+        "extract",
+        "supply",
+    ] or PROTECTED.search(text):
+        raise ValueError("Expected a unique pair of loaded design pressures")
+    return PRESSURE.sub(update, text)
+
+
+def comment_changes(capture, plan, bindings, *, pressure=None):
     """Follow an explicit list of project design fields, never a free-text command."""
     marks = Counter(e["mark"] for e in capture["elements"])
     targets = defaultdict(list)
@@ -113,9 +133,13 @@ def comment_changes(capture, plan, bindings):
             replacement = _design_text(text, *live[0])
         except ValueError as error:
             raise ValueError(f"{mark} / {error}") from error
-        if changed and replacement != text:
+        checked = pressure and mark in pressure["equipment"] and PRESSURE.search(text)
+        if checked:
+            replacement = pressure_text(replacement, pressure["equipment"][mark])
+        if (changed or checked) and replacement != text:
             edits.append(dict(mark=mark, uid=uid, before=text, after=replacement))
-            if re.search(r"\b(?:Pa|kPa|W|kW|dB[A-Z]?)\b", text, re.I):
+            remaining = PRESSURE.sub("", text) if checked else text
+            if re.search(r"\b(?:Pa|kPa|W|kW|dB[A-Z]?)\b", remaining, re.I):
                 pending.append(
                     dict(
                         mark=mark,

@@ -134,3 +134,12 @@ def power_w(q_m3s, pressure_pa, efficiency):
     if number(efficiency, "fan efficiency", positive=True) > 1:
         raise ValueError("Invalid fan efficiency")
     return number(q_m3s, "fan flow") * number(pressure_pa, "fan pressure") / efficiency
+
+
+def pick_fan(curves, q_m3s, required_pa):
+    """Wenta Fan.PickFan. Keep the caller's declared preference order."""
+    for index, curve in enumerate(curves):
+        reserve = margin(curve, q_m3s, required_pa)
+        if reserve is not None and reserve >= 0:
+            return index
+    return None
