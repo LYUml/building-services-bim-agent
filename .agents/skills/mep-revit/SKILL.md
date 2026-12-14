@@ -17,6 +17,9 @@ with the original model and [source-bound duties](../../../docs/workflow/COORDIN
 for a new working RVT. Declare dependencies from the design brief. Never derive a
 requested duty from the same connector under test. Preserve the prior issue and
 recheck pressure, capacity, annotations, schedules and plots before delivery.
+List only confirmed design fields in `design_comments`. Inspect the actual
+formatted schedule cells and `comments.json` after every change. Check any
+pressure or performance text against a fresh calculation.
 
 For the Pacific Residence L1 recirculating cooling exercise, call `bsa_survey_air_floor` with
 the authorised standalone building, level and family from `benchmarks/residential/order.json`.

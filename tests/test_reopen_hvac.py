@@ -929,7 +929,7 @@ def test_publish_only_reopened_revision(tmp_path, monkeypatch, air_tree, model, 
             sha256=reconcile.file_hash(path), capture_sha256=reconcile.file_hash(file)
         )
 
-    def write(path, work, targets, *args):
+    def write(path, work, targets, *args, comments):
         assert path != source and len(targets) == 3
         path.write_bytes(b"written")
         return dict(instances=len(targets))

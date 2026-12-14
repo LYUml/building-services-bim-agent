@@ -340,6 +340,19 @@ def mount(doc, levels, symbols):
 
 
 def inspect(doc, ids):
+    # Rolling back an edit invalidates Revit's calculated flow cells. Verify
+    # editability first, then request calculation and read the displayed rows.
+    test = DB.Transaction(doc, "Check editable identifiers then roll back")
+    test.Start()
+    try:
+        for key, uid in ids.items():
+            obj = doc.GetElement(uid)
+            tag(obj, "Check-" + key)
+            if mark(obj) != "Check-" + key:
+                raise ValueError("Locked " + key)
+    finally:
+        test.RollBack()
+    systems_read = evaluate_air_systems(doc) if JOB.get("tables") else []
     data = {}
     for key, uid in ids.items():
         e = doc.GetElement(uid)
@@ -372,6 +385,8 @@ def inspect(doc, ids):
             category=e.Category.Name,
         )
         if isinstance(e, DB.Mechanical.Duct):
+            if JOB.get("tables"):
+                row["displayed_flow"] = displayed_airflow(e)
             flow = e.get_Parameter(BIP.RBS_DUCT_FLOW_PARAM).AsDouble() * factor
             row.update(
                 q=flow,
@@ -392,21 +407,13 @@ def inspect(doc, ids):
                 )
             duty_param = e.LookupParameter("Design airflow")
             if duty_param:
+                if JOB.get("tables"):
+                    row["displayed_flow"] = displayed_airflow(e)
                 row.update(
                     airflow=duty_param.AsDouble() * factor,
                     writable_flow=not duty_param.IsReadOnly,
                 )
         data[key] = row
-    test = DB.Transaction(doc, "Check editable identifiers then roll back")
-    test.Start()
-    try:
-        for key, uid in ids.items():
-            obj = doc.GetElement(uid)
-            tag(obj, "Check-" + key)
-            if mark(obj) != "Check-" + key:
-                raise ValueError("Locked " + key)
-    finally:
-        test.RollBack()
     schedule = next(
         s
         for s in collect(doc, DB.ViewSchedule)
@@ -421,7 +428,18 @@ def inspect(doc, ids):
         schedule.Definition.GetField(i).GetName()
         for i in range(schedule.Definition.GetFieldCount())
     ]
+    tables = (
+        [
+            read_air_table(v)
+            for v in collect(doc, DB.ViewSchedule)
+            if v.Name in (schedule.Name, "Terminal design airflow")
+        ]
+        if JOB.get("tables")
+        else []
+    )
     return dict(
+        air_tables=tables,
+        air_systems=systems_read,
         survey=room_check(doc) if "levels" in JOB else None,
         items=data,
         fields=fields,
@@ -590,6 +608,17 @@ def views(doc, levels):
             schedule.Definition.AddField(row)
     if schedule.Definition.GetFieldCount() != 5:
         raise ValueError("Schedule fields missing")
+    schedule.Definition.IsItemized = True
+    terminals = DB.ViewSchedule.CreateSchedule(
+        doc, DB.ElementId(DB.BuiltInCategory.OST_DuctTerminal)
+    )
+    terminals.Name = "Terminal design airflow"
+    definition = terminals.Definition
+    definition.IsItemized = True
+    for key in (BIP.ALL_MODEL_MARK, BIP.ELEM_TYPE_PARAM, BIP.RBS_DUCT_FLOW_PARAM):
+        field = definition.AddField(DB.ScheduleFieldType.Instance, DB.ElementId(key))
+        if key == BIP.ALL_MODEL_MARK:
+            definition.AddSortGroupField(DB.ScheduleSortGroupField(field.FieldId))
 
 
 def structure(doc):

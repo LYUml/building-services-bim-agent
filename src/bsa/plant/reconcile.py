@@ -6,7 +6,7 @@ from pathlib import Path
 from bsa import revit_batch, revit_services, workspace
 from bsa.module_contract import read_json
 from bsa.source_refs import file_hash
-from . import air_duties, continuity
+from . import air_duties, air_tables, continuity
 
 
 def _observe(model, directory, revit, runner):
@@ -19,7 +19,7 @@ def _observe(model, directory, revit, runner):
     return meta, capture
 
 
-def _write(model, work, targets, revit, runner):
+def _write(model, work, targets, revit, runner, *, comments):
     scripts = [
         Path(__file__).with_name(name) for name in ("_preset.py", "_reconcile.py")
     ]
@@ -29,6 +29,7 @@ def _write(model, work, targets, revit, runner):
         model=str(model),
         output=str(receipt),
         targets=targets,
+        comments=comments,
         duty_tolerance_m3h=continuity.DUTY_TOLERANCE,
     )
     proc = revit_batch.start(work / "host", revit, runner, job, body)
@@ -36,13 +37,14 @@ def _write(model, work, targets, revit, runner):
         changes = revit_batch.wait(receipt, proc)
     finally:
         exit_code = revit_batch.wait_for_exit(proc, timeout=120)
-    if changes["instances"] != len(targets):
+    if changes["instances"] != len(targets) or changes["comments"] != len(comments):
         raise ValueError("Terminal edit count does not match schedule")
     return dict(
         revit_exit_code=exit_code,
         receipt_sha256=file_hash(receipt),
         writer_sha256={p.name: file_hash(p) for p in scripts},
         families=len(changes["families"]),
+        comments=changes["comments"],
         reloaded=sum(f["reloaded"] for f in changes["families"]),
     )
 
@@ -59,7 +61,8 @@ def run(model, duties, out, *, revit, runner):
         ):
             raise ValueError("Use existing project RVT and JSON duties")
     original, inputs = file_hash(model), file_hash(duties)
-    rows = air_duties.schedule(read_json(duties), original)
+    data = read_json(duties)
+    rows = air_duties.schedule(data, original)
     out.mkdir(parents=True)
     schedule = out / "Duties.json"
     shutil.copyfile(duties, schedule)
@@ -98,16 +101,29 @@ def run(model, duties, out, *, revit, runner):
         ):
             raise ValueError("Design inputs changed before family edit")
         plan = air_duties.plan(first, rows)
+        comments, pending = air_tables.comment_changes(
+            first, plan, data.get("design_comments", [])
+        )
+        revit_services.write(
+            out / "comments.json", dict(updates=comments, pending=pending)
+        )
+        record["comment_review"] = len(pending)
         work = out / "work"
         work.mkdir()
         candidate = work / "Candidate.rvt"
         shutil.copyfile(model, candidate)
         if file_hash(candidate) != original:
             raise ValueError("Working RVT is stale")
-        record["edits"] = _write(candidate, work, plan["instances"], revit, runner)
+        record["edits"] = _write(
+            candidate, work, plan["instances"], revit, runner, comments=comments
+        )
         after, second = _observe(candidate, out / "after", revit, runner)
         record["after"] = after
-        proof = air_duties.audit(first, second, rows)
+        proof = air_duties.audit(first, second, rows, edits=comments)
+        proof["schedules"] = air_tables.compare_tables(
+            first, second, plan["targets"], comments
+        )
+        record["schedules"] = proof["schedules"]
         readings = out / "air-duties.json"
         revit_services.write(readings, proof)
         record.update(

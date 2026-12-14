@@ -131,6 +131,10 @@ def run(model, brief, issued):
     check_json(d / "plan.json", plan)
     receipt = json.loads((d / "reopened.json").read_text())
     a = bank_issue.physical_model(m, level, plan, b)
+    if "air_tables" in receipt:
+        from .air_tables import verify_issue
+
+        verify_issue(a, receipt)
     live = bank_issue.audit(m, b, a, plan, receipt)
     for key in ("checked", "traced", "openings"):
         same(live[key], issue[key], key)

@@ -73,7 +73,8 @@ def _resolve(rows):
 def schedule(data, digest):
     if (
         not isinstance(data, dict)
-        or set(data) != {"schema", "model_sha256", "basis", "terminals"}
+        or set(data) - {"design_comments"}
+        != {"schema", "model_sha256", "basis", "terminals"}
         or data["schema"] != "bsa.air-duties/1"
         or data["model_sha256"] != digest
         or not _name(data["basis"])
@@ -81,6 +82,13 @@ def schedule(data, digest):
         or not data["terminals"]
     ):
         raise ValueError("Supply the design basis, terminal duties and exact RVT hash")
+    bindings = data.get("design_comments", [])
+    if (
+        not isinstance(bindings, list)
+        or not all(_name(k) for k in bindings)
+        or len(bindings) != len(set(bindings))
+    ):
+        raise ValueError("Provide unique marks for explicitly linked design comments")
     rows = {}
     for t in data["terminals"]:
         base = {"mark", "equipment", "service"}
@@ -256,11 +264,18 @@ def plan(capture, duties):
     )
 
 
-def _frozen_inventory(capture):
+def _frozen_inventory(capture, edits=()):
     """Conserve captured identities, geometry, joint refs, views and non-air evidence."""
     state = {}
+    updates = {item["uid"]: item for item in edits}
     for e in capture["elements"]:
         fields = dict(e)
+        if e["unique_id"] in updates:
+            edit = updates[e["unique_id"]]
+            if fields.get("comment") != edit["before"]:
+                raise ValueError("Stale comment source")
+            fields["comment"] = edit["after"]
+        fields.pop("displayed_flow", None)
         connectors = fields.pop("connectors")
         if e["role"] in ("DuctCurves", "FlexDuctCurves"):
             fields.pop("flow_m3h", None)
@@ -317,11 +332,11 @@ def equipment_balances(rows):
     return checks
 
 
-def audit(before, after, duties):
+def audit(before, after, duties, *, edits=()):
     old = plan(before, duties)
     new = plan(after, duties)
     if (
-        _frozen_inventory(before) != _frozen_inventory(after)
+        _frozen_inventory(before, edits) != _frozen_inventory(after)
         or old["targets"] != new["targets"]
     ):
         raise ValueError(

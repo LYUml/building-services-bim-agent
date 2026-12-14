@@ -60,9 +60,14 @@ def observe(model, out, revit, runner):
         raise ValueError("RVT changed during isolation")
     receipt = out / "services.json"
     reader = Path(__file__).with_name("_read_services.py")
-    job = dict(model=str(copy), output=str(receipt))
+    tables = reader.with_name("_air_tables.py")
+    job = dict(model=str(copy), output=str(receipt), tables=True)
     proc = revit_batch.start(
-        out / "host", revit, runner, job, reader.read_text(encoding="utf8")
+        out / "host",
+        revit,
+        runner,
+        job,
+        tables.read_text(encoding="utf8") + "\n\n" + reader.read_text(encoding="utf8"),
     )
     try:
         capture = revit_batch.wait(receipt, proc, timeout=600)
@@ -84,6 +89,11 @@ def observe(model, out, revit, runner):
     metadata = dict(
         sha256=digest,
         reader_sha256=file_hash(reader),
+        table_reader_sha256=file_hash(tables),
+        air_schedules=len(capture.get("air_tables", [])),
+        unreadable_air_schedules=sum(
+            "unavailable" in t for t in capture.get("air_tables", [])
+        ),
         runner_sha256=file_hash(runner),
         revit_exit_code=code,
         revit_build=capture["revit_build"],

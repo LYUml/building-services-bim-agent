@@ -157,6 +157,8 @@ def describe(e):
         line = e.Location.Curve
         item["length_m"] = line.Length * 0.3048
         item["axis_m"] = [xyz(p) for p in line.Tessellate()]
+    if JOB.get("tables") and role in ("DuctTerminal", "DuctCurves", "FlexDuctCurves"):
+        item["displayed_flow"] = displayed_airflow(e)
     if curve:
         for label, bip, factor in [
             ("flow_m3h", BIP.RBS_DUCT_FLOW_PARAM, 3600.0 * 0.3048**3),
@@ -174,6 +176,8 @@ def describe(e):
 
 def inventory():
     items, views, links = [], [], []
+    systems = evaluate_air_systems(doc) if JOB.get("tables") else []
+    schedules = []
     for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
         if isinstance(e, DB.View):
             if not e.IsTemplate and e.ViewType.ToString() in (
@@ -187,6 +191,8 @@ def inventory():
                 views.append(
                     dict(id=int(e.Id.Value), name=e.Name, kind=e.ViewType.ToString())
                 )
+                if JOB.get("tables") and isinstance(e, DB.ViewSchedule):
+                    schedules.append(e)
         elif isinstance(e, DB.RevitLinkInstance):
             links.append(int(e.Id.Value))
         else:
@@ -199,6 +205,8 @@ def inventory():
         frame="shared",
         elements=items,
         views=views,
+        air_systems=systems,
+        air_tables=[t for t in (read_air_table(s) for s in schedules) if t],
         link_instances=links,
         revit_build=app.VersionBuild,
         revit_version=app.VersionNumber,

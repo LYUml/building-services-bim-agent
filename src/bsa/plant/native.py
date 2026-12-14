@@ -4,7 +4,7 @@ import os
 import math
 from pathlib import Path
 from bsa import revit_batch
-from . import interference
+from . import air_tables, interference
 
 
 def payload(m, b, a, out, templates):
@@ -101,7 +101,9 @@ def author(m, b, a, out, revit, runner):
     script = Path(__file__).with_name("_revit.py").read_text(encoding="utf8")
     placement = Path(__file__).with_name("placement.py").read_text(encoding="utf8")
     preset = Path(__file__).with_name("_preset.py").read_text(encoding="utf8")
-    script = placement + "\n\n" + preset + "\n\n" + script
+    tables = Path(__file__).parents[1] / "_bim" / "_air_tables.py"
+    job["tables"] = True
+    script = "\n\n".join([placement, preset, tables.read_text(encoding="utf8"), script])
     if "levels" in job:
         from bsa.roomair import frame
 
@@ -122,4 +124,5 @@ def author(m, b, a, out, revit, runner):
         status = revit_batch.wait_for_exit(proc, timeout=120)
     if job.get("project_angle"):
         frame.verify(a["levels"], job["project_angle"], data["survey"]["frame"])
+    air_tables.verify_issue(a, data)
     return data, status

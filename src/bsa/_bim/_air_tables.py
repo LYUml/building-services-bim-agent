@@ -1,0 +1,84 @@
+"""Read-only schedule functions shared by the standalone and authoring runners."""
+
+# ruff: noqa: F821
+
+
+def evaluate_air_systems(doc):
+    # GetFlow asks Revit for a synchronous result before formatted table reads.
+    rows = []
+    for system in DB.FilteredElementCollector(doc).OfClass(
+        DB.Mechanical.MechanicalSystem
+    ):
+        row = dict(id=int(system.Id.Value), name=system.Name)
+        try:
+            row["m3h"] = float(system.GetFlow()) * 3600.0 * 0.3048**3
+        except Exception as error:
+            row["unavailable"] = str(error)
+        rows.append(row)
+    return rows
+
+
+def displayed_airflow(element):
+    param = element.get_Parameter(BIP.RBS_DUCT_FLOW_PARAM)
+    if param is None:
+        return None
+    try:
+        value = float(param.AsDouble()) * 3600.0 * 0.3048**3
+        return dict(m3h=value if param.HasValue else None, text=param.AsValueString())
+    except Exception as error:
+        return dict(unavailable=str(error))
+
+
+def read_air_table(view):
+    """Select visible fields by built-in IDs. Headings can be localised or renamed."""
+    categories = {
+        int(getattr(DB.BuiltInCategory, "OST_" + name)): name
+        for name in (
+            "MechanicalEquipment",
+            "DuctTerminal",
+            "DuctCurves",
+            "FlexDuctCurves",
+            "DuctFitting",
+            "DuctAccessory",
+        )
+    }
+    definition = view.Definition
+    role = categories.get(int(definition.CategoryId.Value))
+    if not role:
+        return None
+    table = dict(id=int(view.Id.Value), name=view.Name, role=role, rows=[])
+    try:
+        by_id = {
+            int(BIP.ALL_MODEL_MARK): "mark",
+            int(BIP.RBS_DUCT_FLOW_PARAM): "flow",
+            int(BIP.ALL_MODEL_INSTANCE_COMMENTS): "comment",
+        }
+        columns = {}
+        visible = 0
+        for field_id in definition.GetFieldOrder():
+            field = definition.GetField(field_id)
+            if field.IsHidden:
+                continue
+            name = by_id.get(int(field.ParameterId.Value))
+            if name:
+                if name in columns:
+                    raise ValueError("Duplicate " + name + " column")
+                columns[name] = visible
+            visible += 1
+        table["columns"] = columns
+        if "mark" not in columns or len(columns) < 2 or not definition.IsItemized:
+            raise ValueError("Need itemized marks and native flow or comments")
+        section = DB.SectionType.Body
+        grid = view.GetTableData().GetSectionData(section)
+        grid.RefreshData()
+        if grid.NumberOfColumns != visible:
+            raise ValueError("Table and visible field counts disagree")
+        for i in range(grid.FirstRowNumber, grid.LastRowNumber + 1):
+            row = {"index": int(i)}
+            for key, index in columns.items():
+                row[key] = view.GetCellText(section, i, grid.FirstColumnNumber + index)
+            if row["mark"]:
+                table["rows"].append(row)
+    except Exception as error:
+        table["unavailable"] = str(error)
+    return table

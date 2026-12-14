@@ -133,6 +133,18 @@ def reconcile(doc):
             if not param.HasValue or abs(param.AsDouble() - q) > 1e-10:
                 param.Set(q)
             check.append((key, param, row["flow_lps"]))
+        for change in JOB["comments"]:
+            member = doc.GetElement(change["uid"])
+            comment = member.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS)
+            if (
+                not comment
+                or comment.IsReadOnly
+                or member.Pinned
+                or member.GroupId != DB.ElementId.InvalidElementId
+                or comment.AsString() != change["before"]
+                or not comment.Set(change["after"])
+            ):
+                raise ValueError("Uneditable or changed comment on " + change["mark"])
         doc.Regenerate()
         for key, param, target in check:
             actual = param.AsDouble() * 28.316846592
@@ -148,7 +160,7 @@ def reconcile(doc):
 
     edit(doc, "Set each terminal from the design schedule", apply_duties)
     doc.Save()
-    return dict(families=rows, instances=len(targets))
+    return dict(families=rows, instances=len(targets), comments=len(JOB["comments"]))
 
 
 try:
