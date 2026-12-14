@@ -278,7 +278,7 @@ def audit(ifc, d, *, capture_dir=None):
     )
     check, exports = drawing(d, hashes, capture_dir)
     brief = read(d / "inputs/brief.json")
-    sources = occupants(ifc, brief)
+    sources = occupants(ifc, brief, text)
     data = read(d / "performance.json")
     native = read(d / "reopened.json")
     services = check_services(

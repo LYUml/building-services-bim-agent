@@ -1,5 +1,21 @@
 # Partitioned HVAC design from IFC
 
+## Select a storey from the task
+
+Use the same `survey-ifc-air`, `design-room-air` or [delivery](COORDINATION_TOOLS.md#deliver-a-room-hvac-design) command. A named `ifc.scope.storey` still selects that name. When the brief calls for the greatest area of the selected uses at or above the entrance, use this object in its place.
+
+```json
+{
+  "rule": "largest_selected_area"
+}
+```
+
+BSA looks for one explicit EntranceLevel in Pset_BuildingStoreyCommon. If necessary, give the designated access level's IFC GlobalId as `entrance_guid` in this object and document its evidence or assumption in `ifc.scope.source`. A contradictory entrance flag requires review. Neither zero height nor AboveGround alone demonstrates access. This workflow covers a single building. It requires storeys with a common basis for elevation and usable space sections on every competing level.
+
+Map the relevant occupied uses in `uses` and exclusions with their reasons in `exclude`. This rule ranks only rooms selected by the brief. A map limited to offices cannot establish the largest floor across all occupancies. Every candidate level must have resolved uses. Overlapping selected areas, disputed selected space geometry or missing information block the decision. Supply sufficient evidence before retrying.
+
+Check `storey_evidence` in survey.json and `selection` in scope.json. The study recomputes areas from the room sections in square metres, compares sums at six decimal places, then uses lower elevation and IFC GlobalId to break ties. It retains the competing storeys, room decisions and reasons. The selected scope passes through the normal split or approved shared workflow. Check the Storey selection page of Performance.pdf and the original brief before accepting a design.
+
 ## When the export omits room boundaries
 
 Start with `bsa coordination survey-ifc-air building.ifc --out inventory` or `bsa_survey_ifc_air`. Inspect `wall_sections` in survey.json. The counts for geometry errors, missing boundary assignments, inferred spaces and candidate footprints are separate. An empty geometry error list alone cannot clear a room.

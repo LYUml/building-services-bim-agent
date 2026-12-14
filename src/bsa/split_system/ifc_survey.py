@@ -16,7 +16,7 @@ from shapely import affinity
 
 from bsa import workspace
 from bsa.plant.issue import digest, save
-from . import ifc_faces, ifc_footprint, room_scope, wall_cells
+from . import ifc_faces, ifc_footprint, room_scope, storey_choice, wall_cells
 from .ifc_section import body
 from .intake import intake
 
@@ -157,6 +157,7 @@ def survey(path, fingerprint):
         schema="bsa.ifc-room-survey/1",
         ifc_sha256=fingerprint,
         building_guid=buildings[0].GlobalId,
+        storey_evidence=storey_choice.levels(model, scale),
         site_guid=sites[0].GlobalId if sites else None,
         metres_per_input_unit=scale,
         rotation_to_north_deg=rotation,

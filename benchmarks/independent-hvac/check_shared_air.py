@@ -20,7 +20,59 @@ from check_pressure import physical, reference
 SOURCE = "cfb2124497b25d9a72101075e84be0feb44ff669cb1bd3251be11efebeea945c"
 
 
-def occupants(path, b):
+def office_level(model, cfg, report_text=None):
+    """Check this development export separately using its declared gross quantities."""
+    policy = cfg["storey"]
+    levels = model.by_type("IfcBuildingStorey")
+    if isinstance(policy, str):
+        return next(o for o in levels if o.Name == policy)
+    require(
+        cfg["match"] == "first_word"
+        and cfg["uses"] == {"Buero": "OFFICE"}
+        and policy["rule"] == "largest_selected_area",
+        "office area study",
+    )
+    entrance = model.by_guid(policy["entrance_guid"])
+    require(entrance in levels, "office entrance")
+    choices = []
+    for level in levels:
+        rooms = [o for o in element.get_decomposition(level) if o.is_a("IfcSpace")]
+        compared = level.Elevation >= entrance.Elevation
+        gross = []
+        if compared:
+            for room in rooms:
+                word = room.LongName.split()[0]
+                if word in cfg["uses"]:
+                    gross.append(
+                        element.get_psets(room, qtos_only=True)["BaseQuantities"][
+                            "GrossFloorArea"
+                        ]
+                    )
+                else:
+                    require(
+                        word in cfg["exclude"],
+                        "unresolved source room " + room.GlobalId,
+                    )
+        total = round(math.fsum(gross), 6)
+        if gross:
+            choices.append((-total, level.Elevation, level.GlobalId))
+        if report_text is not None:
+            label = (
+                f"F{level.id()} {level.GlobalId} {level.Elevation:.3f} {len(rooms)} "
+            )
+            label += f"{len(gross)} {total:.6f}" if compared else "- -"
+            require(report_text.count(label) == 1, "area table " + level.GlobalId)
+    selected = model.by_guid(min(choices)[2])
+    if report_text is not None:
+        require(
+            f"Entrance F{entrance.id()} / Evidence brief / Selected F{selected.id()}"
+            in report_text,
+            "winning office level",
+        )
+    return selected
+
+
+def occupants(path, b, report_text=None):
     require(sha(path) == SOURCE, "development IFC")
     model = ifcopenshell.open(path)
     settings = geo.settings()
@@ -34,11 +86,7 @@ def occupants(path, b):
             for a, c in zip(lo, hi, strict=True)
         ]
 
-    level = next(
-        o
-        for o in model.by_type("IfcBuildingStorey")
-        if o.Name == b["ifc"]["scope"]["storey"]
-    )
+    level = office_level(model, b["ifc"]["scope"], report_text)
     result = {}
     for space in element.get_decomposition(level):
         if not space.is_a("IfcSpace") or not space.LongName.startswith("Buero"):

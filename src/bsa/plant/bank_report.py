@@ -722,6 +722,11 @@ def publish(path, m, b, plan, live, hashes):
                 ],
             )
             checks.append(k)
+    selection = m["ifc_scope"].get("selection")
+    if selection:
+        from bsa.split_system import storey_choice
+
+        storey_choice.pages(selection, page, row, text)
     if "system_choice" in m["ifc_scope"]:
         from . import system_choice
 
@@ -766,6 +771,8 @@ def publish(path, m, b, plan, live, hashes):
     canvas.save()
     reader = PdfReader(path)
     contents = " ".join(p.extract_text() for p in reader.pages)
+    if selection:
+        storey_choice.verify(contents, selection)
     if len(reader.pages) != pages or not all(item in contents for item in checks):
         raise ValueError("Air report readback")
     return pages

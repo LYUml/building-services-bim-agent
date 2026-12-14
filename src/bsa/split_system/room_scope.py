@@ -10,6 +10,7 @@ import math
 import unicodedata
 
 from bsa.roomair import design
+from . import storey_choice
 from .sheet_sets import CAPACITY
 
 
@@ -37,7 +38,7 @@ def rules(cfg, kinds):
     if (
         not isinstance(cfg, dict)
         or set(cfg) != {"storey", "uses", "exclude", "source", "match"}
-        or not normal(cfg["storey"])
+        or not (normal(cfg["storey"]) or isinstance(cfg["storey"], dict))
         or not normal(cfg["source"])
         or cfg["match"] not in ("full", "first_word")
     ):
@@ -122,8 +123,26 @@ def classify(data, brief):
     failures = report["issues"]
     if data["pending"]:
         failures.append(dict(code="geometry_pending", count=len(data["pending"])))
+    choice = None
+    if isinstance(cfg["storey"], dict):
+        decisions = {
+            guid: match(r.get("names", {"LongName": r["label"]}), table, cfg["match"])
+            for guid, r in data["rooms"].items()
+        }
+        study = storey_choice.rank(data, cfg["storey"], decisions)
+        report["selection"] = study
+        failures.extend(study["issues"])
+        choice = study["chosen"]
+        if choice is None:
+            report.update(
+                storey=None, counts=dict(selected=0, excluded=0, unresolved=0)
+            )
+            return {}, report
+        report["storey"] = study["floors"][choice]["name"] or choice
     for guid, r in sorted(data["rooms"].items()):
-        if normal(r["storey"]) != normal(cfg["storey"]):
+        if choice is not None and r["floor"] != choice:
+            continue
+        if choice is None and normal(r["storey"]) != normal(cfg["storey"]):
             continue
         labels = r.get("names", {"LongName": r["label"]})
         rows[guid] = dict(
@@ -134,7 +153,11 @@ def classify(data, brief):
             labels=labels,
             quantities=r.get("quantities", {}),
             wall_boundaries=r.get("wall_boundaries", []),
-            **(dict(boundary_source=r["boundary_source"]) if "boundary_source" in r else {}),
+            **(
+                dict(boundary_source=r["boundary_source"])
+                if "boundary_source" in r
+                else {}
+            ),
             section_m2=r["section_m2"],
             **match(labels, table, cfg["match"]),
         )
@@ -256,6 +279,8 @@ def inventory_line(report):
 
 
 def pages(report, page, row, txt, ink, rust):
+    if "selection" in report:
+        storey_choice.pages(report["selection"], page, row, txt)
     records = list(basis_rows(report))
     for start in range(0, len(records), 12):
         page(
@@ -306,6 +331,8 @@ def pages(report, page, row, txt, ink, rust):
 
 
 def verify_report(text, report):
+    if "selection" in report:
+        storey_choice.verify(text, report["selection"])
     body = " ".join(text.split())
     if (
         TITLE not in body

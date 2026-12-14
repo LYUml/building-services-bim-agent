@@ -62,6 +62,7 @@ def bind(scope, report, b):
     fields = ("ifc_sha256", "brief_sha256", "storey", "building_guid")
     if (
         any(scope[k] != report[k] for k in fields)
+        or scope.get("selection") != report.get("selection")
         or scope["rooms"].keys() != report["rooms"].keys()
     ):
         raise ValueError("Room scope changed during system selection")
