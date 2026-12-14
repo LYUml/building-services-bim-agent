@@ -190,6 +190,66 @@ def rank(banks):
     )
 
 
+def coordinate(groups, air):
+    """Retry feasible whole networks when local choices conflict across the floor."""
+    from .bank_space import check_spacing
+    from .interference import planned
+
+    def verify(banks):
+        check_spacing(banks, air)
+        planned({k: d for b in banks for k, d in b["network"]["ducts"].items()}, {})
+
+    ordered = [sorted(group, key=rank) for group in groups]
+    baseline = [v[0] for v in ordered]
+    try:
+        verify([b for selected in baseline for b in selected])
+    except ValueError as exc:
+        first = str(exc)
+    else:
+        return baseline, None
+
+    # Check each prefix before extending it. A collision between two fixed
+    # networks cannot be fixed by adding an unrelated third network.
+    rejects = Counter()
+
+    def search(i, prefix):
+        if i == len(ordered):
+            return []
+        for candidate in ordered[i]:
+            current = prefix + candidate
+            try:
+                verify(current)
+            except ValueError as exc:
+                rejects[str(exc)] += 1
+                continue
+            rest = search(i + 1, current)
+            if rest is not None:
+                return [candidate, *rest]
+        return None
+
+    result = search(0, [])
+    if result is None:
+        raise ValueError(f"{first}. No compatible floor grouping among retained routes")
+
+    def describe(parts):
+        return [
+            [
+                dict(rooms=list(b["rooms"]), unit=b["unit"], sign=b["sign"])
+                for b in group
+            ]
+            for group in parts
+        ]
+
+    return result, dict(
+        cause=first,
+        before=describe(baseline),
+        after=describe(result),
+        before_metrics=rank([b for group in baseline for b in group]),
+        rejected=dict(rejects),
+        policy="First compatible combination of retained groupings in local rank order",
+    )
+
+
 def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
     air = bank_rooms.conditions(b)
     validate_products(air)
@@ -205,7 +265,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
             rooms[key], air, b, temp, floor_lps=max(minimum, flow_floors.get(key, 0))
         )
 
-    chosen = []
+    groups = []
     options = []
     for i, band in enumerate(bank_rooms.groups(rooms.values())):
         variants = []
@@ -236,11 +296,9 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
                 + " / "
                 + (" / ".join(sorted(set(held))[:3]) or "no exterior end")
             )
-        best = min(variants, key=rank)
-        chosen.extend(best)
+        groups.append(variants)
         options.append(
             dict(
-                selected=[list(v["rooms"]) for v in best],
                 alternatives=[
                     dict(groups=[list(v["rooms"]) for v in banks], metrics=rank(banks))
                     for banks in variants
@@ -248,11 +306,12 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
                 held=held,
             )
         )
+    selected, correction = coordinate(groups, air)
+    for record, best in zip(options, selected, strict=True):
+        record["selected"] = [list(v["rooms"]) for v in best]
+    chosen = [bank for part in selected for bank in part]
     if Counter(k for t in chosen for k in t["rooms"]) != Counter(rooms.keys()):
         raise ValueError("Incomplete shared-air coverage")
-    from .bank_space import check_spacing
-
-    check_spacing(chosen, air)
     return dict(
         schema="bsa.shared-air/1",
         input_sha256=hashes,
@@ -264,6 +323,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
         metrics=rank(chosen),
         construction_approved=False,
         measured_airflow=False,
+        **({"route_correction": correction} if correction else {}),
     )
 
 

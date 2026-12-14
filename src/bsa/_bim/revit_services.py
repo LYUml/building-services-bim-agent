@@ -8,6 +8,7 @@ import shutil
 from . import revit_batch, workspace
 from .cad_intake import export_dwg
 from .source_refs import file_hash
+from bsa.plant import interference
 
 
 def write(out, data):
@@ -88,6 +89,16 @@ def observe(model, out, revit, runner):
         unmarked=sum(not (e["mark"] or "").strip() for e in elements),
         links=len(capture["link_instances"]),
         warnings=len(capture["warnings"]),
+    )
+    crossings = interference.native(elements)
+    path = out / "service-intersections.json"
+    write(path, dict(capture_sha256=metadata["capture_sha256"], **crossings))
+    metadata.update(
+        interference_file=path.name,
+        interference_sha256=file_hash(path),
+        straight_runs_checked=crossings["checked"],
+        skipped_runs=len(crossings["skipped"]),
+        straight_overlaps=len(crossings["overlaps"]),
     )
     if capture["warnings"]:
         path = out / "warnings.json"

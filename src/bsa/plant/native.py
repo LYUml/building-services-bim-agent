@@ -4,6 +4,7 @@ import os
 import math
 from pathlib import Path
 from bsa import revit_batch
+from . import interference
 
 
 def payload(m, b, a, out, templates):
@@ -87,6 +88,7 @@ def payload(m, b, a, out, templates):
 
 
 def author(m, b, a, out, revit, runner):
+    interference.planned(a["ducts"], a.get("services", {}).get("pipes", {}))
     templates = (
         Path(os.environ["ProgramData"])
         / "Autodesk"

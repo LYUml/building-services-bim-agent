@@ -182,3 +182,45 @@ def test_replan_quantity_and_spacing():
     )
     with pytest.raises(ValueError, match="clash"):
         bank_space.check_spacing([entry], cfg)
+
+
+def opposing_route():
+    m = geometry(n=2)
+    # Separate office bays. Both propose weather connections into the same court.
+    a, b = m["zones"]
+    a["edges"].append(dict(a=[2.8, 0], b=[2.8, 4.4], length=4.4, out=True))
+    a["facade_m"] += 4.4
+    b["edges"] = [dict(a=[12.8, 0], b=[12.8, 4.4], length=4.4, out=True)]
+    b["facade_m"] += 4.4
+    b["wkt"] = sh.box(12.8, 0, 15.6, 4.4).wkt
+    m["elements"][0].update(a)
+    m["elements"][2].update(b)
+    m["elements"][3]["wkt"] = sh.box(12.6, 0, 12.8, 4.4).wkt
+    m["elements"].append(
+        dict(m["elements"][1], id="east", guid="east", wkt=sh.box(2.8, 0, 3, 4.4).wkt)
+    )
+    return m
+
+
+def test_courtyard_clash_revises_first_group_on_the_design_source():
+    m, b = opposing_route(), brief()
+    original = copy.deepcopy(m)
+    result = banks.plan(m, b, ["m", "b"])
+    assert original == m
+    change = result["route_correction"]
+    assert "OA01E" in change["cause"] and "DOA02W" in change["cause"]
+    assert change["before"][0][0]["sign"] == -1
+    assert change["after"][0][0]["sign"] == 1
+    assert change["before"][1] == change["after"][1]
+    assert change["before_metrics"][0] == result["metrics"][0]
+    assert result["metrics"][-1] > change["before_metrics"][-1]
+    assert result["metrics"][2] > change["before_metrics"][2]
+    assert [x["tag"] for x in result["banks"]] == ["01W", "02W"]
+    assert [v["wall"] for bank in result["banks"] for v in bank["cuts"]] == [
+        "wall0",
+        "wall0",
+        "wall1",
+        "wall1",
+    ]
+    bank_space.check_spacing(result["banks"], b["shared_air"])
+    assert banks.plan(m, b, ["m", "b"]) == result

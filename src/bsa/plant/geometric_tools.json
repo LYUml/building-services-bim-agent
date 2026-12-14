@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/davideberly/GeometricTools",
+  "revision": "a8bf19c871ed5efab7f4942119b9adb21f52bfb0",
+  "version": "8.0.2025.05.10",
+  "author": "David Eberly, Geometric Tools, Redmond WA 98052. Copyright (c) 1998-2026.",
+  "licence": "Boost Software License 1.0 (geometric_tools.LICENSE)",
+  "sha256": {
+    "GTE/Mathematics/DistSegmentSegment.h": "9e01e40d7349d11ceaad821f6b6b4a4b74c034ab3ca80045274405c306d97106",
+    "https://www.boost.org/LICENSE_1_0.txt": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+  },
+  "modifications": "segment.py adapts ComputeRobust, GetClampedRoot, ComputeIntersection and ComputeMinimumParameters to 3D Python sequences and scalar parameters. Folded the repeated boundary cases into local functions. The HVAC sweep, inner-section witnesses, review exclusions and automatic route choice are maintained by BSA. See tests/test_service_interference.py."
+}

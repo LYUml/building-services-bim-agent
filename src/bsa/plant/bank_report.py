@@ -151,6 +151,59 @@ def publish(path, m, b, plan, live, hashes):
             )
         text(36, 393 + 25 * i, line, 10, False, warning if i in (2, 5) else ink)
 
+    if correction := plan.get("route_correction"):
+        from textwrap import wrap
+
+        page(
+            "Routing change after coordination",
+            "Design estimates for the rejected arrangement and the coordinated networks. The rejected arrangement was never issued.",
+        )
+        cols = [36, 313, 480, 646]
+        row(143, cols, ["Design quantity", "Rejected", "Selected", "Difference"], True)
+        labels = [
+            "Supply air (m3/h)",
+            "Installed capacity (m3/h)",
+            "Fan input at design duty (W)",
+            "Straight duct area (m2)",
+            "Straight duct length (m)",
+        ]
+        values = zip(labels, correction["before_metrics"], plan["metrics"], strict=True)
+        for i, (name, old, new) in enumerate(values):
+            row(
+                172 + i * 24,
+                cols,
+                [name, "%.3f" % old, "%.3f" % new, "%+.3f" % (new - old)],
+            )
+        text(36, 320, "Initial conflict", 14, True, navy)
+        for i, line in enumerate(wrap(correction["cause"], 98)):
+            text(36, 347 + 16 * i, line, 10, False, warning)
+            checks.append(line)
+        text(36, 426, "Selected routes", 14, True, navy)
+        changed = [
+            str(j)
+            for j, (a, b_) in enumerate(
+                zip(correction["before"], correction["after"], strict=True), 1
+            )
+            if a != b_
+        ]
+        for i, line in enumerate(
+            wrap("Changed room groups " + ", ".join(changed), 110)
+        ):
+            text(36, 450 + i * 16, line)
+        text(
+            36,
+            498,
+            "The search retained feasible local groupings and checked them together. See plan.json for both selections.",
+        )
+        text(
+            36,
+            521,
+            "Check working space, weather conditions, insulation and opening approvals before installation.",
+            10,
+            False,
+            warning,
+        )
+
     if "annual" in live:
         from . import bank_annual_report
 
@@ -527,6 +580,7 @@ def publish(path, m, b, plan, live, hashes):
     )
     if any("boundary_source" in r for r in m["ifc_rooms"].values()):
         from bsa.split_system.wall_cells import NOTE
+
         text(36, 319, NOTE, 9, True, warning)
         checks.append(NOTE)
     text(36, 346, "SHA-256    /    Inputs and reopened deliverables", 15, True, navy)

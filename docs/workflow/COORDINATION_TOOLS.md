@@ -14,6 +14,8 @@ $hosts = (Get-Content .\.bsa\setup-result.json -Raw | ConvertFrom-Json).floor_ho
 
 `services.json` uses shared coordinates in metres, sizes in millimetres and native design flows in m³/h. On a family connector compare the assigned direction with the intended service. The instantaneous direction can vary with the system, even when the assignment is bidirectional. Unavailable assignments remain null. Check drainage by both slope and connector direction. Repeat for all issued sheets, up to 32 per capture.
 
+Use `service-intersections.json` to locate straight duct and pipe overlaps. Check `capture_sha256` against services.json. Each finding gives the two native IDs, available marks and a point in shared coordinates inside both finite nominal sections. The inset is the distance from that point to the nearer surface or end in the two test profiles. It does not specify a rerouting distance. Review skipped runs individually. The test uses the nominal pipe size and the circle inscribed in a rectangular duct. It can miss corner contacts, insulation, fittings and required working space. Zero findings cannot certify clearance.
+
 Read `reopen.json` together with the detailed observations and CAD exports. Linked contents, field performance, operational readiness, plot approval and engineering compliance remain outside this inventory. Unpinned elements alone cannot prove a successful edit. See the [physical review procedure](../../benchmarks/independent-hvac/README.md#independent-host-readback).
 
 For room groups on a named IFC floor see [shared air](SHARED_AIR.md).
