@@ -250,6 +250,11 @@ def summary(con, rooms, banks, b, *, hourly=None):
             fans_kwh=float(fans.sum()),
             electric_kwh=float(power.sum()),
             drain_kg=float(q["Drain"].sum() * 3600),
+            **(
+                dict(peak_drain_kg_h=float(q["Drain"].max() * 3600))
+                if "condensate" in b["shared_air"]
+                else {}
+            ),
             max_hourly_cooling_kw=float(cool.max()),
             max_hourly_heating_kw=float(heat.max()),
             capacity_over_h=float(q["Overflow"].sum()),

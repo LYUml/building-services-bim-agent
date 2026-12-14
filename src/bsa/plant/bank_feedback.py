@@ -187,7 +187,7 @@ def compare(
     if basis and protect_routes:
         from . import bank_response
 
-        if bank_response.disrupted(m, basis, base, start):
+        if bank_response.disrupted(m, basis, base, start, b):
             # Correct a change of equipment boundary before spending annual
             # trials on a layout with a known physical regression.
             protected, recovery = bank_response.evaluate(

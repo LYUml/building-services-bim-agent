@@ -1,7 +1,7 @@
 """Reissue and verify a shared-air IFC proposal from the original design inputs."""
 
 from .bank_space import context
-from . import system_choice
+from . import system_choice, bank_drain
 
 
 def physical_model(model, level, plan, brief):
@@ -53,7 +53,7 @@ def physical_model(model, level, plan, brief):
                 "People %d / OA min %.3f L/s / OA design %.3f L/s / Supply and return %.1f L/s"
                 % (p["people"], p["outdoor_lps"], outside[room["key"]], row["flow_lps"])
             )
-    return dict(
+    a = dict(
         nodes={
             k: v for bank in plan["banks"] for k, v in bank["network"]["nodes"].items()
         },
@@ -62,6 +62,7 @@ def physical_model(model, level, plan, brief):
         },
         levels=[lv],
     )
+    return bank_drain.install(a, plan, brief)
 
 
 def audit(model, b, a, plan, receipt):
@@ -156,11 +157,13 @@ def audit(model, b, a, plan, receipt):
 
     system_choice.check(model, banks)
     settings = registers(banks, b["loads"])
+    drainage = bank_drain.review(a, plan, b, receipt) if "condensate" in plan else None
     return dict(
         banks=banks,
+        **(dict(condensate=drainage) if drainage else {}),
         **(dict(seasonal_c=settings) if settings else {}),
         traced=len(labels),
-        checked=len(items),
+        checked=len(items) + (receipt["services"]["editable"] if drainage else 0),
         openings=len(cuts),
         field_verified=False,
     )
@@ -243,6 +246,7 @@ def run(
             d / "annual", m["zones"], design, live, b, weather, exe, record
         )
         live["annual"] = simulation
+        bank_drain.compare_annual(live, b)
         live["comparison"] = record
         details = dict(
             comparison=str(study / "comparison.json"),
@@ -279,6 +283,7 @@ def run(
         live["revision"] = delta
     sheets = []
     generators = [bank_sheet.floor, bank_sheet.section]
+    generators.extend(bank_drain.sheets(live).values())
     if simulated:
         generators.append(bank_sheet.controls)
     for generate in generators:

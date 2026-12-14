@@ -355,7 +355,7 @@ def inspect(doc, ids):
     data = {}
     for key, uid in ids.items():
         e = doc.GetElement(uid)
-        if JOB.get("pipes") and key[:1] in ["O", "T", "G", "L", "C"]:
+        if key in JOB.get("pipes", {}) or JOB["nodes"].get(key, {}).get("kind") in ("outdoor", "airbreak"):
             continue
         ports = []
         for c in placed(e):

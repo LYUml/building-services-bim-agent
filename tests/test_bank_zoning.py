@@ -39,7 +39,7 @@ def test_prevent_a_thermal_pass_overriding_a_route_loss(
         "decision",
         lambda p, r: dict(status=r["status"], electric_kwh=1, installed_w=0),
     )
-    monkeypatch.setattr(bank_response, "predicted", lambda m, c, r: r)
+    monkeypatch.setattr(bank_response, "predicted", lambda m, c, r, b: r)
     monkeypatch.setattr(bank_response.bank_revision, "compare", compare)
     monkeypatch.setattr(
         bank_response,

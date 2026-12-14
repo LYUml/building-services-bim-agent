@@ -58,16 +58,27 @@ def previous(model, folder, destination, brief):
         safe(root / "Performance.pdf"): original["report_sha256"],
     }
     issue_audit.bind_previous(root, original, files=files)
+    from . import bank_drain
+
+    live = json.loads((root / "performance.json").read_bytes())
+    if "condensate" in live and "condensate" not in brief["shared_air"]:
+        raise ValueError(
+            "Retain the prior gravity drain scope when revising shared air"
+        )
+    sheets = {"M-101", "M-501", "M-601", *bank_drain.sheets(live)}
+    if len(original["sheets"]) != len(sheets):
+        raise ValueError("Incomplete prior shared sheet set")
     for row in original["sheets"]:
         label = row["sheet"]
-        if label not in ("M-101", "M-501", "M-601"):
+        if label not in sheets:
             raise ValueError("Unknown prior shared sheet")
+        sheets.remove(label)
         files[safe(root / label / "Drawing.dwg")] = sha[label]
         files[safe(root / label / "Drawing.pdf")] = row["plot"]["pdf_sha256"]
     basis = dict(
         files=files,
         digest=manifest,
-        live=json.loads((root / "performance.json").read_bytes()),
+        live=live,
     )
     verify_basis(basis)
     bank_review.run(model, saved, root, evidence=files)
@@ -210,6 +221,27 @@ def details(model, live):
     return dict(
         rooms=rooms,
         units=units,
+        **(
+            dict(
+                drains={
+                    tag: dict(
+                        pipe=v["pipe"],
+                        receiver=v["receiver"],
+                        start_m=xyz(v["start"]),
+                        end_m=xyz(v["end"]),
+                        fall_mm=number(v["fall_mm"]),
+                        bore_mm=number(v["bore_mm"]),
+                        bound_lph=number(v["duty_lph"]),
+                        capacity_lph=number(v["half_full_lph"]),
+                        peak_lph=number(v["peak_lph"]),
+                        annual_kg=number(v["annual_kg"]),
+                    )
+                    for tag, v in live["condensate"]["lines"].items()
+                }
+            )
+            if "condensate" in live
+            else {}
+        ),
         hvac_kwh=number(annual["hvac_kwh"], 2),
         peak_hour_kw=number(annual["hvac_peak_hour_kw"], 3),
         openings=live["openings"],
@@ -236,6 +268,35 @@ def operation(item):
         (p["path_pa"], p["balance_pa"], [d["flow_m3h"] for d in p["runs"]])
         for p in item["routes"]
     ]
+
+
+def drain_effects(before, after):
+    old = before.get("drains", {})
+    new = after.get("drains", {})
+    results = {}
+    for name in sorted(set(old) | set(new)):
+        if name not in new:
+            if name in after["units"]:
+                raise ValueError("Retained unit lost its drain " + name)
+            status = "Removed"
+        elif name not in old:
+            status = "Added"
+        elif any(
+            old[name][k] != new[name][k]
+            for k in ("pipe", "receiver", "start_m", "end_m", "bore_mm", "fall_mm")
+        ):
+            status = "Rerouted"
+        else:
+            status = "Retained"
+        results[name] = dict(
+            installation=status,
+            changed=[
+                k
+                for k in ("bound_lph", "peak_lph", "annual_kg", "capacity_lph")
+                if old.get(name, {}).get(k) != new.get(name, {}).get(k)
+            ],
+        )
+    return results
 
 
 def compare(prior_sha, before, after):
@@ -289,6 +350,11 @@ def compare(prior_sha, before, after):
         previous=before,
         current=after,
         effects=changes,
+        **(
+            dict(drain_effects=drain_effects(before, after))
+            if "drains" in before or "drains" in after
+            else {}
+        ),
         review=review,
         construction_approved=False,
     )
@@ -303,6 +369,11 @@ def summary(change):
         status="hold" if change["review"] else "awaiting_visual_review",
         **groups,
         review=change["review"],
+        **(
+            dict(drain_effects=change["drain_effects"])
+            if "drain_effects" in change
+            else {}
+        ),
         rollback="Retain the original issue and review any regression before adoption.",
     )
 
@@ -355,6 +426,58 @@ def check_previous(d, issue, m, live, prior):
 
 def pages(change, page, row, text, checks):
     before, after = change["previous"], change["current"]
+    if "drain_effects" in change:
+        labels = sorted(change["drain_effects"])
+        for i in range(0, len(labels), 12):
+            title = "Condensate after the change"
+            page(
+                title,
+                "Before and after by equipment mark. Peak denotes a simulated hourly average. Check actual pan connections on site.",
+            )
+            checks.append(title)
+            columns = [40, 125, 229, 335, 466, 593, 704]
+            row(
+                140,
+                columns,
+                [
+                    "Unit",
+                    "Route",
+                    "Fall mm",
+                    "Bound L/h",
+                    "Peak L/h",
+                    "Year kg",
+                    "Capacity L/h",
+                ],
+                True,
+            )
+            for j, name in enumerate(labels[i : i + 12]):
+                values = [name, change["drain_effects"][name]["installation"]]
+                for field in (
+                    "fall_mm",
+                    "bound_lph",
+                    "peak_lph",
+                    "annual_kg",
+                    "capacity_lph",
+                ):
+                    values.append(
+                        "/".join(
+                            f"{v['drains'][name][field]:.2f}"
+                            if name in v.get("drains", {})
+                            else "-"
+                            for v in (before, after)
+                        )
+                    )
+                row(166 + 21 * j, columns, values)
+            text(
+                36,
+                467,
+                "Retained denotes the same physical branch and receiving point. Condensate mass can change with room demand.",
+            )
+            text(
+                36,
+                496,
+                "See M-502 onwards for current inverts and the proposed boundary at each local air break.",
+            )
     keys = sorted(change["effects"], key=lambda k: after["rooms"][k]["key"])
     for start in range(0, len(keys), 14):
         title = "Effects of the revised brief"

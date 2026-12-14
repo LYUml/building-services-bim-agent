@@ -207,7 +207,7 @@ def rank(banks):
     )
 
 
-def coordinate(groups, air):
+def coordinate(groups, air, *, check_services=None):
     """Retry feasible whole networks when local choices conflict across the floor."""
     from .bank_space import check_spacing
     from .interference import planned
@@ -215,6 +215,8 @@ def coordinate(groups, air):
     def verify(banks):
         check_spacing(banks, air)
         planned({k: d for b in banks for k, d in b["network"]["ducts"].items()}, {})
+        if check_services is not None:
+            check_services(banks)
 
     ordered = [sorted(group, key=rank) for group in groups]
     baseline = [v[0] for v in ordered]
@@ -348,7 +350,16 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
                 held=held,
             )
         )
-    selected, correction = coordinate(groups, air)
+    drainage = None
+    if "condensate" in air:
+        from . import bank_drain
+
+        obstacles = bank_drain.architecture(model)
+
+        def drainage(candidate):
+            return bank_drain.routes(candidate, b, obstacles)
+
+    selected, correction = coordinate(groups, air, check_services=drainage)
     for record, best in zip(options, selected, strict=True):
         record["selected"] = [list(v["rooms"]) for v in best]
     chosen = [bank for part in selected for bank in part]
@@ -366,6 +377,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
         metrics=rank(chosen),
         construction_approved=False,
         measured_airflow=False,
+        **(dict(condensate=drainage(chosen)) if drainage else {}),
         **({"route_correction": correction} if correction else {}),
     )
 

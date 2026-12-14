@@ -11,6 +11,32 @@ Start with the structure of [the development brief](../../benchmarks/independent
 * `shared_air.coil_bypass` enables an ideal bypass around a saturated cooling coil. Check casing losses, dehumidification and turndown. Keep this option disabled for unsupported equipment.
 * Only supply `shared_air.electric_trim` when permitted. Include its source, basis, size in metres across, along and above the duct axis, pressure allowance, watts per heater, minimum air speed, straight diameters on each side and maximum discharge temperature. Confirm actual product performance, supply voltage, electrical protection, controls, service space, fire provisions and approvals separately.
 
+## Local condensate connections
+
+For an exterior handler with a trapped outlet on either side of the cabinet, set `condensate` inside `shared_air`. For switching from a split study it belongs under `shared_alternative.shared_air`. Without an authorised connection, the review receipt lists the missing disposal design. The following values are illustrative assumptions for a study.
+
+```json
+{
+  "condensate": {
+    "basis": "assumption",
+    "source": "Assumed service platform, trapped side tapping and accessible local air break. Confirm against the installation drawings and survey.",
+    "boundary": "trapped_outlet_to_proposed_air_break",
+    "tap_above_base_m": 0.19,
+    "runs_m": [0.9, 1.2],
+    "receiver_access_m": 0.32,
+    "grade": 0.02,
+    "density_kg_m3": 1000,
+    "manning_n": 0.011
+  }
+}
+```
+
+Use the normal `bsa_deliver_hvac` input, unchanged model and matching weather. The design searches the allowed straight runs in both directions, checks clearances against the surveyed elements, air systems and neighbouring drains, and can retry another group layout. The branch must fall continuously at the design grade with a study minimum of 1%. Check local requirements separately. The design bound converts the whole specified coil rating to latent duty with the project latent heat and water density. Half-full uniform flow uses the 20 mm bore. Annual runs compare this bound with the largest **hourly average** condensate flow and report the simulated mass for the year.
+
+M-101 locates the branches. M-502 and subsequent drain sheets show the editable pipe and air-break marks, inverts, grades and duties. Revisions preserve the preceding issue and report changes in pipe layout separately from changes in simulated duty. Check the actual pan, pressure seal, supports, insulation, freeze protection, working space, platform and downstream waste connection on site. The receipt identifies the separate heat rejection design still required for packaged studies.
+
+For the development check, pass the delivered directory, its separate `work/check` directory and the digest from the delivery response to [check_shared_condensate.py](../../benchmarks/independent-hvac/check_shared_condensate.py). It expects the specific case of local drains with no refrigerant lines. Its output retains the failed full-system result even when all local branches match.
+
 ## Execution
 
 Start the MCP service with the normal project root and native hosts. All tool paths are project relative. For an annual case, call `bsa_design_plant` with `model`, `brief`, `weather` and a new JSON `out`. The design is accompanied by a sibling study directory. Then call `bsa_issue_plant` with the same inputs and a new output directory. The issue repeats the design search. A supplied `proposal` must reproduce the selected plan. For direct issue, omit the proposal and the preliminary design call. If the project changes, issue into a fresh folder from the original model and the amended brief. Preserve the old folder for comparison.

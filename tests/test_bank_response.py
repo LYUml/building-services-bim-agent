@@ -136,7 +136,7 @@ def test_never_buy_energy_savings_by_harming_an_unchanged_room(
     attempts = {"small": dict(electric_kwh=70, installed_w=100)}
     monkeypatch.setattr(bank_response, "restore", lambda *a: deepcopy(original))
     monkeypatch.setattr(bank_response, "winter_loads", lambda *a: {"Q": {}})
-    monkeypatch.setattr(bank_response, "predicted", lambda m, c, r: r)
+    monkeypatch.setattr(bank_response, "predicted", lambda m, c, r, b: r)
 
     def compare(sha, old, new):
         return dict(

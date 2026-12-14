@@ -58,15 +58,18 @@ def make_pipe_type(doc, base, name, dims):
 def mount_water(doc, levels, objs):
     log("Service types")
     base = next(iter(collect(doc, DB.Plumbing.PipeType)))
+    needed = set(pipe["service"] for pipe in JOB["pipes"].values())
     cu = make_pipe_type(
         doc,
         base,
         "Refrigerant copper OD",
         [(d, d - 1.6, d) for d in [6.35, 9.525, 12.7]],
-    )
+    ) if needed.intersection(["L", "G"]) else None
     pvc = make_pipe_type(doc, base, "Condensate PVC", [(20.0, 20.0, 26.0)])
     system = {}
     for k, title in [("L", "Liquid"), ("G", "Gas"), ("C", "Condensate")]:
+        if k not in needed:
+            continue
         system[k] = DB.Plumbing.PipingSystemType.Create(
             doc, DB.MEPSystemClassification.OtherPipe, "SS " + title
         )
@@ -108,7 +111,7 @@ def mount_water(doc, levels, objs):
     schedule = DB.ViewSchedule.CreateSchedule(
         doc, DB.ElementId(DB.BuiltInCategory.OST_PipeCurves)
     )
-    schedule.Name = "Split systems - Pipe schedule"
+    schedule.Name = water_schedule_name()
     fields = list(schedule.Definition.GetSchedulableFields())
     for key in [
         BIP.ALL_MODEL_MARK,
@@ -122,6 +125,12 @@ def mount_water(doc, levels, objs):
             schedule.Definition.AddField(item)
 
 
+def water_schedule_name():
+    if any(p["service"] in ("L","G") for p in JOB["pipes"].values()):
+        return "Split systems - Pipe schedule"
+    return "Air handlers - Condensate schedule"
+
+
 def inspect_water(doc, ids):
     result = {}
     reference = [
@@ -133,7 +142,7 @@ def inspect_water(doc, ids):
     ]
     options = DB.SolidCurveIntersectionOptions()
     for k, uid in ids.items():
-        if k[0] not in ["U", "T", "O", "C", "G", "L"]:
+        if k not in JOB["pipes"] and not JOB["nodes"].get(k, {}).get("pipe_ports"):
             continue
         e = doc.GetElement(uid)
         ends = []
@@ -192,7 +201,7 @@ def inspect_water(doc, ids):
     s = next(
         x
         for x in collect(doc, DB.ViewSchedule)
-        if x.Name == "Split systems - Pipe schedule"
+        if x.Name == water_schedule_name()
     )
     return dict(
         items=result,
@@ -200,5 +209,5 @@ def inspect_water(doc, ids):
             s.Definition.GetField(i).GetName()
             for i in range(s.Definition.GetFieldCount())
         ],
-        editable=len([k for k in result if k[0] != "U"]),
+        editable=len([k for k in result if k in JOB["pipes"] or JOB["nodes"][k]["kind"] in ("outdoor","airbreak")]),
     )

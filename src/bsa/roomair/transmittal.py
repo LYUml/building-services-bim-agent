@@ -193,7 +193,7 @@ def copy(root, target, files):
     return records
 
 
-def review_items(info):
+def review_items(info, *, system=None):
     items = {
         k: info[k]
         for k in (
@@ -217,6 +217,21 @@ def review_items(info):
         }
     if info.get("coordination", {}).get("topics"):
         items["coordination_topics"] = info["coordination"]["topics"]
+    if system == "shared":
+        routes = info["native_review"]["condensate_routes"]
+        if routes and routes != info["units"]:
+            raise ValueError("Incomplete set of native air handler drains")
+        items["shared_services"] = dict(
+            refrigerant_pairs=0,
+            heat_rejection="External heat rejection and paired refrigerant services require separate design.",
+            condensate_routes=routes,
+            condensate=(
+                "Proposed air breaks only. Verify unit trapping, access, freeze protection and downstream waste."
+                if routes
+                else "Condensate disposal requires separate design."
+            ),
+            field_verified=False,
+        )
     return items
 
 
@@ -334,7 +349,7 @@ def run(model, issued, out, *, revise_from=None):
         kind, names, files, info = inspect(root, model, folder, previous)
         bundle = folder / "delivery"
         records = copy(root, bundle, files)
-        items = review_items(info)
+        items = review_items(info, system=kind)
         if sha(model) != source or result.exists():
             raise ValueError("Project changed during handoff")
         manifest = dict(

@@ -722,6 +722,10 @@ def publish(path, m, b, plan, live, hashes):
                 ],
             )
             checks.append(k)
+    if "condensate" in live:
+        from . import bank_drain
+
+        bank_drain.pages(live, page, text, row, checks)
     selection = m["ifc_scope"].get("selection")
     if selection:
         from bsa.split_system import storey_choice

@@ -176,6 +176,8 @@ def floor(m, level, measured):
     boxes = [o["p"] for o in elements]
     for bank in measured["banks"]:
         boxes.extend(p for _, p, _, _ in solids(bank["network"]))
+    for line in measured.get("condensate", {}).get("lines", {}).values():
+        boxes.append(sh.Point(line["end"][:2]).buffer(0.13))
     x, y, u, v = sh.total_bounds(boxes)
     scale = next(
         (
@@ -326,6 +328,11 @@ def floor(m, level, measured):
                 ],
                 "H-CUT",
             )
+    if "condensate" in measured:
+        from . import bank_drain
+
+        bank_drain.plot(page, measured["condensate"]["lines"])
+        page.text(665, 538, "Gravity drains    /    See M-502", 3.7, True)
     page.line(6, 282, 830, 282)
     page.text(14, 265, "02    Paired outlets", 6, True)
     page.text(

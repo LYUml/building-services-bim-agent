@@ -1,18 +1,22 @@
 """Bounded trials after a changed load degrades an otherwise qualified floor."""
 
 from copy import deepcopy
-from . import banks, bank_season, bank_revision
+from . import banks, bank_drain, bank_season, bank_revision
 
 
-def predicted(model, plan, result):
-    return bank_revision.details(
-        model,
-        dict(
-            banks=plan["banks"],
-            annual=result,
-            openings=sum(len(u["cuts"]) for u in plan["banks"]),
-        ),
+def predicted(model, plan, result, b):
+    """Compare all planned services before committing to a native issue."""
+    state = dict(
+        banks=plan["banks"],
+        annual=result,
+        openings=sum(len(u["cuts"]) for u in plan["banks"]),
     )
+    if "condensate" in plan:
+        state["condensate"] = deepcopy(plan["condensate"])
+        for unit, branch in state["condensate"]["lines"].items():
+            branch.update(pipe="C" + unit, receiver="T" + unit)
+        bank_drain.compare_annual(state, b)
+    return bank_revision.details(model, state)
 
 
 def restore(model, b, hashes, baseline, *, zoning=None, increase=None):
@@ -111,10 +115,10 @@ def variants(plan, warm):
             yield name, option
 
 
-def disrupted(model, basis, plan, result):
+def disrupted(model, basis, plan, result, b):
     """Detect an adverse physical change before retrying the same layout with new controls."""
     before = basis["previous"]
-    after = predicted(model, plan, result)
+    after = predicted(model, plan, result, b)
     change = bank_revision.compare(basis["previous_issue_sha256"], before, after)
     moved = any("unit" in v["changed"] for v in change["effects"].values())
     return moved and any(
@@ -151,7 +155,7 @@ def evaluate(
     qualified_results = {}
 
     def screen(name, choice, result):
-        state = predicted(model, choice, result)
+        state = predicted(model, choice, result, b)
         comparison = bank_revision.compare(sha, before, state)
         item = record["trials"][name] = dict(
             regressions=comparison["review"],

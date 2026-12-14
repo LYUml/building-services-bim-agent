@@ -180,6 +180,10 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
     for key in ("checked", "traced", "openings"):
         same(live[key], issue[key], key)
     sheets = {"M-101": bank_sheet.floor, "M-501": bank_sheet.section}
+    if "condensate" in live:
+        from . import bank_drain
+
+        sheets.update(bank_drain.sheets(live))
     details = {}
     if simulated:
         same(
@@ -191,6 +195,8 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         bank_feedback.check_replay(result, plan, record)
         bank_feedback.check_rooms(trials[record["selected"]], result)
         live.update(annual=result, comparison=record)
+        if "condensate" in live:
+            bank_drain.compare_annual(live, b)
         sheets["M-601"] = bank_sheet.controls
         details = dict(
             selected=record["selected"],
