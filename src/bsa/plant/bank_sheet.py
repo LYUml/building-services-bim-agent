@@ -173,12 +173,29 @@ def floor(m, level, measured):
         if mixed
         else "Balanced outdoor air and general extract    /    S for supply, E for extract    /    Each system level through the bank    /    See M-501 for elevations",
     )
+    surveyed = {
+        c
+        for bank in measured["banks"]
+        for r in bank["rooms"].values()
+        for c in r.get("column_check", {}).get("columns", [])
+    }
     for el in elements:
+        obstruction = el["id"] in surveyed
         for p in sh.get_parts(el["p"]):
             page.poly(
                 [page.world(*pt) for pt in list(p.exterior.coords)[:-1]],
-                "A-WALL" if el["kind"] == "WALL" else "A-OPEN",
+                "A-WALL" if obstruction or el["kind"] == "WALL" else "A-OPEN",
             )
+            if obstruction and p.equals(sh.box(*p.bounds)):
+                x0, y0, x1, y1 = p.bounds
+                a, d = page.world(x0, y0)
+                e, f = page.world(x1, y1)
+                for t in (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75):
+                    x = a + (e - a) * max(0, t - 1)
+                    y = d + (f - d) * min(1, t)
+                    u = a + (e - a) * min(1, t)
+                    v = d + (f - d) * max(0, t - 1)
+                    page.line(x, y, u, v, "A-WALL")
     x0, y0, x1, y1 = sh.total_bounds([o["p"] for o in elements if o["kind"] == "WALL"])
     a, d = page.world(x0, y0)
     e, f = page.world(x1, y1)

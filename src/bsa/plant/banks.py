@@ -258,11 +258,19 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
     if not (set(heaters) | set(flow_floors)) <= set(rooms):
         raise ValueError("Unknown revised room")
     scene = spaces.parse(model)[model["zones"][0]["floor"]]
+    from .bank_columns import screen
+
+    screens = {k: screen(room, scene, air) for k, room in rooms.items()}
 
     @lru_cache(maxsize=512)
     def select(key, temp, minimum):
         return bank_rooms.layout(
-            rooms[key], air, b, temp, floor_lps=max(minimum, flow_floors.get(key, 0))
+            rooms[key],
+            air,
+            b,
+            temp,
+            floor_lps=max(minimum, flow_floors.get(key, 0)),
+            screen=screens[key],
         )
 
     groups = []

@@ -1,5 +1,6 @@
 """Size shared-air room branches against the scoped architecture and catalogue limits."""
 
+from collections import Counter
 import json
 import math
 from pathlib import Path
@@ -182,21 +183,26 @@ def terminal(name, lps):
     )
 
 
-def layout(room, air, b, temp, *, floor_lps=0):
+def layout(room, air, b, temp, *, floor_lps=0, screen=None):
     duty, demands = rate(room, b, air, temp)
     lo = max(demands.values())
     limits = b["limits"]
     p = spaces.polygon(room)
     x, y, u, v = p.bounds
-    grid = design.throw_grid(p)
+    grid = design.throw_grid(p) if screen is None else screen.points
     step = air["step_lps"]
     # Keep the supply towards the centre and the extract near the inner main.
-    # Grid cells represent visible points of an unobstructed rectangular bay.
+    # For a column in the service band, test extra offsets in both directions.
     candidates = []
     rejects = set()
+    blocked = Counter()
+    comparisons = {}
+    biases = (0.0, -0.16, 0.16)
+    if screen is not None:
+        biases += (-0.32, 0.32, -0.48, 0.48, -0.64, 0.64, -0.80, 0.80)
     for n in range(1, min(4, math.floor((u - x) / 2.5)) + 1):
         width = (u - x) / n
-        for bias in (0.0, -0.16, 0.16):
+        for bias in biases:
             outlets = [
                 [round(x + width * (j + 0.5) + bias, 6), round((v + y) / 2 - 0.18, 6)]
                 for j in range(n)
@@ -211,17 +217,40 @@ def layout(room, air, b, temp, *, floor_lps=0):
             if min(math.dist(s, e) for s in outlets for e in extracts) < air[
                 "terminal_spacing_m"
             ] or any(
-                sh.Point(pt).distance(p.boundary) < max(0.49, limits["terminal_wall_m"])
+                not p.contains(sh.Point(pt))
+                or sh.Point(pt).distance(p.boundary)
+                < max(0.49, limits["terminal_wall_m"])
                 for pt in outlets + extracts
             ):
                 rejects.add("terminal separation")
                 continue
-            distances = np.min(
-                [np.hypot(grid[:, 0] - sx, grid[:, 1] - sy) for sx, sy in outlets],
-                axis=0,
+            distances = (
+                screen.nearest(outlets)
+                if screen is not None
+                else np.min(
+                    [np.hypot(grid[:, 0] - sx, grid[:, 1] - sy) for sx, sy in outlets],
+                    axis=0,
+                )
             )
             far = max(math.hypot(width / 2 + abs(bias), 0.5 * (v - y) + 0.18), 0.01)
             for name, ref in PANELS.items():
+                if screen is not None:
+                    comparison = comparisons.setdefault(
+                        f"{n} x {name}",
+                        dict(locations=0, clear=0, best_coverage=None, qualified=0),
+                    )
+                    comparison["locations"] += 1
+                    gap = screen.clearance(
+                        outlets,
+                        extracts,
+                        25.4 * ref["inches"]["A"],
+                        25.4 * ref["inches"]["B"],
+                    )
+                    if gap < screen.gap - 1e-7:
+                        blocked["column clearance"] += 1
+                        rejects.add("column clearance")
+                        continue
+                    comparison["clear"] += 1
                 qmin = max(lo / n, CFM * ref["rows"][0][0], floor_lps / n)
                 qmax = CFM * ref["rows"][-1][0]
                 q = step * math.ceil(qmin / step)
@@ -248,6 +277,10 @@ def layout(room, air, b, temp, *, floor_lps=0):
                         break
                     fraction = float(np.mean(distances <= load["throw_m"]))
                     ratio = load["throw_m"] / far
+                    if screen is not None:
+                        comparison["best_coverage"] = max(
+                            fraction, comparison["best_coverage"] or 0
+                        )
                     if (
                         limits["min_t50_ratio"] <= ratio <= limits["max_t50_ratio"]
                         and fraction >= limits["minimum_coverage"]
@@ -262,6 +295,8 @@ def layout(room, air, b, temp, *, floor_lps=0):
                             + duty["heating_w"] * b["loads"]["margin"] / capacity
                         )
                         if abs(peak - air["cool_c"]) <= air["peak_tolerance_k"] + 1e-8:
+                            if screen is not None:
+                                comparison["qualified"] += 1
                             candidates.append(
                                 dict(
                                     key=room["key"],
@@ -278,16 +313,31 @@ def layout(room, air, b, temp, *, floor_lps=0):
                                     coverage=fraction,
                                     ratio=ratio,
                                     terminal=load,
+                                    **(
+                                        dict(
+                                            column_gap_m=gap,
+                                            covered_points=int(
+                                                np.sum(distances <= load["throw_m"])
+                                            ),
+                                        )
+                                        if screen is not None
+                                        else {}
+                                    ),
                                 )
                             )
                         else:
                             rejects.add("peak temperature spread")
                         break
                     rejects.add("throw or coverage")
+                    if screen is not None:
+                        blocked["throw or coverage"] += 1
                     q += step
     if not candidates:
         raise ValueError(
-            room["key"] + " at %.1f C / " % temp + ", ".join(sorted(rejects))
+            room["key"]
+            + " at %.1f C / " % temp
+            + ", ".join(sorted(rejects))
+            + (" / columns " + ",".join(screen.columns) if screen is not None else "")
         )
     best = min(
         candidates,
@@ -298,4 +348,15 @@ def layout(room, air, b, temp, *, floor_lps=0):
             r["terminal"]["face_pa"],
         ),
     )
+    if screen is not None:
+        try:
+            original = layout(room, air, b, temp, floor_lps=floor_lps)
+        except ValueError:
+            original = None
+        width_mm = (
+            25.4 * PANELS[original["terminal"]["model"]]["inches"]["A"]
+            if original
+            else None
+        )
+        best["column_check"] = screen.record(original, width_mm, blocked, comparisons)
     return dict(best, viable_layouts=len(candidates), screens=sorted(rejects))

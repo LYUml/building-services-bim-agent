@@ -171,9 +171,9 @@ def throw_grid(p):
 class SightGrid:
     """Reuse a room's sight lines across fan speeds and exterior setbacks."""
 
-    def __init__(self, p):
+    def __init__(self, p, *, points=None):
         self.room = p
-        self.points = pts = throw_grid(p)
+        self.points = pts = throw_grid(p) if points is None else np.array(points, copy=True)
         pts.setflags(write=False)
         convex = p.equals(p.convex_hull)
         sight = p.buffer(0.00001)
@@ -181,7 +181,7 @@ class SightGrid:
 
         @lru_cache(maxsize=24)
         def visible(x, y):
-            if convex and sh.contains_xy(p, x, y):
+            if points is None and convex and sh.contains_xy(p, x, y):
                 mask = np.ones(len(pts), dtype=bool)
             else:
                 origins = np.broadcast_to([x, y], pts.shape)

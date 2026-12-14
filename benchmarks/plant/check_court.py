@@ -10,7 +10,7 @@ import ifcopenshell
 from ifcopenshell import guid
 
 
-def source(folder):
+def source(folder, *, study=None):
     folder.mkdir(parents=True, exist_ok=False)
     ifc = ifcopenshell.file(schema="IFC4")
 
@@ -79,14 +79,16 @@ def source(folder):
         return obj
 
     spaces = []
-    for index, x in enumerate((0.0, 12.8), 1):
+    width = 5.2 if study else 2.8
+    for index, x in enumerate((0.0, width + 10), 1):
         label = "O" + str(index)
-        room = block("Space", label, x, 0, 2.8, 4.4)
+        room = block("Space", label, x, 0, width, 4.4)
         spaces.append(room)
         block("Wall", label + " W", x - 0.2, 0, 0.2, 4.4)
-        block("Wall", label + " E", x + 2.8, 0, 0.2, 4.4)
-        block("Wall", label + " N", x - 0.2, 4.4, 3.2, 0.2)
-        wall = block("Wall", label + " S", x - 0.2, -0.2, 3.2, 0.2)
+        block("Wall", label + " E", x + width, 0, 0.2, 4.4)
+        overall = round(width + 0.4, 6)
+        block("Wall", label + " N", x - 0.2, 4.4, overall, 0.2)
+        wall = block("Wall", label + " S", x - 0.2, -0.2, overall, 0.2)
         spec = (label + " glazing", x + 0.65, -0.2, 1.5, 0.2, 0.85, 1.0)
         opening = block("OpeningElement", *spec)
         window = block("Window", *spec)
@@ -101,7 +103,9 @@ def source(folder):
             RelatedBuildingElement=window,
         )
     group(level, *spaces)
-    block("Column", "East obstruction", 18, 2, 0.4, 0.4)
+    block("Column", "East obstruction", 2 * width + 12.4, 2, 0.4, 0.4)
+    if study == "column":
+        block("Column", "Internal column", 2.36, 1.78, 0.48, 0.48)
     entity(
         "RelContainedInSpatialStructure",
         RelatedElements=objects,
@@ -114,6 +118,11 @@ def source(folder):
             Path(__file__).resolve().parents[1] / "independent-hvac/shared-air.json"
         ).read_bytes()
     )
+    if study:
+        brief["loads"]["wall"] = 0.42
+        brief["origin"] = (
+            "Controlled column study. Assumed wall U value of 0.42 W/(m2 K) in both runs. No measured inputs."
+        )
     brief["ifc"] = dict(
         building="Office court",
         source="Two-office IFC geometry regression",
@@ -217,8 +226,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--study", choices=("open", "column"))
     args = parser.parse_args()
     if args.check:
         print(json.dumps(verify(args.folder), indent=2))
     else:
-        print(source(args.folder))
+        print(source(args.folder, study=args.study))

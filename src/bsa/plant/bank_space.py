@@ -39,12 +39,15 @@ def solids(net):
     for key, n in net["nodes"].items():
         x, y, z = n["xyz"]
         dx, dy, h = n["size"]
+        bottom = z - h / 2
         if "diffuser" in n:
-            dx = dy = max(dx, n["diffuser"]["module_mm"] / 1000)
+            panel = n["diffuser"]
+            dx = dy = max(dx, panel["module_mm"] / 1000)
+            bottom -= (panel["extension_mm"] + panel["projection_mm"]) / 1000
         yield (
             key,
             sh.box(x - dx / 2, y - dy / 2, x + dx / 2, y + dy / 2),
-            z - h / 2,
+            bottom,
             z + h / 2,
         )
     for key, d in net["ducts"].items():

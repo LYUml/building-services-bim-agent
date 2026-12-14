@@ -7,6 +7,57 @@ from .bank_rooms import PANELS
 from .bank_sheet import pairs
 
 
+def coverage_plot(canvas, model, key, r, b):
+    """Plot the actual tested point lattice. Leave the column footprint unfilled by air."""
+    from bsa.field import spaces
+    from .bank_columns import screen
+    from .bank_rooms import conditions
+
+    room = next(z for z in model["zones"] if z["key"] == key)
+    visible = screen(room, spaces.parse(model)[room["floor"]], conditions(b))
+    native = r["column_check"]["native"]
+    points = visible.points
+    covered = visible.nearest(native["supply"]) <= r["terminal"]["throw_m"]
+    if int(covered.sum()) != native["covered"]:
+        raise ValueError("Column map differs from reopened throw check " + key)
+    x, y, u, v = spaces.polygon(room).bounds
+    scale = min(231 / (u - x), 173 / (v - y))
+
+    def xy(a, c):
+        return 157 + scale * (a - (x + u) / 2), 275 + scale * (c - (y + v) / 2)
+
+    canvas.saveState()
+    canvas.setLineWidth(0.65)
+    canvas.setStrokeColor(HexColor("#14354A"))
+    canvas.rect(*xy(x, y), scale * (u - x), scale * (v - y))
+    for mask, color in ((covered, "#087C76"), (~covered, "#BA561C")):
+        canvas.setFillColor(HexColor(color))
+        path = canvas.beginPath()
+        half = 0.047 * scale
+        for a, c in points[mask]:
+            px, py = xy(a, c)
+            path.rect(px - half, py - half, half * 2, half * 2)
+        canvas.drawPath(path, stroke=0, fill=1)
+    import shapely as sh
+
+    canvas.setFillColor(HexColor("#334C59"))
+    for polygon in sh.get_parts(visible.obstacles.intersection(spaces.polygon(room))):
+        if polygon.geom_type != "Polygon":
+            continue
+        path = canvas.beginPath()
+        for ring in (polygon.exterior, *polygon.interiors):
+            path.moveTo(*xy(*ring.coords[0]))
+            for coord in ring.coords[1:]:
+                path.lineTo(*xy(*coord))
+            path.close()
+        canvas.drawPath(path, stroke=0, fill=1)
+    canvas.setLineWidth(1.4)
+    canvas.setFillColor(HexColor("#FFFFFF"))
+    for a, c in native["supply"]:
+        canvas.circle(*xy(a, c), 4.2, fill=1)
+    canvas.restoreState()
+
+
 def publish(path, m, b, plan, live, hashes):
     canvas = Canvas(path if hasattr(path, "write") else str(path), pagesize=(842, 595))
     canvas.setTitle("Air service study | " + m["building"])
@@ -199,6 +250,113 @@ def publish(path, m, b, plan, live, hashes):
             36,
             521,
             "Check working space, weather conditions, insulation and opening approvals before installation.",
+            10,
+            False,
+            warning,
+        )
+
+    for bank, key, r in rooms:
+        c = r.get("column_check")
+        if c is None:
+            continue
+        page(
+            "Column clearance and throw    /    " + key,
+            "AH"
+            + bank["tag"]
+            + "    /    Paired supply and extract. Locations follow the surveyed room axes. See M-101 for the selected layout.",
+        )
+        metric(36, "ROOM SUPPLY", "%.1f L/s" % r["flow_lps"])
+        metric(232, "SELECTED", "%d x %s" % (r["count"], r["terminal"]["model"]))
+        metric(427, "VISIBLE COVERAGE", "%.2f%%" % (100 * r["coverage"]))
+        metric(621, "BRANCH GAP", "%.1f mm" % (1000 * r["column_gap_m"]))
+        controls = c["original"]
+        if controls:
+            before = (
+                "Ignoring columns gave %d x %s at %.1f L/s total. On the actual plan this layout has %.1f mm separation and %.2f%% visible coverage."
+                % (
+                    controls["count"],
+                    controls["model"],
+                    controls["flow_lps"],
+                    1000 * controls["gap_m"],
+                    100 * controls["visible"],
+                )
+            )
+        else:
+            before = "The original search without columns found no qualifying layout at this design temperature."
+        text(36, 197, before, 10, False, warning)
+        checks.append(before)
+        cols = [292, 407, 507, 605, 717]
+        row(
+            224,
+            [39, *cols],
+            [
+                "T50 SCREEN    /    120 mm GRID",
+                "CONFIGURATION",
+                "TESTED SITES",
+                "CLEAR SITES",
+                "BEST SAMPLED",
+                "QUALIFIED",
+            ],
+            True,
+        )
+        coverage_plot(canvas, m, key, r, b)
+        for i, (name, test) in enumerate(c["comparisons"].items()):
+            cov = test["best_coverage"]
+            row(
+                247 + i * 19,
+                cols,
+                [
+                    name,
+                    test["locations"],
+                    test["clear"],
+                    "No duty" if cov is None else "%.2f%%" % (100 * cov),
+                    test["qualified"],
+                ],
+            )
+        text(39, 424, "In reach", 9, True, teal)
+        text(100, 424, "Beyond", 9, True, warning)
+        text(155, 424, "Column", 9, True, ink)
+        text(213, 424, "Air outlet", 9, True, navy)
+        text(
+            292,
+            422,
+            "Each site is a paired layout. Coverage precedes the room temperature check.",
+            9,
+        )
+        text(
+            292,
+            436,
+            "No duty means no rate passed the initial location and product checks.",
+            9,
+        )
+        text(
+            36,
+            463,
+            "Reopened outlet duties reach %d of %d grid points against a %.1f%% target. The project requires %.1f mm projected clearance."
+            % (
+                r["covered_points"],
+                c["grid_points"],
+                100 * b["limits"]["minimum_coverage"],
+                1000 * c["minimum_gap_m"],
+            ),
+        )
+        text(
+            36,
+            483,
+            "Columns block straight paths in plan. The grid excludes %.3f m2 of full-height structure. The load calculation retains the supplied room area."
+            % c["footprint_m2"],
+        )
+        text(
+            36,
+            503,
+            "Survey references    /    "
+            + ", ".join(c["columns"][:10])
+            + ("    /    Full list in plan.json" if len(c["columns"]) > 10 else ""),
+        )
+        text(
+            36,
+            528,
+            "Horizontal isothermal throw is a design screen. Verify air balance, obstructions, noise and occupied comfort on site.",
             10,
             False,
             warning,

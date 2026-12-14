@@ -8,7 +8,15 @@ import pytest
 import shapely as sh
 
 from bsa import drawing_document
-from bsa.plant import bank_graph, bank_rooms, bank_sheet, bank_space, banks
+from bsa.field import spaces
+from bsa.plant import (
+    bank_columns,
+    bank_graph,
+    bank_rooms,
+    bank_sheet,
+    bank_space,
+    banks,
+)
 from bsa.roomair import design
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,6 +190,109 @@ def test_replan_quantity_and_spacing():
     )
     with pytest.raises(ValueError, match="clash"):
         bank_space.check_spacing([entry], cfg)
+
+
+def column_room(width=5.8, size=0.48):
+    m = geometry(n=1, width=width)
+    room = m["zones"][0]
+    room.update(glass_m2=1.5, base=True, roof=True, facade_m=width + 8.8)
+    m["elements"][0].update(room)
+    bounds = sh.box(
+        (width - size) / 2, 2.02 - size / 2, (width + size) / 2, 2.02 + size / 2
+    )
+    m["elements"].append(
+        dict(m["elements"][1], kind="COLUMN", id="core", wkt=bounds.wkt)
+    )
+    return m
+
+
+def test_column_reselects_terminal_and_rebalances_both_sides():
+    m = column_room()
+    b = brief()
+    empty = copy.deepcopy(m)
+    empty["elements"].pop()
+    original = banks.plan(empty, b, ["m", "b"])["banks"][0]
+    changed = banks.plan(m, b, ["m2", "b"])["banks"][0]
+    a = original["rooms"]["Z001"]
+    r = changed["rooms"]["Z001"]
+    assert a["count"] == 1 and r["count"] == 2
+    assert a["terminal"]["model"] == "OMNI10" and r["terminal"]["model"] == "OMNI8"
+    assert r["flow_lps"] > a["flow_lps"]
+    assert r["coverage"] >= b["limits"]["minimum_coverage"]
+    check = r["column_check"]
+    assert check["comparisons"]["1 x OMNI10"]["qualified"] == 0
+    assert check["columns"] == ["core"] and check["footprint_m2"] == pytest.approx(
+        0.48**2
+    )
+    assert r["column_gap_m"] >= check["minimum_gap_m"]
+    for side in "SE":
+        t = changed["performance"]["sides"][side]
+        assert t["q_m3h"] == r["flow_lps"] * 3.6
+        assert set(t["balance_pa"]) == {side + "001A", side + "001B"}
+        assert changed["network"]["ducts"]["B" + side + "001B"]["mm"] == 203.2
+    solids = {k: low for k, _, low, _ in bank_space.solids(changed["network"])}
+    assert solids["S001B"] == pytest.approx(m["zones"][0]["z"] + r["free_m"])
+
+
+def test_column_shifts_single_terminal_and_preserves_denominator_under_overhang():
+    m, b = column_room(2.8, 0.24), brief()
+    r = banks.plan(m, b, ["m", "b"])["banks"][0]["rooms"]["Z001"]
+    check = r["column_check"]
+    assert r["count"] == 1
+    assert check["original"]["visible"] == check["original"]["gap_m"] == 0
+    assert r["supply"] != check["original"]["supply"]
+    room = m["zones"][0]
+    m["elements"][-1].update(z=5.2, h=0.5)
+    air = bank_rooms.conditions(b)
+    s = bank_columns.screen(room, spaces.parse(m)["A"], air)
+    grid = design.throw_grid(spaces.polygon(room))
+    assert len(s.points) == len(grid) > check["grid_points"]
+    assert s.removed_m2 == 0
+    across = ((grid[:, 0] - 2.6) ** 2 + (grid[:, 1] - 2.02) ** 2).argmin()
+    assert s.distance(0.6, 2.02)[across] == float("inf")
+    m["elements"][-1].update(z=3, h=1)
+    assert bank_columns.screen(room, spaces.parse(m)["A"], air) is None
+
+
+def test_column_replay_checks_native_duty_and_locations():
+    m, b = column_room(), brief()
+    a = banks.plan(m, b, ["m", "b"])["banks"][0]
+    cfg = bank_rooms.conditions(b)
+    net = a["network"]
+    data = {}
+    for mark in net["roles"]:
+        branch = net["ducts"]["B" + mark]
+        node = net["nodes"][mark]
+        data[mark] = dict(
+            xyz=node["xyz"][:],
+            selection=node["selection"],
+            airflow=branch["q"],
+            ports=[dict(mm=branch["mm"])],
+        )
+    bank_columns.confirm(m, cfg, a, data, b)
+    r = a["rooms"]["Z001"]
+    assert r["column_check"]["native"]["covered"] == r["covered_points"]
+    data["S001A"]["airflow"] += 10
+    with pytest.raises(ValueError, match="terminal throw"):
+        bank_columns.confirm(m, cfg, a, data, b)
+    data["S001A"]["airflow"] -= 10
+    data["S001A"]["xyz"][0] = 2.9
+    with pytest.raises(ValueError, match="coverage"):
+        bank_columns.confirm(m, cfg, a, data, b)
+    m["elements"].pop()
+    with pytest.raises(ValueError, match="Column inventory changed"):
+        bank_columns.confirm(m, cfg, a, data, b)
+
+
+def test_column_exhaustion_keeps_limits():
+    m, b = column_room(4.4), brief()
+    prior = copy.deepcopy((m, b))
+    with pytest.raises(ValueError, match="columns core"):
+        banks.plan(m, b, ["m", "b"])
+    assert prior == (m, b)
+    m["elements"][-1]["wkt"] = m["zones"][0]["wkt"]
+    with pytest.raises(ValueError, match="No throw area"):
+        banks.plan(m, b, ["m", "b"])
 
 
 def opposing_route():

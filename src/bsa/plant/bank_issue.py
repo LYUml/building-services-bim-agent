@@ -50,7 +50,7 @@ def audit(model, b, a, plan, receipt):
     import copy
     import math
     from bsa.roomair.native import verify_air
-    from . import bank_rooms, bank_graph, pressure
+    from . import bank_rooms, bank_graph, bank_columns, pressure
 
     items, survey = verify_air(a, model["zones"], receipt, shared=True)
     context = a["levels"][0]
@@ -101,6 +101,7 @@ def audit(model, b, a, plan, receipt):
             )
         for key, node in net["nodes"].items():
             node["xyz"] = items[key]["xyz"]
+        bank_columns.confirm(model, air, bank, items, b)
         if "simulation" in b:
             for k, r in bank["rooms"].items():
                 live_flow = (
