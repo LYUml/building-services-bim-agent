@@ -1,11 +1,11 @@
 """Read-only checks on a paired KIT development reissue, outside the blind sample."""
 
+import argparse
 from collections import Counter
 import json
 import math
 from pathlib import Path
 import re
-import sys
 
 import ezdxf
 import networkx as nx
@@ -37,8 +37,16 @@ def tables(capture, items):
     return len(cells)
 
 
-def drawing(d, hashes):
-    verify = d.with_name(d.name + "-verify")
+def drawing(d, hashes, verify=None):
+    if verify is None:
+        verify = d.with_name(d.name + "-verify")
+    else:
+        import ports
+
+        physical_read = ports.verify(
+            verify, d / "Air.rvt", sorted(d.glob("M-*/Drawing.dwg"))
+        )
+        require(physical_read["status"] == "pass", "independent port and drawing check")
     copy = read(verify / "reopen.json")
     geometry = copy["model"]
     require(
@@ -238,7 +246,7 @@ def energy_check(root, data, sources, simulation):
     return dict(failed=[], hvac_kwh=round(math.fsum(summed), 3)), summed
 
 
-def audit(ifc, d):
+def audit(ifc, d, *, capture_dir=None):
     issue = read(d / "issue.json")
     hashes = issue["sha256"]
     require(
@@ -268,7 +276,7 @@ def audit(ifc, d):
         " ".join(t.extract_text().split())
         for t in PdfReader(d / "Performance.pdf").pages
     )
-    check, exports = drawing(d, hashes)
+    check, exports = drawing(d, hashes, capture_dir)
     brief = read(d / "inputs/brief.json")
     sources = occupants(ifc, brief)
     data = read(d / "performance.json")
@@ -280,6 +288,11 @@ def audit(ifc, d):
     capture = read(d / "NativeReview/services.json")
     count = tables(capture, items)
     require(count == tables(native, items), "separate schedule read")
+    if capture_dir is not None:
+        require(
+            tables(read(capture_dir / "services.json"), items) == count,
+            "transfer schedules",
+        )
     edges = nx.Graph(
         (k, port["owners"][0]) for k, v in items.items() for port in v["ports"]
     )
@@ -418,7 +431,7 @@ def audit(ifc, d):
     )
 
 
-def compare(ifc, first, second):
+def compare(ifc, first, second, *, captures=None):
     briefs = [read(p / "inputs/brief.json") for p in (first, second)]
     changes = [b["room_program"].pop("rooms") for b in briefs]
     require(
@@ -429,7 +442,10 @@ def compare(ifc, first, second):
         == 1,
         "paired brief",
     )
-    a, b = [audit(ifc, d) for d in (first, second)]
+    a, b = [
+        audit(ifc, d, capture_dir=capture)
+        for d, capture in zip((first, second), captures or (None, None), strict=True)
+    ]
     require(
         read(second / "issue.json")["revision"]["previous_issue_sha256"]
         == sha(first / "issue.json"),
@@ -461,4 +477,12 @@ def compare(ifc, first, second):
 
 
 if __name__ == "__main__":
-    print(json.dumps(compare(*map(Path, sys.argv[1:])), indent=2, allow_nan=False))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("ifc", "first", "second"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument(
+        "--captures", type=Path, nargs=2, metavar=("FIRST_CHECK", "SECOND_CHECK")
+    )
+    args = parser.parse_args()
+    result = compare(args.ifc, args.first, args.second, captures=args.captures)
+    print(json.dumps(result, indent=2, allow_nan=False))

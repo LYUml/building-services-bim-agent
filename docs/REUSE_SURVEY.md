@@ -1,3 +1,17 @@
+## Reopen both shared deliveries from a clean installation
+
+One run of Setup.cmd from commit `3e0914784279b9604d1237fa0ec4dbbab75b253c`, source archive SHA-256 `d9007e99a901c7ce82590bea87d2ef8506bdc78ffb8e73181ef3e062804128f1`, restored a clean set of Windows dependency profiles and caches. Python, pip, py, Git, Node and BSA were absent from PATH. Licensed Revit and AutoCAD 2027 were available. Checked all 4,136 committed members and both provenance files. The installation exercise reopened eight rooms, 47 schedule members and two example drawings. Both plots matched the previously reviewed renders.
+
+The installed CLI and MCP ran the [delivery workflow](workflow/COORDINATION_TOOLS.md#deliver-a-room-hvac-design) with the known KIT office brief and the original IFC. Thirteen of the 17 offices lacked a direct split axis. The brief permitted shared plant, with five other spaces excluded. The first CLI submission used the station request validator. The MCP change used its original transfer digest. No project-specific authoring script or manual repair was needed. Revit exited after each operation. All six AutoCAD plots matched earlier inspected plots and were reviewed again. The PDFs have duplicate PageMode metadata. The 21 and 24 page performance reports agreed with earlier renders apart from pages referencing the new file identities.
+
+The independent [revision check](../benchmarks/independent-hvac/check_service_revision.py) now accepts specific host capture directories. It reuses the repository's [port traversal](../benchmarks/independent-hvac/ports.py) and independently compares reopened flow cells to the issued duties. No additional engine or upstream code was added. Run with the reviewer interpreter and its existing dependencies from the repository root.
+
+~~~powershell
+python benchmarks/independent-hvac/check_service_revision.py input/model.ifc submission/First change/Revised --captures draft/initial/check draft/change/check
+~~~
+
+Both fresh reads had zero open ends, assigned zero-flow terminals, straight overlaps or warnings. The check found 344 then 372 ports, 38 then 40 terminal paths, 124 then 133 schedule cells and 34 wall openings each. Matched 1,461 then 1,529 editable CAD entities. Supply and return each rose from 6,318 to 6,498 m³/h. Office 204 changed from three to nine people, one to two outlet pairs and 120 to 170 L/s. Calculated coverage rose from 86.94% to 90.65%. Comfort hours fell from 2,994 to 2,977 and 3,130 to 3,091 at the two assumed velocities. No other office lost compliant hours. Simulated HVAC electricity rose from 18,491.871 to 21,102.013 kWh and minimum pressure reserve fell from 36.963 to 31.735 Pa. These are development results with assumed packaged equipment, without field readings, complete DX services or construction approval. The installation predates the subsequent automatic siting and storey changes.
+
 ## Deliver and reopen a room design from the project sources
 
 Checked the pinned [ezdxf 1.4.5 entity reader](https://github.com/mozman/ezdxf/blob/v1.4.5/src/ezdxf/sections/entities.py), BSA's [editable entity comparison](../src/bsa/_cad/drawing_document.py), [independent host capture](../src/bsa/_bim/revit_services.py), [physical issue audit](../src/bsa/plant/issue_audit.py) and the package replay below. The reader alone cannot attest to a particular saved model, its schedule or the plotted set. [Delivery](../src/bsa/roomair/delivery.py) is BSA source. It uses existing adapters for Autodesk applications. No new foreign code, catalogue entries or runtimes were required.
