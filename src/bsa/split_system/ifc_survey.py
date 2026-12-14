@@ -351,10 +351,19 @@ def run(model, out, brief=None):
     return store(*inspect(model, out, brief))
 
 
-def dispatch(operation, model, brief, out, callback):
+def dispatch(operation, model, brief, out, callback, *, shared=None):
     """Use the same preparation, planning and native issue paths for raw IFC input."""
     d, data, building, report = inspect(model, out, brief)
     if building is None:
+        if shared and report:
+            from bsa.plant import system_choice
+
+            if system_choice.allowed(report):
+                source = json.loads(Path(brief).read_text(encoding="utf-8-sig"))
+                if "shared_alternative" in source:
+                    if digest(model) != data["ifc_sha256"] or digest(brief) != data["brief_sha256"]:
+                        raise ValueError("IFC or brief changed during system selection")
+                    return shared()
         if operation == "review":
             raise ValueError("Cannot reproduce the issued IFC room scope")
         if operation == "design":

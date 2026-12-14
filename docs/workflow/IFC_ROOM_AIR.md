@@ -32,6 +32,8 @@ Cell IDs refer to one source and cut. Check the source hash and elevation before
 
 On a retired residential development case, the IFC had no room objects. The original wall-only survey yielded five closed components. The same-plane review found 197 enclosed regions on five levels, 182 with door contact. Each of the three upper residential storeys contained 36 door-linked regions. The section review reported 210 unhosted product envelopes, one missing jamb contact and one ambiguous incidence. The source survey separately retained 68 unfilled wall openings and the absent room register. All five A3 plates were viewed. The output remained on review. There was no verified room count, use, headroom or airflow allocation.
 
+If the [direct split screen cannot serve every selected room](SHARED_AIR.md#when-a-direct-split-cannot-serve-the-floor), provide a permitted `shared_alternative` and project EPW to the normal room-air commands. Keep unknown uses, geometry and product capacity questions on review.
+
 ## Starting from a named storey
 
 Use the original IFC and a project brief with the split system, equipment references, loads and simulation inputs. You can replace the GUID schedule in the `ifc` block with a storey and a project glossary. This development excerpt selects all offices called Buero on one storey. Set the exclusions and criteria from your own task. The [room programme](OCCUPIED_ROOMS.md) supplies the people, heat gains and outdoor airflow assumptions.

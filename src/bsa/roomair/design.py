@@ -173,7 +173,9 @@ class SightGrid:
 
     def __init__(self, p, *, points=None):
         self.room = p
-        self.points = pts = throw_grid(p) if points is None else np.array(points, copy=True)
+        self.points = pts = (
+            throw_grid(p) if points is None else np.array(points, copy=True)
+        )
         pts.setflags(write=False)
         convex = p.equals(p.convex_hull)
         sight = p.buffer(0.00001)
@@ -399,9 +401,18 @@ def check_scope(m, b, hashes):
         )
 
 
-def run(model, brief, out, *, revise_from=None):
+def run(model, brief, out, *, revise_from=None, weather=None):
     if Path(model).suffix.lower() == ".ifc":
         from bsa.split_system.ifc_survey import dispatch
+
+        def shared():
+            from bsa.plant import banks
+
+            if revise_from:
+                raise ValueError(
+                    "Use issue-room-air with the prior shared issue for a change"
+                )
+            return banks.run(model, brief, out, weather=weather)
 
         return dispatch(
             "design",
@@ -409,6 +420,7 @@ def run(model, brief, out, *, revise_from=None):
             brief,
             out,
             lambda prepared: run(prepared, brief, out, revise_from=revise_from),
+            shared=shared if weather is not None else None,
         )
     (m, b), hashes, dest = files(model, brief, out)
     check_scope(m, b, hashes)

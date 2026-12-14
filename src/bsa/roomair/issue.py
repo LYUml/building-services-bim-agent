@@ -30,6 +30,23 @@ def run(
     if Path(model).suffix.lower() == ".ifc":
         from bsa.split_system.ifc_survey import dispatch
 
+        def shared():
+            from bsa.plant import bank_issue
+
+            if refine_from:
+                raise ValueError("A split glazing study cannot change systems")
+            return bank_issue.run(
+                model,
+                brief,
+                out,
+                proposal=proposal,
+                weather=weather,
+                revise_from=revise_from,
+                revit=revit,
+                runner=runner,
+                autocad=autocad,
+            )
+
         return dispatch(
             "issue",
             model,
@@ -47,6 +64,7 @@ def run(
                 runner=runner,
                 autocad=autocad,
             ),
+            shared=shared,
         )
     (m, b), hashes, d = files(model, brief, out)
     design.check_scope(m, b, hashes)
@@ -347,7 +365,10 @@ def run(
             if key.startswith("S") and key + " " + item["selection"] not in text:
                 raise ValueError("Missing report diffuser " + key)
         for name in {t.get("terminal", "TMRA") for t in measured} - {"TMRA"}:
-            if any(PANELS[name][q + "_sha256"] not in text for q in ("drawing", "performance")):
+            if any(
+                PANELS[name][q + "_sha256"] not in text
+                for q in ("drawing", "performance")
+            ):
                 raise ValueError("Missing diffuser evidence " + name)
     if "ifc_scope" in m:
         from bsa.split_system import room_scope

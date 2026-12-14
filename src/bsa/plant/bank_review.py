@@ -15,6 +15,7 @@ from . import (
     bank_issue,
     bank_report,
     bank_sheet,
+    system_choice,
 )
 from .issue import digest
 
@@ -99,6 +100,8 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         same(digest(safe(d / name)), hashes[key], name)
     same(digest(safe(d / "Performance.pdf")), issue["report_sha256"], "report")
     m, level, b, inputs = banks.load_source(model, brief)
+    choice = system_choice.summary(m)
+    same(issue.get("system_choice"), choice.get("system_choice"), "system choice")
     same(inputs, [hashes["Model"], hashes["Brief"]], "original source")
     prior = (
         bank_revision.previous(model, revise_from, d, b)
@@ -231,6 +234,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         sheets=list(sheets),
         drawing_texts=count,
         report_pages=issue["pages"],
+        **choice,
         **details,
         new_host_run=False,
         visual_review=issue["visual_review"],

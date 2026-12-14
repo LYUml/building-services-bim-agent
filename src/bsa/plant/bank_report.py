@@ -716,6 +716,10 @@ def publish(path, m, b, plan, live, hashes):
                 ],
             )
             checks.append(k)
+    if "system_choice" in m["ifc_scope"]:
+        from . import system_choice
+
+        system_choice.pages(m, live, page, text, row, checks)
     if "revision" in live:
         from . import bank_revision
 

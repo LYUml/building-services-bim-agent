@@ -9,7 +9,7 @@ import re
 from bsa import workspace
 from bsa.field import spaces
 from bsa.split_system.ifc_survey import survey
-from . import bank_graph, bank_rooms, wenta
+from . import bank_graph, bank_rooms, system_choice, wenta
 from .issue import digest, save
 
 
@@ -30,7 +30,13 @@ def load_source(model, brief):
     if hashes != list(map(digest, files)):
         raise ValueError("Changed building or brief")
     data["brief_sha256"] = hashes[1]
+    original = b
+    split_screen = None
+    if "shared_alternative" in b:
+        b, split_screen = system_choice.alternative(data, original)
     m, level = bank_rooms.intake(data, b)
+    if split_screen:
+        system_choice.bind(m["ifc_scope"], split_screen, original)
     return m, level, b, hashes
 
 
@@ -320,6 +326,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None):
     chosen = [bank for part in selected for bank in part]
     if Counter(k for t in chosen for k in t["rooms"]) != Counter(rooms.keys()):
         raise ValueError("Incomplete shared-air coverage")
+    system_choice.check(model, chosen)
     return dict(
         schema="bsa.shared-air/1",
         input_sha256=hashes,
@@ -360,6 +367,7 @@ def run(model, brief, out, *, weather=None):
     save(d, result)
     return dict(
         plan=str(d),
+        **system_choice.summary(m),
         **details,
         zones=len(m["zones"]),
         flow_m3h=result["metrics"][0],

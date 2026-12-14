@@ -26,6 +26,42 @@ $hosts = (Get-Content .\.bsa\setup-result.json -Raw | ConvertFrom-Json).floor_ho
 & $bsa coordination review-plant "$project\building.ifc" "$project\brief.json" "$project\issued"
 ```
 
+## When a direct split cannot serve the floor
+
+A named IFC floor can start with a split brief and also permit shared air. Keep a single IFC scope, room programme, set of load conditions and annual comparison. Put `operating_hours` and `zone_timesteps_per_hour` alongside the existing settings in `simulation`. State whether the outdoor air is supplied separately in the split study and centrally in the alternative. Specify the shared plant, installation allowances, controls and any recirculation permission as in the [project inputs](#project-inputs). The following Python snippet constructs a study brief from two already checked input dictionaries.
+
+```python
+from copy import deepcopy
+
+project = deepcopy(split_brief)
+for key in ("operating_hours", "zone_timesteps_per_hour"):
+    project["simulation"][key] = shared_brief["simulation"][key]
+project["shared_alternative"] = {
+    "basis": "assumption",
+    "source": "Study permits shared supply and extract if direct facade installations cannot serve all offices.",
+    "shared_air": deepcopy(shared_brief["shared_air"]),
+}
+```
+
+Replace the illustrative permission with the project basis. No alternative is selected unless the direct installation grid yields zero candidate axes in at least one selected room, and the only other possible issue is the original split drawing capacity. That capacity alone never justifies switching systems. Unresolved scope, geometry or paired capacity stays on review. This screening covers the supported straight facade route. It does not prove that remote condensers, risers or multi-split systems are infeasible.
+
+Run `bsa_survey_ifc_air` to inspect the primary split screen. To try both through the normal workflow, use `bsa_design_room_air` with the project EPW in `weather`, or go directly to `bsa_issue_room_air` with the same inputs. The corresponding CLI commands are
+
+```powershell
+& $bsa coordination design-room-air "$project\building.ifc" "$project\brief.json" --weather "$project\station.epw" --out "$project\choice.json"
+& $bsa coordination issue-room-air "$project\building.ifc" "$project\brief.json" --weather "$project\station.epw" --out "$project\issued" --revit $hosts.revit --runner $hosts.runner --autocad $hosts.autocad
+```
+
+The shared result identifies `system_choice` and its review tool. Run `bsa_review_plant` or `coordination review-plant` using the original combined brief. A change to that issue can use `revise_from` on issue and review. Do not use a former split issue as the baseline of a shared system. Keep the full project inputs for replay.
+
+See `plan.json` under `scope.system_choice` and the report pages titled *System selection and room duties*. BSA compares original space identities, people, internal gains and outdoor requirements. It removes the split ventilation heating and cooling terms from the zone loads and checks proposed outdoor delivery to each room. The shared plant accounts for treatment and fan power at its own operating conditions. Installed duties are reconciled again after reopening. This is an installation feasibility decision. There is no split annual simulation to compare when the facade screen fails.
+
+### Office study
+
+On the previously seen KIT 1. Obergeschoss, the scope covered 17 offices with five non-office spaces excluded explicitly. Thirteen offices had no direct candidate. A proposed shared service retained all 17, with four AHUs and 19 supply and return pairs. The first simulation had 1,712.42 occupied unmet hours in the worst room. Reset and increased flow alone did not resolve the shortfall. Local heat reduced this to 31.17 hours but the minimum check-speed comfort fraction remained 56.38%. Selective control achieved 91.29% at 0.10 m/s and 81.55% at 0.20 m/s at the worst rooms. These are study inputs. Neither speed was measured. The first estimate of 17,487.41 kWh rose to 18,503.56 kWh to satisfy the service requirements.
+
+The MCP design and direct issue regenerated the same proposal. The reopened year confirmed the selected result. The independent read found 344 physical ports, 38 terminal paths, 124 schedule flow values and no open ports, zero-duty assignments, straight overlaps or warnings. The review reconstructed 34 opening references, three AutoCAD sheets, 868 drawing texts and 21 report pages. All plots and the two system comparison pages were inspected visually. The PDF parser flagged duplicate PageMode metadata. This development check covers air distribution with illustrative central plant. No refrigerant or drain connection was certified.
+
 ## Change an issued floor programme
 
 For an occupancy or room-use change, retain the whole native issue including `inputs/brief.json`. Use the same IFC, floor selection, EPW and simulation conditions. The first native issue may use the older sibling `brief.json` only when its digest matches. Never point outputs into the previous issue. Pass `revise_from` to the normal `bsa_issue_plant` and `bsa_review_plant` MCP calls, or use these commands with the installed paths above.

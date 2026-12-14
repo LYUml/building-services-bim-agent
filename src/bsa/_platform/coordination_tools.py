@@ -172,7 +172,7 @@ def configure(sub):
         plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Shared supply and extract from an open-floor shell or named IFC floor with a shared_air brief')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
         plant.add_argument('--out',required=True,type=Path)
-        if operation in ('design-plant','issue-plant'):
+        if operation in ('design-plant','issue-plant','design-room-air'):
             plant.add_argument('--weather',type=Path,help='Project EPW for a named IFC shared air simulation brief')
         if operation=='issue-plant':
             plant.add_argument('--revise-from',type=Path,help='Recalculate and compare a prior shared IFC issue for the same simulation conditions')
@@ -316,7 +316,7 @@ def dispatch(args):
         result=run(args.model,args.brief,args.out,weather=args.weather,refine_from=args.refine_from,revise_from=args.revise_from,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad)
     elif args.operation=='design-room-air':
         from .roomair.design import run
-        result=run(args.model,args.brief,args.out,revise_from=args.revise_from)
+        result=run(args.model,args.brief,args.out,revise_from=args.revise_from,weather=args.weather)
     elif args.operation=='connect-hvac':
         from .plant.connect import run
         result=run(args.model,args.intent,args.out,revit=args.revit,runner=args.runner)

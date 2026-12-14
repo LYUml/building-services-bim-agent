@@ -176,16 +176,16 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_issue_room_air(model:str,brief:str,weather:str,out:str,proposal:str|None=None,refine_from:str|None=None,revise_from:str|None=None)->dict[str,Any]:
-        """Issue native room HVAC and annual evidence from IFC or surveyed JSON. Unresolved IFC scope returns review with no issue. revise_from replans changed inputs. refine_from compares solar control on unchanged inputs."""
+        """Issue native room HVAC and annual evidence. On named IFC floors a sourced shared_alternative may cover all rooms when direct split axes are missing. Use bsa_review_plant for that issue. revise_from replans changed inputs. refine_from compares solar control on unchanged split inputs."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.roomair.issue.run",local(model),local(brief),local(out),weather=local(weather),refine_from=local(refine_from) if refine_from else None,
                       revise_from=local(revise_from) if revise_from else None,proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
-    def bsa_design_room_air(model:str,brief:str,out:str,revise_from:str|None=None)->dict[str,Any]:
-        """Size ducted splits from raw IFC or surveyed JSON. Pass revise_from to recheck a previous native issue and minimise changed installations. A scope hold returns review with no plan."""
-        return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None)
+    def bsa_design_room_air(model:str,brief:str,out:str,revise_from:str|None=None,weather:str|None=None)->dict[str,Any]:
+        """Size ducted splits from IFC or surveyed JSON. Pass weather to test a permitted shared_alternative on a named IFC floor with missing installation axes. Use revise_from to recheck a previous split issue."""
+        return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None,weather=local(weather) if weather else None)
 
     @server.tool(annotations=write)
     def bsa_connect_hvac(model:str,intent:str,out:str)->dict[str,Any]:

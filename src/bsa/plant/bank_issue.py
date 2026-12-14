@@ -1,6 +1,7 @@
 """Reissue and verify a shared-air IFC proposal from the original design inputs."""
 
 from .bank_space import context
+from . import system_choice
 
 
 def physical_model(model, level, plan, brief):
@@ -153,6 +154,7 @@ def audit(model, b, a, plan, receipt):
         bank["performance"] = live
     from .bank_season import registers
 
+    system_choice.check(model, banks)
     settings = registers(banks, b["loads"])
     return dict(
         banks=banks,
@@ -305,6 +307,7 @@ def run(
         raise ValueError("Shared air source changed during issue")
     result = dict(
         building=m["building"],
+        **system_choice.summary(m),
         **change,
         native_review=native.issue_audit.certificate(d),
         sha256=artifacts,
@@ -334,6 +337,7 @@ def run(
     save(d / "issue.json", result)
     return dict(
         issue=str(d / "issue.json"),
+        **system_choice.summary(m),
         **change,
         native_review=result["native_review"],
         **details,
