@@ -70,7 +70,8 @@ def note_index(sheets, work):
         if len(found)!=1:
             raise ValueError("Could not bind the issued text note to "+spec["key"])
         notes[spec["key"]] = dict(uid=found[0]["uid"],text=found[0]["text"])
-    return dict(plan_id=view["id"],notes=notes,sheets=[dict(id=s["id"],uid=s["uid"]) for s in sheets])
+    return dict(plan_id=view["id"],notes=notes,sheets=[dict(id=s["id"],uid=s["uid"]) for s in sheets],
+                viewports=[dict(uid=p["uid"],viewport_uid=p["viewport_uid"],scale=p["scale"]) for p in sheet["plans"]])
 
 
 def run(order_file, models, out, *, revit, runner, autocad, prior=None):
@@ -152,6 +153,7 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     if parent:
         old = parent["sheet_identity"]
         if (identities["sheets"]!=old["sheets"] or identities["plan_id"]!=old["plan_id"] or
+                ("viewports" in old and identities["viewports"]!=old["viewports"]) or
                 any(row["uid"] != old["notes"][key]["uid"] for key,row in identities["notes"].items())):
             raise ValueError("Original sheet, view or annotation identities changed in the revised issue")
     result.update(cad=verify(job["plots"],sheets,work,out/"cad",autocad),model_file=Path(job["issued"]).name,

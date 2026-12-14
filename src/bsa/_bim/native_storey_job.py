@@ -43,6 +43,23 @@ def inspect_documents(doc, original_sheet_ids):
             if JOB.get("target_terminal"):
                 visible=DB.FilteredElementCollector(doc,view.Id).OfCategory(DB.BuiltInCategory.OST_DuctTerminal).WhereElementIsNotElementType()
                 record["plans"][-1]["target_visible"]=any(e.UniqueId==JOB["target_terminal"] for e in visible)
+            if JOB.get("air_order"):
+                low,high=sheet.Outline.Min,sheet.Outline.Max
+                record["paper_mm"]=[(high.U-low.U)*304.8,(high.V-low.V)*304.8]
+                def paper_rect(outline):
+                    p,q=outline.MinimumPoint,outline.MaximumPoint
+                    return [(p.X-low.U)*304.8,(p.Y-low.V)*304.8,(q.X-low.U)*304.8,(q.Y-low.V)*304.8]
+                box=view.CropBox
+                centre=box.Transform.OfPoint(box.Min.Add(box.Max).Multiply(.5))
+                record["plans"][-1].update(viewport_mm=paper_rect(viewport.GetBoxOutline()),
+                    crop_center_mm=point_mm(centre)[:2],
+                    crop_size_mm=[(box.Max.X-box.Min.X)*304.8,(box.Max.Y-box.Min.Y)*304.8],
+                    crop_x=[box.Transform.BasisX.X,box.Transform.BasisX.Y],
+                    crop_y=[box.Transform.BasisY.X,box.Transform.BasisY.Y],
+                    label_mm=paper_rect(viewport.GetLabelOutline()),crop_active=view.CropBoxActive,
+                    viewport_uid=viewport.UniqueId,uid=view.UniqueId)
+        if JOB.get("air_order"):
+            record["plans"].sort(key=lambda p:-len(p["notes"]))
         for instance in DB.FilteredElementCollector(doc,sheet.Id).OfClass(DB.ScheduleSheetInstance):
             if instance.IsTitleblockRevisionSchedule:continue
             schedule = doc.GetElement(instance.ScheduleId)

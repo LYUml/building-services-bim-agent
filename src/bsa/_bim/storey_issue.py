@@ -124,7 +124,7 @@ def job_paths(out,model,link,index,action):
 
 def native_code():
     root=Path(__file__).parent
-    return "\n".join((root/p).read_text(encoding="utf-8") for p in ("native_storey_reader.py","native_storey_views.py","native_storey_job.py"))
+    return "\n".join((root/p).read_text(encoding="utf-8") for p in ("native_storey_reader.py","storey_layout.py","native_storey_views.py","native_storey_job.py"))
 
 
 def prepare_views(geometry,inventory,out):
@@ -214,8 +214,14 @@ def compare(before,after,sheets,work):
         raise ValueError("Saved mechanical or spatial inventory changed: "+str(changed[:5]))
     sheet_map={s["number"]:s for s in sheets}
     plan=sheet_map[work["plan_sheet"]]
-    if any(len(s["titleblocks"])!=1 for s in sheets) or len(plan["plans"])!=1:
+    if any(len(s["titleblocks"])!=1 for s in sheets):
         raise ValueError("Incomplete native title block or floor plan placement")
+    if work.get("compact_floor"):
+        from .storey_layout import verify_floor_coverage, verify_floor_views
+        verify_floor_views(plan,work["plan_name"],before["level"])
+        verify_floor_coverage(plan["plans"],after,work["notes"])
+    elif len(plan["plans"])!=1:
+        raise ValueError("Incomplete native floor plan placement")
     if (work.get("office_title") or work.get("compact_floor")) and any(s["issue_date"]!=work["issue_date"] for s in sheets):
         raise ValueError("The reopened sheet issue date differs from the issue plan")
     view=plan["plans"][0]

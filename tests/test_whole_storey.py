@@ -45,7 +45,9 @@ class StoreyTests(unittest.TestCase):
         niche=room(3,[[(0,0),(740,0),(0,740)]],.2738)
         from bsa.moosas.utils.constant import geom
         settings = (geom.ROOM_MIN_AREA,geom.ROOM_MIN_DIMENSION,geom.AREA_PRECISION)
-        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{"BSA_PROJECT_ROOT":tmp}):
+        # Clearing and restoring the Windows process environment drops empty Git
+        # configuration values. Only this Python room reader needs a project root.
+        with tempfile.TemporaryDirectory() as tmp,patch.object(os,"environ",dict(os.environ,BSA_PROJECT_ROOT=tmp)):
             result=storey_rooms.recognise([shaft,closet,niche],Path(tmp)/"rooms")
         self.assertEqual(settings,(geom.ROOM_MIN_AREA,geom.ROOM_MIN_DIMENSION,geom.AREA_PRECISION))
         self.assertEqual([row["interior_rings"] for row in result],[1,0,0])

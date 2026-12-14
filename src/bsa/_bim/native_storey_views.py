@@ -59,7 +59,7 @@ def schedule_text(doc,name,size):
     return style.Id
 
 
-def new_schedule(doc, group, field_ids, styles):
+def new_schedule(doc, group, field_ids, styles, width_factor=1):
     category = getattr(DB.BuiltInCategory,group["category"])
     view = DB.ViewSchedule.CreateSchedule(doc,DB.Category.GetCategory(doc,category).Id)
     view.Name = group["name"]
@@ -73,7 +73,7 @@ def new_schedule(doc, group, field_ids, styles):
             definition.AddFilter(DB.ScheduleFilter(field.FieldId,DB.ScheduleFilterType.Equal,group["key"]))
         else:
             field.ColumnHeading = FIELDS[index][2]
-            field.SheetColumnWidth = FIELDS[index][3]/304.8
+            field.SheetColumnWidth = FIELDS[index][3]*width_factor/304.8
             if index == 1:
                 definition.AddSortGroupField(DB.ScheduleSortGroupField(field.FieldId))
     return view
@@ -89,6 +89,71 @@ def make_sheet(doc, title_id, number, name, work):
         if p and not p.IsReadOnly:p.Set(value)
     doc.Regenerate()
     return sheet
+
+
+def air_viewports(doc, plan, original, work, width, height):
+    # Determine extents in the host's crop axes, not the linked file's axes.
+    transform=plan.CropBox.Transform.Inverse
+    def local(p):
+        xyz=transform.OfPoint(DB.XYZ(p[0]/304.8,p[1]/304.8,plan.GenLevel.Elevation))
+        return (xyz.X*304.8,xyz.Y*304.8)
+    rooms=[local(p) for room in original["rooms"] for ring in room["loops_mm"] for p in ring]
+    members=[]
+    for e in original["elements"]:
+        if e.get("bounds_mm"):
+            a,b=e["bounds_mm"]
+            members.extend(local((x,y)) for x in (a[0],b[0]) for y in (a[1],b[1]))
+        else:
+            members.extend(local(p) for p in e["path_mm"])
+    annotations=[local(n[k]) for n in work["notes"] for k in ("xy_mm","leader_mm") if k in n]
+    specs=storey_layout(rooms,members,annotations,width*304.8,height*304.8)
+    views=[plan]
+    if len(specs)==2:
+        key=doc.GetElement(plan.Duplicate(DB.ViewDuplicateOption.Duplicate))
+        key.Name=plan.Name+" / Key plan"
+        views.append(key)
+    result=[]
+    for index,(view,(rect,scale,x,y)) in enumerate(zip(views,specs)):
+        box=view.CropBox
+        a,b,c,d=[v/304.8 for v in rect]
+        box.Min,box.Max=DB.XYZ(a,b,box.Min.Z),DB.XYZ(c,d,box.Max.Z)
+        view.CropBox,view.CropBoxActive,view.CropBoxVisible=box,True,False
+        view.Scale=scale
+        title=view.get_Parameter(DB.BuiltInParameter.VIEW_DESCRIPTION)
+        if title and not title.IsReadOnly:
+            title.Set("Whole floor" if index else "Air distribution")
+        for item in ("OST_DuctCurves","OST_FlexDuctCurves","OST_DuctTerminal","OST_DuctFitting","OST_MechanicalEquipment","OST_RvtLinks"):
+            cat=DB.Category.GetCategory(doc,getattr(DB.BuiltInCategory,item))
+            if cat and view.IsCategoryOverridable(cat.Id):
+                settings=view.GetCategoryOverrides(cat.Id)
+                if item=="OST_RvtLinks":
+                    settings.SetHalftone(True)
+                else:
+                    settings.SetProjectionLineWeight(2)
+                    settings.SetCutLineWeight(2)
+                view.SetCategoryOverrides(cat.Id,settings)
+        # Preserve existing system filters and their line colours. Solid
+        # projection fills obscure the actual duct edges on monochrome plots.
+        for element in original["elements"]:
+            if element["category"] not in ("OST_DuctCurves","OST_DuctFitting","OST_FlexDuctCurves"):
+                continue
+            eid=DB.ElementId(element["id"])
+            settings=view.GetElementOverrides(eid)
+            settings.SetSurfaceForegroundPatternVisible(False)
+            settings.SetSurfaceBackgroundPatternVisible(False)
+            view.SetElementOverrides(eid,settings)
+        result.append((view,x,y))
+    if len(views)==2:
+        # Native detail lines identify the primary crop on the whole-floor plan.
+        tr=plan.CropBox.Transform
+        a,b,c,d=specs[0][0]
+        corners=[]
+        for x,y in ((a,b),(c,b),(c,d),(a,d)):
+            p=tr.OfPoint(DB.XYZ(x/304.8,y/304.8,0))
+            corners.append(DB.XYZ(p.X,p.Y,plan.GenLevel.Elevation))
+        for start,end in zip(corners,corners[1:]+corners[:1]):
+            doc.Create.NewDetailCurve(views[1],DB.Line.CreateBound(start,end))
+    return result
 
 
 def add_plan(doc, original, work, title_id):
@@ -120,20 +185,26 @@ def add_plan(doc, original, work, title_id):
         if plan.CanCategoryBeHidden(cat.Id):plan.SetCategoryHidden(cat.Id,False)
     sheet = make_sheet(doc,title_id,work["plan_sheet"],work["plan_name"],work)
     low,high = sheet.Outline.Min,sheet.Outline.Max
-    box = plan.CropBox
-    pts = [p for room in original["rooms"] for ring in room["loops_mm"] for p in ring]
-    pts += [p for e in original["elements"] for p in (e["bounds_mm"] or [])]
-    local = [box.Transform.Inverse.OfPoint(DB.XYZ(*[v/304.8 for v in p])) for p in pts]
-    pad = (1800 if work.get("compact_floor") else 4500)/304.8
-    a,b = min(p.X for p in local)-pad,min(p.Y for p in local)-pad
-    c,d = max(p.X for p in local)+pad,max(p.Y for p in local)+pad
-    box.Min,box.Max = DB.XYZ(a,b,box.Min.Z),DB.XYZ(c,d,box.Max.Z)
-    plan.CropBox,plan.CropBoxActive,plan.CropBoxVisible = box,True,False
-    for scale in ((25,40,50,75,100,125,150,200,250,300,500) if work.get("compact_floor") else (50,75,100,125,150,200,250,300,500)):
-        if (c-a)/scale < (high.U-low.U)*.78 and (d-b)/scale < (high.V-low.V)*.78:
-            plan.Scale = scale
-            break
+    if work.get("compact_floor"):
+        placements=air_viewports(doc,plan,original,work,high.U-low.U,high.V-low.V)
+    else:
+        box = plan.CropBox
+        pts = [p for room in original["rooms"] for ring in room["loops_mm"] for p in ring]
+        pts += [p for e in original["elements"] for p in (e["bounds_mm"] or [])]
+        local = [box.Transform.Inverse.OfPoint(DB.XYZ(*[v/304.8 for v in p])) for p in pts]
+        pad = 4500/304.8
+        a,b = min(p.X for p in local)-pad,min(p.Y for p in local)-pad
+        c,d = max(p.X for p in local)+pad,max(p.Y for p in local)+pad
+        box.Min,box.Max = DB.XYZ(a,b,box.Min.Z),DB.XYZ(c,d,box.Max.Z)
+        plan.CropBox,plan.CropBoxActive,plan.CropBoxVisible = box,True,False
+        for scale in (50,75,100,125,150,200,250,300,500):
+            if (c-a)/scale < (high.U-low.U)*.78 and (d-b)/scale < (high.V-low.V)*.78:
+                plan.Scale = scale
+                break
+        placements=[(plan,.45,.52)]
     style = doc.GetDefaultElementTypeId(DB.ElementTypeGroup.TextNoteType)
+    if work.get("compact_floor") and plan.Scale<=25:
+        style=schedule_text(doc,"BSA Plan 3.5 mm",3.5)
     for note in work["notes"]:
         x,y = note["xy_mm"]
         text=DB.TextNote.Create(doc,plan.Id,DB.XYZ(x/304.8,y/304.8,plan.GenLevel.Elevation),note["text"],style)
@@ -142,8 +213,9 @@ def add_plan(doc, original, work, title_id):
             leader=text.AddLeader(DB.TextNoteLeaderTypes.TNLT_STRAIGHT_L if ex<x else DB.TextNoteLeaderTypes.TNLT_STRAIGHT_R)
             leader.End=DB.XYZ(ex/304.8,ey/304.8,plan.GenLevel.Elevation)
     doc.Regenerate()
-    center = DB.XYZ(low.U+.45*(high.U-low.U),low.V+.52*(high.V-low.V),0)
-    DB.Viewport.Create(doc,sheet.Id,plan.Id,center)
+    for view,x,y in placements:
+        center = DB.XYZ(low.U+x*(high.U-low.U),low.V+y*(high.V-low.V),0)
+        DB.Viewport.Create(doc,sheet.Id,view.Id,center)
     DB.StartingViewSettings.GetStartingViewSettings(doc).ViewId = sheet.Id
     return sheet
 
@@ -252,11 +324,16 @@ def author_storey(doc, original, work):
         ids = bind_fields(doc,work["definition_file"])
         body=schedule_text(doc,"BSA Schedule 3.5 mm",3.5)
         heading=schedule_text(doc,"BSA Schedule 5 mm",5)
-        add_plan(doc,original,work,title_id)
+        plan_sheet=add_plan(doc,original,work,title_id)
+        factor=1
+        if work.get("compact_floor") and (plan_sheet.Outline.Max.U-plan_sheet.Outline.Min.U)*304.8>=1100:
+            body=schedule_text(doc,"BSA Schedule 4.5 mm",4.5)
+            heading=schedule_text(doc,"BSA Schedule 6 mm",6)
+            factor=1.25
         sheets = {}
         for group in work["groups"]:
             write_group(doc,group)
-            schedule = new_schedule(doc,group,ids,(body,body,heading))
+            schedule = new_schedule(doc,group,ids,(body,body,heading),factor)
             number = group["sheet"]
             if number not in sheets:sheets[number]=make_sheet(doc,title_id,number,work["level"]+" / Air duties",work)
             sheet = sheets[number]

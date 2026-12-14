@@ -20,6 +20,14 @@ Hofgebäude ground floor with its eight rooms and primary-option ventilation sys
 installations without that exact pair it downloads and issues the public Sales Office example.
 The dedicated sessions close after reopening the outputs. Find the paths in `.bsa/setup-result.json`.
 
+If the rooms and labels occupy a small part of the selected floor, the air-floor command can
+place a larger detailed plan beside a full-floor key plan. The rectangle in the key plan
+locates the detail. The schedule still covers the complete selected system. In
+`air-issue.json`, check `sheet_identity.viewports` for native identities and the plan's
+`cad[].viewports` for AutoCAD scale denominators and the measured locator. A revision
+retains the existing views. If the change would take a label or leader beyond the crop,
+create a new layout from the source instead of accepting a clipped drawing.
+
 The standard Windows profile uses the vendor installer for the signed live Revit MCP bridge.
 When both application-data roots are redirected, Setup extracts the same signed 2027 release into
 that profile, verifies the vendor payload hashes and registers the add-in there. It reads the

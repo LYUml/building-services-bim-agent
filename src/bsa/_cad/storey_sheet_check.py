@@ -195,6 +195,10 @@ def verify(plots, sheets, work, out, autocad):
         pdf=directory/"Drawing.pdf"
         # Plot the issued DWG beside its original raster references after checking the active path.
         origin=sheet_origin(layout,media)
+        viewports=[]
+        if work.get("compact_floor") and sheet["plans"]:
+            from . import storey_viewports
+            viewports=storey_viewports.verify(layout,sheet["plans"],origin)
         title_ink=prepare_title_ink(layout,plots)
         plot(path,layout.name,media,pdf,autocad,origin)
         printed=printed_content(pdf,number,work["notes"] if notes else [],groups)
@@ -202,4 +206,5 @@ def verify(plots, sheets, work, out, autocad):
                            schedule_cells=cells,plan_notes=notes,plot_origin_mm=origin,printed_strings=printed,title_ink=title_ink,
                            scale=measure_paper(layout,pdf,media,origin)))
         if date:result[-1]["issue_date"]=date
+        if viewports:result[-1]["viewports"]=viewports
     return result
