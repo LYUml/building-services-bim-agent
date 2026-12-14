@@ -2,13 +2,14 @@
 
 from .performance import DATA
 from .low_speed import sheet_value
+from . import sheet_sets
 
 
 def drawing(m, lv, idx, service, receipt, b):
     nodes = receipt["services"]["items"]
     rows = lv["rooms"]
-    if not 1 <= len(rows) <= 6:
-        raise ValueError("Use one service sheet for up to six systems per floor")
+    if not 1 <= len(rows) <= sheet_sets.CAPACITY:
+        raise ValueError("Use up to six systems per service sheet")
     run = max(nodes["L" + r["key"][1:]]["m"] for r in rows)
     height = min(178.0, 406 / len(rows))
     scale = next(
@@ -103,7 +104,13 @@ def drawing(m, lv, idx, service, receipt, b):
         True,
     )
     txt(674, 576, "MECHANICAL    /    DESIGN REVIEW", 3.5, True)
-    txt(15, 550, "01    Section and plan    /    Split services", 7.7, True)
+    txt(
+        15,
+        550,
+        "01    Section and plan    /    Split services" + sheet_sets.title(lv),
+        7.7,
+        True,
+    )
     txt(
         15,
         539,

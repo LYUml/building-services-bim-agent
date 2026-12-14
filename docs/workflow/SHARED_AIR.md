@@ -43,7 +43,7 @@ project["shared_alternative"] = {
 }
 ```
 
-Replace the illustrative permission with the project basis. No alternative is selected unless the direct installation grid yields zero candidate axes in at least one selected room, and the only other possible issue is the original split drawing capacity. That capacity alone never justifies switching systems. Unresolved scope, geometry or paired capacity stays on review. This screening covers the supported straight facade route. It does not prove that remote condensers, risers or multi-split systems are infeasible.
+Replace the illustrative permission with the project basis. A shared alternative needs at least one selected room without a direct installation axis and no other design holds. Drawing capacity is informational. Larger scopes use [paired sheets](IFC_ROOM_AIR.md#more-than-six-installations-on-a-level). The alternative retains that note in its screening history. Unresolved scope, geometry or paired equipment capacity stays on review. This screening covers the supported straight facade route. It does not prove that remote condensers, risers or multi-split systems are infeasible.
 
 Run `bsa_survey_ifc_air` to inspect the primary split screen. To try both through the normal workflow, use `bsa_design_room_air` with the project EPW in `weather`, or go directly to `bsa_issue_room_air` with the same inputs. The corresponding CLI commands are
 

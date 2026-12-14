@@ -197,7 +197,10 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     header = "IFC SURVEY" if "ifc_sha256" in m else "SWISS DWELLINGS"
     text(336, 576, header + "     /     BUILDING " + str(m["building"]), 3.55, True)
     text(671, 576, "ROOM CONDITIONING     /     REVIEW", 3.4, True)
-    title = m.get("ifc_floors", {}).get(lv["id"], f"Level {idx + 1:02d}")
+    title = m.get("ifc_floors", {}).get(lv["id"], f"Level {lv.get('source_level',idx + 1):02d}")
+    if lv.get("sheet_part"):
+        from bsa.split_system import sheet_sets
+        title += sheet_sets.title(lv)
     text(15, 551, "01    Room layout    /    " + title, 8, True)
     text(
         15,

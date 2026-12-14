@@ -226,23 +226,31 @@ def run(
     )
     artifacts["BCF"] = analysis["bcf_sha256"]
     sheets = []
+    plotted = levels
+    sections = {}
+    if service:
+        from bsa.split_system import sheet_sets
+
+        plotted = sheet_sets.paginate(levels)
+        if sections := sheet_sets.index(plotted):
+            data["drawing_sets"] = sections
     drawings = [
         (f"M-{i + 1:03d}", sheet.drawing(m, lv, i, measured, a, data, analysis))
-        for i, lv in enumerate(levels)
+        for i, lv in enumerate(plotted)
     ]
     if service:
         from bsa.split_system import detail
         from bsa.split_system.sheet import drawing
 
         installation_plans, index = detail.expand(
-            m, levels, drawings, a, integration.lookup(receipt)
+            m, plotted, drawings, a, integration.lookup(receipt)
         )
         if index:
             data["installation_plans"] = index
             drawings.extend(installation_plans)
         drawings.extend(
             (f"M-{i + 501:03d}", drawing(m, lv, i, service, receipt, b))
-            for i, lv in enumerate(levels)
+            for i, lv in enumerate(plotted)
         )
     for name, drawing_data in drawings:
         file = d / (name + ".json")
@@ -268,9 +276,16 @@ def run(
 
             floor = next(
                 lv
-                for i, lv in enumerate(levels)
+                for i, lv in enumerate(plotted)
                 if name in (f"M-{i + 1:03d}", f"M-{i + 501:03d}")
             )
+            if sections:
+                sheet_sets.verify_export(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    name.startswith("M-5"),
+                )
             prefixes = "UO" if name.startswith("M-5") else "ZO"
             tags = [
                 prefix + r["key"][1:] for r in floor["rooms"] for prefix in prefixes
@@ -345,6 +360,8 @@ def run(
         raise ValueError("Performance report survey orientation")
     if service:
         facade.verify_report(text, service["rooms"])
+        if sections:
+            sheet_sets.verify_report(text, sections)
         if index:
             detail.verify_report(text, index)
         if "room_program" in b:
@@ -438,6 +455,7 @@ def run(
             failed.append(k)
     summary = dict(
         native_review=host.issue_audit.certificate(d),
+        **(dict(drawing_sets=sections) if service and sections else {}),
         **(dict(installation_plans=index) if service and index else {}),
         **(
             dict(control_study=controls.status(p["control_study"]))

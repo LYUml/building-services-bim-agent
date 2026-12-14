@@ -1,4 +1,14 @@
 {
+  "hilbertcurve": {
+    "project": "https://github.com/galtay/hilbertcurve",
+    "revision": "6599899ee2156fe7833b15447325f330cf5b8113",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "0bf50875c27f2707222bb0e4bbb66a72d2bbad689cd0e5a86b1a6021b4bdfa70",
+      "hilbertcurve/hilbertcurve.py": "beb9f460111aeb939e89fd5ddc2a8975e2bc7249ca36980c73a16b72e7a0e1fe"
+    },
+    "changes": "Adapted distance_from_point and _transpose_to_hilbert_integer into sheet_sets.py. Two integer coordinates and explicit bounds only. No NumPy batch, inverse or multiprocessing API. BSA compares rotations and axial sorts when distributing installations across drawing pairs."
+  },
   "ifc2plan": {
     "project": "https://github.com/datarefinerylab/ifc2plan",
     "revision": "ece4ca2ab7f6d10f81e03c3f062f306de14fa904",

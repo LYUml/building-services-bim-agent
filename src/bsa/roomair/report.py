@@ -628,6 +628,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if "control_study" in perf:
         from .control_report import pages as control_pages
         control_pages(perf["control_study"],b,page,row,txt,ink,rust)
+    if perf.get("drawing_sets"):
+        from bsa.split_system.sheet_sets import register
+        register(perf["drawing_sets"],page,row)
     if perf.get("installation_plans"):
         from bsa.split_system.detail import pages as detail_pages
 

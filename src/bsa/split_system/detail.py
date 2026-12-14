@@ -8,7 +8,7 @@ import shapely as sh
 
 from bsa.field.spaces import polygon
 from bsa.roomair.sheet import source_note
-from . import labels
+from . import labels, sheet_sets
 
 LAYERS = {
     "S": "H-SUPPLY",
@@ -44,7 +44,7 @@ def scale_of(bounds):
 def groups(level, items):
     """Minimise page count first, then denominator. A service run stays on one page."""
     keys = tuple(sorted(z["key"] for z in level["rooms"]))
-    if not 1 <= len(keys) <= 6:
+    if not 1 <= len(keys) <= sheet_sets.CAPACITY:
         raise ValueError("Detail sheets follow the service sheet scope")
     footprints = {}
     rooms = {r["key"]: r for r in level["rooms"]}
@@ -518,6 +518,9 @@ def replay(root, manifest, levels, items):
     from bsa.plant.issue import digest
     from pypdf import PdfReader
     from .revision import load, read
+
+    levels = sheet_sets.paginate(levels)
+    sheet_sets.replay(root, manifest, levels)
 
     index = manifest.get("installation_plans", {})
     if {s["sheet"] for s in manifest["sheets"] if s["sheet"].startswith("M-1")} != set(

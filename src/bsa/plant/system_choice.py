@@ -90,7 +90,8 @@ def bind(scope, report, b):
         primary="direct_split",
         selected="shared_air",
         blocked=sorted(blocked),
-        screen=report["issues"],
+        screen=report["issues"]
+        + ([report["sheet_capacity"]] if "sheet_capacity" in report else []),
         rooms=rooms,
         limitation="Facade grid only. Room duties move to shared supply and extract. No split annual result or measured air delivery.",
     )

@@ -10,6 +10,7 @@ import math
 import unicodedata
 
 from bsa.roomair import design
+from .sheet_sets import CAPACITY
 
 
 def names(element, rel):
@@ -209,9 +210,10 @@ def evaluate(model, brief, report):
         basis="Duties use the measured space section before selection margin. Declared net and gross areas are separate. No diversity or annual inference. Capacity matches exclude routing, operating-point and acoustic checks.",
         rooms_with_axes=sum(bool(r["candidate_axes"]) for r in ordered),
     )
-    if len(ordered) > 6:
-        failures.append(
-            dict(code="service_sheet_capacity", rooms=len(ordered), limit=6)
+    if len(ordered) > CAPACITY:
+        # A full table changes the drawing index, never the design scope.
+        report["sheet_capacity"] = dict(
+            code="service_sheet_capacity", rooms=len(ordered), limit=CAPACITY
         )
     if any(r["code"] == "no_direct_split_axis" for r in failures):
         report["next_review"] = (
