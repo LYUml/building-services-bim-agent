@@ -73,7 +73,7 @@ def catalogue():
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
                  'shell or named IFC floor, brief, optional proposal and simulation EPW','reopened editable RVT, DWGs, performance report and audit'))
     rows.append(('native HVAC readback','bsa coordination reopen-hvac','bsa_reopen_hvac',
-                 'standalone RVT and optional DWGs','independent Revit port inventory, terminal paths, air duties, straight service overlaps and AutoCAD exports from private copies'))
+                 'standalone RVT and optional DWGs','Revit port inventory, terminal paths, air duties, named condensate routes and local falls, straight service overlaps and AutoCAD exports from private copies'))
     rows.append(('shared air issue review','bsa coordination review-plant','bsa_review_plant',
                  'original IFC, brief and unchanged issue directory','read-only route, drawing, annual trial and decision replay'))
     rows.append(('dwelling IFC and mechanical sheets','bsa coordination issue-building','bsa_issue_building',

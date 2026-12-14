@@ -1,0 +1,192 @@
+"""Trace explicitly named gravity runs in an independent Revit port inventory."""
+
+import math
+import re
+from collections import defaultdict
+
+
+# The same design screen as split_system.performance.drainage. The name locates
+# candidates, not the design duty or the presence of a sanitary connection.
+MIN_GRADE = 0.01
+_NAME = re.compile(r"(?:SS\s+)?(?:Condensate|冷凝水)(?:\s*\d+)?", re.IGNORECASE)
+
+
+def inspect(owners, ports, pairs, warnings):
+    """Use only reciprocal physical pairs already verified by continuity.inspect."""
+    links = {}
+    for a, b in pairs:
+        links[a], links[b] = b, a
+    ends = defaultdict(list)
+    targets = set()
+    for key, port in ports.items():
+        if port["domain"] != "DomainPiping":
+            continue
+        ends[key[0]].append(key)
+        if _NAME.fullmatch((port.get("system") or "").strip()):
+            targets.add(key)
+
+    def label(key):
+        e = owners[key[0]]
+        return dict(element=e["id"], mark=e["mark"], port=key[1])
+
+    faults, pending, routes = [], [], []
+    seen = set()
+
+    def record(key, reason, *, fault=False, **info):
+        (faults if fault else pending).append(dict(**label(key), reason=reason, **info))
+
+    def follow(start):
+        system = ports[start]["system"]
+        at = start
+        parts = []
+        route_keys = {start}
+        while True:
+            other = links.get(at)
+            if not other:
+                record(at, "no verified physical pair")
+                return
+            if other in seen or other in route_keys:
+                record(other, "loop or repeated passage")
+                return
+            route_keys.add(other)
+            if ports[other].get("system") != system:
+                record(other, "pipe system differs or is missing")
+                return
+            if math.dist(ports[at]["origin_m"], ports[other]["origin_m"]) > 1e-6:
+                record(at, "offset at joint", peer=label(other))
+            e = owners[other[0]]
+            if e["role"] in ("MechanicalEquipment", "PlumbingFixtures"):
+                if other[0] == start[0] or not any(
+                    r["role"] == "PipeCurves" for r in parts
+                ):
+                    record(other, "no distinct endpoints joined by pipe")
+                    return
+                if ports[other].get("assigned_direction") != "In":
+                    record(other, "unverified receiving direction")
+                    return
+                if ports[other].get("direction") != "In":
+                    record(
+                        other,
+                        "receiving direction differs",
+                        fault=ports[other].get("direction") is not None,
+                    )
+                break
+            if (
+                e["role"] not in ("PipeFitting", "PipeCurves")
+                or len(ends[other[0]]) != 2
+            ):
+                record(other, "branch or unknown passage")
+                return
+            at = next(k for k in ends[other[0]] if k != other)
+            if ports[at].get("system") != system:
+                record(at, "service changes within passage")
+                return
+            route_keys.add(at)
+            a, b = ports[other], ports[at]
+            direction = [a.get("direction"), b.get("direction")]
+            if None in direction:
+                record(other, "unavailable passage direction")
+            elif direction not in (["In", "Out"], ["Bidirectional", "Bidirectional"]):
+                record(
+                    other, "reversed or mixed direction", fault=True, observed=direction
+                )
+            x, y = a["origin_m"], b["origin_m"]
+            run = math.dist(x[:2], y[:2])
+            drop = x[2] - y[2]
+            grade = drop / run if run > 1e-8 else None
+            if e["role"] == "PipeCurves":
+                axis = e.get("axis_m") or []
+                if (
+                    len(axis) != 2
+                    or e.get("native_class") != "Pipe"
+                    or not any(
+                        math.dist(x, u) <= 1e-6 and math.dist(y, v) <= 1e-6
+                        for u, v in (axis, axis[::-1])
+                    )
+                ):
+                    record(other, "straight pipe axis unverified")
+            if drop <= 0 or (grade is not None and grade < MIN_GRADE - 1e-8):
+                record(
+                    other,
+                    "reverse or insufficient fall",
+                    fault=True,
+                    drop_m=drop,
+                    horizontal_m=run,
+                    gradient=grade,
+                )
+            parts.append(
+                dict(
+                    **label(other),
+                    role=e["role"],
+                    exit_port=at[1],
+                    inlet_m=x,
+                    outlet_m=y,
+                    direction=direction,
+                    horizontal_m=run,
+                    drop_m=drop,
+                    gradient=grade,
+                    nominal_mm=e.get("diameter_mm"),
+                )
+            )
+        seen.update(route_keys)
+        grades = [p["gradient"] for p in parts if p["gradient"] is not None]
+        routes.append(
+            dict(
+                system=system,
+                source=label(start),
+                receiver=label(other),
+                segments=parts,
+                minimum_gradient=min(grades, default=None),
+                net_drop_m=ports[start]["origin_m"][2] - ports[other]["origin_m"][2],
+            )
+        )
+
+    for key in sorted(targets):
+        if owners[key[0]]["role"] != "MechanicalEquipment":
+            continue
+        p = ports[key]
+        if p.get("assigned_direction") == "Out":
+            if p.get("direction") != "Out":
+                record(
+                    key,
+                    "source direction differs",
+                    fault=p.get("direction") is not None,
+                )
+            follow(key)
+    missed = defaultdict(list)
+    for uid, port_id in sorted(targets - seen):
+        missed[uid].append(port_id)
+    for uid, numbers in missed.items():
+        record((uid, numbers[0]), "untraced named ports", port_ids=numbers)
+
+    # Preserve all warning associations independently of geometric fall.
+    system_ids = defaultdict(set)
+    for k in targets:
+        system_ids[ports[k]["system"]].add(owners[k[0]]["id"])
+    leads = []
+    for i, warning in enumerate(warnings):
+        ids = {e["id"] for e in warning["failing"]}
+        refs = {e["id"] for e in warning["references"]}
+        for name, elements in system_ids.items():
+            if ids & elements or refs & elements or warning["system_name_hint"] == name:
+                leads.append(
+                    dict(
+                        system=name,
+                        warning_index=i,
+                        failing=sorted(ids & elements),
+                        references=sorted(refs & elements),
+                        name_hint=warning["system_name_hint"] == name,
+                    )
+                )
+    return dict(
+        scope="Named SS Condensate, Condensate and 冷凝水 lines with optional numeric suffix. "
+        "Gravity screen at BSA study slope. Fitting chords only. Review every host warning. "
+        "No certification of receiver, invert, pump, hydraulic capacity, code or field operation.",
+        minimum_design_gradient=MIN_GRADE,
+        named_ports=len(targets),
+        untraced_ports=len(targets - seen),
+        routes=routes,
+        faults=faults,
+        pending=pending,
+        warning_leads=leads,
+    )

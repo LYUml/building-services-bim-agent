@@ -189,7 +189,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_reopen_hvac(model:str,out:str,drawings:list[str]|None=None)->dict[str,Any]:
-        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air and pipe ports, paths from terminals to first equipment, model flow discrepancies, straight service overlaps and native CAD exports in a new project folder. Review faults and pending evidence separately. No field, visual or engineering verdict."""
+        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air paths, model duties, named condensate routes, local falls, warning leads, straight service overlaps and native CAD exports in a new project folder. Review faults and pending evidence separately. No field, visual or engineering verdict."""
         if not (revit and pyrevit_runner and (not drawings or options.get("autocad"))):
             raise ValueError("Select Revit and its runner at server start. Add AutoCAD for DWG readback.")
         return invoke("bsa.revit_services.run",local(model),local(out),drawings=[local(p) for p in drawings or []],

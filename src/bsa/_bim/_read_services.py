@@ -119,6 +119,12 @@ def describe(e):
     )
     if not (role or cs):
         return None
+    if (
+        not role
+        and e.Category
+        and int(e.Category.Id.Value) == int(BIC.OST_PlumbingFixtures)
+    ):
+        role = "PlumbingFixtures"
     symbol = doc.GetElement(e.GetTypeId())
     item = dict(
         unique_id=e.UniqueId,

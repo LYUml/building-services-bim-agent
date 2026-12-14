@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from math import dist, isfinite
 
 from bsa.port_paths import from_port
+from . import condensate
 
 
 AIR = "DomainHvac"
@@ -44,7 +45,7 @@ def _service(p):
     return p.get("classification"), p.get("system")
 
 
-def inspect(elements):
+def inspect(elements, warnings=()):
     """Trace only documented air passages. A physically connected pipe has no implied duty."""
     owners = {x["unique_id"]: x for x in elements}
     if len(owners) != len(elements) or len({x["id"] for x in elements}) != len(
@@ -251,6 +252,7 @@ def inspect(elements):
         duty_tolerance_m3h=DUTY_TOLERANCE,
         reciprocal_pairs=len(pairs),
         terminal_ports=len(terminal_keys),
+        condensate=condensate.inspect(owners, ports, pairs, warnings),
         paths=paths,
         totals=totals,
         faults=faults,

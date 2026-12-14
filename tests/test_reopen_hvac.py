@@ -569,3 +569,117 @@ def test_vertical_downstream_drop(model):
     assert run(model)["status"] == "pass"
     tail["connectors"][0]["direction"] = "Out"
     assert run(model)["status"] == "fail"
+
+
+def test_condensate_trace_uses_ports_not_marks_or_pipe_creation_order(model):
+    model["C"]["axis_m"].reverse()
+    model["C"]["connectors"].reverse()
+    model["Drain"].update(role="PlumbingFixtures", mark=None)
+    for item in model.values():
+        for p in item["connectors"]:
+            if p["system"] == "Condensate":
+                p["system"] = "冷凝水 9"
+    for p in model["C"]["connectors"]:
+        p["direction"] = "Bidirectional"
+    trace = observed(model)["condensate"]
+    assert trace["named_ports"] == 4
+    assert not (trace["untraced_ports"] or trace["pending"] or trace["faults"])
+    (route,) = trace["routes"]
+    assert route["source"]["mark"] == "AH"
+    assert route["receiver"]["element"] == model["Drain"]["id"]
+    assert route["net_drop_m"] == pytest.approx(0.02)
+    assert route["minimum_gradient"] == pytest.approx(0.02)
+    assert route["segments"][0]["horizontal_m"] == 1
+
+
+@pytest.mark.parametrize("model", ["C"], indirect=True)
+def test_local_reverse_chord_despite_positive_net_drop(model):
+    a = model["Bend"]["connectors"][1]
+    b = model["Tail"]["connectors"][0]
+    for port in (a, b, a["references"][0], b["references"][0]):
+        port["origin_m"][2] = 2.993
+    model["Tail"]["axis_m"][0][2] = 2.993
+    trace = observed(model)["condensate"]
+    (route,) = trace["routes"]
+    assert route["net_drop_m"] == pytest.approx(0.02)
+    assert route["minimum_gradient"] < 0
+    (fault,) = trace["faults"]
+    assert fault["mark"] == "Bend"
+    assert fault["drop_m"] == pytest.approx(-0.003)
+    assert fault["horizontal_m"] == pytest.approx(math.hypot(0.05, 0.05))
+
+
+def test_vertical_condensate_and_rising_or_flat_outlet(model):
+    a = model["C"]["connectors"][1]
+    b = model["Drain"]["connectors"][0]
+    for point in (a, b, a["references"][0], b["references"][0]):
+        point["origin_m"][0] = 0
+    model["C"]["axis_m"][1][0] = 0
+    trace = observed(model)["condensate"]
+    assert trace["routes"][0]["minimum_gradient"] is None
+    assert not (trace["faults"] or trace["pending"])
+    for z in (3.0, 3.04):
+        for point in (a, b, a["references"][0], b["references"][0]):
+            point["origin_m"][2] = z
+        model["C"]["axis_m"][1][2] = z
+        assert observed(model)["condensate"]["faults"][0]["drop_m"] <= 0
+
+
+@pytest.mark.parametrize("model", ["C"], indirect=True)
+@pytest.mark.parametrize("issue", ["system", "branch", "joint", "receiver", "source"])
+def test_unsettled_pipe_route_is_never_inferred(model, issue):
+    p = model["Bend"]["connectors"][1]
+    if issue == "system":
+        p["system"] = "Steam condensate return"
+    elif issue == "branch":
+        model["Bend"]["connectors"].append(dict(p, id=9, references=[]))
+    elif issue == "joint":
+        p["references"][0]["reciprocal_reference"] = False
+    elif issue == "receiver":
+        model["Drain"]["connectors"][0]["assigned_direction"] = "Bidirectional"
+    else:
+        model["AH"]["connectors"][-1]["assigned_direction"] = None
+    trace = observed(model)["condensate"]
+    assert not trace["routes"]
+    assert trace["pending"] and trace["untraced_ports"] == trace["named_ports"]
+
+
+def test_gravity_does_not_clear_direction_or_system_warnings(model):
+    model["Drain"]["connectors"][0]["direction"] = "Out"
+    model["C"]["connectors"][1]["direction"] = "In"
+    data = dict(
+        elements=list(model.values()),
+        warnings=[
+            dict(message="Condensate: review direction", ids=[]),
+            dict(message="Direction", ids=[model["C"]["id"]]),
+            dict(message="Unrelated", ids=[model["D2"]["id"]]),
+        ],
+    )
+    warnings = capture.warning_locations(data)["warnings"]
+    trace = continuity.inspect(data["elements"], warnings)["condensate"]
+    assert trace["routes"][0]["minimum_gradient"] > 0.01
+    assert {r["mark"] for r in trace["faults"]} == {"Drain", "C"}
+    hint, failure = trace["warning_leads"]
+    assert hint["name_hint"] and not hint["failing"]
+    assert failure["failing"] == [model["C"]["id"]] and not failure["name_hint"]
+
+
+@pytest.mark.parametrize("drop,failed", [(0.01, False), (0.0099, True)])
+def test_condensate_grade_is_a_ratio_and_missing_axis_stays_open(model, drop, failed):
+    a, b = model["C"]["connectors"][1], model["Drain"]["connectors"][0]
+    for p in (a, b, a["references"][0], b["references"][0]):
+        p["origin_m"][2] = 3 - drop
+    model["C"].pop("axis_m")
+    trace = observed(model)["condensate"]
+    assert trace["routes"][0]["minimum_gradient"] == pytest.approx(drop)
+    assert bool(trace["faults"]) == failed
+    assert trace["pending"][0]["reason"] == "straight pipe axis unverified"
+
+
+def test_unknown_utility_names_are_not_gravity_evidence(model):
+    for obj in model.values():
+        for p in obj["connectors"]:
+            if p["domain"] == "DomainPiping":
+                p["system"] = "Pumped condensate return"
+    trace = observed(model)["condensate"]
+    assert not trace["named_ports"] and not trace["routes"]

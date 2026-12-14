@@ -100,7 +100,9 @@ def observe(model, out, revit, runner):
         skipped_runs=len(crossings["skipped"]),
         straight_overlaps=len(crossings["overlaps"]),
     )
-    graph = continuity.inspect(elements)
+    locations = warning_locations(capture)
+    graph = continuity.inspect(elements, locations["warnings"])
+    drains = graph["condensate"]
     path = out / "physical-paths.json"
     write(path, dict(capture_sha256=metadata["capture_sha256"], **graph))
     metadata.update(
@@ -111,10 +113,14 @@ def observe(model, out, revit, runner):
         traced_to_equipment=len(graph["paths"]),
         continuity_faults=len(graph["faults"]),
         continuity_holds=len(graph["pending"]),
+        condensate_routes=len(drains["routes"]),
+        condensate_untraced_ports=drains["untraced_ports"],
+        condensate_faults=len(drains["faults"]),
+        condensate_holds=len(drains["pending"]),
+        condensate_warning_leads=len(drains["warning_leads"]),
     )
     if capture["warnings"]:
         path = out / "warnings.json"
-        locations = warning_locations(capture)
         rows = locations["warnings"]
         write(
             path,
