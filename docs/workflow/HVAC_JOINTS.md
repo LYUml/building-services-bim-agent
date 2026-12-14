@@ -76,6 +76,32 @@ In normal mode omit `--stage-presets` and the `stage_controls` block. An incompl
 
 If needed the writer adds an itemized native terminal airflow table, using the same Revit fields as the plant issuer. Reopen and inspect the formatted cells alongside the instance, assigned and live flows. Stale design text still needs a separate revision. The [independent development check](../../benchmarks/plant/check_staging.py) requires explicit L/s for each terminal and a source checkout. It reads the saved evidence without BSA imports, tests each reference in both directions and follows each terminal to its specified equipment. It compares the actual sets of traced and closed terminals as well as their counts. It cannot approve an incomplete model or substitute for an independent host reopen.
 
+## Native rectangular turns
+
+For a 90° rectangular duct bend add `rectangular_elbow` to the joint row in place of `round_elbow`. Use a project-specific `basis`, `radius_mm` to the centreline, `tail_mm` per end and `minimum_straight_mm`. The section must be constant. The solver checks both local width axes so it can distinguish a horizontal turn from a turn about the other section axis. It rejects twisted sections and nonpositive inside radii. The solid represents the nominal duct envelope. Allow separately for wall thickness, insulation, fabrication tolerance, joint hardware and access.
+
+To permit movement along the two outer runs add a positive `max_translation_mm` to **both** bends. For two right angles on one intervening duct the solver preserves both outer end faces. It translates the middle run parallel to itself by the smallest amount needed for the new fittings. A U turn lengthens both outer runs. An S turn borrows available length from the longer side. Insufficient residual length or a detected straight overlap blocks the move. The two fittings and changed run share a subtransaction. Inspect `offset.faces`, `pullback_mm` and `extension_mm` in the plan. A straight overlap screen cannot exclude clashes at corners or with other trades.
+
+The native writer sweeps a rectangular profile, creates connectors on the actual end faces and checks their roll and section before connecting. A new Revit process checks the opposing axes, width, height, positions, reciprocal references and every retained original element. Use the same `bsa_connect_hvac` or combined reconciliation entry as above.
+
+### Residential comparison
+
+Started again from the same development RVT and design duties as the residential control below. The trial specified a centreline radius of 0.60 times the in-plane dimension, 10 mm tails, 15 mm remaining straight and at most 120 mm translation. These are geometry trials only. The source set-out table had already identified the lack of space. Product and loss data, service access and clearances are unverified. The trial used 400 × 150 mm and 400 × 100 mm ducts. Of 40 turns, 14 fit without translation, 24 in pairs with 55 mm translation and two remained on hold. The full call produced the following results.
+
+| Reopened quantity | Earlier control | Rectangular turns |
+|---|---:|---:|
+| Verified joints out of 429 | 361 | 395 |
+| Open service ports | 136 | 68 |
+| Straight overlap witnesses | 78 | 44 |
+| Revit warnings after the airflow edit | 47 | 47 |
+| Verified terminal schedule values out of 94 | 94 | 94 |
+| Unique paths to designated equipment | 45 | 67 |
+| Terminals on closed trees | 42 | 64 |
+| Closed air ports / disagreements | 516 / 0 | 756 / 0 |
+| Air ports with missing or nonpositive duty | 187 | 73 |
+
+The [independent check](../../benchmarks/plant/check_staging.py) agreed on every active terminal. The 22 additions preserved all prior closed paths. Four original turns already worked with stock routing, so the net gain was 34 joints. Airflow regeneration cleared 53 missing-output warnings. The remaining 47 include 27 condensate calculation warnings and 20 sketch-axis warnings. The private receipt SHA-256 is `f4fba6afdcf18e491bde101a02fbc1ba23c29f9c81795f9eaa148bbbe737d629`. All job hosts exited. The case remains under review.
+
 ## Terminal control replays
 
 Two development replays started from unchanged copies of the earlier change submissions and their design records. Each used one `bsa_reconcile_airflow` call with the design joints, explicit duties and staging enabled. The joint and schedule inputs were prepared for these cases. The operation requires no additional host script. This measures recovery of an existing issue. It does not test autonomous generation from an architectural model.

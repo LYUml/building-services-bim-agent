@@ -74,6 +74,149 @@ def design(rows, sha="digest"):
     )
 
 
+def rectangular(data, rows, width=400, height=150):
+    for e in data["elements"]:
+        e.update(width_mm=width, height_mm=height)
+        e.pop("diameter_mm")
+        for p in e["connectors"]:
+            x, y, _ = p["normal"]
+            p.update(
+                shape="Rectangular",
+                width_mm=width,
+                height_mm=height,
+                width_axis=[-y, x, 0],
+            )
+            p.pop("diameter_mm")
+    for r in rows:
+        r["rectangular_elbow"] = dict(
+            basis="Synthetic geometry",
+            radius_mm=240,
+            tail_mm=10,
+            minimum_straight_mm=15,
+        )
+    return data, rows
+
+
+def u_turn(length=0.64):
+    a, b = [0, 0, 0], [0, length, 0]
+    data = inventory(
+        run(1, "A", [-0.21, 0, 0], a),
+        run(2, "B", a, b),
+        run(3, "C", b, [-0.325, length, 0]),
+    )
+    rows = [request("E1", ["A", "B"], a), request("E2", ["B", "C"], b)]
+    return rectangular(data, rows)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "mixed",
+        "pipe",
+        "zero",
+        "round",
+        "angles",
+        "wrong size",
+        "twist",
+        "unknown axis",
+        "radius",
+        "wrong type",
+        "no error",
+        "vertical",
+    ],
+)
+def test_bound_rectangular_sweep(fault):
+    data, rows = u_turn()
+    row = rows[-1]
+    b, c = data["elements"][1:]
+    spec = row["rectangular_elbow"]
+    if fault == "mixed":
+        row["round_elbow"] = spec
+    if fault == "pipe":
+        row["classification"] = "OtherPipe"
+    if fault == "zero":
+        spec["max_translation_mm"] = 0
+    if fault == "round":
+        row["round_elbow"] = row.pop("rectangular_elbow")
+    if fault == "angles":
+        spec.update(offset_angles_deg=[45], max_pullback_mm=100)
+    if fault in ("mixed", "pipe", "zero", "angles"):
+        with pytest.raises(ValueError):
+            joints.validate(design(rows), "digest")
+        return
+    if fault == "wrong size":
+        c["connectors"][0]["width_mm"] += 1
+    if fault == "twist":
+        c["connectors"][0]["width_axis"] = [0, 0, 1]
+    if fault == "unknown axis":
+        c["connectors"][0]["width_axis"] = None
+    if fault == "radius":
+        spec["radius_mm"] = 200
+    if fault == "wrong type":
+        c["connectors"][0]["system_type_id"] = 9
+    if fault == "vertical":
+        for e in data["elements"]:
+            for p in e["connectors"]:
+                p["width_axis"] = [0, 0, 1]
+        spec["radius_mm"] = 120
+    plan = joints.compile_plan(data, joints.validate(design([row]), "digest"))
+    if fault in ("vertical", "no error"):
+        assert plan["joints"][0]["sweep"]["width_in_plane"] == (fault == "no error")
+    else:
+        assert not plan["joints"] and plan["holds"]
+
+
+@pytest.mark.parametrize(
+    "fault", ["no", "short", "too narrow", "obstacle", "bounded", "reverse"]
+)
+def test_bounded_translation_requires_clearance_and_both_permissions(fault):
+    data, rows = u_turn(0.48 if fault == "too narrow" else 0.64)
+    rows[0]["rectangular_elbow"]["max_translation_mm"] = 70
+    if fault != "no":
+        rows[1]["rectangular_elbow"]["max_translation_mm"] = (
+            54 if fault == "short" else 55
+        )
+    if fault == "reverse":
+        rows.reverse()
+        rows[0]["members"].reverse()
+    if fault == "obstacle":
+        data["elements"].append(run(4, "X", [0.055, 0.32, -1], [0.055, 0.32, 1]))
+    original = deepcopy(data)
+    plan = joints.compile_plan(data, joints.validate(design(rows), "digest"))
+    assert data == original
+    offsets = [r["offset"] for r in plan["joints"] if "offset" in r]
+    if fault not in ("bounded", "reverse"):
+        assert not offsets and plan["holds"]
+        return
+    assert len(offsets) == 2 and not plan["holds"]
+    assert [r["extension_mm"] for r in offsets] == pytest.approx([55, 55])
+    assert offsets[0]["vertex_m"] == pytest.approx([0.055, 0, 0])
+    assert offsets[1]["vertex_m"] == pytest.approx([0.055, 0.64, 0])
+    assert offsets[0]["faces"]["A"]["point"] == pytest.approx([-0.195, 0, 0])
+    assert offsets[0]["faces"]["B"]["point"] == pytest.approx([0.055, 0.25, 0])
+    assert offsets[1]["faces"]["B"]["point"] == pytest.approx([0.055, 0.39, 0])
+    assert offsets[1]["faces"]["C"]["point"] == pytest.approx([-0.195, 0.64, 0])
+
+
+@pytest.mark.parametrize(
+    "length,can_fit", [(0.32, True), (0.319, False), (0.24, False)]
+)
+def test_s_turn_borrow_only_available_straight(length, can_fit):
+    data, rows = u_turn()
+    data["elements"][-1] = run(3, "C", [0, 0.64, 0], [length, 0.64, 0])
+    rectangular(inventory(data["elements"][-1]), [])
+    for row in rows:
+        row["rectangular_elbow"]["max_translation_mm"] = 80
+    plan = joints.compile_plan(data, joints.validate(design(rows), "digest"))
+    if not can_fit:
+        assert plan["holds"] and all("offset" not in r for r in plan["joints"])
+        return
+    a, b = [r["offset"] for r in plan["joints"]]
+    assert a["extension_mm"] == pytest.approx(b["pullback_mm"])
+    assert b["vertex_m"] == pytest.approx([0.055, 0.64, 0])
+    assert b["faces"]["C"]["point"] == pytest.approx([0.305, 0.64, 0])
+
+
 def offset(coplanar=False):
     a, b = [0, 0, 0], [0, 0.16, 0]
     data = inventory(
@@ -253,6 +396,34 @@ def test_design_port_looks_up_exact_native_type():
         system_type_id=5, system_type="Supply", system="SA 9"
     )
     assert joints.compile_plan(data, rows[:1])["holds"]
+
+
+@pytest.mark.parametrize("fault", ["width", "roll", "size", "ok"])
+def test_reopened_rectangular_face_must_retain_profile_and_roll(fault):
+    a, b = [0, 0, 0], [0, 1, 0]
+    data, _ = rectangular(inventory(run(1, "A", a, b), run(2, "B", b, [0, 2, 0])), [])
+    x, y = data["elements"]
+    pair(x, 1, y, 0)
+    y["role"] = "DuctFitting"
+    p = y["connectors"][0]
+    if fault == "roll":
+        p["width_axis"] = [0, 0, 1]
+    if fault == "width":
+        p.update(width_mm=150, height_mm=400)
+    if fault == "size":
+        p["height_mm"] += 0.02
+    _, ports = joint_check.index(data)
+    call = dict(
+        type_id=4,
+        classification="SupplyAir",
+        system_type="Supply",
+        ports=[dict(domain="DomainHvac")],
+    )
+    if fault == "ok":
+        assert joint_check.face(("A", 1), ports, call) == ("B", 0)
+    else:
+        with pytest.raises(ValueError, match="sections differ"):
+            joint_check.face(("A", 1), ports, call)
 
 
 def pair(a, i, b, j):

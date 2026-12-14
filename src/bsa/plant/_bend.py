@@ -1,17 +1,51 @@
-"""Constant-radius round elbows for documented geometry in a private Revit job."""
+"""Constant-section elbows for documented geometry in a private Revit job."""
 # ruff: noqa: F821
 
 import math
 from System.Collections.Generic import List
 
 
-def round_bend(doc, part, family_path, title):
+def rectangular_end(f, face, normal, center, width_axis, part):
+    c = DB.ConnectorElement.CreateDuctConnector(
+        f,
+        DB.Mechanical.DuctSystemType.Fitting,
+        DB.ConnectorProfileType.Rectangular,
+        face.Reference,
+    )
+    for name, key in (
+        ("width_mm", DB.BuiltInParameter.CONNECTOR_WIDTH),
+        ("height_mm", DB.BuiltInParameter.CONNECTOR_HEIGHT),
+    ):
+        p = c.get_Parameter(key)
+        if not p or p.IsReadOnly or not p.Set(part[name] / 304.8):
+            raise ValueError("Unable to size rectangular connector")
+    f.Regenerate()
+    # A hosted connector can be rotated a quarter turn relative to a swept face.
+    if abs(c.CoordinateSystem.BasisX.DotProduct(width_axis)) < 0.999999:
+        direction = c.CoordinateSystem.BasisX
+        angle = math.atan2(
+            direction.CrossProduct(width_axis).DotProduct(normal),
+            direction.DotProduct(width_axis),
+        )
+        DB.ElementTransformUtils.RotateElement(
+            f, c.Id, DB.Line.CreateBound(center, center + normal), angle
+        )
+        f.Regenerate()
+    if (
+        abs(c.CoordinateSystem.BasisX.DotProduct(width_axis)) < 0.999999
+        or abs(c.Width * 304.8 - part["width_mm"]) > 0.01
+        or abs(c.Height * 304.8 - part["height_mm"]) > 0.01
+    ):
+        raise ValueError("Rectangular connector orientation or size differs")
+
+
+def swept_bend(doc, part, family_path, title):
     """Sweep a constant profile. End connectors reference the actual planar faces."""
     f = doc.Application.NewFamilyDocument(family_path)
     bp = DB.BuiltInParameter
     pipe = part["pipe"]
     try:
-        tx = DB.Transaction(f, "Create two-ended round fitting")
+        tx = DB.Transaction(f, "Create two-ended fitting")
         tx.Start()
         try:
             cat = (
@@ -30,7 +64,7 @@ def round_bend(doc, part, family_path, title):
             else:
                 fm.RenameCurrentType(title)
             radius = part["radius_mm"] / 304.8
-            rim = part["diameter_mm"] / 609.6
+            rectangular = "width_mm" in part
             x, y = [DB.XYZ(*v).Normalize() for v in part["rays"]]
             z = x.CrossProduct(y).Normalize()
             turn = (math.pi - x.AngleTo(y)) / 2
@@ -48,12 +82,21 @@ def round_bend(doc, part, family_path, title):
             path.Append(arc)
             path.Append(DB.Line.CreateBound(arc.GetEndPoint(1), b))
             hoop = DB.CurveLoop()
-            for i in (0, 1):
-                hoop.Append(
-                    DB.Arc.Create(
-                        a, rim, i * math.pi, (i + 1) * math.pi, z.CrossProduct(x), z
+            if rectangular:
+                w, h = (y, z) if part["width_in_plane"] else (z, y)
+                w = w.Multiply(part["width_mm"] / 609.6)
+                h = h.Multiply(part["height_mm"] / 609.6)
+                corners = [a - w - h, a + w - h, a + w + h, a - w + h]
+                for i in range(4):
+                    hoop.Append(DB.Line.CreateBound(corners[i - 1], corners[i]))
+            else:
+                rim = part["diameter_mm"] / 609.6
+                for i in (0, 1):
+                    hoop.Append(
+                        DB.Arc.Create(
+                            a, rim, i * math.pi, (i + 1) * math.pi, z.CrossProduct(x), z
+                        )
                     )
-                )
             loops = List[DB.CurveLoop]()
             loops.Add(hoop)
             shape = DB.GeometryCreationUtilities.CreateSweptGeometry(
@@ -77,6 +120,10 @@ def round_bend(doc, part, family_path, title):
                     if v.FaceNormal.DotProduct(normal) > 0.999999
                     and abs((v.Origin - at).DotProduct(normal)) < 1e-7
                 ]
+                if rectangular:
+                    width_axis = z.CrossProduct(normal) if part["width_in_plane"] else z
+                    rectangular_end(f, face, normal, at, width_axis, part)
+                    continue
                 if pipe:
                     c = DB.ConnectorElement.CreatePipeConnector(
                         f, DB.Plumbing.PipeSystemType.Fitting, face.Reference
@@ -140,9 +187,12 @@ def load_bends(doc, entries):
                 r = identify(doc, p).CoordinateSystem.BasisZ.Negate()
             rays.append(tuple(round(v, 10) + 0.0 for v in (r.X, r.Y, r.Z)))
         part["rays"] = tuple(sorted(rays))
-        key = tuple(
-            part[k] for k in ["pipe", "diameter_mm", "radius_mm", "tail_mm", "rays"]
+        profile = (
+            (part["width_mm"], part["height_mm"], part["width_in_plane"])
+            if "width_mm" in part
+            else part["diameter_mm"]
         )
+        key = (part["pipe"], profile, part["radius_mm"], part["tail_mm"], part["rays"])
         if key not in symbols:
             # Generated family names remain local to this job. No input path or
             # project text controls the location of a Revit family file.
@@ -160,7 +210,7 @@ def load_bends(doc, entries):
                 raise ValueError(
                     "Existing fitting family requires explicit reuse verification"
                 )
-            symbols[key] = round_bend(doc, part, JOB["family"], title).UniqueId
+            symbols[key] = swept_bend(doc, part, JOB["family"], title).UniqueId
         item["symbol"] = symbols[key]
     return len(symbols)
 
@@ -251,7 +301,17 @@ def place_bend(doc, item, ends):
             pin.Origin.DistanceTo(p) * 304.8 > 0.001
             or pin.CoordinateSystem.BasisZ.DotProduct(tip.CoordinateSystem.BasisZ)
             > -0.999999
-            or abs(pin.Radius - tip.Radius) * 609.6 > 0.01
+            or pin.Shape != tip.Shape
+            or (
+                abs(pin.Width - tip.Width) * 304.8 > 0.01
+                or abs(pin.Height - tip.Height) * 304.8 > 0.01
+                or abs(
+                    pin.CoordinateSystem.BasisX.DotProduct(tip.CoordinateSystem.BasisX)
+                )
+                < 0.999999
+                if "width_mm" in part
+                else abs(pin.Radius - tip.Radius) * 609.6 > 0.01
+            )
         ):
             raise ValueError("Unmatched elbow end")
         join_faces(tip, pin)

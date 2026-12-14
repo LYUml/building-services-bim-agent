@@ -47,7 +47,9 @@ def validate(data, sha):
     for r in data["joints"]:
         if (
             not isinstance(r, dict)
-            or set(r) - {"round_elbow"}
+            or "round_elbow" in r
+            and "rectangular_elbow" in r
+            or set(r) - {"round_elbow", "rectangular_elbow"}
             != {"id", "members", "point_m", "system_type", "classification"}
             or not name(r["id"])
             or r["id"] in seen
@@ -64,15 +66,29 @@ def validate(data, sha):
                 "Declare unique joint, owners, shared XYZ in metres, type and classification"
             )
         seen.add(r["id"])
-        if "round_elbow" in r:
-            spec = r["round_elbow"]
+        if "round_elbow" in r or "rectangular_elbow" in r:
+            rectangle = "rectangular_elbow" in r
+            spec = r["rectangular_elbow" if rectangle else "round_elbow"]
             fields = {"radius_mm", "tail_mm", "minimum_straight_mm"}
             if (
                 not isinstance(spec, dict)
+                or rectangle
+                and r["classification"] in ("Sanitary", "OtherPipe")
                 or set(spec)
                 not in (
                     fields | {"basis"},
-                    fields | {"basis", "max_pullback_mm", "offset_angles_deg"},
+                    fields
+                    | (
+                        {"basis", "max_translation_mm"}
+                        if rectangle
+                        else {"basis", "max_pullback_mm", "offset_angles_deg"}
+                    ),
+                )
+                or "max_translation_mm" in spec
+                and (
+                    type(spec["max_translation_mm"]) not in (float, int)
+                    or not math.isfinite(spec["max_translation_mm"])
+                    or spec["max_translation_mm"] <= 0
                 )
                 or "max_pullback_mm" in spec
                 and (
@@ -255,6 +271,41 @@ def match(r, items):
         result["sweep"] = dict(
             **spec, pipe=domain == "DomainPiping", diameter_mm=a["dimensions"][0]
         )
+    if "rectangular_elbow" in r:
+        spec = r["rectangular_elbow"]
+        if (
+            kind != "elbow"
+            or a["shape"] != "Rectangular"
+            or domain != continuity.AIR
+            or abs(cosine) > 1e-9
+            or any(
+                abs(x - y) > 1e-6
+                for x, y in zip(a["dimensions"], b["dimensions"], strict=True)
+            )
+        ):
+            raise ValueError("Need perpendicular rectangular ducts of equal section")
+        # Both endpoints must agree on the plane. Reject twist, including
+        # a quarter turn on square ducts with apparently matching dimensions.
+        parallel = abs(dot(a["width_axis"], b["width_axis"]))
+        along = [abs(dot(p["width_axis"], q["normal"])) for p, q in ((a, b), (b, a))]
+        if any(abs(dot(p["normal"], p["width_axis"])) > 1e-6 for p in refs):
+            raise ValueError("Invalid duct width direction")
+        if parallel < 1e-6 and min(along) > 0.999999:
+            in_plane = True
+        elif parallel > 0.999999 and max(along) < 1e-6:
+            in_plane = False
+        else:
+            raise ValueError("Twisted rectangular section")
+        width, height = a["dimensions"]
+        if spec["radius_mm"] <= (width if in_plane else height) / 2:
+            raise ValueError("Rectangular sweep needs a positive inside radius")
+        result["sweep"] = dict(
+            **spec,
+            pipe=False,
+            width_mm=width,
+            height_mm=height,
+            width_in_plane=in_plane,
+        )
     return result
 
 
@@ -315,7 +366,10 @@ def compile_plan(capture, requests):
         work.append(entry)
     order = ["device", "tee", "union", "transition", "elbow"]
     work.sort(key=lambda j: (order.index(j["kind"]), j["id"]))
-    if any("max_pullback_mm" in r.get("sweep", {}) for r in work):
+    if any(
+        {"max_pullback_mm", "max_translation_mm"}.intersection(r.get("sweep", {}))
+        for r in work
+    ):
         from . import joint_offsets
 
         joint_offsets.redesign(work, items, capture["elements"])

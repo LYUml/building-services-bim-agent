@@ -1,4 +1,4 @@
-"""Fit a short offset using paired round bends. The outer endpoints stay fixed."""
+"""Fit paired bends with fixed outer endpoints and a bounded change in route."""
 
 from collections import defaultdict
 from math import dist, radians, tan
@@ -18,7 +18,11 @@ def candidate(rows, bridge, items, shifts, angles):
     ends = []
     for row, shift, angle in zip(rows, shifts, angles, strict=True):
         spec = row["sweep"]
-        if shift > spec["max_pullback_mm"] + 1e-6:
+        if (
+            not -spec.get("max_translation_mm", 0) - 1e-6
+            <= shift
+            <= spec.get("max_pullback_mm", spec.get("max_translation_mm", 0)) + 1e-6
+        ):
             return
         out = next(p for p in row["ports"] if p["mark"] != bridge)
         ray = [-n for n in out["normal"]]
@@ -32,7 +36,8 @@ def candidate(rows, bridge, items, shifts, angles):
         ends.append(
             dict(
                 vertex_m=move(out["point"], ray, shift),
-                pullback_mm=shift,
+                pullback_mm=max(0, shift),
+                extension_mm=max(0, -shift),
                 angle_deg=angle,
                 takeout_mm=take,
                 outer=out["mark"],
@@ -62,9 +67,7 @@ def pairs(work, items):
         for k in row["members"]:
             incidence[k].append(row)
     for bridge, rows in sorted(incidence.items()):
-        if len(rows) != 2 or any(
-            "max_pullback_mm" not in r.get("sweep", {}) for r in rows
-        ):
+        if len(rows) != 2 or any("sweep" not in r for r in rows):
             continue
         outer = [p for r in rows for p in r["ports"] if p["mark"] != bridge]
         if any(
@@ -73,6 +76,29 @@ def pairs(work, items):
             continue
         width = dist(*items[bridge]["axis_m"]) * 1000
         normal = sum(r["sweep"]["radius_mm"] + r["sweep"]["tail_mm"] for r in rows)
+        if all("max_translation_mm" in r["sweep"] for r in rows):
+            # Translate the bridge parallel to itself. A U turn lengthens both
+            # ends. An S turn borrows available straight from the other end.
+            sense = 1 if dist(outer[0]["normal"], outer[1]["normal"]) < 1e-9 else -1
+            if dist(outer[0]["normal"], [sense * d for d in outer[1]["normal"]]) > 1e-9:
+                continue
+            needs = [
+                spec["radius_mm"]
+                + spec["tail_mm"]
+                + spec["minimum_straight_mm"]
+                - dist(*items[p["mark"]]["axis_m"]) * 1000
+                for p, spec in zip(outer, [r["sweep"] for r in rows], strict=True)
+            ]
+            if max(needs) > 1e-5:
+                shift = -needs[0] if needs[0] >= needs[1] else -sense * needs[1]
+                proposal = candidate(
+                    rows, bridge, items, [shift, sense * shift], [90, 90]
+                )
+                if proposal:
+                    yield rows, proposal
+            continue
+        if any("max_pullback_mm" not in r["sweep"] for r in rows):
+            continue
         if (
             width
             >= normal + max(r["sweep"]["minimum_straight_mm"] for r in rows) - 1e-5
