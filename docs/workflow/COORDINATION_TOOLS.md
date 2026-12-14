@@ -1,5 +1,9 @@
 # BIM and CAD coordination tools
 
+## Install designed HVAC connections
+
+Call `bsa_connect_hvac(model, intent, out)` on a local standalone RVT with a source-bound connection design. Read the [joint contract and development evidence](HVAC_JOINTS.md) before allowing an offset. Use `bsa_reopen_hvac` alone for independent inspection. The authoring command changes a fresh project copy and withholds `Connected.rvt` on any failed request. Successful joint checks cover the specified connections only.
+
 ## Reconcile terminal airflow
 
 Use `bsa_reconcile_airflow(model, duties, out)` on a trusted standalone RVT and a complete project JSON schedule. This is a design operation. Use `bsa_reopen_hvac` alone when judging an unchanged submission. Inspect `assigned_flow_m3h`, `flow_configuration` and native `flow_m3h` independently. A calculated terminal connected to calculated equipment can have a positive assignment and zero actual model flow.

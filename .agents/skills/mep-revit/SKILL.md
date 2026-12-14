@@ -5,6 +5,13 @@ description: Develop and validate native Revit MEP adapters, inspect saved pipe 
 
 # Revit MEP integration
 
+For design work on documented open junctions use `bsa_connect_hvac` with a
+`bsa.hvac-joints/1` record in the project folder. See
+`docs/workflow/HVAC_JOINTS.md` for the input and limits. Check the held rows,
+actual system types, pressure and fit before transferring a change. Never run
+this edit as part of a read-only audit. A nearby connector alone gives no
+authority to join systems.
+
 For a standalone HVAC submission call `bsa_reopen_hvac` with the saved same-version
 RVT, a new output folder and the issued DWGs. Compare the original hashes and
 inspect physical ports without using the submitter's element list. Separate family

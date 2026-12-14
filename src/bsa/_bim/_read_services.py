@@ -35,6 +35,13 @@ def xyz(p):
     return [float(v) * 0.3048 for v in (pos.EastWest, pos.NorthSouth, pos.Elevation)]
 
 
+def axis(c, local):
+    a=xyz(c.Origin)
+    b=xyz(c.Origin+local)
+    length=sum((x-y)**2 for x,y in zip(a,b))**0.5
+    return [(y-x)/length for x,y in zip(a,b)]
+
+
 def ref(c, r):
     return dict(
         owner_unique_id=r.Owner.UniqueId,
@@ -75,6 +82,10 @@ def port(c):
         data["width_mm"] = c.Width * 304.8
         data["height_mm"] = c.Height * 304.8
     for name, getter in [
+        ("normal", lambda: axis(c,c.CoordinateSystem.BasisZ)),
+        ("width_axis", lambda: axis(c,c.CoordinateSystem.BasisX) if c.Shape==DB.ConnectorProfileType.Rectangular else None),
+        ("system_type_id",lambda: int(c.MEPSystem.GetTypeId().Value) if c.MEPSystem else None),
+        ("system_type",lambda: doc.GetElement(c.MEPSystem.GetTypeId()).get_Parameter(BIP.SYMBOL_NAME_PARAM).AsString() if c.MEPSystem else None),
         (
             "assigned_direction",
             lambda: c.AssignedFlowDirection.ToString()

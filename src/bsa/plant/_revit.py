@@ -310,8 +310,7 @@ def mount(doc, levels, symbols):
         duct.get_Parameter(BIP.RBS_CURVE_DIAMETER_PARAM).Set(d["mm"] / 304.8)
         for c in [a, b]:
             end = min(placed(duct), key=lambda z: z.Origin.DistanceTo(c.Origin))
-            if not end.IsConnectedTo(c):
-                end.ConnectTo(c)
+            join_faces(end, c)
         tag(duct, code)
         objs[code] = duct
     doc.Regenerate()
@@ -365,7 +364,7 @@ def inspect(doc, ids):
                 for r in c.AllRefs
                 if r.ConnectorType == DB.ConnectorType.End
                 and r.Owner.Id != e.Id
-                and c.IsConnectedTo(r)
+                and physical_pair(c, r)
             ]
             ports.append(
                 dict(

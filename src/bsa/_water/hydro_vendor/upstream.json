@@ -2,6 +2,14 @@
   "repository": "https://github.com/Thaynabarreiro/revit-hydro-designer",
   "commit": "c08b5a0f12e40110e230338fce3e55c6781f302b",
   "license": "MIT",
+  "adaptations": {
+    "tools/m6g_rede_final.py": {
+      "sha256": "0a08071cbcdfdcdd08c701eac61def8d9d86ae6ccef0624b51f6435bab896e03",
+      "attribution": "Copyright (c) 2026 Thayna Barreiro",
+      "local": "src/bsa/plant/_junctions.py",
+      "changes": "Adapt conector_perto and liga for identified duct and pipe ends. Require a unique matching port and order the branch last. No project deletion, direct fallback for missing fittings or unverified success."
+    }
+  },
   "files": {
     "m2_dimensionamento.py": "35157690bd98b6e8f03b67c5b46367aefa3b81538a0bf8f5e79fe644d143d7b4",
     "pecas_br.json": "901da638a9f4788bcac8c03462ea270b341e821bb1f4bf5aa482c1ce0d3e0dcc",

@@ -103,7 +103,10 @@ def author(m, b, a, out, revit, runner):
     preset = Path(__file__).with_name("_preset.py").read_text(encoding="utf8")
     tables = Path(__file__).parents[1] / "_bim" / "_air_tables.py"
     job["tables"] = True
-    script = "\n\n".join([placement, preset, tables.read_text(encoding="utf8"), script])
+    physical = Path(__file__).with_name("_physical.py").read_text(encoding="utf8")
+    script = "\n\n".join(
+        [physical, placement, preset, tables.read_text(encoding="utf8"), script]
+    )
     if "levels" in job:
         from bsa.roomair import frame
 

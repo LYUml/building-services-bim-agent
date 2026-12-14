@@ -38,6 +38,12 @@ The reviewer locked engineering findings for each round before completing the pr
 
 Execution probes denied access to the private archive and retired stations. The Windows sandbox allowed reads elsewhere. The provenance audit covers logged commands, script imports and available output evidence. It cannot account for every OS read. Operator supervision required examining source, paths and logs that could suggest party identity. Visual review used anonymous issue labels, with formal reveal after locking all decisions. Full reviewer blinding cannot be claimed. Host interventions included read-only window identification and closing dedicated stalled processes. No design fixes were supplied to either participant.
 
+## Subsequent diagnosis of initial BSA submissions
+
+The three initial production attempts all encountered a reachable AutoCAD save without a verified active drawing path. The operator denied those requests. Later attempts exposed separate failures. One fitting transaction failed and the retry encountered an import error. Another host process exited successfully but a downstream reader encountered an incomplete JSON receipt. A third project hit a buffer error followed by path and manifest inconsistencies. Draft files do not count toward first delivery. Both contestants had built project-specific native scripts.
+
+These cases are retired from sampling. [Connection replays](../../docs/workflow/HVAC_JOINTS.md) use development copies only. They do not change any decision above or demonstrate first delivery from architecture.
+
 ## Reproduce the aggregate
 
 Use the private study root and the pinned digest values from the receipt. Only aggregate statistics, source provenance, hashes and general failure descriptions are published. Keep project files and detailed reviews local.

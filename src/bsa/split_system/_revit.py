@@ -103,7 +103,7 @@ def mount_water(doc, levels, objs):
                     + " "
                     + str(joint.Origin.DistanceTo(target))
                 )
-            end.ConnectTo(joint)
+            join_faces(end, joint)
     doc.Regenerate()
     schedule = DB.ViewSchedule.CreateSchedule(
         doc, DB.ElementId(DB.BuiltInCategory.OST_PipeCurves)
@@ -143,7 +143,7 @@ def inspect_water(doc, ids):
                 for v in c.AllRefs
                 if v.ConnectorType == DB.ConnectorType.End
                 and v.Owner.Id != e.Id
-                and c.IsConnectedTo(v)
+                and physical_pair(c, v)
             ]
             ends.append(
                 dict(

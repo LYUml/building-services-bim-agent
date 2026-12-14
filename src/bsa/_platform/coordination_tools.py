@@ -72,6 +72,8 @@ def catalogue():
                  'open shell or named IFC floor, brief and optional simulation EPW','loads, air networks, pressure, common control and revisions'))
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
                  'shell or named IFC floor, brief, optional proposal and simulation EPW','reopened editable RVT, DWGs, performance report and audit'))
+    rows.append(('native HVAC joint installation','bsa coordination connect-hvac','bsa_connect_hvac',
+                 'standalone RVT and hash-bound joint design','identified native connections, fit holds and reopened unaffected-port audit'))
     rows.append(('native terminal flow correction','bsa coordination reconcile-airflow','bsa_reconcile_airflow',
                  'standalone RVT and hash-bound terminal duties','editable airflows, optional ventilation pressure and gravity drainage, independent port checks, report and DWG registers'))
     rows.append(('native HVAC readback','bsa coordination reopen-hvac','bsa_reopen_hvac',
@@ -150,6 +152,9 @@ def configure(sub):
     reader=commands.add_parser('read-bcf',help='Read referenced BCF selections and resolve IFC or Revit identities')
     reader.add_argument('archive',type=Path)
     for key in ('out','receipt','ifc'):reader.add_argument('--'+key,type=Path,required=key=='out')
+    connect=commands.add_parser('connect-hvac',help='Install designed physical joints in a fresh RVT copy and independently reopen')
+    for key in ('model','intent'):connect.add_argument(key,type=Path)
+    for key in ('out','revit','runner'):connect.add_argument('--'+key,type=Path,required=True)
     reconcile=commands.add_parser('reconcile-airflow',help='Bind scheduled terminal flows in a new RVT and independently check the reopened air network')
     for key in ('model','duties'):reconcile.add_argument(key,type=Path)
     for key in ('out','revit','runner'):reconcile.add_argument('--'+key,type=Path,required=True)
@@ -307,6 +312,9 @@ def dispatch(args):
     elif args.operation=='design-room-air':
         from .roomair.design import run
         result=run(args.model,args.brief,args.out,revise_from=args.revise_from)
+    elif args.operation=='connect-hvac':
+        from .plant.connect import run
+        result=run(args.model,args.intent,args.out,revit=args.revit,runner=args.runner)
     elif args.operation=='reconcile-airflow':
         from .plant.reconcile import run
         result=run(args.model,args.duties,args.out,revit=args.revit,runner=args.runner,autocad=args.autocad)
@@ -407,6 +415,8 @@ def dispatch(args):
             raise ValueError('Use --autocad on fitting creation')
         result=process(args.source,args.out,args.cadquery_python,action=args.action,autocad=args.autocad)
     print(json.dumps(result,indent=2))
+    if args.operation=='connect-hvac':
+        return 0 if result['status']=='connected' else 2
     if args.operation=='reconcile-airflow':
         return 0 if result['status']=='reconciled' else 2
     if args.operation in ('design-plant','issue-plant') and result.get('status')=='hold':
