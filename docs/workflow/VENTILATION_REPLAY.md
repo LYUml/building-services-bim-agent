@@ -43,6 +43,37 @@ if ($LASTEXITCODE -ne 0) { throw "Review the reconciliation record" }
 
 Compare the proposed and reopened paths, residual pressure, settings and electrical input in `pressure-plan.json` and `pressure.json`. The performance PDF includes hashes of the design, RVT and reopened capture. AutoCAD issues the M-610 series, reopens each DWG and plots it. Inspect every plot before acceptance. Without AutoCAD the result records the unavailable register. Keep the previous issue as rollback. Bind the next change to the new model hash. Do not deliver intermediate files on a review hold.
 
+## Condensate at air equipment
+
+To include gravity drainage in the same air change, add a `condensate` object. It works with or without the pressure block. Include every named gravity branch, its equipment and its receiver. Provide one branch per source, one receiving fixture, round sanitary connections and separate evidence for the clear bore. The example below is synthetic and refers to inlet I1 on the [example air schedule](COORDINATION_TOOLS.md#reconcile-terminal-airflow).
+
+```json
+{
+  "condensate": {
+    "basis": "Example only. Replace with project sources for pipe sizing, humidity and flow tests.",
+    "branches": [{
+      "source": "A1", "receiver": "AB1", "reference": "Example coil duty",
+      "nominal_mm": 25, "bore_mm": 20, "manning_n": 0.011,
+      "minimum_grade": 0.02, "test_lph": 60,
+      "load": {
+        "intake": "I1", "dry_air_kg_m3": 1.2, "removal_kg_kg": 0.004,
+        "liquid_kg_l": 1, "factor": 1.1
+      }
+    }]
+  }
+}
+```
+
+Use one load definition per source. The intake option multiplies outdoor volume in m³/h by dry air density, moisture removed per kg of dry air and the reserve factor, then divides by liquid density. Use this only for a documented coil duty over the entire named outdoor stream. A fixed estimate can use `{"estimated_lph": 1.8}`. Missing loads require a reason, for example `{"pending": "Defrost duration and mass unknown"}`. An unknown load remains open even when its documented test flow fits.
+
+The larger of the estimate and the project test flow sets the **sizing** parameter at the equipment outlet. The operation rejects existing third-party controls, shared equipment families, hidden family members and ambiguous or branched drains. BSA checks local fall along the route, including each fitting chord. The required grade is a ratio and must meet the existing 1% design screen. The half-full Manning comparison uses the declared clear bore and the required minimum grade. Confirm real fittings, pumps, traps, air gaps, icing, venting, overflow and downstream waste separately.
+
+Check `drain-plan.json` before the edit, `drainage.json` after reopening, the editable Revit sizing schedule and the M-710 series. The equipment schedule uses the same L/h parameter that drives the physical sanitary outlet. Review the raw pipe schedule and any unverified total in `after/services.json`. Missing Revit system calculations and unknown loads appear as TBC. These remain open for delivery even if the sizing operation succeeds. Run the independent check alongside the ventilation check when both registers are present.
+
+```powershell
+& .\.bsa\venv\Scripts\python.exe benchmarks\plant\check_condensate.py "$root\issue"
+```
+
 ## Development check
 
 A previously seen social-services floor supplied the development RVT. Both MCP runs used independent Revit sessions for input read, edit and verification. The revision started from the first published working RVT. One supply input changed from 10 to 13 L/s. Explicit tracking updated its extract, intake and discharge. Each issue retained 70 terminal rows, 36 air systems and 688 checked air ports. The change affected 56 ports. The largest absolute flow discrepancy was below 0.00018 L/s. All 70 native flow cells and 19 revised comment cells agreed.
@@ -59,3 +90,21 @@ A previously seen social-services floor supplied the development RVT. Both MCP r
 The [read-only check](../../benchmarks/plant/check_ventilation.py) recomputed 40 room paths and six weather paths per issue from reopened geometry. It checked all branch rows and six fan rows against the reopened DWG export and the fan rows against the PDF. Both M-610 plots and all six report pages were visually reviewed. On a separate run an intentionally insufficient extract curve stopped all edits, listed the alternate cabinet and withheld the working model.
 
 The curves and local losses were development assumptions. Both issues retained 27 condensate warnings and 12 other service findings. Pressure scope excluded the recirculating units. This check covers the new register and ventilation report only. The earlier arrangement drawings, energy analysis, actual air delivery and installation still require review. The original study and its scores remain unchanged.
+
+## Drainage regression
+
+The next run repeated both issues with the same air inputs and a documented sanitary sizing case. The first input still had 27 warnings. Revit showed calculated configuration at both ends despite correct outlet and receiver directions. A controlled change to one family reduced the count to 16 across its 11 instances. An unformatted pipe flow and a blank native pipe schedule cell could not substantiate the displayed L/h duty. The new equipment schedule therefore reads the bound, editable sizing parameter. Pipe and port values remain separate checks.
+
+| Saved model or output | First issue | Revised issue |
+|---|---:|---:|
+| Revit warnings after reopen | 0 | 0 |
+| Equipment flow rows checked | 27 | 27 |
+| Verified drain ports and pipe quantities | 216 and 54 | 216 and 54 |
+| VA-02 estimated condensate in L/h | 1.521 | 1.578 |
+| VA-02 test and sizing flow in L/h | 60 | 60 |
+| Missing defrost loads | 12 | 12 |
+| Revit system totals unavailable | 27 | 27 |
+
+Both issues had 740 verified physical pairs, zero open ports and 12 other equipment findings. The second run reused all eight family bindings and the same schedule ID. Only VA-02 changed its condensate estimate. An independent check recomputed the estimate from the reopened intake, followed all branches and checked the half-full capacity with fluids. The project assumptions gave 212.58 L/h at 2% and 20 mm clear bore. A 240 L/h test on one branch stopped before the write. Each normal issue produced two reopened AutoCAD registers and four performance pages. All plots and pages were inspected. AutoCAD plot PDFs reported duplicate PageMode metadata during parsing and rendered successfully.
+
+This is a development regression on a known floor. The air change does not establish full-year performance, equipment compliance or measured drainage.

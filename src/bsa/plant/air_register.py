@@ -96,7 +96,7 @@ def drawings(data):
         page.text(
             14,
             538,
-            "Design model    /    Airflows in L/s    /    Pressures in Pa    /    Electrical fan input in W    /    Verify product data and field settings",
+            "Design model    /    Airflows in L/s    /    Pressures in Pa    /    Estimated fan input in W    /    Verify product data and field settings",
             3.7,
         )
         page.text(14, 513, "01    Fan operating points", 6, True)
@@ -167,9 +167,14 @@ def drawings(data):
         yield page.doc
 
 
-def publish_drawings(folder, data, autocad):
+def publish_drawings(folder, data, autocad, *, drainage=None):
+    from itertools import chain
+    from . import drain_register
+
     rows = []
-    for doc in drawings(data):
+    for doc in chain(
+        drawings(data), drain_register.drawings(drainage) if drainage else ()
+    ):
         mark = doc["sheet"]["number"]
         source = folder / (mark + ".json")
         revit_services.write(source, doc)

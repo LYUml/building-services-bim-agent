@@ -46,6 +46,8 @@ Read `reconcile.json`, both native captures and `air-duties.json`. Only a reconc
 
 For balanced four-port units, include a [pressure basis](VENTILATION_REPLAY.md) to screen the design before editing and recalculate on reopened ducts. Add `--autocad $hosts.autocad` for the editable M-610 register. The MCP server uses its configured AutoCAD path. Review `pressure-plan.json`, `pressure.json`, `Performance.pdf` and the AutoCAD plots alongside the model.
 
+For independent gravity drains, add [condensate sizing inputs](VENTILATION_REPLAY.md#condensate-at-air-equipment) to the same schedule. Verify the equipment sizing table, physical port flows, M-710 and the drainage pages. Report unavailable system totals and missing loads separately.
+
 ## Reopen a standalone HVAC submission
 
 Use `bsa_reopen_hvac` with project paths `model`, `out` and an optional ordered list `drawings`. Configure Revit, the pinned runner and AutoCAD Core Console at server start. Use a new destination for every capture. For a trusted standalone RVT saved in the installed version, the tool opens a private copy and closes it without saving. It records all supported air and piping elements, including unmarked equipment, and collects ports independently of the author's element list. Each supplied DWG is opened on a separate copy in AutoCAD. Compare the file digests with the locked submission.

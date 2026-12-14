@@ -52,7 +52,7 @@ def ref(c, r):
 
 def port(c):
     air = c.Domain == DB.Domain.DomainHvac
-    family_air = air and isinstance(c.Owner, DB.FamilyInstance)
+    family = isinstance(c.Owner, DB.FamilyInstance)
     data = dict(
         id=int(c.Id),
         domain=c.Domain.ToString(),
@@ -84,11 +84,17 @@ def port(c):
         ("flow_m3h", lambda: c.Flow * (3600.0 * 0.3048**3)),
         (
             "assigned_flow_m3h",
-            lambda: c.AssignedFlow * (3600.0 * 0.3048**3) if family_air else None,
+            lambda: c.AssignedFlow * (3600.0 * 0.3048**3) if family else None,
         ),
         (
             "flow_configuration",
-            lambda: c.AssignedDuctFlowConfiguration.ToString() if family_air else None,
+            lambda: (
+                c.AssignedDuctFlowConfiguration
+                if air
+                else c.AssignedPipeFlowConfiguration
+            ).ToString()
+            if family
+            else None,
         ),
         ("system_id", lambda: int(c.MEPSystem.Id.Value) if c.MEPSystem else None),
         ("system", lambda: c.MEPSystem.Name if c.MEPSystem else None),
@@ -177,6 +183,7 @@ def describe(e):
 def inventory():
     items, views, links = [], [], []
     systems = evaluate_air_systems(doc) if JOB.get("tables") else []
+    pipes = evaluate_pipe_systems(doc) if JOB.get("tables") else []
     schedules = []
     for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
         if isinstance(e, DB.View):
@@ -206,7 +213,14 @@ def inventory():
         elements=items,
         views=views,
         air_systems=systems,
-        air_tables=[t for t in (read_air_table(s) for s in schedules) if t],
+        air_tables=[
+            t
+            for t in (read_air_table(s) for s in schedules if s.Name != DRAIN_SCHEDULE)
+            if t
+        ],
+        drain_tables=[drain_table(s) for s in schedules if s.Name == DRAIN_SCHEDULE],
+        pipe_systems=pipes,
+        pipe_tables=[t for t in (read_air_table(s, pipe=True) for s in schedules) if t],
         link_instances=links,
         revit_build=app.VersionBuild,
         revit_version=app.VersionNumber,

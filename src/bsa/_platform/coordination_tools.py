@@ -73,7 +73,7 @@ def catalogue():
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
                  'shell or named IFC floor, brief, optional proposal and simulation EPW','reopened editable RVT, DWGs, performance report and audit'))
     rows.append(('native terminal flow correction','bsa coordination reconcile-airflow','bsa_reconcile_airflow',
-                 'standalone RVT and hash-bound terminal duties','editable airflow bindings, independent port checks and optional pressure replay with report and DWG register'))
+                 'standalone RVT and hash-bound terminal duties','editable airflows, optional ventilation pressure and gravity drainage, independent port checks, report and DWG registers'))
     rows.append(('native HVAC readback','bsa coordination reopen-hvac','bsa_reopen_hvac',
                  'standalone RVT and optional DWGs','Revit port inventory, terminal paths, air duties, named condensate routes and local falls, straight service overlaps and AutoCAD exports from private copies'))
     rows.append(('shared air issue review','bsa coordination review-plant','bsa_review_plant',
@@ -153,7 +153,7 @@ def configure(sub):
     reconcile=commands.add_parser('reconcile-airflow',help='Bind scheduled terminal flows in a new RVT and independently check the reopened air network')
     for key in ('model','duties'):reconcile.add_argument(key,type=Path)
     for key in ('out','revit','runner'):reconcile.add_argument('--'+key,type=Path,required=True)
-    reconcile.add_argument('--autocad',type=Path,help='Issue a native register for a ventilation pressure review')
+    reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
     inspect_hvac=commands.add_parser('reopen-hvac',help='Trace air terminal paths, check joint flows and inspect straight service overlaps on an independent RVT copy with optional DWGs')
     inspect_hvac.add_argument('model',type=Path)
     for key in ('out','revit','runner','autocad'):inspect_hvac.add_argument('--'+key,type=Path,required=key!='autocad')

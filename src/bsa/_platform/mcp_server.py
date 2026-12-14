@@ -189,7 +189,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_reconcile_airflow(model:str,duties:str,out:str)->dict[str,Any]:
-        """Bind all single-port terminal duties in a fresh standalone RVT from a bsa.air-duties/1 project JSON schedule. Trace physical trees and independently reopen to check terminal, branch and equipment flows. Optional pressure basis replays balanced ventilation and issues a performance PDF and a register with AutoCAD. Review status withholds Air.rvt. No field verdict."""
+        """Bind all single-port air duties in a fresh standalone RVT from a bsa.air-duties/1 schedule. Optional pressure and condensate blocks recalculate ventilation and size single-source gravity drains. Independently reopen to check flows and schedules. Issue performance pages and AutoCAD registers when configured. Review status withholds Air.rvt. Read missing loads and unavailable totals separately. No field verdict."""
         if not (revit and pyrevit_runner):
             raise ValueError("Select Revit and its runner at server start")
         return invoke("bsa.plant.reconcile.run",local(model),local(duties),local(out),revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"))

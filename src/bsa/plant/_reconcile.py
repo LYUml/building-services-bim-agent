@@ -159,8 +159,14 @@ def reconcile(doc):
                 )
 
     edit(doc, "Set each terminal from the design schedule", apply_duties)
+    drains = write_drains(doc, JOB["drains"]) if JOB.get("drains") else None
     doc.Save()
-    return dict(families=rows, instances=len(targets), comments=len(JOB["comments"]))
+    return dict(
+        families=rows,
+        instances=len(targets),
+        comments=len(JOB["comments"]),
+        drains=drains,
+    )
 
 
 try:

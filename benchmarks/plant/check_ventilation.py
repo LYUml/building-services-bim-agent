@@ -208,7 +208,11 @@ def verify(root):
         " ".join(p.extract_text().split())
         for p in PdfReader(root / "Performance.pdf").pages
     ]
-    cells = register(root, record["register"])
+    records = record["register"]
+    if "condensate" in design:
+        pages = [p for p in pages if "MECHANICAL / DRAINAGE" not in p]
+        records = [r for r in records if r["sheet"].startswith("M-6")]
+    cells = register(root, records)
     output = []
     check(len(pages) == len(cfg["equipment"]), "Report page count")
     for mark, selected in sorted(cfg["equipment"].items()):

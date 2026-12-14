@@ -23,11 +23,19 @@ def parts(s):
     )
 
 
-def publish(out, data, record):
+def publish(out, data, record, *, drainage=None):
+    from . import drain_register
+
     units = data["after"]["equipment"]
+    drains = list(drain_register.pages(drainage)) if drainage else []
+    count = len(units) + len(drains)
     prior = data["before"].get("equipment", {})
     page = Canvas(str(out), pagesize=(595, 842), pageCompression=True, invariant=True)
-    page.setTitle("Ventilation performance and air balance")
+    page.setTitle(
+        "Mechanical services performance"
+        if drainage
+        else "Ventilation performance and air balance"
+    )
     page.setAuthor("Building Services BIM Agent")
 
     def text(x, y, value, size=9, color=INK, bold=False, *, width=520, right=False):
@@ -50,7 +58,7 @@ def publish(out, data, record):
         text(
             559,
             796,
-            f"DESIGN REVIEW      {i:02d} / {len(units):02d}",
+            f"DESIGN REVIEW      {i:02d} / {count:02d}",
             9,
             MUTED,
             True,
@@ -212,9 +220,21 @@ def publish(out, data, record):
         )
         text(559, 43, mark, 9, INK, True, right=True)
         page.showPage()
+    for i, branches in enumerate(drains, len(units) + 1):
+        drain_register.report(page, drainage, branches, i, count, text, rect)
     page.save()
     pages = PdfReader(out).pages
-    for page, (mark, unit) in zip(pages, sorted(units.items()), strict=True):
+    if len(pages) != count:
+        raise ValueError("Missing performance pages")
+    for page, branches in zip(pages[len(units) :], drains, strict=True):
+        body = " ".join(page.extract_text().split())
+        for r in branches:
+            v = drain_register.values(r)
+            if " ".join(v[i] for i in (0, 1, 3, 4, 8, 9, 10, 11, 12)) not in body:
+                raise ValueError("Report differs for drain " + r["source"])
+    for page, (mark, unit) in zip(
+        pages[: len(units)], sorted(units.items()), strict=True
+    ):
         content = page.extract_text()
         wanted = [
             mark,

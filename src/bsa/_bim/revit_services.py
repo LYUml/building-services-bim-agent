@@ -61,13 +61,16 @@ def observe(model, out, revit, runner):
     receipt = out / "services.json"
     reader = Path(__file__).with_name("_read_services.py")
     tables = reader.with_name("_air_tables.py")
+    drain_fields = Path(continuity.__file__).with_name("_drain_fields.py")
     job = dict(model=str(copy), output=str(receipt), tables=True)
     proc = revit_batch.start(
         out / "host",
         revit,
         runner,
         job,
-        tables.read_text(encoding="utf8") + "\n\n" + reader.read_text(encoding="utf8"),
+        "\n\n".join(
+            p.read_text(encoding="utf8") for p in (tables, drain_fields, reader)
+        ),
     )
     try:
         capture = revit_batch.wait(receipt, proc, timeout=600)
@@ -90,6 +93,7 @@ def observe(model, out, revit, runner):
         sha256=digest,
         reader_sha256=file_hash(reader),
         table_reader_sha256=file_hash(tables),
+        drain_reader_sha256=file_hash(drain_fields),
         air_schedules=len(capture.get("air_tables", [])),
         unreadable_air_schedules=sum(
             "unavailable" in t for t in capture.get("air_tables", [])

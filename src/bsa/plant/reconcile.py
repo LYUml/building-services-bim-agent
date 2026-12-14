@@ -19,10 +19,11 @@ def _observe(model, directory, revit, runner):
     return meta, capture
 
 
-def _write(model, work, targets, revit, runner, *, comments):
-    scripts = [
-        Path(__file__).with_name(name) for name in ("_preset.py", "_reconcile.py")
-    ]
+def _write(model, work, targets, revit, runner, *, comments, drains=None):
+    files = ["_preset.py"]
+    if drains:
+        files.extend(["_drain_fields.py", "_drain_write.py"])
+    scripts = [Path(__file__).with_name(name) for name in files + ["_reconcile.py"]]
     body = "\n\n".join(path.read_text(encoding="utf8") for path in scripts)
     receipt = work / "edits.json"
     job = dict(
@@ -30,6 +31,7 @@ def _write(model, work, targets, revit, runner, *, comments):
         output=str(receipt),
         targets=targets,
         comments=comments,
+        drains=drains,
         duty_tolerance_m3h=continuity.DUTY_TOLERANCE,
     )
     proc = revit_batch.start(work / "host", revit, runner, job, body)
@@ -39,8 +41,11 @@ def _write(model, work, targets, revit, runner, *, comments):
         exit_code = revit_batch.wait_for_exit(proc, timeout=120)
     if changes["instances"] != len(targets) or changes["comments"] != len(comments):
         raise ValueError("Terminal edit count does not match schedule")
+    if drains and changes["drains"]["instances"] != len(drains):
+        raise ValueError("Drain edit count differs from approved sizing flows")
     return dict(
         revit_exit_code=exit_code,
+        drains=changes.get("drains"),
         receipt_sha256=file_hash(receipt),
         writer_sha256={p.name: file_hash(p) for p in scripts},
         families=len(changes["families"]),
@@ -63,15 +68,23 @@ def run(model, duties, out, *, revit, runner, autocad=None):
     original, inputs = file_hash(model), file_hash(duties)
     data = read_json(duties)
     rows = air_duties.schedule(data, original)
+    if "condensate" in data:
+        from . import drain_duties
+
+        drain_duties.validate(data["condensate"], rows)
     if "pressure" in data:
         from . import air_pressure
 
         air_pressure.validate(data["pressure"])
-        if autocad and (
+    if (
+        ("pressure" in data or "condensate" in data)
+        and autocad
+        and (
             Path(autocad).name.lower() != "accoreconsole.exe"
             or not Path(autocad).is_file()
-        ):
-            raise ValueError("Pressure drawings need AutoCAD Core Console")
+        )
+    ):
+        raise ValueError("Mechanical registers need AutoCAD Core Console")
     out.mkdir(parents=True)
     schedule = out / "Duties.json"
     shutil.copyfile(duties, schedule)
@@ -110,6 +123,22 @@ def run(model, duties, out, *, revit, runner, autocad=None):
         ):
             raise ValueError("Design inputs changed before family edit")
         plan = air_duties.plan(first, rows)
+        drain_options = {}
+        if "condensate" in data:
+            proposed = drain_duties.plan(
+                first, data["condensate"], rows, observed=False
+            )
+            plan_file = out / "drain-plan.json"
+            revit_services.write(plan_file, proposed)
+            record["drain_plan_sha256"] = file_hash(plan_file)
+            if not proposed["sufficient"]:
+                raise ValueError(
+                    "Insufficient drain capacity. Inspect drain-plan.json before editing."
+                )
+            drain_options["drains"] = [
+                dict(uid=r["uid"], sizing_lph=r["sizing_lph"])
+                for r in proposed["branches"]
+            ]
         scheduled = None
         if "pressure" in data:
             basis = data["pressure"]
@@ -139,11 +168,46 @@ def run(model, duties, out, *, revit, runner, autocad=None):
         if file_hash(candidate) != original:
             raise ValueError("Working RVT is stale")
         record["edits"] = _write(
-            candidate, work, plan["instances"], revit, runner, comments=comments
+            candidate,
+            work,
+            plan["instances"],
+            revit,
+            runner,
+            comments=comments,
+            **drain_options,
         )
         after, second = _observe(candidate, out / "after", revit, runner)
         record["after"] = after
-        proof = air_duties.audit(first, second, rows, edits=comments)
+        allowed = None
+        if drain_options:
+            final = drain_duties.plan(
+                second,
+                data["condensate"],
+                rows,
+                observed=True,
+                warnings=revit_services.warning_locations(second)["warnings"],
+            )
+            allowed = drain_duties.verified_changes(
+                first, second, proposed, final, record["edits"]["drains"]["schedule_id"]
+            )
+            receipt = out / "drainage.json"
+            revit_services.write(
+                receipt,
+                dict(
+                    design_sha256=inputs,
+                    model_sha256=after["sha256"],
+                    capture_sha256=after["capture_sha256"],
+                    **final,
+                ),
+            )
+            record.update(
+                drainage_sha256=file_hash(receipt),
+                drain_sources=len(final["branches"]),
+                drain_ports=len(allowed["ports"]),
+                pending_drain_loads=len(final["missing_loads"]),
+                unavailable_drain_totals=len(final["unavailable_totals"]),
+            )
+        proof = air_duties.audit(first, second, rows, edits=comments, drains=allowed)
         proof["schedules"] = air_tables.compare_tables(
             first, second, plan["targets"], comments
         )
@@ -202,26 +266,49 @@ def run(model, duties, out, *, revit, runner, autocad=None):
                             + " / pressure annotation differs from reopened calculation"
                         )
             record["ventilation_units_checked"] = len(live["equipment"])
+        if scheduled or drain_options:
             from . import air_report
 
-            packet = read_json(path)
+            packet = (
+                read_json(path)
+                if scheduled
+                else dict(before={}, after=dict(equipment={}))
+            )
+            drainage = read_json(receipt) if drain_options else None
             report = out / "Performance.pdf"
-            record["report_pages"] = air_report.publish(report, packet, record)
+            record["report_pages"] = air_report.publish(
+                report, packet, record, drainage=drainage
+            )
             record["report_sha256"] = file_hash(report)
             record["register"] = "AutoCAD unavailable"
             if autocad:
                 from . import air_register
 
-                record["register"] = air_register.publish_drawings(out, packet, autocad)
+                record["register"] = air_register.publish_drawings(
+                    out, packet, autocad, drainage=drainage
+                )
             if (
-                record["pressure_sha256"] != file_hash(path)
-                or record["pressure_plan_sha256"]
-                != file_hash(out / "pressure-plan.json")
+                scheduled
+                and (
+                    record["pressure_sha256"] != file_hash(path)
+                    or record["pressure_plan_sha256"]
+                    != file_hash(out / "pressure-plan.json")
+                )
                 or record["report_sha256"] != file_hash(report)
             ):
-                raise ValueError("Pressure evidence changed while issuing the register")
+                raise ValueError(
+                    "Mechanical evidence changed while issuing the register"
+                )
+            record["scope"] = (
+                "Reopened design flows and declared sizing checks only. Review unreachable totals, missing loads, product ratings, installation, plots and measured operation separately."
+            )
         if (
             file_hash(model) != original
+            or drain_options
+            and (
+                file_hash(receipt) != record["drainage_sha256"]
+                or file_hash(plan_file) != record["drain_plan_sha256"]
+            )
             or file_hash(duties) != inputs
             or file_hash(schedule) != inputs
             or file_hash(resolved) != record["resolved_sha256"]

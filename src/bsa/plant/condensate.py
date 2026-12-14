@@ -17,6 +17,24 @@ _NAME = re.compile(
 _ABBREVIATION = re.compile(r"CD(?:\s*\d+)?", re.IGNORECASE)
 
 
+def half_full_lph(bore_m, slope, manning_n):
+    """Uniform half-full circular run, SI Manning coefficient. Excludes fittings."""
+    if not all(
+        type(x) in (int, float) and math.isfinite(x) and x > 0
+        for x in (bore_m, slope, manning_n)
+    ):
+        raise ValueError("Invalid bore, slope or roughness")
+    return (
+        math.pi
+        * bore_m**2
+        / 8
+        * (bore_m / 4) ** (2 / 3)
+        * math.sqrt(slope)
+        / manning_n
+        * 3600000
+    )
+
+
 def inspect(owners, ports, pairs, warnings):
     """Use only reciprocal physical pairs already verified by continuity.inspect."""
     links = {}

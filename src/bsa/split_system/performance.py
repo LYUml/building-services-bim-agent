@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import numpy as np
 from scipy.optimize import brentq
+from bsa.plant.condensate import half_full_lph
 from . import terminals
 
 DATA = json.loads(Path(__file__).with_name("catalogue.json").read_bytes())
@@ -150,15 +151,7 @@ def drainage(plan_m, drop, latent, b):
     if not 0.02 <= bore < 0.026 or not 0.007 <= s["manning_n"] <= 0.03:
         raise ValueError("Check internal bore and roughness")
     slope = drop / plan_m
-    capacity = (
-        math.pi
-        * bore**2
-        / 8
-        * (bore / 4) ** (2 / 3)
-        * math.sqrt(slope)
-        / s["manning_n"]
-        * 3600000
-    )
+    capacity = half_full_lph(bore, slope, s["manning_n"])
     condensate = latent / b["loads"]["latent_heat"] * 3600
     flow = max(s["pump_design_lph"], condensate * s["drain_factor"])
     return dict(

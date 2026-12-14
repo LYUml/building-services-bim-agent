@@ -4,11 +4,17 @@
 
 
 def evaluate_air_systems(doc):
+    return _evaluate(doc, DB.Mechanical.MechanicalSystem)
+
+
+def evaluate_pipe_systems(doc):
+    return _evaluate(doc, DB.Plumbing.PipingSystem)
+
+
+def _evaluate(doc, system_class):
     # GetFlow asks Revit for a synchronous result before formatted table reads.
     rows = []
-    for system in DB.FilteredElementCollector(doc).OfClass(
-        DB.Mechanical.MechanicalSystem
-    ):
+    for system in DB.FilteredElementCollector(doc).OfClass(system_class):
         row = dict(id=int(system.Id.Value), name=system.Name)
         try:
             row["m3h"] = float(system.GetFlow()) * 3600.0 * 0.3048**3
@@ -29,7 +35,7 @@ def displayed_airflow(element):
         return dict(unavailable=str(error))
 
 
-def read_air_table(view):
+def read_air_table(view, pipe=False):
     """Select visible fields by built-in IDs. Headings can be localised or renamed."""
     categories = {
         int(getattr(DB.BuiltInCategory, "OST_" + name)): name
@@ -42,6 +48,8 @@ def read_air_table(view):
             "DuctAccessory",
         )
     }
+    if pipe:
+        categories = {int(DB.BuiltInCategory.OST_PipeCurves): "PipeCurves"}
     definition = view.Definition
     role = categories.get(int(definition.CategoryId.Value))
     if not role:
@@ -50,7 +58,7 @@ def read_air_table(view):
     try:
         by_id = {
             int(BIP.ALL_MODEL_MARK): "mark",
-            int(BIP.RBS_DUCT_FLOW_PARAM): "flow",
+            int(BIP.RBS_PIPE_FLOW_PARAM if pipe else BIP.RBS_DUCT_FLOW_PARAM): "flow",
             int(BIP.ALL_MODEL_INSTANCE_COMMENTS): "comment",
         }
         columns = {}
@@ -64,6 +72,13 @@ def read_air_table(view):
                 if name in columns:
                     raise ValueError("Duplicate " + name + " column")
                 columns[name] = visible
+                if pipe and name == "flow":
+                    fmt = field.GetFormatOptions()
+                    table["flow_lph"] = (
+                        not fmt.UseDefault
+                        and fmt.GetUnitTypeId() == DB.UnitTypeId.LitersPerHour
+                    )
+                    table["heading"] = field.ColumnHeading
             visible += 1
         table["columns"] = columns
         if "mark" not in columns or len(columns) < 2 or not definition.IsItemized:

@@ -73,7 +73,7 @@ def _resolve(rows):
 def schedule(data, digest):
     if (
         not isinstance(data, dict)
-        or set(data) - {"design_comments", "pressure"}
+        or set(data) - {"design_comments", "pressure", "condensate"}
         != {"schema", "model_sha256", "basis", "terminals"}
         or data["schema"] != "bsa.air-duties/1"
         or data["model_sha256"] != digest
@@ -266,10 +266,11 @@ def plan(capture, duties):
     )
 
 
-def _frozen_inventory(capture, edits=()):
+def _frozen_inventory(capture, edits=(), *, drains=None):
     """Conserve captured identities, geometry, joint refs, views and non-air evidence."""
     state = {}
     updates = {item["uid"]: item for item in edits}
+    permitted = drains["ports"] if drains else set()
     for e in capture["elements"]:
         fields = dict(e)
         if e["unique_id"] in updates:
@@ -279,7 +280,11 @@ def _frozen_inventory(capture, edits=()):
             fields["comment"] = edit["after"]
         fields.pop("displayed_flow", None)
         connectors = fields.pop("connectors")
-        if e["role"] in ("DuctCurves", "FlexDuctCurves"):
+        if e["role"] in ("DuctCurves", "FlexDuctCurves") or (
+            e["role"] == "PipeCurves"
+            and connectors
+            and all((e["unique_id"], p["id"]) in permitted for p in connectors)
+        ):
             fields.pop("flow_m3h", None)
         ports = {}
         for p in connectors:
@@ -292,9 +297,15 @@ def _frozen_inventory(capture, edits=()):
                     "flow_configuration",
                 ):
                     kept.pop(name, None)
+            elif (e["unique_id"], p["id"]) in permitted:
+                kept.pop("flow_m3h", None)
+                if (e["unique_id"], p["id"]) in drains["sources"]:
+                    kept.pop("assigned_flow_m3h", None)
+                    kept.pop("flow_configuration", None)
             ports[p["id"]] = kept
         state[e["unique_id"]] = fields, ports
-    return state, sorted(capture["views"], key=lambda x: x["id"])
+    views = [v for v in capture["views"] if not drains or v != drains["new_view"]]
+    return state, sorted(views, key=lambda x: x["id"])
 
 
 def _matches(v, q):
@@ -334,11 +345,12 @@ def equipment_balances(rows):
     return checks
 
 
-def audit(before, after, duties, *, edits=()):
+def audit(before, after, duties, *, edits=(), drains=None):
     old = plan(before, duties)
     new = plan(after, duties)
     if (
-        _frozen_inventory(before, edits) != _frozen_inventory(after)
+        _frozen_inventory(before, edits, drains=drains)
+        != _frozen_inventory(after, drains=drains)
         or old["targets"] != new["targets"]
     ):
         raise ValueError(

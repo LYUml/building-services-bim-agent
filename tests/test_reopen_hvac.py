@@ -797,6 +797,202 @@ def air_tree(model):
     return before, after, design
 
 
+@pytest.fixture
+def drain_models(air_tree):
+    from bsa.plant._drain_fields import DRAIN_SCHEDULE
+
+    before, after, d = air_tree
+    cfg = dict(
+        basis="Synthetic test flow",
+        branches=[
+            dict(
+                source="AH",
+                receiver="Drain",
+                reference="test",
+                nominal_mm=20,
+                bore_mm=20,
+                minimum_grade=0.02,
+                manning_n=0.011,
+                test_lph=60,
+                load=dict(pending="defrost rate"),
+            )
+        ],
+    )
+    d["condensate"] = cfg
+    rows = air_duties.schedule(d, d["model_sha256"])
+    for snapshot, value in [(before, 0), (after, 0.06)]:
+        equipment = {e["mark"]: e for e in snapshot["elements"]}
+        rename_drain(equipment, "Condensate 5")
+        equipment["Drain"]["role"] = "PlumbingFixtures"
+        equipment["C"]["flow_m3h"] = value
+        for e in equipment.values():
+            for p in e["connectors"]:
+                if p["system"] == "Condensate 5":
+                    driver = bool(value and e["mark"] == "AH")
+                    p.update(
+                        system_id=3,
+                        flow_m3h=value,
+                        assigned_flow_m3h=value if driver else 0,
+                        flow_configuration="Preset" if driver else "Calculated",
+                    )
+        snapshot.update(
+            pipe_tables=[],
+            drain_tables=[],
+            pipe_systems=[dict(id=3, unavailable="host")],
+        )
+    after["views"].append(dict(name=DRAIN_SCHEDULE, id=100, kind="Schedule"))
+    after["drain_tables"].append(
+        dict(
+            name=DRAIN_SCHEDULE,
+            id=100,
+            rows=[dict(mark="AH", flow="60,000")],
+            unit="L/h",
+        )
+    )
+    return before, after, cfg, rows
+
+
+def test_drain_envelope_preserves_air_and_refrigerant(drain_models):
+    from bsa.plant import drain_duties as drains
+
+    before, after, cfg, rows = drain_models
+    planned = drains.plan(before, cfg, rows, observed=False)
+    live = drains.plan(after, cfg, rows, observed=True)
+    assert live["missing_loads"] == ["AH"] and live["unavailable_totals"] == [
+        "Condensate 5"
+    ]
+    assert live["sufficient"] and live["branches"][0]["capacity_lph"] == pytest.approx(
+        212.58112
+    )
+    change = drains.verified_changes(before, after, planned, live, 100)
+    assert len(change["ports"]) == 4
+    with pytest.raises(ValueError, match="inventory"):
+        air_duties.audit(before, after, rows)
+    assert not air_duties.audit(before, after, rows, drains=change)["problems"]
+    gas = next(e for e in after["elements"] if e["mark"] == "G")
+    gas["connectors"][0]["flow_m3h"] = 0.06
+    with pytest.raises(ValueError, match="inventory"):
+        air_duties.audit(before, after, rows, drains=change)
+    cfg["branches"][0]["test_lph"] = 220
+    assert not drains.plan(before, cfg, rows, observed=False)["sufficient"]
+
+
+def test_drain_tracks_declared_air_mass(drain_models):
+    from bsa.plant import drain_duties as drains
+
+    before, after, cfg, rows = drain_models
+    row = cfg["branches"][0]
+    row["load"] = dict(
+        intake="I", dry_air_kg_m3=1.2, removal_kg_kg=0.004, liquid_kg_l=1, factor=1.1
+    )
+    rows["I"] = dict(equipment="AH", service="intake", flow_lps=80)
+    assert drains.estimate(row, rows) == pytest.approx(1.52064)
+    rows["I"]["flow_lps"] = 83
+    live = drains.plan(after, cfg, rows, observed=True)
+    assert live["branches"][0]["estimate_lph"] == pytest.approx(1.577664)
+    assert not live["missing_loads"]
+    row["load"]["intake"] = "R"
+    with pytest.raises(ValueError, match="intake"):
+        drains.validate(cfg, rows)
+    row["load"] = dict(estimated_lph=85)
+    assert drains.validate(cfg, rows)["AH"]["sizing_lph"] == 85
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "source",
+        "zero",
+        "wrong",
+        "receiver",
+        "service",
+        "pipe",
+        "assigned",
+        "schedule",
+        "unit",
+        "system",
+        "grade",
+        "warning",
+        "partial",
+        "missing",
+    ],
+)
+def test_hold_unverified_drains(drain_models, fault):
+    from bsa.plant import drain_duties as drains
+
+    before, after, cfg, rows = drain_models
+    m = {e["mark"]: e for e in after["elements"]}
+    row = cfg["branches"][0]
+    warnings = []
+    if fault == "source":
+        m["AH"]["connectors"][-1]["flow_configuration"] = "Calculated"
+    if fault == "zero":
+        m["C"]["connectors"][0]["flow_m3h"] = 0
+    if fault == "wrong":
+        m["C"]["connectors"][0]["diameter_mm"] = 25
+    if fault == "receiver":
+        m["Drain"]["connectors"][0]["flow_configuration"] = "Preset"
+    if fault == "service":
+        m["C"]["connectors"][0]["classification"] = "OtherPipe"
+    if fault == "pipe":
+        m["C"]["flow_m3h"] = 0.059
+    if fault == "assigned":
+        m["AH"]["connectors"][-1]["assigned_flow_m3h"] = 0.061
+    if fault == "schedule":
+        after["drain_tables"][0]["rows"][0]["flow"] = "59.99"
+    if fault == "unit":
+        after["drain_tables"][0]["unit"] = "L/s"
+    if fault == "system":
+        after["pipe_systems"] = [dict(id=3, m3h=0.061)]
+    if fault == "grade":
+        row["minimum_grade"] = 0.03
+    if fault == "warning":
+        warnings = [
+            dict(
+                failing=[],
+                references=[dict(id=m["Drain"]["id"])],
+                system_name_hint=None,
+            )
+        ]
+    if fault == "partial":
+        row["source"] = "missing"
+    if fault == "missing":
+        row["load"] = {}
+    with pytest.raises(ValueError):
+        drains.plan(after, cfg, rows, observed=True, warnings=warnings)
+
+
+def test_project_drains_issue_visible_gaps_and_paginate(drain_models, tmp_path):
+    from bsa.plant import drain_duties, drain_register, air_report
+    from bsa.drawing_document import validate
+    from pypdf import PdfReader
+
+    _, after, cfg, rows = drain_models
+    final = drain_duties.plan(after, cfg, rows, observed=True)
+    packet = dict(
+        **final, model_sha256="a" * 64, capture_sha256="b" * 64, design_sha256="c" * 64
+    )
+    packet["branches"] = [
+        dict(final["branches"][0], source=f"S{i}", receiver=f"R{i}") for i in range(28)
+    ]
+    packet["missing_loads"] = [v["source"] for v in packet["branches"]]
+    packet["unavailable_totals"] = [v["source"] for v in packet["branches"]]
+    a, b = drain_register.drawings(packet)
+    for sheet, name in [(a, "M-710"), (b, "M-711")]:
+        validate(sheet)
+        assert sheet["sheet"]["number"] == name
+    report = tmp_path / "Performance.pdf"
+    assert (
+        air_report.publish(
+            report, dict(before={}, after=dict(equipment={})), {}, drainage=packet
+        )
+        == 2
+    )
+    body = " ".join(PdfReader(report).pages[-1].extract_text().split())
+    assert "S27 R27 20.0 2.00 TBC 60.000 60.000 212.58 TBC" in body
+    assert "28 loads pending" in body and "28 system totals unavailable" in body
+
+
 def test_port_duties_from_directionless_network(air_tree, model):
     before, after, d = air_tree
     rows = air_duties.schedule(d, d["model_sha256"])
