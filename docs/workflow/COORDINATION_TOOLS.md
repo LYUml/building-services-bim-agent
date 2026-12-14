@@ -2,7 +2,7 @@
 
 ## Issue from architecture
 
-Use `bsa_issue_plant` for [shared air](SHARED_AIR.md) or `bsa_issue_room_air` for [split rooms](IFC_ROOM_AIR.md). Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs.
+Use `bsa_issue_plant` for [shared air](SHARED_AIR.md) or `bsa_issue_room_air` for [split rooms](IFC_ROOM_AIR.md). Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs and [annual shared floor changes](SHARED_AIR.md#change-an-issued-floor-programme).
 
 ## Install designed HVAC connections
 

@@ -26,6 +26,45 @@ $hosts = (Get-Content .\.bsa\setup-result.json -Raw | ConvertFrom-Json).floor_ho
 & $bsa coordination review-plant "$project\building.ifc" "$project\brief.json" "$project\issued"
 ```
 
+## Change an issued floor programme
+
+For an occupancy or room-use change, retain the whole native issue including `inputs/brief.json`. Use the same IFC, floor selection, EPW and simulation conditions. The first native issue may use the older sibling `brief.json` only when its digest matches. Never point outputs into the previous issue. Pass `revise_from` to the normal `bsa_issue_plant` and `bsa_review_plant` MCP calls, or use these commands with the installed paths above.
+
+```powershell
+& $bsa coordination issue-plant "$project\building.ifc" "$project\changed.json" --weather "$project\station.epw" --revise-from "$project\issued" --out "$project\revised" --revit $hosts.revit --runner $hosts.runner --autocad $hosts.autocad
+& $bsa coordination review-plant "$project\building.ifc" "$project\changed.json" "$project\revised" --revise-from "$project\issued"
+```
+
+The [revision reader](../../src/bsa/plant/bank_revision.py) checks the saved native receipts, selection, simulations and published results before reusing the prior design. It matches spaces by IFC GlobalId, accounts for every supply and extract branch and compares the paths through shared mains. Generated element IDs can change. The comparison separates changed demand, effects on the rest of a shared network and retained installations. A room with unchanged demand triggers review for lower occupied comfort at either speed, more unmet hours, worse reach or clear height, or a higher terminal NC bound. The assessment uses predicted comfort and catalogue noise bounds. It cannot establish measured air delivery or room sound levels.
+
+When the ordinary qualified options harm unchanged rooms, the [controller](../../src/bsa/plant/bank_response.py) tries the old branch flows as lower bounds and sizes the system again. The next check uses occupied hourly PMV and PPD at both specified speeds. A bank with excess warm hours in winter and excess cool hours in summer can try a five or ten percentage point reduction of the winter upper request within the specified heating and cooling band. One further trial couples the five point change to a ten point reduction of winter branch trim where seasonal trim already exists. These are search increments. The room limits stay fixed. Every trial runs the whole year and floor. A cheaper candidate with regressions is ineligible. Without a qualifying result the job preserves the previous issue and returns a hold before new native authoring.
+
+Review `study/comparison.json` for the trials, `revision.json` for per-room outlet routes, model dimensions, pressure changes and performance, M-601 for operating settings and the performance report for the selected controls. The author checks the native comments after saving, then replays the year using the reopened installation. A review without the preceding issue reports `previous_required`. Passing replay does not close the visual, product or site checks. Revert by retaining the previous folder and reconciling any intervening conditions before adoption.
+
+### Development replay
+
+The development floor was the 17 selected offices in KIT's AC20-Institute-Var-2 IFC, 2. Obergeschoss. The two MCP issues started from the same IFC and comparison weather. In the amended brief the only change to the programme was to increase the people in room 301 from three to five. No project-specific Revit or AutoCAD author was used.
+
+| Model or simulation result | Previous issue | Changed programme |
+| --- | ---: | ---: |
+| 301 design cooling, thermal W | 1,618 | 1,848 |
+| 301 minimum outdoor air, L/s | 22.392 | 32.392 |
+| 301 supply, L/s | 170 | 170 |
+| 301 occupied comfort, base speed | 97.90% | 97.38% |
+| 301 occupied comfort, check speed | 90.20% | 89.77% |
+| Whole scope supply, m³/h | 6,678 | 6,678 |
+| Simulated annual HVAC electricity, kWh | 21,807.21 | 21,362.08 |
+| Peak hourly mean demand, kW | 16.586 | 16.583 |
+| Worst occupied hours outside temperature limits | 9.25 | 9.25 |
+
+In the first development attempt, downsizing AH01W to 1,944 m³/h met the absolute limits but reduced performance in 302, 303 and 304. Holding the prior flow floors alone still reduced comfort in all three rooms. A second attempt stopped on a missing control record in a room with central control only. The reader now checks central requests independently of in-line heat. During plot review the installation page also needed a specific link to the selected settings, since a separate seasonal alternative was rejected. These failures remain part of development.
+
+Of eleven complete annual alternatives, three passed both the operating limits and the unchanged-room checks. The lowest electricity of those three retained AH01W at 2,484 m³/h and 383.5 Pa supply, 252.0 Pa extract. It used 187.75 kWh more than the smaller system that had harmed the adjacent rooms. The upper request for October to April moved from 90% to 85% of the 23 to 24 °C band. Three local heat settings changed from 23.15 to 23.05 °C during those months. All three neighbouring rooms improved at both assumed speeds. Thirteen rooms retained their original services. The higher-occupancy room lost some comfort but stayed within both design criteria. The two annual totals reflect different occupancy and operating settings. They cannot be used as a like-for-like efficiency claim.
+
+The twelfth annual run used the reopened installation. Revit readback found 400 physical ports, 42 complete terminal paths and 142 flow schedule entries across ducts and terminals. The independent native check found no open end, active terminal with zero assigned duty, overlapping straight run or Revit warning. AutoCAD reopened M-101, M-501 and M-601. The review covered the plots, 943 drawing texts, 34 opening references and the 24-page report. The receipt leaves sign-off with the reviewer. The comparison climate, assumed controls and catalogue envelopes limit this exercise to software regression.
+
+After correcting the report cross-reference, a second issue from the inputs reproduced the proposal, search record, room comparison and three drawing instructions exactly. The 204 tagged items agreed after removing generated unique IDs, sorting unordered records and rounding numeric attributes to six decimal places. All 42 terminal labels agreed. All three native plot PDFs rendered identically at one point per pixel. Report pages 5 and 7 changed their instructions. Page 24 recorded new file hashes. The plot parser warned about repeated PageMode metadata. No plotted text fell outside a sheet. The visual check did not establish product approval or field performance.
+
 ## What changes automatically
 
 If the preferred room groups put two service routes in conflict, the planner retries the retained networks in local rank order. It can revisit an earlier group and change its exterior end. It checks each partial assembly and stops before authoring when no retained combination works. This search covers the aligned bays and the alternatives in the proposal. It does not explore arbitrary riser positions or certify insulation and maintenance clearances.

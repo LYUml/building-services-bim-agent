@@ -234,7 +234,9 @@ def room_check(doc):
                     room.get_Parameter(BIP.ROOM_NAME).AsString(),
                     line,
                 ]
-            elif line.startswith("Heat "):
+            elif line.startswith(("Heat ", "Control ")):
+                if room.Number in control:
+                    raise ValueError("Repeated room control " + room.Number)
                 control[room.Number] = line
             elif line:
                 notes[room.Number] = line

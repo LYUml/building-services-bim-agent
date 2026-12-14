@@ -88,6 +88,26 @@ def payload(m, b, a, out, templates):
     )
 
 
+def room_controls(plan, data):
+    expected = {
+        room["key"]: room["control"]
+        for level in plan.get("levels", [])
+        for room in level.get("boundaries", [])
+        if room.get("control")
+    }
+    # Plant-only models have no room schedule. Missing room settings must
+    # still fail when the design specifies any.
+    survey = data.get("survey")
+    observed = {} if survey is None else survey.get("control", {})
+    changed = sorted(
+        key
+        for key in expected.keys() | observed.keys()
+        if expected.get(key) != observed.get(key)
+    )
+    if changed:
+        raise ValueError("Reopened room controls differ at " + ", ".join(changed))
+
+
 def author(m, b, a, out, revit, runner):
     interference.planned(a["ducts"], a.get("services", {}).get("pipes", {}))
     templates = (
@@ -143,6 +163,7 @@ def author(m, b, a, out, revit, runner):
     if job.get("project_angle"):
         frame.verify(a["levels"], job["project_angle"], data["survey"]["frame"])
     air_tables.verify_issue(a, data)
+    room_controls(a, data)
     if status != 0:
         raise ValueError("Native author did not exit cleanly")
     record = issue_audit.run(

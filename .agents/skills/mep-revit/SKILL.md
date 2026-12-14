@@ -130,7 +130,10 @@ Read [the native adapter guide](../../../adapters/revit/README.md) for invocatio
 
 For supported IFC shared-air or split design, start with `bsa_issue_plant` or
 `bsa_issue_room_air` from the source and brief. Read the [native issue checks](../../../docs/workflow/HVAC_JOINTS.md#automatic-checks-during-issue).
-Keep the previous folder for a revision. Inspect `placement.feedback` and
+Keep the full previous issue. For a split-room change or a
+[shared floor programme change](../../../docs/workflow/SHARED_AIR.md#change-an-issued-floor-programme),
+pass `revise_from` on issue and review. Check changes on shared branches and the
+predictions for rooms with unchanged demand. Inspect `placement.feedback` and
 `NativeReview/check.json` as well as the issue manifest. The author can restore
 empty intended joints and terminal settings once on its own new model.
 The independent capture has no write operation. Preserve every held item and

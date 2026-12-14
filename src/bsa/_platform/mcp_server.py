@@ -145,7 +145,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_survey_ifc_air(model:str,out:str,brief:str|None=None)->dict[str,Any]:
-        """Read IFC rooms, openings and wall evidence. Check wall_sections when space boundaries are missing. Unlabelled cells are for review only. A named storey brief maps uses and checks duties. Use building.json only when prepared."""
+        """Read IFC rooms, openings and wall evidence. Check wall_sections for missing boundaries. Without room objects, inspect enclosure_review and any section plates for door contacts. Cells require review. A named storey brief maps uses and checks duties. Use building.json only when prepared."""
         return invoke("bsa.split_system.ifc_survey.run",local(model),local(out),brief=local(brief) if brief else None)
 
     @server.tool(annotations=write)
@@ -210,9 +210,9 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"))
 
     @server.tool(annotations=read)
-    def bsa_review_plant(model:str,brief:str,issued:str)->dict[str,Any]:
-        """Read-only replay of a named IFC shared-air issue. Verify existing RVT and DWG receipts, calculations, annual SQL and reported selection. Does not launch hosts or approve construction."""
-        return invoke("bsa.plant.bank_review.run",local(model),local(brief),local(issued))
+    def bsa_review_plant(model:str,brief:str,issued:str,revise_from:str|None=None)->dict[str,Any]:
+        """Read-only replay of IFC shared-air design, RVT and DWG receipts, annual SQL and report. Pass revise_from to replay the previous issue and authenticate the change. Does not launch hosts or approve construction."""
+        return invoke("bsa.plant.bank_review.run",local(model),local(brief),local(issued),revise_from=local(revise_from) if revise_from else None)
 
     @server.tool(annotations=write)
     def bsa_design_plant(model:str,brief:str,out:str,weather:str|None=None)->dict[str,Any]:
@@ -220,11 +220,12 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         return invoke("bsa.plant.design.run",local(model),local(brief),local(out),weather=local(weather) if weather else None)
 
     @server.tool(annotations=write)
-    def bsa_issue_plant(model:str,brief:str,out:str,proposal:str|None=None,weather:str|None=None)->dict[str,Any]:
-        """Issue shared air, reopen RVT and DWGs and produce a report. With a simulation brief, pass an EPW as weather to optimise before writing and replay after reopening. Review plots."""
+    def bsa_issue_plant(model:str,brief:str,out:str,proposal:str|None=None,weather:str|None=None,revise_from:str|None=None)->dict[str,Any]:
+        """Issue shared air, reopen RVT and DWGs and produce a report. With an IFC simulation brief, pass project weather to optimise and replay after reopening. Pass revise_from to compare against a previous annual issue. Review plots."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.plant.issue.run",local(model),local(brief),local(out),
+                      revise_from=local(revise_from) if revise_from else None,
                       weather=local(weather) if weather else None,
                       proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 

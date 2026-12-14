@@ -82,6 +82,32 @@ def equipment(put, k):
         put("Output:Variable", k + "Inlet", "System Node " + name, "Hourly")
 
 
+def upper_request(bank, room, heat, cool):
+    """Modulate the common request within the room band, leaving local heat independent."""
+    standard = 1 if 1 in bank.get("trim_target", {}).values() else 0.9
+
+    def limit(fraction):
+        delta = (cool - heat) * fraction
+        return f"SET Upper = @Min Upper ({heat + delta:.8f} + ((H{room} + ({delta:.8f} * Gradient)) / Capacity))"
+
+    if "winter_limit" not in bank:
+        return [limit(standard)]
+    request = bank["winter_limit"]
+    if (
+        bank.get("reset") != "warmest"
+        or type(request) not in (int, float)
+        or not 0 < request < standard
+    ):
+        raise ValueError("Invalid winter upper request")
+    return [
+        "IF (Month >= 5) && (Month <= 9)",
+        limit(standard),
+        "ELSE",
+        limit(request),
+        "ENDIF",
+    ]
+
+
 def reset(bank, b, rooms):
     from . import bank_season
 
@@ -129,9 +155,6 @@ def reset(bank, b, rooms):
             if seasonal
             else [request(fraction)]
         )
-        upper = (cool - heat) * (
-            1 if 1 in bank.get("trim_target", {}).values() else 0.90
-        )
         code.extend(
             [
                 f"SET Gradient = (C{k} - H{k}) / {cool - heat}",
@@ -141,7 +164,7 @@ def reset(bank, b, rooms):
                 f"SET Request = {(heat + cool) * 0.5} + ((C{k} + H{k}) / (2 * Capacity))",
                 "SET Numerator = Numerator + (Weight * Request)",
                 "SET Weights = Weights + Weight",
-                f"SET Upper = @Min Upper ({heat + upper:.8f} + ((H{k} + ({upper:.8f} * Gradient)) / Capacity))",
+                *upper_request(bank, k, heat, cool),
                 *control,
                 f"SET Infil = {infiltration:.10f} * (WeatherW - {wmax:.10f})",
                 f"SET TargetW = @Min TargetW ({wmax:.10f} - ((Infil + ({vapour:.12f} * PeopleOn)) / {g:.10f}))",

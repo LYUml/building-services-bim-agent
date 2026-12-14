@@ -621,8 +621,6 @@ def controls(m, level, measured):
     )
     if settings := measured.get("seasonal_c"):
         winter, summer = next(iter(settings.values()))
-        if not all(v == [winter, summer] for v in settings.values()):
-            raise ValueError("Review seasonal settings individually")
         labels = ", ".join(sorted(numbers[k] for k in settings))
         if len(labels) > 38:
             labels = "See seasonal register"
@@ -630,6 +628,33 @@ def controls(m, level, measured):
             winter,
             summer,
             labels,
+        )
+        if not all(v == [winter, summer] for v in settings.values()):
+            grouped = {}
+            for key, profile in settings.items():
+                grouped.setdefault(tuple(profile), []).append(numbers[key])
+            message = "Oct-Apr / May-Sep    " + "     ".join(
+                "%.2f / %.2f C    %s" % (a, b, ", ".join(sorted(tags)))
+                for (a, b), tags in sorted(grouped.items())
+            )
+            if len(message) > 86:
+                message = (
+                    "Seasonal heat settings vary by room. See the performance report."
+                )
+    limits = [
+        "AH%s   %.1f%%" % (u["tag"], 100 * u["winter_limit"])
+        for u in measured["banks"]
+        if "winter_limit" in u
+    ]
+    if limits:
+        notice = "Oct-Apr upper request in room band    " + "    ".join(limits)
+        page.text(
+            440,
+            79,
+            notice
+            if len(notice) <= 86
+            else "See performance report for winter upper requests by unit.",
+            3.6,
         )
     for i, s in enumerate(
         [

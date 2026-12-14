@@ -100,8 +100,16 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         ],
         True,
     )
-    for i, (name, v) in enumerate(record["attempts"].items()):
+    recovery = record.get("revision_trials", {})
+    first = [
+        (k, v)
+        for k, v in record["attempts"].items()
+        if k not in ("retain", "limit", "lower", "joint")
+    ]
+    for i, (name, v) in enumerate(first):
         cells = [name, "hold" if v.get("effect", {}).get("holds") else v["status"]]
+        if recovery.get("trials", {}).get(name, {}).get("regressions"):
+            cells[1] = "hold"
         if v["status"] != "infeasible":
             cells.extend(
                 [
@@ -143,18 +151,26 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
                 s["unmet_h_limit"],
             ),
             "The screen rejects coil capacity exceedance or invalid mixing states. A qualifying trial still requires equipment and site verification.",
-            "Choose lower simulated HVAC electricity among the qualifying trials examined. The search is bounded.",
+            "Check unchanged rooms before comparing energy. See the following change trials."
+            if recovery
+            else "Choose lower simulated HVAC electricity among the qualifying trials examined. The search is bounded.",
             "Review the air speeds and losses on site. Check pressure, acoustics and air quality under actual operation.",
         ]
     ):
         text(36, 392 + 25 * i, line, 9.5, False, warning if i == 5 else "#334C59")
     numbers = {r["key"]: m["ifc_rooms"][r["id"]]["number"] for r in m["zones"]}
+    if recovery:
+        from .bank_response import report
+
+        report(recovery, record, live, page, text, row, checks, numbers)
     if trial := record["attempts"].get("seasonal"):
         selected = record["selected"] == "seasonal"
         effect = trial["effect"]
         page(
             "Seasonal branch heat review",
-            "Compared with the qualified fixed requests on the same networks. The room thermostat and operating hours are unchanged.",
+            "Rejected trial. Use Selected controls and M-601 for the proposed operating targets."
+            if recovery and not selected
+            else "Compared with the qualified fixed requests on the same networks. The room thermostat and operating hours are unchanged.",
         )
         text(
             36,
@@ -327,7 +343,12 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
                 "%.2f" % r["max_hourly_heating_kw"],
                 "%.2f" % r["capacity_over_h"],
                 "%.2f" % r["state_hold_h"],
-                "%.0f%%" % (100 if 1 in bank.get("trim_target", {}).values() else 90)
+                (
+                    "Seasonal"
+                    if "winter_limit" in bank
+                    else "%.0f%%"
+                    % (100 if 1 in bank.get("trim_target", {}).values() else 90)
+                )
                 if r["reset"] == "warmest"
                 else "-",
             ],
@@ -355,16 +376,15 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         "The common setpoint band is %.2f to %.2f C. Heating and cooling limits are unchanged during revisions."
         % (p["heat_c"], p["cool_c"]),
     )
-    text(
-        36,
-        390,
-        "Fixed trim requests    /    See seasonal review for the other heaters"
-        if live.get("seasonal_c")
-        else "Local trim requests    /    Room and target temperature",
-        13,
-        True,
-        teal,
-    )
+    heading = "Local trim requests    /    Room and target temperature"
+    if live.get("seasonal_c"):
+        heading = (
+            "Fixed trim requests    /    See seasonal review for the other heaters"
+        )
+        if recovery:
+            heading = "Fixed trim requests    /    See Selected controls and M-601 for seasonal settings"
+            checks.append(heading)
+    text(36, 390, heading, 13, True, teal)
     if local or live.get("seasonal_c"):
         spec = a["electric_trim"]
         for i in range(0, len(local), 6):

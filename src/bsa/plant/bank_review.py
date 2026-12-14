@@ -29,7 +29,7 @@ def check_json(path, derived):
     same(saved, json.loads(json.dumps(derived, allow_nan=False)), path.name)
 
 
-def inside(root):
+def inside(root, *, evidence=None):
     root = Path(root).resolve()
     if not workspace.allowed(root) or not root.is_dir():
         raise ValueError("Use the unchanged shared project issue directory")
@@ -37,6 +37,8 @@ def inside(root):
     def safe(path):
         if not path.resolve().is_relative_to(root) or not path.is_file():
             raise ValueError("Missing or external evidence " + path.name)
+        if evidence is not None and path not in evidence:
+            evidence[path] = digest(path)
         return path
 
     return root, safe
@@ -76,10 +78,14 @@ def report_text(path):
     return [" ".join(p.extract_text().split()) for p in PdfReader(path).pages]
 
 
-def run(model, brief, issued):
-    d, safe = inside(issued)
+def run(model, brief, issued, *, revise_from=None, evidence=None):
+    from . import bank_revision
+
+    d, safe = inside(issued, evidence=evidence)
     issue = json.loads(safe(d / "issue.json").read_text())
     hashes = issue["sha256"]
+    if (d / "inputs").exists():
+        same(digest(safe(d / "inputs/brief.json")), hashes["Brief"], "stored brief")
     same(issue["revit_exit"], 0, "Revit exit")
     same(issue["host_warnings"], [], "host warnings")
     same(issue["construction_approved"], False, "approval")
@@ -94,6 +100,11 @@ def run(model, brief, issued):
     same(digest(safe(d / "Performance.pdf")), issue["report_sha256"], "report")
     m, level, b, inputs = banks.load_source(model, brief)
     same(inputs, [hashes["Model"], hashes["Brief"]], "original source")
+    prior = (
+        bank_revision.previous(model, revise_from, d, b)
+        if revise_from is not None
+        else None
+    )
     plan = banks.plan(m, b, inputs)
     simulated = "simulation" in b
     if simulated:
@@ -118,6 +129,7 @@ def run(model, brief, issued):
             folder,
             review=replay,
             legacy="search_policy" not in prior_record,
+            basis=bank_revision.replay_basis(d, issue, m, prior, safe),
         )
         same(
             digest(safe(folder / "comparison.json")),
@@ -146,8 +158,10 @@ def run(model, brief, issued):
             same(note[field], value, field)
     if "air_tables" in receipt:
         from .air_tables import verify_issue
+        from .native import room_controls
 
         verify_issue(a, receipt)
+        room_controls(a, receipt)
     live = bank_issue.audit(m, b, a, plan, receipt)
     for key in ("checked", "traced", "openings"):
         same(live[key], issue[key], key)
@@ -171,6 +185,12 @@ def run(model, brief, issued):
             annual=bank_feedback.decision(plan, result),
         )
     check_json(d / "performance.json", live)
+    delta = bank_revision.check_previous(d, issue, m, live, prior)
+    if delta:
+        live["revision"] = delta
+        details.update(
+            revision=bank_revision.summary(delta), previous_replayed=bool(prior)
+        )
     same([r["sheet"] for r in issue["sheets"]], list(sheets), "sheet set")
     count = 0
     for row in issue["sheets"]:
@@ -201,8 +221,10 @@ def run(model, brief, issued):
         report_text(d / "Performance.pdf"),
         "performance report text",
     )
+    if prior:
+        bank_revision.verify_basis(prior)
     return dict(
-        status="replayed",
+        status="previous_required" if delta and not prior else "replayed",
         checked=live["checked"],
         traced=live["traced"],
         openings=live["openings"],

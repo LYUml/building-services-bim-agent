@@ -1,0 +1,437 @@
+"""Trace the effects of a revised floor brief through two delivered shared-air systems."""
+
+import json
+import math
+from pathlib import Path
+
+from bsa import workspace
+from .issue import digest
+
+
+def verify_basis(previous):
+    for path, expected in previous["files"].items():
+        if (
+            not workspace.allowed(path)
+            or not path.is_file()
+            or digest(path) != expected
+        ):
+            raise ValueError("Prior shared issue changed at " + path.name)
+
+
+def previous(model, folder, destination, brief):
+    """Replay the former issue before opening a new output or a host."""
+    from . import bank_review, issue_audit
+
+    root, safe = bank_review.inside(folder)
+    if Path(destination).resolve().is_relative_to(root):
+        raise ValueError("Keep the previous shared issue separate")
+    path = safe(root / "issue.json")
+    manifest = digest(path)
+    original = json.loads(path.read_bytes())
+    sha = original["sha256"]
+    saved = root / "inputs/brief.json"
+    if not saved.exists() and not (root / "inputs").exists():
+        # Legacy shared studies used the project brief beside the issue.
+        saved = root.parent / "brief.json"
+    if (
+        not saved.resolve().is_relative_to(
+            root if saved.parent != root.parent else root.parent
+        )
+        or not workspace.allowed(saved)
+        or not saved.is_file()
+        or digest(saved) != sha["Brief"]
+    ):
+        raise ValueError("Preserve the original shared issue brief")
+    before = json.loads(saved.read_text(encoding="utf-8-sig"))
+    if "native_review" not in original or not original.get("annual_proof"):
+        raise ValueError(
+            "Previous shared study needs native evidence and annual simulation"
+        )
+    if digest(model) != sha["Model"] or any(
+        brief.get(k) != before.get(k) for k in ("simulation", "ifc")
+    ):
+        raise ValueError("Use the same IFC, room scope and simulation conditions")
+    files = {
+        path: manifest,
+        saved: sha["Brief"],
+        safe(root / "performance.json"): sha["Duties"],
+        safe(root / "Performance.pdf"): original["report_sha256"],
+    }
+    issue_audit.bind_previous(root, original, files=files)
+    for row in original["sheets"]:
+        label = row["sheet"]
+        if label not in ("M-101", "M-501", "M-601"):
+            raise ValueError("Unknown prior shared sheet")
+        files[safe(root / label / "Drawing.dwg")] = sha[label]
+        files[safe(root / label / "Drawing.pdf")] = row["plot"]["pdf_sha256"]
+    basis = dict(
+        files=files,
+        digest=manifest,
+        live=json.loads((root / "performance.json").read_bytes()),
+    )
+    verify_basis(basis)
+    bank_review.run(model, saved, root, evidence=files)
+    verify_basis(basis)
+    return basis
+
+
+def number(value, scale=3):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("Missing or nonfinite shared-air readback")
+    return round(value, scale)
+
+
+def xyz(points):
+    return [number(v, 5) for v in points]
+
+
+def path(bank, mark, side):
+    net = bank["network"]
+    evaluation = bank["performance"]["sides"][side]
+    runs = evaluation["paths"][mark]
+    ducts = net["ducts"]
+    if not runs or len(set(runs)) != len(runs):
+        raise ValueError("Missing or cyclic shared route at " + mark)
+    branch = ducts[runs[-1]]
+    if branch["system"] != side or branch["b" if side == "S" else "a"] != mark:
+        raise ValueError("Shared terminal branch mismatch " + mark)
+    return dict(
+        mark=mark,
+        side=side,
+        position_m=xyz(net["nodes"][mark]["xyz"]),
+        path_pa=number(evaluation["path_pa"][mark]),
+        balance_pa=number(evaluation["balance_pa"][mark]),
+        runs=[
+            dict(
+                mark=name,
+                service=r["system"],
+                start_m=xyz(r["start"]),
+                end_m=xyz(r["end"]),
+                diameter_mm=number(r["mm"]),
+                flow_m3h=number(r["q"], 2),
+                drop_pa=number(r["pa"]),
+            )
+            for name in runs
+            for r in (ducts[name],)
+        ],
+    )
+
+
+def details(model, live):
+    """Work from restored model dimensions and simulated duties, keyed by IFC space."""
+    annual = live["annual"]
+    zones = annual["zones"]
+    units = {}
+    rooms = {}
+    covered = set()
+    for bank in live["banks"]:
+        net = bank["network"]
+        perf = bank["performance"]
+        plant = perf["plant"]
+        [mark] = [k for k, v in net["nodes"].items() if v["kind"] == "AHU"]
+        if mark in units:
+            raise ValueError("Repeated shared unit " + mark)
+        units[mark] = dict(
+            type=bank["unit"],
+            position_m=xyz(net["nodes"][mark]["xyz"]),
+            flow_m3h=number(plant["q"], 2),
+            cooling_kw=number(plant["cooling_coil_kw"]),
+            pressure_pa={s: number(v["required_pa"]) for s, v in perf["sides"].items()},
+            critical={s: v["critical"] for s, v in perf["sides"].items()},
+        )
+        paths = {}
+        for side in ("S", "E"):
+            for name in perf["sides"][side]["paths"]:
+                if name in paths or net["roles"].get(name) not in bank["rooms"]:
+                    raise ValueError("Unknown or repeated terminal " + name)
+                paths[name] = path(bank, name, side)
+        if paths.keys() != net["roles"].keys():
+            raise ValueError("Incomplete shared terminal coverage")
+        for key, r in bank["rooms"].items():
+            room = model["ifc_rooms"][r["id"]]
+            guid = room["guid"]
+            if not guid or guid in rooms or key in covered or key not in zones:
+                raise ValueError("Missing or repeated source room " + r["id"])
+            covered.add(key)
+            a = zones[key]
+            d = r["duty"]
+            programme = d["program"]
+            if (
+                a["unit"] != mark
+                or a["people"] != programme["people"]
+                or abs(a["outdoor_lps"] - programme["outdoor_lps"]) > 0.01
+                or abs(a["supply_lps"] - r["flow_lps"]) > 0.01
+            ):
+                raise ValueError("Annual duties differ from reopened design " + key)
+            trace = [
+                paths[name] for name, owner in net["roles"].items() if owner == key
+            ]
+            for side in ("S", "E"):
+                flows = [t["runs"][-1]["flow_m3h"] for t in trace if t["side"] == side]
+                if (
+                    len(flows) != r["count"]
+                    or not flows
+                    or min(flows) <= 0
+                    or abs(sum(flows) - 3.6 * r["flow_lps"]) > 0.01 * len(flows) + 0.01
+                ):
+                    raise ValueError("Terminal readback differs from room duty " + key)
+            rooms[guid] = dict(
+                room=room["number"],
+                key=key,
+                requirements=dict(
+                    use=programme["use"],
+                    people=programme["people"],
+                    outdoor_lps=number(a["outdoor_lps"]),
+                    cooling_w=number(d["cooling_w"]),
+                    heating_w=number(d["heating_w"]),
+                ),
+                unit=mark,
+                unit_type=bank["unit"],
+                control=dict(
+                    reset=bank.get("reset", "centre"),
+                    winter_limit=bank.get("winter_limit"),
+                    trim=bank.get("trim_target", {}).get(key),
+                    seasonal=bank.get("seasonal_trim", {}).get(key),
+                ),
+                pairs=r["count"],
+                terminal=r["terminal"]["model"],
+                trim_w=number(a["trim_w"]),
+                supply_lps=number(a["supply_lps"], 2),
+                reach_fraction=number(r["coverage"], 5),
+                available_m=number(r["free_m"], 4),
+                nc_bound=r["terminal"]["nc_bound"],
+                routes=sorted(trace, key=lambda x: (x["side"], x["position_m"])),
+                comfort=number(a["comfort"]["fraction"], 6),
+                sensitivity=number(a["sensitivity"]["fraction"], 6),
+                unmet_h=number(a["unmet_h"], 4),
+            )
+    if covered != zones.keys() or not rooms or annual["systems"].keys() != units.keys():
+        raise ValueError("Incomplete annual room or unit coverage")
+    return dict(
+        rooms=rooms,
+        units=units,
+        hvac_kwh=number(annual["hvac_kwh"], 2),
+        peak_hour_kw=number(annual["hvac_peak_hour_kw"], 3),
+        openings=live["openings"],
+    )
+
+
+def installation(item):
+    """Ignore regenerated marks during comparison of physical routes."""
+    return [
+        (
+            port["side"],
+            port["position_m"],
+            [
+                (duct["service"], duct["diameter_mm"], duct["start_m"], duct["end_m"])
+                for duct in port["runs"]
+            ],
+        )
+        for port in item["routes"]
+    ]
+
+
+def operation(item):
+    return [
+        (p["path_pa"], p["balance_pa"], [d["flow_m3h"] for d in p["runs"]])
+        for p in item["routes"]
+    ]
+
+
+def compare(prior_sha, before, after):
+    old = before["rooms"]
+    new = after["rooms"]
+    if not old or old.keys() != new.keys():
+        raise ValueError("Changed IFC room coverage")
+    changes = {}
+    review = []
+    for guid, b in new.items():
+        a = old[guid]
+        delta = [
+            k
+            for k in (
+                "requirements",
+                "unit",
+                "unit_type",
+                "terminal",
+                "pairs",
+                "supply_lps",
+                "trim_w",
+                "nc_bound",
+            )
+            if a[k] != b[k]
+        ]
+        if a.get("control") != b.get("control"):
+            delta.append("controls")
+        if installation(a) != installation(b):
+            delta.append("route")
+        if operation(a) != operation(b):
+            delta.append("flow_or_pressure")
+        affected = "requirements" in delta
+        concerns = []
+        if not affected:
+            for name in ("comfort", "sensitivity", "reach_fraction", "available_m"):
+                if b[name] < a[name]:
+                    concerns.append(name)
+            if b["unmet_h"] > a["unmet_h"]:
+                concerns.append("unmet_h")
+            if b["nc_bound"] > a["nc_bound"]:
+                concerns.append("nc_bound")
+            if concerns:
+                review.append(dict(guid=guid, room=b["room"], worse=concerns))
+        changes[guid] = dict(
+            changed=delta,
+            scope="demand" if affected else ("shared" if delta else "retained"),
+            review=concerns,
+        )
+    return dict(
+        previous_issue_sha256=prior_sha,
+        previous=before,
+        current=after,
+        effects=changes,
+        review=review,
+        construction_approved=False,
+    )
+
+
+def summary(change):
+    groups = {s: [] for s in ("demand", "shared", "retained")}
+    for guid, effect in change["effects"].items():
+        groups[effect["scope"]].append(change["current"]["rooms"][guid]["key"])
+    return dict(
+        previous_issue_sha256=change["previous_issue_sha256"],
+        status="hold" if change["review"] else "awaiting_visual_review",
+        **groups,
+        review=change["review"],
+        rollback="Retain the original issue and review any regression before adoption.",
+    )
+
+
+def anchor(model, prior):
+    return dict(
+        previous_issue_sha256=prior["digest"], previous=details(model, prior["live"])
+    )
+
+
+def replay_basis(d, issue, model, prior, safe):
+    if prior:
+        return anchor(model, prior)
+    if "Revision" in issue["sha256"]:
+        path = safe(d / "revision.json")
+        if digest(path) != issue["sha256"]["Revision"]:
+            raise ValueError("Changed shared revision evidence")
+        stored = json.loads(path.read_bytes())
+        return {key: stored[key] for key in ("previous_issue_sha256", "previous")}
+
+
+def check_previous(d, issue, m, live, prior):
+    from . import bank_review
+
+    path = d / "revision.json"
+    if (
+        "revision" not in issue
+        and "Revision" not in issue["sha256"]
+        and not path.exists()
+    ):
+        if prior:
+            raise ValueError("Select a shared revision that identifies its baseline")
+        return
+    if (
+        not path.resolve().is_relative_to(d.resolve())
+        or not path.is_file()
+        or digest(path) != issue["sha256"].get("Revision")
+    ):
+        raise ValueError("Changed shared revision evidence")
+    recorded = json.loads(path.read_bytes())
+    # Recreate the installed side in all replays. A baseline must be supplied
+    # to authenticate both endpoints instead of relying on the embedded delta.
+    original = details(m, prior["live"]) if prior else recorded["previous"]
+    identity = prior["digest"] if prior else recorded["previous_issue_sha256"]
+    delta = compare(identity, original, details(m, live))
+    bank_review.check_json(path, delta)
+    bank_review.same(summary(delta), issue["revision"], "revision result")
+    return delta
+
+
+def pages(change, page, row, text, checks):
+    before, after = change["previous"], change["current"]
+    keys = sorted(change["effects"], key=lambda k: after["rooms"][k]["key"])
+    for start in range(0, len(keys), 14):
+        title = "Effects of the revised brief"
+        page(
+            title,
+            "Previous and current peak room duties and annual simulation. Shared includes branches affected by other rooms.",
+        )
+        checks.append(title)
+        cols = [40, 93, 165, 238, 316, 401, 471, 552, 629, 716]
+        row(
+            128,
+            cols,
+            [
+                "Zone",
+                "Effect",
+                "People",
+                "Cool W",
+                "OA L/s",
+                "Air L/s",
+                "Pairs",
+                "PMV %",
+                "Unmet h",
+                "Review",
+            ],
+            True,
+        )
+        for i, key in enumerate(keys[start : start + 14]):
+            effect = change["effects"][key]
+            old, new = (v["rooms"][key] for v in (before, after))
+
+            def pair(field, digits=0, duty=False, scale=1):
+                values = [
+                    (r["requirements"] if duty else r)[field] * scale
+                    for r in (old, new)
+                ]
+                return "/".join(f"{x:.{digits}f}" for x in values)
+
+            row(
+                151 + 19 * i,
+                cols,
+                [
+                    new["key"],
+                    effect["scope"],
+                    pair("people", duty=True),
+                    pair("cooling_w", duty=True),
+                    pair("outdoor_lps", 1, True),
+                    pair("supply_lps"),
+                    pair("pairs"),
+                    pair("comfort", 1, scale=100),
+                    pair("unmet_h", 2),
+                    "Check" if effect["review"] else "-",
+                ],
+            )
+        text(
+            36,
+            434,
+            "Values show prior / current. OA is the outdoor air requirement. PMV % is occupied PMV and PPD compliance.",
+            9,
+        )
+        text(
+            36,
+            455,
+            f"HVAC electricity   {before['hvac_kwh']:,.2f} / {after['hvac_kwh']:,.2f} kWh     Peak hourly mean   {before['peak_hour_kw']:.3f} / {after['peak_hour_kw']:.3f} kW",
+            11,
+            True,
+        )
+        text(
+            36,
+            478,
+            f"Rooms requiring further review    {len(change['review'])}     /     Check all affected routes and the detailed pressure and duty changes in revision.json.",
+            9,
+        )
+        text(
+            36,
+            499,
+            "Keep the earlier issue available for rollback. Equipment, room air delivery and cooling duties require project verification.",
+            9,
+        )
+        text(36, 527, "Prior issue SHA-256    " + change["previous_issue_sha256"], 9)
+        checks.append(change["previous_issue_sha256"])

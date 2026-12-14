@@ -99,12 +99,30 @@ def flow_trial(p, result, step):
     }
 
 
+def check_trial(path, choice, expected):
+    if digest(path) != expected or json.loads(path.read_bytes()) != json.loads(
+        json.dumps(choice, allow_nan=False)
+    ):
+        raise ValueError("Trial inputs changed during the search at " + path.stem)
+
+
 def compare(
-    m, b, hashes, base, folder, weather=None, exe=None, *, review=None, legacy=False
+    m,
+    b,
+    hashes,
+    base,
+    folder,
+    weather=None,
+    exe=None,
+    *,
+    review=None,
+    legacy=False,
+    basis=None,
 ):
     attempts = {}
     candidates = {}
     accepted = {}
+    snapshots = {}
     if legacy and review is None:
         raise ValueError("Historic search replay only")
     if review is None:
@@ -133,9 +151,11 @@ def compare(
         path = folder / (name + ".json")
         if review is None:
             save(path, choice)
+            snapshots[path] = (choice, digest(path))
             result = bank_annual.run(
                 folder / name, m["zones"], choice["banks"], b, weather, exe
             )
+            check_trial(path, *snapshots[path])
         else:
             result = review(path, choice)
         record.update(
@@ -232,8 +252,17 @@ def compare(
         ),
         default=None,
     )
+    response = {}
+    if selected is not None and basis:
+        from . import bank_response
+
+        selected, recovery = bank_response.evaluate(
+            m, b, hashes, folder, basis, selected, candidates, accepted, test, attempts
+        )
+        response["revision_trials"] = recovery
     status = "selected" if selected else "hold"
     record = dict(
+        **response,
         **({} if legacy else dict(search_policy=bank_season.POLICY)),
         status=status,
         selected=selected,
@@ -243,7 +272,17 @@ def compare(
         rollback="original.json",
         epw_sha256=b["simulation"]["epw_sha256"],
     )
+    if response:
+        record["rule"] = (
+            "Meet both comfort checks and the service limits. Reject deterioration in unchanged rooms before comparing simulated HVAC electricity."
+        )
+        record["stop"] = (
+            "Check prior airflow floors, then up to three control alternatives on banks with winter discomfort. Hold if none qualifies."
+        )
+        record["rollback"] = dict(previous_issue_sha256=basis["previous_issue_sha256"])
     if review is None:
+        for path, pair in snapshots.items():
+            check_trial(path, *pair)
         save(folder / "comparison.json", record)
     return candidates.get(selected), record
 

@@ -7,6 +7,12 @@ def physical_model(model, level, plan, brief):
     from .bank_season import registers
 
     targets = registers(plan["banks"], brief["loads"])
+    winter = {
+        k: (u["tag"], u["winter_limit"])
+        for u in plan["banks"]
+        if "winter_limit" in u
+        for k in u["rooms"]
+    }
     lv = context(model, level, plan)
     lv["air_openings"] = [c for v in plan["banks"] for c in v["cuts"]]
     rows = {k: r for v in plan["banks"] for k, r in v["rooms"].items()}
@@ -22,6 +28,17 @@ def physical_model(model, level, plan, brief):
         if room["key"] in targets:
             room["control"] = "Heat trim Oct-Apr %.2f C / May-Sep %.2f C" % tuple(
                 targets[room["key"]]
+            )
+        if room["key"] in winter:
+            tag, limit = winter[room["key"]]
+            room["control"] = " / ".join(
+                filter(
+                    None,
+                    [
+                        room.get("control"),
+                        f"Control AH{tag} Oct-Apr upper request {limit:.1%} of band",
+                    ],
+                )
             )
         row = rows[room["key"]]
         p = row["duty"]["program"]
@@ -147,14 +164,32 @@ def audit(model, b, a, plan, receipt):
     )
 
 
-def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
+def run(
+    model,
+    brief,
+    out,
+    *,
+    proposal,
+    revit,
+    runner,
+    autocad,
+    weather=None,
+    revise_from=None,
+):
     import json
     from pathlib import Path
     from bsa import drawing_document, workspace
-    from . import bank_sheet, bank_report, banks, native
+    from . import bank_sheet, bank_report, banks, native, bank_revision
     from .issue import digest, save
 
     m, level, b, hashes, d = banks.inputs(model, brief, out)
+    basis = None
+    if revise_from is not None:
+        if not weather or "simulation" not in b or proposal is not None:
+            raise ValueError(
+                "Revise directly from the shared issue with project weather and no overriding proposal"
+            )
+        basis = bank_revision.previous(model, revise_from, d, b)
     design = banks.plan(m, b, hashes)
     simulated = "simulation" in b or weather is not None
     if simulated:
@@ -163,9 +198,18 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
         exe = bank_feedback.prepare(b, weather)
         study = d / "study"
         design, record = bank_feedback.compare(
-            m, b, hashes, design, study, weather, exe
+            m,
+            b,
+            hashes,
+            design,
+            study,
+            weather,
+            exe,
+            basis=bank_revision.anchor(m, basis) if basis else None,
         )
         if design is None:
+            if basis:
+                bank_revision.verify_basis(basis)
             return bank_feedback.hold(study)
         if list(map(digest, (model, brief))) != hashes:
             raise ValueError("Design inputs changed before authoring")
@@ -176,8 +220,16 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
         if old != json.loads(json.dumps(design, allow_nan=False)):
             raise ValueError("Shared air proposal or project inputs changed")
     a = physical_model(m, level, design, b)
+    if basis:
+        bank_revision.verify_basis(basis)
     if not simulated:
         d.mkdir(parents=True, exist_ok=False)
+    (d / "inputs").mkdir()
+    frozen_brief = d / "inputs/brief.json"
+    with frozen_brief.open("xb") as target:
+        target.write(Path(brief).read_bytes())
+    if digest(frozen_brief) != hashes[1]:
+        raise ValueError("Changed shared issue brief before native authoring")
     save(d / "plan.json", design)
     receipt, status = native.author(m, b, a, d, revit, runner)
     if status != 0:
@@ -208,6 +260,21 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
         Readback=digest(d / "reopened.json"),
         Duties=digest(d / "performance.json"),
     )
+    change = {}
+    if basis:
+        delta = bank_revision.compare(
+            basis["digest"],
+            bank_revision.details(m, basis["live"]),
+            bank_revision.details(m, live),
+        )
+        if delta["review"]:
+            raise ValueError(
+                "Regression after native shared-air replay. Keep prior issue"
+            )
+        save(d / "revision.json", delta)
+        artifacts["Revision"] = digest(d / "revision.json")
+        change["revision"] = bank_revision.summary(delta)
+        live["revision"] = delta
     sheets = []
     generators = [bank_sheet.floor, bank_sheet.section]
     if simulated:
@@ -230,10 +297,15 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
         sheets.append(dict(sheet=name, reopened=True, text_count=cells, plot=plot))
     report = d / "Performance.pdf"
     pages = bank_report.publish(report, m, b, design, live, artifacts)
-    if list(map(digest, (model, brief))) != hashes:
+    if basis:
+        bank_revision.verify_basis(basis)
+        if digest(d / "revision.json") != artifacts["Revision"]:
+            raise ValueError("Shared air change record changed during issue")
+    if list(map(digest, (model, brief))) != hashes or digest(frozen_brief) != hashes[1]:
         raise ValueError("Shared air source changed during issue")
     result = dict(
         building=m["building"],
+        **change,
         native_review=native.issue_audit.certificate(d),
         sha256=artifacts,
         report_sha256=digest(report),
@@ -262,6 +334,7 @@ def run(model, brief, out, *, proposal, revit, runner, autocad, weather=None):
     save(d / "issue.json", result)
     return dict(
         issue=str(d / "issue.json"),
+        **change,
         native_review=result["native_review"],
         **details,
         traced=live["traced"],

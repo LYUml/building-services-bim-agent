@@ -167,12 +167,15 @@ def configure(sub):
     inspect_hvac.add_argument('--dwg',type=Path,action='append',default=[])
     review_plant=commands.add_parser('review-plant',help='Recheck a shared IFC issue using its existing native receipts and simulation files')
     for key in ('model','brief','issued'):review_plant.add_argument(key,type=Path)
+    review_plant.add_argument('--revise-from',type=Path,help='Replay the preceding shared issue and verify the change')
     for operation in ('design-plant','issue-plant','design-room-air','issue-room-air'):
         plant=commands.add_parser(operation,help='Partitioned rooms with independent ducted splits' if 'room-air' in operation else 'Shared supply and extract from an open-floor shell or named IFC floor with a shared_air brief')
         for key in ('model','brief'):plant.add_argument(key,type=Path)
         plant.add_argument('--out',required=True,type=Path)
         if operation in ('design-plant','issue-plant'):
             plant.add_argument('--weather',type=Path,help='Project EPW for a named IFC shared air simulation brief')
+        if operation=='issue-plant':
+            plant.add_argument('--revise-from',type=Path,help='Recalculate and compare a prior shared IFC issue for the same simulation conditions')
         if operation in ('design-room-air','issue-room-air'):
             plant.add_argument('--revise-from',type=Path,help='Replan changed inputs while retaining compliant installations from this split issue')
         if operation=='issue-room-air':
@@ -325,13 +328,13 @@ def dispatch(args):
         result=run(args.model,args.out,revit=args.revit,runner=args.runner,drawings=args.dwg,autocad=args.autocad)
     elif args.operation=='review-plant':
         from .plant.bank_review import run
-        result=run(args.model,args.brief,args.issued)
+        result=run(args.model,args.brief,args.issued,revise_from=args.revise_from)
     elif args.operation=='design-plant':
         from .plant.design import run
         result=run(args.model,args.brief,args.out,weather=args.weather)
     elif args.operation=='issue-plant':
         from .plant.issue import run
-        result=run(args.model,args.brief,args.out,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad,weather=args.weather)
+        result=run(args.model,args.brief,args.out,proposal=args.proposal,revit=args.revit,runner=args.runner,autocad=args.autocad,weather=args.weather,revise_from=args.revise_from)
     elif args.operation=='issue-building':
         from .field.issue import run
         result=run(args.model,args.brief,args.out,proposal=args.proposal,autocad=args.autocad)

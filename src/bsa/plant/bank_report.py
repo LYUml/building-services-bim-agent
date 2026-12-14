@@ -716,6 +716,10 @@ def publish(path, m, b, plan, live, hashes):
                 ],
             )
             checks.append(k)
+    if "revision" in live:
+        from . import bank_revision
+
+        bank_revision.pages(live["revision"], page, row, text, checks)
     page(
         "Sources and file identity",
         "Use the input hashes to recover the exact project conditions, scope and overrides. Equipment identifiers are local to the brief.",
@@ -742,9 +746,12 @@ def publish(path, m, b, plan, live, hashes):
         text(36, 319, NOTE, 9, True, warning)
         checks.append(NOTE)
     text(36, 346, "SHA-256    /    Inputs and reopened deliverables", 15, True, navy)
+    pitch = min(21, 162 / max(1, len(hashes) - 1))
+    if pitch < 13:
+        raise ValueError("Split the report identity register before adding entries")
     for j, (k, v) in enumerate(hashes.items()):
-        text(36, 377 + 21 * j, k, 9, True)
-        text(140, 377 + 21 * j, v, 9)
+        text(36, 377 + pitch * j, k, 9, True)
+        text(140, 377 + pitch * j, v, 9)
         checks.append(v)
     canvas.save()
     reader = PdfReader(path)
