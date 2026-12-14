@@ -73,7 +73,7 @@ def catalogue():
     rows.append(('native air system issue','bsa coordination issue-plant','bsa_issue_plant',
                  'shell or named IFC floor, brief, optional proposal and simulation EPW','reopened editable RVT, DWGs, performance report and audit'))
     rows.append(('native HVAC readback','bsa coordination reopen-hvac','bsa_reopen_hvac',
-                 'standalone RVT and optional DWGs','independent Revit port inventory and AutoCAD exports from private copies'))
+                 'standalone RVT and optional DWGs','independent Revit port inventory, terminal paths, air duties, straight service overlaps and AutoCAD exports from private copies'))
     rows.append(('shared air issue review','bsa coordination review-plant','bsa_review_plant',
                  'original IFC, brief and unchanged issue directory','read-only route, drawing, annual trial and decision replay'))
     rows.append(('dwelling IFC and mechanical sheets','bsa coordination issue-building','bsa_issue_building',
@@ -148,7 +148,7 @@ def configure(sub):
     reader=commands.add_parser('read-bcf',help='Read referenced BCF selections and resolve IFC or Revit identities')
     reader.add_argument('archive',type=Path)
     for key in ('out','receipt','ifc'):reader.add_argument('--'+key,type=Path,required=key=='out')
-    inspect_hvac=commands.add_parser('reopen-hvac',help='Inspect independent copies of a standalone RVT and optional DWGs')
+    inspect_hvac=commands.add_parser('reopen-hvac',help='Trace air terminal paths, check joint flows and inspect straight service overlaps on an independent RVT copy with optional DWGs')
     inspect_hvac.add_argument('model',type=Path)
     for key in ('out','revit','runner','autocad'):inspect_hvac.add_argument('--'+key,type=Path,required=key!='autocad')
     inspect_hvac.add_argument('--dwg',type=Path,action='append',default=[])

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from bsa import revit_services as capture
+from bsa.plant import continuity
 from bsa.split_system.audit import check_flow_direction
 
 check = runpy.run_path(
@@ -404,6 +405,126 @@ def test_observation_hash_orders_only_unordered_api_collections(model):
     model["C"]["axis_m"].reverse()
     model["AH"]["connectors"][0]["flow_m3h"] += 0.01
     assert key(data) != key(snapshot)
+
+
+def observed(model):
+    return continuity.inspect(list(model.values()))
+
+
+def test_trace_recovers_both_directions_and_excludes_piping(model):
+    r = observed(model)
+    assert r["terminal_ports"] == 2 and r["reciprocal_pairs"] == 10
+    assert not r["faults"] and not r["pending"]
+    assert [[v["mark"] for v in p["steps"]] for p in r["paths"]] == [
+        ["R", "D2", "D2", "AH"],
+        ["S", "D1", "D1", "AH"],
+    ]
+    assert [(x["terminal_m3h"], x["residual_m3h"]) for x in r["totals"]] == [
+        (180, 0),
+        (180, 0),
+    ]
+    model["C"]["connectors"][0]["references"].clear()
+    assert observed(model)["reciprocal_pairs"] == 9
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "other id",
+        "not reciprocal",
+        "no connection",
+        "gap",
+        "wrong domain",
+        "open",
+        "external",
+        "same owner",
+    ],
+)
+def test_trace_rejects_unproven_physical_links(model, change):
+    p = model["S"]["connectors"][0]
+    ref = p["references"][0]
+    if change == "other id":
+        ref["connector_id"] = 0
+    elif change == "not reciprocal":
+        model["D1"]["connectors"][1]["references"][0]["reciprocal_reference"] = False
+    elif change == "no connection":
+        p["physically_connected"] = False
+    elif change == "gap":
+        p["origin_m"][0] += 0.003
+    elif change == "wrong domain":
+        ref["domain"] = "DomainPiping"
+    elif change == "open":
+        p["references"].clear()
+    elif change == "external":
+        ref["owner_unique_id"] = "Unseen"
+    else:
+        ref.update(owner_unique_id="S", connector_id=0)
+    r = observed(model)
+    assert [x["terminal"]["mark"] for x in r["paths"]] == ["R"]
+    assert any(
+        x["mark"] == "S" and x["reason"] == "no unique equipment port"
+        for x in r["pending"]
+    )
+    assert r["faults"] and r["reciprocal_pairs"] < 10
+
+
+def test_trace_missing_duty_is_pending_zero_is_a_fault(model):
+    p = model["S"]["connectors"][0]
+    p.pop("flow_m3h")
+    r = observed(model)
+    assert not r["faults"] and any(x["mark"] == "S" for x in r["pending"])
+    assert r["totals"][0]["residual_m3h"] is None
+    p["flow_m3h"] = 0.0
+    assert any(x["mark"] == "S" and x["m3h"] == 0 for x in observed(model)["faults"])
+    p["flow_m3h"] = 210
+    r = observed(model)
+    assert r["totals"][0]["residual_m3h"] == 30
+    assert r["faults"][0]["reason"] == "different air duties at joint"
+    model["D1"]["connectors"][1]["flow_m3h"] = 210
+    assert observed(model)["faults"][0]["reason"] == "unbalanced internal air duty"
+
+
+def test_trace_does_not_bridge_undocumented_passages(model):
+    item = model["D1"]
+    item["role"] = "DuctAccessory"
+    assert len(observed(model)["paths"]) == 2
+    item["role"] = None
+    assert len(observed(model)["paths"]) == 1
+    item["role"] = "DuctFitting"
+    item["connectors"][0]["direction"] = "Bidirectional"
+    assert len(observed(model)["paths"]) == 1
+    item["connectors"][0].update(direction="In", system="Unrelated supply")
+    assert len(observed(model)["paths"]) == 1
+    model["S"]["connectors"] = []
+    assert any(
+        x["mark"] == "S" and x["port"] is None for x in observed(model)["pending"]
+    )
+
+
+def test_trace_branch_conserves_flow_and_rejects_ambiguous_owners(model):
+    from copy import deepcopy
+
+    item = model["D1"]
+    item["role"] = "DuctFitting"
+    second = deepcopy(model["S"])
+    model["S2"] = second
+    with pytest.raises(ValueError, match="element identity"):
+        observed(model)
+    second.update(id=66, unique_id="S2", mark="S2")
+    second["connectors"][0]["references"][0].update(connector_id=2)
+    extra = deepcopy(item["connectors"][1])
+    item["connectors"].append(extra)
+    with pytest.raises(ValueError, match="port identity"):
+        observed(model)
+    extra["id"] = 2
+    extra["references"][0]["owner_unique_id"] = "S2"
+    for x in (model["AH"], item):
+        x["connectors"][0]["flow_m3h"] = 360
+    r = observed(model)
+    assert len(r["paths"]) == 3 and not r["faults"] and not r["pending"]
+    assert r["totals"][0]["terminal_m3h"] == 360
+    item["role"] = "DuctAccessory"
+    assert len(observed(model)["paths"]) == 1
 
 
 @pytest.mark.parametrize("model", ["C", "L", "G"], indirect=True)

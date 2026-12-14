@@ -8,7 +8,7 @@ import shutil
 from . import revit_batch, workspace
 from .cad_intake import export_dwg
 from .source_refs import file_hash
-from bsa.plant import interference
+from bsa.plant import continuity, interference
 
 
 def write(out, data):
@@ -99,6 +99,18 @@ def observe(model, out, revit, runner):
         straight_runs_checked=crossings["checked"],
         skipped_runs=len(crossings["skipped"]),
         straight_overlaps=len(crossings["overlaps"]),
+    )
+    graph = continuity.inspect(elements)
+    path = out / "physical-paths.json"
+    write(path, dict(capture_sha256=metadata["capture_sha256"], **graph))
+    metadata.update(
+        paths_file=path.name,
+        paths_sha256=file_hash(path),
+        physical_pairs=graph["reciprocal_pairs"],
+        air_terminal_ports=graph["terminal_ports"],
+        traced_to_equipment=len(graph["paths"]),
+        continuity_faults=len(graph["faults"]),
+        continuity_holds=len(graph["pending"]),
     )
     if capture["warnings"]:
         path = out / "warnings.json"
