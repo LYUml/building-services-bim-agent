@@ -2,6 +2,8 @@
 
 ## Deliver a room HVAC design
 
+Controlled split systems also support [automatic outdoor position review](OUTDOOR_WIND.md#check-positions-before-native-authoring) before Revit authoring.
+
 Start with `bsa_deliver_hvac` for a [supported room-air brief](IFC_ROOM_AIR.md), its original IFC or surveyed room model, and matching weather. This uses the normal design, simulation and native issue workflow, including a permitted [shared alternative](SHARED_AIR.md) where applicable. The command takes project inputs and requires no project-specific Autodesk scripts. The brief must already express the engineering scope, assumptions and permitted product choices. Complete intake and resolve unsupported room geometry first.
 
 After Setup, run these commands from the installation root with a host-selected project. The CLI uses the Revit, runner and AutoCAD paths from Setup unless overridden explicitly. MCP takes them only at server startup. Keep two new locations on the same volume. `work` defaults to the output name with `-work` appended. To separate private history from a submission, give `--work` explicitly.

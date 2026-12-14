@@ -371,20 +371,23 @@ def run(model, brief, issued, out):
         raise ValueError("Changed issue inputs")
     m, b, p, receipt, annual = [load(paths[i]) for i in [0, 1, 2, 4, 5]]
     design.check_scope(m, b, before)
-    if "ifc_scope" in m:
-        from bsa.split_system import room_scope
+    siting = p.get("control_study", {}).get("siting")
+    if "ifc_scope" in m or "outlet_review" in p or siting is not None:
         from pypdf import PdfReader
 
         pdf = d / "Performance.pdf"
-        if (
-            not workspace.allowed(pdf)
-            or sha(pdf) != info["report_sha256"]
-            or info["sha256"].get("IFC") != m["ifc_sha256"]
-        ):
-            raise ValueError("Changed IFC or report")
-        room_scope.verify_report(
-            " ".join(t.extract_text() for t in PdfReader(pdf).pages), m["ifc_scope"]
-        )
+        if not workspace.allowed(pdf) or sha(pdf) != info["report_sha256"]:
+            raise ValueError("Changed performance report")
+        content = " ".join(t.extract_text() for t in PdfReader(pdf).pages)
+        paths.append(pdf)
+        before.append(info["report_sha256"])
+        keys.append("Report")
+    if "ifc_scope" in m:
+        from bsa.split_system import room_scope
+
+        if info["sha256"].get("IFC") != m["ifc_sha256"]:
+            raise ValueError("Changed IFC")
+        room_scope.verify_report(content, m["ifc_scope"])
     design.validate(b)
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
@@ -401,15 +404,8 @@ def run(model, brief, issued, out):
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
     if "outlet_review" in p:
         from bsa.split_system import reach
-        from pypdf import PdfReader
 
-        pdf = d / "Performance.pdf"
-        if not workspace.allowed(pdf) or sha(pdf) != info["report_sha256"]:
-            raise ValueError("Changed single-outlet report")
-        reach.verify(
-            " ".join(t.extract_text() for t in PdfReader(pdf).pages),
-            integration.verify_reach(p, rooms, measured, b),
-        )
+        reach.verify(content, integration.verify_reach(p, rooms, measured, b))
     if "room_program" in b:
         from bsa.roomair import program
 
@@ -433,6 +429,13 @@ def run(model, brief, issued, out):
                 cooling=points,
             )
         service["wind"] = wind.evaluate(m, b, service, receipt, annual, d / "energy")
+        if siting is not None:
+            from bsa.split_system import wind_design
+
+            wind_design.verify(p, service, b, annual, d / "energy")
+            wind_design.verify_report(content, siting)
+            if info.get("outdoor_siting") != wind_design.receipt(siting):
+                raise ValueError("Changed outdoor siting receipt")
         if (
             not workspace.allowed(d / "services.json")
             or sha(d / "services.json") != info["sha256"]["Services"]

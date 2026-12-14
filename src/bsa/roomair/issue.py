@@ -19,6 +19,7 @@ def run(
     *,
     weather,
     proposal=None,
+    siting_seed=None,
     refine_from=None,
     revise_from=None,
     revit,
@@ -27,11 +28,17 @@ def run(
 ):
     from .refinement import prior, verify_replay
 
+    if siting_seed is not None and any((proposal, refine_from, revise_from)):
+        raise ValueError("A siting seed requires a fresh split design")
+
     if Path(model).suffix.lower() == ".ifc":
         from bsa.split_system.ifc_survey import dispatch
 
         def shared():
             from bsa.plant import bank_issue
+
+            if siting_seed is not None:
+                raise ValueError("A split siting seed cannot select a shared system")
 
             if refine_from:
                 raise ValueError("A split glazing study cannot change systems")
@@ -58,6 +65,7 @@ def run(
                 out,
                 weather=weather,
                 proposal=proposal,
+                siting_seed=siting_seed,
                 refine_from=refine_from,
                 revise_from=revise_from,
                 revit=revit,
@@ -70,6 +78,12 @@ def run(
     design.check_scope(m, b, hashes)
     design.validate(b)
     controlled = "control_study" in b
+    if siting_seed is not None:
+        from bsa.split_system import wind_design
+
+        if not controlled or not wind_design.eligible(m, b):
+            raise ValueError("Use a controlled split study with complete siting inputs")
+        proposal = siting_seed
     if controlled and refine_from:
         raise ValueError("Study thermostat changes separately from a glazing amendment")
     if not workspace.allowed(weather):
@@ -100,6 +114,8 @@ def run(
             raise ValueError("Project proposal required")
         raw = Path(proposal).read_bytes()
         p = json.loads(raw.decode("utf-8-sig"))
+        if siting_seed is not None:
+            wind_design.check_seed(p)
         if "revision" in p and not refine_from:
             raise ValueError("Issue source revisions using revise_from")
         if (
@@ -126,7 +142,17 @@ def run(
         from . import controls, control_report
 
         b, p = controls.study(
-            d / "Control", m, b, p, rooms, run=dict(raw=raw, weather=weather, exe=exe)
+            d / "Control",
+            m,
+            b,
+            p,
+            rooms,
+            run=dict(
+                raw=raw,
+                weather=weather,
+                exe=exe,
+                automatic=siting_seed is not None or (not proposal and not refine_from),
+            ),
         )
         rows, a = integration.compile_submission(m, b, p, levels, rooms)
         raw = json.dumps(p, allow_nan=False).encode("utf8")
@@ -200,9 +226,10 @@ def run(
         from bsa.split_system import facade
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
-        from bsa.split_system import wind, low_speed
+        from bsa.split_system import wind, low_speed, wind_design
 
         service["wind"] = wind.evaluate(m, b, service, receipt, data, d / "energy")
+        wind_design.verify(p, service, b, data, d / "energy")
         save(d / "services.json", service)
         artifacts["Services"] = digest(d / "services.json")
         traverse = template(rooms, receipt, service, artifacts)
@@ -476,6 +503,11 @@ def run(
         coordination=coordination,
         services_review=service["status"] if service else None,
         outdoor_wind_review=service["wind"]["status"] if service else None,
+        **(
+            dict(outdoor_siting=wind_design.receipt(p["control_study"]["siting"]))
+            if service and "siting" in p.get("control_study", {})
+            else {}
+        ),
         low_fan_review={
             k: state
             for k, v in service["rooms"].items()

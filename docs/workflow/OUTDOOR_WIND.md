@@ -2,6 +2,18 @@
 
 The [split issue](IFC_ROOM_AIR.md) uses the reopened liquid and gas connections, simulated operating hours and the original weather file. Inspect the M-500 series, the wind page of Performance.pdf and the wind section of services.json. The status stays under review. For surveyed commissioning readings see [field measurements](SPLIT_MEASUREMENTS.md).
 
+## Check positions before native authoring
+
+[Deliver HVAC](COORDINATION_TOOLS.md#deliver-a-room-hvac-design) and the room-air issue command perform this step for an automatic split design with a control study, a true-north survey, service bays, positive installation tolerance and one simultaneous all-storey receiver group. No extra command is needed. A fixed proposal or glazing amendment retains its own authority. On revision the search locks retained, terminal-only and duty-only positions.
+
+After selecting controls, the design reads the hourly heating and cooling coil energy from the primary and near-rating EnergyPlus runs. The weather, simulation hashes, room identities and thermal sums must agree. Incomplete station wind data leave the installation in place for review. A room move must reduce the primary hours of operation facing an axial wind component of at least 5 m/s. Neither run may gain cooling, heating, total axial or opposing hours in any moved room. The count across machines is in unit-hours. Two simultaneous machines count twice.
+
+The search varies the service bay and the side of the indoor run. It keeps equipment, terminal model, nominal flow, duct size, fan pressure, run span, indoor depth and outdoor setback. It checks liquid, gas and drain lengths, each tested fan speed, set-out tolerance and low-speed network coverage. The joint solver checks installation conflicts and the simultaneous peak sound level over the window survey. A move may change the critical window. Inspect the individual contributions in services.json. No credit is claimed for reduced electricity or a change in actual on-site airflow.
+
+Review the initial design in Control/original.json, the decision and rejection counts in plan.json under control_study.siting, the final services and the Outdoor equipment siting page. The delivery receipt includes outdoor_siting with the changed room keys, peak window levels and both unit-hour comparisons. The read-only review repeats the selection and checks bearings inferred from the connected liquid and gas lines, both annual calculations and the report table. Preserve the first delivery and its separate digest when revising.
+
+For a new controlled split design only, an optional `--siting-seed choices.json` or MCP `siting_seed` accepts adjustable positions. Copy exactly the building, input_sha256, construction_approved (false) and choices fields from a design for the same prepared survey and brief. Do not supply a seed with a revision, a fixed proposal or a shared system. Keep this file in the selected project. The delivery checks its digest again before handoff. Normal automatic design needs no seed.
+
 ## Compare a proposal
 
 Keep the original issued directory intact under the host-selected project root. Use a simultaneous all-storey window survey, installation tolerance and the base hourly simulation with no solar changes. The original proposal must meet the hard project constraints. Use an unused directory for each result.

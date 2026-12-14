@@ -144,6 +144,34 @@ def setup(tmp_path, monkeypatch):
     return args
 
 
+def test_siting_seed_is_a_pinned_fresh_project_input(setup, tmp_path, monkeypatch):
+    seed = tmp_path / "candidate.json"
+    with pytest.raises(ValueError, match="siting seed"):
+        job.run(**setup, siting_seed=seed)
+    expected = put(seed, {"choices": []})
+    first = job.run(**setup, siting_seed=seed)
+    assert first["inputs"]["siting_seed"] == expected
+    with pytest.raises(ValueError, match="siting seed"):
+        job.run(
+            **dict(setup, out=tmp_path / "Other"),
+            siting_seed=seed,
+            revise_from=setup["out"],
+            previous_sha256=first["manifest_sha256"],
+        )
+    original = job.revit_services.run
+
+    def change_seed(*args, **kw):
+        answer = original(*args, **kw)
+        put(seed, {"choices": ["late"]})
+        return answer
+
+    monkeypatch.setattr(job.revit_services, "run", change_seed)
+    with pytest.raises(ValueError, match="input changed"):
+        job.run(**dict(setup, out=tmp_path / "Other"), siting_seed=seed)
+    assert not (tmp_path / "Other").exists()
+    assert (tmp_path / "Other-work/hold.json").is_file()
+
+
 def test_reopen_and_revision(setup, tmp_path):
     first = job.run(**setup)
     assert first["status"] == "delivered_for_review" and first["review_required"]

@@ -108,6 +108,28 @@ def compare(azimuth, weather, cool, heat):
     )
 
 
+def duties(sql, base, keys):
+    """Bind each pair of hourly masks to an independently checked coil energy sum."""
+    if energy.sha(sql) != base["sql_sha256"] or set(keys) != set(base["zones"]):
+        raise ValueError("Wind comparison scope or simulation changed")
+    masks = {}
+    with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        _, _, values = annual.series(db)
+        for key in keys:
+            cool = values(
+                key + " PTHP COOLING COIL", "Cooling Coil Total Cooling Energy"
+            )
+            heat = values(key + " PTHP HEATING COIL", "Heating Coil Heating Energy")
+            for duty, kind in ((cool, "cooling"), (heat, "heating")):
+                annual.equal(
+                    duty.sum() / 3_600_000,
+                    base["zones"][key][kind + "_thermal_kwh"],
+                    key + " " + kind,
+                )
+            masks[key] = cool > 0, heat > 0
+    return masks
+
+
 def evaluate(m, b, service, receipt, results, folder, *, profiles=None):
     """Use only validated base-run records and reopened service connections."""
     base = results["base"]
@@ -135,31 +157,17 @@ def evaluate(m, b, service, receipt, results, folder, *, profiles=None):
         return out
     weather = station(epw, b)
     out["missing_weather_hours"] = int((~np.isfinite(weather[1])).sum())
-    with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        _, _, values = annual.series(db)
-        if set(service["rooms"]) != set(base["zones"]):
-            raise ValueError("Wind comparison scope")
-        for key, v in service["rooms"].items():
-            tag = "O" + key[1:]
-            model = v["outdoor"]
-            angle = direction(receipt["services"]["items"], tag, products[model])
-            cool = values(
-                key + " PTHP COOLING COIL", "Cooling Coil Total Cooling Energy"
-            )
-            heat = values(key + " PTHP HEATING COIL", "Heating Coil Heating Energy")
-            for duty, kind in ((cool, "cooling"), (heat, "heating")):
-                annual.equal(
-                    duty.sum() / 3_600_000,
-                    base["zones"][key][kind + "_thermal_kwh"],
-                    tag + " " + kind,
-                )
-            if profiles is not None:
-                profiles[key] = weather, cool > 0, heat > 0
-            out["units"][tag] = dict(
-                model=model,
-                guide=chart[model],
-                **compare(angle, weather, cool > 0, heat > 0),
-            )
+    masks = duties(sql, base, service["rooms"])
+    for key, v in service["rooms"].items():
+        tag = "O" + key[1:]
+        model = v["outdoor"]
+        angle = direction(receipt["services"]["items"], tag, products[model])
+        profile = weather, *masks[key]
+        if profiles is not None:
+            profiles[key] = profile
+        out["units"][tag] = dict(
+            model=model, guide=chart[model], **compare(angle, *profile)
+        )
     return out
 
 

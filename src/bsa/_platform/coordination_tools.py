@@ -172,6 +172,7 @@ def configure(sub):
     for key in ('weather','out','work','revit','runner','autocad','revise-from'):
         deliver.add_argument('--'+key,type=Path,required=key in ('weather','out'))
     deliver.add_argument('--previous-sha256',help='Manifest SHA-256 saved separately when issuing the previous package')
+    deliver.add_argument('--siting-seed',type=Path,help='Start a new controlled split design with source-bound, adjustable service bay choices')
     package=commands.add_parser('package-hvac',help='Recheck a shared-air or split issue and copy one set of native files and evidence for private project review')
     package.add_argument('model',type=Path)
     package.add_argument('issued',type=Path)
@@ -377,7 +378,7 @@ def dispatch(args):
         if args.operation=='deliver-hvac':
             from .roomair.delivery import run
             result=run(args.model,args.brief,args.out,weather=args.weather,work=args.work,
-                       revise_from=args.revise_from,previous_sha256=args.previous_sha256,**hosts)
+                       revise_from=args.revise_from,previous_sha256=args.previous_sha256,siting_seed=args.siting_seed,**hosts)
         elif args.operation=='issue-residential':
             from .residential_issue import run
             result=run(args.inventory,args.brief,args.out,proposal=args.proposal,**hosts)

@@ -131,6 +131,7 @@ def run(
     runner,
     autocad,
     work=None,
+    siting_seed=None,
     revise_from=None,
     previous_sha256=None,
 ):
@@ -140,6 +141,9 @@ def run(
     )
     work = Path(work).resolve() if work else out.with_name(out.name + "-work")
     previous = Path(revise_from).resolve() if revise_from else None
+    seed = Path(siting_seed).resolve() if siting_seed is not None else None
+    if seed and (previous or not workspace.allowed(seed) or not seed.is_file()):
+        raise ValueError("Use a project siting seed only on a fresh design")
     if (
         any(not workspace.intake_output(p) or p.exists() for p in (out, work))
         or work.is_relative_to(out)
@@ -161,6 +165,7 @@ def run(
             brief=sha(brief),
             weather=sha(weather),
             previous=previous_sha256,
+            **(dict(siting_seed=sha(seed)) if seed else {}),
         )
 
     sources = unchanged()
@@ -178,7 +183,13 @@ def run(
     try:
         issued = work / "issue"
         result = issue.run(
-            model, brief, issued, weather=weather, revise_from=previous, **hosts
+            model,
+            brief,
+            issued,
+            weather=weather,
+            revise_from=previous,
+            siting_seed=seed,
+            **hosts,
         )
         if result.get("status") == "hold" or (
             "issue" in result and result["issue"] is None
@@ -228,4 +239,9 @@ def run(
         readback=proof,
         report_pages=result["report_pages"],
         corrections=result["native_review"]["corrections"],
+        **(
+            {"outdoor_siting": result["outdoor_siting"]}
+            if "outdoor_siting" in result
+            else {}
+        ),
     )

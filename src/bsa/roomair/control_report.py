@@ -153,8 +153,17 @@ def pages(study, b, page, row, txt, ink, rust):
             10,
         )
 
+    if "siting" in study:
+        from bsa.split_system import wind_design
+
+        wind_design.pages(study["siting"], page, row, txt, ink, rust)
+
 
 def verify_report(text, study):
+    if "siting" in study:
+        from bsa.split_system import wind_design
+
+        wind_design.verify_report(text, study["siting"])
     body = " ".join(text.split())
     count = (len(study["attempts"][0]["cases"]["base"]["rooms"]) + 5) // 6
     if body.count(TITLE) != count or study["reason"] not in body:

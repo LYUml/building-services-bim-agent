@@ -5,7 +5,7 @@ import json
 import math
 
 from bsa import workspace
-from bsa.split_system import layout, rating
+from bsa.split_system import layout, rating, wind_design
 from . import annual, design, energy
 
 MODES = ("base", "near_rating")
@@ -174,9 +174,15 @@ def study(root, m, b, plan, rooms, *, run=None):
         root.mkdir()
         original.write_bytes(run["raw"])
     initial = load(original, root)
+    siting = (
+        (run.get("automatic") and wind_design.eligible(m, b))
+        if run
+        else ("siting" in plan.get("control_study", {}))
+    )
     if "control_study" in initial or any(
         initial.get(k) != plan.get(k)
         for k in ("building", "input_sha256", "choices", "revision")
+        if k != "choices" or not siting or run
     ):
         raise ValueError("Original control plan identity")
     _, rows, _, _ = layout.resolve(m, b, initial["choices"])
@@ -241,9 +247,16 @@ def study(root, m, b, plan, rooms, *, run=None):
         source=cfg["source"],
         max_extra_kwh=cfg["max_extra_kwh"],
     )
-    if not run and plan.get("control_study") != decision:
-        raise ValueError("Control study disagrees with replay")
     effective = dict(b, _room_heat_c=selection)
+    if siting:
+        folder = root / str(chosen)
+        initial, decision["siting"] = wind_design.study(
+            m, effective, initial, folder, load(folder / "annual.json", root)
+        )
+    if not run and (
+        plan.get("control_study") != decision or plan["choices"] != initial["choices"]
+    ):
+        raise ValueError("Control study disagrees with replay")
     _, selected, _, _ = layout.resolve(m, effective, initial["choices"])
     return effective, dict(initial, rooms=selected, control_study=decision)
 
