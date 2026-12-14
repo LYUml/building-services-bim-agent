@@ -10,6 +10,16 @@ Start with `bsa coordination survey-ifc-air building.ifc --out inventory` or `bs
 
 See the [controlled boundary omission experiment](../../benchmarks/independent-hvac/README.md#missing-ifc-boundaries).
 
+## Survey buildings exported without spaces
+
+When the source contains no readable rooms, run the same `survey-ifc-air` command without a brief. Keep the source model unchanged. Mid-height wall footprints can leave every space open when the exporter cut the insert into the wall body itself. Inspect `enclosure_review` in `survey.json` and `Enclosures.pdf` with the reports profile. The geometry and candidate references remain available in the section profile without ReportLab.
+
+For each analysed storey BSA takes a common cut at the wall survey elevation. It admits only filled voids with a unique wall host in that section and contact at both jambs. It never closes a gap by expanding a neighbouring wall. Each opening records the fill, void and wall GUIDs. Incidence requires a unique boundary on each side of the opening centreline. The unbounded component is identified separately. Areas are gross plan sections between cut walls. Columns, shafts, overhead obstructions and suitability for occupation still need checking. A door contact is insufficient evidence for a usable passage, escape path or air transfer route.
+
+Cell IDs refer to one source and cut. Check the source hash and elevation before using them. The summary separates wall-only candidates, section cells, cells with door contact, unresolved section observations and actual IFC rooms. A cell without label space remains listed in the JSON. Body envelopes, unresolved fills and unfilled architectural voids stay in the evidence. No editable design or assigned room programme is released from the section survey alone.
+
+On a retired residential development case, the IFC had no room objects. The original wall-only survey yielded five closed components. The same-plane review found 197 enclosed regions on five levels, 182 with door contact. Each of the three upper residential storeys contained 36 door-linked regions. The section review reported 210 unhosted product envelopes, one missing jamb contact and one ambiguous incidence. The source survey separately retained 68 unfilled wall openings and the absent room register. All five A3 plates were viewed. The output remained on review. There was no verified room count, use, headroom or airflow allocation.
+
 ## Starting from a named storey
 
 Use the original IFC and a project brief with the split system, equipment references, loads and simulation inputs. You can replace the GUID schedule in the `ifc` block with a storey and a project glossary. This development excerpt selects all offices called Buero on one storey. Set the exclusions and criteria from your own task. The [room programme](OCCUPIED_ROOMS.md) supplies the people, heat gains and outdoor airflow assumptions.

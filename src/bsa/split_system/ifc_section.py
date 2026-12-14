@@ -78,11 +78,9 @@ def section(mesh, height):
     return footprint
 
 
-def body(settings, product, *, constant_walls=None):
+def geometry(settings, obj):
     import ifcopenshell.geom as geom
 
-    opening = filled_opening(product)
-    obj = opening or product
     if not obj.Representation:
         raise ValueError("No saved body or filled opening")
     shape = geom.create_shape(settings, obj)
@@ -90,7 +88,14 @@ def body(settings, product, *, constant_walls=None):
     faces = np.asarray(shape.geometry.faces).reshape(-1, 3)
     if not len(faces) or not np.isfinite(vertices).all():
         raise ValueError("Empty or non-finite mesh")
-    mesh = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+    return trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+
+
+def body(settings, product, *, constant_walls=None):
+    opening = filled_opening(product)
+    obj = opening or product
+    mesh = geometry(settings,obj)
+    vertices = mesh.vertices
     low, high = mesh.bounds[:, 2]
     h = high - low
     if h <= 1e-5:

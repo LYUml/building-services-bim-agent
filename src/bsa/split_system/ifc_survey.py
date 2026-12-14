@@ -131,7 +131,11 @@ def survey(path, fingerprint):
         room.pop("has_boundaries")
     if not rooms and not findings:
         raise ValueError("No usable IfcSpace sections")
+    closed = {}
     if not rooms:
+        from . import ifc_enclosures
+
+        closed = ifc_enclosures.diagnostic(model,settings,rows,findings,rotation)
         reject(buildings[0], "Wall cells alone do not confirm rooms, occupancies or heights")
     return dict(
         schema="bsa.ifc-room-survey/1",
@@ -145,6 +149,7 @@ def survey(path, fingerprint):
         elements=rows,
         pending=pending,
         **(dict(wall_sections=findings) if findings else {}),
+        **(dict(enclosure_review=closed) if closed else {}),
         construction_approved=False,
         scope="World SI mid-height sections with full body height. Verify vertical variations, ceiling, structure, glazing, use and installation access separately.",
     )
@@ -267,6 +272,14 @@ def inspect(model, out, brief):
 def store(d, data, building, report):
     d.mkdir(parents=True, exist_ok=False)
     save(d / "survey.json", data)
+    plates = {}
+    if data.get("enclosure_review"):
+        from importlib.util import find_spec
+        if find_spec("reportlab"):
+            from . import enclosure_plate
+            plates=enclosure_plate.generate(data,d/"Enclosures.pdf")
+        else:
+            plates=dict(section_review=None, section_pages=0, section_note="PDF requires the reports profile. See survey.json.")
     if report is not None:
         save(d / "scope.json", report)
     if building is not None:
@@ -274,10 +287,15 @@ def store(d, data, building, report):
     return dict(
         status="prepared" if building is not None else "review",
         survey=str(d / "survey.json"),
+        **plates,
         ifc_sha256=data["ifc_sha256"],
         model=str(d / "building.json") if building is not None else None,
         pending=len(data["pending"]),
         rooms=len(data["rooms"]),
+        **(dict(section_cells=sum(len(x["cells"]) for x in data["enclosure_review"].values()),
+                cells_with_door=sum(x["door_linked"] for x in data["enclosure_review"].values()),
+                section_holds=sum(len(x["pending"]) for x in data["enclosure_review"].values()))
+           if data.get("enclosure_review") else {}),
         **(dict(wall_candidates=sum(len(row.get("candidates", [])) for row in data["wall_sections"].values()),
                 unresolved_boundary_spaces=sum(len(row.get("unresolved", [])) for row in data["wall_sections"].values()),
                 inferred_spaces=sum(row.get("matched", 0) for row in data["wall_sections"].values()))
