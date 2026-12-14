@@ -6,7 +6,7 @@ import numpy as np
 import shapely as sh
 
 from bsa.split_system import sound
-from . import bank_space, bank_drain, bank_erq
+from . import bank_space, bank_drain, bank_erq, bank_exterior
 
 
 def site(model, air):
@@ -132,6 +132,9 @@ def routes(banks, b, obstacles, scope):
     air = b["shared_air"]
     cfg = air["heat_rejection"]
     margin = air["clearance_m"]
+    balance = (
+        bank_exterior.residual(banks, windows, cfg) if "outdoor_sound" in cfg else None
+    )
     pts = np.array([p["xyz"] for p in windows])
     solids = [p for bank in banks for p in bank_space.solids(bank["network"])]
     hoods = {
@@ -225,6 +228,12 @@ def routes(banks, b, obstacles, scope):
             if np.max(total) > 1:
                 rejected[tag + " / sound at " + windows[int(total.argmax())]["id"]] += 1
                 continue
+            if balance is not None and np.any(total > balance):
+                index_worst = int((total - balance).argmax())
+                rejected[
+                    tag + " / combined sound at " + windows[index_worst]["id"]
+                ] += 1
+                continue
             place(
                 index + 1,
                 {**taken, tag: item},
@@ -251,6 +260,8 @@ def routes(banks, b, obstacles, scope):
         verified_capacity=False,
         field_verified=False,
     )
+    if balance is not None:
+        dx["combined"] = bank_exterior.evaluate(banks, chosen, windows, cfg)
     return dict(heat_rejection=dx, condensate=drainage)
 
 
@@ -342,6 +353,12 @@ def review(m, b, live_banks, plan, items):
     result = observe(pairs, windows, cfg)
     if abs(result["peak_dba"] - pred["acoustics"]["peak_dba"]) > 1e-5:
         raise ValueError("Reopened outdoor noise differs")
+    if ("outdoor_sound" in cfg) != ("combined" in pred):
+        raise ValueError("Changed exterior sound scope")
+    if "combined" in pred:
+        combined = bank_exterior.evaluate(live_banks, pairs, windows, cfg)
+        bank_exterior.compare(pred["combined"], combined)
+        return dict(pred, pairs=pairs, acoustics=result, combined=combined)
     return dict(pred, pairs=pairs, acoustics=result)
 
 
@@ -350,8 +367,21 @@ def summary(live):
         return {}
     dx = live["heat_rejection"]
     obs = dx["acoustics"]
+    review = {}
+    if "combined" in dx:
+        v = dx["combined"]
+        review["combined_sound"] = dict(
+            sources=len(v["sources"]),
+            peak_dba=round(v["peak_dba"], 5),
+            governing_window=v["critical"],
+            limit_dba=v["target_dba"],
+            reserve_db=v["reserved_db"],
+            source_basis=sorted({c["basis"] for c in v["sources"].values()}),
+            field_verified=False,
+        )
     return dict(
         heat_rejection=dict(
+            **review,
             refrigerant_pairs=len(dx["pairs"]),
             windows=len(obs["windows"]),
             peak_dba=round(obs["peak_dba"], 5),

@@ -68,6 +68,13 @@ def previous(model, folder, destination, brief):
         )
     if "heat_rejection" in live and "heat_rejection" not in brief["shared_air"]:
         raise ValueError("Retain the prior paired DX service when revising shared air")
+    if (
+        "combined" in live.get("heat_rejection", {})
+        and "outdoor_sound" not in brief["shared_air"]["heat_rejection"]
+    ):
+        raise ValueError(
+            "Retain the combined outdoor sound check when revising shared air"
+        )
     sheets = {
         "M-101",
         "M-501",
@@ -235,6 +242,15 @@ def details(model, live):
     return dict(
         rooms=rooms,
         units=units,
+        **(
+            dict(
+                combined_peak_dba=number(
+                    live["heat_rejection"]["combined"]["peak_dba"], 5
+                )
+            )
+            if "combined" in live.get("heat_rejection", {})
+            else {}
+        ),
         **(
             dict(
                 pairs=bank_dx.detail(live["heat_rejection"]),

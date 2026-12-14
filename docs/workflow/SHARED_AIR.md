@@ -57,6 +57,14 @@ python benchmarks/independent-hvac/check_shared_dx.py building.ifc brief.json DE
 
 A passing trace here covers the measured file contents. Site airflow, OEM confirmation, all-source noise, approvals and independent release testing remain open.
 
+### Concurrent outdoor sound
+
+To include the air handlers and weather openings in the location search, put the [sound budget](../../benchmarks/independent-hvac/outdoor-sound.json) at `heat_rejection.outdoor_sound` within the shared-air inputs above. Retain the separate heat pump limit. Replace the example limits with the project brief and provide a source, basis and three independent A-weighted sound power levels in dB re 1 pW for each unit type. Use `casing` for the casing alone and `intake` and `relief` for sound radiated outdoors at the respective free openings. Avoid double counting a combined rating. A ducted fan level needs a separate path calculation before use. Choose `catalogue`, `design_limit` or `assumption` as appropriate. Obtain applicable supplier evidence and confirm the operating point before relying on these values.
+
+The example assigns 65 dBA to each of the three sources as a procurement ceiling. It allows 55 dBA at a window with a 2 dB reserve. BSA sums simultaneous source energies at every recorded window centre, deducts the fixed sources from the available budget and reselects outdoor locations. It stops if a source violates the near-field exclusion or the available locations cannot meet both budgets. Without the block only the heat pump check is performed.
+
+Review the M-401 series, the concurrent sound report page and `heat_rejection.combined` in `performance.json`. Use the receiver ID to find the coordinates and every individual contribution. The normal review call rechecks the source positions from the native readback. The study assumes nominal cooling, hemispherical spreading and no shielding. Verify spectra, directivity, reflections, ambient sound and any other noise sources separately. The reserve is a design allowance. Actual operation, window conditions and regulatory compliance remain open.
+
 ## Execution
 
 Start the MCP service with the normal project root and native hosts. All tool paths are project relative. For an annual case, call `bsa_design_plant` with `model`, `brief`, `weather` and a new JSON `out`. The design is accompanied by a sibling study directory. Then call `bsa_issue_plant` with the same inputs and a new output directory. The issue repeats the design search. A supplied `proposal` must reproduce the selected plan. For direct issue, omit the proposal and the preliminary design call. If the project changes, issue into a fresh folder from the original model and the amended brief. Preserve the old folder for comparison.

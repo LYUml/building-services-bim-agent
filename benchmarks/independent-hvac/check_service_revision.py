@@ -14,7 +14,6 @@ from pypdf import PdfReader
 from check_program import read, require, sha
 from check_pressure import physical
 from check_shared_air import occupants, check_services
-from check_shared_annual import calculate
 
 
 def tables(capture, items):
@@ -37,7 +36,20 @@ def tables(capture, items):
     return len(cells)
 
 
-def drawing(d, hashes, verify=None, *, paired=False):
+def required_sheets(air, units):
+    """Derive the drawing register from the requested services and unit count."""
+    require(type(units) is int and units > 0, "unit count")
+    labels = {"M-101", "M-501", "M-601"}
+    if "condensate" in air:
+        labels.update(f"M-{502 + i // 12}" for i in range(0, units, 12))
+    if "heat_rejection" in air:
+        labels.update(f"M-{701 + i // 4}" for i in range(0, units, 4))
+        if "outdoor_sound" in air["heat_rejection"]:
+            labels.update(f"M-{401 + i // 4}" for i in range(0, units, 4))
+    return labels
+
+
+def drawing(d, hashes, labels, verify=None, *, paired=False):
     if verify is None:
         verify = d.with_name(d.name + "-verify")
     else:
@@ -65,9 +77,6 @@ def drawing(d, hashes, verify=None, *, paired=False):
         ),
         "fresh Revit read",
     )
-    labels = {"M-101", "M-501", "M-601"}
-    if paired:
-        labels.update(("M-502", "M-701"))
     expected = {hashes[code] for code in labels}
     require(
         len(expected) == len(copy["sheets"]) == len(labels)
@@ -181,6 +190,8 @@ def domain_shells(folder, bank, bounds, sources, steps):
 
 
 def energy_check(root, data, sources, simulation, *, paired=False):
+    from check_shared_annual import calculate
+
     """Recalculate each recorded hour before comparing simultaneous floor peak."""
     annual = data["annual"]
     kind = simulation.get("thermal_domains", "floor")
@@ -273,7 +284,11 @@ def audit(ifc, d, *, capture_dir=None):
         Duties=d / "performance.json",
     ).items():
         require(sha(path) == hashes[k], k)
-    for code in ("M-101", "M-501", "M-601"):
+    brief = read(d / "inputs/brief.json")
+    air = brief["shared_alternative"]["shared_air"]
+    labels = required_sheets(air, issue["units"])
+    require(labels == {k for k in hashes if k.startswith("M-")}, "sheet scope")
+    for code in labels:
         require(sha(d / code / "Drawing.dwg") == hashes[code], "native file " + code)
     require(
         sha(d / "Performance.pdf") == issue["report_sha256"]
@@ -284,8 +299,7 @@ def audit(ifc, d, *, capture_dir=None):
         " ".join(t.extract_text().split())
         for t in PdfReader(d / "Performance.pdf").pages
     )
-    brief = read(d / "inputs/brief.json")
-    paired = "heat_rejection" in brief["shared_alternative"]["shared_air"]
+    paired = "heat_rejection" in air
     if paired:
         require(capture_dir is not None, "separate DX readback required")
         require(
@@ -293,7 +307,7 @@ def audit(ifc, d, *, capture_dir=None):
             and issue["heat_rejection"]["refrigerant_pairs"] == issue["units"],
             "paired scope",
         )
-    check, exports = drawing(d, hashes, capture_dir, paired=paired)
+    check, exports = drawing(d, hashes, labels, capture_dir, paired=paired)
     sources = occupants(ifc, brief, text)
     data = read(d / "performance.json")
     native = read(d / "reopened.json")

@@ -123,7 +123,8 @@ def products(air):
     }
     if (
         not isinstance(cfg, dict)
-        or set(cfg) != numbers | {"basis", "source", "coils", "runs_m", "boundary"}
+        or set(cfg) - {"outdoor_sound"}
+        != numbers | {"basis", "source", "coils", "runs_m", "boundary"}
         or cfg["basis"] not in ("brief", "assumption")
         or not isinstance(cfg["source"], str)
         or not cfg["source"].strip()
@@ -144,6 +145,9 @@ def products(air):
         raise ValueError(
             "Specify DX study basis, coil for each AHU, external runs, access, condensate and acoustic constraints"
         )
+    from . import bank_exterior
+
+    bank_exterior.validate(cfg, air["units"])
     return {u["id"]: screen(u, cfg) for u in air["units"]}
 
 

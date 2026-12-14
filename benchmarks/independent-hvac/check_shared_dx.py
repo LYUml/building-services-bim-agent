@@ -36,7 +36,7 @@ def openings(ifc):
         yield "o" + str(w.id()), (points.min(axis=0) + points.max(axis=0)) * 0.5
 
 
-def noise(ifc, machines, evidence, cfg):
+def noise(ifc, machines, evidence, cfg, tolerance=0.01):
     actual = dict(openings(ifc))
     saved = {p["id"]: p for p in evidence["windows"]}
     require(
@@ -59,16 +59,19 @@ def noise(ifc, machines, evidence, cfg):
             # production divergence coefficient 11 rounds 10 log10(4 pi).
             factor = 10 ** (0.1 * lw) / (2 * math.pi * d * d)
             require(
-                abs(10 * math.log10(factor) - terms[tag]) < 0.01, "window term " + tag
+                abs(10 * math.log10(factor) - terms[tag]) < tolerance,
+                "window term " + tag,
             )
             intensity.append(factor)
         total = 10 * math.log10(math.fsum(intensity))
-        require(abs(total - record["total_dba"]) < 0.01, "source sum " + identifier)
+        require(
+            abs(total - record["total_dba"]) < tolerance, "source sum " + identifier
+        )
         levels[identifier] = total
     highest = max(levels.values())
     require(
         highest <= cfg["window_limit_dba"]
-        and abs(evidence["peak_dba"] - highest) < 0.01
+        and abs(evidence["peak_dba"] - highest) < tolerance
         and abs(highest - levels[evidence["critical"]]) < 1e-5,
         "peak window",
     )
@@ -174,6 +177,137 @@ def drawing_rows(capture):
                 grouped[round(t.dxf.insert.y, 2)].append((t.dxf.insert.x, t.dxf.text))
         rows.extend([[value for _, value in sorted(row)] for row in grouped.values()])
     return rows
+
+
+def exterior(ifc, capture, issue, manifest, dx, units, parts, machines, text, cfg):
+    """Check all outdoor contributions, actual plan geometry, schedule and receiver."""
+    expected = {}
+    rates = cfg["outdoor_sound"]
+    for tag, (xyz, power) in machines.items():
+        limits = rates["by_unit"][parts[tag]["comment"]]
+        expected["O" + tag] = (xyz, power, "Heat Pump", "catalogue")
+        for prefix, role in (("AH", "casing"), ("OA", "intake"), ("EA", "relief")):
+            name = prefix + tag[2:]
+            source = parts[name]
+            require(
+                source["role"] == ports.EQUIPMENT
+                and (prefix == "AH" or source["comment"] == prefix),
+                "missing outdoor sound source " + name,
+            )
+            expected[name] = (
+                source["origin_m"],
+                limits[role],
+                role.title(),
+                limits["basis"],
+            )
+    data = dx["combined"]
+    require(
+        expected.keys() == data["sources"].keys() and not data["field_verified"],
+        "outdoor inventory",
+    )
+    for name, (xyz, power, role, basis) in expected.items():
+        row = data["sources"][name]
+        require(
+            math.dist(xyz, row["xyz"]) < 1e-6
+            and power == row["lwa"]
+            and row["role"].replace("_", " ").title() == role
+            and row["basis"] == basis,
+            "outdoor source " + name,
+        )
+    target = rates["limit_dba"] - rates["reserve_db"]
+    spatial = {k: v[:2] for k, v in expected.items()}
+    count, peak = noise(
+        ifc, spatial, data, dict(cfg, window_limit_dba=target), tolerance=1e-6
+    )
+    receipt = manifest["review_items"]["shared_services"]["heat_rejection"][
+        "combined_sound"
+    ]
+    require(
+        abs(data["headroom_db"] - (target - peak)) < 1e-6
+        and data["reserved_db"] == rates["reserve_db"]
+        and data["target_dba"] == rates["limit_dba"]
+        and receipt["sources"] == len(expected)
+        and receipt["governing_window"] == data["critical"]
+        and abs(receipt["peak_dba"] - peak) < 1e-5
+        and receipt["limit_dba"] == rates["limit_dba"]
+        and receipt["reserve_db"] == rates["reserve_db"]
+        and not receipt["field_verified"],
+        "combined margin",
+    )
+    [critical] = [w for w in data["windows"] if w["id"] == data["critical"]]
+    exports = {
+        s["sha256"]: capture / s["export"]
+        for s in read(capture / "reopen.json")["sheets"]
+    }
+    found = []
+    for label, identity in issue["sha256"].items():
+        if not label.startswith("M-4"):
+            continue
+        doc = ezdxf.readfile(exports[identity])
+        model = doc.modelspace()
+        lines = [
+            (e.dxf.start, e.dxf.end) for e in model.query('LINE[layer=="H-SUPPLY"]')
+        ]
+        dims = sorted(d.get_measurement() for d in model.query("DIMENSION"))
+        runs = sorted(1000 * u["run_m"] for u in units.values())
+        require(
+            len(dims) == len(runs) and np.allclose(dims, runs, atol=0.001, rtol=0),
+            "service plan dimensions",
+        )
+        for tag in machines:
+            pipe = parts["L" + tag]
+            ends = [
+                tuple(1000 * x for x in port["origin_m"][:2])
+                for port in pipe["connectors"]
+            ]
+            require(
+                len(ends) == 2
+                and any(
+                    all(
+                        any(math.dist(tuple(point)[:2], end) < 0.001 for end in ends)
+                        for point in pair
+                    )
+                    and math.dist(*pair) > 0.9 * min(runs)
+                    for pair in lines
+                ),
+                "service plan projection " + tag,
+            )
+        cells = defaultdict(list)
+        for note in model.query('TEXT[layer=="H-NOTE"]'):
+            p = note.dxf.insert
+            cells[round(p.y, 2)].append((p.x, note.dxf.text))
+        for values in cells.values():
+            found.append([s for _, s in sorted(values)])
+    for mark, (_, power, role, basis) in expected.items():
+        labels = [
+            mark,
+            role,
+            f"{power:g}",
+            f"{critical['contributions_dba'][mark]:.2f}",
+        ]
+        require(
+            sum(row[-4:] == labels for row in found) == 1
+            and text.count(" ".join(labels + [basis.replace("_", " ")])) == 1,
+            "source register " + mark,
+        )
+    require(
+        f"Window {data['critical']} / {peak:.2f} dBA" in text
+        and any(
+            any(
+                f"All {len(expected)} sources" in t and f"{peak:.2f} dBA" in t
+                for t in row
+            )
+            for row in found
+        ),
+        "reported outdoor sum",
+    )
+    return dict(
+        sources=len(expected),
+        windows=count,
+        peak_dba=round(peak, 5),
+        after_reserve_db=round(target - peak, 5),
+        field_verified=False,
+    )
 
 
 def audit(ifc, brief, folder, capture, token):
@@ -334,6 +468,12 @@ def audit(ifc, brief, folder, capture, token):
         "pair inventory",
     )
     windows, high = noise(ifc, machines, dx["acoustics"], cfg)
+    require(("combined" in dx) == ("outdoor_sound" in cfg), "sound scope")
+    extra_checks = {}
+    if "outdoor_sound" in cfg:
+        extra_checks["combined"] = exterior(
+            ifc, capture, issue, manifest, dx, units, parts, machines, text, cfg
+        )
     load = sum(powers)
     require(
         abs(load.sum() - perf["annual"]["hvac_kwh"]) < 1e-5
@@ -347,6 +487,7 @@ def audit(ifc, brief, folder, capture, token):
         "limitations",
     )
     return dict(
+        **extra_checks,
         trace=result["service_trace"],
         ports=result["ports"],
         terminal_paths=result["terminal_paths"],

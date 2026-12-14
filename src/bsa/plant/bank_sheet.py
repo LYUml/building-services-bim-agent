@@ -333,7 +333,15 @@ def floor(m, level, measured):
 
         bank_drain.plot(page, measured["condensate"]["lines"])
     if "heat_rejection" in measured:
-        page.text(484, 538, "Heat pump pairs    /    See M-701 onwards", 3.7, True)
+        page.text(
+            484,
+            538,
+            "Outdoor plant M-401    /    Pairs M-701"
+            if "combined" in measured["heat_rejection"]
+            else "Heat pump pairs    /    See M-701 onwards",
+            3.7,
+            True,
+        )
         page.text(665, 538, "Gravity drains    /    See M-502", 3.7, True)
     page.line(6, 282, 830, 282)
     page.text(14, 265, "02    Paired outlets", 6, True)

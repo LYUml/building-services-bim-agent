@@ -27,6 +27,23 @@ def put(p, data="test"):
     return p
 
 
+def test_shared_dwg_scope_follows_the_brief_and_unit_count(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH))
+    from check_service_revision import required_sheets
+
+    original = {"M-101", "M-501", "M-601"}
+    assert required_sheets({}, 4) == original
+    air = {"condensate": {}, "heat_rejection": {}}
+    paired = original | {"M-502", "M-701"}
+    assert required_sheets(air, 4) == paired
+    air["heat_rejection"]["outdoor_sound"] = {}
+    assert required_sheets(air, 4) == paired | {"M-401"}
+    assert required_sheets(air, 5) == paired | {"M-401", "M-402", "M-702"}
+    assert "M-503" in required_sheets(air, 13)
+    with pytest.raises(ValueError, match="unit count"):
+        required_sheets(air, 0)
+
+
 def test_read_dwg_in_sealed_order_and_reject_substitutions(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(BENCH))
     from check_shared_condensate import issued_order, sha

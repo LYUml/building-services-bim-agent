@@ -1,0 +1,20 @@
+{
+  "limit_dba": 55,
+  "reserve_db": 2,
+  "by_unit": {
+    "A": {
+      "basis": "design_limit",
+      "source": "Test an equal procurement ceiling for separate radiated casing, intake termination and relief termination emissions at the proposed operating point. Study only. Obtain rated values and verify the guard band before use.",
+      "casing": 65,
+      "intake": 65,
+      "relief": 65
+    },
+    "B": {
+      "basis": "design_limit",
+      "source": "Test an equal procurement ceiling for separate radiated casing, intake termination and relief termination emissions at the proposed operating point. Study only. Obtain rated values and verify the guard band before use.",
+      "casing": 65,
+      "intake": 65,
+      "relief": 65
+    }
+  }
+}

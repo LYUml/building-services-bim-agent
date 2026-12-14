@@ -324,6 +324,109 @@ def test_no_common_route_can_recover_only_from_authorized_prior_groups(monkeypat
         bank_response.initial_plan(model, b, [], basis)
 
 
+def exterior():
+    b = task()
+    unit = bank("R")
+    nodes = unit["network"]["nodes"]
+    for port, y in (("OA", -1), ("EA", 1)):
+        nodes[port + "R"] = dict(
+            kind="hood", selection=port, xyz=[-2, y, 3], size=[0.6] * 3
+        )
+    cfg = b["shared_air"]["heat_rejection"]
+    a = cfg["outdoor_sound"] = dict(
+        limit_dba=55,
+        reserve_db=2,
+        by_unit=dict(
+            A=dict(
+                basis="design_limit",
+                source="Procurement assumption",
+                casing=65,
+                intake=65,
+                relief=65,
+            )
+        ),
+    )
+    return b, unit, cfg, a
+
+
+def test_exterior_terminals_joint_budget_relocates_pair():
+    from bsa.plant import bank_dx_sheet
+
+    b, u, cfg, a = exterior()
+    m = scene(5)
+
+    def trial():
+        return route(b, [u], m)["heat_rejection"]
+
+    initial = trial()
+    data = initial["combined"]
+    assert set(data["sources"]) == {"AHR", "OAR", "EAR", "OAHR"}
+    assert not data["field_verified"]
+    receiver = data["windows"][0]
+    expected = 10 * math.log10(
+        sum(
+            10 ** (0.1 * row["lwa"])
+            / (2 * math.pi * math.dist(row["xyz"], receiver["xyz"]) ** 2)
+            for row in data["sources"].values()
+        )
+    )
+    assert data["peak_dba"] == pytest.approx(expected, abs=1e-8)
+    assert data["headroom_db"] == pytest.approx(53 - expected)
+    assert initial["pairs"]["AHR"]["inventory"]["external_m"] == 5
+    a["reserve_db"] = 55 - expected + 0.02
+    moved = trial()
+    assert moved["pairs"]["AHR"]["inventory"]["external_m"] == 7
+    assert moved["combined"]["peak_dba"] < expected - 0.02
+    assert "combined sound" in str(moved["rejected"])
+    assert list(bank_dx_sheet.sheets(dict(heat_rejection=moved))) == ["M-401", "M-701"]
+    cfg["runs_m"] = [5]
+    with pytest.raises(ValueError, match="sound"):
+        trial()
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(casing=True),
+        dict(intake=float("nan")),
+        dict(relief=-10),
+        dict(basis="measured"),
+        dict(source=""),
+        dict(extra=9),
+    ],
+)
+def test_invalid_terminal_sound_powers(bad):
+    b, u, cfg, a = exterior()
+    a["by_unit"]["A"].update(bad)
+    with pytest.raises(ValueError, match="sound"):
+        bank_erq.products(b["shared_air"])
+
+
+def test_exterior_clearance_and_changing_source_evidence():
+    from bsa.plant import bank_exterior
+
+    b, u, cfg, a = exterior()
+    with pytest.raises(ValueError, match="near field"):
+        route(b, [u], scene(-2, 1))
+    model = scene(5)
+    data = route(b, [u], model)["heat_rejection"]["combined"]
+    check = deepcopy(data)
+    bank_exterior.compare(check, data)
+    check["windows"][0]["contributions_dba"]["OAR"] = math.nan
+    with pytest.raises(ValueError, match="reopening"):
+        bank_exterior.compare(check, data)
+    check = deepcopy(data)
+    check["sources"]["EAR"]["xyz"][1] += 0.01
+    with pytest.raises(ValueError, match="source"):
+        bank_exterior.compare(check, data)
+    a["by_unit"]["A"]["casing"] = 86
+    with pytest.raises(ValueError, match="budget"):
+        route(b, [u], model)
+    del u["network"]["nodes"]["EAR"]
+    with pytest.raises(ValueError, match="Incomplete"):
+        route(b, [u], model)
+
+
 def test_no_reheat_limit_no_authoring():
     b = task()
     del b["shared_air"]["units"][0]["resistance_reheat_kw"]

@@ -5,9 +5,16 @@ from .bank_sheet import Page
 
 
 def sheets(live):
-    pairs = live.get("heat_rejection", {}).get("pairs", {})
+    from . import bank_exterior_sheet
+
+    dx = live.get("heat_rejection", {})
+    pairs = dx.get("pairs", {})
     return {
-        f"M-{701 + i // 4}": partial(plate, index=i) for i in range(0, len(pairs), 4)
+        **bank_exterior_sheet.sheets(dx),
+        **{
+            f"M-{701 + i // 4}": partial(plate, index=i)
+            for i in range(0, len(pairs), 4)
+        },
     }
 
 
@@ -163,6 +170,10 @@ def plate(m, level, measured, *, index):
 
 def pages(live, page, text, row, checks):
     dx = live["heat_rejection"]
+    if "combined" in dx:
+        from . import bank_exterior_sheet
+
+        bank_exterior_sheet.pages(live, page, text, row, checks)
     receivers = dx["acoustics"]
     pairs = dx["pairs"]
     c = dx["assumptions"]
