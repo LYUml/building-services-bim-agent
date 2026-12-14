@@ -132,6 +132,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         prior_record = json.loads(
             safe(folder / "comparison.json").read_text(encoding="utf8")
         )
+        policy = prior_record.get("revision_trials", {}).get("policy")
         plan, record = bank_feedback.compare(
             m,
             b,
@@ -140,8 +141,8 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             folder,
             review=replay,
             legacy="search_policy" not in prior_record,
-            protect_routes=prior_record.get("revision_trials", {}).get("policy")
-            == "shared-revision/2",
+            protect_routes=policy in {"shared-revision/2", "shared-revision/3"},
+            refine=policy == "shared-revision/3",
             basis=bank_revision.replay_basis(d, issue, m, prior, safe),
         )
         same(

@@ -104,6 +104,22 @@ Both issues ran from the source IFC through `bsa_issue_room_air`, `bsa_reopen_hv
 
 With the private KIT files and the separate review environment, run `python benchmarks/independent-hvac/check_service_revision.py MODEL INITIAL CHANGED`. The checker reads the original rooms, branch pressure and thermal duties, native connector paths, displayed flows, openings, sheet cells and the independent hourly electricity and comfort calculations. It requires the sibling `-verify` folders above. It is specific to this development brief and does not score a blind entry.
 
+### Check the energy cost of a recovered design
+
+The targeted design above is the first qualifying seasonal change. The current search then tries up to two more options. First, for newly heated branches with simulated heat consumption, it lowers the winter request to the occupied heating setpoint. Second, for a recirculating unit with several rooms, it identifies the rooms setting the highest required outdoor air fraction. When only changed rooms govern this fraction, the solver increases their supply floor by one project flow increment and reselects terminals, ducts, plant and balancing. It only simulates this second change if the whole floor requires less outside air and no room changes service group. No room outdoor air requirement is reduced.
+
+Each candidate needs a complete annual run, both comfort checks and unchanged-room protection. A failed option does not displace the last qualifying one. Read `revision_trials.refinement` in `study/comparison.json` for the trial parent, winter adjustments, proposed flow floors, outdoor air totals and any rejection. Each plan retains the installed settings. The solver compares estimated annual HVAC electricity among the eligible alternatives examined. The search has no global optimality guarantee.
+
+| KIT office change with nine occupants in office 204 | First qualifying | Reduced winter request | Revised air fraction |
+|---|---:|---:|---:|
+| Office supply, L/s | 160 | 160 | 170 |
+| Total floor outside air, m³/h | 1406 | 1406 | 1381 |
+| Annual HVAC electricity, kWh | 21419.91 | 21240.26 | 21102.01 |
+| Worst occupied unmet hours | 33.47 | 33.47 | 33.47 |
+| Other rooms with a regression | 0 | 0 | 0 |
+
+The last option was issued from the original IFC and changed brief. Independent review after native reopen found 1.699 kW fan input, 49.239 kW thermal cooling, 31.74 Pa minimum reserve, 6,498 m³/h supply, a peak hourly average of 15.372 kW and 2,977 / 3,091 comfortable hours in the changed office. Against the first qualifying change this saved 317.90 kWh and improved estimated coverage to 90.65%, with 1 and 12 fewer comfortable hours at the two speeds, slightly higher fan power and less pressure margin. Against the three-person initial issue the nine-person case still used 2,610.14 kWh more. The separate whole-floor comparison ended on hold after 14 options including an infeasible flow change. It issued no new native model.
+
 ## Change an issued floor programme
 
 For an occupancy or room-use change, retain the whole native issue including `inputs/brief.json`. Use the same IFC, floor selection, EPW and simulation conditions. The first native issue may use the older sibling `brief.json` only when its digest matches. Never point outputs into the previous issue. Pass `revise_from` to the normal `bsa_issue_plant` and `bsa_review_plant` MCP calls, or use these commands with the installed paths above.

@@ -119,6 +119,7 @@ def compare(
     legacy=False,
     basis=None,
     protect_routes=True,
+    refine=True,
 ):
     attempts = {}
     candidates = {}
@@ -149,6 +150,12 @@ def compare(
                 unit["trim_target"] = {
                     k: target[k] for k in unit["rooms"] if k in target
                 }
+        elif basis and refine:
+            record["trim_target"] = {
+                k: v
+                for unit in choice["banks"]
+                for k, v in unit.get("trim_target", {}).items()
+            }
         path = folder / (name + ".json")
         if review is None:
             save(path, choice)
@@ -194,6 +201,7 @@ def compare(
                 {"original": start},
                 test,
                 attempts,
+                refine=refine,
             )
             recovery["route_first"] = True
             if protected is None:
@@ -297,10 +305,11 @@ def compare(
             test,
             attempts,
             prior_trials=recovery,
+            refine=refine,
         )
     if recovery:
         if protect_routes:
-            recovery["policy"] = "shared-revision/2"
+            recovery["policy"] = "shared-revision/3" if refine else "shared-revision/2"
         response["revision_trials"] = recovery
     status = "selected" if selected else "hold"
     record = dict(
@@ -325,6 +334,10 @@ def compare(
         if "zoning" in recovery:
             record["stop"] += (
                 " Before holding, allow one regrouping with branch heat and up to four seasonal settings."
+            )
+        if "refinement" in recovery:
+            record["stop"] += (
+                " Compare up to two further trials for local heat and mixed-air electricity."
             )
     if review is None:
         for path, pair in snapshots.items():

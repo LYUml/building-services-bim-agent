@@ -122,6 +122,8 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
             "reserve",
             "band",
             "targeted",
+            "minimum",
+            "fraction",
         )
     ]
     for i, (name, v) in enumerate(first):

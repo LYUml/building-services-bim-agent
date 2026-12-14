@@ -15,13 +15,15 @@ def predicted(model, plan, result):
     )
 
 
-def restore(model, b, hashes, baseline, *, zoning=None):
+def restore(model, b, hashes, baseline, *, zoning=None, increase=None):
     """Use the prior supply as a lower bound. Size all equipment and branches again."""
     old = baseline["rooms"]
     keys = {model["ifc_rooms"][r["id"]]["guid"]: r["key"] for r in model["zones"]}
     if keys.keys() != old.keys():
         raise ValueError("Different space identities in prior shared layout")
     flows = {keys[g]: r["supply_lps"] for g, r in old.items()}
+    for k, target in (increase or {}).items():
+        flows[k] = max(flows[k], target)
     settings = {keys[g]: r["control"] for g, r in old.items()}
     heaters = {k for k, v in settings.items() if v["trim"] is not None}
     if zoning:
@@ -134,6 +136,7 @@ def evaluate(
     attempts,
     *,
     prior_trials=None,
+    refine=True,
 ):
     before = basis["previous"]
     sha = basis["previous_issue_sha256"]
@@ -144,6 +147,8 @@ def evaluate(
         policy="shared-revision/1",
     )
     eligible = []
+    qualified_plans = {}
+    qualified_results = {}
 
     def screen(name, choice, result):
         state = predicted(model, choice, result)
@@ -164,6 +169,8 @@ def evaluate(
         )
         if not item["regressions"] and result["status"] == "pass":
             eligible.append(name)
+            qualified_plans[name] = choice
+            qualified_results[name] = result
         return state
 
     initial = {}
@@ -250,6 +257,28 @@ def evaluate(
                                 screen("targeted", adjusted, revised)
                         if eligible:
                             break
+                if refine and eligible and "reversals" in zoning:
+                    from . import bank_energy
+
+                    changed = {
+                        r["key"]
+                        for guid, r in initial[preferred]["rooms"].items()
+                        if before["rooms"][guid]["requirements"] != r["requirements"]
+                    }
+                    record["refinement"] = bank_energy.refine(
+                        model,
+                        b,
+                        hashes,
+                        before,
+                        changed,
+                        zoning,
+                        qualified_plans,
+                        qualified_results,
+                        test,
+                        screen,
+                        eligible,
+                        attempts,
+                    )
     selected = min(
         eligible,
         key=lambda n: (attempts[n]["electric_kwh"], attempts[n]["installed_w"], n),
@@ -322,7 +351,9 @@ def report(recovery, record, live, page, text, row, checks, numbers):
     text(
         36,
         367,
-        "Zones restores prior groups with branch heat. Seasonal trials adjust the new heaters. Targeted raises only residual cold requests."
+        "Minimum reduces winter branch heat. Fraction tests extra supply to reduce excess outside air. Both retain all room checks."
+        if "refinement" in recovery
+        else "Zones restores prior groups with branch heat. Seasonal trials adjust the new heaters. Targeted raises only residual cold requests."
         if "zoning" in recovery
         else "Retain preserves prior minimum flows. Limit and lower reduce the winter request. Joint also adjusts local heat within that band.",
         9,
