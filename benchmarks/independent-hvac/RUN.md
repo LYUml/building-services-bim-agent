@@ -20,6 +20,23 @@ Run cases in numeric order. For each case run label A then B. For the revision r
 
 Run only the submitted programs after inspection. Use a neutral operator to transport host code. The operator may provide the pyRevitRunner journal, pass native API handles, check path ownership, return unedited results and close the dedicated process. Each entry authors its own models, drawings, analysis and checks. No production work in the other station, no review hints and no repair by the operator. Keep pre-existing sessions untouched. The participant must explicitly account for any failed deliveries. Lock all six initial attempts before disclosing the same change to either entry. Retain each side's own initial sources for the change. Do not permit one side to inspect the other's results.
 
+## Anonymous plot and report review
+
+The previous selection above documents a retired trial. Exclude those sites and their other exports from future draws. Keep the original scores and rules. The current `seals.lock_contract` includes the exact visual review source in every new freeze. Keep a separate operator, reviewer and identity key. Do not give the reviewer station access, filenames, native file metadata, execution logs, the alias map or the operator study.
+
+After both round seals the operator runs the following from the frozen harness, using PyMuPDF 1.26.7 and new private directories outside the study.
+
+```text
+python visual_review.py prepare ROOT DRAW_SHA REVISION_SHA PACKET
+python visual_review.py lock ROOT PACKET_SHA PACKET FEEDBACK
+```
+
+Keep the first command's digest as PACKET_SHA. Before requesting observations, screen the derivative pages for residual identities, including raster logos, author credits and links. Keep any disclosure or withheld document in the evidence. Never alter a sealed original, hide an engineering result or silently drop an unsuccessful entry. The reader should receive only PACKET. The six random aliases pair the initial and revision pages without revealing their production slots. The PNGs omit source metadata. Narrow masks cover matched tool labels and provenance hashes. Styles and rasterized identities can remain recognizable. If anonymity is compromised, record exposure and hold independence.
+
+Have a separate reader return `FEEDBACK/<alias>/<phase>/findings.json` for all twelve issues. Set `card` to the exact corresponding `pages.json` object, `identity_observed` to a boolean and `notes` to an object keyed by every PNG name. Each note has a nonempty `finding` and a `status` of `pass`, `fail` or `pending`. Return empty notes for an empty issue. Review geometry, labels, legends, readability, consistency and limitations. An unavailable or incomplete document stays unresolved.
+
+Run the second command and retain its digest separately. Pass that digest to `seals.lock_review(..., visual=digest)` when combining observed results with private evidence. The lock binds both round seals, page hashes and judgments to their exact attempts. It prevents an all-pass decision with missing or unresolved observations. The operator must still verify plot and report coverage against native and source records.
+
 ## Independent review
 
 Use a fresh anonymous review record per issue. Keep execution identity and tool provenance separate from engineering review. Use native Revit and AutoCAD reopen, read-only port capture, visual review of all plots and the independent performance checks in [REVIEW.md](REVIEW.md). Trace every segment through two-port bends, including each gravity fall. Record unverified fittings and branches. A passive bidirectional pipe does not relax the directional requirements at a condensate source and receiver. Keep net vertical drops and check local slope independently. No shared production or issue corrections in the review.

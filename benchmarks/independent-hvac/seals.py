@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from pathlib import Path
 import re
 import secrets
 import shutil
@@ -136,6 +137,12 @@ def lock_contract(target, candidate, criteria, brief, change, resources):
     refs = snapshot(resources, private / "references")
     rules = snapshot(criteria, private / "rules")
     require(refs and rules, "Freeze resources and review rules")
+    policy = Path(__file__).with_name("visual_review.py")
+    if policy.name not in rules:
+        target_policy = private / "rules" / policy.name
+        shutil.copyfile(policy, target_policy)
+        rules[policy.name] = sha(target_policy)
+    require(rules[policy.name] == sha(policy), "Use the current visual reviewer")
     for name, p in sources.items():
         shutil.copyfile(p, private / (name + ".md"))
     salt = secrets.token_hex(32)
@@ -143,7 +150,7 @@ def lock_contract(target, candidate, criteria, brief, change, resources):
     return commit(
         target / "freeze.json",
         dict(
-            schema="independent-hvac/1",
+            schema="independent-hvac/2",
             candidate=candidate,
             rules=rules,
             references=refs,
@@ -393,11 +400,16 @@ def validate_verdict(key, attempt, source, rows):
     return verdict
 
 
-def lock_review(root, draw_hash, last, reviews):
+def lock_review(root, draw_hash, last, reviews, *, visual=None):
     from quality import evaluate
 
     check(root, draw_hash)
     revision = verify_round(root, draw_hash, "revision", last)
+    receipts = None
+    if "visual_review.py" in read(root / "freeze.json")["rules"]:
+        import visual_review
+
+        receipts = visual_review.verify(root, draw_hash, last, visual)
     states = dict(revision=revision, initial=read(root / "initial.json"))
     require(
         set(reviews)
@@ -410,6 +422,8 @@ def lock_review(root, draw_hash, last, reviews):
         phase, case, slot = key
         attempt = states[phase]["attempts"][case + slot]
         verdict = validate_verdict(key, attempt, source, rows)
+        if receipts is not None:
+            visual_review.gate(receipts["/".join(key)], attempt, verdict)
         submission = root.joinpath("locked", *key, "submission")
         if all(row["status"] == "pass" for row in verdict["gates"].values()):
             basis = read(source / "basis.json")
@@ -431,7 +445,13 @@ def lock_review(root, draw_hash, last, reviews):
         )
     return commit(
         root / "reviews.json",
-        dict(draw=draw_hash, last=last, files=files, observations=observations),
+        dict(
+            draw=draw_hash,
+            last=last,
+            files=files,
+            observations=observations,
+            **(dict(visual=visual) if receipts is not None else {}),
+        ),
     )
 
 
@@ -441,6 +461,10 @@ def reveal(root, draw_hash, review):
     verdicts = read(root / "reviews.json")
     require(verdicts["draw"] == draw_hash, "Review belongs to another trial")
     verify_round(root, draw_hash, "revision", verdicts["last"])
+    if "visual_review.py" in read(root / "freeze.json")["rules"]:
+        import visual_review
+
+        visual_review.verify(root, draw_hash, verdicts["last"], verdicts.get("visual"))
     for name, rows in verdicts["files"].items():
         require(index(root / "reviews" / name) == rows, "Anonymous verdicts changed")
     return read(root / "private/mapping.json")["labels"]

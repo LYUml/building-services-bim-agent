@@ -16,6 +16,7 @@ try:
     import parity
     import quality
     import seals
+    import visual_review
 finally:
     sys.path.pop(0)
 
@@ -67,6 +68,95 @@ def submit(root, d, phase, first=None):
             "observations or failure",
         )
     return s
+
+
+def test_separate_visual_observations_before_joining_provenance(tmp_path):
+    pdf = pytest.importorskip("pymupdf")
+    if pdf.VersionBind != visual_review.RENDERER:
+        pytest.skip("The operator uses the pinned PDF engine")
+    root = tmp_path / "operator"
+    rules = tmp_path / "rules"
+    rules.mkdir()
+    (rules / "visual_review.py").write_bytes(Path(visual_review.__file__).read_bytes())
+    candidate = dict(
+        commit="a" * 40,
+        archive="b" * 64,
+        verified_files=1,
+        comparison=dict(control_imports_bsa=False),
+    )
+    frozen = seals.lock_contract(
+        root,
+        candidate,
+        rules,
+        put(tmp_path / "brief", "task"),
+        put(tmp_path / "change", "edit"),
+        put(tmp_path / "refs" / "data").parent,
+    )
+    draw = seals.draw(
+        root, frozen, {k: put(tmp_path / (k + ".ifc"), k) for k in seals.CASES}
+    )
+    last = None
+    for phase in seals.ROUNDS:
+        start = submit(root, draw, phase, last)
+        for case, slot in seals.entries():
+            folder = seals.station(root, phase, case, slot) / "submission"
+            folder.mkdir(parents=True, exist_ok=True)
+            put(folder / "work.txt", case + slot)
+            doc = pdf.open()
+            page = doc.new_page()
+            page.insert_text((20, 40), "BSA     Zone 01    85 L/s")
+            if case == "case-2":
+                page.insert_text((30, 90), "C:/Users/Author/project")
+            doc.set_metadata(dict(author="Producer"))
+            doc.save(folder / "RevealingName.pdf")
+            doc.close()
+        last = seals.finish(root, draw, phase, start)
+    packet = tmp_path / "anonymous"
+    anchor = visual_review.prepare(root, draw, last, packet)
+    with pytest.raises(ValueError, match="Lock visual"):
+        seals.lock_review(root, draw, last, {})
+    notes = tmp_path / "feedback"
+    cards = sorted(packet.glob("*/*/pages.json"))
+    assert len(cards) == 12 and len({p.parents[1] for p in cards}) == 6
+    assert sum(seals.read(p)["withheld"] for p in cards) == 4
+    for path in cards:
+        assert "RevealingName" not in path.read_text()
+        card = seals.read(path)
+        put(
+            notes / path.relative_to(packet).parent / "findings.json",
+            dict(
+                card=card,
+                identity_observed=False,
+                notes={
+                    name: dict(status="pass", finding="Flow readable")
+                    for name in card["pages"]
+                },
+            ),
+        )
+    page = next(packet.rglob("*.png"))
+    original = page.read_bytes()
+    assert b"Producer" not in original
+    page.write_bytes(original + b"x")
+    with pytest.raises(ValueError, match="pages changed"):
+        visual_review.lock(root, anchor, packet, notes)
+    page.write_bytes(original)
+    locked = visual_review.lock(root, anchor, packet, notes)
+    receipts = visual_review.verify(root, draw, last, locked)
+    assert len(receipts) == 12
+    issue = receipts["initial/case-1/A"]
+    assert issue["complete"] and not issue["unresolved"]
+    attempt = seals.read(root / "initial.json")["attempts"]["case-1A"]
+    passing = dict(gates={n: dict(status="pass") for n in seals.GATES})
+    visual_review.gate(issue, attempt, passing)
+    with pytest.raises(ValueError, match="identity"):
+        visual_review.gate(dict(issue, exposed=True), attempt, passing)
+    with pytest.raises(ValueError, match="outstanding"):
+        visual_review.gate(dict(issue, unresolved=1), attempt, passing)
+    with pytest.raises(ValueError, match="Different anonymous"):
+        visual_review.gate(issue, {}, passing)
+    (root / "private/visual-lock.json").write_bytes(b"{}")
+    with pytest.raises(ValueError, match="Lock visual"):
+        visual_review.verify(root, draw, last, locked)
 
 
 def test_frozen_sources_and_hidden_change(study):
@@ -167,6 +257,15 @@ def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path
         "previous_unchanged"
     ]
     assert not seals.read(root / "initial.json")["attempts"]["case-1A"]["files"]
+    packet = tmp_path / "anonymous"
+    anchor = visual_review.prepare(root, d, last, packet)
+    notes = tmp_path / "feedback"
+    for card in packet.glob("*/*/pages.json"):
+        put(
+            notes / card.relative_to(packet).parent / "findings.json",
+            dict(card=seals.read(card), notes={}, identity_observed=False),
+        )
+    locked = visual_review.lock(root, anchor, packet, notes)
     reviews = {}
     for phase in seals.ROUNDS:
         attempts = seals.read(root / (phase + ".json"))["attempts"]
@@ -190,7 +289,7 @@ def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path
             put(folder / "verdict.json", review)
             reviews[key] = folder
     with pytest.raises(ValueError, match="every attempt"):
-        seals.lock_review(root, d, last, {})
+        seals.lock_review(root, d, last, {}, visual=locked)
     p = folder / "verdict.json"
     for broken, error in [
         ({}, "identify"),
@@ -220,10 +319,10 @@ def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path
     ]:
         put(p, broken)
         with pytest.raises(ValueError, match=error):
-            seals.lock_review(root, d, last, reviews)
+            seals.lock_review(root, d, last, reviews, visual=locked)
         assert not (root / "reviews").exists()
     put(p, review)
-    stamp = seals.lock_review(root, d, last, reviews)
+    stamp = seals.lock_review(root, d, last, reviews, visual=locked)
     keys = seals.reveal(root, d, stamp)
     assert all(set(row.values()) == set(seals.PARTIES) for row in keys.values())
     decision = quality.result(root, d, stamp)
