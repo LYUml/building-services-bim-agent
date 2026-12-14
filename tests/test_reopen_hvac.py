@@ -1,8 +1,11 @@
 """Independent physical checks and host boundary tests without writing Autodesk files."""
 
+import json
 import math
 from pathlib import Path
 import runpy
+import sys
+from types import SimpleNamespace
 
 import pytest
 from bsa import revit_services as capture
@@ -243,6 +246,86 @@ def test_production_direction(service, which, required):
             check_flow_direction(
                 s, s[which], "line", dict(values, direction="Bidirectional")
             )
+
+
+def test_reopened_document_retains_warning_ids(monkeypatch, tmp_path):
+    model = str(tmp_path / "private.rvt")
+    receipt = tmp_path / "services.json"
+    closed = []
+
+    # GetWarnings returns FailureMessage, even outside a transaction.
+    def warning(text, *ids):
+        return SimpleNamespace(
+            GetDescriptionText=lambda: text,
+            GetFailingElements=lambda: [SimpleNamespace(Value=i) for i in ids],
+            GetAdditionalElements=lambda: [SimpleNamespace(Value=91)] if ids else [],
+        )
+
+    doc = SimpleNamespace(
+        PathName=model,
+        IsFamilyDocument=False,
+        IsWorkshared=False,
+        IsModelInCloud=False,
+        GetWarnings=lambda: [warning("overlap", 42, 2**33), warning("document")],
+        Close=closed.append,
+    )
+    app = SimpleNamespace(
+        VersionNumber="2027", VersionBuild="test", OpenDocumentFile=lambda _: doc
+    )
+    info = SimpleNamespace(IsWorkshared=False, Format="2027", Dispose=lambda: None)
+    db = SimpleNamespace(
+        BuiltInParameter=None,
+        BuiltInCategory=None,
+        Domain=SimpleNamespace(DomainHvac=1, DomainPiping=2),
+        ConnectorType=SimpleNamespace(End=1, Curve=2, Physical=3),
+        BasicFileInfo=SimpleNamespace(Extract=lambda _: info),
+        FilteredElementCollector=lambda _: SimpleNamespace(
+            WhereElementIsNotElementType=lambda: []
+        ),
+    )
+    monkeypatch.setitem(sys.modules, "Autodesk.Revit", SimpleNamespace(DB=db))
+    runpy.run_path(
+        str(Path(capture.__file__).with_name("_read_services.py")),
+        init_globals={
+            "__revit__": SimpleNamespace(Application=app),
+            "JOB": dict(model=model, output=str(receipt)),
+        },
+    )
+    assert closed == [False]
+    data = json.loads(receipt.read_text(encoding="utf8"))
+    assert "error" not in data
+    assert data["warnings"] == [
+        {"message": "overlap", "ids": [42, 2**33], "reference_ids": [91]},
+        {"message": "document", "ids": [], "reference_ids": []},
+    ]
+
+
+def test_warning_location_never_promotes_system_membership_to_failure():
+    data = dict(
+        elements=[
+            dict(id=9, mark="GR1", connectors=[dict(system="Drain")] * 2),
+            dict(id=7, mark="GR2", connectors=[dict(system="Drain")]),
+            dict(id=6, mark="GR3", connectors=[dict(system="Drain: West")]),
+        ],
+        warnings=[
+            dict(message="Drain: check", ids=[9], reference_ids=[30]),
+            dict(message="Drain: check", ids=[]),
+            dict(message="Drain：检查", ids=[]),
+            dict(message="Drain: West: ambiguous", ids=[]),
+            dict(message="Drainage: check", ids=[]),
+        ],
+    )
+    result = capture.warning_locations(data)
+    a, b, c, d, e = result["warnings"]
+    assert a["failing"] == [dict(id=9, mark="GR1")]
+    assert a["references"] == [dict(id=30, mark=None)]
+    assert a["system_name_hint"] is None
+    assert b["system_name_hint"] == c["system_name_hint"] == "Drain"
+    assert not b["failing"] and not c["failing"]
+    assert d["system_name_hint"] is e["system_name_hint"] is None
+    assert result["system_members"] == {
+        "Drain": [dict(id=7, mark="GR2"), dict(id=9, mark="GR1")]
+    }
 
 
 def test_job_closes_after_read_error(monkeypatch, tmp_path):

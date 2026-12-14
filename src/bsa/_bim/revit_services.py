@@ -15,6 +15,42 @@ def write(out, data):
         json.dump(data, f, indent=2, allow_nan=False)
 
 
+def warning_locations(capture):
+    """Keep explicit Revit IDs distinct from leads based on the system name."""
+    marks = {e["id"]: e["mark"] for e in capture["elements"]}
+    systems = {}
+    for e in capture["elements"]:
+        for port in e["connectors"]:
+            name = port.get("system")
+            if name:
+                systems.setdefault(name, set()).add(e["id"])
+
+    def owners(ids):
+        return [dict(id=i, mark=marks.get(i)) for i in sorted(ids)]
+
+    rows, members = [], {}
+    for w in capture["warnings"]:
+        message = w["message"]
+        hint = None
+        if not w["ids"]:
+            # Multiple prefixes can match if the system name contains a colon.
+            prefixes = [message[:i] for i, c in enumerate(message) if c in ":："]
+            matches = [name for name in prefixes if name in systems]
+            if len(matches) == 1:
+                hint = matches[0]
+                if hint not in members:
+                    members[hint] = owners(systems[hint])
+        rows.append(
+            dict(
+                message=message,
+                failing=owners(w["ids"]),
+                references=owners(w.get("reference_ids", [])),
+                system_name_hint=hint,
+            )
+        )
+    return dict(warnings=rows, system_members=members)
+
+
 def observe(model, out, revit, runner):
     copy = out / "submitted.rvt"
     shutil.copyfile(model, copy)
@@ -37,7 +73,7 @@ def observe(model, out, revit, runner):
         raise ValueError("Unrecognized native readback")
     elements = capture["elements"]
     ports = [p for item in elements for p in item["connectors"]]
-    return dict(
+    metadata = dict(
         sha256=digest,
         reader_sha256=file_hash(reader),
         runner_sha256=file_hash(runner),
@@ -53,6 +89,25 @@ def observe(model, out, revit, runner):
         links=len(capture["link_instances"]),
         warnings=len(capture["warnings"]),
     )
+    if capture["warnings"]:
+        path = out / "warnings.json"
+        locations = warning_locations(capture)
+        rows = locations["warnings"]
+        write(
+            path,
+            dict(
+                capture_sha256=metadata["capture_sha256"],
+                scope="Failing IDs and references come from Revit. System membership based on message text is a lead for inspection only.",
+                **locations,
+            ),
+        )
+        metadata.update(
+            warning_file=path.name,
+            warning_sha256=file_hash(path),
+            warnings_without_failing_ids=sum(not r["failing"] for r in rows),
+            warnings_with_system_leads=sum(bool(r["system_name_hint"]) for r in rows),
+        )
+    return metadata
 
 
 def run(model, out, *, revit, runner, drawings=(), autocad=None):

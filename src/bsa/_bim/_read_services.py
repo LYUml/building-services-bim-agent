@@ -186,10 +186,13 @@ def inventory():
         link_instances=links,
         revit_build=app.VersionBuild,
         revit_version=app.VersionNumber,
+        # Persistent FailureMessage uses a different API from a transaction's
+        # FailureMessageAccessor. Preserve every warning, including empty ID sets.
         warnings=[
             dict(
                 message=w.GetDescriptionText(),
-                ids=[int(x.Value) for x in w.GetFailingElementIds()],
+                ids=sorted(int(x.Value) for x in w.GetFailingElements()),
+                reference_ids=sorted(int(x.Value) for x in w.GetAdditionalElements()),
             )
             for w in doc.GetWarnings()
         ],
