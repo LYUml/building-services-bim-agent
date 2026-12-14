@@ -137,12 +137,23 @@ def lock_contract(target, candidate, criteria, brief, change, resources):
     refs = snapshot(resources, private / "references")
     rules = snapshot(criteria, private / "rules")
     require(refs and rules, "Freeze resources and review rules")
-    policy = Path(__file__).with_name("visual_review.py")
-    if policy.name not in rules:
-        target_policy = private / "rules" / policy.name
-        shutil.copyfile(policy, target_policy)
-        rules[policy.name] = sha(target_policy)
-    require(rules[policy.name] == sha(policy), "Use the current visual reviewer")
+    for name in (
+        "visual_review.py",
+        "contest.py",
+        "host_request.py",
+        "isolation.py",
+        "transport.py",
+        "seals.py",
+    ):
+        policy = Path(__file__).with_name(name)
+        if name not in rules:
+            target_policy = private / "rules" / name
+            shutil.copyfile(policy, target_policy)
+            rules[name] = sha(target_policy)
+        require(
+            rules[name] == sha(policy),
+            "Use the current reviewer and station software " + name,
+        )
     for name, p in sources.items():
         shutil.copyfile(p, private / (name + ".md"))
     salt = secrets.token_hex(32)
