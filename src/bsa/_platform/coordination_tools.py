@@ -66,6 +66,8 @@ def catalogue():
                  'BCF with optional Revit readback or IFC','linked issues, descriptions and unresolved references'))
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
                  'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
+    rows.append(('room HVAC delivery','bsa coordination deliver-hvac','bsa_deliver_hvac',
+                 'IFC or surveyed rooms, room-air brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
                  'IFC or surveyed rooms, product brief, EPW and optional proposal','native room circuits, DWGs, hourly checks and performance report'))
     rows.append(('shared air design','bsa coordination design-plant','bsa_design_plant',
@@ -165,6 +167,11 @@ def configure(sub):
     reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
     reconcile.add_argument('--stage-presets',action='store_true',help='Set all terminal presets on a working copy only, including incomplete systems. Always returns review.')
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
+    deliver=commands.add_parser('deliver-hvac',help='Design, simulate, issue and reopen a private HVAC review package using the hosts found by Setup')
+    for key in ('model','brief'):deliver.add_argument(key,type=Path)
+    for key in ('weather','out','work','revit','runner','autocad','revise-from'):
+        deliver.add_argument('--'+key,type=Path,required=key in ('weather','out'))
+    deliver.add_argument('--previous-sha256',help='Manifest SHA-256 saved separately when issuing the previous package')
     package=commands.add_parser('package-hvac',help='Recheck a shared-air or split issue and copy one set of native files and evidence for private project review')
     package.add_argument('model',type=Path)
     package.add_argument('issued',type=Path)
@@ -362,12 +369,16 @@ def dispatch(args):
     elif args.operation=='design-air':
         from .residential_design import design
         result=design(args.inventory,args.brief,args.out,library=args.library)
-    elif args.operation in ('issue-air-floor','issue-residential'):
+    elif args.operation in ('issue-air-floor','issue-residential','deliver-hvac'):
         hosts={'revit':args.revit,'runner':args.runner,'autocad':args.autocad}
         if not all(hosts.values()):
             config=json.loads((workspace.ROOT/'.bsa/setup-result.json').read_text(encoding='utf-8'))
             hosts={k:v or config['floor_hosts'][k] for k,v in hosts.items()}
-        if args.operation=='issue-residential':
+        if args.operation=='deliver-hvac':
+            from .roomair.delivery import run
+            result=run(args.model,args.brief,args.out,weather=args.weather,work=args.work,
+                       revise_from=args.revise_from,previous_sha256=args.previous_sha256,**hosts)
+        elif args.operation=='issue-residential':
             from .residential_issue import run
             result=run(args.inventory,args.brief,args.out,proposal=args.proposal,**hosts)
         else:
@@ -442,7 +453,7 @@ def dispatch(args):
         return 0 if result['status']=='connected' else 2
     if args.operation=='reconcile-airflow':
         return 0 if result['status']=='reconciled' else 2
-    if args.operation in ('design-plant','issue-plant') and result.get('status')=='hold':
+    if args.operation in ('design-plant','issue-plant','deliver-hvac') and result.get('status')=='hold':
         return 2
     if args.operation=='review-air-design':
         return 0 if result['status']=='pass' else 2

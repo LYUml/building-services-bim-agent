@@ -57,6 +57,8 @@ to this skill. MCP clients can read the same files under
 
 ## Check a native HVAC handoff
 
+When starting from supported [room HVAC inputs](../../../docs/workflow/COORDINATION_TOOLS.md#deliver-a-room-hvac-design), use `bsa_deliver_hvac`. Check the separate readback, the saved manifest digest and outstanding reviews. A withheld transfer must stay in the working directory. Recheck after any subsequent move.
+
 For supported shared-air and ducted split issues use [the local review package](../../../docs/workflow/COORDINATION_TOOLS.md#local-hvac-review-package). Verify the delivered folder with `bsa_verify_hvac_package` against the producer's separately recorded digest. Review `review_items`, then reopen the actual package model and drawings into a different folder with `bsa_reopen_hvac`. Compare their hashes against the issue. Read every plot and inspect the coordinated sheets, terminal schedules, native services and report. Preserve the earlier issue for a separate revision check. File integrity alone cannot confirm an engineering result.
 
 ## Review partitioned residential HVAC

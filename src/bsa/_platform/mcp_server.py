@@ -183,6 +183,15 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       revise_from=local(revise_from) if revise_from else None,proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_deliver_hvac(model:str,brief:str,weather:str,out:str,work:str|None=None,revise_from:str|None=None,previous_sha256:str|None=None)->dict[str,Any]:
+        """Deliver from IFC or surveyed rooms, a room-air brief and EPW. Design, simulate, issue, package and reopen the actual transfer in Revit and AutoCAD. Use a new out and optional separate new work directory. For changes give the previous package and its saved manifest digest. Pending checks require review."""
+        if not (revit and pyrevit_runner and options.get("autocad")):
+            raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
+        return invoke("bsa.roomair.delivery.run",local(model),local(brief),local(out),weather=local(weather),
+                      work=local(work) if work is not None else None,revise_from=local(revise_from) if revise_from is not None else None,
+                      previous_sha256=previous_sha256,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
+
+    @server.tool(annotations=write)
     def bsa_package_hvac(model:str,issued:str,out:str,revise_from:str|None=None)->dict[str,Any]:
         """Recheck an issued shared-air or ducted split design and copy the single native model, plotted drawings, report and replay evidence to a new local review directory. Use the original model and, for changes, the previous issue. Keep private within the project. No new host run or approval."""
         return invoke("bsa.roomair.transmittal.run",local(model),local(issued),local(out),revise_from=local(revise_from) if revise_from else None)

@@ -112,6 +112,44 @@ def test_changed_package_never_verifies(setup, action):
         tr.verify(out, token)
 
 
+@pytest.mark.parametrize(
+    "action", ["transient", "persistent", "other", "appears", "input", "copy"]
+)
+def test_rename_revalidates_without_overwriting(setup, monkeypatch, action):
+    model, root, out = setup
+    rename = tr.Path.rename
+    waits = []
+    monkeypatch.setattr(tr.time, "sleep", waits.append)
+
+    def attempt(path, dest):
+        if action == "transient" and waits:
+            return rename(path, dest)
+        if action == "appears":
+            write(dest / "user.txt", "keep")
+        if action == "input":
+            write(root / "Air.rvt", "changed")
+        if action == "copy":
+            write(path / "Air.rvt", "changed")
+        failure = PermissionError("busy")
+        failure.winerror = 17 if action == "other" else 5
+        raise failure
+
+    monkeypatch.setattr(tr.Path, "rename", attempt)
+    if action == "transient":
+        result = tr.run(model, root, out)
+        assert len(waits) == 1
+        assert tr.verify(out, result["manifest_sha256"])["status"] == "verified_copy"
+        return
+    with pytest.raises((PermissionError, ValueError)):
+        tr.run(model, root, out)
+    if action == "appears":
+        assert (out / "user.txt").read_text() == "keep"
+        assert not (out / "Air.rvt").exists()
+    else:
+        assert not out.exists()
+    assert len(waits) == {"persistent": 6, "other": 0}.get(action, 1)
+
+
 def test_race_has_no_visible_delivery_or_lost_original(setup, monkeypatch):
     model, root, out = setup
     f = root / "Air.rvt"

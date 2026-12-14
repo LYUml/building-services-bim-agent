@@ -1,5 +1,28 @@
 # BIM and CAD coordination tools
 
+## Deliver a room HVAC design
+
+Start with `bsa_deliver_hvac` for a [supported room-air brief](IFC_ROOM_AIR.md), its original IFC or surveyed room model, and matching weather. This uses the normal design, simulation and native issue workflow, including a permitted [shared alternative](SHARED_AIR.md) where applicable. The command takes project inputs and requires no project-specific Autodesk scripts. The brief must already express the engineering scope, assumptions and permitted product choices. Complete intake and resolve unsupported room geometry first.
+
+After Setup, run these commands from the installation root with a host-selected project. The CLI uses the Revit, runner and AutoCAD paths from Setup unless overridden explicitly. MCP takes them only at server startup. Keep two new locations on the same volume. `work` defaults to the output name with `-work` appended. To separate private history from a submission, give `--work` explicitly.
+
+```powershell
+$project = $env:BSA_PROJECT_ROOT
+$bsa = ".\.bsa\venv\Scripts\bsa.exe"
+$first = & $bsa coordination deliver-hvac "$project\building.ifc" "$project\brief.json" --weather "$project\station.epw" --out "$project\Initial" | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $first.status -ne 'delivered_for_review') { throw 'Inspect the issue hold before continuing' }
+$first | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 "$project\initial-receipt.json"
+$second = & $bsa coordination deliver-hvac "$project\building.ifc" "$project\change.json" --weather "$project\station.epw" --revise-from "$project\Initial" --previous-sha256 $first.manifest_sha256 --out "$project\Changed" | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $second.status -ne 'delivered_for_review') { throw 'Keep the first delivery and inspect the revision hold' }
+$second | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 "$project\changed-receipt.json"
+```
+
+For MCP supply `model`, `brief`, `weather`, `out` and optional `work` relative to the selected project. On changes add both `revise_from` pointing to the previous delivery and `previous_sha256` from its separate receipt. The previous files are verified before design and again before handoff. Keep them for rollback.
+
+The working directory contains the full issue, recalculation history and a separate readback of the transfer. Revit reads the saved RVT again, with element and connector IDs governing comparisons. The check covers the captured inventory, physical paths, warnings and schedule values. AutoCAD opens each transferred DWG and the checker compares editable entities, dimensions and layer properties with the drawing source. A host fault, changed input, coverage gap or readback mismatch leaves the proposed handoff unpublished. Inspect `hold.json` in the working directory and any partial evidence. Use a fresh name for the corrected attempt.
+
+`delivered_for_review` establishes a reproducible copy with matching native readback. Check `review_items`, inspect all plots and read the simulation assumptions. Outstanding ratings, site evidence and commissioning remain open. The [separate package commands](#local-hvac-review-package) support issues already on disk.
+
 ## Issue from architecture
 
 Use `bsa_issue_plant` for [shared air](SHARED_AIR.md) or `bsa_issue_room_air` for [split rooms](IFC_ROOM_AIR.md). Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs and [annual shared floor changes](SHARED_AIR.md#change-an-issued-floor-programme).

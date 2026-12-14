@@ -501,6 +501,8 @@ design review linked to their own requirements and evidence.
 
 ### Issue native room HVAC for review
 
+For supported split and shared fallback designs, prefer [`bsa_deliver_hvac`](../../../docs/workflow/COORDINATION_TOOLS.md#deliver-a-room-hvac-design) from the original room inputs through native handoff and fresh readback. Preserve the previous package and its separate manifest digest for revisions. Review every hold before relying on a result.
+
 For a named IFC floor use the supported [room issue workflow](../../../docs/workflow/COORDINATION_TOOLS.md#issue-from-architecture). If the project permits a shared-air alternative, keep the same room scope and loads in one brief. Use `bsa_issue_room_air` with the original IFC, project brief and EPW. A shared issue identifies `bsa_review_plant` as its reviewer. For changes, set `revise_from` to the unchanged prior issue and issue into a new directory. Use the built-in author and readback before considering project code.
 
 Use `bsa_package_hvac` for a [local review copy](../../../docs/workflow/COORDINATION_TOOLS.md#local-hvac-review-package) with a single native model and the formal drawings. Keep the returned digest separately, verify it after copying and carry forward open review items. Leave host journals, scratch models and temporary exports in the working directory.

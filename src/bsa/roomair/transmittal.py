@@ -7,6 +7,7 @@ import re
 import shutil
 import stat
 from tempfile import TemporaryDirectory
+import time
 
 from bsa import drawing_document, workspace
 from bsa.plant import issue_audit
@@ -288,6 +289,26 @@ def verify(package, manifest_sha256):
     )
 
 
+def publish(package, target, token, check_inputs):
+    """Rename a verified directory, tolerating only brief Windows handle contention."""
+    delays = iter((0.05, 0.2, 0.5, 1, 2, 3))
+    while True:
+        if package.resolve() != package or target.resolve() != target:
+            raise ValueError("Delivery location changed")
+        verify(package, token)
+        check_inputs()
+        if target.exists() or target.is_symlink():
+            raise ValueError("Delivery destination appeared during review")
+        try:
+            package.rename(target)
+            return
+        except OSError as error:
+            delay = next(delays, None)
+            if delay is None or getattr(error, "winerror", None) not in (5, 32, 33):
+                raise
+            time.sleep(delay)
+
+
 def run(model, issued, out, *, revise_from=None):
     """Transfer the exact verified artifacts once. Project data stays local."""
     model, root, result = (Path(p).resolve() for p in (model, issued, out))
@@ -335,8 +356,14 @@ def run(model, issued, out, *, revise_from=None):
         with receipt.open("x", encoding="utf8") as stream:
             json.dump(manifest, stream, indent=2, sort_keys=True, allow_nan=False)
         token = sha(receipt)
-        verify(bundle, token)
-        bundle.rename(result)
+
+        def check_inputs():
+            if sha(model) != source:
+                raise ValueError("Project changed during handoff")
+            for path, h in files.items():
+                retain(files, root, path, h)
+
+        publish(bundle, result, token, check_inputs)
     return dict(
         status="copied_for_review",
         directory=str(result),
