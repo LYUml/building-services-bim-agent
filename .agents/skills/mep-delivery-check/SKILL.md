@@ -55,6 +55,10 @@ to this skill. MCP clients can read the same files under
 - [Domain checks](references/domain-checks.md) covers calculation, BIM, HVAC, water, electrical and energy evidence for supported workflows.
 
 
+## Check a native HVAC handoff
+
+For supported shared-air and ducted split issues use [the local review package](../../../docs/workflow/COORDINATION_TOOLS.md#local-hvac-review-package). Verify the delivered folder with `bsa_verify_hvac_package` against the producer's separately recorded digest. Review `review_items`, then reopen the actual package model and drawings into a different folder with `bsa_reopen_hvac`. Compare their hashes against the issue. Read every plot and inspect the coordinated sheets, terminal schedules, native services and report. Preserve the earlier issue for a separate revision check. File integrity alone cannot confirm an engineering result.
+
 ## Review partitioned residential HVAC
 
 For a normalized metric building, project brief and matching EPW, use `bsa_design_room_air` to prepare a plan and `bsa_issue_room_air` to issue it. The issuer can also plan automatically. It verifies native connections before annual comparison, marks extra review items on the drawing and writes `Coordination/Coordination.bcf`. Inspect every plotted sheet. A passing room-average comfort result still needs local air speed and product evidence.

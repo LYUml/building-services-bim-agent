@@ -499,6 +499,12 @@ with the workflow CLI or MCP. The uniform probe may satisfy the stated point
 temperature check at exported precision. Keep project CFD applicability and
 design review linked to their own requirements and evidence.
 
+### Issue native room HVAC for review
+
+For a named IFC floor use the supported [room issue workflow](../../../docs/workflow/COORDINATION_TOOLS.md#issue-from-architecture). If the project permits a shared-air alternative, keep the same room scope and loads in one brief. Use `bsa_issue_room_air` with the original IFC, project brief and EPW. A shared issue identifies `bsa_review_plant` as its reviewer. For changes, set `revise_from` to the unchanged prior issue and issue into a new directory. Use the built-in author and readback before considering project code.
+
+Use `bsa_package_hvac` for a [local review copy](../../../docs/workflow/COORDINATION_TOOLS.md#local-hvac-review-package) with a single native model and the formal drawings. Keep the returned digest separately, verify it after copying and carry forward open review items. Leave host journals, scratch models and temporary exports in the working directory.
+
 ### Ducted split retrofit
 
 When the project specifies simultaneous operation across levels, use `split.all_storeys` with the complete survey. Review each level's plan and service section plus the combined window results. The optimization gap applies to the retained options. Check exterior support and access above and below the equipment separately.

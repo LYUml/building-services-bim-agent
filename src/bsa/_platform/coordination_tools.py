@@ -76,6 +76,10 @@ def catalogue():
                  'standalone RVT and hash-bound joint design','identified native connections, fit holds and reopened unaffected-port audit'))
     rows.append(('native terminal flow correction','bsa coordination reconcile-airflow','bsa_reconcile_airflow',
                  'standalone RVT and hash-bound terminal duties','editable airflows, optional ventilation pressure and gravity drainage, independent port checks, report and DWG registers'))
+    rows.append(('local HVAC review package','bsa coordination package-hvac','bsa_package_hvac',
+                 'source model, issued shared air or split project and previous directory for changes','one RVT, DWGs, plots, performance report and checksum-bound replay evidence'))
+    rows.append(('local HVAC receipt verification','bsa coordination verify-hvac-package','bsa_verify_hvac_package',
+                 'local review directory and separate manifest SHA-256','checked package contents with outstanding reviews'))
     rows.append(('native HVAC readback','bsa coordination reopen-hvac','bsa_reopen_hvac',
                  'standalone RVT and optional DWGs','Revit port inventory, terminal paths, air duties, named condensate routes and local falls, straight service overlaps and AutoCAD exports from private copies'))
     rows.append(('shared air issue review','bsa coordination review-plant','bsa_review_plant',
@@ -161,6 +165,14 @@ def configure(sub):
     reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
     reconcile.add_argument('--stage-presets',action='store_true',help='Set all terminal presets on a working copy only, including incomplete systems. Always returns review.')
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
+    package=commands.add_parser('package-hvac',help='Recheck a shared-air or split issue and copy one set of native files and evidence for private project review')
+    package.add_argument('model',type=Path)
+    package.add_argument('issued',type=Path)
+    package.add_argument('--out',type=Path,required=True)
+    package.add_argument('--revise-from',type=Path)
+    verify_package=commands.add_parser('verify-hvac-package',help='Check a local HVAC package against the digest saved at issue')
+    verify_package.add_argument('package',type=Path)
+    verify_package.add_argument('--manifest-sha256',required=True)
     inspect_hvac=commands.add_parser('reopen-hvac',help='Trace air terminal paths, check joint flows and inspect straight service overlaps on an independent RVT copy with optional DWGs')
     inspect_hvac.add_argument('model',type=Path)
     for key in ('out','revit','runner','autocad'):inspect_hvac.add_argument('--'+key,type=Path,required=key!='autocad')
@@ -323,6 +335,12 @@ def dispatch(args):
     elif args.operation=='reconcile-airflow':
         from .plant.reconcile import run
         result=run(args.model,args.duties,args.out,revit=args.revit,runner=args.runner,autocad=args.autocad,stage_presets=args.stage_presets,intent=args.intent)
+    elif args.operation=='verify-hvac-package':
+        from .roomair.transmittal import verify
+        result=verify(args.package,args.manifest_sha256)
+    elif args.operation=='package-hvac':
+        from .roomair.transmittal import run
+        result=run(args.model,args.issued,args.out,revise_from=args.revise_from)
     elif args.operation=='reopen-hvac':
         from .revit_services import run
         result=run(args.model,args.out,revit=args.revit,runner=args.runner,drawings=args.dwg,autocad=args.autocad)

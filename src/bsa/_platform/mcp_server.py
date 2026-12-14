@@ -183,6 +183,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       revise_from=local(revise_from) if revise_from else None,proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
+    def bsa_package_hvac(model:str,issued:str,out:str,revise_from:str|None=None)->dict[str,Any]:
+        """Recheck an issued shared-air or ducted split design and copy the single native model, plotted drawings, report and replay evidence to a new local review directory. Use the original model and, for changes, the previous issue. Keep private within the project. No new host run or approval."""
+        return invoke("bsa.roomair.transmittal.run",local(model),local(issued),local(out),revise_from=local(revise_from) if revise_from else None)
+
+    @server.tool(annotations=write)
     def bsa_design_room_air(model:str,brief:str,out:str,revise_from:str|None=None,weather:str|None=None)->dict[str,Any]:
         """Size ducted splits from IFC or surveyed JSON. Pass weather to test a permitted shared_alternative on a named IFC floor with missing installation axes. Use revise_from to recheck a previous split issue."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None,weather=local(weather) if weather else None)
@@ -208,6 +213,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
             raise ValueError("Select Revit and its runner at server start. Add AutoCAD for DWG readback.")
         return invoke("bsa.revit_services.run",local(model),local(out),drawings=[local(p) for p in drawings or []],
                       revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"))
+
+    @server.tool(annotations=read)
+    def bsa_verify_hvac_package(package:str,manifest_sha256:str)->dict[str,Any]:
+        """Confirm a local review package against the separate digest returned at issue. Detect added, missing or modified files and retain open review items. No native execution or engineering approval."""
+        return invoke("bsa.roomair.transmittal.verify",local(package),manifest_sha256)
 
     @server.tool(annotations=read)
     def bsa_review_plant(model:str,brief:str,issued:str,revise_from:str|None=None)->dict[str,Any]:

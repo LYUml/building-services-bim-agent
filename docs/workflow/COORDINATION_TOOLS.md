@@ -4,6 +4,27 @@
 
 Use `bsa_issue_plant` for [shared air](SHARED_AIR.md) or `bsa_issue_room_air` for [split rooms](IFC_ROOM_AIR.md). Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs and [annual shared floor changes](SHARED_AIR.md#change-an-issued-floor-programme).
 
+## Local HVAC review package
+
+Use `bsa_package_hvac` with the original `model`, the `issued` directory and a separate new local `out`. For a revision include `revise_from` with the preceding issue or its verified package. Supported inputs are native shared-air issues on named IFC floors and native ducted split issues with service and simulation records. Use the complete working directory for a conditional glazing amendment or legacy case without native verification.
+
+The package rechecks the saved issue, including model identity, physical review receipts and the source, export and plotted reference of each sheet. It retains the one issued Air.rvt, the formal Drawing.dwg and Drawing.pdf in each named sheet directory, Performance.pdf and the evidence needed to replay the job. It excludes scratch copies, working families, author programs and host journals. The external source model stays with the project. Preserve the original job directory and authoring environment. The copy may contain private project information, installation paths, instrument data, simulation logs and weather data. Keep it inside the authorized project.
+
+Use these commands in the installed environment. Save each returned `manifest_sha256` separately from the copy.
+
+```powershell
+$project = $env:BSA_PROJECT_ROOT
+$bsa = ".\.bsa\venv\Scripts\bsa.exe"
+$first = & $bsa coordination package-hvac "$project\building.ifc" "$project\issued" --out "$project\Initial" | ConvertFrom-Json
+& $bsa coordination verify-hvac-package "$project\Initial" --manifest-sha256 $first.manifest_sha256
+$changed = & $bsa coordination package-hvac "$project\building.ifc" "$project\revised" --revise-from "$project\Initial" --out "$project\Change" | ConvertFrom-Json
+& $bsa coordination verify-hvac-package "$project\Change" --manifest-sha256 $changed.manifest_sha256
+```
+
+After copying, use `bsa_verify_hvac_package(package, manifest_sha256)` with the separate digest. Keep all new observations outside the bundle. Preserve the reported review items. Use `bsa_reopen_hvac` with the packaged Air.rvt and the list of formal DWGs. Use the original model and the packaged `inputs/brief.json` with `bsa_review_room_air` for ducted splits or `bsa_review_plant` for shared air. Inspect the plots. The copy check does not execute Autodesk, approve the design or replace an independent review.
+
+On previously used KIT data, the two split packages each carried one RVT and four DWGs. The two shared packages each carried one RVT and three DWGs. Independent native reopen from these packages traced 94 terminal paths and 438 physical connection pairs. File checks compared 893 artifacts against the original issues. The split change retained holds for outdoor wind and cooling rating evidence. The combined office result covers the 17 selected offices only.
+
 ## Install designed HVAC connections
 
 Call `bsa_connect_hvac(model, intent, out)` on a local standalone RVT with a source-bound connection design. Read the [joint contract and development evidence](HVAC_JOINTS.md) before allowing an offset. Use `bsa_reopen_hvac` alone for independent inspection. The authoring command changes a fresh project copy and withholds `Connected.rvt` on any failed request. Successful joint checks cover the specified connections only.
