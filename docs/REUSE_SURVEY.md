@@ -1,3 +1,20 @@
+## Check family placement before creating the first service run
+
+Compared Autodesk's [Document.Regenerate example](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/22468e2c-9772-8478-0816-c9759aa43428.htm) and [Connector.Origin](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/28a9cf5e-9191-f9ce-74c8-622a681201f6.htm) with BSA's [batch placement](../src/bsa/plant/_revit.py), [pipe attachment](../src/bsa/split_system/_revit.py) and [reopened service checks](../src/bsa/split_system/audit.py). The project already regenerated before measuring the level offset. The existing nearest-port checks ran separately during creation. They could reach the last line before discovering a displaced instance. A connector can also be close to two planned ends.
+
+Kept the Revit API and pinned pyRevitRunner adapter. The [matching logic](../src/bsa/plant/placement.py) is original BSA source shared with the licensed process. It checks the insertion point and all planned port assignments after regeneration and before routing. No additional runtime, Autodesk code, sample files or external source was imported. See the [failure receipt](workflow/IFC_ROOM_AIR.md#before-routing-in-revit) and [tests](../tests/test_plant_placement.py). The match is a geometric precondition. It cannot establish project approval, airflow or a physical connection.
+
+Replayed the KIT split and shared air development inputs via `bsa_issue_room_air` and `bsa_issue_plant`, then `bsa_reopen_hvac` on each saved model and its drawings. The [independent reader](../benchmarks/independent-hvac/ports.py) reported the following. All dedicated Revit 2027.3 processes exited.
+
+| Study | Moved instances | Matched family ports | Reopened physical pairs | Duct terminal paths | Liquid, gas and drain lines | DWGs | Linear dimensions |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Four split systems | 20 | 40 | 40 | 8 | 12 | 4 | 14 |
+| Seventeen offices | 104 | 200 | 200 | 42 | 0 | 3 | 18 |
+
+In both cases all instance shifts corrected the level placement, the maximum residual port distance was below 0.000001 mm and independent readback found no open ports or Revit warnings. The seven plots matched earlier rendered sheets. Inspected each plot and changed report page. AutoCAD plots still yield duplicate PageMode dictionary warnings in the Python PDF reader. The four-room key plan is dense. Native evidence is for these development inputs only. No frozen entrant, checker or scoring rule changed.
+
+To reproduce the adverse case, set `BSA_TEST_REVIT` and `BSA_TEST_PYREVIT` to the local Revit executable and pinned runner DLL and run `python -B -m pytest -p no:cacheprovider -q tests/test_plant_placement.py`. In the synthetic three-storey case a 2 mm displacement of S32 left 111 of 112 positions matched, identified BS32 end b and the unused family connector, rolled back without creating any run and produced no RVT.
+
 ## Persistent warnings on native HVAC readback
 
 Checked the installed Revit 2027 reference and Autodesk's [Document.GetWarnings](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/4774613d-600a-e1b5-b5aa-f1ee3b14394c.htm) and [FailureMessage.GetFailingElements](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/d4cb3371-7f54-d414-9e68-63c58a2da83f.htm) against the existing [reader](../src/bsa/_bim/_read_services.py). The transaction handler uses FailureMessageAccessor. The persistent document reader receives FailureMessage. Use the latter's failing and additional reference collections separately. Keep the proprietary host behind the existing API adapter. BSA owns the [warning index](../src/bsa/_bim/revit_services.py) and [tests](../tests/test_reopen_hvac.py). No upstream source or dependency was added.

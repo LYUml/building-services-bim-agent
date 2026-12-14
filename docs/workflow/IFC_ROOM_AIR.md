@@ -86,6 +86,14 @@ This workflow models the selected split systems in a derived architectural conte
 
 For the split M-500 sheets, [review reduced fan delivery](LOW_FAN.md) and [compare outdoor wind exposure](OUTDOOR_WIND.md) against the original simulation. Reissue a separate option if appropriate.
 
+## Before routing in Revit
+
+Both `bsa_issue_room_air` and `bsa_issue_plant` use this check automatically. Revit regenerates the batch of family instances before BSA measures their insertion points, applies the calculated translations and rotations, and regenerates again. BSA then matches **every planned end** to a physical family port by instance, service domain and position. Each port must have the planned nominal diameter and can serve only one end. This applies to the round ducts and, where present, liquid, gas and gravity drain pipes produced by these issuers.
+
+Inspect `placement` in `reopened.json`. The `translations_m` vectors describe placement corrections in the internal Revit coordinate frame. The port records identify the mark, run, side, instance-local connector ID, diameter and residual distance. Position tolerances follow the native routing checks, 0.03048 mm at duct ends and 0.06096 mm at pipe ends. Diameter tolerance is 0.01 mm. These are software matching tolerances.
+
+On a placement error Revit rolls back the service transaction before creating any run. The failure receipt keeps the list of findings. Check the level, rotation and family origin for placement errors and check the family definition and design for ambiguous or unused ports. Preserve the failed folder. Reissue from the corrected sources into a fresh folder. A successful match still requires physical connection, flow, clearance and independent checks after reopening.
+
 ## Development verification
 
 The [KIT Institute example](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples) from the Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT) was used for development only. The four selected perimeter offices were 307, 308, 301 and 319 on 2. Obergeschoss. All 12 associated windows matched external space relationships. All 206 window positions on the five source levels were included in the simultaneous noise check. The imposed Zurich comparison weather is unrelated to the actual site.

@@ -40,6 +40,8 @@ The study rejects a saving of 0.1 kWh or less, a peak increase above 1%, a lower
 
 ## Readback
 
+Check the [family placement record](IFC_ROOM_AIR.md#before-routing-in-revit) before interpreting the saved service network. A placement failure can produce a diagnostic receipt without an RVT.
+
 Read `Air.rvt`, M-101, M-501, M-601 and `Performance.pdf` together. M-601 accompanies the annual workflow. It identifies terminal heaters, assumed duties and simulated operating results. `annual/` uses flows and pressure requirements from the reopened installation. Keep the original model, brief, calculation files, AutoCAD exports, plots and receipts.
 
 Check seasonal requests in the reopened Revit room records and the operating targets on M-601. The room evidence describes a proposed control sequence. There is no connection to an installed building automation system. The annual readback checks occupied hours at each speed, heating and cooling shortfalls separately, minimum outdoor supply and local electricity in every room, including the rooms served by other units. Any changed comfort count between the selected simulation and the reopened simulation stops issue. Replay retains the earlier search when reviewing an archived pre-seasonal issue.

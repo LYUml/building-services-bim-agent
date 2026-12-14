@@ -19,6 +19,7 @@ def log(x):
 
 
 alerts = []
+placement = {}
 
 
 class Capture(DB.IFailuresPreprocessor):
@@ -223,6 +224,34 @@ def identify(doc, objs):
     return dict((k, str(e.UniqueId)) for k, e in objs.items())
 
 
+def verify_instances(objs):
+    # Read only after regeneration. The project transformation has already
+    # been applied to JOB. Applying it again here would mask a rotated error.
+    observed = {}
+    for key, instance in objs.items():
+        ends = []
+        for c in instance.MEPModel.ConnectorManager.Connectors:
+            if c.ConnectorType != DB.ConnectorType.End:
+                continue
+            if c.Domain not in (DB.Domain.DomainHvac, DB.Domain.DomainPiping):
+                continue
+            ends.append(
+                dict(
+                    id=int(c.Id),
+                    kind="ducts" if c.Domain == DB.Domain.DomainHvac else "pipes",
+                    xyz=coord(c.Origin),
+                    mm=c.Radius * 609.6,
+                )
+            )
+        observed[key] = dict(xyz=coord(instance.Location.Point), ends=ends)
+    placement.update(check_placement(JOB, observed))
+    if placement["issues"]:
+        raise ValueError(
+            "Port placement before routing, %d findings. First %s"
+            % (len(placement["issues"]), placement["issues"][0])
+        )
+
+
 def mount(doc, levels, symbols):
     objs = {}
     edges = JOB["ducts"]
@@ -242,9 +271,11 @@ def mount(doc, levels, symbols):
             obj.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).Set(item["selection"])
         objs[key] = obj
     doc.Regenerate()
+    adjustments = {}
     for key, obj in objs.items():
         move = pt(JOB["nodes"][key]["xyz"]) - obj.Location.Point
         if move.GetLength() > 0.00001:
+            adjustments[key] = coord(move)
             DB.ElementTransformUtils.MoveElement(doc, obj.Id, move)
         if "angle" in JOB["nodes"][key]:
             center = pt(JOB["nodes"][key]["xyz"])
@@ -253,6 +284,8 @@ def mount(doc, levels, symbols):
                 doc, obj.Id, axis, JOB["nodes"][key]["angle"]
             )
     doc.Regenerate()
+    placement["translations_m"] = adjustments
+    verify_instances(objs)
     dt = next(
         t
         for t in collect(doc, DB.Mechanical.DuctType)
@@ -616,6 +649,7 @@ try:
     result = run()
 except Exception:
     result = {"error": traceback.format_exc()}
+result["placement"] = placement
 with open(JOB["output"] + ".tmp", "w", encoding="utf8") as fp:
     json.dump(result, fp)
 os.rename(JOB["output"] + ".tmp", JOB["output"])
