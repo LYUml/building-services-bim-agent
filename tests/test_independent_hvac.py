@@ -10,6 +10,7 @@ import pytest
 BENCH = Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac"
 sys.path.insert(0, str(BENCH))
 try:
+    import delivery_totals
     import isolation
     import measurements
     import parity
@@ -117,6 +118,37 @@ def test_aliases_rejected(tmp_path):
     (tmp_path / "copy").hardlink_to(p)
     with pytest.raises(ValueError, match="private regular"):
         seals.index(tmp_path)
+
+
+def test_public_counts_exclude_drafts_empty_files_and_unbound_captures(tmp_path):
+    d = tmp_path / "diagnostic-development"
+    f = put(d / "submitted.rvt", "model")
+    files = {"model.RVT": parity.sha(f), "old.rvt": delivery_totals.EMPTY}
+    assert delivery_totals.issue_counts(files) == {"rvt": 1, "dwg": 0, "pdf": 0}
+    put(tmp_path / "capture/services.json", {"error": "host warning"})
+    air = dict(domain="DomainHvac", physically_connected=True)
+    element = dict(
+        role="DuctTerminal",
+        connectors=[
+            air,
+            dict(air, flow_m3h=0),
+            dict(air, flow_m3h=12, physically_connected=False),
+        ],
+    )
+    source = put(d / "services.json", dict(elements=[element], warnings=[]))
+    put(
+        d / "reopen.json",
+        dict(model=dict(sha256=parity.sha(f), capture_sha256=parity.sha(source))),
+    )
+    counts = delivery_totals.port_counts(tmp_path, files)
+    assert counts["terminals"] == 3 and counts["open_ports"] == 1
+    assert counts["terminal_zero"] == counts["terminal_unknown"] == 1
+    assert counts["diagnostic_reads"] == 1 and counts["frozen_reads"] == 0
+    with pytest.raises(ValueError, match="issued model"):
+        delivery_totals.port_counts(tmp_path, {})
+    put(f, "draft")
+    with pytest.raises(ValueError, match="this submission"):
+        delivery_totals.port_counts(tmp_path, files)
 
 
 def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path):

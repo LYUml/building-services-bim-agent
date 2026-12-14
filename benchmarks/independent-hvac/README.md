@@ -1,5 +1,7 @@
 # Independent HVAC delivery study
 
+**Release decision for `1b6d0f4`** — [neither party completed both issues on any building](RESULTS.md). No pair qualified for a performance comparison. Keep these sites out of subsequent draws.
+
 ## Floor study preparation
 
 The [locked sample and identity investigation](DRAW.md) record the original three sites and the resolution of a root GUID collision before independent production.

@@ -1,0 +1,100 @@
+{
+  "candidate": "1b6d0f455fdfe052c77973df7b687787008839fe",
+  "freeze": "a8d8b9f4caafadc0d6a8f1bba157d898e560ab4fc3db22ed16fd02308eff05f6",
+  "draw": "75fa3df858e5bd47751a636f0afdcfd521959151482b26f5531bbe30cafa2655",
+  "review": "1f7bc9c1eb709a22abd3add11cead31d6a2bfba324dba5b986c17ddd7ce86bc9",
+  "comparison": {
+    "accepted": {
+      "augmented": 0,
+      "control": 0
+    },
+    "pairs": 0,
+    "wins": 0,
+    "losses": 0,
+    "mean_advantage": {
+      "paired": null,
+      "overall": 0.0
+    },
+    "conditions": {
+      "all_augmented": false,
+      "paired": false,
+      "wins": false,
+      "positive_means": false,
+      "same_conditions": true
+    },
+    "comparison_pass": false
+  },
+  "rounds": {
+    "initial": {
+      "locked": "ec84ad2546d6302ca22e4f9415b85a1fe305b07e62d48c88cbd4798dc3836b39",
+      "parties": {
+        "control": {
+          "issues": 3,
+          "accepted": 0,
+          "elapsed_s": 15475.933,
+          "rvt": 1,
+          "dwg": 21,
+          "pdf": 24,
+          "frozen_reads": 1,
+          "diagnostic_reads": 0,
+          "physical_ports": 6516,
+          "open_ports": 0,
+          "terminals": 266,
+          "terminal_open": 0,
+          "terminal_zero": 266,
+          "terminal_unknown": 0,
+          "warnings": 0,
+          "missing_rvt": 2
+        },
+        "augmented": {
+          "issues": 3,
+          "accepted": 0,
+          "elapsed_s": 14527.632,
+          "rvt": 0,
+          "dwg": 20,
+          "pdf": 28,
+          "missing_rvt": 3
+        }
+      }
+    },
+    "revision": {
+      "locked": "b4636ccc96a331bb6ea6807492a17b7bfe1fc6165424bc1632589cfec1f5aa6f",
+      "parties": {
+        "control": {
+          "issues": 3,
+          "accepted": 0,
+          "elapsed_s": 11217.698,
+          "rvt": 3,
+          "dwg": 24,
+          "pdf": 27,
+          "frozen_reads": 1,
+          "diagnostic_reads": 2,
+          "physical_ports": 10636,
+          "open_ports": 522,
+          "terminals": 462,
+          "terminal_open": 0,
+          "terminal_zero": 372,
+          "terminal_unknown": 0,
+          "warnings": 110
+        },
+        "augmented": {
+          "issues": 3,
+          "accepted": 0,
+          "elapsed_s": 10714.303,
+          "rvt": 3,
+          "dwg": 29,
+          "pdf": 32,
+          "frozen_reads": 0,
+          "diagnostic_reads": 3,
+          "physical_ports": 11358,
+          "open_ports": 1698,
+          "terminals": 515,
+          "terminal_open": 59,
+          "terminal_zero": 456,
+          "terminal_unknown": 0,
+          "warnings": 262
+        }
+      }
+    }
+  }
+}
