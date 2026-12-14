@@ -8,7 +8,13 @@ from collections import defaultdict
 # The same design screen as split_system.performance.drainage. The name locates
 # candidates, not the design duty or the presence of a sanitary connection.
 MIN_GRADE = 0.01
-_NAME = re.compile(r"(?:SS\s+)?(?:Condensate|冷凝水)(?:\s*\d+)?", re.IGNORECASE)
+_NAME = re.compile(
+    r"(?:(?:SS|CD)\s+)?(?:"
+    r"(?:Gravity\s+)?Condensate(?:\s+Drain)?|(?:重力)?冷凝水"
+    r")(?:\s*\d+)?",
+    re.IGNORECASE,
+)
+_ABBREVIATION = re.compile(r"CD(?:\s*\d+)?", re.IGNORECASE)
 
 
 def inspect(owners, ports, pairs, warnings):
@@ -18,12 +24,16 @@ def inspect(owners, ports, pairs, warnings):
         links[a], links[b] = b, a
     ends = defaultdict(list)
     targets = set()
+    ambiguous = defaultdict(list)
     for key, port in ports.items():
         if port["domain"] != "DomainPiping":
             continue
         ends[key[0]].append(key)
-        if _NAME.fullmatch((port.get("system") or "").strip()):
+        name = (port.get("system") or "").strip()
+        if _NAME.fullmatch(name):
             targets.add(key)
+        elif _ABBREVIATION.fullmatch(name):
+            ambiguous[port["system"]].append(key)
 
     def label(key):
         e = owners[key[0]]
@@ -159,10 +169,25 @@ def inspect(owners, ports, pairs, warnings):
     for uid, numbers in missed.items():
         record((uid, numbers[0]), "untraced named ports", port_ids=numbers)
 
+    # A short system name and even a Sanitary classification cannot distinguish
+    # a gravity drain from a pumped discharge. Retain its ports for review.
+    for name, keys in sorted(ambiguous.items()):
+        record(
+            min(keys),
+            "confirm abbreviated service and drainage method",
+            system=name,
+            candidates=[
+                dict(**label(k), classification=ports[k].get("classification"))
+                for k in sorted(keys)
+            ],
+        )
+
     # Preserve all warning associations independently of geometric fall.
     system_ids = defaultdict(set)
-    for k in targets:
+    for k in sorted(targets):
         system_ids[ports[k]["system"]].add(owners[k[0]]["id"])
+    for name, keys in sorted(ambiguous.items()):
+        system_ids[name].update(owners[k[0]]["id"] for k in keys)
     leads = []
     for i, warning in enumerate(warnings):
         ids = {e["id"] for e in warning["failing"]}
@@ -172,6 +197,7 @@ def inspect(owners, ports, pairs, warnings):
                 leads.append(
                     dict(
                         system=name,
+                        ambiguous_service=name in ambiguous,
                         warning_index=i,
                         failing=sorted(ids & elements),
                         references=sorted(refs & elements),
@@ -179,11 +205,13 @@ def inspect(owners, ports, pairs, warnings):
                     )
                 )
     return dict(
-        scope="Named SS Condensate, Condensate and 冷凝水 lines with optional numeric suffix. "
+        scope="Named condensate lines including explicit gravity labels and 冷凝水. "
+        "Bare CD names are review leads only and excluded from named and untraced counts. "
         "Gravity screen at BSA study slope. Fitting chords only. Review every host warning. "
         "No certification of receiver, invert, pump, hydraulic capacity, code or field operation.",
         minimum_design_gradient=MIN_GRADE,
         named_ports=len(targets),
+        ambiguous_ports=sum(map(len, ambiguous.values())),
         untraced_ports=len(targets - seen),
         routes=routes,
         faults=faults,

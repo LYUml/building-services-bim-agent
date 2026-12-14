@@ -676,10 +676,65 @@ def test_condensate_grade_is_a_ratio_and_missing_axis_stays_open(model, drop, fa
     assert trace["pending"][0]["reason"] == "straight pipe axis unverified"
 
 
-def test_unknown_utility_names_are_not_gravity_evidence(model):
+def rename_drain(model, name, classification="Sanitary"):
     for obj in model.values():
         for p in obj["connectors"]:
-            if p["domain"] == "DomainPiping":
-                p["system"] = "Pumped condensate return"
+            if p["system"] == "Condensate":
+                p.update(system=name, classification=classification)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Gravity Condensate 2",
+        "CD Gravity condensate 1",
+        "Condensate Drain",
+        "重力冷凝水9",
+    ],
+)
+def test_explicit_gravity_names_trace_mismatched_fall(model, name):
+    rename_drain(model, name)
+    a = model["C"]["connectors"][1]
+    b = model["Drain"]["connectors"][0]
+    for point in (a, b, a["references"][0], b["references"][0]):
+        point["origin_m"][2] = 3.02
+    model["C"]["axis_m"][1][2] = 3.02
+    trace = observed(model)["condensate"]
+    assert trace["named_ports"] == 4 and trace["ambiguous_ports"] == 0
+    assert trace["routes"][0]["system"] == name
+    assert trace["faults"][0]["gradient"] == pytest.approx(-0.02)
+
+
+@pytest.mark.parametrize("classification", ["Sanitary", "OtherPipe", None])
+def test_abbreviated_service_is_a_lead_even_with_connected_ports(model, classification):
+    rename_drain(model, "CD 54", classification)
+    data = dict(
+        elements=list(model.values()),
+        warnings=[dict(message="CD 54: review direction", ids=[])],
+    )
+    warnings = capture.warning_locations(data)["warnings"]
+    trace = continuity.inspect(data["elements"], warnings)["condensate"]
+    assert not trace["named_ports"] and not trace["routes"]
+    assert trace["ambiguous_ports"] == 4 and trace["untraced_ports"] == 0
+    (hold,) = trace["pending"]
+    assert hold["system"] == "CD 54" and len(hold["candidates"]) == 4
+    assert {p["classification"] for p in hold["candidates"]} == {classification}
+    (warning,) = trace["warning_leads"]
+    assert warning["name_hint"] and warning["ambiguous_service"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Pumped condensate return",
+        "CD Pumped Condensate",
+        "Steam condensate",
+        "CDW 4",
+        "泵送冷凝水",
+    ],
+)
+def test_unknown_utility_names_are_not_gravity_evidence(model, name):
+    rename_drain(model, name)
     trace = observed(model)["condensate"]
     assert not trace["named_ports"] and not trace["routes"]
+    assert not trace["ambiguous_ports"] and not trace["pending"]

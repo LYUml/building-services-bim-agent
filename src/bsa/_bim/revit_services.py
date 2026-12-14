@@ -114,6 +114,8 @@ def observe(model, out, revit, runner):
         continuity_faults=len(graph["faults"]),
         continuity_holds=len(graph["pending"]),
         condensate_routes=len(drains["routes"]),
+        condensate_named_ports=drains["named_ports"],
+        condensate_ambiguous_ports=drains["ambiguous_ports"],
         condensate_untraced_ports=drains["untraced_ports"],
         condensate_faults=len(drains["faults"]),
         condensate_holds=len(drains["pending"]),
