@@ -1,0 +1,38 @@
+{
+  "freeze": "a8d8b9f4caafadc0d6a8f1bba157d898e560ab4fc3db22ed16fd02308eff05f6",
+  "draw": "75fa3df858e5bd47751a636f0afdcfd521959151482b26f5531bbe30cafa2655",
+  "phase": "initial",
+  "opened": "3ccd7fe92ff92496e359227aa8f9e44c7faa1c8293812a89b61afb7589e9ecfb",
+  "locked": "ec84ad2546d6302ca22e4f9415b85a1fe305b07e62d48c88cbd4798dc3836b39",
+  "prior": null,
+  "attempts": 6,
+  "attempt_digests": [
+    "0f5715505b11a22ec5df2852e3edf99007eb2a86157bb246172ad62048173b16",
+    "47aa2ad6e87a748880a171bb89f6c7e2dd9c0be2f36cac4d70d2b42e515aa8a5",
+    "4b8f8ed8eb4fe538342faa3940bcc2ff4c9d288eb124f28c80726d9c111f2ef4",
+    "750ecc1f5174ae4f81b65fc38b7a6936153c9308732b4eafeea94b96f9dcd51a",
+    "ae7a5323e136868d4b9e15439a1c9d3b339b015729d18c091959ae480bfb501c",
+    "fb1444133833bf338acb7e54b4e00d44c71555c229be287a456f99cf4b7f28cc"
+  ],
+  "nonempty_files": {
+    "pdf": 52,
+    "rvt": 1,
+    "dwg": 41
+  },
+  "issues_with_files": {
+    "pdf": 6,
+    "rvt": 1,
+    "dwg": 5
+  },
+  "execution": {
+    "turns": 18,
+    "model_timeouts": 0,
+    "host_overruns": 0,
+    "requested": 18,
+    "failed": 4,
+    "executed": 9,
+    "refused": 5
+  },
+  "revision_start": "0290fc2642a532314bff8d696f04c38bdbc698c3c07d71537358af95eed950fb",
+  "scope": "Six initial submissions and the common change handoff. Counts exclude drafts. File presence and successful program exit do not establish acceptance."
+}

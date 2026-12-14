@@ -6,6 +6,12 @@ The [locked sample and identity investigation](DRAW.md) record the original thre
 
 See the [execution contract](RUN.md), [original commission](TASK.md), [sampling rules](pilots.py), [isolated operator](contest.py) and [host dispatch](transport.py). Candidate `1b6d0f4` was built with scripts/build_candidate.py. Running the unmodified Setup.cmd once under the empty profiles took 478 seconds including downloads and native work. The 4,049 installed files matched the archive. The 8-room example with 47 schedule entries and two AutoCAD drawings reopened. Both plots matched the previously reviewed images. Large margins and heavy plan strokes remain. Revit exited. The control had the same Python and 75 library versions and could not import the agent through its interpreter. This is installation evidence only.
 
+## First issue and change handoff
+
+The [first issue receipt](initial-lock.json) covers six independent submissions. All six contained PDFs, five contained DWGs and one contained an RVT. The counts refer to nonempty files in the actual submissions. They exclude working copies and diagnostic recoveries. The missing models already preclude the required three accepted BSA sites. Changes to later issues cannot repair the sealed first issues.
+
+The operator retained all 18 turn records, including five refused host requests and four failed host executions. Nine programs returned successfully. Each submission and its operator log were hashed together. The receipt lists those hashes in lexical order to keep the assignments private. The first round was locked and verified before the change was opened. Each revision station received its original input, common change and a byte-for-byte copy of its own initial submission. Performance review and revision outcomes are separate.
+
 ## Release criteria
 
 See the [independent measurements and materiality rules](REVIEW.md) for the two rounds and the [separate development checks](measurements.json). Run `python benchmarks/independent-hvac/quality.py ROOT DRAW_SHA REVIEW_SHA` only after locking every anonymous review. A comparison still needs a frozen release, eligible draw, independent execution, drawings and engineering evidence.
