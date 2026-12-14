@@ -137,6 +137,10 @@ def lock_contract(target, candidate, criteria, brief, change, resources):
     refs = snapshot(resources, private / "references")
     rules = snapshot(criteria, private / "rules")
     require(refs and rules, "Freeze resources and review rules")
+    require(
+        ("site-history.json" in rules) == ("next_pilots.py" in rules),
+        "Freeze both the fresh-site sampler and the site history",
+    )
     for name in (
         "visual_review.py",
         "contest.py",
@@ -191,7 +195,7 @@ def frozen(root, anchor):
 
 
 def draw(root, anchor, models):
-    frozen(root, anchor)
+    lock = frozen(root, anchor)
     require(set(models) == set(CASES), "Three cases required")
     require(
         all(
@@ -201,6 +205,11 @@ def draw(root, anchor, models):
         "Raw IFC required",
     )
     require(len({sha(m) for m in models.values()}) == 3, "Duplicate input")
+    sampled = {}
+    if "next_pilots.py" in lock["rules"]:
+        from next_pilots import receipts
+
+        sampled["sample"] = receipts(root, anchor, models)
     private = root / "private"
     token = secrets.token_hex(32)
     labels = {
@@ -216,15 +225,30 @@ def draw(root, anchor, models):
         shutil.copyfile(p, path)
         require(sha(path) == sha(p), "Model changed at allocation")
         inputs[case] = sha(p)
+    if sampled:
+        verification = read(root / "identities.json")["cases"]
+        require(
+            inputs == {k: v["sha256"] for k, v in verification.items()},
+            "Transfer changed at allocation",
+        )
     return commit(
-        root / "draw.json", dict(freeze=anchor, models=inputs, commitment=digest(key))
+        root / "draw.json",
+        dict(freeze=anchor, models=inputs, commitment=digest(key), **sampled),
     )
 
 
 def check(root, draw_hash):
     require(sha(root / "draw.json") == draw_hash, "Draw digest changed")
     info = read(root / "draw.json")
-    frozen(root, info["freeze"])
+    lock = frozen(root, info["freeze"])
+    if "next_pilots.py" in lock["rules"]:
+        require(
+            info.get("sample")
+            == dict(
+                sites=sha(root / "sites.json"), identities=sha(root / "identities.json")
+            ),
+            "Changed sample evidence",
+        )
     for case, identity in info["models"].items():
         require(
             sha(root / "private" / case / "model.ifc") == identity,

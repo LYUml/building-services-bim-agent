@@ -2,7 +2,31 @@
 
 Use the frozen candidate for the installed product. Keep the evaluator, task, change, metadata, exclusion register, resource pack, prompts and execution rules under a separate freeze. A change to the test harness never upgrades the installed design code.
 
-## Selection
+## Selecting fresh sites
+
+The earlier RETIME draw is closed. Do not use those buildings or their exports again. [The next sampler](next_pilots.py) uses the versioned [SUM4Re LiDAR deposit](https://doi.org/10.5281/zenodo.23808860) by Balado Frías and colleagues and [AccesS BIM and monitoring deposit](https://doi.org/10.5281/zenodo.18414845) by Bezas and colleagues. Both deposit records list [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Preserve original attribution, licence, version, files and a separate description of any changes with the private record. Verify continuing availability and any component-specific restrictions. Download only selected IFCs after reservation. No monitoring, personal, scan or unrelated data enter the exercise.
+
+| Site identity | Published use and identity check |
+|---|---|
+| anoeta | Transport. [The Spanish pilot lead](https://sum4re.eu/2025/10/17/some-news-from-moyua/) identifies the train station in San Sebastián. |
+| jolastokieta | Industrial. The same pilot lead distinguishes the former factory from the train station. Use this site-specific identification over the conflicting summary label. |
+| longyearbyen | Housing. [SINTEF](https://www.sintef.no/en/projects/2024/sum4re/) describes the Norwegian residential building. |
+| certh-nzeb | Research testbed. [CERTH](https://www.certh.gr/6A6DD09C.en.aspx) describes its working demonstration facility. Check earlier D²EPC exports for the same site. Its domestic layout may resemble housing. |
+
+The use is the facility function described by the pilot owner. Do not infer room loads or occupancy from this label. This is a small comparison with a geographically concentrated pool. The two Spanish sites can both be selected. The Dutch donor and target are excluded because their uses have not been established here.
+
+1. Before locking, store the two full versioned deposit metadata objects at `records/23808860.json` and `records/18414845.json` in the private rules directory. Use the exact objects returned by the provider. Check mapped sites, aliases and re-exports against development, earlier trials, references and installer content. Keep a private `site-history.json` keyed by the four identities above. For every site record a status of `unused`, `prior` or `uncertain` and a non-empty `evidence` note. Only unused sites qualify. Generate `prior.json` with `pilots.inventory` from the previously used raw IFCs, including unpacked archives. A manual provenance check is essential when all identifiers have been regenerated.
+2. Include the sampler and the complete review and operator software, protocol, scoring rules, execution parameters and histories in the criteria for `seals.lock_contract`. Seal the verified candidate, original task, hidden change and common references. Record the freeze digest before reservation. Do not repeat a lock to change the result. The random salt in the change commitment supplies entropy to the freeze. The least SHA-256 over the protocol label, freeze and each eligible ordered triple determines the three slots. All uses and sites must differ.
+3. Run the first command below exactly once. Keep its digest and the named selection in `sites.json` before any transfer. Place just the three deposited IFCs in a new private folder under their exact original names. The second command checks provider sizes and MD5s, computes SHA-256, compares original roots and wall or space identifiers against each other and the frozen history and locks the evidence to the blind draw. Stop on a conflict or unexplained mismatch. Retain the sample and all failures. Missing rooms or difficult geometry do not justify replacing buildings. Keep the station inputs and survey evidence separate.
+
+```text
+python -B next_pilots.py ROOT FREEZE
+python -B next_pilots.py ROOT FREEZE --register RESERVATION FOLDER
+```
+
+The development check validated both provider metadata objects and all four published file identities without transferring or selecting an IFC. Synthetic tests cover the exclusion of a known site, an unavailable sampler, tampered rights and embargo metadata, substitutions, duplicate reservations, old project identifiers and altered receipts. The operator's raster export also processed 31 first-issue and 35 changed pages of the separate KIT development case. Automatic identity screening is only a precheck. A reviewer must still look for visible clues.
+
+## Historical RETIME selection
 
 Use the publicly available RETIME pilot exports provided by [Guilherme Tassari](https://doi.org/10.5281/zenodo.22125339). See the [project reporting and data management plan](https://cordis.europa.eu/project/id/101147113/results), in particular deliverable D7.4 page 39. Check the deposit metadata and public access before use. No separate redistribution licence is recorded in the deposit metadata examined here. Limit use to private local analysis, withhold models, coordinates, detailed project results, proprietary literature and derivative drawings from public snapshots. Keep only provenance, checksums, aggregate metrics and failures in public records.
 
