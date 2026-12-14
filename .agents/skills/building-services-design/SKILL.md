@@ -15,6 +15,11 @@ Use `bsa coordination providers` for the installed analysis and exchange provide
 The [coordination guide](../../../docs/workflow/COORDINATION_TOOLS.md) includes
 source-backed examples, native file checks and the supported scope of each task.
 
+For paired heat pumps on an aligned shared-air floor, use the [project evidence and limits](../../../docs/workflow/SHARED_AIR.md#paired-outdoor-units).
+Preserve coil and heater limits, failed simulations and the original weather.
+Review the limiting operating steps, occupied conditions, pipe interfaces,
+simultaneous window levels and gravity outlets on both issues.
+
 For an aligned IFC floor with a shared air brief, use `bsa_design_plant` and
 `bsa_issue_plant`. Include the project EPW as `weather` for annual control and
 branch revisions. Preserve holds, compare failed options and replay the delivered

@@ -59,12 +59,16 @@ def mount_water(doc, levels, objs):
     log("Service types")
     base = next(iter(collect(doc, DB.Plumbing.PipeType)))
     needed = set(pipe["service"] for pipe in JOB["pipes"].values())
-    cu = make_pipe_type(
-        doc,
-        base,
-        "Refrigerant copper OD",
-        [(d, d - 1.6, d) for d in [6.35, 9.525, 12.7]],
-    ) if needed.intersection(["L", "G"]) else None
+    copper = {}
+    for pipe in JOB["pipes"].values():
+        if pipe["service"] not in ("G", "L"):
+            continue
+        size, od = pipe["nominal_mm"], pipe["od_mm"]
+        bore = pipe.get("bore_mm", od - 1.6)
+        spec = (size, bore, od)
+        if not 0 < bore < od or copper.setdefault(size, spec) != spec:
+            raise ValueError("Conflicting copper pipe sections")
+    cu = make_pipe_type(doc, base, "Refrigerant copper OD", sorted(copper.values())) if copper else None
     pvc = make_pipe_type(doc, base, "Condensate PVC", [(20.0, 20.0, 26.0)])
     system = {}
     for k, title in [("L", "Liquid"), ("G", "Gas"), ("C", "Condensate")]:

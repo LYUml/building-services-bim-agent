@@ -1,0 +1,134 @@
+{
+  "units": [
+    {
+      "id": "A",
+      "cabinet_m": [
+        2.5,
+        4.1,
+        1.9
+      ],
+      "basis": "assumption",
+      "source": "Illustrative packaged AHU envelope and fan targets for development. No product rating.",
+      "limits_m3h": 1500,
+      "cooling_kw": 11.4,
+      "heat_kw": 10.4,
+      "ua_w_k": 1000,
+      "fan_curves": {
+        "basis": "design_path_pa",
+        "source": "Development project curves. Verify equipment.",
+        "S": [
+          [
+            0,
+            470
+          ],
+          [
+            0.4166666666666667,
+            390
+          ]
+        ],
+        "E": [
+          [
+            0,
+            340
+          ],
+          [
+            0.4166666666666667,
+            270
+          ]
+        ]
+      },
+      "mixing_box": true,
+      "resistance_reheat_kw": 5
+    },
+    {
+      "id": "B",
+      "cabinet_m": [
+        2.5,
+        4.1,
+        1.9
+      ],
+      "basis": "assumption",
+      "source": "Illustrative packaged AHU envelope and fan targets for development. No product rating.",
+      "limits_m3h": 2250,
+      "cooling_kw": 18,
+      "heat_kw": 16,
+      "ua_w_k": 1550,
+      "fan_curves": {
+        "basis": "design_path_pa",
+        "source": "Development project curves. Verify equipment.",
+        "S": [
+          [
+            0,
+            495
+          ],
+          [
+            0.625,
+            415
+          ]
+        ],
+        "E": [
+          [
+            0,
+            340
+          ],
+          [
+            0.625,
+            270
+          ]
+        ]
+      },
+      "mixing_box": true,
+      "resistance_reheat_kw": 7
+    }
+  ],
+  "coil_bypass": true,
+  "condensate": {
+    "grade": 0.02,
+    "manning_n": 0.011,
+    "density_kg_m3": 1000,
+    "tap_above_base_m": 0.19,
+    "receiver_access_m": 0.32,
+    "runs_m": [
+      0.9,
+      1.2
+    ],
+    "basis": "assumption",
+    "boundary": "trapped_outlet_to_proposed_air_break",
+    "source": "Development only. Assumed exterior equipment platforms, internal traps, side outlets at 190 mm and accessible local air breaks. Check frost protection, clearances and downstream drains separately."
+  },
+  "heat_rejection": {
+    "basis": "assumption",
+    "source": "Development sensitivity only. Continuous open exterior service deck subject to survey and structure. Assume simultaneous thermal limits below nominal at comparison weather. Verify controls, fan and pump performance, actual derates, valve layout, clearance, local weather and manufacturer selection before adoption.",
+    "boundary": "paired_erq_on_open_platform",
+    "cooling_fraction": 0.82,
+    "heating_fraction": 0.65,
+    "window_limit_dba": 52,
+    "near_field_m": 4,
+    "hood_separation_m": 4.5,
+    "clearance_m": 1.3,
+    "runs_m": [
+      5,
+      6.5,
+      8,
+      10,
+      12
+    ],
+    "first_tap_m": 0.38,
+    "line_pitch_m": 0.15,
+    "internal_liquid_m": 1,
+    "coils": {
+      "A": {
+        "cooling_kw": 14,
+        "heating_kw": 16,
+        "volume_l": 2.35,
+        "design_mpa": 4
+      },
+      "B": {
+        "cooling_kw": 22.4,
+        "heating_kw": 25,
+        "volume_l": 3.8,
+        "design_mpa": 4
+      }
+    }
+  }
+}

@@ -58,7 +58,9 @@ def trace(system, receipt):
             or not close(e["nominal_mm"], s["nominal_mm"], 0.01)
             or not close(e["od_mm"], s["od_mm"], 0.01)
             or not close(
-                e["bore_mm"], 20 if s["service"] == "C" else s["od_mm"] - 1.6, 0.01
+                e["bore_mm"],
+                20 if s["service"] == "C" else s.get("bore_mm", s["od_mm"] - 1.6),
+                0.01,
             )
             or len(e["ports"]) != 2
             or e["system"]
@@ -84,7 +86,10 @@ def trace(system, receipt):
 
 def check_flow_direction(pipe, equipment, mark, observed):
     """Equipment connector settings. An unforced pipe curve may be bidirectional."""
-    if pipe["service"] not in ("G", "L", "C") or equipment not in (pipe["a"], pipe["b"]):
+    if pipe["service"] not in ("G", "L", "C") or equipment not in (
+        pipe["a"],
+        pipe["b"],
+    ):
         raise ValueError(f"Unknown pipe endpoint {equipment} on {mark}")
     expected = "Bidirectional"
     if pipe["service"] == "C":

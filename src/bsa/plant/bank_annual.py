@@ -193,6 +193,8 @@ def summary(con, rooms, banks, b, *, hourly=None):
             n: val("EMS", key + " " + n, u)
             for n, (_, u) in bank_control.QUANTITIES.items()
         }
+        if "startup" in bank:
+            q["Limited"] = val("EMS", key + " Limited", "")
         if any(
             np.any(np.abs(v[~on]) > 1e-5) or (n != "Delta" and v.min() < -1e-5)
             for n, v in q.items()
@@ -227,9 +229,11 @@ def summary(con, rooms, banks, b, *, hourly=None):
         fans = sum(plant["fan_electric_kw"]) * on
         cool = q["Cooling"] / 1000
         heat = (q["Heating"] + q["Reheat"]) / 1000
+        resistance = q["Reheat"] / 1000 if "heat_rejection" in b["shared_air"] else 0
         power = (
             cool / s["base_cooling_cop"]
-            + heat / s["base_heating_cop"]
+            + (heat - resistance) / s["base_heating_cop"]
+            + resistance
             + fans
             + total / 1000
         )
@@ -239,13 +243,33 @@ def summary(con, rooms, banks, b, *, hourly=None):
             issues.append("capacity")
         if q["StateHold"].max() > 0:
             issues.append("saturation")
+        peaks = {}
+        if "heat_rejection" in b["shared_air"]:
+            from . import bank_startup
+
+            unit = next(u for u in b["shared_air"]["units"] if u["id"] == bank["unit"])
+            peaks = bank_startup.measure(con, key, unit, q, s)
+            if "capacity" not in issues and any(
+                v["kw"] > v["limit_kw"] + 1e-7
+                for v in peaks["component_peaks"].values()
+            ):
+                issues.append("capacity")
         systems[key] = dict(
+            **peaks,
             reset=bank.get("reset", "centre"),
             model=bank["unit"],
             oa_fraction=share,
             cooling_kwh_th=float(cool.sum()),
             heating_kwh_th=float(heat.sum()),
             central_reheat_kwh_th=float(q["Reheat"].sum() / 1000),
+            **(
+                dict(
+                    resistance_reheat_kwh=float(resistance.sum()),
+                    max_hourly_reheat_kw=float(resistance.max()),
+                )
+                if "heat_rejection" in b["shared_air"]
+                else {}
+            ),
             local_kwh=float(total.sum() / 1000),
             fans_kwh=float(fans.sum()),
             electric_kwh=float(power.sum()),

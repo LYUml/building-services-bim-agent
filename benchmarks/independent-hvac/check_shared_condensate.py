@@ -34,7 +34,22 @@ def duty(sql, tag):
     return max(kg), math.fsum(kg)
 
 
-def audit(folder, capture, token):
+def issued_order(folder):
+    """Use the prior transmittal order and require every submitted DWG."""
+    ordered = read(folder / "transmittal.json")["sheets"]
+    issue = read(folder / "issue.json")
+    paths = {p.parent.name: p for p in folder.glob("M-*/Drawing.dwg")}
+    require(
+        ordered == [s["sheet"] for s in issue["sheets"]]
+        and len(ordered) == len(paths)
+        and set(ordered) == paths.keys()
+        and all(sha(p) == issue["sha256"][key] for key, p in paths.items()),
+        "submitted drawing sequence",
+    )
+    return [paths[key] for key in ordered]
+
+
+def audit(folder, capture, token, *, paired=False):
     manifest = folder / "transmittal.json"
     require(sha(manifest) == token, "transfer identity")
     hashes = read(manifest)["sha256"]
@@ -53,9 +68,7 @@ def audit(folder, capture, token):
             path.is_relative_to(folder.resolve()) and sha(path) == h,
             "transfer file " + rel,
         )
-    trace = ports.verify(
-        capture, folder / "Air.rvt", sorted(folder.glob("M-*/Drawing.dwg"))
-    )
+    trace = ports.verify(capture, folder / "Air.rvt", issued_order(folder))
     brief = read(folder / "inputs/brief.json")
     system = brief.get("shared_alternative", brief)["shared_air"]
     units = {u["id"]: u for u in system["units"]}
@@ -75,15 +88,23 @@ def audit(folder, capture, token):
     )
     # This development scope deliberately has packaged coils. Keep and report
     # every incomplete refrigerant service finding under the full task.
+    if paired:
+        require(
+            trace["status"] == "pass" and len(trace["lines"]) == 3 * len(owners),
+            "incomplete heat pump services",
+        )
+    else:
+        require(
+            not trace["pending"]
+            and sorted((e["mark"], e["reason"]) for e in trace["errors"])
+            == sorted((k, "incomplete split services") for k in owners)
+            and len(trace["lines"]) == len(owners),
+            "unexplained hosted failure",
+        )
+    drains = [r for r in trace["lines"] if "Condensate" in r["service"]]
+    branches = {r["unit"]: r for r in drains}
     require(
-        not trace["pending"]
-        and sorted((e["mark"], e["reason"]) for e in trace["errors"])
-        == sorted((k, "incomplete split services") for k in owners),
-        "unexplained hosted failure",
-    )
-    branches = {r["unit"]: r for r in trace["lines"]}
-    require(
-        owners == branches.keys() and len(owners) == len(trace["lines"]),
+        owners == branches.keys() and len(owners) == len(drains),
         "service coverage",
     )
     body = " ".join(
@@ -117,7 +138,11 @@ def audit(folder, capture, token):
             and "segments" not in rec,
             "service direction " + name,
         )
-        [outlet] = [p for p in source["connectors"] if p["domain"] == ports.PIPE]
+        [outlet] = [
+            p
+            for p in source["connectors"]
+            if p["domain"] == ports.PIPE and p["system"] == rec["service"]
+        ]
         [inlet] = receiver["connectors"]
         a, c = outlet["origin_m"], inlet["origin_m"]
         length = math.dist(a[:2], c[:2])
@@ -199,7 +224,11 @@ def audit(folder, capture, token):
         )
         numbers[name] = {k: round(v, 5) for k, v in calc.items()}
     return dict(
-        full_task=trace["status"],
+        **(
+            dict(service_trace=trace["status"])
+            if paired
+            else dict(full_task=trace["status"])
+        ),
         full_task_findings=trace["errors"],
         local_gravity_branches=numbers,
         ports=trace["ports"],

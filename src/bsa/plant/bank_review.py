@@ -116,7 +116,10 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         if revise_from is not None
         else None
     )
-    plan = banks.plan(m, b, inputs)
+    from . import bank_response
+
+    anchor = bank_revision.replay_basis(d, issue, m, prior, safe)
+    plan = bank_response.initial_plan(m, b, inputs, anchor)
     simulated = "simulation" in b
     if simulated:
         folder = d / "study"
@@ -143,7 +146,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             legacy="search_policy" not in prior_record,
             protect_routes=policy in {"shared-revision/2", "shared-revision/3"},
             refine=policy == "shared-revision/3",
-            basis=bank_revision.replay_basis(d, issue, m, prior, safe),
+            basis=anchor,
         )
         same(
             digest(safe(folder / "comparison.json")),
@@ -184,6 +187,14 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         from . import bank_drain
 
         sheets.update(bank_drain.sheets(live))
+    from . import bank_dx, bank_dx_sheet
+
+    sheets.update(bank_dx_sheet.sheets(live))
+    same(
+        issue.get("heat_rejection"),
+        bank_dx.summary(live).get("heat_rejection"),
+        "outdoor service summary",
+    )
     details = {}
     if simulated:
         same(

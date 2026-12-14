@@ -37,14 +37,17 @@ def tables(capture, items):
     return len(cells)
 
 
-def drawing(d, hashes, verify=None):
+def drawing(d, hashes, verify=None, *, paired=False):
     if verify is None:
         verify = d.with_name(d.name + "-verify")
     else:
         import ports
+        from check_shared_condensate import issued_order
 
         physical_read = ports.verify(
-            verify, d / "Air.rvt", sorted(d.glob("M-*/Drawing.dwg"))
+            verify,
+            d / "Air.rvt",
+            issued_order(d) if paired else sorted(d.glob("M-*/Drawing.dwg")),
         )
         require(physical_read["status"] == "pass", "independent port and drawing check")
     copy = read(verify / "reopen.json")
@@ -62,9 +65,12 @@ def drawing(d, hashes, verify=None):
         ),
         "fresh Revit read",
     )
-    expected = {hashes[code] for code in ("M-101", "M-501", "M-601")}
+    labels = {"M-101", "M-501", "M-601"}
+    if paired:
+        labels.update(("M-502", "M-701"))
+    expected = {hashes[code] for code in labels}
     require(
-        len(expected) == len(copy["sheets"]) == 3
+        len(expected) == len(copy["sheets"]) == len(labels)
         and expected == {r["sha256"] for r in copy["sheets"]},
         "fresh DWG read",
     )
@@ -174,14 +180,14 @@ def domain_shells(folder, bank, bounds, sources, steps):
     return external
 
 
-def energy_check(root, data, sources, simulation):
+def energy_check(root, data, sources, simulation, *, paired=False):
     """Recalculate each recorded hour before comparing simultaneous floor peak."""
     annual = data["annual"]
     kind = simulation.get("thermal_domains", "floor")
     require(kind == annual.get("thermal_domains", "floor"), "thermal basis")
     if kind == "floor":
         meter = {}
-        stats = calculate(root, data, hourly=meter)
+        stats = calculate(root, data, hourly=meter, resistance_reheat=paired)
         return stats, meter["hvac_electric_kwh"]
     proof = read(root / "proof.json")
     require(
@@ -215,7 +221,9 @@ def energy_check(root, data, sources, simulation):
         )
         faces += domain_shells(folder, bank, bounds, sources, part["zone_steps"])
         meter = {}
-        stats = calculate(folder, {"banks": [bank]}, hourly=meter)
+        stats = calculate(
+            folder, {"banks": [bank]}, hourly=meter, resistance_reheat=paired
+        )
         require(
             not stats["failed"] and meter["hour"] == list(range(1, 8761)), "unit result"
         )
@@ -276,8 +284,16 @@ def audit(ifc, d, *, capture_dir=None):
         " ".join(t.extract_text().split())
         for t in PdfReader(d / "Performance.pdf").pages
     )
-    check, exports = drawing(d, hashes, capture_dir)
     brief = read(d / "inputs/brief.json")
+    paired = "heat_rejection" in brief["shared_alternative"]["shared_air"]
+    if paired:
+        require(capture_dir is not None, "separate DX readback required")
+        require(
+            "heat_rejection" in issue
+            and issue["heat_rejection"]["refrigerant_pairs"] == issue["units"],
+            "paired scope",
+        )
+    check, exports = drawing(d, hashes, capture_dir, paired=paired)
     sources = occupants(ifc, brief, text)
     data = read(d / "performance.json")
     native = read(d / "reopened.json")
@@ -300,7 +316,9 @@ def audit(ifc, d, *, capture_dir=None):
     routes = nx.compose_all(
         [physical({k: items[k] for k in cc}) for cc in nx.connected_components(edges)]
     )
-    stats, hourly = energy_check(d / "annual", data, sources, brief["simulation"])
+    stats, hourly = energy_check(
+        d / "annual", data, sources, brief["simulation"], paired=paired
+    )
     annual = data["annual"]
     require(
         annual == read(d / "annual/balance.json")

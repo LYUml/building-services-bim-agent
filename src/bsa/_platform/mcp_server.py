@@ -184,7 +184,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_deliver_hvac(model:str,brief:str,weather:str,out:str,work:str|None=None,revise_from:str|None=None,previous_sha256:str|None=None,siting_seed:str|None=None)->dict[str,Any]:
-        """Deliver from IFC or surveyed rooms, a room-air brief and EPW. Design, simulate, issue, package and reopen the actual transfer in Revit and AutoCAD. Use a new out and optional separate new work directory. For changes give the previous package and its saved manifest digest. A new controlled split design may start with adjustable service bay choices in siting_seed. Pending checks require review."""
+        """Deliver from IFC or surveyed rooms, a room-air brief and EPW. Design, simulate, issue, package and reopen the actual transfer in Revit and AutoCAD. Use a new out and optional separate new work directory. For changes give the previous package and its saved manifest digest. A new controlled split design may start with adjustable service bay choices in siting_seed. The aligned IFC shared alternative supports condensate and paired heat_rejection studies in shared_air. Review short-step capacity, clearance, rating and site limitations."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.roomair.delivery.run",local(model),local(brief),local(out),weather=local(weather),

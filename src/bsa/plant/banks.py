@@ -13,6 +13,10 @@ from . import bank_graph, bank_rooms, system_choice, wenta
 from .issue import digest, save
 
 
+class NoServiceRoute(ValueError):
+    """No common peak solution for the available handlers on this band."""
+
+
 def inputs(model, brief, out):
     d = Path(out).resolve()
     if not workspace.intake_output(d) or d.exists():
@@ -334,7 +338,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
                 continue
             variants.append(banks)
         if not variants:
-            raise ValueError(
+            raise NoServiceRoute(
                 "No supported service route for "
                 + ", ".join(r["key"] for r in band)
                 + " / "
@@ -350,16 +354,19 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
                 held=held,
             )
         )
-    drainage = None
-    if "condensate" in air:
-        from . import bank_drain
+    services = None
+    if "condensate" in air or "heat_rejection" in air:
+        from . import bank_drain, bank_dx
 
         obstacles = bank_drain.architecture(model)
+        site = bank_dx.site(model, air) if "heat_rejection" in air else None
 
-        def drainage(candidate):
-            return bank_drain.routes(candidate, b, obstacles)
+        def services(candidate):
+            if site:
+                return bank_dx.routes(candidate, b, obstacles, site)
+            return dict(condensate=bank_drain.routes(candidate, b, obstacles))
 
-    selected, correction = coordinate(groups, air, check_services=drainage)
+    selected, correction = coordinate(groups, air, check_services=services)
     for record, best in zip(options, selected, strict=True):
         record["selected"] = [list(v["rooms"]) for v in best]
     chosen = [bank for part in selected for bank in part]
@@ -377,7 +384,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
         metrics=rank(chosen),
         construction_approved=False,
         measured_airflow=False,
-        **(dict(condensate=drainage(chosen)) if drainage else {}),
+        **(services(chosen) if services else {}),
         **({"route_correction": correction} if correction else {}),
     )
 

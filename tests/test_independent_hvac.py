@@ -27,6 +27,34 @@ def put(p, data="test"):
     return p
 
 
+def test_read_dwg_in_sealed_order_and_reject_substitutions(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(BENCH))
+    from check_shared_condensate import issued_order, sha
+
+    ids = ["M-101", "M-701", "M-601"]
+    paths = [put(tmp_path / k / "Drawing.dwg", k) for k in ids]
+    put(tmp_path / "transmittal.json", dict(sheets=ids))
+    put(
+        tmp_path / "issue.json",
+        dict(
+            sheets=[dict(sheet=k) for k in ids],
+            sha256={p.parent.name: sha(p) for p in paths},
+        ),
+    )
+    assert issued_order(tmp_path) == paths
+    put(tmp_path / "transmittal.json", dict(sheets=sorted(ids)))
+    with pytest.raises(ValueError, match="drawing sequence"):
+        issued_order(tmp_path)
+    put(tmp_path / "transmittal.json", dict(sheets=ids))
+    put(paths[1], "M-601")
+    with pytest.raises(ValueError, match="drawing sequence"):
+        issued_order(tmp_path)
+    put(paths[1], ids[1])
+    put(tmp_path / "M-801" / "Drawing.dwg")
+    with pytest.raises(ValueError, match="drawing sequence"):
+        issued_order(tmp_path)
+
+
 @pytest.fixture
 def study(tmp_path):
     root = tmp_path / "private"

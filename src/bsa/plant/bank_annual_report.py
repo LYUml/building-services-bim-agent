@@ -60,7 +60,9 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         )
     for i, line in enumerate(
         [
-            "Central heat includes trim after dehumidification. Local resistance heat is additional. Drain shows condensate mass.",
+            "Central heat includes electric reheat at COP 1 after dehumidification. Local heat is additional. Drain shows condensate mass."
+            if "heat_rejection" in a
+            else "Central heat includes trim after dehumidification. Local resistance heat is additional. Drain shows condensate mass.",
             "Assumed cooling COP %.2f, heating COP %.2f. No part-load curves, duct leakage, start-up penalty or distribution heat gains."
             % (s["base_cooling_cop"], s["base_heating_cop"]),
             "Ideal saturated coil with controlled bypass and trim heat."
@@ -171,7 +173,9 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
                 s["unmet_h_limit"],
             ),
             "The screen rejects coil capacity exceedance or invalid mixing states. A qualifying trial still requires equipment and site verification.",
-            "Check unchanged rooms before comparing energy. See the following change trials."
+            "Common peak sizing failed. Original uses prior groups with branch heat. Compare unchanged rooms on the following pages."
+            if recovery.get("recovered_peak")
+            else "Check unchanged rooms before comparing energy. See the following change trials."
             if recovery
             else "Choose lower simulated HVAC electricity among the qualifying trials examined. The search is bounded.",
             "Review the air speeds and losses on site. Check pressure, acoustics and air quality under actual operation.",

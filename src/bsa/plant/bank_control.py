@@ -211,6 +211,19 @@ def conditioner(bank, b):
             "SET CoilTarget = @Min Tdry Tpre",
             "ENDIF",
         ]
+    dispatch = []
+    if "startup" in bank:
+        from . import bank_startup
+
+        air = b["shared_air"]
+        if (
+            bank["startup"] != bank_startup.POLICY
+            or air.get("coil_bypass") is not True
+            or "heat_rejection" not in air
+        ):
+            raise ValueError("Unapproved startup response")
+        unit = next(u for u in air["units"] if u["id"] == bank["unit"])
+        dispatch = bank_startup.limit(unit, t["fan_electric_kw"][0] * 1000)
     return [
         f"SET FractionOA = {f:.10f}",
         "SET Wmix = (RetW * (1 - FractionOA)) + (WeatherW * FractionOA)",
@@ -248,6 +261,7 @@ def conditioner(bank, b):
         "SET Cold = @Max 0 (Hmix - Hcoil)",
         "SET Hot = @Max 0 (Hcoil - Hmix)",
         "SET Trim = CpSup * (Tpre - CoilTarget)",
+        *dispatch,
         "SET Hs = (CpSup * Ts) + (2501000 * Ws)",
         "SET Tmix = (Hmix - (2501000 * Wmix)) / CpMix",
         "SET DewMix = @TdpFnWPb Wmix WeatherP",
@@ -312,14 +326,23 @@ def controls(put, banks, b, rooms):
         code, mass = reset(bank, b, rooms)
         code.extend(conditioner(bank, b))
         unit = next(u for u in b["shared_air"]["units"] if u["id"] == bank["unit"])
+        limit = f"(((Hot + Trim) * FlowTotal) > {unit['heat_kw'] * 1000:.5f})"
+        if "heat_rejection" in b["shared_air"]:
+            # A single reversible circuit has no simultaneous reheat output.
+            limit = (
+                f"((Hot * FlowTotal) > {unit['heat_kw'] * 1000:.5f}) || "
+                f"((Trim * FlowTotal) > {unit['resistance_reheat_kw'] * 1000:.5f})"
+            )
         code.extend(
             [
-                f"IF ((Cold * FlowTotal) > {unit['cooling_kw'] * 1000:.5f}) || (((Hot + Trim) * FlowTotal) > {unit['heat_kw'] * 1000:.5f})",
+                f"IF ((Cold * FlowTotal) > {unit['cooling_kw'] * 1000:.5f}) || {limit}",
                 "SET Over = 1",
                 "ENDIF",
             ]
         )
         quantities = dict(QUANTITIES)
+        if "startup" in bank:
+            quantities["Limited"] = ("Reduced", "")
         for k, g in mass.items():
             equipment(put, k)
             code.extend(
@@ -362,6 +385,12 @@ def controls(put, banks, b, rooms):
                 units,
             )
             put("Output:Variable", "*", key + " " + name, "Hourly")
+            if "heat_rejection" in b["shared_air"] and name in {
+                "Cooling",
+                "Heating",
+                "Reheat",
+            }:
+                put("Output:Variable", "*", key + " " + name, "RunPeriod")
         put("EnergyManagementSystem:Program", key + "Control", *code)
         put(
             "EnergyManagementSystem:ProgramCallingManager",

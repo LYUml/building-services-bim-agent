@@ -2,6 +2,8 @@
 
 ## Deliver a room HVAC design
 
+For an aligned IFC floor, an authorised shared alternative can include [external heat pumps and gravity drains](SHARED_AIR.md#paired-outdoor-units). The delivery receipt lists missing branches and unresolved equipment conditions.
+
 Controlled split systems also support [automatic outdoor position review](OUTDOOR_WIND.md#check-positions-before-native-authoring) before Revit authoring.
 
 Start with `bsa_deliver_hvac` for a [supported room-air brief](IFC_ROOM_AIR.md), its original IFC or surveyed room model, and matching weather. This uses the normal design, simulation and native issue workflow, including a permitted [shared alternative](SHARED_AIR.md) where applicable. The command takes project inputs and requires no project-specific Autodesk scripts. The brief must already express the engineering scope, assumptions and permitted product choices. Complete intake and resolve unsupported room geometry first.

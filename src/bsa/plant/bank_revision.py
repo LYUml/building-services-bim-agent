@@ -6,6 +6,7 @@ from pathlib import Path
 
 from bsa import workspace
 from .issue import digest
+from . import bank_dx
 
 
 def verify_basis(previous):
@@ -58,14 +59,22 @@ def previous(model, folder, destination, brief):
         safe(root / "Performance.pdf"): original["report_sha256"],
     }
     issue_audit.bind_previous(root, original, files=files)
-    from . import bank_drain
+    from . import bank_drain, bank_dx_sheet
 
     live = json.loads((root / "performance.json").read_bytes())
     if "condensate" in live and "condensate" not in brief["shared_air"]:
         raise ValueError(
             "Retain the prior gravity drain scope when revising shared air"
         )
-    sheets = {"M-101", "M-501", "M-601", *bank_drain.sheets(live)}
+    if "heat_rejection" in live and "heat_rejection" not in brief["shared_air"]:
+        raise ValueError("Retain the prior paired DX service when revising shared air")
+    sheets = {
+        "M-101",
+        "M-501",
+        "M-601",
+        *bank_drain.sheets(live),
+        *bank_dx_sheet.sheets(live),
+    }
     if len(original["sheets"]) != len(sheets):
         raise ValueError("Incomplete prior shared sheet set")
     for row in original["sheets"]:
@@ -125,6 +134,16 @@ def path(bank, mark, side):
             for name in runs
             for r in (ducts[name],)
         ],
+    )
+
+
+def requirements(duty, outdoor_lps):
+    return dict(
+        use=duty["program"]["use"],
+        people=duty["program"]["people"],
+        outdoor_lps=number(outdoor_lps),
+        cooling_w=number(duty["cooling_w"]),
+        heating_w=number(duty["heating_w"]),
     )
 
 
@@ -189,16 +208,11 @@ def details(model, live):
             rooms[guid] = dict(
                 room=room["number"],
                 key=key,
-                requirements=dict(
-                    use=programme["use"],
-                    people=programme["people"],
-                    outdoor_lps=number(a["outdoor_lps"]),
-                    cooling_w=number(d["cooling_w"]),
-                    heating_w=number(d["heating_w"]),
-                ),
+                requirements=requirements(d, a["outdoor_lps"]),
                 unit=mark,
                 unit_type=bank["unit"],
                 control=dict(
+                    **(dict(startup=bank["startup"]) if "startup" in bank else {}),
                     reset=bank.get("reset", "centre"),
                     winter_limit=bank.get("winter_limit"),
                     trim=bank.get("trim_target", {}).get(key),
@@ -221,6 +235,14 @@ def details(model, live):
     return dict(
         rooms=rooms,
         units=units,
+        **(
+            dict(
+                pairs=bank_dx.detail(live["heat_rejection"]),
+                peak_dba=number(live["heat_rejection"]["acoustics"]["peak_dba"], 5),
+            )
+            if "heat_rejection" in live
+            else {}
+        ),
         **(
             dict(
                 drains={
@@ -351,6 +373,11 @@ def compare(prior_sha, before, after):
         current=after,
         effects=changes,
         **(
+            dict(dx_effects=bank_dx.effects(before, after))
+            if "pairs" in before or "pairs" in after
+            else {}
+        ),
+        **(
             dict(drain_effects=drain_effects(before, after))
             if "drains" in before or "drains" in after
             else {}
@@ -369,6 +396,7 @@ def summary(change):
         status="hold" if change["review"] else "awaiting_visual_review",
         **groups,
         review=change["review"],
+        **(dict(dx_effects=change["dx_effects"]) if "dx_effects" in change else {}),
         **(
             dict(drain_effects=change["drain_effects"])
             if "drain_effects" in change

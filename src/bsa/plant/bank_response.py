@@ -16,7 +16,49 @@ def predicted(model, plan, result, b):
         for unit, branch in state["condensate"]["lines"].items():
             branch.update(pipe="C" + unit, receiver="T" + unit)
         bank_drain.compare_annual(state, b)
+    if "heat_rejection" in plan:
+        state["heat_rejection"] = plan["heat_rejection"]
     return bank_revision.details(model, state)
+
+
+def initial_plan(model, b, hashes, basis):
+    """Retry a failed common reset from identified prior branches, without raising fan limits."""
+    from bsa.roomair import design
+    from . import bank_zoning
+
+    try:
+        return banks.plan(model, b, hashes)
+    except banks.NoServiceRoute as failure:
+        if not basis or "electric_trim" not in b["shared_air"]:
+            raise
+        previous = basis["previous"]
+        rooms = {}
+        for room in model["zones"]:
+            guid = model["ifc_rooms"][room["id"]]["guid"]
+            if not guid or guid in rooms:
+                raise ValueError("Missing or duplicate prior room identity")
+            duty = design.duty(room, b, central_outdoor=True)
+            rooms[guid] = dict(
+                key=room["key"],
+                requirements=bank_revision.requirements(
+                    duty, duty["program"]["outdoor_lps"]
+                ),
+            )
+        zoning = bank_zoning.assignment(previous, dict(rooms=rooms))
+        if not zoning:
+            raise
+        try:
+            plan = restore(model, b, hashes, previous, zoning=zoning)
+        except ValueError as err:
+            raise banks.NoServiceRoute(
+                f"{failure}. Prior groups with branch heat also failed / {err}"
+            ) from err
+        plan["route_recovery"] = dict(
+            rejected=str(failure),
+            zoning=zoning,
+            previous_issue_sha256=basis["previous_issue_sha256"],
+        )
+        return plan
 
 
 def restore(model, b, hashes, baseline, *, zoning=None, increase=None):
@@ -180,7 +222,12 @@ def evaluate(
     initial = {}
     for name in sorted(candidates):
         initial[name] = screen(name, candidates[name], accepted[name])
-    if not eligible and not prior_trials:
+    seeded = candidates[preferred].get("route_recovery")
+    if seeded:
+        record["recovered_peak"] = True
+        record["infeasible"] = seeded["rejected"]
+        record["zoning"] = deepcopy(seeded["zoning"])
+    if not eligible and not prior_trials and not seeded:
         try:
             seed = restore(model, b, hashes, before)
         except ValueError as err:
@@ -213,22 +260,33 @@ def evaluate(
     if not eligible and not prior_trials and "electric_trim" in b.get("shared_air", {}):
         from . import bank_zoning
 
-        zoning = bank_zoning.assignment(before, initial[preferred])
+        zoning = (
+            record["zoning"]
+            if seeded
+            else bank_zoning.assignment(before, initial[preferred])
+        )
         if zoning:
             record["zoning"] = zoning
             try:
-                option = restore(model, b, hashes, before, zoning=zoning)
+                option = (
+                    candidates[preferred]
+                    if seeded
+                    else restore(model, b, hashes, before, zoning=zoning)
+                )
             except ValueError as exc:
                 zoning["infeasible"] = str(exc)
             else:
                 reason = "Rebuild prior service groups and check branch heat at both winter peaks"
-                result = test("zones", reason, initial=option, reset="prior")
-                screen("zones", option, result)
+                if seeded:
+                    result = accepted[preferred]
+                else:
+                    result = test("zones", reason, initial=option, reset="prior")
+                    screen("zones", option, result)
                 if not eligible:
                     for name, variant, proof in bank_zoning.seasonal(
                         option,
                         result,
-                        folder / "zones",
+                        folder / (preferred if seeded else "zones"),
                         b["simulation"],
                         zoning["assist"],
                     ):

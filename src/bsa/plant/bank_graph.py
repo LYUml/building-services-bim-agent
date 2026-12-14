@@ -240,6 +240,11 @@ def performance(net, air, unit, temp, heat, *, select=False):
         or plant["frost_bypass_heat_kw"] > unit["heat_kw"]
     ):
         raise ValueError("Coil capacity")
+    if "heat_rejection" in air and (
+        not unit.get("resistance_reheat_kw")
+        or plant["reheat_kw"] > unit["resistance_reheat_kw"]
+    ):
+        raise ValueError("Independent DX reheat capacity")
     return dict(
         sides=sides,
         limits_pa=ceiling,

@@ -221,9 +221,14 @@ def review_items(info, *, system=None):
         routes = info["native_review"]["condensate_routes"]
         if routes and routes != info["units"]:
             raise ValueError("Incomplete set of native air handler drains")
+        dx = info.get("heat_rejection")
+        if dx is not None and (dx["refrigerant_pairs"] != info["units"] or not routes):
+            raise ValueError("Incomplete set of native heat pump pairs")
         items["shared_services"] = dict(
-            refrigerant_pairs=0,
-            heat_rejection="External heat rejection and paired refrigerant services require separate design.",
+            refrigerant_pairs=dx["refrigerant_pairs"] if dx else 0,
+            heat_rejection=dx
+            if dx
+            else "External heat rejection and paired refrigerant services require separate design.",
             condensate_routes=routes,
             condensate=(
                 "Proposed air breaks only. Verify unit trapping, access, freeze protection and downstream waste."

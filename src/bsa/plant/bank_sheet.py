@@ -332,6 +332,8 @@ def floor(m, level, measured):
         from . import bank_drain
 
         bank_drain.plot(page, measured["condensate"]["lines"])
+    if "heat_rejection" in measured:
+        page.text(484, 538, "Heat pump pairs    /    See M-701 onwards", 3.7, True)
         page.text(665, 538, "Gravity drains    /    See M-502", 3.7, True)
     page.line(6, 282, 830, 282)
     page.text(14, 265, "02    Paired outlets", 6, True)
@@ -475,7 +477,15 @@ def section(m, level, measured):
     page.text(257, 240, "No structural approval.", 3.35)
     page.text(257, 228, "No fire damper selected.", 3.35)
     page.text(257, 216, "Confirm before cutting.", 3.35)
-    page.text(14, 170, "03    Packaged air unit targets", 6, True)
+    page.text(
+        14,
+        170,
+        "03    Air handling units and DX coils"
+        if "heat_rejection" in measured
+        else "03    Packaged air unit targets",
+        6,
+        True,
+    )
     page.table(
         14,
         151,

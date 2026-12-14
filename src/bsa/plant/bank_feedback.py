@@ -125,6 +125,7 @@ def compare(
     candidates = {}
     accepted = {}
     snapshots = {}
+    startup = {}
     if legacy and review is None:
         raise ValueError("Historic search replay only")
     if review is None:
@@ -156,6 +157,14 @@ def compare(
                 for unit in choice["banks"]
                 for k, v in unit.get("trim_target", {}).items()
             }
+        if startup:
+            from copy import deepcopy
+            from . import bank_startup
+
+            choice = deepcopy(choice)
+            for unit in choice["banks"]:
+                unit["startup"] = bank_startup.POLICY
+            record["startup"] = bank_startup.POLICY
         path = folder / (name + ".json")
         if review is None:
             save(path, choice)
@@ -176,18 +185,38 @@ def compare(
             accepted[name] = result
         return result
 
+    regrouped = "route_recovery" in base
+    if regrouped and not (basis and protect_routes):
+        raise ValueError("Branch recovery requires a verified prior issue")
     start = test(
         "original",
-        "Peak sizing with a common temperature reset",
+        "Prior groups with branch heat after the common reset failed peak sizing"
+        if regrouped
+        else "Peak sizing with a common temperature reset",
         initial=base,
-        reset="centre",
+        reset="prior" if regrouped else "centre",
     )
+    first = "original"
+    first_result = start
+    if "heat_rejection" in b["shared_air"]:
+        from . import bank_startup
+
+        startup = bank_startup.trigger(b, start)
+        if startup:
+            attempts["original"]["overload"] = startup
+            first = "startup"
+            first_result = test(
+                "startup",
+                "Limit preconditioning to the installed coils and recompute delivered air",
+                initial=base,
+                reset="prior" if regrouped else "centre",
+            )
     recovery = None
     protected = None
     if basis and protect_routes:
         from . import bank_response
 
-        if bank_response.disrupted(m, basis, base, start, b):
+        if regrouped or bank_response.disrupted(m, basis, base, start, b):
             # Correct a change of equipment boundary before spending annual
             # trials on a layout with a known physical regression.
             protected, recovery = bank_response.evaluate(
@@ -196,9 +225,9 @@ def compare(
                 hashes,
                 folder,
                 basis,
-                "original",
-                {"original": base},
-                {"original": start},
+                first,
+                {first: base},
+                {first: first_result},
                 test,
                 attempts,
                 refine=refine,
@@ -209,7 +238,7 @@ def compare(
                 # alone must not block the ordinary search or enter its ranking.
                 candidates.clear()
                 accepted.clear()
-    if not candidates and protected is None:
+    if not candidates and protected is None and not regrouped:
         revised = test("reset", "Limit the common discharge by the warmest room")
         steps = flow_trial(base, start, b["shared_air"]["step_lps"])
         if steps:

@@ -50,7 +50,7 @@ def profiles(path):
         return {columns[k]: q for k, q in data.items()}, np.array(periods).T
 
 
-def calculate(out, plan, *, hourly=None):
+def calculate(out, plan, *, hourly=None, resistance_reheat=False):
     proof = read(out / "proof.json")
     for name in [
         "balance.json",
@@ -110,7 +110,8 @@ def calculate(out, plan, *, hourly=None):
             on * fans.sum()
             + (
                 value("Cooling") / 3
-                + (value("Heating") + value("Reheat")) / 2.75
+                + value("Heating") / 2.75
+                + value("Reheat") / (1 if resistance_reheat else 2.75)
                 + value("Branch")
             )
             / 1000

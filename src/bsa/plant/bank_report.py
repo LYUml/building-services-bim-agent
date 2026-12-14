@@ -726,6 +726,10 @@ def publish(path, m, b, plan, live, hashes):
         from . import bank_drain
 
         bank_drain.pages(live, page, text, row, checks)
+    if "heat_rejection" in live:
+        from . import bank_dx_sheet
+
+        bank_dx_sheet.pages(live, page, text, row, checks)
     selection = m["ifc_scope"].get("selection")
     if selection:
         from bsa.split_system import storey_choice

@@ -1,7 +1,7 @@
 """Reissue and verify a shared-air IFC proposal from the original design inputs."""
 
 from .bank_space import context
-from . import system_choice, bank_drain
+from . import system_choice, bank_drain, bank_dx, bank_dx_sheet
 
 
 def physical_model(model, level, plan, brief):
@@ -62,7 +62,7 @@ def physical_model(model, level, plan, brief):
         },
         levels=[lv],
     )
-    return bank_drain.install(a, plan, brief)
+    return bank_dx.install(bank_drain.install(a, plan, brief), plan)
 
 
 def audit(model, b, a, plan, receipt):
@@ -158,9 +158,17 @@ def audit(model, b, a, plan, receipt):
     system_choice.check(model, banks)
     settings = registers(banks, b["loads"])
     drainage = bank_drain.review(a, plan, b, receipt) if "condensate" in plan else None
+    dx = {}
+    if "heat_rejection" in b["shared_air"]:
+        if not drainage or "heat_rejection" not in plan:
+            raise ValueError("Missing paired heat rejection and drainage")
+        dx = bank_dx.review(model, b, banks, plan, receipt["services"]["items"])
+    elif "heat_rejection" in plan:
+        raise ValueError("Unrequested DX connections")
     return dict(
         banks=banks,
         **(dict(condensate=drainage) if drainage else {}),
+        **(dict(heat_rejection=dx) if dx else {}),
         **(dict(seasonal_c=settings) if settings else {}),
         traced=len(labels),
         checked=len(items) + (receipt["services"]["editable"] if drainage else 0),
@@ -184,7 +192,7 @@ def run(
     import json
     from pathlib import Path
     from bsa import drawing_document, workspace
-    from . import bank_sheet, bank_report, banks, native, bank_revision
+    from . import bank_sheet, bank_report, banks, native, bank_revision, bank_response
     from .issue import digest, save
 
     m, level, b, hashes, d = banks.inputs(model, brief, out)
@@ -195,7 +203,8 @@ def run(
                 "Revise directly from the shared issue with project weather and no overriding proposal"
             )
         basis = bank_revision.previous(model, revise_from, d, b)
-    design = banks.plan(m, b, hashes)
+    anchor = bank_revision.anchor(m, basis) if basis else None
+    design = bank_response.initial_plan(m, b, hashes, anchor)
     simulated = "simulation" in b or weather is not None
     if simulated:
         from . import bank_feedback
@@ -210,7 +219,7 @@ def run(
             study,
             weather,
             exe,
-            basis=bank_revision.anchor(m, basis) if basis else None,
+            basis=anchor,
         )
         if design is None:
             if basis:
@@ -284,6 +293,7 @@ def run(
     sheets = []
     generators = [bank_sheet.floor, bank_sheet.section]
     generators.extend(bank_drain.sheets(live).values())
+    generators.extend(bank_dx_sheet.sheets(live).values())
     if simulated:
         generators.append(bank_sheet.controls)
     for generate in generators:
@@ -325,6 +335,7 @@ def run(
         sheets=sheets,
         zones=len(m["zones"]),
         units=len(live["banks"]),
+        **bank_dx.summary(live),
         host_warnings=[],
         visual_review="pending",
         construction_approved=False,
