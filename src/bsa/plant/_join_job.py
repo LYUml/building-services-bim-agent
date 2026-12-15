@@ -1,7 +1,6 @@
 """Private standalone writer. Reopen verification runs in a separate host."""
 # ruff: noqa: F821
 
-import json
 import traceback
 
 try:
@@ -24,6 +23,4 @@ try:
         doc.Close(False)
 except Exception:
     result = dict(error=traceback.format_exc())
-with open(JOB["output"] + ".tmp", "w", encoding="utf8") as fp:
-    json.dump(result, fp, allow_nan=False)
-os.rename(JOB["output"] + ".tmp", JOB["output"])
+write_native_receipt(JOB["output"], result)

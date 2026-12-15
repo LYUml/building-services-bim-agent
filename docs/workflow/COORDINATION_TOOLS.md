@@ -58,6 +58,8 @@ Call `bsa_connect_hvac(model, intent, out)` on a local standalone RVT with a sou
 
 ## Reconcile terminal airflow
 
+In a new working copy, both regular and staged reconciliation fill missing marks on verified duct transitions. Run [the read-only inspection](#reopen-a-standalone-hvac-submission) first to see the proposed names. See [duct fitting identification](HVAC_JOINTS.md#recover-missing-duct-transition-marks) for the limits and evidence.
+
 Use `bsa_reconcile_airflow(model, duties, out)` on a trusted standalone RVT and a complete project JSON schedule. This is a design operation. Use `bsa_reopen_hvac` alone when judging an unchanged submission. Inspect `assigned_flow_m3h`, `flow_configuration` and native `flow_m3h` independently. A calculated terminal connected to calculated equipment can have a positive assignment and zero actual model flow.
 
 ```powershell

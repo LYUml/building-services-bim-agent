@@ -1,7 +1,6 @@
 """Fixed read-only Revit command. Read the reopened document without a proposed inventory."""
 
 # ruff: noqa: F821
-import json
 import os
 import traceback
 from Autodesk.Revit import DB
@@ -168,6 +167,11 @@ def describe(e):
         connector_manager_available=cm is not None,
         connectors=[port(c) for c in cs],
     )
+    if role == "DuctFitting":
+        try:
+            item["part_type"] = e.MEPModel.PartType.ToString()
+        except Exception:
+            item["part_type"] = None
     if isinstance(e.Location, DB.LocationPoint):
         item["origin_m"] = xyz(e.Location.Point)
     elif isinstance(e.Location, DB.LocationCurve):
@@ -269,6 +273,4 @@ try:
         doc.Close(False)
 except Exception:
     result = dict(error=traceback.format_exc())
-with open(JOB["output"] + ".tmp", "w", encoding="utf8") as f:
-    json.dump(result, f, allow_nan=False)
-os.rename(JOB["output"] + ".tmp", JOB["output"])
+write_native_receipt(JOB["output"], result)

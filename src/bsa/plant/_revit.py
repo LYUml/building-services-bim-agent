@@ -4,7 +4,6 @@
 import os
 import math
 import traceback
-import json
 import clr  # noqa: F401
 from System.Collections.Generic import List
 from Autodesk.Revit import DB
@@ -666,6 +665,4 @@ try:
 except Exception:
     result = {"error": traceback.format_exc()}
 result["placement"] = placement
-with open(JOB["output"] + ".tmp", "w", encoding="utf8") as fp:
-    json.dump(result, fp)
-os.rename(JOB["output"] + ".tmp", JOB["output"])
+write_native_receipt(JOB["output"], result)

@@ -224,14 +224,14 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_reconcile_airflow(model:str,duties:str,out:str,stage_presets:bool=False,intent:str|None=None)->dict[str,Any]:
-        """Bind a bsa.air-duties/1 schedule on a fresh standalone RVT. Pass intent to repair and verify bsa.hvac-joints/1 connections from the same source first. Optional pressure and condensate blocks recalculate ventilation and gravity drains. Independently reopen, verify and issue registers when configured. For incomplete networks stage_presets applies only the full terminal schedule and approved stage_controls to a working copy. It always returns review and withholds Air.rvt. No field verdict."""
+        """Bind a bsa.air-duties/1 schedule on a fresh standalone RVT. Fill blank duct transition marks only with two proven adjacent connections. Pass intent to repair and verify bsa.hvac-joints/1 connections first. Optional pressure and condensate blocks recalculate ventilation and gravity drains. Independently reopen, verify and issue registers when configured. For incomplete networks stage_presets applies the full terminal schedule, mark recovery and approved stage_controls to a working copy. It always returns review and withholds Air.rvt. No field verdict."""
         if not (revit and pyrevit_runner):
             raise ValueError("Select Revit and its runner at server start")
         return invoke("bsa.plant.reconcile.run",local(model),local(duties),local(out),revit=revit,runner=pyrevit_runner,autocad=options.get("autocad"),stage_presets=stage_presets,intent=local(intent) if intent is not None else None)
 
     @server.tool(annotations=write)
     def bsa_reopen_hvac(model:str,out:str,drawings:list[str]|None=None)->dict[str,Any]:
-        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air paths, model duties, named condensate routes, local falls, warning leads, straight service overlaps and native CAD exports in a new project folder. Review faults and pending evidence separately. No field, visual or engineering verdict."""
+        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air paths, duties, unmarked fitting proposals, named condensate routes, local falls, warning leads, straight service overlaps and native CAD exports in a new project folder. Read only. Review faults and pending evidence separately. No field, visual or engineering verdict."""
         if not (revit and pyrevit_runner and (not drawings or options.get("autocad"))):
             raise ValueError("Select Revit and its runner at server start. Add AutoCAD for DWG readback.")
         return invoke("bsa.revit_services.run",local(model),local(out),drawings=[local(p) for p in drawings or []],

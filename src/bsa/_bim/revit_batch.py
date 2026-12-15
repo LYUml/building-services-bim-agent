@@ -34,7 +34,8 @@ def start(directory, revit, runner, job, body):
             exit_id = UI.RevitCommandId.LookupPostableCommandId(UI.PostableCommand.ExitRevit)
             if __revit__.CanPostCommand(exit_id): __revit__.PostCommand(exit_id)
 """.replace("OWNED_COPIES",repr(owned))
-    script.write_text("# coding: utf-8\nJOB = " + repr(job) + "\ntry:\n" + indent(body,"    ") + "\n" + finish,
+    receipt_api = Path(__file__).with_name("_native_receipt.py").read_text(encoding="utf8")
+    script.write_text("# coding: utf-8\n" + receipt_api + "\nJOB = " + repr(job) + "\ntry:\n" + indent(body,"    ") + "\n" + finish,
                       encoding="utf-8")
     xml = ET.Element("RevitAddIns")
     addin = ET.SubElement(xml, "AddIn", Type="Application")

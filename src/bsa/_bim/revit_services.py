@@ -8,7 +8,7 @@ import shutil
 from . import revit_batch, workspace
 from .cad_intake import export_dwg
 from .source_refs import file_hash
-from bsa.plant import continuity, interference
+from bsa.plant import continuity, interference, transition_marks
 
 
 def write(out, data):
@@ -118,6 +118,16 @@ def observe(model, out, revit, runner):
         links=len(capture["link_instances"]),
         warnings=len(capture["warnings"]),
     )
+    transitions = transition_marks.inspect(capture)
+    if transitions["proposals"] or transitions["pending"]:
+        path = out / "unmarked-fittings.json"
+        write(path, dict(capture_sha256=metadata["capture_sha256"], **transitions))
+        metadata.update(
+            unmarked_fittings_file=path.name,
+            unmarked_fittings_sha256=file_hash(path),
+            transition_candidates=len(transitions["proposals"]),
+            unidentified_fittings=len(transitions["pending"]),
+        )
     crossings = interference.native(elements)
     path = out / "service-intersections.json"
     write(path, dict(capture_sha256=metadata["capture_sha256"], **crossings))

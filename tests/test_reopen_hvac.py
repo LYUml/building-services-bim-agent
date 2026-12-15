@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 from bsa import revit_services as capture
+from bsa._native_receipt import write_native_receipt
 from bsa.plant import air_duties, continuity, reconcile
 from bsa.split_system.audit import check_flow_direction
 
@@ -289,6 +290,7 @@ def test_reopened_document_retains_warning_ids(monkeypatch, tmp_path):
     runpy.run_path(
         str(Path(capture.__file__).with_name("_read_services.py")),
         init_globals={
+            "write_native_receipt": write_native_receipt,
             "__revit__": SimpleNamespace(Application=app),
             "JOB": dict(model=model, output=str(receipt)),
         },
@@ -1498,7 +1500,18 @@ def test_external_weather_grilles_need_design_service(air_tree, model):
 
 
 @pytest.mark.parametrize(
-    "fault", ["warning", "pipe", "views", "zero", "preset", "duct", "tampered", "valid"]
+    "fault",
+    [
+        "warning",
+        "pipe",
+        "views",
+        "zero",
+        "preset",
+        "duct",
+        "tampered",
+        "receipt",
+        "valid",
+    ],
 )
 def test_publish_only_reopened_revision(tmp_path, monkeypatch, air_tree, model, fault):
     before, after, d = air_tree
@@ -1529,6 +1542,8 @@ def test_publish_only_reopened_revision(tmp_path, monkeypatch, air_tree, model, 
         capture.write(file, data)
         if fault == "tampered" and path != source:
             duties.write_bytes(b"changed")
+        if fault == "receipt" and path != source:
+            (path.parent / "edits.json").write_bytes(b"changed")
         return dict(
             sha256=reconcile.file_hash(path), capture_sha256=reconcile.file_hash(file)
         )
@@ -1536,7 +1551,11 @@ def test_publish_only_reopened_revision(tmp_path, monkeypatch, air_tree, model, 
     def write(path, work, targets, *args, comments):
         assert path != source and len(targets) == 3
         path.write_bytes(b"written")
-        return dict(instances=len(targets))
+        capture.write(work / "edits.json", targets)
+        return dict(
+            instances=len(targets),
+            receipt_sha256=reconcile.file_hash(work / "edits.json"),
+        )
 
     monkeypatch.setattr(capture, "observe", observe)
     monkeypatch.setattr(reconcile, "_write", write)

@@ -1,7 +1,6 @@
 """Fixed pyRevit command. Only the disposable working RVT can be saved."""
 
 # ruff: noqa: F821
-import json
 import os
 import traceback
 from Autodesk.Revit import DB
@@ -76,6 +75,47 @@ def configure(doc, item):
         fam.Close(False)
 
 
+def mark_transitions(doc):
+    for row in JOB.get("transitions", []):
+        e = doc.GetElement(row["uid"])
+        if (
+            not isinstance(e, DB.FamilyInstance)
+            or int(e.Id.Value) != row["id"]
+            or int(e.Category.Id.Value) != int(DB.BuiltInCategory.OST_DuctFitting)
+            or e.Pinned
+            or e.SuperComponent is not None
+            or e.DesignOption is not None
+            or e.GroupId != DB.ElementId.InvalidElementId
+            or e.MEPModel.PartType != DB.PartType.Transition
+        ):
+            raise ValueError("Changed or protected transition " + row["mark"])
+        ports = list(e.MEPModel.ConnectorManager.Connectors)
+        for peer in row["peers"]:
+            (pin,) = [p for p in ports if int(p.Id) == peer["transition_port"]]
+            refs = [
+                p
+                for p in pin.AllRefs
+                if p.ConnectorType == DB.ConnectorType.End and p.Owner.Id != e.Id
+            ]
+            if (
+                len(refs) != 1
+                or refs[0].Owner.UniqueId != peer["uid"]
+                or int(refs[0].Id) != peer["port"]
+                or not pin.IsConnectedTo(refs[0])
+                or not refs[0].IsConnectedTo(pin)
+            ):
+                raise ValueError("Transition neighbour changed at " + row["mark"])
+        mark = e.get_Parameter(BIP.ALL_MODEL_MARK)
+        if (
+            not mark
+            or mark.IsReadOnly
+            or mark.AsString()
+            or not mark.Set(row["mark"])
+            or mark.AsString() != row["mark"]
+        ):
+            raise ValueError("Cannot set empty transition mark " + row["mark"])
+
+
 def reconcile(doc):
     instances = (
         DB.FilteredElementCollector(doc)
@@ -122,6 +162,7 @@ def reconcile(doc):
         )
 
     def apply_duties():
+        mark_transitions(doc)
         check = []
         for key, row in targets.items():
             e = doc.GetElement(key)
@@ -176,6 +217,7 @@ def reconcile(doc):
     return dict(
         families=rows,
         instances=len(targets),
+        transitions={r["uid"]: r["mark"] for r in JOB.get("transitions", [])},
         equipment=equipment,
         new_table=tables[0] if tables else None,
         comments=len(JOB["comments"]),
@@ -201,6 +243,4 @@ try:
         doc.Close(False)
 except Exception:
     result = dict(error=traceback.format_exc())
-with open(JOB["output"] + ".tmp", "w", encoding="utf8") as stream:
-    json.dump(result, stream, allow_nan=False)
-os.rename(JOB["output"] + ".tmp", JOB["output"])
+write_native_receipt(JOB["output"], result)

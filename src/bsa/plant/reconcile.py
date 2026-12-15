@@ -6,7 +6,7 @@ from pathlib import Path
 from bsa import revit_batch, revit_services, workspace
 from bsa.module_contract import read_json
 from bsa.source_refs import file_hash
-from . import air_duties, air_tables, continuity
+from . import air_duties, air_tables, continuity, transition_marks
 
 
 def _observe(model, directory, revit, runner):
@@ -30,6 +30,7 @@ def _write(
     drains=None,
     passive=(),
     equipment=(),
+    transitions=(),
     schedule=None,
 ):
     files = ["_preset.py"]
@@ -46,6 +47,7 @@ def _write(
         targets=targets,
         comments=comments,
         equipment=equipment,
+        transitions=transitions,
         passive=passive,
         schedule=schedule,
         drains=drains,
@@ -56,6 +58,10 @@ def _write(
         changes = revit_batch.wait(receipt, proc)
     finally:
         exit_code = revit_batch.wait_for_exit(proc, timeout=120)
+    if exit_code != 0 or changes.get("transitions", {}) != {
+        r["uid"]: r["mark"] for r in transitions
+    }:
+        raise ValueError("Check author exit and native transition edits")
     if changes["instances"] != len(targets) or changes["comments"] != len(comments):
         raise ValueError("Terminal edit count does not match schedule")
     if sorted(
@@ -73,6 +79,7 @@ def _write(
         equipment_families=len(changes.get("equipment", [])),
         new_table=changes.get("new_table"),
         comments=changes["comments"],
+        transitions=len(transitions),
         reloaded=sum(f["reloaded"] for f in changes["families"]),
     )
 
@@ -225,6 +232,18 @@ def run(
         ):
             raise ValueError("Design inputs changed before family edit")
         edit_options = {}
+        fittings = transition_marks.inspect(first)
+        transitions = fittings["proposals"]
+        if transitions or fittings["pending"]:
+            path = out / "fitting-marks.json"
+            revit_services.write(path, dict(source_sha256=expected, **fittings))
+            record.update(
+                fitting_marks_sha256=file_hash(path),
+                unidentified_fittings=len(fittings["pending"]),
+            )
+        if transitions:
+            edit_options["transitions"] = transitions
+            first = transition_marks.expected(first, transitions)
         if stage_presets:
             plan = air_recovery.scope(first, rows, passive, calculate)
             if air_recovery.need_table(first, rows):
@@ -244,7 +263,7 @@ def run(
                 staging=True,
                 calculated_equipment=len(calculate),
                 unverified_transfers=len(passive),
-                scope="Editable terminal presets in an unissued working model. Review all paths, system IDs and flows before reconciliation.",
+                scope="Editable terminal presets, declared controls and verified transition marks in a working model. Review all paths, system IDs and flows before issue.",
                 component_count=len(plan["components"]),
                 incomplete_components=sum(
                     not c["closed_tree_one_system"] for c in plan["components"]
@@ -311,6 +330,11 @@ def run(
         after, second = _observe(candidate, out / "after", revit, runner)
         record["after"] = after
         check_inputs()
+        if transitions or fittings["pending"]:
+            if record["fitting_marks_sha256"] != file_hash(out / "fitting-marks.json"):
+                raise ValueError("Transition evidence changed during reconciliation")
+            transition_marks.verify(second, transitions)
+            record["verified_transition_marks"] = len(transitions)
         if stage_presets:
             if ("schedule" in edit_options) != (
                 record["edits"].get("new_table") is not None
@@ -331,6 +355,9 @@ def run(
                 or file_hash(resolved) != record["resolved_sha256"]
                 or file_hash(candidate) != after["sha256"]
                 or file_hash(out / "components.json") != record["components_sha256"]
+                or "fitting_marks_sha256" in record
+                and file_hash(out / "fitting-marks.json")
+                != record["fitting_marks_sha256"]
                 or file_hash(work / "edits.json") != record["edits"]["receipt_sha256"]
                 or any(
                     file_hash(out / k / "services.json") != record[k]["capture_sha256"]
@@ -353,7 +380,7 @@ def run(
                 remaining_components=sum(
                     not c["closed_tree_one_system"] for c in proof["components"]
                 ),
-                reason="Staged terminal presets only. Review presets.json and resolve open or split systems before issue.",
+                reason="Working model retained for review. Check presets.json and resolve open or split systems before issue.",
             )
             revit_services.write(out / "reconcile.json", record)
             return record
@@ -491,6 +518,10 @@ def run(
             or file_hash(duties) != inputs
             or file_hash(schedule) != inputs
             or file_hash(resolved) != record["resolved_sha256"]
+            or not (work / "edits.json").is_file()
+            or file_hash(work / "edits.json") != record["edits"]["receipt_sha256"]
+            or "fitting_marks_sha256" in record
+            and file_hash(out / "fitting-marks.json") != record["fitting_marks_sha256"]
             or file_hash(candidate) != after["sha256"]
             or any(
                 file_hash(out / k / "services.json") != record[k]["capture_sha256"]
