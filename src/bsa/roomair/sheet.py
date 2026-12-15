@@ -527,7 +527,9 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             "Confirm actual access, fan pressure, ceiling depth and structural clearances.",
             "Check noise, cooling drop, low speed throw and return short circuiting.",
             "CHK   Review design limits.     BCF   Open the linked coordination issue.",
-            "Confirm outdoor siting, drainage, refrigerant limits and existing ventilation.",
+            "See M-301 onwards for separate outdoor air and exhaust."
+            if "balanced_ventilation" in a
+            else "Confirm outdoor siting, drainage, refrigerant limits and existing ventilation.",
         ]
     ):
         text(524, 131 - i * 12, note, 3.56)

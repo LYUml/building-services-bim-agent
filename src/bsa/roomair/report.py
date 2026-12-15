@@ -77,7 +77,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
 
     page(
         "Room performance and control choice",
-        "Occupied rooms only. Existing ventilation and wet areas remain outside the proposed recirculation systems.",
+        "Dedicated ventilation and separate recirculation in the selected rooms. Wet areas need separate design."
+        if "balanced_ventilation" in perf
+        else "Occupied rooms only. Existing ventilation and wet areas remain outside the proposed recirculation systems.",
     )
     for x, label, kpi in [
         (36, "CONDITIONED AREA", f"{base['area_m2']:.1f} m2"),
@@ -594,6 +596,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     drain_capacity="Check pump and branch limits",
                     window_head="Hold for lintel and fire review",
                     internal_opening="Confirm wall cut and access",
+                    ventilation_opening="Check wall, fire seal and weatherproofing",
                     filter_reach="Check loaded filter throw",
                     coil_rating="Check coil flow and rating conditions",
                     operating_point="Measure terminal flow and noise",
@@ -679,6 +682,19 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             from . import comfort_hours
 
             comfort_hours.pages(perf, page, row, txt, ink, rust)
+    if "balanced_ventilation" in perf:
+        from bsa.split_system import outdoor_sheets
+
+        outdoor_sheets.pages(
+            perf["services"]["balanced_ventilation"],
+            perf["balanced_ventilation"],
+            b["split"]["balanced_ventilation"],
+            page,
+            row,
+            txt,
+            ink,
+            rust,
+        )
     if "revision" in perf:
         from bsa.split_system.revision import pages
         pages(perf["revision"],page,row,txt,ink,rust)

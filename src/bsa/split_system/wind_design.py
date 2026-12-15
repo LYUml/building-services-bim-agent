@@ -272,7 +272,7 @@ def study(m, b, plan, folder, report):
         choices, result = search(m, b, plan, profiles)
     if result["status"] != "moved" and "rooms" in plan:
         return plan, result
-    _, rows, _, by_floor = layout.resolve(m, b, choices)
+    _, rows, routes, by_floor = layout.resolve(m, b, choices)
     update = dict(plan, choices=choices, rooms=rows, floors=by_floor)
     if "outlet_review" in plan or "ifc_scope" in m:
         regions = m["zones"]
@@ -283,6 +283,12 @@ def study(m, b, plan, folder, report):
         update["outlet_review"] = reach.study(
             regions, rows, b, network=reach.use_network(b)
         )
+        if "balanced_ventilation" in b["split"]:
+            from . import outdoor_air
+
+            update["balanced_ventilation"] = outdoor_air.plan(
+                m, b, regions, rows, routes
+            )
     return update, result
 
 

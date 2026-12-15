@@ -17,6 +17,8 @@ The optional design command previews the decision. The issue command replans fro
 
 ## Read room and plant changes
 
+For a split project with [dedicated room ventilation](DIRECT_VENTILATION.md), retain the M-301 series and check both air paths for each thermal room. A change in outdoor demand can affect the fan duty even where the recirculation units stay in place.
+
 For a split package use the same delivery command as the first issue, with the new brief and a fresh output path. Supply the previous package and its independently retained transmittal digest. Keep the old files available until the revised handoff and review are complete.
 
 ~~~powershell

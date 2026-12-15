@@ -308,6 +308,10 @@ def open_evidence(service, annual):
     from . import low_speed
 
     pending = []
+    if "balanced_ventilation" in service:
+        pending.append(
+            "Dedicated ventilation openings, fan duties, access and field balance"
+        )
     for key in annual.get("base", {}).get("solar_targets", []):
         pending.append(key + " conditional glazing performance and installation")
     wind = service.get("wind", {})
@@ -480,8 +484,11 @@ def compare(previous, proposal, native, service, annual, brief):
         )
 
     def totals(s, a):
+        noise = s.get("balanced_ventilation", {}).get("noise")
         return dict(
-            peak_dba=max(x["worst_dba"] for x in s["noise"].values()),
+            peak_dba=noise["worst_dba"]
+            if noise
+            else max(x["worst_dba"] for x in s["noise"].values()),
             annual_kwh=a["base"]["total_kwh"],
         )
 

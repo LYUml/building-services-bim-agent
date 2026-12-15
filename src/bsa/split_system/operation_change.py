@@ -49,7 +49,10 @@ def snapshot(annual, brief, native):
             "fan_efficiency",
         )
         result[key] = dict(
-            program={k: gains[k] for k in fields},
+            program={
+                **{k: gains[k] for k in fields},
+                **(dict(dedicated_pair=True) if gains.get("dedicated_pair") else {}),
+            },
             controls=dict(
                 heat_c=heat,
                 cool_c=cool,

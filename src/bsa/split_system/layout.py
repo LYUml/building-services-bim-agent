@@ -800,7 +800,7 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
 
 
 def plan(m, b, hashes, *, prior=None):
-    choices, rows, _, outcomes = resolve(m, b, prior=prior)
+    choices, rows, routes, outcomes = resolve(m, b, prior=prior)
     review = {}
     regions = m["zones"]
     if "parallel_service" in b["split"]:
@@ -808,6 +808,10 @@ def plan(m, b, hashes, *, prior=None):
 
         regions = [part["zone"] for part in parallel.mapping(m["zones"], b, choices)]
         review["service_zones"] = {t["key"]: t["zone_key"] for t in rows}
+    if "balanced_ventilation" in b["split"]:
+        from . import outdoor_air
+
+        review["balanced_ventilation"] = outdoor_air.plan(m, b, regions, rows, routes)
     if "ifc_scope" in m or any(
         c.get("terminal") in ("TMS24", "OMNI24") for c in choices
     ):

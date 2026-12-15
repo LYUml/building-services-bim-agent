@@ -99,7 +99,11 @@ def geometry(entry, cut, sign, face, spec, fan, offset, mm, air):
             "terminal",
             -spec["room_offset_m"],
             spec["terminal_size_m"],
-            "Makeup" if supply else "Sanitary exhaust",
+            ("Outdoor supply" if supply else "Room exhaust")
+            if entry.get("balanced")
+            else "Makeup"
+            if supply
+            else "Sanitary exhaust",
         ),
         (f, "AHU", offset, fan["size_m"], fan["id"]),
         (h, "hood", offset + spec["hood_offset_m"], spec["terminal_size_m"], h[:2]),

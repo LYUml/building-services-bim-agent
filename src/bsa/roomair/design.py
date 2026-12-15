@@ -326,6 +326,10 @@ def validate(b):
 
     zone_steps(b)
     validate_electricity(b.get("simulation", {}))
+    if "balanced_ventilation" in (b.get("split") or {}):
+        from bsa.split_system import outdoor_air
+
+        outdoor_air.parameters(b)
     if "operating_hours" in b.get("simulation", {}):
         from .program import validate_hours
 

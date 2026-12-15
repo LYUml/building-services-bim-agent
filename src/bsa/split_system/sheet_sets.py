@@ -256,6 +256,7 @@ def replay(root, manifest, pages):
         item["sheet"]
         for item in manifest["sheets"]
         if not item["sheet"].startswith("M-1")
+        and not ("balanced_ventilation" in manifest and item["sheet"].startswith("M-3"))
     )
     wanted = Counter(name for k, p in expected.items() for name in (k, p["service"]))
     if actual != wanted:

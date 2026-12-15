@@ -328,7 +328,8 @@ def verify_air(a, rooms, receipt, *, shared=False):
 
 
 def audit(a, rooms, rows, b, receipt):
-    items, survey = verify_air(a, rooms, receipt)
+    direct = "balanced_ventilation" in a
+    items, survey = verify_air(a, rooms, receipt, shared=direct)
     measured = []
     labels = []
     for r in rooms:
@@ -349,6 +350,15 @@ def audit(a, rooms, rows, b, receipt):
         )
         measured.append(actual)
         labels.append(f"{k}   D{actual['diameter_mm']:g}\r{s['airflow']:g} m3/h")
-    if sorted(labels) != sorted(receipt["labels"]):
+    if direct:
+        from bsa.plant.air_tables import terminal_branches
+
+        expect = [
+            f"{k} D{items[branch]['mm']:g} {items[k]['airflow']:g} m3/h"
+            for k, branch in terminal_branches(a).items()
+        ]
+        if sorted(expect) != sorted(" ".join(t.split()) for t in receipt["labels"]):
+            raise ValueError("RVT ventilation or recirculation tags")
+    elif sorted(labels) != sorted(receipt["labels"]):
         raise ValueError("RVT tags")
     return checked(rooms, measured, b, circuits=a.get("circuit_map"))

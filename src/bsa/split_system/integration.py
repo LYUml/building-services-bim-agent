@@ -35,6 +35,12 @@ def compile_submission(m, b, p, levels, rooms):
     if b.get("split"):
         installation.compile_job(a, rooms, rows, routes, b)
         a["outcome"] = scored
+        if "balanced_ventilation" in b["split"]:
+            from . import outdoor_air
+
+            outdoor_air.install(m, b, a, p)
+        elif "balanced_ventilation" in p:
+            raise ValueError("Unrequested direct ventilation")
     return rows, a
 
 
@@ -43,6 +49,10 @@ def replay(m, b, levels, rooms, a, rows, receipt):
     if not b.get("split"):
         return measured, None
     service = audit.review(m, b, levels, a, measured, receipt)
+    if "balanced_ventilation" in a:
+        from . import outdoor_air
+
+        service["balanced_ventilation"] = outdoor_air.replay(m, b, a, receipt)
     if "circuit_map" in a:
         rooms = [c["zone"] for c in a["circuit_map"]]
     service["outcome"] = a["outcome"]

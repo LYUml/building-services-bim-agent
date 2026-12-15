@@ -136,6 +136,11 @@ def requirements(room, b, *, central=False):
                 ventilation_system="External balanced supply and exhaust during system hours",
                 duty_periods=periods(b["simulation"]),
             )
+            if "balanced_ventilation" in (b.get("split") or {}):
+                fans.update(
+                    ventilation_system="Proposed dedicated balanced supply and exhaust during system hours",
+                    dedicated_pair=True,
+                )
     return dict(
         use=name,
         people=count,
@@ -309,7 +314,8 @@ def reconcile(room, b, awake, val, equal, *, operating=None):
 
 
 def comment(p):
-    line = f"People {p['people']} / OA {p['outdoor_lps']:.2f} L/s / Existing balanced / Verify"
+    system = "Proposed pair" if p.get("dedicated_pair") else "Existing balanced"
+    line = f"People {p['people']} / OA {p['outdoor_lps']:.2f} L/s / {system} / Verify"
     if "duty_periods" in p:
         duty = p["duty_periods"]
         line += f" / Air {duty['air']} / Occupied {duty['people']} local"
@@ -340,6 +346,8 @@ def plan_header(annual):
     duty = f"Air {periods['air']}    /    Occupied {periods['people']} local"
     if len(duty) > 66:
         duty = "Daily air and occupancy periods in performance report"
+    if "balanced_ventilation" in annual.get("services", {}):
+        return "People and outdoor L/s    /    Ventilation from M-301    /    " + duty
     return "People and outdoor L/s    /    Verify balanced air    /    " + duty
 
 

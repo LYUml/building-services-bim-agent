@@ -233,6 +233,8 @@ def run(
         artifacts["IFC"] = m["ifc_sha256"]
     from bsa.spatial_review import review
 
+    air_summary = {}
+    ventilation_sheets = {}
     if service:
         from bsa.split_system import distribution, facade
         from bsa.split_system.air_log import suggested
@@ -249,6 +251,13 @@ def run(
         save(d / "logger-map.json", suggested(traverse, artifacts["Traverse"]))
         artifacts["Logger map"] = digest(d / "logger-map.json")
         data["services"] = service
+        if "balanced_ventilation" in service:
+            from bsa.split_system import outdoor_air, outdoor_sheets
+
+            vent = service["balanced_ventilation"]
+            air_summary["balanced_ventilation"] = outdoor_air.annual(vent, data)
+            data.update(air_summary)
+            ventilation_sheets = outdoor_sheets.sheets(m, levels[0], vent)
         data["distribution"] = distribution.assess(rooms, measured, b)
         if basis:
             change = revision.compare(basis, p, receipt, service, data, b)
@@ -287,6 +296,7 @@ def run(
         if index:
             data["installation_plans"] = index
             drawings.extend(installation_plans)
+        drawings.extend(ventilation_sheets.items())
         drawings.extend(
             (f"M-{i + 501:03d}", drawing(m, lv, i, service, receipt, b))
             for i, lv in enumerate(plotted)
@@ -303,7 +313,11 @@ def run(
             and result["native_audit"]["editable_entity_correspondence"]
         ):
             raise ValueError("Check sheet " + name)
-        if service and name in index:
+        if name in ventilation_sheets:
+            from bsa.plant import bank_sheet
+
+            bank_sheet.verify(drawing_data, d / name / "reopened/source-export.dxf")
+        elif service and name in index:
             detail.verify_export(
                 d / name / "reopened/source-export.dxf",
                 drawing_data["sheet"],
@@ -440,6 +454,8 @@ def run(
             program.verify_report(text, data["base"]["zones"])
         if controlled:
             control_report.verify_report(text, p["control_study"])
+        if ventilation_sheets:
+            outdoor_sheets.verify_report(text, vent, data["balanced_ventilation"])
         if basis:
             revision.verify_report(text, change)
         wind.verify_report(text, service["wind"])
@@ -532,6 +548,7 @@ def run(
         if comfort_status == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        **air_summary,
         **(dict(distribution=data["distribution"]) if service else {}),
         native_review=host.issue_audit.certificate(d),
         **(dict(drawing_sets=sections) if service and sections else {}),
@@ -576,7 +593,7 @@ def run(
             for v in measured
             if any(q["status"] != "pass" for q in v["speed_checks"])
         },
-        traced=2 * len(measured),
+        traced=2 * len(measured) + (len(vent["circuits"]) if ventilation_sheets else 0),
         checked=service["native_editable"] if service else len(receipt["items"]),
         ducts=len(a["ducts"]),
         rooms=len(equipment),

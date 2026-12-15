@@ -1,0 +1,72 @@
+{
+  "source": "Development assumptions. New wall penetrations, individual platforms and controlled fan targets. No product or site approval.",
+  "basis": "assumption",
+  "system": {
+    "source": "Development duty targets. Constant volume under clean and loaded filters. Check pressure, acoustic and service access on site.",
+    "basis": "assumption",
+    "control": "constant_volume",
+    "operation": "shared_schedule",
+    "makeup_condition": "unconditioned",
+    "fan_offsets_m": [
+      1.2,
+      1.8
+    ],
+    "hood_offset_m": 0.9,
+    "room_offset_m": 0.72,
+    "centre_m": 2.36,
+    "access_m": 0.36,
+    "terminal_size_m": 0.34,
+    "grille_pa": 12,
+    "hood_pa": 15,
+    "filter_pa": 55,
+    "duct_mm": [
+      125,
+      160,
+      200,
+      250
+    ],
+    "fans": [
+      {
+        "id": "V-A",
+        "size_m": 0.38,
+        "efficiency": 0.5,
+        "curve": [
+          [
+            0,
+            180
+          ],
+          [
+            0.08,
+            125
+          ]
+        ],
+        "casing_lwa": 54,
+        "hood_lwa": 53
+      }
+    ]
+  },
+  "filter_loading": {
+    "basis": "assumption",
+    "source": "Development stress on the supply and extract filters.",
+    "control": "constant_volume",
+    "added_pa": {
+      "S": 20,
+      "E": 20
+    }
+  },
+  "clearance_m": 0.02,
+  "opening_head_m": 0.05,
+  "opening_margin_m": 0.035,
+  "minimum_weather_spacing_m": 3.1,
+  "minimum_discharge_spacing_m": 2.0,
+  "terminal_spacing_m": 1.5,
+  "roughness_mm": 0.09,
+  "kinematic_viscosity": 1.51e-05,
+  "exit_k": 0.55,
+  "max_pa_m": 1.65,
+  "velocity_ms": {
+    "weather": 6,
+    "runout": 4
+  },
+  "fan_reserve_pa": 15
+}

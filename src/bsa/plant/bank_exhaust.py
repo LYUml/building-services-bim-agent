@@ -7,7 +7,7 @@ import re
 from . import bank_filter, pressure, wenta
 
 
-def requirements(air):
+def requirements(air, *, balanced=False):
     spec = air["separate_exhaust"].get("system")
     positive = {
         "hood_offset_m",
@@ -45,6 +45,10 @@ def requirements(air):
         raise ValueError(
             "Specify the separate constant-volume fan system, schedule and makeup condition"
         )
+    if balanced:
+        if wenta.number(spec["transfer_pa"], "direct room transfer pressure"):
+            raise ValueError("A dedicated room pair has no door transfer")
+        positive.remove("transfer_pa")
     for field in positive:
         wenta.number(spec[field], field, positive=True)
     for field in ("fan_offsets_m", "duct_mm"):

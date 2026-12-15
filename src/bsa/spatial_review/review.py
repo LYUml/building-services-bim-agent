@@ -255,6 +255,23 @@ def evaluate(m, levels, a, receipt, rows, annual):
                     dba=noise.get("worst_dba"),
                 )
         parts = len(shapes)
+        if "balanced_ventilation" in a:
+            from bsa.split_system import outdoor_air
+
+            cuts = a["levels"][i]["air_openings"]
+            outdoor_air.verify_cuts(cuts, receipt["survey"]["air_openings"])
+            background = list(outdoor_air.wall_parts(background, cuts))
+            for cut in cuts:
+                add(
+                    "ventilation_opening",
+                    [cut["duct"]],
+                    cut["centre_m"],
+                    "Proposed outdoor air opening. Check structure, fire stopping and weather protection.",
+                    ["HVAC", "Architecture"],
+                    ["Duct", "Wall"],
+                    wall=cut["guid"],
+                    opening_m=cut["opening_m"],
+                )
         shapes.extend(
             bimcraft.Prism(e["id"], e["kind"], e["p"], e["z"], e["z"] + e["h"], False)
             for e in background
@@ -649,6 +666,18 @@ def run(model, brief, issued, out):
         ):
             raise ValueError("Stale service review")
         annual["services"] = service
+        if "balanced_ventilation" in service:
+            from bsa.split_system import outdoor_air, outdoor_sheets
+
+            vent = service["balanced_ventilation"]
+            air_summary = outdoor_air.annual(vent, annual)
+            if info.get("balanced_ventilation") != air_summary or info[
+                "traced"
+            ] != 2 * len(measured) + len(vent["circuits"]):
+                raise ValueError("Changed ventilation duty or terminal inventory")
+            outdoor_sheets.verify_report(content, vent, air_summary)
+        elif "balanced_ventilation" in info:
+            raise ValueError("Unexpected dedicated ventilation")
         from bsa.split_system import distribution
 
         if cfg or "distribution" in info:
@@ -696,6 +725,11 @@ def run(model, brief, issued, out):
             from bsa.split_system import detail
 
             detail.replay(d, info, levels, integration.lookup(receipt))
+            from bsa.split_system import outdoor_sheets
+
+            outdoor_sheets.replay(
+                d, info, m, levels[0], service.get("balanced_ventilation")
+            )
     analysis = evaluate(m, levels, a, receipt, measured, annual)
     if before != [sha(v) for v in paths]:
         raise ValueError("Source changed during review")
