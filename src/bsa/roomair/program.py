@@ -153,7 +153,7 @@ def requirements(room, b, *, central=False):
 
 
 def design_gains(room, b):
-    from .design import heating
+    from .design import sizing_heat
 
     p = requirements(room, b)
     loads = b["loads"]
@@ -162,7 +162,9 @@ def design_gains(room, b):
         mass * loads["cp"] * (loads["hot_c"] - loads["cool_c"]) + p["fan_each_w"]
     )
     p["outdoor_latent_w"] = mass * loads["latent_heat"] * loads["delta_w"]
-    p["outdoor_heating_w"] = mass * loads["cp"] * (heating(room, b) - loads["cold_c"])
+    p["outdoor_heating_w"] = (
+        mass * loads["cp"] * (sizing_heat(room, b) - loads["cold_c"])
+    )
     return p
 
 

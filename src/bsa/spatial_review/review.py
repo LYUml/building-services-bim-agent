@@ -371,17 +371,25 @@ def evaluate(m, levels, a, receipt, rows, annual):
                     "Check reduced or alternate speed operation.",
                     flow_lps=speeds,
                 )
+            extra = annual["base"].get("comfort_hours", {}).get(r.get("zone_key", key))
+            note = ""
+            if extra:
+                from bsa.roomair.comfort_hours import detail
+
+                test = "comfort" if q["comfort"]["status"] != "pass" else "sensitivity"
+                note = " " + detail(extra[test])
             if q["comfort"]["status"] != "pass" or not q["unmet_pass"]:
                 issue(
                     "comfort",
-                    "Review proposed controls, loads and exposure.",
+                    "Review proposed controls, loads and exposure." + note,
                     occupied=q["comfort"],
                     unmet_h=q["unmet_heating_h"] + q["unmet_cooling_h"],
                 )
             elif q["sensitivity"]["status"] != "pass":
                 issue(
                     "air_speed_sensitivity",
-                    "Confirm occupied-zone air speed. The sensitivity case misses the comfort target or has incomplete evidence.",
+                    "Confirm occupied-zone air speed. The sensitivity case misses the comfort target or has incomplete evidence."
+                    + note,
                     sensitivity=q["sensitivity"],
                 )
     counts = Counter()
@@ -561,6 +569,10 @@ def run(model, brief, issued, out):
 
             program.verify_report(content, annual["base"]["zones"])
             operation.verify_report(content, annual["base"])
+            if "comfort_hours" in annual["base"]:
+                from bsa.roomair import comfort_hours
+
+                comfort_hours.verify_report(content, annual)
             operation.check_receipt(info, annual["base"], measured)
     if service:
         from bsa.roomair.annual import replay_base

@@ -6,7 +6,7 @@ import math
 
 from bsa import workspace
 from bsa.split_system import layout, rating, wind_design
-from . import annual, design, energy, zoned_control
+from . import annual, design, energy, zoned_control, preheat
 
 MODES = ("base", "near_rating")
 
@@ -16,12 +16,15 @@ def validate(b):
     if (
         not b.get("split")
         or not isinstance(cfg, dict)
-        or set(cfg) - {"solar_control"} != {"source", "heating_c", "max_extra_kwh"}
+        or set(cfg) - {"solar_control", "preheat"}
+        != {"source", "heating_c", "max_extra_kwh"}
     ):
         raise ValueError(
             "Specify split control alternatives, annual electricity allowance and source"
         )
     zoned_control.validate(b)
+    if "preheat" in cfg:
+        preheat.validate(b)
     values = cfg["heating_c"]
     source = cfg["source"]
     if (
@@ -34,7 +37,7 @@ def validate(b):
         raise ValueError("Provide a printable authority for the control choices")
     if (
         not isinstance(values, list)
-        or not 1 <= len(values) <= 6
+        or not 1 <= len(values) + len(cfg.get("preheat", {}).get("heating_c", [])) <= 6
         or any(
             type(t) not in (int, float) or not math.isfinite(t)
             for t in values + [cfg["max_extra_kwh"]]
@@ -62,6 +65,8 @@ def target_keys(reports):
     targets = set()
     for mode in MODES:
         for k, z in reports[mode]["zones"].items():
+            if "comfort_hours" in reports[mode] and not z["unmet_pass"]:
+                targets.add(k)
             for condition in ("comfort", "sensitivity"):
                 if z[condition]["status"] != "pass":
                     targets.add(k)
@@ -106,6 +111,14 @@ def assess(first, result, cfg):
             reasons.append(mode + " annual allowance")
         if Counter(q["warnings"]) - Counter(a["warnings"]):
             reasons.append(mode + " new simulation warning")
+        if "preheat" in cfg:
+            peak = q["hvac_peak_hour_kw"]
+            if (
+                not math.isfinite(peak)
+                or peak
+                > a["hvac_peak_hour_kw"] + cfg["preheat"]["max_extra_peak_kw"] + 1e-7
+            ):
+                reasons.append(mode + " peak allowance")
         for k, z in q["zones"].items():
             was = a["zones"][k]
             reasons.extend(f"{mode} {k} {why}" for why in room_checks(was, z))
@@ -117,6 +130,11 @@ def compact(report):
         mode: dict(
             total_kwh=q["total_kwh"],
             peak_kw=q["peak_hour_kw"],
+            **(
+                dict(hvac_peak_kw=q["hvac_peak_hour_kw"])
+                if "hvac_peak_hour_kw" in q
+                else {}
+            ),
             warnings=len(q["warnings"]),
             rooms={
                 k: dict(
@@ -219,7 +237,7 @@ def study(root, m, b, plan, rooms, *, run=None):
 
     def evaluate(trial, heating):
         number = len(records)
-        current = dict(b, _room_heat_c=heating)
+        current = dict(b, _room_heat_c=heating, _preheat=trial.get("preheat", {}))
         glazing = trial.get("solar_targets", [])
         records.append(trial)
         prepared, problem = prediction(rooms, rows, current)
@@ -274,16 +292,28 @@ def study(root, m, b, plan, rooms, *, run=None):
     if targets:
         for value in sorted(cfg["heating_c"]):
             evaluate(dict(heating_c=value), {k: value for k in targets})
+        if "preheat" in cfg:
+            eligible = preheat.candidates(results[0], targets)
+            if eligible:
+                for value in sorted(cfg["preheat"]["heating_c"]):
+                    evaluate(
+                        dict(heating_c=value, preheat=dict.fromkeys(eligible, value)),
+                        {},
+                    )
     chosen, why = choose(records, targets)
     if targets and not chosen:
-        extra = zoned_control.propose(b, rooms, targets, results)
+        extra = zoned_control.propose(
+            b, rooms, targets, results[: 1 + len(cfg["heating_c"])]
+        )
         if extra:
             evaluate(extra, extra["room_heat_c"])
             chosen, why = choose(records, targets)
             if chosen:
                 why = "Combined room changes passed both annual checks"
     selected_trial = records[chosen]
-    if "room_heat_c" in selected_trial:
+    if "preheat" in selected_trial:
+        selection = {}
+    elif "room_heat_c" in selected_trial:
         selection = selected_trial["room_heat_c"]
     else:
         selection = {k: selected_trial["heating_c"] for k in targets} if chosen else {}
@@ -304,7 +334,9 @@ def study(root, m, b, plan, rooms, *, run=None):
             variant_shgc=b["simulation"]["variant_shgc"],
             solar_targets=selected_trial.get("solar_targets", []),
         )
-    effective = dict(b, _room_heat_c=selection)
+    if "preheat" in cfg:
+        decision.update(preheat=cfg["preheat"], preheat_period=preheat.period(b))
+    effective = dict(b, _room_heat_c=selection, _preheat=preheat.choice(decision))
     if siting:
         folder = root / str(chosen)
         initial, decision["siting"] = wind_design.study(
@@ -346,12 +378,15 @@ def verify_final(plan, receipt, report, b):
 
 
 def note(room, b):
-    return f"Heat {design.heating(room, b):g} C / Cool {b['loads']['cool_c']:g} C / Proposed"
+    return (
+        f"Heat {design.heating(room, b):g} C / Cool {b['loads']['cool_c']:g} C / Proposed"
+        + preheat.note(room, b)
+    )
 
 
 def status(study):
     return dict(
-        changed=sorted(study["heat_c"]),
+        changed=sorted(set(study["heat_c"]) | set(preheat.choice(study))),
         **(
             dict(solar_targets=study["solar_targets"])
             if "solar_targets" in study

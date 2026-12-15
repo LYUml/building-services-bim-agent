@@ -150,6 +150,31 @@ For each hour BSA divides delivered heating and cooling by their respective effe
 
 Read `energy/annual.json`. Within each case `hourly_hvac_kwh` contains 8,760 entries. The first is the hour ending at 01:00 on 1 January. `hvac_peak_hour_kw` is the maximum coincident hourly average power and `peak_hour_ending` gives the first such hour. Site totals and `peak_hour_kw` include lights and equipment. The report compares the fixed calculation against the same simulation's DX electricity in `engine_electricity`. The DX curves still affect coil output and comfort. A change of calculation method cannot establish savings.
 
+## Diagnose occupied failures and test startup
+
+With scheduled operation, `comfort_hours` records each room's cold, warm and unavailable occupied hours under each air speed. A missed hour with a valid negative PMV counts as cold even when the failure is due to PPD. Each count retains the same denominator. The performance report shows the worst valid failed hour, simultaneous heating and cooling activity, low humidity and cold hours with radiant temperature below air temperature. These are diagnostic observations. They cannot identify a physical cause on their own.
+
+To test morning recovery with occupied heating held fixed, use scheduled operation and the project electricity calculation above. Add a top-level `control_study` like this example.
+
+```json
+{
+  "control_study": {
+    "source": "Development trial. Preheat only before occupied time. Check thermostat capability on site.",
+    "heating_c": [],
+    "max_extra_kwh": 80,
+    "preheat": {
+      "hours_ending": [6, 7, 8],
+      "heating_c": [23.9],
+      "max_extra_peak_kw": 0.1
+    }
+  }
+}
+```
+
+The example enables preheat from 05:00 to 08:00 and keeps 23 C heating and 24 C cooling during occupancy. The startup period must be within enabled hours and end at first occupancy. BSA tests only rooms with sufficient cold failures to account for the shortfall or excessive heating deviations. Unavailable data preclude automatic preheat in the affected room. Peak heating duty includes the higher temperature in both envelope and outdoor loads. The same product must still cover the required duty.
+
+Inspect the pre-occupancy review page and the original and trial SQL. The energy allowance is for annual electricity and the peak allowance applies to coincident hourly HVAC power. Both rating assumptions must pass. An applied setting appears in the room comments and plan schedule. Hourly readback checks both thermostat settings. On failure keep the original, review the linked topics and inspect `Control` for the reason. A successful control trial leaves site, product and native checks in force.
+
 ## Automatic control review
 
 When the task allows specific alternative heating setpoints, add the following block at the top level of the split brief. Replace the example with project values, including a source and an electricity allowance for the entire model. Check the controller and permitted deadband. Without this input, the original heating setting remains fixed.

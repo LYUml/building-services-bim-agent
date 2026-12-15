@@ -172,6 +172,9 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
         put("Construction", "SolarTarget", "Selective")
     settings = b.get("_room_heat_c", {})
     if shared is None:
+        from .preheat import thermostats
+
+        thermostats(put, b)
         put(
             "HVACTemplate:Thermostat",
             "Control",
@@ -332,7 +335,7 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
         put(
             "HVACTemplate:Zone:PTHP",
             k,
-            k + "Control" if k in settings else "Control",
+            k + "Control" if k in settings or k in b.get("_preheat", {}) else "Control",
             rate,
             rate,
             0,

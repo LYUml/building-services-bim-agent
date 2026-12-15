@@ -13,21 +13,89 @@ import numpy as np
 from check_controls import hourly
 from check_program import read, require, sha
 from measurements import annual
+from pythermalcomfort.models import pmv_ppd_iso
 
 
 def match(actual, expected, label):
     require(np.allclose(actual, expected, rtol=1e-7, atol=1e-6), label)
 
 
-def replay(root, mode):
+def events(inputs, declared, calendar, awake, duties):
+    month = np.array(calendar)[awake, 1]
+    active_heat, active_cool = [q[awake] > 0 for q in duties]
+    for test, speed in [("comfort", 0.10), ("sensitivity", 0.20)]:
+        t, r, h = [inputs[n][awake] for n in ("db_c", "mrt_c", "rh_pct")]
+        result = pmv_ppd_iso(
+            tdb=t,
+            tr=r,
+            vr=speed,
+            rh=h,
+            met=1.1,
+            clo=np.where((month >= 5) & (month <= 9), 0.6, 1),
+            round_output=False,
+            limit_inputs=True,
+        )
+        ok = np.isfinite(result.pmv) & np.isfinite(result.ppd)
+        misses = ok & ((abs(result.pmv) > 0.5) | (result.ppd > 10))
+        cold = misses & (result.pmv < 0)
+        expected = {
+            "cold_h": cold.sum(),
+            "warm_h": (misses & (result.pmv > 0)).sum(),
+            "unknown_h": (~ok).sum(),
+            "heating_h": (misses & active_heat).sum(),
+            "cooling_h": (misses & active_cool).sum(),
+            "cycling_both_h": (misses & active_heat & active_cool).sum(),
+            "inactive_h": (misses & ~(active_heat | active_cool)).sum(),
+            "colder_surfaces_h": (cold & (r < t)).sum(),
+            "dry_h": (misses & (h < 30)).sum(),
+            "humid_h": (misses & (h > 70)).sum(),
+            "required_h": 2628,
+            "shortfall_h": max(0, 2628 - int((ok & ~misses).sum())),
+        }
+        q = declared[test]
+        for field, n in expected.items():
+            require(q[field] == n, "Comfort classification " + field)
+        if not misses.any():
+            require(q["worst"] is None, "Unexpected discomfort")
+            continue
+        i = int(np.argmax(np.where(misses, result.ppd, -1)))
+        worst = q["worst"]
+        require(
+            worst["hour_ending"] == np.where(awake)[0][i] + 1, "Worst occupied hour"
+        )
+        for field, value in (
+            ("ppd_pct", result.ppd),
+            ("pmv", result.pmv),
+            ("air_c", t),
+            ("radiant_c", r),
+            ("rh_pct", h),
+        ):
+            match(worst[field], value[i], "Worst hour " + field)
+
+
+def replay(root, mode, trial=None):
     """Reconstruct the fixed comparison electricity basis from hourly thermal meters."""
-    sql = root / "energy" / mode / "eplusout.sql"
-    result = read(root / "energy/annual.json")[mode]
+    folder = root / "energy" if trial is None else root / "Control" / str(trial)
+    sql = folder / mode / "eplusout.sql"
+    result = read(folder / "annual.json")[mode]
     original = sha(sql)
     require(original == result["sql_sha256"], "SQL identity")
     model = read(root / "inputs/building.json")
     brief = read(root / "inputs/brief.json")
     overrides = brief["room_program"]["rooms"]
+    study = read(root / "plan.json").get("control_study")
+    if trial is not None:
+        require(
+            sha(folder / "annual.json") == study["attempts"][trial]["annual_sha256"],
+            "Trial identity",
+        )
+    preheat = (
+        study["attempts"][study["selected"] if trial is None else trial].get(
+            "preheat", {}
+        )
+        if study
+        else {}
+    )
     inputs = {q["key"]: q for q in model["zones"]}
     columns = {}
     with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -90,10 +158,21 @@ def replay(root, mode):
             recirc = values(k + " PTHP SUPPLY FAN", "Fan Electricity Energy")
             match(recirc[~on], 0, k + " fan stop")
             fan += vent + recirc
+            duties = []
             for part, target, label, cop in [
                 ("Heating", 23, "Heating", 2.75),
                 ("Cooling", 24, "Total Cooling", 3.0),
             ]:
+                if part == "Heating" and k in preheat:
+                    authority = brief["control_study"]["preheat"]
+                    enabled = np.isin(hours, authority["hours_ending"])
+                    require(
+                        preheat[k] in authority["heating_c"]
+                        and np.all(on[enabled])
+                        and not awake[enabled].any(),
+                        "Preheat authority",
+                    )
+                    target = np.where(enabled, preheat[k], 23)
                 match(
                     values(k, "Zone Thermostat " + part + " Setpoint Temperature"),
                     target,
@@ -104,6 +183,7 @@ def replay(root, mode):
                     part + " Coil " + label + " Energy",
                 )
                 match(q[~on], 0, k + " coil stop")
+                duties.append(q)
                 compressors += q / cop
             match(
                 values(k + " PTHP SUPP HEATING COIL", "Heating Coil Heating Energy"),
@@ -120,6 +200,8 @@ def replay(root, mode):
                     ("cool_unmet_h", "Cooling Setpoint Not Met Time"),
                 ]
             }
+            if "comfort_hours" in result:
+                events(columns[k], result["comfort_hours"][k], calendar, awake, duties)
         match(fan, values(None, "Fans:Electricity"), "Fan meter")
         effective = (fan + compressors) / 3600000
         engine = (
@@ -196,6 +278,7 @@ def replay(root, mode):
     return dict(
         metrics=metrics,
         rooms=rooms,
+        site_kwh=float(all_uses.sum()),
         engine_hvac_kwh=float(engine.sum()),
         failed=sorted(
             k for k, r in rooms.items() if r["comfort_pct"] < 80 or r["unmet_h"] > 120
@@ -203,11 +286,65 @@ def replay(root, mode):
     )
 
 
-if __name__ == "__main__":
-    print(
-        json.dumps(
-            {m: replay(Path(sys.argv[1]), m) for m in ["base", "near_rating"]},
-            allow_nan=False,
-            indent=2,
-        )
+def verify(root):
+    modes = ("base", "near_rating")
+    issued = {m: replay(root, m) for m in modes}
+    cfg = read(root / "inputs/brief.json").get("control_study", {})
+    if "preheat" not in cfg:
+        return issued
+    require(
+        not cfg["heating_c"] and not cfg.get("solar_control"),
+        "Use the fixed occupied study",
     )
+    study = read(root / "plan.json")["control_study"]
+    selected = study["selected"]
+    rows = []
+    for i, attempt in enumerate(study["attempts"]):
+        if "cases" not in attempt:
+            require(i != selected and attempt["reasons"], "Missing selected case")
+            rows.append(None)
+            continue
+        case = {m: replay(root, m, i) for m in modes}
+        rows.append(case)
+        if i == selected:
+            for m in modes:
+                require(
+                    case[m]["rooms"] == issued[m]["rooms"],
+                    "Installed comfort differs from trial",
+                )
+                for k in ("hvac_kwh", "peak_kw"):
+                    match(
+                        case[m]["metrics"][k], issued[m]["metrics"][k], "Installed " + k
+                    )
+                if selected:
+                    require(not issued[m]["failed"], "Adopted failing option")
+                    require(
+                        case[m]["site_kwh"] - rows[0][m]["site_kwh"]
+                        <= cfg["max_extra_kwh"] + 1e-6,
+                        "Annual allowance",
+                    )
+                    require(
+                        case[m]["metrics"]["peak_kw"] - rows[0][m]["metrics"]["peak_kw"]
+                        <= cfg["preheat"]["max_extra_peak_kw"] + 1e-6,
+                        "Peak allowance",
+                    )
+                    for k, room in case[m]["rooms"].items():
+                        initial = rows[0][m]["rooms"][k]
+                        require(
+                            all(
+                                a >= b
+                                for a, b in zip(
+                                    room["inside_h"], initial["inside_h"], strict=True
+                                )
+                            )
+                            and room["unmet_h"] <= initial["unmet_h"] + 1e-6,
+                            "Unchanged room regression " + k,
+                        )
+        if any(case[m]["failed"] for m in modes):
+            require(attempt["reasons"], "Unreported comfort failure")
+    require(0 <= selected < len(rows), "Missing decision")
+    return dict(**issued, selected=selected, trials=rows)
+
+
+if __name__ == "__main__":
+    print(json.dumps(verify(Path(sys.argv[1])), allow_nan=False, indent=2))

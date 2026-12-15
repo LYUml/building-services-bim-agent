@@ -4,7 +4,11 @@ TITLE = "Heating setpoint decision"
 
 
 def label(key, zone):
-    return f"{key}  {zone['heat_c']:g} C"
+    text = f"{key}  {zone['heat_c']:g} C"
+    if "preheat" in zone:
+        v = zone["preheat"]
+        text += f" / {v['period']} {v['heat_c']:g}"
+    return text
 
 
 def verify_sheet(export, sheet, level, annual):
@@ -31,7 +35,9 @@ def trial_fields(study, i):
     t = study["attempts"][i]
     first = study["attempts"][0]["cases"]
     name = (
-        "Individual"
+        "Start " + str(i)
+        if "preheat" in t
+        else "Individual"
         if "room_heat_c" in t
         else "Initial"
         if not i
@@ -163,6 +169,9 @@ def pages(study, b, page, row, txt, ink, rust):
     from . import zoned_control
 
     zoned_control.pages(study, page, row, txt, ink, rust)
+    from . import preheat
+
+    preheat.pages(study, page, row, txt, ink, rust)
     if "siting" in study:
         from bsa.split_system import wind_design
 
@@ -173,6 +182,9 @@ def verify_report(text, study):
     from . import zoned_control
 
     zoned_control.verify_report(text, study)
+    from . import preheat
+
+    preheat.verify_report(text, study)
     if "siting" in study:
         from bsa.split_system import wind_design
 

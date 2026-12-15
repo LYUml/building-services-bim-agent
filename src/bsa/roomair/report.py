@@ -675,6 +675,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         from .operation import pages as operation_pages
 
         operation_pages(base, s, page, row, txt, ink, rust)
+        if "comfort_hours" in base:
+            from . import comfort_hours
+
+            comfort_hours.pages(perf, page, row, txt, ink, rust)
     if "revision" in perf:
         from bsa.split_system.revision import pages
         pages(perf["revision"],page,row,txt,ink,rust)

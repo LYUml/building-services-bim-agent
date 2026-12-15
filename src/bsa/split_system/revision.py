@@ -195,7 +195,12 @@ def plan(m, b, hashes, previous):
         raise ValueError("Use the same EnergyPlus zone timestep or reissue both designs")
     design.validate(b)
     if "control_study" in previous["plan"]:
-        brief = dict(brief, _room_heat_c=previous["plan"]["control_study"]["heat_c"])
+        from bsa.roomair import preheat
+
+        study = previous["plan"]["control_study"]
+        brief = dict(
+            brief, _room_heat_c=study["heat_c"], _preheat=preheat.choice(study)
+        )
     choices, rows, routes, _ = layout.resolve(
         before, brief, previous["plan"]["choices"]
     )

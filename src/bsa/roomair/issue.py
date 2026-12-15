@@ -417,7 +417,10 @@ def run(
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
     if "operating_hours" in b["simulation"]:
+        from . import comfort_hours
+
         operation.verify_report(text, data["base"])
+        comfort_hours.verify_report(text, data)
     if "electricity_basis" in b["simulation"]:
         from . import electricity
 

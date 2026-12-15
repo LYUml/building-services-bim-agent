@@ -30,7 +30,7 @@ def duty(r, b, *, central_outdoor=False):
         + gl * params["solar_glass_w_m2"]
     )
     wet = a * params["latent_w_m2"] + m * params["latent_heat"] * params["delta_w"]
-    heat = ua * (heating(r, b) - params["cold_c"])
+    heat = ua * (sizing_heat(r, b) - params["cold_c"])
     evidence = {}
     if "room_program" in b:
         from .program import design_gains, requirements
@@ -56,6 +56,11 @@ def heating(room, b):
     if "_room_heat_c" in b:
         return b["_room_heat_c"].get(room["key"], b["loads"]["heat_c"])
     return b["loads"]["heat_c"]
+
+
+def sizing_heat(room, b):
+    occupied = heating(room, b)
+    return max(occupied, b.get("_preheat", {}).get(room.get("key"), occupied))
 
 
 def choose(load, b):
@@ -329,7 +334,7 @@ def validate(b):
             raise ValueError(
                 "Scheduled outdoor air requires an explicit room programme"
             )
-    if "_room_heat_c" in b:
+    if "_room_heat_c" in b or "_preheat" in b:
         raise ValueError("Heating decisions belong to the verified plan")
     if "control_study" in b:
         from .controls import validate

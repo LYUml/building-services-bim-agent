@@ -81,7 +81,7 @@ def series(con):
     return month, hours, values
 
 
-def comfort(t, mrt, rh, month, awake, s, speed):
+def comfort(t, mrt, rh, month, awake, s, speed, *, audit=None):
     warm = (month >= 5) & (month <= 9)
     pmv = np.full(len(t), np.nan)
     ppd = pmv.copy()
@@ -92,8 +92,15 @@ def comfort(t, mrt, rh, month, awake, s, speed):
     denominator = int(awake.sum())
     if not denominator:
         raise ValueError("No occupied hours")
-    valid = np.isfinite(pmv)
-    passed = int(((np.abs(pmv) <= s["pmv_limit"]) & (ppd <= s["ppd_limit"])).sum())
+    valid = awake & np.isfinite(pmv) & np.isfinite(ppd)
+    passed = int(
+        (valid & (np.abs(pmv) <= s["pmv_limit"]) & (ppd <= s["ppd_limit"])).sum()
+    )
+    if audit is not None:
+        from .comfort_hours import analyse
+
+        output, name, hot, cool = audit
+        output[name] = analyse(awake, pmv, ppd, t, mrt, rh, hot, cool, s)
     fraction = passed / denominator
     return dict(
         vr_ms=speed,
@@ -151,6 +158,7 @@ def summary(con, rooms, rows, b, *, rating_points=None):
             power,
         )
     result = {}
+    observations = {}
     fans = 0
     cooling = 0
     fixed = "electricity_basis" in s
@@ -201,9 +209,11 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         )
         fans += val(fan, "Fan Electricity Energy") / 3600000
         cooling += val(cool, "Cooling Coil Electricity Energy") / 3600000
+        heating_j = val(heat, "Heating Coil Heating Energy")
+        cooling_j = val(cool, "Cooling Coil Total Cooling Energy")
         if fixed:
-            thermal_heat += val(heat, "Heating Coil Heating Energy") / 3600000
-            thermal_cool += val(cool, "Cooling Coil Total Cooling Energy") / 3600000
+            thermal_heat += heating_j / 3600000
+            thermal_cool += cooling_j / 3600000
         temp = val(k, "Zone Mean Air Temperature", "C")
         mrt = val(k, "Zone Mean Radiant Temperature", "C")
         rh = val(k, "Zone Air Relative Humidity", "%")
@@ -212,15 +222,16 @@ def summary(con, rooms, rows, b, *, rating_points=None):
             for n in ["Heating", "Cooling"]
         ]
         unmet = [float((v if on is None else v[awake]).sum()) for v in times]
+        tests = {}
+        for test, speed in (("comfort", "vr_ms"), ("sensitivity", "sensitivity_ms")):
+            audit = None
+            if on is not None:
+                audit = (observations.setdefault(k, {}), test, heating_j, cooling_j)
+            tests[test] = comfort(temp, mrt, rh, month, awake, s, s[speed], audit=audit)
         result[k] = dict(
-            comfort=comfort(temp, mrt, rh, month, awake, s, s["vr_ms"]),
-            sensitivity=comfort(temp, mrt, rh, month, awake, s, s["sensitivity_ms"]),
-            heating_thermal_kwh=float(
-                val(heat, "Heating Coil Heating Energy").sum() / 3600000
-            ),
-            cooling_thermal_kwh=float(
-                val(cool, "Cooling Coil Total Cooling Energy").sum() / 3600000
-            ),
+            **tests,
+            heating_thermal_kwh=float(heating_j.sum() / 3600000),
+            cooling_thermal_kwh=float(cooling_j.sum() / 3600000),
             unmet_heating_h=unmet[0],
             unmet_cooling_h=unmet[1],
             unmet_pass=sum(unmet) <= s["unmet_h_limit"],
@@ -240,10 +251,15 @@ def summary(con, rooms, rows, b, *, rating_points=None):
             fans += ventilation
         if "control_study" in b or on is not None:
             from .design import heating
+            from . import preheat
 
             result[k]["heat_c"] = heating(r, b)
+            if k in b.get("_preheat", {}):
+                result[k]["preheat"] = dict(
+                    period=preheat.period(b), heat_c=b["_preheat"][k]
+                )
             for mode, value in (
-                ("Heating", heating(r, b)),
+                ("Heating", preheat.temperatures(b, k, hour, heating(r, b))),
                 ("Cooling", b["loads"]["cool_c"]),
             ):
                 equal(
@@ -262,7 +278,10 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         meters=meters,
         **basis,
         **(
-            {"operation": operation.record(s, awake, on, hourly)}
+            {
+                "operation": operation.record(s, awake, on, hourly),
+                "comfort_hours": observations,
+            }
             if on is not None
             else {}
         ),
@@ -298,7 +317,10 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
         raise ValueError("Unknown annual replay case")
     if mode == "reference":
         b = dict(
-            b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]), _room_heat_c={}
+            b,
+            loads=dict(b["loads"], heat_c=s["reference_heat_c"]),
+            _room_heat_c={},
+            _preheat={},
         )
     shgc = s["variant_shgc"] if mode == "alternative" else s["shgc"]
     if (
@@ -354,6 +376,9 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
     with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as con:
         args = {"rating_points": cooling} if cooling is not None else {}
         actual = summary(con, rooms, rows, b, **args)
+    if "comfort_hours" not in base and "preheat" not in b.get("control_study", {}):
+        # Earlier scheduled packages kept comfort counts without the hourly breakdown.
+        actual.pop("comfort_hours", None)
     if any(base.get(k) != v for k, v in actual.items()):
         raise ValueError("Primary simulation summary disagrees with SQL")
     if [sha(v) for v in files] != expected:
@@ -408,7 +433,10 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
         cooling = report["cooling_basis"]["rooms"] if name == "near_rating" else None
         settings = (
             dict(
-                b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]), _room_heat_c={}
+                b,
+                loads=dict(b["loads"], heat_c=s["reference_heat_c"]),
+                _room_heat_c={},
+                _preheat={},
             )
             if name == "reference"
             else b
