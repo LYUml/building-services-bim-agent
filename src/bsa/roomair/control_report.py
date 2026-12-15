@@ -30,9 +30,16 @@ def verify_sheet(export, sheet, level, annual):
 def trial_fields(study, i):
     t = study["attempts"][i]
     first = study["attempts"][0]["cases"]
-    name = "Initial" if not i else "Trial " + str(i)
+    name = (
+        "Individual"
+        if "room_heat_c" in t
+        else "Initial"
+        if not i
+        else "Trial " + str(i)
+    )
+    heat = "Varies" if "room_heat_c" in t else f"{t['heating_c']:g}"
     if "cases" not in t:
-        return [name, f"{t['heating_c']:g}", "-", "-", "-", "-", t["reasons"][0]]
+        return [name, heat, "-", "-", "-", "-", t["reasons"][0]]
     data = t["cases"]
     reason = "Selected" if i == study["selected"] and not t["reasons"] else "Feasible"
     if t["reasons"]:
@@ -41,7 +48,7 @@ def trial_fields(study, i):
             reason += f" +{len(t['reasons']) - 1}"
     return [
         name,
-        f"{t['heating_c']:g}",
+        heat,
         *[f"{data[k]['total_kwh']:.2f}" for k in ("base", "near_rating")],
         *[
             f"{data[k]['total_kwh'] - first[k]['total_kwh']:+.2f}"
@@ -93,7 +100,7 @@ def pages(study, b, page, row, txt, ink, rust):
             True,
         )
         for i, t in enumerate(study["attempts"]):
-            row(146 + i * 18, cols, trial_fields(study, i))
+            row(146 + i * 15, cols, trial_fields(study, i))
         txt(
             37,
             275,
@@ -153,6 +160,9 @@ def pages(study, b, page, row, txt, ink, rust):
             10,
         )
 
+    from . import zoned_control
+
+    zoned_control.pages(study, page, row, txt, ink, rust)
     if "siting" in study:
         from bsa.split_system import wind_design
 
@@ -160,6 +170,9 @@ def pages(study, b, page, row, txt, ink, rust):
 
 
 def verify_report(text, study):
+    from . import zoned_control
+
+    zoned_control.verify_report(text, study)
     if "siting" in study:
         from bsa.split_system import wind_design
 

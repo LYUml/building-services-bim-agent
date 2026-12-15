@@ -111,7 +111,14 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         [
             ("reference", "Reference control"),
             *([("initial", "Control only")] if "initial" in perf else []),
-            ("base", "Targeted glazing" if "initial" in perf else "Proposed control"),
+            (
+                "base",
+                "Targeted glazing"
+                if "initial" in perf
+                else "Control and glazing"
+                if base.get("solar_targets")
+                else "Proposed control",
+            ),
             ("alternative", "All windows at lower SHGC"),
         ]
     ):
@@ -136,6 +143,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         (
             f"Control only   {perf['control_change_kwh']:+.1f} kWh/year    |    Targeted glazing   {perf['refinement']['change_kwh']:+.1f}    |    Extending to all windows   {perf['change_kwh']:+.1f}"
             if "initial" in perf
+            else f"Controls and selected glazing   {perf['control_change_kwh']:+.1f} kWh/year     |     Extending to all windows   {perf['change_kwh']:+.1f} kWh/year"
+            if base.get("solar_targets")
             else f"Control change   {perf['control_change_kwh']:+.1f} kWh/year          |          Glazing change at proposed settings   {perf['change_kwh']:+.1f} kWh/year"
         ),
         13,

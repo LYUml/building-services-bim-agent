@@ -361,11 +361,12 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
         report["cooling_basis"] = rating.estimate(rows, b)
         if report["cooling_basis"]["rooms"]:
             extra.append(("near_rating", s["shgc"]))
+    isolated_refinement = targets and "control_study" not in b
     scenarios = [
         ("base", s["shgc"]),
         ("alternative", s["variant_shgc"]),
         ("reference", s["shgc"]),
-        *([("initial", s["shgc"])] if targets else []),
+        *([("initial", s["shgc"])] if isolated_refinement else []),
         *extra,
     ]
     if screen:
@@ -439,13 +440,15 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
         (root / "annual.json").write_text(json.dumps(report, indent=2, allow_nan=False))
         return report
     report.update(
-        control_change_kwh=report["initial" if targets else "base"]["total_kwh"]
+        control_change_kwh=report["initial" if isolated_refinement else "base"][
+            "total_kwh"
+        ]
         - report["reference"]["total_kwh"],
         change_kwh=report["alternative"]["total_kwh"] - report["base"]["total_kwh"],
         weather_sha256=s["epw_sha256"],
         construction_approved=False,
     )
-    if targets:
+    if isolated_refinement:
         report["refinement"] = compare(report)
     if "cooling_basis" in report:
         rating.finish(root, report)

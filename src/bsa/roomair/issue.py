@@ -163,10 +163,11 @@ def run(
         for level in a["levels"]:
             for item in level["boundaries"]:
                 item["control"] = controls.note(item, b)
-    notes = {
-        k: f"Proposed solar control / SHGC {b['simulation']['variant_shgc']:g} / verify on site"
-        for k in targets
-    }
+    from . import zoned_control
+
+    if controlled:
+        targets = p["control_study"].get("solar_targets", [])
+    notes = zoned_control.notes(targets, b)
     for level in a["levels"]:
         for item in level["boundaries"]:
             if item["key"] in notes:
@@ -217,7 +218,7 @@ def run(
         data["project_frame"] = frame.verify(
             a["levels"], angle, receipt["survey"]["frame"]
         )
-    if targets:
+    if targets and refine_from:
         verify_replay(original, data, b["simulation"])
     alerts = receipt["warnings"] + [u["message"] for u in receipt["alerts"]]
     artifacts = {
@@ -383,6 +384,12 @@ def run(
                     data["distribution"],
                 )
             if name.startswith("M-0") and controlled:
+                zoned_control.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    data,
+                )
                 control_report.verify_sheet(
                     d / name / "reopened/source-export.dxf",
                     drawing_data["sheet"],

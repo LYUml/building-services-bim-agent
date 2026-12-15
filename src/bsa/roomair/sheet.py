@@ -519,21 +519,10 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             3.75,
             True,
         )
-    targets = [
-        r["key"]
-        for r in lv["rooms"]
-        if r["key"] in annual["base"].get("solar_targets", [])
-    ]
-    if targets:
-        text(
-            524,
-            85,
-            f"Proposed SHGC {annual['alternative']['shgc']:g}   /   "
-            + ", ".join(targets)
-            + "   /   Verify glazing on site.",
-            3,
-            True,
-        )
+    from .zoned_control import plan_note
+
+    if solar := plan_note(lv, annual):
+        text(524, 85, solar, 3, True)
     text(16, 64, "PLAN KEY", 4.3, True)
     for x, title, ink in [
         (71, "Cross   /   Supply", "H-SUPPLY"),

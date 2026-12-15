@@ -6,7 +6,7 @@ import math
 
 from bsa import workspace
 from bsa.split_system import layout, rating, wind_design
-from . import annual, design, energy
+from . import annual, design, energy, zoned_control
 
 MODES = ("base", "near_rating")
 
@@ -16,11 +16,12 @@ def validate(b):
     if (
         not b.get("split")
         or not isinstance(cfg, dict)
-        or set(cfg) != {"source", "heating_c", "max_extra_kwh"}
+        or set(cfg) - {"solar_control"} != {"source", "heating_c", "max_extra_kwh"}
     ):
         raise ValueError(
             "Specify split control alternatives, annual electricity allowance and source"
         )
+    zoned_control.validate(b)
     values = cfg["heating_c"]
     source = cfg["source"]
     if (
@@ -67,6 +68,23 @@ def target_keys(reports):
     return sorted(targets)
 
 
+def room_checks(was, z):
+    failures = []
+    for condition in ("comfort", "sensitivity"):
+        value = z[condition]
+        if (
+            value["status"] != "pass"
+            or value["unavailable_hours"]
+            or value["inside_hours"] < was[condition]["inside_hours"]
+        ):
+            failures.append(condition)
+    if not z["unmet_pass"] or any(
+        z[t] > was[t] + 1e-7 for t in ("unmet_heating_h", "unmet_cooling_h")
+    ):
+        failures.append("unmet hours")
+    return failures
+
+
 def assess(first, result, cfg):
     reasons = []
     for mode in MODES:
@@ -87,18 +105,7 @@ def assess(first, result, cfg):
             reasons.append(mode + " new simulation warning")
         for k, z in q["zones"].items():
             was = a["zones"][k]
-            for condition in ("comfort", "sensitivity"):
-                value = z[condition]
-                if (
-                    value["status"] != "pass"
-                    or value["unavailable_hours"]
-                    or value["inside_hours"] < was[condition]["inside_hours"]
-                ):
-                    reasons.append(f"{mode} {k} {condition}")
-            if not z["unmet_pass"] or any(
-                z[t] > was[t] + 1e-7 for t in ("unmet_heating_h", "unmet_cooling_h")
-            ):
-                reasons.append(f"{mode} {k} unmet hours")
+            reasons.extend(f"{mode} {k} {why}" for why in room_checks(was, z))
     return reasons
 
 
@@ -205,19 +212,20 @@ def study(root, m, b, plan, rooms, *, run=None):
         raise ValueError("Original control plan identity")
     _, rows, _, _ = layout.resolve(m, b, initial["choices"])
     records = []
-    targets = []
-    for number, value in enumerate([b["loads"]["heat_c"], *sorted(cfg["heating_c"])]):
-        if number and not targets:
-            break
-        current = dict(b, _room_heat_c={k: value for k in targets})
-        trial = dict(heating_c=value)
+    results = []
+
+    def evaluate(trial, heating):
+        number = len(records)
+        current = dict(b, _room_heat_c=heating)
+        glazing = trial.get("solar_targets", [])
         records.append(trial)
         prepared, problem = prediction(rooms, rows, current)
         if problem:
             if not number:
                 raise ValueError(problem)
             trial["reasons"] = [problem]
-            continue
+            results.append(None)
+            return
         from bsa.split_system import parallel
 
         prepared, current = parallel.thermal(rooms, prepared, current)
@@ -234,9 +242,12 @@ def study(root, m, b, plan, rooms, *, run=None):
                 current,
                 run["weather"],
                 run["exe"],
+                targets=glazing,
                 screen=True,
             )
         result = load(path, root)
+        if any(result[mode]["solar_targets"] != glazing for mode in MODES):
+            raise ValueError("Trial solar target mismatch")
         if not run:
             for mode in MODES:
                 annual.replay_base(
@@ -248,16 +259,31 @@ def study(root, m, b, plan, rooms, *, run=None):
                     mode=mode,
                     cooling=points if mode == "near_rating" else None,
                 )
-        if number == 0:
-            first = result
-            targets = target_keys(first)
+        results.append(result)
         trial.update(
             annual_sha256=energy.sha(path),
             cases=compact(result),
-            reasons=assess(first, result, cfg),
+            reasons=assess(results[0], result, cfg),
         )
+
+    evaluate(dict(heating_c=b["loads"]["heat_c"]), {})
+    targets = target_keys(results[0])
+    if targets:
+        for value in sorted(cfg["heating_c"]):
+            evaluate(dict(heating_c=value), {k: value for k in targets})
     chosen, why = choose(records, targets)
-    selection = {k: records[chosen]["heating_c"] for k in targets} if chosen else {}
+    if targets and not chosen:
+        extra = zoned_control.propose(b, rooms, targets, results)
+        if extra:
+            evaluate(extra, extra["room_heat_c"])
+            chosen, why = choose(records, targets)
+            if chosen:
+                why = "Combined room changes passed both annual checks"
+    selected_trial = records[chosen]
+    if "room_heat_c" in selected_trial:
+        selection = selected_trial["room_heat_c"]
+    else:
+        selection = {k: selected_trial["heating_c"] for k in targets} if chosen else {}
     decision = dict(
         original_sha256=energy.sha(original),
         targets=targets,
@@ -268,6 +294,13 @@ def study(root, m, b, plan, rooms, *, run=None):
         source=cfg["source"],
         max_extra_kwh=cfg["max_extra_kwh"],
     )
+    if "solar_control" in cfg:
+        decision.update(
+            solar_control=cfg["solar_control"],
+            shgc=b["simulation"]["shgc"],
+            variant_shgc=b["simulation"]["variant_shgc"],
+            solar_targets=selected_trial.get("solar_targets", []),
+        )
     effective = dict(b, _room_heat_c=selection)
     if siting:
         folder = root / str(chosen)
@@ -287,6 +320,14 @@ def verify_final(plan, receipt, report, b):
     chosen = study["attempts"][study["selected"]]
     if compact(report) != chosen["cases"]:
         raise ValueError("Reopened installation changed the control comparison")
+    selected = study.get("solar_targets", [])
+    if (
+        selected != chosen.get("solar_targets", [])
+        or any(report[m].get("solar_targets", []) != selected for m in MODES)
+        or receipt["survey"].get("solar_targets", {})
+        != zoned_control.notes(selected, b)
+    ):
+        raise ValueError("Reopened solar control disagrees with trial")
     expect = {
         r["key"]: note(r, b)
         for r in plan["rooms"]
@@ -308,6 +349,11 @@ def note(room, b):
 def status(study):
     return dict(
         changed=sorted(study["heat_c"]),
+        **(
+            dict(solar_targets=study["solar_targets"])
+            if "solar_targets" in study
+            else {}
+        ),
         reason=study["reason"],
         hold=bool(study["attempts"][study["selected"]]["reasons"]),
     )

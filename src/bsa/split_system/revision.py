@@ -299,6 +299,8 @@ def open_evidence(service, annual):
     from . import low_speed
 
     pending = []
+    for key in annual.get("base", {}).get("solar_targets", []):
+        pending.append(key + " conditional glazing performance and installation")
     wind = service.get("wind", {})
     if wind.get("status") != "pass" or wind.get("site_verified") is not True:
         pending.append("Outdoor wind and discharge")

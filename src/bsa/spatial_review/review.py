@@ -521,6 +521,10 @@ def run(model, brief, issued, out):
         if p != json.loads(json.dumps(reconstructed, allow_nan=False)):
             raise ValueError("Changed control proposal")
         controls.verify_final(p, receipt, annual, b)
+        if "sheets" in info:
+            from bsa.roomair import control_report
+
+            control_report.verify_report(content, p["control_study"])
     elif "control_study" in p:
         raise ValueError("Missing control authority")
     rows, a = integration.compile_submission(m, b, p, levels, rooms)
@@ -638,9 +642,10 @@ def run(model, brief, issued, out):
                 if "room_program" in b:
                     program.verify_sheet(export, record["sheet"], level, annual)
                 if "control_study" in b:
-                    from bsa.roomair import control_report
+                    from bsa.roomair import control_report, zoned_control
 
                     control_report.verify_sheet(export, record["sheet"], level, annual)
+                    zoned_control.verify_sheet(export, record["sheet"], level, annual)
                 distribution.verify_sheet(
                     export,
                     record["sheet"],
