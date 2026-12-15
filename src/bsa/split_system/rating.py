@@ -7,6 +7,8 @@ result. Do not treat the manufacturer test point as an exact AHRI test.
 from math import isclose, isfinite
 import re
 
+from . import coil_state
+
 # Daikin UK UKEPLEN21-1022B, September 2021, p. 2. Pin the selection basis.
 UK = "0130ad0b2b5bcaf08d024fc48a36173028853e43b00d14ccc61dd3792df213b1"
 SOURCES = {
@@ -67,6 +69,13 @@ POINTS = {
         53,
         "3D110081C",
     ),
+}
+# Cooling BF on the same pair, airflow and table page as POINTS.
+BYPASS = {
+    ("FDXM25F9", "RXM25R9"): 0.17,
+    ("FDXM35F9", "RXM35R9"): 0.40,
+    ("FDXM50F9", "RXM50R"): 0.11,
+    ("FDXM60F9", "RXM60R"): 0.12,
 }
 # EnergyPlus 25.2, Coil:Cooling:DX:SingleSpeed, non-DOAS application.
 LIMITS = (0.00004027, 0.00006041)
@@ -142,6 +151,14 @@ def estimate(rows, b):
             original_in_range=LIMITS[0] <= a <= LIMITS[1],
             variant_in_range=LIMITS[0] <= z <= LIMITS[1],
         )
+        item = result["rooms"][key]
+        try:
+            check = coil_state.screen(item, BYPASS[pair])
+        except ValueError as err:
+            raise ValueError(f"{key} {pair[0]} / {err}") from err
+        item["coil_state"] = check
+        if check["corrected"]:
+            item["gross_shr"] = check["applied"]["shr"]
     if not result["rooms"]:
         raise ValueError("No coil comparison possible")
     return result
@@ -325,7 +342,7 @@ def pages(perf, page, row, txt, sea, ink, rust):
         txt(
             36,
             389,
-            "Airflow per capacity in L/s per kW. EnergyPlus 25.2 single-speed DX range 40.27 to 60.41. Gross SHR includes indoor fan heat in both capacities.",
+            "Airflow per capacity in L/s per kW. EnergyPlus 25.2 single-speed DX range 40.27 to 60.41. SHR is the modelled gross sensible fraction.",
             10,
             sea,
             True,
@@ -341,3 +358,45 @@ def pages(perf, page, row, txt, sea, ink, rust):
             txt(36, 411 + 19 * i, line, 10, rust if i == 3 else ink, i == 3)
         txt(36, 505, "Sensitivity IDF     " + variant["idf_sha256"], 9)
         txt(36, 525, "Sensitivity SQL    " + variant["sql_sha256"], 9)
+    corrected = list(coil_state.rows(audit))
+    for first in range(0, len(corrected), 12):
+        page(
+            coil_state.TITLE,
+            "Sensitivity only. Transferring the net sensible duty with fan heat gives a supersaturated outlet at the simulation inlet.",
+        )
+        cols = [36, 106, 213, 303, 383, 441, 520, 608, 703]
+        row(
+            120,
+            cols,
+            [
+                "Room",
+                "Pair ID",
+                "Raw SHR",
+                "Gap K",
+                "BF",
+                "ADP C",
+                "Used SHR",
+                "Gap K",
+                "Net W",
+            ],
+            True,
+        )
+        for i, record in enumerate(corrected[first : first + 12]):
+            row(144 + 19 * i, cols, record)
+        txt(
+            36,
+            393,
+            "Check against manufacturer data at the actual operating conditions",
+            13,
+            rust,
+            True,
+        )
+        for i, line in enumerate(
+            [
+                "Gap equals outlet dry bulb minus dew point. A negative gap rules out the raw sensible heat ratio at the engine inlet.",
+                "The alternative holds total duty and flow fixed. BF is the catalogue bypass factor. ADP is the calculated apparatus dew point.",
+                "Net W is the estimated sensible cooling after fan heat. Equipment selection and the primary annual run retain their original values.",
+                "PsychroLib SI check at 26.6667 C, 0.0111847 kg/kg and 101325 Pa. See annual.json for the matched product references and balance.",
+            ]
+        ):
+            txt(36, 425 + 19 * i, line, 10, ink)

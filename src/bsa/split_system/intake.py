@@ -5,7 +5,7 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import survey
-from . import geometry as g, sound
+from . import facade, geometry as g, sound
 
 
 def stations(room, scene, b):
@@ -81,11 +81,17 @@ def intake(m, b):
     if not 0 <= cfg.get("setout_tolerance_m", 0) <= 0.10:
         raise ValueError("Check installation tolerance")
     by = spaces.parse(m)
+    survey_3d = (
+        facade.Survey(by, m["facade_context"])
+        if m.get("facade_context", {}).get("bodies")
+        else None
+    )
+    conflicts = {}
     mounts = {}
     glazing = {}
     for level in levels:
         els = by[level["id"]]
-        scene = g.geo(els)
+        scene = g.geo(els, m.get("facade_context"))
         if not combined or not glazing:
             glazing["combined" if combined else level["id"]] = sound.survey_windows(
                 by, level["id"], cfg
@@ -102,4 +108,14 @@ def intake(m, b):
                 ]
             else:
                 mounts[room["key"]] = stations(room, scene, b)
-    return dict(m, zones=survey.flatten(levels), mounts=mounts, receivers=glazing)
+            if survey_3d is not None:
+                name = room["key"]
+                mounts[name], check = survey_3d.axes(room, mounts[name])
+                if check["blockers"]:
+                    conflicts[name] = check
+    result = dict(m, zones=survey.flatten(levels), mounts=mounts, receivers=glazing)
+    if conflicts:
+        result["facade_conflicts"] = conflicts
+    else:
+        result.pop("facade_conflicts", None)
+    return result

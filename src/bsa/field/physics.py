@@ -59,6 +59,51 @@ def GetMoistAirEnthalpy(TDryBulb: float, HumRatio: float) -> float:
     return MoistAirEnthalpy
 
 
+def GetMoistAirVolume(TDryBulb: float, HumRatio: float, Pressure: float) -> float:
+    """SI branch of PsychroLib, cubic metres per kg dry air."""
+    if not (
+        math.isfinite(Pressure)
+        and Pressure > 0
+        and math.isfinite(TDryBulb)
+        and TDryBulb > -273.15
+    ):
+        raise ValueError("Check absolute pressure and temperature")
+    if not math.isfinite(HumRatio) or HumRatio < 0:
+        raise ValueError("Invalid humidity ratio")
+    BoundedHumRatio = max(HumRatio, MIN_HUM_RATIO)
+    return 287.042 * (TDryBulb + 273.15) * (1 + 1.607858 * BoundedHumRatio) / Pressure
+
+
+def GetTDryBulbFromEnthalpyAndHumRatio(
+    MoistAirEnthalpy: float, HumRatio: float
+) -> float:
+    if (
+        not math.isfinite(MoistAirEnthalpy)
+        or not math.isfinite(HumRatio)
+        or HumRatio < 0
+    ):
+        raise ValueError("Invalid moist air state")
+    BoundedHumRatio = max(HumRatio, MIN_HUM_RATIO)
+    return (MoistAirEnthalpy / 1000.0 - 2501.0 * BoundedHumRatio) / (
+        1.006 + 1.86 * BoundedHumRatio
+    )
+
+
+def GetHumRatioFromEnthalpyAndTDryBulb(
+    MoistAirEnthalpy: float, TDryBulb: float
+) -> float:
+    if (
+        not math.isfinite(MoistAirEnthalpy)
+        or not math.isfinite(TDryBulb)
+        or TDryBulb <= -273.15
+    ):
+        raise ValueError("Invalid moist air state")
+    HumRatio = (MoistAirEnthalpy / 1000.0 - 1.006 * TDryBulb) / (
+        2501.0 + 1.86 * TDryBulb
+    )
+    return max(HumRatio, MIN_HUM_RATIO)
+
+
 class Zone:
     def __init__(self, area, inside, mass_j_k, opaque, windows, air):
         if min(area, inside, mass_j_k, air) <= 0 or min(opaque, windows) < 0:

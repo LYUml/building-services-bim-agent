@@ -2,7 +2,7 @@
 
 from .performance import DATA
 from .low_speed import sheet_value
-from . import sheet_sets
+from . import sheet_sets, window_heads
 
 
 def drawing(m, lv, idx, service, receipt, b):
@@ -244,6 +244,8 @@ def drawing(m, lv, idx, service, receipt, b):
             from .wind import label
 
             txt(240, top - height + 7, label("O" + j, service["wind"]), 3.18, True)
+        if gap_note := window_heads.note(key, result):
+            txt(16, top - height + 13.5, gap_note, 3.18, True)
         line(228, top + 1, 228, top - height + 15)
         w = 0.9 if spec["size_mm"][0] < 800 else 1.30
         start = 240 + w * k

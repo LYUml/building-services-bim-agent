@@ -109,7 +109,7 @@ def review(model, b, levels, system, rows, receipt):
     if set(system.get("service_routes", {})) != set(by):
         raise ValueError("Incomplete survey routes for reopened split services")
     source = spaces.parse(model)
-    survey = facade.Survey(source)
+    survey = facade.Survey(source, model.get("facade_context"))
     acoustic = {}
     results = {}
     combined = b["split"].get("all_storeys") and len(levels) > 1

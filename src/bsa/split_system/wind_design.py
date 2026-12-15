@@ -179,7 +179,7 @@ def option_group(z, original, b, slots, scene, windows, at, fixed):
 def search(m, b, plan, profiles):
     zones = m["zones"]
     els = spaces.parse(m)
-    survey = facade.Survey(els)
+    survey = facade.Survey(els, m.get("facade_context"))
     originals = {c["key"]: c for c in plan["choices"]}
     if len(originals) != len(zones) or set(originals) != {z["key"] for z in zones}:
         raise ValueError("Check wind design scope")

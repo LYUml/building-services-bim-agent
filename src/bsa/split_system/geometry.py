@@ -4,6 +4,7 @@ import math
 import numpy as np
 import shapely as sh
 from bsa.field import spaces
+from . import window_heads
 
 
 def at(anchor, along, out=0, side=0):
@@ -21,17 +22,24 @@ def rectangle(anchor, along, start, end, half):
     )
 
 
-def geo(elements):
+def geo(elements, context=None):
     def union(pred):
         obj = sh.union_all([e["p"] for e in elements if pred(e)])
         sh.prepare(obj)
         return obj
 
+    rows = [
+        e
+        for e in elements
+        if e["kind"] in ("COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR", "WALL_VOID")
+    ]
+    openings = sh.union_all([e["p"] for e in rows])
+    sh.prepare(openings)
     return dict(
         wall=union(lambda e: e["kind"] == "WALL"),
-        openings=union(
-            lambda e: e["kind"] in ("COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR", "WALL_VOID")
-        ),
+        openings=openings,
+        opening_rows=rows,
+        facade_context=context,
         outer=union(
             lambda e: e["category"] in ("area", "separator", "opening")
             and e["kind"] not in ("VOID", "OUTDOOR_VOID")
@@ -71,6 +79,8 @@ def piers(r, scene, b):
     access = project["access_side_m"]
     reach = project["discharge_m"]
     pitch, angles = service_grid(project)
+    openings = window_heads.screen(r, scene, project)
+    sh.prepare(openings)
     result = []
     for e in r["edges"]:
         if not e["out"] or e["length"] < 0.85:
@@ -80,7 +90,7 @@ def piers(r, scene, b):
         along = [(y - x) / length for x, y in zip(a, e["b"])]
         for station in stations(length, pitch):
             base = at(a, along, 0, float(station))
-            if scene["openings"].intersects(rectangle(base, along, -0.05, back, 0.445)):
+            if openings.intersects(rectangle(base, along, -0.05, back, 0.445)):
                 continue
             if not scene["wall"].covers(rectangle(base, along, 0.025, 0.085, 0.221)):
                 continue
@@ -100,9 +110,7 @@ def piers(r, scene, b):
                     )
                 ):
                     continue
-                if scene["openings"].intersects(
-                    rectangle(base, axis, -0.05, back, 0.22)
-                ):
+                if openings.intersects(rectangle(base, axis, -0.05, back, 0.22)):
                     continue
                 if scene["outer"].intersects(
                     rectangle(
@@ -128,7 +136,7 @@ def piers(r, scene, b):
                                 0.435 + access,
                             )
                         )
-                        and not scene["openings"].intersects(
+                        and not openings.intersects(
                             rectangle(base, axis, -0.05, d, 0.22)
                         )
                     ]

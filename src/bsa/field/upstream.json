@@ -17,6 +17,6 @@
       "src/python/psychrolib/__init__.py": "37e08506bdc2e652a77026e7107ece7eaabb1c40997b563b88fe2951385aefdf"
     },
     "notice": "psy.LICENSE",
-    "adaptation": "SI branches of GetSatVapPres, GetHumRatioFromVapPres and GetMoistAirEnthalpy. Inline SI constants and validate state without global units or JIT."
+    "adaptation": "SI branches of GetSatVapPres, GetHumRatioFromVapPres, GetMoistAirEnthalpy, GetMoistAirVolume, GetTDryBulbFromEnthalpyAndHumRatio and GetHumRatioFromEnthalpyAndTDryBulb in physics.py. Inline SI constants, keep the lower humidity bound, reject invalid thermodynamic states and omit global unit switching and JIT."
   }
 }

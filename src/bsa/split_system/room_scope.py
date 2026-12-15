@@ -209,6 +209,8 @@ def evaluate(model, brief, report):
         guid = model["ifc_rooms"][z["id"]]["guid"]
         row = report["rooms"][guid]
         mounts = model["mounts"][z["key"]]
+        if blocked := model.get("facade_conflicts", {}).get(z["key"]):
+            row["facade_conflicts"] = blocked
         duty = design.duty(z, brief)
         row.update(
             key=z["key"],

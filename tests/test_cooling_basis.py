@@ -98,3 +98,79 @@ def test_expanded_models_differ_only_in_capacity_and_shr(brief, tmp_path):
         )
     with pytest.raises(ValueError, match="heat basis"):
         rating.check_pair(tmp_path, study)
+
+
+def test_supersaturated_sensitivity_is_rebuilt_from_a_wet_coil(brief):
+    from bsa.split_system import coil_state
+
+    selected = outlet(brief, 3)
+    selected["balanced_pa"] = 39.13
+    study = rating.estimate([selected], brief)
+    row = study["rooms"]["Z004"]
+    state = row["coil_state"]
+    assert state["corrected"] and state["bypass_factor"] == 0.12
+    assert row["selection_sensible_w"] == 4110 and row["net_sensible_w"] == 4440
+    assert row["flow_lps"] == 267 and row["gross_w"] == pytest.approx(6061.7838)
+    # Independent EnergyPlus 25.2 CalcCBF severe diagnostic. Its air constants
+    # differ slightly from PsychroLib. No correction to the primary calculation.
+    raw = state["transfer"]
+    assert raw["kg_dry_s"] == pytest.approx(0.308852, abs=0.0001)
+    assert raw["outlet_c"] == pytest.approx(12.40, abs=0.03)
+    assert raw["dew_c"] == pytest.approx(12.79, abs=0.02)
+    assert raw["dew_margin_k"] < -0.36
+    assert state["base"]["dew_margin_k"] > 1
+    applied = state["applied"]
+    assert applied["shr"] == row["gross_shr"] == pytest.approx(0.6913, abs=0.0001)
+    assert applied["dew_margin_k"] == pytest.approx(1.26, abs=0.01)
+    assert applied["enthalpy_j_kg"] == raw["enthalpy_j_kg"]
+    # Check the two balances independently of the root search.
+    adp = state["adp_c"]
+    assert adp == pytest.approx(11.575, abs=0.01)
+    w_adp = coil_state.saturated(adp)
+    assert applied["ratio_kg_kg"] == pytest.approx(
+        0.12 * state["inlet_kg_kg"] + 0.88 * w_adp
+    )
+    h_adp = (1.006 * adp + (2501 + 1.86 * adp) * w_adp) * 1000
+    assert row["gross_w"] == pytest.approx(
+        0.88 * applied["kg_dry_s"] * (coil_state.INLET_H - h_adp)
+    )
+    assert not study["verified_rating"]
+    (line,) = coil_state.rows(study)
+    body = coil_state.TITLE + " " + " ".join(line)
+    coil_state.verify(body, study)
+    with pytest.raises(ValueError, match="correction report"):
+        coil_state.verify(body.replace("0.12", "0.99"), study)
+
+
+def test_no_bypass_repair_of_an_invalid_selection(brief):
+    from bsa.split_system import coil_state
+
+    raw = rating.estimate([outlet(brief, 3)], brief)["rooms"]["Z004"]
+    point = dict(raw, gross_shr=raw["coil_state"]["transfer"]["shr"])
+    for bf in (0, 1, -0.25, float("nan")):
+        with pytest.raises(ValueError, match="bypass"):
+            coil_state.screen(point, bf)
+    with pytest.raises(ValueError, match="Selection coil"):
+        coil_state.screen(dict(point, selection_sensible_w=4900), 0.12)
+    with pytest.raises(ValueError, match="dew point"):
+        coil_state.screen(point, 0.9)
+    for i in range(3):
+        state = next(iter(rating.estimate([outlet(brief, i)], brief)["rooms"].values()))
+        assert not state["coil_state"]["corrected"]
+        assert state["coil_state"]["transfer"]["shr"] == state["gross_shr"]
+
+
+def test_si_inverse_psychrometrics():
+    from bsa.field import physics as air
+
+    t, w = 23.4, 0.0084
+    h = air.GetMoistAirEnthalpy(t, w)
+    assert air.GetTDryBulbFromEnthalpyAndHumRatio(h, w) == pytest.approx(t)
+    assert air.GetHumRatioFromEnthalpyAndTDryBulb(h, t) == pytest.approx(w)
+    assert air.GetMoistAirVolume(t, w, 101325) == pytest.approx(0.8514, abs=0.0001)
+    with pytest.raises(ValueError):
+        air.GetMoistAirVolume(t, w, 0)
+    with pytest.raises(ValueError):
+        air.GetTDryBulbFromEnthalpyAndHumRatio(h, -w)
+    with pytest.raises(ValueError):
+        air.GetHumRatioFromEnthalpyAndTDryBulb(h, float("nan"))

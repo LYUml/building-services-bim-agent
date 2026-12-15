@@ -19,6 +19,7 @@ from bsa.plant.issue import digest, save
 from . import ifc_apertures, ifc_connections, ifc_faces, ifc_footprint, ifc_voids, room_scope, storey_choice, wall_cells
 from .ifc_section import body
 from .intake import intake
+from . import window_heads
 
 TYPES = {
     "IfcSpace": ("area", "UNASSIGNED"),
@@ -92,7 +93,7 @@ def survey(path, fingerprint):
                         item, settings, curves, quantities, rotation, area_review
                     )
                 else:
-                    p, z, h, mode, geom_id = body(settings, item, constant_walls=constant if missing else None)
+                    p, z, h, mode, geom_id = body(settings, item, constant_walls=constant)
             except (RuntimeError, ValueError) as ex:
                 reject(item, str(ex))
                 continue
@@ -110,7 +111,7 @@ def survey(path, fingerprint):
                 )
             if missing and kind == "WALL":
                 external[guid] = rel.get_pset(item, "Pset_WallCommon", "IsExternal")
-            if missing and kind == "WINDOW" and mode == "void":
+            if kind == "WINDOW" and mode == "void":
                 links = item.FillsVoids[0].RelatingOpeningElement.VoidsElements
                 if len(links) == 1 and links[0].RelatingBuildingElement.is_a("IfcWall"):
                     hosts[guid] = links[0].RelatingBuildingElement.GlobalId
@@ -142,6 +143,7 @@ def survey(path, fingerprint):
                         and b.InternalOrExternalBoundary.startswith("EXTERNAL")
                     }),
                 )
+    facade_context = window_heads.context(model, settings, rotation, constant, hosts) if rooms else None
     shades = {}
     for wall in model.by_type("IfcCurtainWall"):
         parts = ifc_connections.curtain(wall, settings, rotation) if rooms else None
@@ -179,6 +181,7 @@ def survey(path, fingerprint):
         metres_per_input_unit=scale,
         rotation_to_north_deg=rotation,
         inventory=dict(Counter(r["kind"] for r in rows)),
+        **(dict(facade_context=facade_context) if facade_context else {}),
         rooms=rooms,
         elements=rows,
         pending=pending,
@@ -246,6 +249,8 @@ def architecture(data, brief, scope):
         elements=[dict(r, kind=scope.get(r["guid"], r["kind"])) for r in data["elements"]],
     )
     m["ifc_rooms"] = {}
+    if "facade_context" in data:
+        m["facade_context"] = data["facade_context"]
     if openings := ifc_apertures.allocation(data, scope, cfg):
         m["thermal_openings"] = openings
     if data.get("shading_assemblies"):

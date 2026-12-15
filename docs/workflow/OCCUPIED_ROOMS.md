@@ -1,5 +1,34 @@
 # Occupancy and a separate balanced ventilation system
 
+## Proposed sleeves near windows
+
+In a raw IFC split study, leave `split.window_head_study` absent to reserve the full plan width of observed windows. To study a possible opening above a window supply a source, basis and positive clearance. This example is a development assumption. Establish an appropriate allowance for the project and retain the other split inputs.
+
+```json
+{
+  "all_storeys": true,
+  "whole_window": true,
+  "window_head_study": {
+    "source": "Geometry sensitivity only. Obtain a lintel survey and engineering approval.",
+    "basis": "assumption",
+    "min_gap_m": 0.020
+  }
+}
+```
+
+Run the existing survey and delivery commands in the designated project. Give each command a fresh output path.
+
+```text
+bsa coordination survey-ifc-air model.ifc --brief brief.json --out survey
+bsa coordination deliver-hvac model.ifc brief.json --weather station.epw --out issue
+```
+
+Check `scope.json` for room duties and any `facade_conflicts`. The grid excludes intersections with surveyed structural and shading envelopes. Further checks apply to the actual sleeve, condenser and receptor. The cooling noise review includes nearest points on surveyed windows on every level. Review the gap from each opening head to the lower reserved cut in `services.json`, the M-5 series sheet and the report. The clearance includes drain fall and the specified set-out allowance. A geometrically clear band still requires structural, fire, support, opening movement, discharge and access review.
+
+The annual comparison retains the original equipment selection. If the nearby net catalogue sensible duty with model fan heat would put the sensitivity outlet at or below its dew point, BSA tests the matched cooling bypass factor at the engine inlet. It preserves total duty and airflow. Check `cooling_basis.rooms` in `energy/annual.json` for both states and the report for any correction. The transfer remains a modelling assumption. An invalid primary outlet, infeasible wet-coil balance or severe simulation error stops delivery.
+
+## Occupancy inputs
+
 For a room-air design, include `room_program` in the project brief. Supply the project sources for all inputs. This example uses development assumptions. Obtain the actual design rates and survey the existing outdoor supply and exhaust system before applying the calculation.
 
 ```json

@@ -1,6 +1,6 @@
 """Report only the measured installation and separate it from model and field conditions."""
 
-from . import facade
+from . import facade, window_heads
 from .performance import DATA
 from .terminals import PANELS, assembly
 from reportlab.lib.colors import HexColor
@@ -43,6 +43,39 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 ]
             ):
                 txt(37, 465 + i * 17, line, 10, ink)
+    windows = list(window_heads.rows(served))
+    for first in range(0, len(windows), 12):
+        page(
+            window_heads.TITLE,
+            "Proposed sleeves above surveyed IFC openings. Check the lintel, reinforcement, supports, waterproofing and fire stopping before drilling.",
+        )
+        cols = [41, 109, 204, 302, 402, 500, 606, 728]
+        row(
+            119,
+            cols,
+            [
+                "Room",
+                "Opening",
+                "Head m",
+                "Sill of cut m",
+                "Gap mm",
+                "Min mm",
+                "Basis",
+                "Review",
+            ],
+            True,
+        )
+        for i, values in enumerate(windows[first : first + 12]):
+            row(145 + 22 * i, cols, values)
+        txt(37, 438, "Hold for structural and installation review", 13, rust, True)
+        for i, line in enumerate(
+            [
+                "Gap is measured to the lower sleeve limit using the reopened pipe end, design drain fall and set-out allowance.",
+                "Minimum gaps are project inputs. See services.json for the source, window, opening and host wall identifiers.",
+                "Check sash travel, discharge recirculation, access, hidden services and site dimensions. The opening is a proposal only.",
+            ]
+        ):
+            txt(37, 465 + i * 17, line, 10, ink)
     names = sorted({t.get("terminal") for t in rows} & PANELS.keys())
     if names:
         for first in range(0, len(rows), 10):

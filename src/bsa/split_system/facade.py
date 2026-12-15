@@ -5,11 +5,13 @@ structural suitability, fire stopping, neighbouring property or unmodelled slabs
 """
 
 import math
+from collections import Counter
 
 import shapely as sh
 from shapely.affinity import affine_transform
 
 from bsa.spatial_review import bimcraft
+from . import window_heads
 from .geometry import rectangle
 
 EPS = 1e-6
@@ -21,6 +23,10 @@ TITLE = "Facade access and proposed wall cuts"
 
 def sleeve(slot):
     return rectangle(slot["anchor"], slot["along"], BACK, FRONT, HALF)
+
+
+def sweep_face(slot):
+    return rectangle(slot["anchor"], slot["along"], -0.20, FRONT + 0.15, HALF)
 
 
 def reservation(slot, size, cfg):
@@ -74,8 +80,9 @@ def chords(wall, slot):
 class Survey:
     """Index every surveyed storey, including those without retrofit rooms."""
 
-    def __init__(self, floors):
+    def __init__(self, floors, context=None):
         self.floors = len(floors)
+        self.context = context
         self.items = [
             e
             for group in floors.values()
@@ -83,7 +90,77 @@ class Survey:
             if e["category"] in ("area", "separator", "opening")
             and e["kind"] not in ("VOID", "OUTDOOR_VOID")
         ]
+        if context:
+            self.items.extend(
+                dict(e, p=sh.from_wkt(e["wkt"]), floor=None, category="exclusion")
+                for e in context["bodies"]
+            )
         self.index = sh.STRtree([e["p"] for e in self.items])
+        self.hosts = {e["id"]: e.get("guid") for e in self.items if e["kind"] == "WALL"}
+
+    def axes(self, room, slots):
+        """Only prune conflicts common to every drain fall and rack setback."""
+        top = room["z"] + room["h"]
+        retained, hits = [], Counter()
+        for slot in slots:
+            blockers = [
+                (e["id"], e["kind"], e["guid"])
+                for e in self.nearby(sweep_face(slot), top - 0.35, top - 0.115)
+                if e["category"] == "exclusion"
+            ]
+            if blockers:
+                hits.update(blockers)
+            else:
+                retained.append(slot)
+        return retained, dict(
+            before=len(slots),
+            after=len(retained),
+            blockers=[
+                dict(id=i, kind=k, guid=g, axes=n)
+                for (i, k, g), n in sorted(hits.items())
+            ],
+        )
+
+    def heads(self, room, slot, cfg):
+        """Recover the normal pier strip and angled sleeve directly from the source."""
+        if window_heads.policy(cfg) is None:
+            return []
+        if not self.context or self.context["pending"]:
+            raise ValueError("Missing IFC facade obstruction geometry")
+        u, v = slot["along"]
+        a = math.radians(slot["angle"])
+        c, s = math.cos(a), math.sin(a)
+        normal = [u * c + v * s, v * c - u * s]
+        back = cfg["back_from_inner_face_m"]
+        strip = rectangle(slot["anchor"], normal, -0.05, back, 0.445)
+        sweep = rectangle(
+            slot["anchor"], slot["along"], -0.20, max(back, FRONT + 0.15), 0.22
+        )
+        return [
+            e
+            for i in self.index.query(strip.union(sweep), predicate="intersects")
+            if (e := self.items[i])["floor"] == room["floor"] and e["kind"] == "WINDOW"
+        ]
+
+    def max_depth(self, room, slot, cfg, edge):
+        """Screen deep rails before ranking. The actual reopened end is checked again."""
+        openings = self.heads(room, slot, cfg)
+        if not openings:
+            return math.inf
+        highest = max(e["z"] + e["h"] for e in openings)
+        fall = (
+            room["z"]
+            + room["h"]
+            - 0.35
+            - highest
+            - cfg["window_head_study"]["min_gap_m"]
+        )
+        return (
+            fall / cfg["drain_grade"]
+            + edge
+            - cfg["air_break_m"]
+            - cfg.get("setout_tolerance_m", 0.0)
+        )
 
     def nearby(self, profile, low, high):
         return [
@@ -109,7 +186,7 @@ class Survey:
     def wall(self, room, slot, bottom, top):
         # Inspect the complete physical cut, plus the outer face. No
         # multiple wall crossings through a deep reveal or an adjacent leaf.
-        sweep = rectangle(slot["anchor"], slot["along"], -0.20, FRONT + 0.15, HALF)
+        sweep = sweep_face(slot)
         solids = []
         heights = {bottom, top}
         for e in self.nearby(sweep, bottom, top):
@@ -164,7 +241,17 @@ class Survey:
             low - 0.08,
             drain_z + extra + 0.08,
         )
-        return self.wall(room, slot, low - 0.06, high)
+        wall = self.wall(room, slot, low - 0.06, high)
+        if openings := self.heads(room, slot, cfg):
+            window_heads.record(
+                openings,
+                room,
+                self.context,
+                cfg["window_head_study"],
+                wall,
+                {self.hosts[k] for k in wall["host_ids"]},
+            )
+        return wall
 
     def racks(self, room, slot, cfg, prod, backs):
         top = room["z"] + room["h"]
@@ -210,6 +297,9 @@ def verify_report(text, rooms):
     for key, data in rooms.items():
         if body.count(" ".join(" ".join(fields(key, data)).split())) != 1:
             raise ValueError("Facade report row " + key)
+    for row in window_heads.rows(rooms):
+        if window_heads.TITLE not in body or body.count(" ".join(row)) != 1:
+            raise ValueError("Window head report row " + row[0])
 
 
 def verify_sheet(export, sheet, level, rooms):
@@ -240,6 +330,14 @@ def verify_sheet(export, sheet, level, rooms):
             if abs(x - 240) < 0.05 and abs(y - (520 - height * i)) < 0.05
         ] != [expected]:
             raise ValueError("Reopened facade check " + key)
+        if note := window_heads.note(key, data):
+            matches = [
+                s
+                for x, y, s in texts
+                if abs(x - 16) < 0.05 and abs(y - (536.5 - height * (i + 1))) < 0.05
+            ]
+            if matches != [note]:
+                raise ValueError("Reopened window head note " + key)
 
 
 def verify_plot(file, level, rooms):
@@ -267,6 +365,11 @@ def verify_plot(file, level, rooms):
         labels = [box for text, box in spans if text == f"S{tag} {terminal}"]
         if len(plans) != 1 or len(labels) != 1:
             raise ValueError("Missing or duplicated service heading " + key)
+        if note := window_heads.note(key, rooms[key]):
+            if sum(note in " ".join(s.split()) for s, _ in spans) != 1:
+                raise ValueError(
+                    "Missing or duplicated printed window head note " + key
+                )
         left, right = plans[0], labels[0]
         gap = (right[0] - left[2]) * 25.4 / 72
         if gap < 2 or abs(left[1] - right[1]) > 1.0:

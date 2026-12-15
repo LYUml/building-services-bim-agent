@@ -84,6 +84,8 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
         raise ValueError("Equipment mismatch " + key)
     step, span, sense = choice["depth_m"], choice["span_m"], choice["sense"]
     cfg = b["split"]
+    if "window_head_study" in cfg and "survey" not in scene:
+        raise ValueError("Window head study requires a complete facade survey")
     tolerance = cfg.get("setout_tolerance_m", 0.0)
     back = choice.get("setback_m", cfg["back_from_inner_face_m"])
     if cfg.get("survey_bays_only") and abs(round(step * 200) - step * 200) > 1e-6:
@@ -349,12 +351,15 @@ def _options(zone, slots, scene, windows, b, model, device):
     tolerance = b["split"].get("setout_tolerance_m", 0.0)
     for i, slot in enumerate(slots):
         backs = slot.get("setbacks_m", [b["split"]["back_from_inner_face_m"]])
+        max_depth = math.inf
         if "survey" in scene:
             # Reject an impossible upper sleeve or condenser once, before
             # testing every span, sense, depth and terminal on that bay.
             backs = scene["survey"].racks(zone, slot, b["split"], prod, backs)
             if not backs:
                 continue
+            if "window_head_study" in b["split"]:
+                max_depth = scene["survey"].max_depth(zone, slot, b["split"], width / 2)
         candidates = []
         for span, low, high in slot["depths"]:
             if span not in fans:
@@ -368,7 +373,7 @@ def _options(zone, slots, scene, windows, b, model, device):
             depths = (
                 np.arange(
                     math.ceil(beginning * 200 - 1e-7),
-                    math.floor((high - tolerance) * 200 + 1e-7) + 1,
+                    math.floor(min(high - tolerance, max_depth) * 200 + 1e-7) + 1,
                 )
                 / 200
             )
@@ -641,7 +646,7 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
     ):
         raise ValueError("Recompute the supplied facade grid from the survey")
     els = spaces.parse(m)
-    survey = facade.Survey(els)
+    survey = facade.Survey(els, m.get("facade_context"))
     zones = prepared["zones"]
     if prior is not None and {z["id"] for z in zones} != set(prior):
         raise ValueError("Revision requires the same set of source rooms")
