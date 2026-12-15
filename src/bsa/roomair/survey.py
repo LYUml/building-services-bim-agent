@@ -64,6 +64,10 @@ def envelope(r, occupied, windows, *, physical=None):
 
             left = w["m2"]
             for e in sorted(external, key=cost):
+                if w.get("thermal_only"):
+                    from bsa.split_system.ifc_apertures import check_face
+
+                    check_face(w, e, e["length"] * r["h"] * 0.9 - e["glass"])
                 if e["length"] < 0.12:
                     continue
                 extra = min(left, e["length"] * r["h"] * 0.90 - e["glass"])
@@ -128,12 +132,28 @@ def prepare(m, b, *, scoped=False):
         walls = {e["guid"]: e for e in els if e["kind"] == "WALL" and "guid" in e}
         for r in served:
             wins = [dict(w, center=centres[w["id"]]) for w in exp[r["id"]]["windows"]]
+            if m.get("thermal_openings"):
+                from bsa.split_system import ifc_apertures
+
+                wins = ifc_apertures.apply(m, r, wins)
             physical = None
             source = m.get("ifc_rooms", {}).get(r["id"], {})
             if "wall_boundaries" in source:
                 from bsa.split_system.ifc_faces import partitions
 
                 physical = partitions(r, walls, source["wall_boundaries"])
+                if "connection_review" in source:
+                    from bsa.split_system.ifc_connections import verify
+
+                    review = source["connection_review"]
+                    physical, live = verify(
+                        r, walls, source["wall_boundaries"], review["segments"]
+                    )
+                    if (
+                        any(review.get(k) != v for k, v in live.items())
+                        or live["virtual_internal_m"] and not review.get("adiabatic_assumption")
+                    ):
+                        raise ValueError("Check IFC connection evidence for " + r["id"])
             rooms.append(
                 dict(
                     id=r["id"],

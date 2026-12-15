@@ -608,7 +608,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                 ])
             txt(36, 482, "Spaces use mid-height sections and body heights. Confirm changes in profile and structure above the ceiling.", 10, ink)
             from bsa.split_system.wall_cells import NOTE
-            if any("boundary_source" in r for r in m["ifc_rooms"].values()):
+            if m.get("thermal_openings") or any("connection_review" in r for r in m["ifc_rooms"].values()):
+                txt(36, 505, "Counts follow IFC links. Check connection faces, virtual contacts and thermal opening allocations in the room evidence.")
+            elif any("boundary_source" in r for r in m["ifc_rooms"].values()):
                 txt(36, 505, NOTE, 10, rust)
             else:
                 txt(36, 505, "Window counts match external IFC space boundaries. Confirm opening sizes, glass areas, local weather and north before use.")

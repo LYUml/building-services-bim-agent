@@ -1,5 +1,29 @@
 # Partitioned HVAC design from IFC
 
+## Trace the thermal perimeter
+
+The survey checks a gap in the linked wall sections against vertical `IfcSurfaceOfLinearExtrusion` connections in the original space frame. A successful `connection_review` gives the relationship and surface IDs, full-height coverage, wall returns and total internal virtual length. The perimeter must close exactly to calculation precision. Physical segments need actual supporting walls. Contradictory exposure and missing support remain holds. A virtual boundary never authorizes air transfer or physical containment.
+
+Inspect `shading_assemblies` separately. An unrepresented curtain assembly with only independently modelled shading devices can be outside the selected floor. The survey records each device and vertical extent. Selecting its storey or an overlapping height band requires further review. No glazing or shading benefit is assumed.
+
+If the brief supports treating a virtual internal contact as adiabatic, give each affected space GUID and a reason in `ifc.adiabatic_virtual`. Without that evidence the contact cannot be used for this calculation. An optional `ifc.thermal_openings` policy records explicit glazing assumptions. The following example shows both fields inside `ifc`.
+
+```json
+{
+  "adiabatic_virtual": {
+    "<space GUID>": "Study case with an adjacent lobby held at the same setpoint"
+  },
+  "thermal_openings": {
+    "basis": "assumption",
+    "source": "Sensitivity using the gross opening as an upper bound on glazed area",
+    "single_contact": true,
+    "door_fractions": {"<exterior door GUID>": 1.0}
+  }
+}
+```
+
+Use `opening_contacts` in the survey to check the original links. With `single_contact`, a multiply linked window can be allocated once to the declared room that uniquely contacts the filled opening. Verify the centre, elevation, opening size and adjacent spaces. Conflicting contacts still stop allocation. Fractions apply to measured door opening areas, from greater than zero through one. The door keeps its architectural role and stays outside the window receiver list. Confirm leaf and frame areas, U values and actual glazing separately. Keep the project sources with the saved design.
+
 ## Select a storey from the task
 
 Use the same `survey-ifc-air`, `design-room-air` or [delivery](COORDINATION_TOOLS.md#deliver-a-room-hvac-design) command. A named `ifc.scope.storey` still selects that name. When the brief calls for the greatest area of the selected uses at or above the entrance, use this object in its place.

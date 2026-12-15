@@ -16,7 +16,7 @@ from shapely import affinity
 
 from bsa import workspace
 from bsa.plant.issue import digest, save
-from . import ifc_faces, ifc_footprint, ifc_voids, room_scope, storey_choice, wall_cells
+from . import ifc_apertures, ifc_connections, ifc_faces, ifc_footprint, ifc_voids, room_scope, storey_choice, wall_cells
 from .ifc_section import body
 from .intake import intake
 
@@ -126,6 +126,13 @@ def survey(path, fingerprint):
                     id=tag, floor=floor, storey=level.Name, number=item.Name,
                     label=item.LongName, names=room_scope.names(item, rel), section_m2=p.area, z=z, height_m=h,
                     wall_boundaries=ifc_faces.walls(item), quantities=quantities,
+                    exterior_doors=sorted({
+                        b.RelatedBuildingElement.GlobalId
+                        for b in (item.BoundedBy or ())
+                        if b.RelatedBuildingElement
+                        and b.RelatedBuildingElement.is_a("IfcDoor")
+                        and b.InternalOrExternalBoundary.startswith("EXTERNAL")
+                    }),
                     **(dict(area_source=mode, area_status="review") if guid in area_review else {}),
                     exterior_windows=sorted({
                         b.RelatedBuildingElement.GlobalId
@@ -135,11 +142,21 @@ def survey(path, fingerprint):
                         and b.InternalOrExternalBoundary.startswith("EXTERNAL")
                     }),
                 )
+    shades = {}
     for wall in model.by_type("IfcCurtainWall"):
-        reject(wall, "Curtain wall assembly needs a verified glazing and frame survey")
+        parts = ifc_connections.curtain(wall, settings, rotation) if rooms else None
+        if parts:
+            ids = {wall.GlobalId, *parts["parts"]}
+            if not wall.GlobalId or len(ids) != len(parts["parts"]) + 1 or ids.intersection(seen):
+                raise ValueError("Missing or duplicate shading assembly identity")
+            seen.update(ids)
+            shades[wall.GlobalId] = parts
+        else:
+            reject(wall, "Curtain wall assembly needs a verified glazing and frame survey")
     voids = ifc_voids.reserve(model, settings, rows, seen, rotation, reject)
     findings = wall_cells.resolve(rows, rooms, storeys, hosts, external, constant) if missing else {}
     ifc_voids.flag_rooms(voids, rows, rooms)
+    ifc_connections.inspect(model, rooms, rows, scale, rotation)
     for room in rooms.values():
         room.pop("has_boundaries")
     if not rooms and not findings:
@@ -165,6 +182,7 @@ def survey(path, fingerprint):
         rooms=rooms,
         elements=rows,
         pending=pending,
+        **(dict(shading_assemblies=shades) if shades else {}),
         **(dict(void_review=voids) if voids else {}),
         **(dict(area_review=area_review) if area_review else {}),
         **(dict(wall_sections=findings) if findings else {}),
@@ -176,6 +194,8 @@ def survey(path, fingerprint):
     if closed:
         from . import ifc_cells
         data["vertical_review"]["needs_use"] = ifc_cells.screen(data)
+    if contacts := ifc_apertures.incidence(data):
+        data["opening_contacts"] = contacts
     return data
 
 
@@ -186,7 +206,11 @@ def verify_glazing(data, model):
         key = by_id[room["id"]]
         actual = {by_id[w["id"]] for w in room["windows"]}
         expected = set(data["rooms"][key]["exterior_windows"])
-        if not expected or expected != actual or seen.intersection(actual):
+        for guid, item in model.get("thermal_openings", {}).items():
+            expected.discard(guid)
+            if item["owner"] == key:
+                expected.add(guid)
+        if not expected or expected != actual or seen.intersection(actual) or len(actual) != len(room["windows"]):
             raise ValueError("Check external IFC window boundaries for space " + key)
         seen.update(actual)
 
@@ -206,6 +230,7 @@ def architecture(data, brief, scope):
     if data["pending"]:
         raise ValueError("Unresolved geometry in the IFC survey")
     ifc_voids.check_rooms(data, scope)
+    connections = ifc_connections.adopt(data, scope, cfg)
     if held := ifc_footprint.selected_holds(data, scope):
         raise ValueError("Check IFC FootPrint and body before sizing " + ", ".join(held))
     for name, width in (("building", 18), ("source", 80), ("credit", 118)):
@@ -221,12 +246,17 @@ def architecture(data, brief, scope):
         elements=[dict(r, kind=scope.get(r["guid"], r["kind"])) for r in data["elements"]],
     )
     m["ifc_rooms"] = {}
+    if openings := ifc_apertures.allocation(data, scope, cfg):
+        m["thermal_openings"] = openings
+    if data.get("shading_assemblies"):
+        m["shading_assemblies"] = data["shading_assemblies"]
     m["ifc_floors"] = {}
     for guid in scope:
         r = data["rooms"][guid]
         m["ifc_rooms"][r["id"]] = dict(
             guid=guid, number=drawing_label(r["number"], r["id"], 10),
             windows=r["exterior_windows"],
+            **(dict(connection_review=connections[guid]) if guid in connections else {}),
             **(dict(boundary_source=r["boundary_source"]) if "boundary_source" in r else {}),
             **(dict(wall_boundaries=r["wall_boundaries"]) if "wall_boundaries" in r else {}),
         )
@@ -340,6 +370,9 @@ def store(d, data, building, report):
         model=str(d / "building.json") if building is not None else None,
         pending=len(data["pending"]),
         rooms=len(data["rooms"]),
+        **(dict(shading_assemblies=len(data["shading_assemblies"])) if data.get("shading_assemblies") else {}),
+        **(dict(room_connections=sum(r.get("connection_review",{}).get("status")=="covered" for r in data["rooms"].values()))
+           if any("connection_review" in r for r in data["rooms"].values()) else {}),
         through_spaces=sum(bool(r.get("storey_path")) for r in data.get("elements", [])),
         **(dict(section_cells=sum(len(x["cells"]) for x in data["enclosure_review"].values()),
                 cells_with_door=sum(x["door_linked"] for x in data["enclosure_review"].values()),

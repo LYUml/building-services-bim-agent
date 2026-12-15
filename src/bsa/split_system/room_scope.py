@@ -10,7 +10,7 @@ import math
 import unicodedata
 
 from bsa.roomair import design
-from . import ifc_voids, storey_choice
+from . import ifc_connections, ifc_voids, storey_choice
 from .sheet_sets import CAPACITY
 
 
@@ -167,6 +167,13 @@ def classify(data, brief):
         if r["status"] == "unresolved":
             failures.append(dict(code="room_use", guid=guid, reason=r["reason"]))
     scope = {g: r["use"] for g, r in rows.items() if r["status"] == "selected"}
+    if data.get("shading_assemblies"):
+        report["shading_assemblies"] = data["shading_assemblies"]
+        for guid in ifc_connections.conflicts(data, scope):
+            failures.append(dict(code="shading_interference", guid=guid))
+    for guid in scope:
+        if "connection_review" in data["rooms"][guid]:
+            rows[guid]["connection_review"] = data["rooms"][guid]["connection_review"]
     for guid, voids in ifc_voids.affected(data, scope).items():
         failures.append(dict(code="unfilled_void", guid=guid, openings=voids))
         rows[guid]["unfilled_voids"] = voids
@@ -183,8 +190,18 @@ def classify(data, brief):
     return scope, report
 
 
+def record_envelope(model, report):
+    """Retain the thermal assumptions on both split and shared issues."""
+    if model.get("thermal_openings"):
+        report["thermal_openings"] = model["thermal_openings"]
+    for source in model["ifc_rooms"].values():
+        if "connection_review" in source:
+            report["rooms"][source["guid"]]["connection_review"] = source["connection_review"]
+
+
 def evaluate(model, brief, report):
     """Report load and outdoor flow even when the requested split route cannot fit."""
+    record_envelope(model, report)
     design.validate(brief)
     failures = report["issues"]
     counts = Counter()
@@ -312,7 +329,9 @@ def pages(report, page, row, txt, ink, rust):
         txt(
             36,
             473,
-            "The exterior wall length follows the physical wall faces at the room perimeter. Glass is the modelled opening area.",
+            "Check original wall links, connection strips and opening allocations. Internal virtual contacts give no air transfer."
+            if report.get("thermal_openings") or any("connection_review" in r for r in report["rooms"].values())
+            else "The exterior wall length follows the physical wall faces at the room perimeter. Glass is the modelled opening area.",
         )
         txt(
             36,

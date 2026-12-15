@@ -198,6 +198,11 @@ def context(plan, data, source):
         }
         if set(wanted) - by_guid.keys():
             raise ValueError("Selected IFC room missing from the survey")
+        if data.get("shading_assemblies"):
+            from bsa.split_system.ifc_connections import conflicts
+
+            if conflicts(data, wanted):
+                raise ValueError("Check service clearance at shading devices")
         profiles = {k: by_guid[r["guid"]] for k, r in selected.items()}
         plan["room_guids"] = {k: v["guid"] for k, v in profiles.items()}
         plan["unselected_rooms"] = sorted(data["rooms"].keys() - set(wanted))

@@ -27,6 +27,7 @@ def intake(data, b):
     if report["issues"]:
         raise ValueError("Unresolved room selection " + str(report["issues"][:3]))
     model = ifc_survey.architecture(data, b, scope)
+    room_scope.record_envelope(model, report)
     levels = survey.prepare(model, b, scoped=True)
     if len(levels) != 1:
         raise ValueError("Select one occupied floor for shared air")
