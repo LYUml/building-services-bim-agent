@@ -1,0 +1,166 @@
+{
+  "contract": {
+    "brief": "aece6bb96fd4986c1f776c97d81c87dac8b5d156782a0df12d7e6a9756f4daca",
+    "candidate": {
+      "archive": "c70dc62780c599d42a3b18aea57fd52d2e7498e1c9c253ef1ebe22b17b75379e",
+      "commit": "6852f8a7babbb0ba2007b4f7999bb6def839682b",
+      "comparison": {
+        "arch": "AMD64",
+        "base_sha256": "79b4f7c55eb3ff8bb21279dc53406557ef9909f8cfb2618c867edc170dbc4d1d",
+        "control_imports_bsa": false,
+        "libraries": 75,
+        "python": "3.12.16",
+        "versions_sha256": "e8e28524062c154151ea7f172d343422e60193ed30309d46da500f3f7656d855"
+      },
+      "members": 47,
+      "revit_exits": [
+        0
+      ],
+      "rooms": 8,
+      "sheets": 2,
+      "verified_files": 4199
+    },
+    "references": {
+      "basis.md": "8b41850f591439459a4ab09b24af3936980881c3ff9cb48db01beca919398daf",
+      "catalogue.json": "e07394a4263567cbab140ea035edc462084195875d17b79e6b85da4e08c65cc9",
+      "dx.json": "bddd7a81d2992d3992aa85b64069437fc29cd1c0e88cc668942e87f0035155c5",
+      "low_fan.json": "b71314979e42e1e0e15883a15181357fd5bacaf721316d3e2ab8d89704f7f2d3",
+      "omni24.json": "3f1863ff646ffaa1dc4e625e54cda235c7b0f64826d4bbea48bc5e329b5af1d6",
+      "station.epw": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+      "tms20.json": "6330aa6c71eeb1473c17d91586d9c7289b86bee59772a85c4e484189be2c1a1e",
+      "tms24.json": "35e7e440280bc15bdcd61d7d78d3b97fb2989cfeff5323a65fe5fe9d567c5d1a",
+      "ventilation.json": "c3203f43e4f974030295c3f083390a5ebc058d8a55d3765f24287054ce0efb1f"
+    },
+    "rules": {
+      "REVIEW.md": "03de785f89f4ee4e7c0daeae17aa87dc1f70c371be798cfe2cd410d4ad3dc8de",
+      "RUN.md": "aa2ecf851b4b00a5b7acc76c1f2ddc32c0b0eb8a028291f9f4b1eb5a1deab603",
+      "TASK.md": "aece6bb96fd4986c1f776c97d81c87dac8b5d156782a0df12d7e6a9756f4daca",
+      "check_controls.py": "d2e8cc194697dc3d3b87a11c5a52ef11da5721fcc8879537d3ecf32d9cd3d802",
+      "check_details.py": "4915fed383b580439368cde5b1944d770b0326405f62c68dd83de7302ac645aa",
+      "check_low_duty.py": "9cc9a908216ca7279f40073c771de880659ab15840c2a85f32b133f57c1c6e88",
+      "check_multilevel.py": "b77c8b64339fe9c17d251efcd81d8f4491198b34548833b275a36412289d9c7e",
+      "check_office_change.py": "fa4ebbdb088c48ccbea77c3238a90f70e9f84b0b83111a5738ccdaa959c13bbd",
+      "check_panels.py": "282cb7aaf72955a43309d3a4a336bd1345e350359f1727864d6145fe8b981711",
+      "check_pressure.py": "12eb600784d5725d11f86f994b6c25a98abbcbb5978097231fc3c3e6ae5e08d0",
+      "check_program.py": "ff335e14f5523243f667e4720a2a4e5b6254ff5fc031eb6a4c8e3dde35bd2ffe",
+      "check_quality.py": "593cdf8d12a884c4a4b62b6a659d7a4a6c746686d495e3245e3b6eefad539682",
+      "check_routed_air.py": "4e72172eda2f7a497b47421b83962d3b3cff52d83fc0b0cddefa8e5020183610",
+      "check_seasonal.py": "d797fabc99ebbbd7591cea2e53c1f00b293d550258a8552cefffe1c03b7328ae",
+      "check_service_revision.py": "19dd0c21680e7f01b5942fe50ef91a2bb586f77214aae5b99b63b4aba03f89d2",
+      "check_shared_air.py": "f85046f505030c24ff5a69bdec53b03782eb29d0080f19534373b39792ed632d",
+      "check_shared_annual.py": "9a0ca75329ce59d62869f38ef2db4ee44d8c0c0a6a585676027a43d08ece33d8",
+      "check_shared_balance.py": "2e82a0c645054a923b68e33a4e8447a047c9eb3a5416e29d7d93883537c75f34",
+      "check_shared_condensate.py": "09ad1c2541aa1fe9666ed922b6ac41519e582458175032e442f952c90eef99cc",
+      "check_shared_dx.py": "67b2eed8a0d9e2c842cb8fe4e91dbce93552e9a7ceeb89f2d8b5a3507538bfd2",
+      "check_shared_exhaust.py": "a565f0cc6caa2104fa0771f96fbd9f19ca5350c52e6f1519d52e08d668467b54",
+      "check_shared_margin.py": "26cc1c5edb570e3b0a7f0781f575105f79e4ab7912eb843cfe0590f721c68910",
+      "check_siting.py": "bdc44129c880002543414bb5de6a115bb7ecc0a4982ca60f167c12a167e3d630",
+      "check_storey.py": "7148a97e17924836c2c7e3d19c1660531e48625a666164d4bc318a893fa1b129",
+      "check_wall_cells.py": "4219eff7735f466fd1d3c86be02d06f468535739e6503c1e95df15bd0159788f",
+      "contest.py": "19acfbbed6140c82cdb8ee23aa7cc283c44014cf3f89896c3a96c636a4d478f7",
+      "delivery_totals.py": "ed2ed797808e8aa799db00853761c52899e1e27600a9d94f9e751a36f7aaac9b",
+      "environment.json": "ead8210d3f5f0096f96950b333aaa7e49fb6e53bd73a47ca95b4c1d8a2630c57",
+      "host_request.py": "b6aeb228a8f28bb0f4a975f07a0fcb02339c59eb2509004e3a1657eb0232bf6a",
+      "increment.json": "d0866d4d34d9cbea6a0e462c71651a75b87ae702e9086a4614010686d2c1895f",
+      "isolation.py": "95584fee841801108da8ab6e459c2b68391d19c01cd27cc0006cde8375b5cf0b",
+      "measurements.py": "e79165553bf4828b45d5cbf182ca7c5a5f021bed85b8562adc1f1782d3048ae5",
+      "nested.json": "72cecb1d882c1e83b3ba4b53b023123e790e53a732ed697efe974d597bf77a29",
+      "neutral.py": "e91c9b697d1af3de6299fa3da37ceff352bcc5b374f4f148f464a4fe477ea452",
+      "next_pilots.py": "89c997df6fae451a7d1c15a449791b8a1c86751d957e0911e5a7639541d87c25",
+      "parity.py": "98a3f579c7f98eb03b7cc49827cec4655133e6b80f55cbb66e38312985a4786a",
+      "pilots.py": "680261e5cd1cf7cbf62b55d98d866b023019ceb0c31d121f6b0c66b2a3a0269b",
+      "ports.py": "4057b545e5111669e581cf8706ae60e9edf94922aeb4062c980ca44d4a738422",
+      "prior.json": "8909e3cea4edf1199bac3cb284bc20e83b7533c07fd7974d8c8d46444386b216",
+      "probe-installed.json": "d4fbc8b6243f5bbaaebcc75e539b91d3fc314f8630e413e17ea8f0358d5aab37",
+      "probe-plain.json": "3402e863f4b49aad586ead0d4fb85fcab3279c49798fddfd9a0103d982a05e45",
+      "quality.py": "67b35a5b9c1f17801ca31f0e61af9ff7221c8776933a3923bee3605d47c02b5a",
+      "records/18414845.json": "872078ac8196525b1a594558fd8ddf017082c640f46b76adfa4322195f0db43d",
+      "records/23808860.json": "2256187ae0261280fac2caf3bdd283885a50ffb9a5e0febd40c5dc485419d52c",
+      "review-scope.json": "6dfe365cd60c84f7928bb6b0b71c6bff6f40398e7cd129f9ce677e8e1249617c",
+      "reviewer.json": "6dc2b6e34d4c8300ab5f29e6e43bfb4b7e02c2d29cece8cba679a430aeefd023",
+      "run.json": "0772230157f38ee36eb41c4fa346b175521f423698ebb64517c05394be2cff55",
+      "seals.py": "be927dd8004e97b13cfc5cad5229a72c7c81a9bb528d84ff7182b580772a18f7",
+      "site-history.json": "95d5c1c1e5d6d272a08f0237053fd091ac9c9fbcfaff0fe70ef26f4058f94298",
+      "transport.py": "04e20aaeee35030d9e86ffe2f76a4771b2526916954da867f513dd5a2becbb25",
+      "visual_review.py": "8e783fc2a36ac581162a6e329d7de6017a8d8de4aa49e7c69883881bed561c45"
+    },
+    "schema": "independent-hvac/2",
+    "sealed_change": "91c08b03a840e4d801af7c7f62aa4294e36e447b005ad89c17dafeee11e5f3a8"
+  },
+  "draw": {
+    "commitment": "7f959b58bb6bec2bba7c97e820734e060c8b2fd900b3920aae7cb1a1e475e6da",
+    "freeze": "822c1779c1ef44a41ad5a3827e2f82667d0c99bb7c18ecc1e397695705505ea5",
+    "models": {
+      "case-1": "d28baea64cab18a647a232d21029bd6bea39d20512e85792678e5d2d14957525",
+      "case-2": "818dc205285628cfe71538e8484b80714e78bbb30d66660ee1d51909f5ddfe94",
+      "case-3": "ab4ffac23ddd532218b3889cb7e2961957bc04db7fa5969bec46ef023bb382ca"
+    },
+    "sample": {
+      "identities": "0f18062c7c0810d84313144db97d3456f743c4758cbc84cd1f45326172514c1f",
+      "sites": "88cc90998bba77e0a1789ceacc134aa1061580ae323a39b2d078a556f07ec44f"
+    }
+  },
+  "eligible_files": [
+    "Anoeta.ifc",
+    "Jolastokieta.ifc",
+    "Longyearbyen.ifc",
+    "certh_smarthouse_bim_file.ifc"
+  ],
+  "first_transfer_utc": "2026-12-15T06:05:18.378332+00:00",
+  "frozen_utc": "2026-12-15T06:04:48.714225+00:00",
+  "identities": {
+    "cases": {
+      "case-1": {
+        "conflicts": [],
+        "identity": "994944e0029deeb857eb79eba01aa23c9dafaa6b9c0ed334d901f3e2bb29a183",
+        "sha256": "d28baea64cab18a647a232d21029bd6bea39d20512e85792678e5d2d14957525"
+      },
+      "case-2": {
+        "conflicts": [],
+        "identity": "023218b9ed2ffe268c1f7ae1665cb77fd3944e6e56d8111a4f41afda88f6ad50",
+        "sha256": "818dc205285628cfe71538e8484b80714e78bbb30d66660ee1d51909f5ddfe94"
+      },
+      "case-3": {
+        "conflicts": [],
+        "identity": "05c8c40d00542572098ac3c15bb1cda38b2eead1362d00e83363e0a37d31e414",
+        "sha256": "ab4ffac23ddd532218b3889cb7e2961957bc04db7fa5969bec46ef023bb382ca"
+      }
+    },
+    "distinct": 1085,
+    "prior": 12203,
+    "sites": "88cc90998bba77e0a1789ceacc134aa1061580ae323a39b2d078a556f07ec44f"
+  },
+  "opening": {
+    "draw": "a5e0457e006216953f43376996e110b6be1ea87221d1d875fd182b75db8c254f",
+    "inputs": {
+      "case-1A": "611bfb7a5f653a9847276912b1e8a62cb5780251c86a4972c3447dae96ee6227",
+      "case-1B": "611bfb7a5f653a9847276912b1e8a62cb5780251c86a4972c3447dae96ee6227",
+      "case-2A": "34d0dee3a461af91d60225a105d1112c315a406008123d5eda59f0e92af34a3b",
+      "case-2B": "34d0dee3a461af91d60225a105d1112c315a406008123d5eda59f0e92af34a3b",
+      "case-3A": "effbeb396f7e7f12866b2fd176f9aca619ff3636e8599b1bc4a43d4fd69d4caf",
+      "case-3B": "effbeb396f7e7f12866b2fd176f9aca619ff3636e8599b1bc4a43d4fd69d4caf"
+    },
+    "prior": null
+  },
+  "reservation": {
+    "files": {
+      "case-1": "certh_smarthouse_bim_file.ifc",
+      "case-2": "Longyearbyen.ifc",
+      "case-3": "Anoeta.ifc"
+    },
+    "freeze": "822c1779c1ef44a41ad5a3827e2f82667d0c99bb7c18ecc1e397695705505ea5",
+    "history": "95d5c1c1e5d6d272a08f0237053fd091ac9c9fbcfaff0fe70ef26f4058f94298",
+    "pool": "29bb78d6b7a34e0cc5d5bee59b31425877ad68a7ac2a17ff18a04e5f4bc96db9",
+    "prior": "8909e3cea4edf1199bac3cb284bc20e83b7533c07fd7974d8c8d46444386b216"
+  },
+  "reserved_utc": "2026-12-15T06:04:55.843180+00:00",
+  "review_commit": "17eb32a85c1de2e60785370d17a350796937b54a",
+  "scope": "Pre-review commitments. No engineering finding, pair or release decision.",
+  "sha256": {
+    "contract": "822c1779c1ef44a41ad5a3827e2f82667d0c99bb7c18ecc1e397695705505ea5",
+    "draw": "a5e0457e006216953f43376996e110b6be1ea87221d1d875fd182b75db8c254f",
+    "identities": "0f18062c7c0810d84313144db97d3456f743c4758cbc84cd1f45326172514c1f",
+    "opening": "f8d278beec37c97c4feb7b73671b564a542a0b4b786ec176d9754b7e8b007420",
+    "reservation": "88cc90998bba77e0a1789ceacc134aa1061580ae323a39b2d078a556f07ec44f"
+  }
+}
