@@ -1,5 +1,7 @@
 import importlib.util
+from functools import partial
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -53,9 +55,12 @@ class BootstrapTests(unittest.TestCase):
     def test_release_restore_allows_only_committed_export_exclusions(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
+            # On Windows earlier environment mocks can drop empty Git config
+            # values from the native process block. Pass the Python map intact.
+            env = dict(os.environ)
 
             def git(*args):
-                return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+                return subprocess.check_output(['git', *args], cwd=root, text=True, env=env).strip()
 
             git('init', '-q')
             (root / '.gitattributes').write_text('historical.dxf export-ignore\n', encoding='utf-8')
@@ -69,7 +74,7 @@ class BootstrapTests(unittest.TestCase):
             git('remote', 'add', 'origin', str(root))
             (root / '.bsa-release.json').write_text(json.dumps({'commit': commit}), encoding='utf-8')
             historical.unlink()
-            with patch.object(setup, 'ROOT', root):
+            with patch.object(setup, 'ROOT', root), patch.object(setup, 'run', partial(setup.run, env=env)):
                 setup.restore_source_git()
                 self.assertFalse(historical.exists())
                 required.unlink()
