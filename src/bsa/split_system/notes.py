@@ -1,6 +1,6 @@
 """Report only the measured installation and separate it from model and field conditions."""
 
-from . import facade, window_heads
+from . import facade, transit, window_heads
 from .performance import DATA
 from .terminals import PANELS, assembly
 from reportlab.lib.colors import HexColor
@@ -43,6 +43,19 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 ]
             ):
                 txt(37, 465 + i * 17, line, 10, ink)
+    internal = list(transit.rows(served))
+    for first in range(0, len(internal), 12):
+        page(
+            transit.TITLE,
+            "Pipe routes across a neighbouring room. Opening centres in survey coordinates. Confirm rights of access, fire protection and structure.",
+        )
+        cols = [41, 105, 171, 269, 354, 439, 520, 597, 675, 739]
+        row(119, cols, ["Room", "Via", "IFC host", "X m", "Y m", "Z m", "W mm", "H mm", "Wall mm", "Basis"], True)
+        for i, values in enumerate(internal[first : first + 12]):
+            row(145 + 22 * i, cols, values)
+        txt(37, 438, "Verify before installation", 13, rust, True)
+        txt(37, 465, "Dimensions refer to the reopened reference wall. Inspect supports, insulation, drainage, fire stops and concealed services on site.", 10, ink)
+        txt(37, 482, "The internal opening is a proposal. Check the source IFC wall and obtain approval before any work.", 10, ink)
     windows = list(window_heads.rows(served))
     for first in range(0, len(windows), 12):
         page(

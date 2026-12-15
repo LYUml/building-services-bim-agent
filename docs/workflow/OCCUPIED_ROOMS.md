@@ -1,5 +1,26 @@
 # Occupancy and a separate balanced ventilation system
 
+## When a room has no clear exterior route
+
+The default split survey keeps each pipe route within the served room. To test crossing one selected neighbour, add an explicit permission or design assumption to `split`. Use the room classification labels in the brief and the maximum distance from the outside wall's inner face to the indoor unit centre. This example permits a study over a control room only.
+
+```json
+{
+  "all_storeys": true,
+  "whole_window": true,
+  "adjacent_service": {
+    "basis": "assumption",
+    "source": "Test a control room crossing subject to access, structural and fire review.",
+    "via_uses": ["CONTROL"],
+    "max_depth_m": 12
+  }
+}
+```
+
+Run the survey and delivery commands below. The alternative applies when no direct survey axes survive. Check `direct_axes` and `adjacent_axes` in the scope. The search covers straight runs normal to the exterior wall, with a single constant-section internal partition and the same room height and level. The three service lines share the route. The solver reserves room for other units and their lines. It ranks one indoor arrangement per exterior station and setback. A failed search leaves other routes unresolved.
+
+In `services.json` inspect `partition` for the source wall, neighbouring room, surveyed location and reopened opening dimensions. Compare the M-5 series plan and section, the internal opening schedule in the performance report and the corresponding BCF topic. Revit probes measure a proposed cut in new reference solids. The source building remains unchanged. The measurements give no authority to cut an existing wall. Verify access, acoustic separation, fire compartments, insulation and service supports. A gravity line to a proposed air break still needs a downstream receptor.
+
 ## Proposed sleeves near windows
 
 In a raw IFC split study, leave `split.window_head_study` absent to reserve the full plan width of observed windows. To study a possible opening above a window supply a source, basis and positive clearance. This example is a development assumption. Establish an appropriate allowance for the project and retain the other split inputs.

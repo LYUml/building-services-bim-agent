@@ -5,6 +5,7 @@ import shapely as sh
 from bsa.roomair.native import loops
 from .geometry import at
 from .facade import reservation, sleeve
+from . import transit
 from .performance import DATA, refrigerant, drainage, air
 
 
@@ -153,6 +154,15 @@ def compile_job(a, rooms, rows, routes, b):
         low = min(t["end"][2] for t in segments["pipes"].values()) - 0.06
         if low < r["z"] + b["limits"]["free_m"]:
             raise ValueError("Sleeve below project void")
+        if "transit" in slot:
+            cfg = b["split"]
+            low -= cfg.get("setout_tolerance_m", 0) * cfg["drain_grade"]
+            if low < r["z"] + b["limits"]["free_m"]:
+                raise ValueError("Internal opening below project void")
+            i = r["index"]
+            transit.register(
+                a["levels"][i], clearances[i], slot, low, center + 0.105, r["key"]
+            )
         clearances[r["index"]].append(
             (
                 low,

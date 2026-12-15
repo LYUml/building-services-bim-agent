@@ -97,6 +97,22 @@ def verify_export(file, sheet, expected):
     return len(found)
 
 
+def section_tags(doc, below):
+    """Check the plotted label box against the actual section before host issue."""
+    sheet = doc["sheet"]
+    preview, _ = drawing_document.author(json.loads(json.dumps(doc, allow_nan=False)))
+    bad = conflicts(preview.modelspace(), sheet)
+    if not bad:
+        return doc
+    for item in doc["entities"]:
+        if item["id"] in below and item["text"] in bad:
+            item["insert"] = below[item["id"]]
+    revised, _ = drawing_document.author(json.loads(json.dumps(doc, allow_nan=False)))
+    if remaining := conflicts(revised.modelspace(), sheet):
+        raise ValueError("No clear section tag position for " + ", ".join(remaining))
+    return doc
+
+
 def place(doc, anchors):
     """Retain clear equipment tags. Place other tags on nearby, clear leaders."""
     # Use the same JSON number types as the drawing-document interface.

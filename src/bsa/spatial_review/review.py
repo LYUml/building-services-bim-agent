@@ -79,6 +79,17 @@ def service_holds(add, key, items, system, annual):
     """Create viewpoints on the affected pipes and coil using actual Revit identities."""
     num = key[1:]
     sleeve = annual["services"]["rooms"][key].get("sleeve", {})
+    if partition := annual["services"]["rooms"][key].get("partition"):
+        add(
+            "internal_opening",
+            [kind + num for kind in ("C", "L", "G")],
+            partition["centre_m"],
+            f"Proposed opening via {partition['via']}. Confirm access, structure and fire stopping.",
+            ["HVAC", "Structure"],
+            ["Pipe", "Opening"],
+            zone=key,
+            partition=partition,
+        )
     if head := sleeve.get("window_heads"):
         near = system["service_routes"][key]["slot"]["anchor"]
         add(
@@ -461,13 +472,14 @@ def run(model, brief, issued, out):
     m, b, p, receipt, annual = [load(paths[i]) for i in [0, 1, 2, 4, 5]]
     design.check_scope(m, b, before)
     siting = p.get("control_study", {}).get("siting")
-    head_study = (b.get("split") or {}).get("window_head_study")
+    cfg = b.get("split") or {}
+    opening_study = cfg.get("window_head_study") or cfg.get("adjacent_service")
     if (
         "ifc_scope" in m
         or "outlet_review" in p
         or siting is not None
         or "near_rating" in annual
-        or head_study
+        or opening_study
     ):
         from pypdf import PdfReader
 
@@ -544,7 +556,7 @@ def run(model, brief, issued, out):
             if actual != expected:
                 raise ValueError("Cooling sensitivity differs from reopened duties")
             coil_state.verify(content, expected)
-        if head_study:
+        if opening_study:
             from bsa.split_system import facade
 
             facade.verify_report(content, service["rooms"])

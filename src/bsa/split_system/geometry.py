@@ -160,7 +160,12 @@ def check_geometry(room, scene, slot, coords, width, depth):
     axis = sh.LineString([coords[:2], coords[2:]])
     clearance = max(0.51, width / 2)
     columns = scene["inside"]
-    route = rectangle(a, slot["along"], -depth, -0.15, 0.22)
+    start = 0.15
+    if passage := slot.get("transit"):
+        start += passage["far_m"]
+        if depth <= start:
+            raise ValueError("Indoor unit outside served room")
+    route = rectangle(a, slot["along"], -depth, -start, 0.22)
     if (
         # A faceted round cap is inscribed and can miss a shortfall at a corner.
         not p.covers(axis)

@@ -5,10 +5,10 @@ import numpy as np
 import shapely as sh
 from bsa.field import spaces
 from bsa.roomair import survey
-from . import facade, geometry as g, sound
+from . import facade, geometry as g, sound, transit
 
 
-def stations(room, scene, b):
+def stations(room, scene, b, *, slots=None):
     """Check a strip for a small indoor unit. Final check uses the chosen unit dimensions."""
     poly = spaces.polygon(room).difference(scene["inside"])
     clear = poly.buffer(-0.515, quad_segs=16)
@@ -16,12 +16,15 @@ def stations(room, scene, b):
         return []
     sh.prepare(clear)
     rows = []
-    depths = np.arange(
-        1.10,
-        min(7.41, math.hypot(*np.subtract(poly.bounds[2:], poly.bounds[:2]))),
-        0.10,
-    )
-    for bay in g.piers(room, scene, b):
+    diameter = math.hypot(*np.subtract(poly.bounds[2:], poly.bounds[:2]))
+    for bay in g.piers(room, scene, b) if slots is None else slots:
+        maximum = min(7.41, diameter)
+        if entry := bay.get("transit"):
+            maximum = min(
+                b["split"]["adjacent_service"]["max_depth_m"] + 1e-9,
+                entry["far_m"] + diameter,
+            )
+        depths = np.arange(1.10, maximum, 0.10)
         x, y = bay["anchor"]
         u, v = bay["along"]
         # Whole straight path must fit even in rooms with a recess.
@@ -81,15 +84,21 @@ def intake(m, b):
     if not 0 <= cfg.get("setout_tolerance_m", 0) <= 0.10:
         raise ValueError("Check installation tolerance")
     by = spaces.parse(m)
+    crossing = transit.policy(cfg)
     survey_3d = (
         facade.Survey(by, m["facade_context"])
         if m.get("facade_context", {}).get("bodies")
+        or crossing
+        and m.get("facade_context")
         else None
     )
+    if crossing and (not survey_3d or survey_3d.context["pending"]):
+        raise ValueError("Adjacent service requires complete IFC obstacle geometry")
     conflicts = {}
     mounts = {}
     glazing = {}
     for level in levels:
+        piers = {}
         els = by[level["id"]]
         scene = g.geo(els, m.get("facade_context"))
         if not combined or not glazing:
@@ -113,6 +122,11 @@ def intake(m, b):
                 mounts[name], check = survey_3d.axes(room, mounts[name])
                 if check["blockers"]:
                     conflicts[name] = check
+            if crossing and not mounts[room["key"]]:
+                options = transit.slots(
+                    room, level["rooms"], scene, survey_3d, b, piers
+                )
+                mounts[room["key"]] = stations(room, scene, b, slots=options)
     result = dict(m, zones=survey.flatten(levels), mounts=mounts, receivers=glazing)
     if conflicts:
         result["facade_conflicts"] = conflicts

@@ -231,22 +231,43 @@ def air_openings(doc, cuts):
         x, y, z = cut["centre_m"]
         width = cut["opening_m"]
         span = width + 0.02
+        rise = cut.get("height_m", width) + 0.02
         depth = cut["depth_m"] / 2 + 0.02
 
         def probe(along, cross):
+            if "along" in cut:
+                u, v = cut["along"]
+                return point(x + v * along + u * cross, y - u * along + v * cross, z)
             if cut.get("axis", 0) == 1:
                 return point(x + cross, y + along, z)
             return point(x + along, y + cross, z)
 
-        key = cut.get("probe", cut["duct"])
+        key = cut.get("probe") or cut["duct"]
         if key in result:
             raise ValueError("Duplicate wall opening probe " + key)
         result[key] = [
             span - thickness(probe(0, -span / 2), probe(0, span / 2)),
-            span - thickness(point(x, y, z - span / 2), point(x, y, z + span / 2)),
+            rise - thickness(point(x, y, z - rise / 2), point(x, y, z + rise / 2)),
             thickness(probe(-depth, 0), probe(depth, 0)),
             thickness(probe(-depth, -span / 2), probe(depth, -span / 2)),
         ]
+        if "height_m" in cut:
+            # Check both jambs, head, sill and the four corners just inside
+            # the proposed hole. All probes use the actual reopened solids.
+            def normal(side, dz):
+                offset = DB.XYZ(0, 0, dz / 0.3048)
+                return thickness(
+                    probe(-depth, side).Add(offset), probe(depth, side).Add(offset)
+                )
+
+            result[key].extend(
+                [normal(span / 2, 0), normal(0, -rise / 2), normal(0, rise / 2)]
+            )
+            result[key].extend(
+                normal(s * (width / 2 - 0.005), t * (cut["height_m"] / 2 - 0.005))
+                for s in (-1, 1)
+                for t in (-1, 1)
+            )
     return result
 
 
@@ -289,4 +310,7 @@ def room_check(doc):
     cuts = [c for lv in JOB["levels"] for c in lv.get("air_openings", [])]
     if cuts:
         result["air_openings"] = air_openings(doc, cuts)
+    service = [c for lv in JOB["levels"] for c in lv.get("service_openings", [])]
+    if service:
+        result["service_openings"] = air_openings(doc, service)
     return result

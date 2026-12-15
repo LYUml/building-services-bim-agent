@@ -2,7 +2,7 @@
 
 from .performance import DATA
 from .low_speed import sheet_value
-from . import sheet_sets, window_heads
+from . import labels, sheet_sets, transit, window_heads
 
 
 def drawing(m, lv, idx, service, receipt, b):
@@ -14,10 +14,11 @@ def drawing(m, lv, idx, service, receipt, b):
     height = min(178.0, 406 / len(rows))
     scale = next(
         q
-        for q in (10, 15, 20, 25, 30, 40, 50)
+        for q in (10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200)
         if (run + 1.74) * 1000 / q < 192 and 1300 / q + 34 < height
     )
     number = f"M-{idx + 501:03d}"
+    below = {}
     source = m["source"]
     layers = {
         "H-TEXT": (7, 20),
@@ -246,6 +247,8 @@ def drawing(m, lv, idx, service, receipt, b):
             txt(240, top - height + 7, label("O" + j, service["wind"]), 3.18, True)
         if gap_note := window_heads.note(key, result):
             txt(16, top - height + 13.5, gap_note, 3.18, True)
+        if wall_note := transit.note(key, result):
+            txt(240, top - height + 13.5, wall_note, 3.18, True)
         line(228, top + 1, 228, top - height + 15)
         w = 0.9 if spec["size_mm"][0] < 800 else 1.30
         start = 240 + w * k
@@ -299,6 +302,21 @@ def drawing(m, lv, idx, service, receipt, b):
         wall = x2 - result.get("setback_m", b["split"]["back_from_inner_face_m"]) * k
         line(wall, z(mid + 0.114), wall, z(mid + 0.228), "A-WALL")
         line(wall, z(mid - 0.30), wall, z(cond["end"][2] - 0.06), "A-WALL")
+        if part := result.get("partition"):
+            low, high = part["band_m"]
+            for d in (part["near_m"], part["far_m"]):
+                post = wall - d * k
+                line(post, z(high), post, z(high + 0.12), "A-WALL")
+                line(post, z(low - 0.12), post, z(low), "A-WALL")
+                for t in (-1, 1):
+                    px = plane - d * k
+                    line(
+                        px,
+                        mid_plan + t * 0.215 * k,
+                        px,
+                        mid_plan + t * 0.47 * k,
+                        "A-WALL",
+                    )
         line(x, z(gas["start"][2]), x2, z(gas["end"][2]), "P-PAIR")
         line(x, z(cond["start"][2]), x3, z(cond["end"][2]), "P-DRAIN")
         above = z(mid + 0.23)
@@ -311,6 +329,7 @@ def drawing(m, lv, idx, service, receipt, b):
             text_height=3.3 * scale,
         )
         txt(x - 2 * iw * k + 2, y - 1.55, "U" + j, 2.9, True)
+        below[doc["entities"][-1]["id"]] = point(x - 2 * iw * k, z(mid - 0.22) - 5)
         txt(
             x2 + spec["size_mm"][1] / scale + 2.5,
             z(outdoor["xyz"][2]) - 1.5,
@@ -380,4 +399,4 @@ def drawing(m, lv, idx, service, receipt, b):
     )
     txt(640, 30, "HVAC     /     " + number, 5.7, True)
     txt(640, 16, "SPLIT SERVICES    /    DESIGN REVIEW", 3.6, True)
-    return doc
+    return labels.section_tags(doc, below)

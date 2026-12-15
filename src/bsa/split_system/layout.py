@@ -15,6 +15,7 @@ from . import (
     terminals,
     shadows,
     reach,
+    transit,
 )
 from .installation import installation
 
@@ -84,6 +85,8 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
         raise ValueError("Equipment mismatch " + key)
     step, span, sense = choice["depth_m"], choice["span_m"], choice["sense"]
     cfg = b["split"]
+    if "transit" in slot and (not transit.policy(cfg) or "survey" not in scene):
+        raise ValueError("Missing IFC adjacent service study")
     if "window_head_study" in cfg and "survey" not in scene:
         raise ValueError("Window head study requires a complete facade survey")
     tolerance = cfg.get("setout_tolerance_m", 0.0)
@@ -229,14 +232,19 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
         services=dict(air=fan, refrigerant=ref, condensate=cd, outdoor_xyz=xyz),
     )
     ok = robust and fan["status"] == "pass" and cd["status"] == "pass"
+    footprint = sh.Polygon(job["reservation"])
+    band = (xyz[2] - unit["size"][2] / 2, xyz[2] + unit["size"][2] / 2)
+    if "adjacent_service" in cfg:
+        footprint = transit.envelope(slot, job, step, span, width, tolerance)
+        band = (min(band[0], zone["z"] + b["limits"]["free_m"]), max(band[1], zone["z"] + zone["h"]))
     return dict(
         choice=choice,
         row=t,
         route=route,
         score=score,
         ok=ok,
-        footprint=sh.Polygon(job["reservation"]),
-        z_band=(xyz[2] - unit["size"][2] / 2, xyz[2] + unit["size"][2] / 2),
+        footprint=footprint,
+        z_band=band,
         energy=energy,
     )
 
@@ -360,6 +368,13 @@ def _options(zone, slots, scene, windows, b, model, device):
                 continue
             if "window_head_study" in b["split"]:
                 max_depth = scene["survey"].max_depth(zone, slot, b["split"], width / 2)
+        if "transit" in slot:
+            cfg = b["split"]
+            max_depth = min(
+                max_depth,
+                (zone["h"] - 0.35 - limit["free_m"]) / cfg["drain_grade"]
+                + width / 2 - cfg["air_break_m"],
+            )
         candidates = []
         for span, low, high in slot["depths"]:
             if span not in fans:
@@ -380,7 +395,7 @@ def _options(zone, slots, scene, windows, b, model, device):
             if not len(depths):
                 continue
             u, v = slot["along"]
-            if b["split"].get("survey_bays_only"):
+            if b["split"].get("survey_bays_only") or "transit" in slot:
                 candidates_ok = np.ones(len(depths), dtype=bool)
                 for shift in (-tolerance, 0.0, tolerance):
                     axis = np.array(slot["anchor"]) + (depths + shift)[:, None] * [

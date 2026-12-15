@@ -291,6 +291,8 @@ def fields(key, data):
 
 
 def verify_report(text, rooms):
+    from . import transit
+
     body = " ".join(text.split())
     if TITLE not in body:
         raise ValueError("Missing facade checks")
@@ -300,10 +302,14 @@ def verify_report(text, rooms):
     for row in window_heads.rows(rooms):
         if window_heads.TITLE not in body or body.count(" ".join(row)) != 1:
             raise ValueError("Window head report row " + row[0])
+    for row in transit.rows(rooms):
+        if transit.TITLE not in body or body.count(" ".join(row)) != 1:
+            raise ValueError("Internal opening report row " + row[0])
 
 
 def verify_sheet(export, sheet, level, rooms):
     import ezdxf
+    from . import transit
 
     x0, y0 = sheet["window"][:2]
     scale = sheet["scale"]
@@ -338,11 +344,20 @@ def verify_sheet(export, sheet, level, rooms):
             ]
             if matches != [note]:
                 raise ValueError("Reopened window head note " + key)
+        if note := transit.note(key, data):
+            matches = [
+                s
+                for x, y, s in texts
+                if abs(x - 240) < 0.05 and abs(y - (536.5 - height * (i + 1))) < 0.05
+            ]
+            if matches != [note]:
+                raise ValueError("Reopened internal opening note " + key)
 
 
 def verify_plot(file, level, rooms):
     """Check printed clear space, including the ink width of AutoCAD's font."""
     import pymupdf
+    from . import transit
 
     with pymupdf.open(file) as pdf:
         if len(pdf) != 1:
@@ -371,6 +386,11 @@ def verify_plot(file, level, rooms):
                     "Missing or duplicated printed window head note " + key
                 )
         left, right = plans[0], labels[0]
+        if note := transit.note(key, rooms[key]):
+            if sum(note in text for text, _ in spans) != 1:
+                raise ValueError(
+                    "Missing or duplicated printed internal opening note " + key
+                )
         gap = (right[0] - left[2]) * 25.4 / 72
         if gap < 2 or abs(left[1] - right[1]) > 1.0:
             raise ValueError("Service heading clearance " + key)

@@ -209,6 +209,9 @@ def evaluate(model, brief, report):
         guid = model["ifc_rooms"][z["id"]]["guid"]
         row = report["rooms"][guid]
         mounts = model["mounts"][z["key"]]
+        if "adjacent_service" in brief.get("split", {}):
+            row["adjacent_axes"] = sum("transit" in s for s in mounts)
+            row["direct_axes"] = len(mounts) - row["adjacent_axes"]
         if blocked := model.get("facade_conflicts", {}).get(z["key"]):
             row["facade_conflicts"] = blocked
         duty = design.duty(z, brief)

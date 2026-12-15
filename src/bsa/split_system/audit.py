@@ -4,7 +4,7 @@ import math
 from bsa.field import spaces
 from .performance import DATA
 from .installation import check_room
-from . import facade, sound
+from . import facade, sound, transit
 
 
 def close(value, target, tolerance=0.0002):
@@ -108,6 +108,11 @@ def review(model, b, levels, system, rows, receipt):
     by = {r["key"]: r for r in rows}
     if set(system.get("service_routes", {})) != set(by):
         raise ValueError("Incomplete survey routes for reopened split services")
+    measured = receipt["survey"].get("service_openings", {})
+    if set(measured) != {
+        k for k, route in system["service_routes"].items() if "transit" in route["slot"]
+    }:
+        raise ValueError("Reopened partition inventory")
     source = spaces.parse(model)
     survey = facade.Survey(source, model.get("facade_context"))
     acoustic = {}
@@ -153,6 +158,10 @@ def review(model, b, levels, system, rows, receipt):
                 n["C" + j]["end"][2],
                 q[2] + 0.06,
             )
+            if "transit" in slot:
+                metrics["partition"] = transit.verify(
+                    room, level["rooms"], slot, survey, b, n, measured[t["key"]]
+                )
             if "stress" in route:
                 metrics["stress"] = route["stress"]
             results[t["key"]] = metrics

@@ -556,6 +556,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     outdoor_noise="Measure sound at the window",
                     drain_capacity="Check pump and branch limits",
                     window_head="Hold for lintel and fire review",
+                    internal_opening="Confirm wall cut and access",
                     coil_rating="Check coil flow and rating conditions",
                     operating_point="Measure terminal flow and noise",
                     reach="Check farthest occupied point",
