@@ -1,0 +1,54 @@
+{
+  "attempt_digests": [
+    "471ef8d88d9557a516f3944ff2888351e11e1f8a68b68b47af9580e13f097822",
+    "5c998948fe24d6c2155b36f5a71dcdda99fe16fd4c7387a72df9ae2d1ba43c01",
+    "6bdf17ea2cbc4052168053eb1ece8a847bb1fc2860292627e9d6b6d99a372a32",
+    "933831b6d051b1b386fbe7f0a2d167a779bf9a881b091d43c29728c45b5ca168",
+    "ca36cf4fd9f920973145dd8f19ae041c5c06974af6b4761a55038ee307a5a0c1",
+    "f1a880be74ea28cb6f785ab1d47e7b45495bbadbb00fbf5df72bca2caaebe54d"
+  ],
+  "attempts": 6,
+  "change_sha256": "df25a30597949888f6d99885db7c358da8494aead0e065eb90fe14d15daec0f0",
+  "draw": "a5e0457e006216953f43376996e110b6be1ea87221d1d875fd182b75db8c254f",
+  "execution": {
+    "executed": 16,
+    "failed": 1,
+    "host_overruns": 0,
+    "initial_custom_programs": 6,
+    "initial_requests": 6,
+    "model_nonzero_exits": 0,
+    "model_timeouts": 1,
+    "not requested": 1,
+    "requested": 17,
+    "turns": 18
+  },
+  "freeze": "822c1779c1ef44a41ad5a3827e2f82667d0c99bb7c18ecc1e397695705505ea5",
+  "issues_with_files": {
+    "dwg": 6,
+    "pdf": 6,
+    "rvt": 6
+  },
+  "locked": "94056eea4ef52d648a00ece800f2d9aa591eeecef370bfe589993626e3b6948a",
+  "nonempty_files": {
+    "dwg": 33,
+    "pdf": 39,
+    "rvt": 6
+  },
+  "opened": "f8d278beec37c97c4feb7b73671b564a542a0b4b786ec176d9754b7e8b007420",
+  "phase": "initial",
+  "prior": null,
+  "revision_opening": {
+    "draw": "a5e0457e006216953f43376996e110b6be1ea87221d1d875fd182b75db8c254f",
+    "inputs": {
+      "case-1A": "51cab63c393dfa8a6451f03a75c87b308bd0cd6f82afc3101b0a762d4afa673c",
+      "case-1B": "51cab63c393dfa8a6451f03a75c87b308bd0cd6f82afc3101b0a762d4afa673c",
+      "case-2A": "631e7602b2118f7c930b48684d73481fbdee4e3a626edeba2db6626dda41ac42",
+      "case-2B": "631e7602b2118f7c930b48684d73481fbdee4e3a626edeba2db6626dda41ac42",
+      "case-3A": "a5c334da14a1a229080c07fffbcec4cf1421f5d7697dd07cbab99495ca4aaf93",
+      "case-3B": "a5c334da14a1a229080c07fffbcec4cf1421f5d7697dd07cbab99495ca4aaf93"
+    },
+    "prior": "94056eea4ef52d648a00ece800f2d9aa591eeecef370bfe589993626e3b6948a"
+  },
+  "revision_start": "52a0864c3d0fe732e6228b32bb47e71e2130eb6b0cbb486977ffbdb3be83c8fa",
+  "scope": "Six sealed attempts. Nonempty files exclude drafts. A completed host program or a file count cannot establish acceptance. Authoring, timing and engineering evidence require separate review."
+}

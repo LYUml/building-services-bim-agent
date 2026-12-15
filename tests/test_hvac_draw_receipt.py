@@ -56,3 +56,27 @@ def test_swapped_site(receipt):
     receipt["sha256"]["reservation"] = checker.fingerprint(receipt["reservation"])
     with pytest.raises(ValueError, match="sample"):
         checker.verify(receipt)
+
+
+def test_open_revision_from_sealed_first_issue(receipt):
+    first = checker.read(BENCH / "repeat-initial.json")
+    assert checker.verify_handoff(receipt, first) == first["locked"]
+
+
+@pytest.mark.parametrize("fault", ["change", "attempt", "prior", "model", "draw"])
+def test_handoff_mismatch(receipt, fault):
+    first = checker.read(BENCH / "repeat-initial.json")
+    opening = first["revision_opening"]
+    if fault == "change":
+        first["change_sha256"] = "7" * 64
+    if fault == "attempt":
+        first["attempt_digests"][0] = first["attempt_digests"][1]
+    if fault == "prior":
+        opening["prior"] = "1" * 64
+    if fault == "model":
+        opening["inputs"]["case-3B"] = opening["inputs"]["case-2B"]
+    if fault == "draw":
+        first["draw"] = "a" * 64
+    first["revision_start"] = checker.fingerprint(opening)
+    with pytest.raises(ValueError):
+        checker.verify_handoff(receipt, first)

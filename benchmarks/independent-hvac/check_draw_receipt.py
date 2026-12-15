@@ -93,9 +93,59 @@ def verify(receipt):
     return files
 
 
+def verify_handoff(receipt, first):
+    """Check the public link to the next round, without access to submissions."""
+    verify(receipt)
+    for name, field in (
+        ("freeze", "contract"),
+        ("draw", "draw"),
+        ("opened", "opening"),
+    ):
+        require(first[name] == receipt["sha256"][field], "First issue identity")
+    count = len(seals.CASES) * len(seals.SLOTS)
+    require(
+        first["phase"] == "initial"
+        and first["prior"] is None
+        and first["attempts"] == len(set(first["attempt_digests"])) == count
+        and len(first["attempt_digests"]) == count
+        and all(
+            re.fullmatch("[0-9a-f]{64}", v)
+            for v in [
+                first["locked"],
+                first["change_sha256"],
+                *first["attempt_digests"],
+            ]
+        ),
+        "Incomplete first issue commitment",
+    )
+    inputs = {}
+    for case, slot in seals.entries():
+        common = {
+            "model.ifc": receipt["draw"]["models"][case],
+            "brief.md": receipt["contract"]["brief"],
+            "change.md": first["change_sha256"],
+        }
+        common.update(
+            {"references/" + k: v for k, v in receipt["contract"]["references"].items()}
+        )
+        inputs[case + slot] = seals.digest(common)
+    opening = dict(draw=first["draw"], prior=first["locked"], inputs=inputs)
+    require(
+        first["revision_opening"] == opening
+        and first["revision_start"] == fingerprint(opening),
+        "Changed revision opening",
+    )
+    return first["locked"]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("receipt", type=Path)
+    parser.add_argument("--first", type=Path)
     args = parser.parse_args()
     for case, name in verify(read(args.receipt)).items():
         print(case, name)
+    if args.first:
+        print(
+            "Initial commitment", verify_handoff(read(args.receipt), read(args.first))
+        )

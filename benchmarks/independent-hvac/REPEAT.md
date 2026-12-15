@@ -11,6 +11,8 @@ The [public receipt](repeat-lock.json) records the selection and the six first-i
 | First selected IFC received and checked | 06:05:18 | `d28baea64cab` |
 | Sealed allocation | | `a5e0457e0062` |
 | First issue opened | | `f8d278beec37` |
+| All six first submissions locked | 13:32:40 | `94056eea4ef5` |
+| Owner change opened for both sides | 13:32:44 | `52a0864c3d0f` |
 
 The design package came from `6852f8a7babbb0ba2007b4f7999bb6def839682b`. The separate trial runner came from `17eb32a85c1de2e60785370d17a350796937b54a`. Its intermediate network option is confined to the participant's draft. Both stations can submit their own code for manual host review. The sealed contract includes the trial scripts, policy, environment checks and local operator transport. The public receipt checker below was written after the draw. It has no role in production or scoring.
 
@@ -32,11 +34,17 @@ An unmodified `Setup.cmd` ran from the same ZIP in two new dependency profiles. 
 
 The installation exercise reopened one development example with eight rooms, 47 schedule members and two sheets. In the separate MCP revision, moving a supply terminal by 300 mm lengthened its approach by 300 mm. Upstream flow increased from 263.89 to 272.22 L/s. Each issue checked 282 schedule cells. The plotted pages matched the visually reviewed development renders. The supply change left 24 inherited zero-duty elements unverified. This exercise is excluded from the comparison.
 
+## First issue and owner change
+
+The [first issue receipt](repeat-initial.json) records six submissions, 6 RVTs, 33 DWGs and 39 PDFs including reports. Each submission contained one nonempty RVT and at least one DWG and PDF. File presence establishes no engineering result. All six first host requests supplied custom programs. Across the 18 timed turns, one reached the model time limit. Seventeen host requests were recorded, with one program failure and no host time overruns. Several programs returned despite a missing native model. Retain those outcomes for diagnosis. One pair remains on [independence hold](RUN.md) after an interrupted runtime.
+
+The private operator verified both the change commitment and the locked submissions before copying the instruction. Both sides must retain the original building and floor, increase occupancy in the largest regularly occupied room by 40% rounded up and reserve 150 mm of the available overhead depth there. The brief requires recalculation, native revisions, reissue, checks of unaffected rooms and a way to recover the previous issue. Only each participant's own first submission accompanies its revision inputs. Review, acceptance and comparison remain outstanding.
+
 ## Replay the public checks
 
 ```text
-python -B benchmarks/independent-hvac/check_draw_receipt.py benchmarks/independent-hvac/repeat-lock.json
+python -B benchmarks/independent-hvac/check_draw_receipt.py benchmarks/independent-hvac/repeat-lock.json --first benchmarks/independent-hvac/repeat-initial.json
 python -B -m pytest -p no:cacheprovider -q tests/test_hvac_draw_receipt.py tests/test_host_request.py tests/test_hvac_pilots.py tests/test_independent_hvac.py
 ```
 
-The replay verifies canonical document digests, the deterministic sample from the declared pool, the identity record, the sealed allocation link and matching first-issue input digests. It cannot authenticate the local clock, a private inspection or the building bytes without the original evidence. The 61 regression tests also check substitutions, a changed task, altered common inputs and the order of recorded events. No participant identity, change text or project files are disclosed.
+The replay verifies canonical document digests, the deterministic sample from the declared pool, the identity record, the sealed allocation link and matching inputs at both openings. It checks the link from the first submission commitment to the revision opening. It cannot authenticate the local clock, the salted change commitment, the private files, their counts or the inspection without the original evidence. Regressions include duplicate attempts, substitutions, a changed task, altered common inputs and the order of recorded events. No participant mapping or project files are disclosed.
