@@ -1,4 +1,4 @@
-"""Evaluate a clean-filter field log independently of the shared HVAC author."""
+"""Evaluate a synchronized field log at one documented filter condition."""
 
 from datetime import date
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 from bsa import workspace
 from bsa.roomair import transmittal
 from bsa.split_system import air_log, field
-from . import bank_field, pressure, wenta
+from . import bank_field, bank_filter, pressure, wenta
 from .issue import digest, save
 
 
@@ -38,6 +38,7 @@ def channel_map(plan, fingerprint):
         instruments=None,
         calibration_due=None,
         conditions_confirmed=False,
+        filter_state="clean",
         channels=[
             dict(column=name, target=name, unit=unit, station_id=uid)
             for name, unit, uid in targets(plan)
@@ -48,6 +49,7 @@ def channel_map(plan, fingerprint):
 def fan_limits(plan, brief, performance):
     """Bind the fan and cabinet to the selected equipment in the sealed issue."""
     air = brief.get("shared_alternative", brief)["shared_air"]
+    extra = bank_filter.loading(air)
     products = {u["id"]: u for u in air["units"]}
     result = {}
     for b in performance["banks"]:
@@ -63,6 +65,20 @@ def fan_limits(plan, brief, performance):
             limit = pressure.limit(spec, code, side["target_lps"] * 3.6)
             if not math.isclose(limit, side["available_pa"], abs_tol=0.001):
                 raise ValueError("Wrong fan or reserve basis at " + name + "/" + code)
+            if "filter_loading" in air:
+                state = b["performance"]["loaded"]["sides"][code]
+                if (
+                    extra[code] != side.get("filter_pa")
+                    or side.get("loaded_pa") != state["required_pa"]
+                    or abs(side["required_pa"] + extra[code] - state["required_pa"])
+                    > 0.001
+                    or state["required_pa"] > limit + 1e-7
+                ):
+                    raise ValueError("Wrong loaded pressure at " + name + "/" + code)
+            elif "loaded_pa" in side or "filter_pa" in side:
+                raise ValueError(
+                    "Missing source for loaded pressure at " + name + "/" + code
+                )
         result[name] = spec
     if result.keys() != plan["units"].keys():
         raise ValueError("Incomplete fan schedule")
@@ -72,8 +88,15 @@ def fan_limits(plan, brief, performance):
 class Balance:
     """Accumulate worst simultaneous residuals without filling a missing timestamp."""
 
-    def __init__(self, plan, curves):
+    def __init__(self, plan, curves, state="clean"):
         self.plan = plan
+        self.pressure_key = "loaded_pa" if state == "loaded" else "required_pa"
+        if state not in ("clean", "loaded") or any(
+            self.pressure_key not in s
+            for unit in plan["units"].values()
+            for s in unit["sides"].values()
+        ):
+            raise ValueError("Unsupported filter state for this issue")
         self.curves = curves
         self.out_of_range = {}
         self.results = {}
@@ -150,7 +173,7 @@ class Balance:
                         stamp,
                         fan + "/static_pa",
                         pa,
-                        s["required_pa"],
+                        s[self.pressure_key],
                         c["static_tolerance_pa"],
                     )
                 if available is not None and pa is not None:
@@ -227,7 +250,14 @@ def review(plan, fingerprint, record, spec, curves):
             or ch.get("station_id") != identity
         ):
             raise ValueError("Incompatible unit or station identity at " + ch["target"])
-    screen = Balance(plan, curves)
+    if "filter_state" not in spec and any(
+        "loaded_pa" in s
+        for unit in plan["units"].values()
+        for s in unit["sides"].values()
+    ):
+        raise ValueError("Identify clean or loaded filter state for this survey")
+    state = spec.get("filter_state", "clean")
+    screen = Balance(plan, curves, state)
     service = {"rooms": {k: {"air": r} for k, r in plan["rooms"].items()}}
     summary = air_log.reduce_log(record, spec, service=service, observer=screen.sample)
     channels = summary["channels"]
@@ -276,6 +306,7 @@ def review(plan, fingerprint, record, spec, curves):
         pending=pending,
         checks=screen.results,
         outside_fan_curves=screen.out_of_range,
+        filter_state=state,
         log=summary,
     )
 
@@ -342,7 +373,7 @@ def run(issued, manifest_sha256, out, *, record=None, mapping=None):
         measurement_plan=bank_field.summary(plan),
         construction_approved=False,
         field_verified=False,
-        scope="Numerical screen of synchronized clean-filter samples only. The outdoor share assumes complete mixing. Confirm calibration, instrument position, leakage, weather and actual operating conditions independently.",
+        scope="Numerical screen at one filter condition only. The outdoor share assumes complete mixing. Confirm calibration, instrument position, leakage, weather and actual operating conditions independently.",
     )
     output.mkdir(parents=True, exist_ok=False)
     if record is None:

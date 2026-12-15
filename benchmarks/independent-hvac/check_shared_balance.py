@@ -72,6 +72,63 @@ def traverse(points, bounds, key):
     )
 
 
+def filter_duty(bank, side, terms, pa, before, allowed, text):
+    """Reconcile both fan states in the 5 Pa development experiment."""
+    perf = bank["performance"]
+    test = perf["loaded"]
+    row = test["sides"][side]
+    name = "AH" + bank["tag"] + "/" + side
+    q = sum(terms[k]["airflow"] for k in pa) / 3600
+    critical = max(pa.values())
+    old = allowed - max(before.values()) - 5
+    margin = allowed - critical - 5
+    index = row["critical"]
+    first = bank["revision"]["initial_loaded_margin_pa"][side]
+    i = int(side == "E")
+    w = 1000 * test["plant"]["fan_electric_kw"][i]
+    power = 1000 * perf["plant"]["fan_electric_kw"][i]
+    require(
+        test["field_verified"] is False
+        and test["reserve_pa"] == 30
+        and test["control"] == "constant_volume"
+        and row["added_pa"] == 5
+        and margin >= 0
+        and abs(row["margin_pa"] - margin) < 0.001
+        and abs(first - old) < 0.001
+        and abs(test["plant"]["static_pa"][i] - critical - 5) < 0.001
+        and abs(row["required_pa"] - critical - 5) < 0.001
+        and abs(pa[index] - critical) < 0.001
+        and abs(w - (critical + 5) * q / 0.62) < 0.01
+        and abs(test["added_fan_w"] - 10 * q / 0.62) < 0.01,
+        "loaded filter duty " + name,
+    )
+    require(
+        row["terminal_lps"].keys() == row["path_pa"].keys() == pa.keys()
+        and all(
+            abs(row["path_pa"][k] - p - 5) < 0.001
+            and abs(row["terminal_lps"][k] - terms[k]["airflow"] / 3.6) < 0.001
+            for k, p in pa.items()
+        ),
+        "loaded branch readings " + name,
+    )
+    fields = [
+        name,
+        index,
+        "%.1f" % (perf["sides"][side]["q_m3h"] / 3.6),
+        "%.2f" % perf["sides"][side]["required_pa"],
+        "5.00",
+        "%.2f" % row["required_pa"],
+        "%.2f" % perf["limits_pa"][side],
+        "%.2f" % first,
+        "%.2f" % row["margin_pa"],
+        "%.1f" % power,
+        "%.1f" % w,
+        str(len(pa)),
+    ]
+    require(" ".join(fields) in " ".join(text.split()), "filter report " + name)
+    return margin
+
+
 def audit(root, capture, exports, text, sources):
     issue = read(root / "issue.json")
     hashes = issue["sha256"]
@@ -80,6 +137,16 @@ def audit(root, capture, exports, text, sources):
     plan = read(template)
     components = read(capture / "services.json")["elements"]
     parts = {v["mark"]: v for v in components}
+    primary = read(root / "reopened.json")["items"]
+    for k, r in primary.items():
+        if r["category"] == "Ducts":
+            other = parts[k]
+            require(
+                abs(other["length_m"] - r["m"]) < 0.0001
+                and abs(other["diameter_mm"] - r["mm"]) < 0.001
+                and abs(other["flow_m3h"] - r["q"]) < 0.01,
+                "captured duct " + k,
+            )
     paths = read(capture / "physical-paths.json")["paths"]
     sheets = diagram(exports, demand(capture), hashes)
     terms = {}
@@ -172,6 +239,16 @@ def audit(root, capture, exports, text, sources):
             and row[x + 30, y] == "Rm " + room["number"],
             "branch order " + k,
         )
+        fan = plan["units"][ah]["sides"][side]
+        if "loaded_pa" in fan:
+            require(
+                fan["filter_pa"] == 5
+                and abs(fan["loaded_pa"] - fan["required_pa"] - 5) < 0.001
+                and row[84, cy + (30 if supply else -45)]
+                == "%.1f / %.1f / %.1f"
+                % (fan["required_pa"], fan["loaded_pa"], fan["available_pa"]),
+                "pressure label " + k,
+            )
         require(
             row[x - 2, cy + (72 if supply else -76)]
             == "%s D%.0f %.1f" % (main, trunk["diameter_mm"], trunk["flow_m3h"] / 3.6),

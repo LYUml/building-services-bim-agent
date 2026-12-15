@@ -498,6 +498,11 @@ def publish(path, m, b, plan, live, hashes):
             warning,
         )
 
+    if "filter_loading" in air:
+        from . import bank_filter
+
+        bank_filter.pages(banks, page, text, row, warning)
+
     for bank in banks:
         metrics = bank["performance"]
         case = units[bank["unit"]]

@@ -3,7 +3,7 @@
 import math
 from bsa.field import spaces
 from bsa.split_system import terminals
-from . import network, pressure, wenta, duty, mixing
+from . import network, pressure, wenta, duty, mixing, bank_filter
 from .bank_rooms import PANELS
 
 
@@ -185,6 +185,7 @@ def solve(net, air, side):
 def performance(net, air, unit, temp, heat, *, select=False):
     initial = {}
     config = dict(air, fan_curves=unit["fan_curves"])
+    filter_pa = bank_filter.loading(config)
     changes = []
     paths = {}
     loads = {}
@@ -193,6 +194,8 @@ def performance(net, air, unit, temp, heat, *, select=False):
         t = solve(net, air, side)
         cap = pressure.limit(config, side, t["q_m3h"])
         ceiling[side] = cap
+        # Preserve the separate project reserve at the harder duty as well.
+        cap -= filter_pa[side]
         initial[side] = t["required_pa"]
         paths.update(t["paths"])
         loads.update({k: v - cap for k, v in t["path_pa"].items() if v > cap + 1e-7})
@@ -229,28 +232,39 @@ def performance(net, air, unit, temp, heat, *, select=False):
     static = [v["required_pa"] for v in sides.values()]
     if any(v["required_pa"] > ceiling[k] + 1e-7 for k, v in sides.items()):
         raise ValueError("Fan budget " + net["tag"])
-    plant = duty.plant(
-        q,
-        dict(air, ua_w_k=unit["ua_w_k"], supply_c=temp, heat_supply_c=heat),
-        static,
-        outdoor_m3h=net.get("air_balance", {}).get("outdoor_m3h"),
-    )
-    if (
-        plant["cooling_coil_kw"] > unit["cooling_kw"]
-        or plant["frost_bypass_heat_kw"] > unit["heat_kw"]
-    ):
-        raise ValueError("Coil capacity")
-    if "heat_rejection" in air and (
-        not unit.get("resistance_reheat_kw")
-        or plant["reheat_kw"] > unit["resistance_reheat_kw"]
-    ):
-        raise ValueError("Independent DX reheat capacity")
+
+    def rate(pressures):
+        plant = duty.plant(
+            q,
+            dict(air, ua_w_k=unit["ua_w_k"], supply_c=temp, heat_supply_c=heat),
+            pressures,
+            outdoor_m3h=net.get("air_balance", {}).get("outdoor_m3h"),
+        )
+        if (
+            plant["cooling_coil_kw"] > unit["cooling_kw"]
+            or plant["frost_bypass_heat_kw"] > unit["heat_kw"]
+        ):
+            raise ValueError("Coil capacity")
+        if "heat_rejection" in air and (
+            not unit.get("resistance_reheat_kw")
+            or plant["reheat_kw"] > unit["resistance_reheat_kw"]
+        ):
+            raise ValueError("Independent DX reheat capacity")
+        return plant
+
+    plant = rate(static)
+    loaded = {}
+    if "filter_loading" in air:
+        loaded["loaded"] = bank_filter.verify(
+            net, config, sides, ceiling, initial, plant, solve, rate
+        )
     return dict(
         sides=sides,
         limits_pa=ceiling,
         initial_pa=initial,
         changes=changes,
         plant=plant,
+        **loaded,
         surface_m2=sum(math.pi * d["m"] * d["mm"] / 1000 for d in ducts.values()),
         length_m=sum(d["m"] for d in ducts.values()),
     )

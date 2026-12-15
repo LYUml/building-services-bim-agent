@@ -182,6 +182,10 @@ def measurement_plan(model, live, receipt, hashes):
                     diameter_mm=weather["mm"],
                 ),
             )
+        if "loaded" in bank["performance"]:
+            for code, test in bank["performance"]["loaded"]["sides"].items():
+                systems[code]["loaded_pa"] = test["required_pa"]
+                systems[code]["filter_pa"] = test["added_pa"]
         units[ah] = dict(uid=identity(ah), sides=systems)
     if (
         rooms.keys() != by_zone.keys()
@@ -198,7 +202,11 @@ def measurement_plan(model, live, receipt, hashes):
     return dict(
         schema=SCHEMA,
         basis={k: hashes[k] for k in ("Model", "Brief", "Revit", "Readback", "Duties")},
-        conditions="Steady cooling, design fan settings, clean filters. Same timestamp for all channels. XY survey metres, Z of traverses above finished floor.",
+        conditions=(
+            "Steady cooling, constant volume. Use separate clean and loaded logs. Same timestamp for all channels. XY survey metres, Z of traverses above finished floor."
+            if "loaded_pa" in systems["S"]
+            else "Steady cooling, design fan settings, clean filters. Same timestamp for all channels. XY survey metres, Z of traverses above finished floor."
+        ),
         criteria=CRITERIA,
         units=units,
         rooms=rooms,

@@ -62,6 +62,13 @@ def previous(model, folder, destination, brief):
     from . import bank_drain, bank_dx_sheet
 
     live = json.loads((root / "performance.json").read_bytes())
+    if (
+        any("loaded" in bank["performance"] for bank in live.get("banks", []))
+        and "filter_loading" not in brief["shared_air"]
+    ):
+        raise ValueError(
+            "Retain the prior filter loading study when revising shared air"
+        )
     if "condensate" in live and "condensate" not in brief["shared_air"]:
         raise ValueError(
             "Retain the prior gravity drain scope when revising shared air"

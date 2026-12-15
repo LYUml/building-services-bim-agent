@@ -11,6 +11,23 @@ Start with the structure of [the development brief](../../benchmarks/independent
 * `shared_air.coil_bypass` enables an ideal bypass around a saturated cooling coil. Check casing losses, dehumidification and turndown. Keep this option disabled for unsupported equipment.
 * Only supply `shared_air.electric_trim` when permitted. Include its source, basis, size in metres across, along and above the duct axis, pressure allowance, watts per heater, minimum air speed, straight diameters on each side and maximum discharge temperature. Confirm actual product performance, supply voltage, electrical protection, controls, service space, fire provisions and approvals separately.
 
+## Filter resistance and controlled flow
+
+For a constant-volume control study, supply `shared_air.filter_loading`. Use the clean duty for `unit_pa` and document the maximum controllable pressure curve for each fan in the selected unit. The following example is a development assumption.
+
+```json
+{
+  "basis": "assumption",
+  "source": "Development stress test at fixed design volume on both air streams",
+  "control": "constant_volume",
+  "added_pa": {"S": 5, "E": 5}
+}
+```
+
+Declare both increases in Pa at full flow. Specify zero on an unaffected side. At least one increase must be positive. The basis may also be `brief` or `catalogue` with a traceable source. Confirm that pressure, control range, fan efficiency and system losses have the same reference. The model assumes the controller can maintain each design flow within that envelope. A fixed-speed system needs its own fan and system curve intersection.
+
+Sizing keeps `fan_reserve_pa` available at the higher loss, revises main or weather duct diameters, and retries other permitted equipment or partitions where necessary. The loaded circuit is solved again from the reopened duties and sizes. The test checks each path, fan power, fan heat, peak coil and reheat duty. At constant volume the model retains the diffuser flow, throw, balancing loss and noise rating. Fan noise, control response and air distribution still need evidence. Annual simulation remains on the clean duty. The report shows both peak points. The schematic gives the clean pressure, loaded pressure and available limit after reserve. With no `filter_loading` there is no loaded result.
+
 ## Local condensate connections
 
 For an exterior handler with a trapped outlet on either side of the cabinet, set `condensate` inside `shared_air`. For switching from a split study it belongs under `shared_alternative.shared_air`. Without an authorised connection, the review receipt lists the missing disposal design. The following values are illustrative assumptions for a study.
@@ -82,6 +99,8 @@ bsa coordination check-shared-measurements Issue --manifest-sha256 $digest --out
 ```
 
 The corresponding MCP tool is `bsa_check_shared_measurements(issued, manifest_sha256, out, record?, mapping?)`. Use a fresh map after a change. Keep raw logs, calibration certificates and reviews outside the transfer. Both calls verify the sealed package before and after processing.
+
+The initial map has `filter_state` set to `clean`. For a [loaded study](#filter-resistance-and-controlled-flow), keep two maps and two separate records. Set `filter_state` to `loaded` on the second map and confirm the corresponding filter condition before marking the test conditions confirmed. The reviewer then uses the loaded pressure target and checks pressure margin at the instantaneous fan volume. Each review covers only its stated condition.
 
 For each sample, check terminal duty, room and system balance, outside and relief air, fan static pressure and cabinet flow. The tool interpolates both fans at their observed volumes, applies the project cap and reserve and flags unsupported operating points. The room outdoor share assumes full mixing. The cooling screen needs a control temperature plus simultaneous dry bulb and speed at four interior positions at 0.1, 0.6 and 1.1 m above the floor. See the criteria in `air-test.json`. Confirm representativeness, instrument uncertainty, leakage, access and mixing separately.
 

@@ -60,6 +60,8 @@ def catalogue():
                  'timestamped CSV, channel map and optional issued model','same-time supply and return, timing gaps and cooling traverse excursions'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
                  'issued model and linked field evidence','field sheets, point readings, supply and return balance, static, drainage and window checks'))
+    rows.append(('shared air commissioning','bsa coordination check-shared-measurements','bsa_check_shared_measurements',
+                 'sealed shared issue, retained digest and optional CSV and map at one filter condition','station map, simultaneous fan and branch balance, room outdoor estimates and cooling traverses'))
     rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',
                  'survey, brief and unchanged native issue folder','room claims, reservation overlaps, comfort risks and reopened BCF'))
     rows.append(('read coordination topics','bsa coordination read-bcf','bsa_read_bcf',

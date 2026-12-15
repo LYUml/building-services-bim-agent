@@ -190,6 +190,15 @@ def check_services(d, zones, b, rec, issue, text, *, exports=None):
     branch = {}
     segments = {}
     margins = []
+    loaded_margins = []
+    if "filter_loading" in config:
+        require(
+            config["filter_loading"]["control"] == "constant_volume"
+            and config["filter_loading"]["added_pa"] == {"S": 5, "E": 5}
+            and config["fan_reserve_pa"] == 30
+            and "Filter loading at constant volume" in text,
+            "KIT filter study conditions",
+        )
     for bank in report["banks"]:
         tag = bank["tag"]
         ah = "AH" + tag
@@ -278,8 +287,24 @@ def check_services(d, zones, b, rec, issue, text, *, exports=None):
             register[number] = dict(
                 flow_lps=round(q, 3), people=orig["people"], marks=marks, bank=tag
             )
+        change_loss = {}
+        if "filter_loading" in config:
+            for change in bank["revision"]["changes"]:
+                k = change["duct"]
+                r = ducts[k]
+                mm = change["before_mm"]
+                require(
+                    k not in change_loss
+                    and mm < change["after_mm"]
+                    and abs(r["mm"] - change["after_mm"]) < 0.001,
+                    "duct change " + k,
+                )
+                _, gradient, local = reference["loss"](config, r["q"], mm)
+                change_loss[k] = r["m"] * gradient + local - loss[k]
+                require(change_loss[k] > 0, "no relief at " + k)
         for i, side in enumerate("SE"):
             pa = {}
+            before = {}
             for mark, (_, group, _) in branch.items():
                 if group != tag:
                     continue
@@ -331,6 +356,7 @@ def check_services(d, zones, b, rec, issue, text, *, exports=None):
                     )
                     face += config["electric_trim"]["loss_pa"]
                 pa[k] = [285, 180][i] + sum(loss[e] for e in edges) + face
+                before[k] = pa[k] + sum(change_loss.get(e, 0) for e in edges)
             perf = bank["performance"]
             cap = points["fan_curves"][side]
             q = sum(terms[k]["airflow"] for k in pa)
@@ -339,6 +365,12 @@ def check_services(d, zones, b, rec, issue, text, *, exports=None):
                 - 30
             )
             margins.append(allowed - max(pa.values()))
+            if "filter_loading" in config:
+                from check_shared_balance import filter_duty
+
+                loaded_margins.append(
+                    filter_duty(bank, side, terms, pa, before, allowed, text)
+                )
             require(
                 margins[-1] >= 0 and q <= points["limits_m3h"] + 0.001,
                 "available pressure",
@@ -566,6 +598,8 @@ def check_services(d, zones, b, rec, issue, text, *, exports=None):
             "opening dimensions " + code,
         )
     extra = {}
+    if loaded_margins:
+        extra["loaded_margin_pa"] = round(min(loaded_margins), 4)
     if "simulation" in b:
         from check_shared_annual import audit
 

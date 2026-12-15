@@ -152,6 +152,22 @@ def audit(model, b, a, plan, receipt):
             ):
                 raise ValueError("Reopened pressure drift " + bank["tag"] + s)
         bank["revision"] = {k: original[k] for k in ("initial_pa", "changes")}
+        if "loaded" in live:
+            for side, state in live["loaded"]["sides"].items():
+                prior = original["loaded"]["sides"][side]
+                if (
+                    state["terminal_lps"].keys() != prior["terminal_lps"].keys()
+                    or abs(state["required_pa"] - prior["required_pa"]) > 0.02
+                    or any(
+                        abs(flow - items[mark]["airflow"] / 3.6) > 0.01
+                        or abs(flow - prior["terminal_lps"][mark]) > 0.01
+                        for mark, flow in state["terminal_lps"].items()
+                    )
+                ):
+                    raise ValueError("Reopened filter duty drift " + bank["tag"] + side)
+                bank["revision"].setdefault("initial_loaded_margin_pa", {})[side] = (
+                    prior["initial_margin_pa"]
+                )
         bank["performance"] = live
     from .bank_season import registers
 

@@ -461,6 +461,11 @@ def audit(ifc, d, *, capture_dir=None):
         register_cells=count,
         terms=len(covered),
         heaters=len(heaters),
+        **(
+            {"loaded_margin_pa": services["loaded_margin_pa"]}
+            if "loaded_margin_pa" in services
+            else {}
+        ),
         **{
             k: services[k]
             for k in (

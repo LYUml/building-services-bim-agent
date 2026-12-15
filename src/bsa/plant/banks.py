@@ -45,6 +45,9 @@ def load_source(model, brief):
 
 
 def validate_products(air):
+    from . import bank_filter
+
+    bank_filter.loading(air)
     units = air["units"]
     if not units or len({u["id"] for u in units}) != len(units):
         raise ValueError("Provide unique AHU targets or selections")

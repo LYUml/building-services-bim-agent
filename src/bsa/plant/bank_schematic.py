@@ -98,7 +98,15 @@ def panel(page, plan, part, cy):
     )
     recirc = sides["S"]["target_lps"] - sides["S"]["weather"]["target_lps"]
     page.text(548, cy + 95, "Recirculated    %.1f L/s" % max(0, recirc), 4.2)
-    page.text(687, cy + 95, "Fan pressure    /    Required, available", 3.6)
+    loaded = "loaded_pa" in sides["S"]
+    page.text(
+        687,
+        cy + 95,
+        "Fan Pa    /    Clean, loaded, available"
+        if loaded
+        else "Fan pressure    /    Required, available",
+        3.6,
+    )
     page.poly([(74, cy - 77), (159, cy - 77), (159, cy + 77), (74, cy + 77)], "H-UNIT")
     page.text(89, cy - 2, ah, 5.7, True)
     page.line(74, cy - 12, 159, cy - 12)
@@ -124,7 +132,10 @@ def panel(page, plan, part, cy):
         page.text(
             84,
             cy + (30 if d == 1 else -45),
-            "%.1f / %.1f Pa" % (row["required_pa"], row["available_pa"]),
+            "%.1f / %.1f / %.1f"
+            % (row["required_pa"], row["loaded_pa"], row["available_pa"])
+            if loaded
+            else "%.1f / %.1f Pa" % (row["required_pa"], row["available_pa"]),
             3.8,
         )
         entries = list(row["terminals"].items())[start:end]

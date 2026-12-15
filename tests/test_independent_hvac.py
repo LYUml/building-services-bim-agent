@@ -88,6 +88,50 @@ def test_traverse_is_inside_source_space_at_all_heights(monkeypatch):
         traverse(points, bounds, "A")
 
 
+def test_loaded_filter_reader_requires_matching_duty_and_report(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH))
+    from check_shared_balance import filter_duty
+
+    side = dict(
+        critical="t",
+        added_pa=5,
+        margin_pa=4,
+        required_pa=15,
+        terminal_lps={"t": 62},
+        path_pa={"t": 15},
+    )
+    loaded = dict(
+        field_verified=False,
+        reserve_pa=30,
+        control="constant_volume",
+        sides={"S": side},
+        added_fan_w=1.0,
+        plant=dict(static_pa=[15], fan_electric_kw=[0.0015]),
+    )
+    bank = dict(
+        tag="A",
+        revision=dict(initial_loaded_margin_pa={"S": -1}),
+        performance=dict(
+            loaded=loaded,
+            sides=dict(S=dict(q_m3h=223.2, required_pa=10)),
+            limits_pa={"S": 19},
+            plant=dict(fan_electric_kw=[0.001]),
+        ),
+    )
+    args = bank, "S", {"t": {"airflow": 223.2}}, {"t": 10}, {"t": 15}, 19
+    text = "AHA/S t 62.0 10.00 5.00 15.00 19.00 -1.00 4.00 1.0 1.5 1"
+    assert filter_duty(*args, text) == 4
+    with pytest.raises(ValueError, match="filter report"):
+        filter_duty(*args, text.replace("4.00", "3.90"))
+    side["terminal_lps"]["t"] = 55
+    with pytest.raises(ValueError, match="branch readings"):
+        filter_duty(*args, text)
+    side["terminal_lps"]["t"] = 62
+    side["margin_pa"] = 9
+    with pytest.raises(ValueError, match="filter duty"):
+        filter_duty(*args, text)
+
+
 def test_read_dwg_in_sealed_order_and_reject_substitutions(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(BENCH))
     from check_shared_condensate import issued_order, sha

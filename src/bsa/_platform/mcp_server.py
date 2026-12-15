@@ -160,7 +160,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_check_shared_measurements(issued:str,manifest_sha256:str,out:str,record:str|None=None,mapping:str|None=None)->dict[str,Any]:
-        """Prepare a shared-air channel map or check timed CSV readings against the sealed transfer. Keep the review outside the issue."""
+        """Prepare a shared-air channel map or check timed CSV readings against the sealed transfer. Use separate logs and maps for clean filters and an explicitly modelled loaded state. Set filter_state in the map. Keep the review outside the issue."""
         return invoke("bsa.plant.bank_measurements.run",local(issued),manifest_sha256,local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
 
     @server.tool(annotations=write)

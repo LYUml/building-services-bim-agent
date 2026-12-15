@@ -150,6 +150,92 @@ def test_peak_reset_and_automatic_duct_revisions():
         banks.plan(m, b, ["a", "b"])
 
 
+def loading_spec(s=5, e=5):
+    return dict(
+        control="constant_volume",
+        source="Synthetic comparison",
+        basis="assumption",
+        added_pa=dict(S=s, E=e),
+    )
+
+
+def test_loaded_design_reselects_ducts_and_preserves_project_reserve():
+    b = brief()
+    old = banks.plan(geometry(), b, ["a", "b"])["banks"][0]
+    assert "loaded" not in old["performance"]
+    b["shared_air"]["filter_loading"] = loading_spec()
+    air = bank_rooms.conditions(b)
+    selected = next(p for p in air["units"] if p["id"] == old["unit"])
+    with pytest.raises(ValueError, match="Loaded fan pressure shortfall.*E"):
+        bank_graph.performance(
+            copy.deepcopy(old["network"]),
+            air,
+            selected,
+            old["supply_c"],
+            old["heat_supply_c"],
+        )
+    bank = banks.plan(geometry(), b, ["a", "b"])["banks"][0]
+    p = bank["performance"]
+    loaded = p["loaded"]
+    assert bank["unit"] == old["unit"]
+    assert len(p["changes"]) > len(old["performance"]["changes"])
+    assert loaded["field_verified"] is False
+    assert loaded["sides"]["E"]["initial_margin_pa"] < 0
+    assert loaded["reserve_pa"] == air["fan_reserve_pa"]
+    assert loaded["added_fan_w"] == pytest.approx(
+        10 * p["plant"]["q"] / 3600 / air["fan_eff"]
+    )
+    for i, code in enumerate("SE"):
+        clean = p["sides"][code]
+        state = loaded["sides"][code]
+        assert state["margin_pa"] >= 0
+        assert state["margin_pa"] == pytest.approx(
+            p["limits_pa"][code] - clean["required_pa"] - 5
+        )
+        assert loaded["plant"]["static_pa"][i] == pytest.approx(
+            clean["required_pa"] + 5
+        )
+        assert state["terminal_lps"].keys() == clean["paths"].keys()
+        for mark, path in clean["paths"].items():
+            assert state["terminal_lps"][mark] == pytest.approx(
+                clean["duct_m3h"][path[-1]] / 3.6
+            )
+            assert state["path_pa"][mark] == pytest.approx(clean["path_pa"][mark] + 5)
+    assert loaded["plant"]["reheat_kw"] < p["plant"]["reheat_kw"]
+
+
+def test_loaded_design_can_reselect_handler_or_reject_all():
+    b = brief()
+    m = geometry(width=5.8)
+    base = banks.plan(m, b, ["a", "b"])["banks"][0]
+    b["shared_air"]["filter_loading"] = loading_spec(23, 23)
+    loaded = banks.plan(m, b, ["a", "b"])["banks"][0]
+    assert (base["unit"], loaded["unit"]) == ("B", "C")
+    b["shared_air"]["filter_loading"] = loading_spec(800, 0)
+    with pytest.raises(ValueError, match="No remaining bore"):
+        banks.plan(m, b, ["a", "b"])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"basis": "measured"},
+        {"source": " "},
+        {"control": "fixed_speed"},
+        {"added_pa": {"S": True, "E": 4}},
+        {"added_pa": {"E": 0}},
+        {"added_pa": {"S": -1, "E": 5}},
+        {"added_pa": {"S": 0, "E": 0}},
+        {"added_pa": {"S": 4, "E": float("inf")}},
+    ],
+)
+def test_filter_source_and_physical_bounds(change):
+    b = brief()
+    b["shared_air"]["filter_loading"] = loading_spec() | change
+    with pytest.raises(ValueError, match="filter"):
+        banks.plan(geometry(), b, ["a", "b"])
+
+
 def test_penetration_blocker_and_equipment_gap():
     m = geometry()
     b = brief()

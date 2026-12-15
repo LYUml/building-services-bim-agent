@@ -16,6 +16,18 @@ from bsa.plant import (
 from test_shared_air import brief, geometry
 
 
+def test_shared_review_is_discoverable():
+    from bsa.coordination_tools import catalogue
+    from bsa.mcp_worker import OPERATIONS
+
+    assert "bsa.plant.bank_measurements.run" in OPERATIONS
+    assert any(
+        item["mcp"] == "bsa_check_shared_measurements"
+        and item["cli"] == "bsa coordination check-shared-measurements"
+        for item in catalogue()
+    )
+
+
 @pytest.fixture(scope="module")
 def system():
     m = geometry()
@@ -175,6 +187,56 @@ def test_recheck_the_fan_at_measured_flow_and_never_extrapolate(system, tmp_path
     assert r["status"] == "fail"
     assert key + "/cabinet_margin_lps" in r["failures"]
     assert key in r["outside_fan_curves"]
+
+
+def test_separate_logs_use_their_own_pressure_basis(system, tmp_path):
+    case = samples(system)
+    plan, spec, rows = case
+    assert spec["filter_state"] == "clean"
+    spec["filter_state"] = "loaded"
+    with pytest.raises(ValueError, match="Unsupported filter state"):
+        result(tmp_path, case)
+    for ah, unit in plan["units"].items():
+        for code, side in unit["sides"].items():
+            extra = 7 if code == "S" else 0
+            side.update(filter_pa=extra, loaded_pa=side["required_pa"] + extra)
+    detail = result(tmp_path, case)
+    assert detail["status"] == "fail"
+    assert set(detail["failures"]) == {f"{ah}/S/static_pa"}
+    for r in rows:
+        r[f"{ah}/S/static_pa"] += 7
+    assert result(tmp_path, case)["status"] == "within_screen"
+    del spec["filter_state"]
+    with pytest.raises(ValueError, match="Identify clean or loaded"):
+        result(tmp_path, case)
+    spec["filter_state"] = "clean"
+    assert result(tmp_path, case)["status"] == "fail"
+
+
+def test_loaded_readings_bound_to_issued_pressure_source(system):
+    from test_shared_air import loading_spec
+
+    m, _, receipt, h, _ = deepcopy(system)
+    b = brief()
+    b["shared_air"]["filter_loading"] = loading_spec()
+    v = banks.plan(m, b, ["a", "b"])
+    plan = bank_field.measurement_plan(m, v, receipt, h)
+    assert reader.fan_limits(plan, b, v)
+    v["measurement_plan"] = plan
+    doc = bank_schematic.sheets(v)["M-201"](m, None, v)
+    drawing_document.validate(doc)
+    cad, _ = drawing_document.author(doc)
+    values = [t.dxf.text for t in cad.modelspace().query("TEXT")]
+    for ah, unit in plan["units"].items():
+        for side in unit["sides"].values():
+            assert (
+                "%.1f / %.1f / %.1f"
+                % (side["required_pa"], side["loaded_pa"], side["available_pa"])
+                in values
+            )
+    b["shared_air"]["filter_loading"]["added_pa"]["E"] += 1
+    with pytest.raises(ValueError, match="loaded pressure"):
+        reader.fan_limits(plan, b, v)
 
 
 def test_different_reserve_rejects_given_plan(system):
