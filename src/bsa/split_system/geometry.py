@@ -30,7 +30,7 @@ def geo(elements):
     return dict(
         wall=union(lambda e: e["kind"] == "WALL"),
         openings=union(
-            lambda e: e["kind"] in ("COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR")
+            lambda e: e["kind"] in ("COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR", "WALL_VOID")
         ),
         outer=union(
             lambda e: e["category"] in ("area", "separator", "opening")

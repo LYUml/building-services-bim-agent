@@ -10,7 +10,7 @@ from shapely import affinity
 
 from bsa.field import spaces
 from bsa.roomair import exhaust
-from . import ifc_footprint
+from . import ifc_footprint, ifc_voids
 
 
 def is_protected(door):
@@ -102,6 +102,7 @@ def bind(path, data, scope, request):
 
 def survey(path, data, scope, policy):
     rooms, _ = exhaust.roles(scope, policy)
+    ifc_voids.check_rooms(data, rooms)
     levels = {r["floor"] for r in rooms.values()}
     if len(levels) != 1 or set(data.get("area_review", {})).intersection(rooms):
         raise ValueError(

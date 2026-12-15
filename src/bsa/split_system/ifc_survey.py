@@ -16,7 +16,7 @@ from shapely import affinity
 
 from bsa import workspace
 from bsa.plant.issue import digest, save
-from . import ifc_faces, ifc_footprint, room_scope, storey_choice, wall_cells
+from . import ifc_faces, ifc_footprint, ifc_voids, room_scope, storey_choice, wall_cells
 from .ifc_section import body
 from .intake import intake
 
@@ -137,12 +137,9 @@ def survey(path, fingerprint):
                 )
     for wall in model.by_type("IfcCurtainWall"):
         reject(wall, "Curtain wall assembly needs a verified glazing and frame survey")
-    for opening in model.by_type("IfcOpeningElement"):
-        if not opening.HasFillings and any(
-            r.RelatingBuildingElement.is_a("IfcWall") for r in opening.VoidsElements
-        ):
-            reject(opening, "Unfilled wall opening needs an exclusion")
+    voids = ifc_voids.reserve(model, settings, rows, seen, rotation, reject)
     findings = wall_cells.resolve(rows, rooms, storeys, hosts, external, constant) if missing else {}
+    ifc_voids.flag_rooms(voids, rows, rooms)
     for room in rooms.values():
         room.pop("has_boundaries")
     if not rooms and not findings:
@@ -165,6 +162,7 @@ def survey(path, fingerprint):
         rooms=rooms,
         elements=rows,
         pending=pending,
+        **(dict(void_review=voids) if voids else {}),
         **(dict(area_review=area_review) if area_review else {}),
         **(dict(wall_sections=findings) if findings else {}),
         **(dict(enclosure_review=closed) if closed else {}),
@@ -200,6 +198,7 @@ def architecture(data, brief, scope):
         raise ValueError("Unrecognised room use in the brief")
     if data["pending"]:
         raise ValueError("Unresolved geometry in the IFC survey")
+    ifc_voids.check_rooms(data, scope)
     if held := ifc_footprint.selected_holds(data, scope):
         raise ValueError("Check IFC FootPrint and body before sizing " + ", ".join(held))
     for name, width in (("building", 18), ("source", 80), ("credit", 118)):
@@ -251,7 +250,8 @@ def prepare(data, brief):
 
 def schedule(data, b):
     if "scope" not in b["ifc"]:
-        held = data["pending"] or ifc_footprint.selected_holds(data, b["ifc"].get("rooms", {}))
+        rooms = b["ifc"].get("rooms", {})
+        held = data["pending"] or ifc_footprint.selected_holds(data, rooms) or ifc_voids.affected(data, rooms)
         return (None if held else prepare(data, b)), None
     scope, report = room_scope.classify(data, b)
     if not report["issues"]:
@@ -295,6 +295,13 @@ def store(d, data, building, report):
     d.mkdir(parents=True, exist_ok=False)
     save(d / "survey.json", data)
     plates = {}
+    if data.get("void_review"):
+        observations = list(data["void_review"].values())
+        plates.update(
+            void_exclusions=sum(r["status"] == "exclude" for r in observations),
+            void_holds=sum(r["status"] == "hold" for r in observations),
+            rooms_at_voids=len(ifc_voids.affected(data, data["rooms"])),
+        )
     if data.get("area_review"):
         from importlib.util import find_spec
         plates.update(area_holds=len(data["area_review"]),
@@ -403,6 +410,7 @@ def dispatch(operation, model, brief, out, callback, *, shared=None):
                     status="review",
                     scope=report,
                     pending=data["pending"],
+                    **(dict(void_review=data["void_review"]) if data.get("void_review") else {}),
                     **(dict(area_review=data["area_review"]) if data.get("area_review") else {}),
                     ifc_sha256=data["ifc_sha256"],
                     brief_sha256=data["brief_sha256"],

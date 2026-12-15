@@ -11,7 +11,7 @@ from shapely.geometry import Point
 from shapely.ops import nearest_points
 
 OUTDOOR = {"TERRACE", "BALCONY", "WINTERGARTEN", "OUTDOOR_VOID", "VOID", "LOGGIA"}
-KEEP_OUT = {"SHAFT", "VOID", "ELEVATOR", "STAIRCASE", "COLUMN", "STAIRS"}
+KEEP_OUT = {"SHAFT", "VOID", "ELEVATOR", "STAIRCASE", "COLUMN", "STAIRS", "WALL_VOID"}
 
 
 def polygon(e):
@@ -67,8 +67,8 @@ def frame(p):
 
 
 def signature(p):
-    l, w, _, _ = frame(p)
-    return tuple(round(x, 2) for x in (p.area, p.length, l, w))
+    length, width, _, _ = frame(p)
+    return tuple(round(x, 2) for x in (p.area, p.length, length, width))
 
 
 def xy(q):

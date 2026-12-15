@@ -78,12 +78,12 @@ def section(mesh, height):
     return footprint
 
 
-def geometry(settings, obj):
+def geometry(settings, obj, *, representation=None):
     import ifcopenshell.geom as geom
 
     if not obj.Representation:
         raise ValueError("No saved body or filled opening")
-    shape = geom.create_shape(settings, obj)
+    shape = geom.create_shape(settings, obj, representation) if representation is not None else geom.create_shape(settings, obj)
     vertices = np.asarray(shape.geometry.verts).reshape(-1, 3)
     faces = np.asarray(shape.geometry.faces).reshape(-1, 3)
     if not len(faces) or not np.isfinite(vertices).all():

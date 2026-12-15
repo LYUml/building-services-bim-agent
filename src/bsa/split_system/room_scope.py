@@ -10,7 +10,7 @@ import math
 import unicodedata
 
 from bsa.roomair import design
-from . import storey_choice
+from . import ifc_voids, storey_choice
 from .sheet_sets import CAPACITY
 
 
@@ -167,6 +167,9 @@ def classify(data, brief):
         if r["status"] == "unresolved":
             failures.append(dict(code="room_use", guid=guid, reason=r["reason"]))
     scope = {g: r["use"] for g, r in rows.items() if r["status"] == "selected"}
+    for guid, voids in ifc_voids.affected(data, scope).items():
+        failures.append(dict(code="unfilled_void", guid=guid, openings=voids))
+        rows[guid]["unfilled_voids"] = voids
     for guid in sorted(scope.keys() & data.get("area_review", {}).keys()):
         info = data["area_review"][guid]
         failures.append(dict(code="space_area", guid=guid, reason=info["reason"]))

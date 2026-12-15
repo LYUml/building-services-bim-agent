@@ -16,6 +16,16 @@ Map the relevant occupied uses in `uses` and exclusions with their reasons in `e
 
 Check `storey_evidence` in survey.json and `selection` in scope.json. The study recomputes areas from the room sections in square metres, compares sums at six decimal places, then uses lower elevation and IFC GlobalId to break ties. It retains the competing storeys, room decisions and reasons. The selected scope passes through the normal split or approved shared workflow. Check the Storey selection page of Performance.pdf and the original brief before accepting a design.
 
+## Unfilled wall openings
+
+Run `bsa coordination survey-ifc-air source.ifc --out survey` or `bsa_survey_ifc_air` with the source IFC and a fresh directory. Read `void_review` in survey.json. Match its opening GUID, wall, relation, representation, section elevation and plan envelope to the source. The counts `void_exclusions`, `void_holds` and `rooms_at_voids` refer to openings, unresolved openings and distinct affected rooms respectively. The drawing and analysis axes follow the building survey.
+
+* A Body needs an intersection with material on its own wall. A Reference needs a clear opening core with both jambs on that wall. The geometric witness looks at up to eight wide vertical bands. A separate bounding box is ignored. Adjacent vertical prisms may form one opening when their extents match, the profiles join and no material overlaps.
+* An `exclude` record reserves the full rotated envelope as a `WALL_VOID` obstacle. No second subtraction, door, glazing or airflow allowance is generated. The exclusion is conservative and may exceed the feature. A `hold` includes a reason in the survey and blocks issue until the source is resolved.
+* Rooms touching the exclusion or sharing its frontage on the declared wall need confirmation. Where frontage cannot be separated reliably, every overlapping room declaring that wall stays in review. Named room selection reports `unfilled_void`. The separate ventilation survey also checks extract and potential makeup rooms. Resolve the intended enclosure or infill in the architectural source before relying on that boundary for loads or transfer.
+
+The survey does not establish free passage, fire separation or permission to reuse an opening. Keep the original survey and make any authorised correction on a new source revision.
+
 ## When the export omits room boundaries
 
 Start with `bsa coordination survey-ifc-air building.ifc --out inventory` or `bsa_survey_ifc_air`. Inspect `wall_sections` in survey.json. The counts for geometry errors, missing boundary assignments, inferred spaces and candidate footprints are separate. An empty geometry error list alone cannot clear a room.

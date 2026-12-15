@@ -271,7 +271,7 @@ def solve(r, b, obstacles=()):
     keepouts = [
         e
         for e in obstacles
-        if e["kind"] in {"WALL", "COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR"}
+        if e["kind"] in {"WALL", "COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR", "WALL_VOID"}
         and e["z"] + e["h"] > low
         and e["z"] < low + 0.44
         and e["p"].intersection(p).area > 1e-6
