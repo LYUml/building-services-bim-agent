@@ -100,7 +100,41 @@ def test_revision_requires_receipt(tmp_path, order):
         host_request.command(tmp_path, json.dumps(order), True, True, HOSTS)
 
 
-def test_preflight_checks_frozen_inputs_and_submitted_files(tmp_path):
+@pytest.mark.parametrize("revision", [False, True])
+def test_routed_network_is_installed_draft_work_only(tmp_path, order, revision):
+    command = [
+        "bsa",
+        "coordination",
+        "author-air-network",
+        order[3],
+        order[4],
+        "--out",
+        "draft/check",
+    ]
+
+    def prepare(args, installed=True):
+        return host_request.command(
+            tmp_path, json.dumps(args), installed, revision, HOSTS
+        )
+
+    assert prepare(command)[4:-6] == command[1:]
+    with pytest.raises(ValueError):
+        prepare(command, False)
+    for bad in (
+        command + ["--runner", "draft/case.py"],
+        command[:3] + ["draft/model.ifc"] + command[4:],
+        command[:4] + ["draft/case.py"] + command[5:],
+        command[:-2] + ["--runner", "draft/test"],
+        command[:-1] + ["draft/brief.json"],
+        command[:-1] + ["submission/issue"],
+        command[:-1] + ["draft/../escape"],
+    ):
+        with pytest.raises(ValueError):
+            prepare(bad)
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_preflight_checks_frozen_inputs_and_submitted_files(tmp_path, legacy):
     trial = tmp_path / "trial"
     root = trial / "private/study"
     rules = tmp_path / "rules"
@@ -146,6 +180,11 @@ def test_preflight_checks_frozen_inputs_and_submitted_files(tmp_path):
     (work / "submission").mkdir()
     job = put(work / "draft/issue.py")
     request = put(work / "request-host.txt", '["python","-B","draft/issue.py"]')
+    extra = {}
+    if legacy:
+        job = put(work / "host.py")
+        extra["host_sha256"] = seals.sha(job)
+        put(request, "Run my host script for the first issue")
     seals.commit(
         log / "turn-1.json",
         dict(
@@ -153,6 +192,7 @@ def test_preflight_checks_frozen_inputs_and_submitted_files(tmp_path):
             request_sha256=seals.sha(request),
             files={},
             draft_sha256=seals.digest(seals.index(work / "draft")),
+            **extra,
         ),
     )
     assert contest.prepare_command(log, draw)["argv"] == ["-B", str(job)]

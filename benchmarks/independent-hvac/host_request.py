@@ -28,6 +28,14 @@ def path(root, label, prefix, *, exists):
     return location
 
 
+def installed(args, hosts):
+    # -I excludes station-controlled imports, including a local bsa package.
+    argv = ["-I", "-B", "-m", "bsa.cli", *args[1:]]
+    for k in ("revit", "runner", "autocad"):
+        argv.extend(["--" + k, hosts[k]])
+    return argv
+
+
 def command(work, text, augmented, revision, hosts):
     """Return arguments for the operator's selected interpreter, never a shell."""
     require(len(text) < 8192, "Host request too large")
@@ -44,6 +52,19 @@ def command(work, text, augmented, revision, hosts):
             "Use your own draft Python file",
         )
         return ["-B", str(script)]
+    if augmented and args[:3] == ["bsa", "coordination", "author-air-network"]:
+        require(
+            len(args) == 7 and args[3] == "input/model.ifc" and args[5] == "--out",
+            "Original architecture and one draft destination required",
+        )
+        model = path(work, args[3], "input", exists=True)
+        design = path(work, args[4], "draft", exists=True)
+        require(
+            model.is_file() and design.is_file() and design.suffix == ".json",
+            "Expected model and a station-authored network",
+        )
+        path(work, args[6], "draft", exists=False)
+        return installed(args, hosts)
     require(
         augmented and args[:3] == ["bsa", "coordination", "deliver-hvac"],
         "Use only an installed, permitted host entry",
@@ -78,8 +99,4 @@ def command(work, text, augmented, revision, hosts):
             and sha(prior / "transmittal.json") == values["--previous-sha256"],
             "Pass the original delivery and exact receipt",
         )
-    # -I excludes imports from station-controlled source, including a local bsa package.
-    argv = ["-I", "-B", "-m", "bsa.cli", *args[1:]]
-    for k in ("revit", "runner", "autocad"):
-        argv.extend(["--" + k, hosts[k]])
-    return argv
+    return installed(args, hosts)

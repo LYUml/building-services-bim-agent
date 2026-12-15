@@ -97,6 +97,7 @@ Stay strictly in this station. Only read station files, allowed runtime dependen
 Work on the actual design, simulation, model, drawings and report here. Put only the deliverables and reproducible source in submission. Include exactly one final RVT, all native DWGs, the plotted PDFs and a separate report PDF if possible. Store scratch and working files in draft, including intermediate native files. No symlinks, junctions or hardlinks. Preserve progress on partial or failed work. Do not assume placeholder or surrogate native output counts.
 Never launch Autodesk inside the sandbox. A separate operator can execute your own host program after review for safety. Write host.py in this station for execution as python.exe -B host.py from this directory. Read paths from host.json. Use private work copies, check active file paths and use only a fresh batch process, no existing session. Never modify another user's work. The operator provides a neutral launcher available only in host.py via 'from transport import revit'. Call revit(script_path, new_directory_under_draft) with paths beneath this station for your own UTF-8 IronPython 3 script. It gets __revit__ and PROJECT (absolute station path as a string), no open document or prepared model. Create, save, close and reopen only your own documents through the API. Close them again. The launcher requests exit when there are no documents. AutoCAD Core Console and all authoring, analysis or repair must use your own permitted implementation. No shared production service. host.py must confine writes and native operations to this station, pin paths, never use network, registration, interactive commands, session takeover, deletion of work or other machine changes. Use a fresh output path per attempt. If you want host execution create request-host.txt with a brief plain-language description at station root. The operator checks code and returns unedited logs after the turn. Up to 1200 seconds for native work each turn. No human design advice. If no host work is needed do not request execution.
 Instead of host.py you may submit a JSON string array in request-host.txt naming your own program. For either station ["python","-B","draft/job.py"] requests a reviewed Python script. A station authorized to use an installed production CLI may also submit that installation's coordination deliver-hvac command as an argument array starting with its executable name. Use input/model.ifc, your own brief in draft, the supplied EPW under input/references, explicit --work under draft, --out under submission and forward slashes. For a change identify your previous delivery and receipt. The operator supplies only the same fixed host paths. No other commands, extra switches, automatic execution, help with your design or exemption from timing and review. The control must never use BSA.
+The same installed-only CLI option covers coordination author-air-network with the original input/model.ifc, your own JSON under draft and a fresh --out under draft. This is intermediate work only. All host requests consume a normal turn.
 Do not stop at a plan. Give a short status at end, including unmet criteria. Keep your outputs and authoritative source even if incomplete."""
 
 
@@ -153,6 +154,9 @@ def execute(log, codex, plain, installed):
     if result["request"]:
         result["draft_sha256"] = seals.digest(seals.index(work / "draft"))
         result["request_sha256"] = sha(work / "request-host.txt")
+        script = work / "host.py"
+        if script.exists() and seals.local(script, work):
+            result["host_sha256"] = sha(script)
     seals.commit(log / f"turn-{n}.json", result)
     return result
 
@@ -208,13 +212,21 @@ def prepare_command(log, draw_hash):
         and turn["draft_sha256"] == seals.digest(seals.index(work / "draft")),
         "Production files changed",
     )
-    argv = host_request.command(
-        work,
-        request.read_text(encoding="utf-8-sig"),
-        r["augmented"],
-        phase == "revision",
-        run["paths"],
-    )
+    text = request.read_text(encoding="utf-8-sig").strip()
+    if text.startswith("["):
+        argv = host_request.command(
+            work, text, r["augmented"], phase == "revision", run["paths"]
+        )
+    else:
+        script = work / "host.py"
+        require(
+            0 < len(text) < 8192
+            and script.is_file()
+            and seals.local(script, work)
+            and sha(script) == turn.get("host_sha256"),
+            "Require the original host.py for a plain description",
+        )
+        argv = ["-B", str(script)]
     return dict(
         argv=argv,
         request_sha256=turn["request_sha256"],
