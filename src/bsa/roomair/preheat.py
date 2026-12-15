@@ -4,11 +4,13 @@ import math
 
 import numpy as np
 
+from . import startup
+
 
 def validate(b):
     cfg = b["control_study"].get("preheat")
     s = b["simulation"]
-    if not isinstance(cfg, dict) or set(cfg) != {
+    if not isinstance(cfg, dict) or set(cfg) - {"refine_step_c"} != {
         "hours_ending",
         "heating_c",
         "max_extra_peak_kw",
@@ -46,6 +48,8 @@ def validate(b):
         )
     ):
         raise ValueError("Check preheat choices, cooling limit and peak allowance")
+    if "refine_step_c" in cfg:
+        startup.choices(b)
 
 
 def period(b):
@@ -58,7 +62,7 @@ def temperatures(b, k, hour, usual):
         return usual
     settings = b["control_study"]["preheat"]
     selected = b["_preheat"][k]
-    if selected not in settings["heating_c"]:
+    if selected not in startup.choices(b):
         raise ValueError("Unauthorised preheat setpoint")
     return np.where(np.isin(hour, settings["hours_ending"]), selected, usual)
 
@@ -221,12 +225,14 @@ def pages(study, page, row, txt, ink, rust):
             True,
         )
         txt(37, 522, study["source"], 10, ink)
+    startup.pages(study, page, row, txt, ink, rust)
 
 
 def verify_report(text, study):
     if "preheat" not in study:
         return
     body = " ".join(text.split())
+    startup.verify(body, study)
     data = list(rows(study))
     if (
         body.count(TITLE) != max(1, (len(data) + 11) // 12)

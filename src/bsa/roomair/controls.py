@@ -6,7 +6,7 @@ import math
 
 from bsa import workspace
 from bsa.split_system import layout, rating, wind_design
-from . import annual, design, energy, zoned_control, preheat
+from . import annual, design, energy, zoned_control, preheat, startup
 
 MODES = ("base", "near_rating")
 
@@ -112,6 +112,10 @@ def assess(first, result, cfg):
         if Counter(q["warnings"]) - Counter(a["warnings"]):
             reasons.append(mode + " new simulation warning")
         if "preheat" in cfg:
+            if "startup" in a or "startup" in q or "refine_step_c" in cfg["preheat"]:
+                if any(set(r.get("startup", {})) != set(r["zones"]) for r in (a, q)):
+                    raise ValueError("Incomplete preheat coil evidence")
+                reasons.extend(startup.check(a["startup"], q["startup"], mode))
             peak = q["hvac_peak_hour_kw"]
             if (
                 not math.isfinite(peak)
@@ -136,6 +140,7 @@ def compact(report):
                 else {}
             ),
             warnings=len(q["warnings"]),
+            **(dict(startup=q["startup"]) if "startup" in q else {}),
             rooms={
                 k: dict(
                     heat_c=z["heat_c"],
@@ -267,6 +272,8 @@ def study(root, m, b, plan, rooms, *, run=None):
                 screen=True,
             )
         result = load(path, root)
+        if run and "preheat" in cfg and any("startup" not in result[m] for m in MODES):
+            raise ValueError("Missing startup meter evidence")
         if any(result[mode]["solar_targets"] != glazing for mode in MODES):
             raise ValueError("Trial solar target mismatch")
         if not run:
@@ -295,7 +302,7 @@ def study(root, m, b, plan, rooms, *, run=None):
         if "preheat" in cfg:
             eligible = preheat.candidates(results[0], targets)
             if eligible:
-                for value in sorted(cfg["preheat"]["heating_c"]):
+                for value in startup.choices(b):
                     evaluate(
                         dict(heating_c=value, preheat=dict.fromkeys(eligible, value)),
                         {},

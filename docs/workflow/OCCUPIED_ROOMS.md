@@ -152,7 +152,7 @@ Read `energy/annual.json`. Within each case `hourly_hvac_kwh` contains 8,760 ent
 
 ## Diagnose occupied failures and test startup
 
-With scheduled operation, `comfort_hours` records each room's cold, warm and unavailable occupied hours under each air speed. A missed hour with a valid negative PMV counts as cold even when the failure is due to PPD. Each count retains the same denominator. The performance report shows the worst valid failed hour, simultaneous heating and cooling activity, low humidity and cold hours with radiant temperature below air temperature. These are diagnostic observations. They cannot identify a physical cause on their own.
+With scheduled operation, `comfort_hours` records each room's cold, warm and unavailable occupied hours under each air speed. A missed hour with a valid negative PMV counts as cold even when the failure is due to PPD. Each count retains the same denominator. The performance report shows the worst valid failed hour, hours with both heating and cooling, low humidity and cold hours with radiant temperature below air temperature. These are diagnostic observations. They cannot identify a physical cause on their own.
 
 To test morning recovery with occupied heating held fixed, use scheduled operation and the project electricity calculation above. Add a top-level `control_study` like this example.
 
@@ -174,6 +174,12 @@ To test morning recovery with occupied heating held fixed, use scheduled operati
 The example enables preheat from 05:00 to 08:00 and keeps 23 C heating and 24 C cooling during occupancy. The startup period must be within enabled hours and end at first occupancy. BSA tests only rooms with sufficient cold failures to account for the shortfall or excessive heating deviations. Unavailable data preclude automatic preheat in the affected room. Peak heating duty includes the higher temperature in both envelope and outdoor loads. The same product must still cover the required duty.
 
 Inspect the pre-occupancy review page and the original and trial SQL. The energy allowance is for annual electricity and the peak allowance applies to coincident hourly HVAC power. Both rating assumptions must pass. An applied setting appears in the room comments and plan schedule. Hourly readback checks both thermostat settings. On failure keep the original, review the linked topics and inspect `Control` for the reason. A successful control trial leaves site, product and native checks in force.
+
+When the brief allows intermediate settings, add `"refine_step_c": 0.2` inside `preheat` and record that permission in the source. With the example above BSA first tries 23.9 C and also checks 23.2, 23.4, 23.6 and 23.8 C. Steps run upwards from the normal heating setpoint, below the highest explicit choice. Omit the field to allow only the named settings. The six-choice limit includes intermediate points and occupied alternatives.
+
+Check `startup` in each case of `Control/<trial>/annual.json` and `energy/annual.json`. A mixed hour has positive heating and cooling coil energy in the same simulated room. The recorded hour numbers start at 1 on 1 January. An increase in either the preheat count or full-year count in any room under either capacity assumption prevents automatic selection. This is a BSA design safeguard. It cannot establish simultaneous operation, actual compressor cycling or wasted kWh. Review shorter intervals and real thermostat behaviour before deployment.
+
+The startup page also lists mornings when heating in the last preheat hour precedes cooling in the first occupied hour. Gains can change sharply at occupancy. This count is advisory. The heat and cool columns are thermal output. Read the electricity and peak changes on the pre-occupancy review page.
 
 ## Automatic control review
 

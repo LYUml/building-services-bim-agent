@@ -73,6 +73,45 @@ def events(inputs, declared, calendar, awake, duties):
             match(worst[field], value[i], "Worst hour " + field)
 
 
+def permitted(config):
+    points = sorted(config["heating_c"])
+    if "refine_step_c" in config:
+        step = round(config["refine_step_c"] * 100)
+        require(step >= 1 and step / 100 == config["refine_step_c"], "Step resolution")
+        i = 1
+        while 2300 + i * step < round(max(config["heating_c"]) * 100):
+            v = (2300 + i * step) / 100
+            if v not in points:
+                points.append(v)
+            i += 1
+            require(i <= 6, "Refinement limit")
+    require(len(points) <= 6 and all(23 < t < 24 for t in points), "Warmup limits")
+    return points
+
+
+def startup_days(heating, cooling, slots):
+    """Independently reconstruct daily coil observations on the comparison clock."""
+    require(slots == list(range(min(slots), 9)) and min(slots) >= 6, "Start hours")
+    hot, cold = [a.reshape(365, 24) for a in (heating, cooling)]
+    require(np.all(hot >= 0) and np.all(cold >= 0), "Coil sign")
+    start = slice(slots[0] - 1, 8)
+    both = (hot > 0) & (cold > 0)
+    indices = [
+        int(d * 24 + h + slots[0])
+        for d, h in zip(*np.where(both[:, start]), strict=True)
+    ]
+    return dict(
+        mixed_h=len(indices),
+        mixed_hour_ending=indices,
+        year_mixed_h=int(np.count_nonzero(both)),
+        first_occupied_cooling_days=int(
+            np.count_nonzero((hot[:, 7] > 0) & (cold[:, 8] > 0))
+        ),
+        heating_thermal_kwh=float(hot[:, start].sum() / 3600000),
+        cooling_thermal_kwh=float(cold[:, start].sum() / 3600000),
+    )
+
+
 def replay(root, mode, trial=None):
     """Reconstruct the fixed comparison electricity basis from hourly thermal meters."""
     folder = root / "energy" if trial is None else root / "Control" / str(trial)
@@ -98,6 +137,9 @@ def replay(root, mode, trial=None):
     )
     inputs = {q["key"]: q for q in model["zones"]}
     columns = {}
+    starts = {}
+    startup = brief.get("control_study", {}).get("preheat", {})
+    verify_start = "startup" in result or "refine_step_c" in startup
     with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         calendar = db.execute(
             "SELECT Year, Month, Day, Hour FROM Time WHERE IntervalType=1 "
@@ -167,7 +209,7 @@ def replay(root, mode, trial=None):
                     authority = brief["control_study"]["preheat"]
                     enabled = np.isin(hours, authority["hours_ending"])
                     require(
-                        preheat[k] in authority["heating_c"]
+                        preheat[k] in permitted(authority)
                         and np.all(on[enabled])
                         and not awake[enabled].any(),
                         "Preheat authority",
@@ -185,6 +227,19 @@ def replay(root, mode, trial=None):
                 match(q[~on], 0, k + " coil stop")
                 duties.append(q)
                 compressors += q / cop
+            if verify_start:
+                starts[k] = startup_days(*duties, startup["hours_ending"])
+                stated = result["startup"][k]
+                case = study["attempts"][study["selected"] if trial is None else trial]
+                require(
+                    case["cases"][mode]["startup"] == result["startup"],
+                    "Coil decision evidence",
+                )
+                for field, v in starts[k].items():
+                    if field.endswith("_kwh"):
+                        match(stated[field], v, "Coil energy")
+                    else:
+                        require(stated[field] == v, "Coil hours " + field)
             match(
                 values(k + " PTHP SUPP HEATING COIL", "Heating Coil Heating Energy"),
                 0,
@@ -277,6 +332,7 @@ def replay(root, mode, trial=None):
     require(sha(sql) == original, "SQL changed while reading")
     return dict(
         metrics=metrics,
+        startup=starts,
         rooms=rooms,
         site_kwh=float(all_uses.sum()),
         engine_hvac_kwh=float(engine.sum()),
@@ -298,6 +354,14 @@ def verify(root):
     )
     study = read(root / "plan.json")["control_study"]
     selected = study["selected"]
+    if "refine_step_c" in cfg["preheat"] and any(
+        a.get("preheat") for a in study["attempts"]
+    ):
+        require(
+            [a["heating_c"] for a in study["attempts"][1:]]
+            == permitted(cfg["preheat"]),
+            "Missing startup alternative",
+        )
     rows = []
     for i, attempt in enumerate(study["attempts"]):
         if "cases" not in attempt:
@@ -306,11 +370,27 @@ def verify(root):
             continue
         case = {m: replay(root, m, i) for m in modes}
         rows.append(case)
+        for m in modes:
+            for k, start in case[m]["startup"].items():
+                was = rows[0][m]["startup"][k]
+                if (
+                    start["mixed_h"] > was["mixed_h"]
+                    or start["year_mixed_h"] > was["year_mixed_h"]
+                ):
+                    require(
+                        i != selected
+                        and f"{m} {k} heating and cooling" in attempt["reasons"],
+                        "Startup regression " + k,
+                    )
         if i == selected:
             for m in modes:
                 require(
                     case[m]["rooms"] == issued[m]["rooms"],
                     "Installed comfort differs from trial",
+                )
+                require(
+                    case[m]["startup"] == issued[m]["startup"],
+                    "Installed startup differs from trial",
                 )
                 for k in ("hvac_kwh", "peak_kw"):
                     match(

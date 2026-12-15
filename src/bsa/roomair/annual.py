@@ -159,6 +159,7 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         )
     result = {}
     observations = {}
+    start = {}
     fans = 0
     cooling = 0
     fixed = "electricity_basis" in s
@@ -211,6 +212,15 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         cooling += val(cool, "Cooling Coil Electricity Energy") / 3600000
         heating_j = val(heat, "Heating Coil Heating Energy")
         cooling_j = val(cool, "Cooling Coil Total Cooling Energy")
+        if "preheat" in b.get("control_study", {}):
+            from . import startup
+
+            start[k] = startup.observe(
+                hour,
+                heating_j,
+                cooling_j,
+                b["control_study"]["preheat"]["hours_ending"],
+            )
         if fixed:
             thermal_heat += heating_j / 3600000
             thermal_cool += cooling_j / 3600000
@@ -277,6 +287,7 @@ def summary(con, rooms, rows, b, *, rating_points=None):
     return dict(
         meters=meters,
         **basis,
+        **(dict(startup=start) if start else {}),
         **(
             {
                 "operation": operation.record(s, awake, on, hourly),
@@ -379,6 +390,11 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
     if "comfort_hours" not in base and "preheat" not in b.get("control_study", {}):
         # Earlier scheduled packages kept comfort counts without the hourly breakdown.
         actual.pop("comfort_hours", None)
+    if "startup" not in base and "refine_step_c" not in b.get("control_study", {}).get(
+        "preheat", {}
+    ):
+        # Retain read access to preheat evidence issued before the coil comparison.
+        actual.pop("startup", None)
     if any(base.get(k) != v for k, v in actual.items()):
         raise ValueError("Primary simulation summary disagrees with SQL")
     if [sha(v) for v in files] != expected:
