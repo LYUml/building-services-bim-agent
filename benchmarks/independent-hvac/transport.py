@@ -2,10 +2,70 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
+import tempfile
 from textwrap import indent
+import time
 import xml.etree.ElementTree as ET
+
+
+def _environment(project):
+    """Keep Autodesk's coordinate-system cache out of the sealed draft tree."""
+    scratch = project / "scratch"
+    if (
+        not scratch.is_dir()
+        or scratch.resolve(strict=True) != scratch
+        or scratch.is_symlink()
+        or getattr(scratch.lstat(), "st_file_attributes", 0)
+        & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    ):
+        raise ValueError("Use the station's private scratch directory")
+    private = tempfile.mkdtemp(dir=scratch, prefix="rvt-")
+    return dict(os.environ, TEMP=private, TMP=private, TMPDIR=private)
+
+
+def _launch(project, application, journal):
+    """Record launcher outcomes separately from the return code of host.py."""
+    target = journal.parent
+    environment = _environment(project)
+    started = time.monotonic()
+    proc = subprocess.Popen(
+        [str(application), str(journal)], cwd=target, env=environment
+    )
+    (target / "pid.txt").write_text(str(proc.pid), encoding="ascii")
+    result = None
+    try:
+        result = proc.wait(timeout=1080)
+    finally:
+        done = target / "script-returned.txt"
+        returned = (
+            result is not None
+            and done.is_file()
+            and done.resolve(strict=True) == done
+            and done.read_bytes() == b"Closed"
+        )
+        with (target / "transport-result.json").open("x", encoding="utf8") as out:
+            json.dump(
+                dict(
+                    pid=proc.pid,
+                    elapsed_s=time.monotonic() - started,
+                    exit_code=result,
+                    confirmed_exit=result is not None,
+                    script_returned_without_documents=returned,
+                    scratch=Path(environment["TEMP"]).name,
+                ),
+                out,
+            )
+    if result:
+        raise RuntimeError(f"Dedicated Revit process {proc.pid} exited with {result}")
+    if not returned:
+        raise RuntimeError(
+            "No normal return from the Revit script with all documents closed"
+        )
+    return result
 
 
 def revit(script_path, new_run_directory):
@@ -32,6 +92,13 @@ def revit(script_path, new_run_directory):
     payload = target / "entry.py"
     program = "# coding: utf-8\nPROJECT = " + repr(str(project)) + "\ntry:\n"
     program += indent(source.read_text(encoding="utf-8-sig"), "    ")
+    program += "\n    if __revit__.ActiveUIDocument is None and __revit__.Application.Documents.Size == 0:\n"
+    program += "        from System.IO import File as _transport_file\n"
+    program += (
+        "        _transport_file.WriteAllText("
+        + repr(str(target / "script-returned.txt"))
+        + ", 'Closed')\n"
+    )
     program += """
 finally:
     from Autodesk.Revit import UI as _ui
@@ -75,9 +142,4 @@ finally:
         " _\n".join(fields),
     ]
     journal.write_text("\n".join(job) + "\n", encoding="utf8")
-    proc = subprocess.Popen([str(application), str(journal)], cwd=target)
-    (target / "pid.txt").write_text(str(proc.pid), encoding="ascii")
-    result = proc.wait(timeout=1080)
-    if result:
-        raise RuntimeError(f"Dedicated Revit process {proc.pid} exited with {result}")
-    return result
+    return _launch(project, application, journal)

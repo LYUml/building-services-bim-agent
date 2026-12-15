@@ -69,6 +69,12 @@ The installed CLI form starts with `["bsa","coordination","deliver-hvac", ...]`.
 
 For a new lock, verify the frozen study includes the station and request validators, launcher, isolation, seal and visual review sources. Use the frozen harness when collecting requests. Run `python -B -m pytest -q tests/test_host_request.py tests/test_independent_hvac.py tests/test_hvac_pilots.py` to exercise the transport rules on disposable files. This check does not run a contest.
 
+### Check a private Revit launch
+
+For a new freeze, keep Revit process caches below the station's own `scratch` directory. The launcher overrides inherited temp paths for that child process only. A native launcher may otherwise leave Autodesk coordinate-system directory junctions in a submitted draft. The seal rejects such links. Preserve a failed inventory, refuse the unsealed request and record the incident. Do not remove failed attempts, waive the link test or change an active trial's software.
+
+Inspect `transport-result.json` for **each** launch, including when the surrounding host program returned zero. Require a confirmed exit with code zero and `script_returned_without_documents`. A timeout leaves an unconfirmed result. Check the actual process and close only the task's private host after protecting its work. These checks cover transport only. They do not verify authored geometry, schedules or any engineering gate. The test launcher runs an empty-document inspection under a dedicated Revit process when `BSA_TEST_REVIT` and `BSA_TEST_PYREVIT` specify the host and pinned runner. Use `python -m pytest tests/test_hvac_transport.py` with a new test folder in the host work area.
+
 ## Anonymous plot and report review
 
 The previous selection above documents a retired trial. Exclude those sites and their other exports from future draws. Keep the original scores and rules. The current `seals.lock_contract` includes the exact visual review source in every new freeze. Keep a separate operator, reviewer and identity key. Do not give the reviewer station access, filenames, native file metadata, execution logs, the alias map or the operator study.
