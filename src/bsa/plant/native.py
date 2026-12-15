@@ -10,6 +10,8 @@ from . import air_tables, interference, issue_audit
 
 def payload(m, b, a, out, templates):
     nodes = {k: dict(v) for k, v in a["nodes"].items()}
+    for key, branch in air_tables.terminal_branches(a).items():
+        nodes[key]["branch"] = branch
     families = {}
     if "services" in a:
         nodes.update(a["services"]["equipment"])
@@ -63,6 +65,7 @@ def payload(m, b, a, out, templates):
         families[key] = family
     return dict(
         nodes=nodes,
+        label_terminals=a.get("label_terminals", False),
         families=families,
         pipes=a.get("services", {}).get("pipes", {}),
         ducts=a["ducts"],

@@ -218,6 +218,9 @@ def check_diffuser(node, record):
 
 
 def verify_air(a, rooms, receipt, *, shared=False):
+    from bsa.plant.air_tables import terminal_branches
+
+    branches = terminal_branches(a)
     items = receipt["items"]
     if (
         set(items) != set(a["nodes"]) | set(a["ducts"])
@@ -260,7 +263,7 @@ def verify_air(a, rooms, receipt, *, shared=False):
                     check_diffuser(node, o)
                 if (
                     not o["writable_flow"]
-                    or abs(o["airflow"] - a["ducts"]["B" + k]["q"]) > 0.01
+                    or abs(o["airflow"] - a["ducts"][branches[k]]["q"]) > 0.01
                     or len(o["ports"]) != 1
                 ):
                     raise ValueError("Terminal " + k)

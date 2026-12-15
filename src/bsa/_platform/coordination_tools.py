@@ -68,6 +68,8 @@ def catalogue():
                  'BCF with optional Revit readback or IFC','linked issues, descriptions and unresolved references'))
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
                  'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
+    rows.append(('author routed air circuits','bsa coordination author-air-network','bsa_author_air_network',
+                 'original IFC and bsa.routed-air/1 design with terminal duties, routes and pressure allowances','sized round air circuits, reviewed native RVT, plans, registers and source holds'))
     rows.append(('room HVAC delivery','bsa coordination deliver-hvac','bsa_deliver_hvac',
                  'IFC or surveyed rooms, room-air brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
@@ -175,6 +177,9 @@ def configure(sub):
     reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
     reconcile.add_argument('--stage-presets',action='store_true',help='Set all terminal presets on a working copy only, including incomplete systems. Always returns review.')
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
+    routed=commands.add_parser('author-air-network',help='Compile bsa.routed-air/1 circuits and reopen the sized network and DWGs for review')
+    for key in ('model','design'):routed.add_argument(key,type=Path)
+    for key in ('out','revit','runner','autocad'):routed.add_argument('--'+key,type=Path,required=key=='out')
     deliver=commands.add_parser('deliver-hvac',help='Design, simulate, issue and reopen a private HVAC review package using the hosts found by Setup')
     for key in ('model','brief'):deliver.add_argument(key,type=Path)
     for key in ('weather','out','work','revit','runner','autocad','revise-from'):
@@ -381,12 +386,15 @@ def dispatch(args):
     elif args.operation=='design-air':
         from .residential_design import design
         result=design(args.inventory,args.brief,args.out,library=args.library)
-    elif args.operation in ('issue-air-floor','issue-residential','deliver-hvac'):
+    elif args.operation in ('issue-air-floor','issue-residential','deliver-hvac','author-air-network'):
         hosts={'revit':args.revit,'runner':args.runner,'autocad':args.autocad}
         if not all(hosts.values()):
             config=json.loads((workspace.ROOT/'.bsa/setup-result.json').read_text(encoding='utf-8'))
             hosts={k:v or config['floor_hosts'][k] for k,v in hosts.items()}
-        if args.operation=='deliver-hvac':
+        if args.operation=='author-air-network':
+            from .plant.routed_issue import run
+            result=run(args.model,args.design,args.out,**hosts)
+        elif args.operation=='deliver-hvac':
             from .roomair.delivery import run
             result=run(args.model,args.brief,args.out,weather=args.weather,work=args.work,
                        revise_from=args.revise_from,previous_sha256=args.previous_sha256,siting_seed=args.siting_seed,**hosts)

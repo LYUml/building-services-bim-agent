@@ -117,11 +117,12 @@ def audit(model, b, a, plan, receipt):
             or not math.dist(readings, [width, width, 0.0, cut["depth_m"]]) < 0.0002
         ):
             raise ValueError("Wall section " + cut["duct"])
+    from .air_tables import terminal_branches
+
     labels = []
-    for key, n in a["nodes"].items():
-        if n["kind"] == "terminal":
-            r = items["B" + key]
-            labels.append(f"{key} D{r['mm']:g} {items[key]['airflow']:g} m3/h")
+    for key, branch in terminal_branches(a).items():
+        r = items[branch]
+        labels.append(f"{key} D{r['mm']:g} {items[key]['airflow']:g} m3/h")
     if sorted(labels) != sorted(" ".join(s.split()) for s in receipt["labels"]):
         raise ValueError("Reopened terminal labels")
     air = bank_rooms.conditions(b)

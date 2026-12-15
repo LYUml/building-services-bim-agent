@@ -1,0 +1,223 @@
+"""Read-only development replay of a routed air issue and a fresh host capture.
+
+Recalculate branch flow and loss from the instruction and physical run sections.
+This covers the selected air circuits. No production imports or scoring credit.
+"""
+
+import argparse
+from collections import Counter, defaultdict
+import json
+import math
+from pathlib import Path
+
+import ezdxf
+
+import ports
+from parity import require, read, sha
+
+
+def hydraulic(diameter_mm, length, q, k, cfg):
+    diameter = diameter_mm / 1000
+    speed = q / (900 * math.pi * diameter**2)
+    reynolds = speed * diameter / cfg["kinematic_viscosity"]
+    require(reynolds >= 4000, "This independent replay needs turbulent flow")
+    # Solve the Colebrook equation for inverse square root of the Darcy factor.
+    ratio = cfg["roughness_mm"] / diameter_mm
+    low, high = 0.01, 64.0
+    for _ in range(64):
+        mid = (low + high) / 2
+        if mid + 2 * math.log10(ratio / 3.7 + 2.51 * mid / reynolds) > 0:
+            high = mid
+        else:
+            low = mid
+    dynamic = 0.5 * cfg["rho"] * speed**2
+    slope = dynamic / (diameter * mid**2)
+    require(
+        speed <= cfg["max_velocity_ms"] + 1e-6 and slope <= cfg["max_pa_m"] + 1e-6,
+        "Duct limits",
+    )
+    return speed, slope * length + k * dynamic
+
+
+def loss_check(key, circuit, source, inventory, checks):
+    need = defaultdict(float)
+    routes = {}
+    costs = {}
+    links = circuit["ducts"]
+    root = circuit["unit"]
+    supply = circuit["system"] in ("S", "EA")
+    for tag in {v[k] for v in links.values() for k in ["a", "b"]}:
+        node = source["nodes"][tag]
+        if node["kind"] not in ("terminal", "hood"):
+            continue
+        require(tag != root, "Loop")
+        end = tag
+        walked = [tag]
+        while end != root:
+            (branch,) = [
+                k for k, v in links.items() if v["b" if supply else "a"] == end
+            ]
+            end = links[branch]["a" if supply else "b"]
+            require(end not in walked, "Looped path")
+            walked.extend([branch, end])
+            need[branch] += node["duty_m3h"]
+        routes[tag] = walked[1::2]
+        if node["kind"] == "terminal":
+            require(checks["paths"][tag] == walked, "Reopened terminal path " + tag)
+            (conn,) = inventory[tag]["connectors"]
+            require(
+                abs(conn["assigned_flow_m3h"] - node["duty_m3h"]) < 0.01,
+                "Preset " + tag,
+            )
+    require(need.keys() == links.keys(), "Unaccounted branches")
+    rows = {}
+    for tag, r in links.items():
+        observed = inventory[tag]
+        diameter = observed["connectors"][0]["diameter_mm"]
+        length = observed["length_m"]
+        require(
+            any(
+                abs(v - diameter) < 1e-5
+                for v in r.get("sizes_mm", source["limits"]["sizes_mm"])
+            ),
+            "Section " + tag,
+        )
+        require(abs(need[tag] - observed["flow_m3h"]) < 0.01, "Duct flow " + tag)
+        require(
+            abs(need[tag] - observed["displayed_flow"]["m3h"]) < 0.01,
+            "Displayed duty " + tag,
+        )
+        require(
+            all(p["system"] == "AT-" + key for p in observed["connectors"]),
+            "Circuit assignment " + tag,
+        )
+        u, v = observed["axis_m"]
+        require(abs(math.dist(u, v) - length) < 1e-6, "Run length " + tag)
+        speed, pa = hydraulic(diameter, length, need[tag], r["k"], source["limits"])
+        costs[tag] = pa
+        rows[tag] = [key, r["a"], r["b"], diameter, need[tag], length, speed, pa]
+    sums = {
+        tag: circuit["fixed_pa"]
+        + source["nodes"][tag]["loss_pa"]
+        + sum(costs[d] for d in path)
+        for tag, path in routes.items()
+    }
+    loss = max(sums.values())
+    require(loss <= circuit["available_pa"] + 1e-6, "Pressure allowance " + key)
+    return rows, sums
+
+
+def verify(model, design, folder, capture):
+    source = read(design)
+    issue = read(folder / "routed-issue.json")
+    require(
+        sha(model) == source["ifc_sha256"] == issue["ifc_sha256"]
+        and sha(design) == issue["design_sha256"]
+        and read(folder / "design.json") == source,
+        "Input bindings",
+    )
+    files = sorted(folder.glob("M-*/Drawing.dwg"))
+    require(
+        {f.parent.name for f in files} == issue["drawings"].keys(), "Drawing inventory"
+    )
+    check = ports.verify(capture, folder / "Air.rvt", files)
+    require(
+        check["status"] == "pass"
+        and check["model_sha256"] == issue["native_review"]["sha256"],
+        "Reopened service graph",
+    )
+    native = read(capture / "services.json")
+    elements = {r["mark"]: r for r in native["elements"]}
+    require(len(elements) == len(native["elements"]), "Duplicate mark")
+    for k, n in source["nodes"].items():
+        require(
+            math.dist(n["xyz"], elements[k]["origin_m"]) < 1e-5, "Device position " + k
+        )
+    losses = {}
+    rows = {}
+    for key, circuit in source["circuits"].items():
+        detail, losses[key] = loss_check(key, circuit, source, elements, check)
+        require(not rows.keys() & detail.keys(), "Duplicate run")
+        rows.update(detail)
+    require(
+        elements.keys() == rows.keys() | source["nodes"].keys(),
+        "Service graph inventory",
+    )
+    notes = Counter()
+    schedule = {}
+    heads = {}
+    for i, path in enumerate(files, 1):
+        name = path.parent.name
+        entry = issue["drawings"][name]
+        require(
+            entry["dwg_sha256"] == sha(path)
+            and entry["pdf_sha256"] == sha(path.with_suffix(".pdf")),
+            "Drawing hash " + name,
+        )
+        drawing = ezdxf.readfile(capture / f"sheet-{i:02}/source-export.dxf")
+        texts = defaultdict(list)
+        for t in drawing.modelspace().query('TEXT[layer=="H-NOTE"]'):
+            texts[round(t.dxf.insert.y, 3)].append(
+                (t.dxf.insert.x, " ".join(t.dxf.text.split()))
+            )
+        if name.startswith("M-1"):
+            for line in texts.values():
+                notes.update(v for _, v in line)
+            continue
+        for line in texts.values():
+            values = [v for _, v in sorted(line)]
+            if len(values) == 12 and values[0] in rows:
+                require(values[0] not in schedule, "Duplicate schedule row")
+                schedule[values[0]] = values
+            if len(values) == 9 and values[0] in losses:
+                require(values[0] not in heads, "Duplicate pressure row")
+                heads[values[0]] = values
+    require(
+        schedule.keys() == rows.keys() and heads.keys() == losses.keys(),
+        "Displayed row inventory",
+    )
+    require(any(s["linear"] for s in check["sheets"]), "No aligned dimensions")
+    expected = Counter()
+    for tag, row in rows.items():
+        line = schedule[tag]
+        require(line[1:4] == row[:3], "Duct name or direction " + tag)
+        for text, value, tolerance in zip(
+            line[5:10], row[3:], [1e-5, 0.051, 0.00051, 0.0051, 0.0051], strict=True
+        ):
+            require(abs(float(text) - value) <= tolerance, "Duct schedule " + tag)
+        for owner in row[1:3]:
+            node = source["nodes"][owner]
+            if node["kind"] == "terminal":
+                expected[f"D{row[3]:g} {row[4]:.1f}"] += 1
+                prefix = {"S": "SA", "E": "RA", "X": "EX"}[
+                    source["circuits"][row[0]]["system"]
+                ]
+                expected[prefix + " " + owner] += 1
+                expected[f"{round(elements[owner]['origin_m'][2], 9):+.3f}"] += 1
+    require(not (expected - notes), "Plan captions and levels " + str(expected - notes))
+    for key, values in losses.items():
+        entry = heads[key]
+        require(
+            abs(max(values.values()) - float(entry[5])) <= 0.0051
+            and abs(max(values.values()) - values[entry[2]]) < 1e-5,
+            "Pressure schedule " + key,
+        )
+    return dict(
+        ports=check["ports"],
+        pairs=check["connections"],
+        routes=len(check["paths"]),
+        flows=check["flow_m3h"],
+        duct_m=check["duct_m"],
+        losses_pa={k: max(v.values()) for k, v in losses.items()},
+        duct_rows=len(rows),
+        dimensions=[d for s in check["sheets"] for d in s["linear"]],
+        field_verified=False,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ["model", "design", "folder", "capture"]:
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    print(json.dumps(verify(**vars(args)), indent=2, allow_nan=False))

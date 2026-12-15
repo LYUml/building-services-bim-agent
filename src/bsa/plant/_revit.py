@@ -581,15 +581,15 @@ def views(doc, levels):
             if item["floor"] != i or item["kind"] != "terminal":
                 continue
             x, y, z = item["xyz"]
-            d = JOB["ducts"]["B" + key]
+            d = JOB["ducts"][item["branch"]]
             label = "{}   D{}\r{} m3/h".format(key, int(d["mm"]), int(d["q"]))
             sign = 1 if y > 0 else -1
             loc = pt([x - 0.87, y + (0.99 if sign == 1 else -0.51), 0.0])
             if "levels" in JOB:
-                if key.startswith("R"):
+                if not (shared or JOB.get("label_terminals")) and d["system"] == "E":
                     continue
                 label = "{}   D{:g}\r{:g} m3/h".format("Z" + key[1:], d["mm"], d["q"])
-                if shared:
+                if shared or JOB.get("label_terminals"):
                     label = "{} D{:g}\r{:g} m3/h".format(key, d["mm"], d["q"])
                 loc = pt(item["label"])
             note = doc.GetDefaultElementTypeId(DB.ElementTypeGroup.TextNoteType)

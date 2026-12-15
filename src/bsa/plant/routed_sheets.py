@@ -1,0 +1,309 @@
+"""Plans and branch registers from reopened quantities in survey coordinates."""
+
+import math
+import shapely as sh
+
+from . import bank_annotation, bank_sheet
+from .air_tables import terminal_branches
+from .bank_schematic import arrow
+from .routed_context import bodies
+
+
+def elevation(value):
+    """Remove floating point noise from feet conversion before printing mm precision."""
+    return f"{round(value, 9):+.3f}"
+
+
+def cover(plan, register=False):
+    return dict(
+        source="Air distribution"
+        + ("    /    IFC    " + plan["ifc_sha256"][:16] if register else ""),
+        ifc_sha256=plan["ifc_sha256"],
+        credit="Proposed air circuits. Confirm plant, service access, openings and structural approval.",
+        label="HVAC    /    DUCTWORK",
+        building="Air distribution",
+        ifc_scope=dict(storey="Branch coordination"),
+        units="Air in m3/h    /    Diameter in mm",
+    )
+
+
+def envelope(page, shape, layer):
+    for p in sh.get_parts(shape):
+        if not isinstance(p, sh.Polygon) or p.area < 1e-6:
+            continue
+        for loop in (p.exterior, *p.interiors):
+            page.poly([page.world(x, y) for x, y in list(loop.coords)[:-1]], layer)
+
+
+def floor(plan, receipt, index, name):
+    lv = plan["levels"][index]
+    nodes = {k: n for k, n in plan["nodes"].items() if n["floor"] == index}
+    ducts = {
+        k: r for k, r in plan["ducts"].items() if r["a"] in nodes or r["b"] in nodes
+    }
+    shapes = {tag: p for tag, p, _, _ in bodies(plan) if tag in nodes or tag in ducts}
+    outlines = [sh.Polygon(r["ring"]) for r in lv["boundaries"]]
+    x, y, u, v = sh.total_bounds([*outlines, *shapes.values()])
+    scale = next(
+        (
+            s
+            for s in (20, 25, 40, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500)
+            if (u - x) * 1000 / s <= 730 and (v - y) * 1000 / s <= 298
+        ),
+        None,
+    )
+    if not scale:
+        raise ValueError("Use smaller coordinated plan areas")
+    page = bank_sheet.Page(
+        cover(plan),
+        name,
+        "Air distribution    /    " + plan["storey_names"][plan["storeys"][index]],
+        scale,
+        [500 * (x + u) - 418 * scale, 500 * (y + v) - 350 * scale],
+    )
+    window = sh.box(*[v / 1000 for v in page.pt(24, 178) + page.pt(812, 518)])
+    background = []
+    for kind, els in lv["objects"].items():
+        profiles = [sh.Polygon(s["rings"][0], s["rings"][1:]) for s in els]
+        if profiles:
+            background.append(
+                (
+                    sh.union_all(profiles).intersection(window),
+                    "A-WALL" if kind in ("COLUMN", "WALL") else "A-OPEN",
+                )
+            )
+    branches = terminal_branches(plan)
+    anchors = {}
+    for tag, r in ducts.items():
+        ink = "H-SUPPLY" if r["system"] in ("S", "OA") else "H-EXTRACT"
+        envelope(page, shapes[tag], ink)
+        a, b = [page.world(*r[end][:2]) for end in ("start", "end")]
+        length = math.dist(a, b)
+        if length >= 10:
+            dx, dy = [(j - i) / length for i, j in zip(a, b)]
+            arrow(
+                page, a[0] + length * dx * 0.45, a[1] + length * dy * 0.45, dx, dy, ink
+            )
+    for tag, n in nodes.items():
+        p = shapes[tag]
+        envelope(page, p, "H-UNIT")
+        if n["kind"] == "joint":
+            continue
+        if n["kind"] == "terminal":
+            a, b, c, d = list(p.exterior.coords)[:4]
+            page.line(*page.world(*a), *page.world(*c), "H-UNIT")
+            page.line(*page.world(*b), *page.world(*d), "H-UNIT")
+        x0, y0 = page.world(*n["xyz"][:2])
+        if n["kind"] == "AHU" and 1000 * min(n["size"][:2]) / scale >= max(
+            8, 3 * len(tag) + 2
+        ):
+            page.text(x0 - 1.28 * len(tag), y0 - 1.5, tag, 3, True)
+        else:
+            anchors[tag] = (x0, y0)
+    offsets = {k: 2.0 + 500 * max(nodes[k]["size"][:2]) / scale for k in anchors}
+    # Preserve holes when checking the projected walls. A closed inner ring
+    # surrounds free floor area and is not an independent solid obstruction.
+    blocked = [
+        sh.transform(p, lambda xy: (1000 * xy - page.origin) / scale)
+        for p, _ in background
+    ]
+    captions = {}
+    for k in anchors:
+        captions[k] = [k]
+        if k in branches:
+            row = receipt["items"][branches[k]]
+            mode = {"S": "SA", "E": "RA", "X": "EX"}[
+                plan["ducts"][branches[k]]["system"]
+            ]
+            captions[k] = [mode + "  " + k, f"D{row['mm']:g}   {row['q']:.1f}"]
+    # Dimension the actual end faces of a long level run in model coordinates.
+    candidates = sorted(
+        (r for r in ducts.values() if abs(r["start"][2] - r["end"][2]) < 1e-6),
+        key=lambda r: -r["m"],
+    )
+    for r in candidates:
+        pair = [page.world(*r[side][:2]) for side in ("start", "end")]
+        if math.dist(*pair) < 20 or min(abs(a - b) for a, b in zip(*pair)) > 1e-6:
+            continue
+        try:
+            blocked.extend(
+                bank_annotation.dimensions(
+                    page, [pair], (13, 175, 824, 524), blocked=blocked
+                )
+            )
+        except ValueError:
+            continue
+        break
+    else:
+        raise ValueError("No legible aligned duct dimension on " + name)
+    bank_annotation.tags(
+        page, anchors, (12, 175, 824, 524), blocked, offsets=offsets, captions=captions
+    )
+    for p, ink in background:
+        envelope(page, p, ink)
+    page.line(9, 157, 826, 157)
+    page.text(14, 142, "TERMINAL DUTIES", 4, True)
+    page.text(
+        205,
+        142,
+        "SA    Supply       /       RA    Return       /       EX    Extract       /       D in mm followed by air volume in m3/h",
+        3.4,
+    )
+    page.text(638, 142, "Level datum    " + elevation(lv["z"]) + " m", 3.5, True)
+    rows = []
+    for k in sorted(nodes):
+        if k not in branches:
+            continue
+        t = nodes[k]
+        actual = receipt["items"][branches[k]]
+        rows.append(
+            [
+                plan["room_numbers"][t["room"]],
+                k,
+                branches[k],
+                f"{actual['mm']:g}",
+                f"{actual['q']:.1f}",
+                elevation(receipt["items"][k]["xyz"][2]),
+            ]
+        )
+    if len(rows) > 24:
+        page.text(15, 120, "Refer to the branch register for individual duties.", 4)
+    for i in range(0, len(rows) if len(rows) <= 24 else 0, 8):
+        page.table(
+            14 + 272 * (i // 8),
+            126,
+            260,
+            [0, 42, 100, 153, 186, 225],
+            ["Room", "Terminal", "Branch", "Dia", "m3/h", "CL m"],
+            rows[i : i + 8],
+            8.2,
+        )
+    return page.doc
+
+
+def drawings(plan, receipt):
+    for i in range(len(plan["levels"])):
+        name = "M-" + str(101 + i)
+        yield name, floor(plan, receipt, i, name)
+    rows = []
+    for k, r in sorted(plan["ducts"].items(), key=lambda x: (x[1]["circuit"], x[0])):
+        live = receipt["items"][k]
+        z = next(
+            (
+                plan["nodes"][n]["room"]
+                for n in (r["a"], r["b"])
+                if plan["nodes"][n]["kind"] == "terminal"
+            ),
+            "-",
+        )
+        rows.append(
+            [
+                k,
+                r["circuit"],
+                r["a"],
+                r["b"],
+                plan["room_numbers"].get(z, z),
+                f"{live['mm']:g}",
+                f"{live['q']:.1f}",
+                f"{live['m']:.3f}",
+                f"{r['velocity_ms']:.2f}",
+                f"{r['pa']:.2f}",
+                elevation(r["start"][2]),
+                elevation(r["end"][2]),
+            ]
+        )
+    summary = []
+    for code, study in sorted(plan["pressure"].items()):
+        first, final = study["initial"], study["final"]
+        summary.append(
+            [
+                code,
+                final["root"],
+                final["critical"],
+                f"{final['q_m3h']:.1f}",
+                f"{first['required_pa']:.2f}",
+                f"{final['required_pa']:.2f}",
+                f"{study['available_pa']:.2f}",
+                f"{study['available_pa'] - final['required_pa']:.2f}",
+                str(len(study["changes"])),
+            ]
+        )
+    for i in range(max(math.ceil(len(rows) / 24), math.ceil(len(summary) / 6))):
+        name = "M-" + str(601 + i)
+        page = bank_sheet.Page(
+            cover(plan, register=True),
+            name,
+            "Air distribution    /    Duct schedule",
+            1,
+            [0, 0],
+            register=True,
+        )
+        page.text(
+            15,
+            512,
+            "REOPENED MODEL    /    Airflow, nominal diameter and developed straight length",
+            4.4,
+            True,
+        )
+        page.text(
+            15,
+            499,
+            "Order from inlet to outlet. Centre levels use the IFC survey datum. Pressure includes the specified local loss coefficient on each run.",
+            3.6,
+        )
+        page.table(
+            14,
+            478,
+            808,
+            [0, 87, 177, 265, 356, 423, 464, 521, 578, 630, 692, 749],
+            [
+                "Mark",
+                "Circuit",
+                "From",
+                "To",
+                "Room",
+                "Dia",
+                "m3/h",
+                "L  m",
+                "m/s",
+                "Loss  Pa",
+                "In  m",
+                "Out  m",
+            ],
+            rows[i * 24 : (i + 1) * 24],
+            12.7,
+        )
+        if i * 6 < len(summary):
+            page.text(
+                14,
+                155,
+                "CRITICAL PATHS    /    Pressure in Pa at the scheduled airflow",
+                4,
+                True,
+            )
+            page.table(
+                14,
+                139,
+                808,
+                [0, 100, 200, 300, 389, 474, 555, 638, 710],
+                [
+                    "Circuit",
+                    "Unit",
+                    "End",
+                    "m3/h",
+                    "Initial",
+                    "Final",
+                    "Allowance",
+                    "Spare",
+                    "Upsized runs",
+                ],
+                summary[i * 6 : (i + 1) * 6],
+                10,
+            )
+        page.text(
+            14,
+            64,
+            "Pressure is a design calculation. Verify operating points and balancing by test.",
+            3.4,
+        )
+        yield name, page.doc

@@ -225,7 +225,10 @@ def air_openings(doc, cuts):
                 return point(x + cross, y + along, z)
             return point(x + along, y + cross, z)
 
-        result[cut["duct"]] = [
+        key = cut.get("probe", cut["duct"])
+        if key in result:
+            raise ValueError("Duplicate wall opening probe " + key)
+        result[key] = [
             span - thickness(probe(0, -span / 2), probe(0, span / 2)),
             span - thickness(point(x, y, z - span / 2), point(x, y, z + span / 2)),
             thickness(probe(-depth, 0), probe(depth, 0)),

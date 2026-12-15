@@ -4,6 +4,8 @@
 
 `bsa_issue_plant` and `bsa_issue_room_air` check the two actual Revit ends on direct links during authoring and after reopening. On a standalone project with documented missing junctions, `bsa_connect_hvac` creates only the requested links and fittings in a fresh copy. The issuer and repair writer share [face checks](../../src/bsa/plant/_physical.py). A separate Revit process inventories all MEP elements in the saved copy. The [read-only comparison](../../src/bsa/plant/joint_check.py) cannot create or reconnect elements. Use `bsa_reopen_hvac` alone when judging a submission.
 
+For an independently routed air layout, [author-air-network](ROUTED_AIR.md) compiles the original IFC and a project network into a new native model and drawings. Use the room and duct marks to compare revisions. This path covers specified round air services and keeps performance and wider coordination checks open.
+
 ## Automatic checks during issue
 
 Use the normal [room air](IFC_ROOM_AIR.md) or [shared air](SHARED_AIR.md) command on a supported source model. No project authoring script, prior RVT, joint list or repair flag is needed. Both use the same [native author](../../src/bsa/plant/native.py). Supply the weather file named by the simulation brief. Keep outputs separate from every earlier issue.

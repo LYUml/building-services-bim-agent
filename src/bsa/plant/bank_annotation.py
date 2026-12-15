@@ -28,16 +28,31 @@ def poses(anchor, width, offset):
                 yield (x + dx, y + dy)
 
 
-def tags(page, anchors, limits, blocked):
+def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
     """Reserve space for bold capitals, require a unique nearest symbol and try alternate sides."""
     frame = sh.box(*limits)
     obstacles = sh.STRtree([*objects(page), *blocked])
     options = {}
     for k, (x, y) in anchors.items():
-        width = 2.9 * len(k)
+        lines = captions[k] if captions else [k]
+        if captions:
+            from ezdxf.fonts import fonts
+
+            width = 1.12 * max(
+                fonts.make_font(
+                    "arialbd.ttf" if i == 0 else "arial.ttf", cap_height=3
+                ).text_width(line)
+                for i, line in enumerate(lines)
+            )
+        else:
+            width = 2.9 * len(k)
+        extra = 5.2 * (len(lines) - 1)
         candidates = []
-        for a, b in poses((x, y), width, 5.2):
-            box = sh.box(a - 0.75, b - 1.5, a + width + 0.75, b + 4.3)
+        offset = offsets[k] if offsets else 5.2
+        for a, b in poses((x, y), width, offset + extra / 2):
+            box = sh.box(
+                a - 0.75, b - 1.5 - extra / 2, a + width + 0.75, b + 4.3 + extra / 2
+            )
             if not frame.covers(box) or len(
                 obstacles.query(box, predicate="intersects")
             ):
@@ -77,13 +92,15 @@ def tags(page, anchors, limits, blocked):
         raise ValueError("Separate the equipment labels across viewports")
     for key in anchors:
         x, y, _ = result[key]
-        page.text(x, y, key, 3, True)
+        lines = captions[key] if captions else [key]
+        for i, line in enumerate(lines):
+            page.text(x, y + 5.2 * ((len(lines) - 1) / 2 - i), line, 3, i == 0)
 
 
-def dimensions(page, paths, limits):
+def dimensions(page, paths, limits, *, blocked=()):
     """Order extensions by drawing axis, independently of flow direction."""
     frame = sh.box(*limits)
-    ink = list(objects(page))
+    ink = [*objects(page), *blocked]
     printed = []
     for start, end in paths:
         a, b = sorted([start, end])
