@@ -349,25 +349,38 @@ def drawing(m, lv, idx, service, receipt, b):
     names = [service["rooms"][r["key"]]["air"].get("terminal") for r in rows]
     for i, note in enumerate(panel_notes(names)):
         txt(472, panel_note_y(i), note, 3.35, i == 0)
-    noise = service["noise"].get(lv["id"]) or service["noise"]["combined"]
+    direct = service.get("balanced_ventilation")
+    noise = (
+        direct["noise"]
+        if direct
+        else service["noise"].get(lv["id"]) or service["noise"]["combined"]
+    )
     line(458, 254, 831, 254)
     txt(471, 235, "04    Critical receiver and provisions", 6.35, True)
     for i, msg in enumerate(
         [
             (
-                "Cooling upper bound at "
+                "Combined sound bound at "
+                if direct
+                else "Cooling upper bound at "
                 if noise.get("whole_window")
                 else "Cooling noise at "
             )
             + f"{noise['critical']}    {noise['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
             (
-                f"{noise['source_count']} units across {len(noise['source_levels'])} source floors."
+                "All surveyed floors. Condensers, ventilation fans and hoods. See M-301 for the air routes."
+                if direct
+                else f"{noise['source_count']} units across {len(noise['source_levels'])} source floors."
                 if "source_levels" in noise
                 else "All surveyed floors."
                 if b["split"].get("all_storeys")
                 else "This floor only."
             )
-            + " All units operating. Confirm ambient level, reflections, vibration and vibration isolation.",
+            + (
+                ""
+                if direct
+                else " All units operating. Confirm ambient level, reflections, vibration and vibration isolation."
+            ),
             "Outdoor access and discharge are reserved. Verify bracket, structure and safe maintenance access.",
             "The service opening is proposed. Survey the wall and confirm fire and weather sealing.",
             "Verify pipe insulation, R32 application limits, pump batch flow and receptor capacity before installation.",

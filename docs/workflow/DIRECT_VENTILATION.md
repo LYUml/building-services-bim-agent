@@ -26,3 +26,11 @@ The MCP tools are `bsa_design_room_air`, `bsa_deliver_hvac` and `bsa_review_room
 * Compare the report against the physical path and check both fan powers against the hourly zone meter. For the additive outdoor air study the separate reader runs with `python benchmarks/independent-hvac/check_direct_ventilation.py issued`. It uses the stored native exports and the EnergyPlus SQL. It does not open or edit a host file.
 
 The arrangement still needs product confirmation, supports, structure, fire stopping, weather protection, frost assessment, local draught and indoor noise checks. Window sound and separation are screening calculations. Confirm re-entry under the project wind conditions and measure the commissioned flows. Never use a development fan curve as a manufacturer rating.
+
+## When the cooling layout blocks fresh air
+
+The solver first uses the existing wall positions. A room with no separated path pair triggers a second pass closer to the ends of the clear wall bands. If the cooling installation still blocks a pair, BSA checks the retained cooling alternatives against both paths, then solves the whole floor again. The original footprint, air distribution, receiver and revision checks still apply. See `ventilation_reselection` in the floor result for the first choice, reason and retained candidate count. The final ventilation plan lists `refined_wall_bands` where a second pass was needed.
+
+Re-selection can prune a room once. It stops if the options still conflict. Per-circuit screening is conservative and the search can miss feasible solutions outside the retained set. A subsequent move to reduce wind exposure also needs feasible outdoor air paths and must preserve the combined sound bound. Read the siting evidence to see a rejected move. M-501 onwards includes fans and hoods in the combined window result.
+
+Dimension placement can consume the only readable position for a fan tag. The annotation pass can undo its own work and reserve labels first. All marks and all aligned dimensions must fit. Check the plots at the stated scale, including the sheet references when more than three rooms require ventilation.

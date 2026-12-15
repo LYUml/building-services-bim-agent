@@ -113,8 +113,7 @@ def plate(m, level, live, *, start):
                 ]
             )
     limits = (10, 224, 568, 530)
-    ink = bank_annotation.dimensions(page, paths, limits)
-    bank_annotation.tags(page, anchors, limits, ink)
+    bank_annotation.branch_annotations(page, anchors, paths, limits)
     page.table(
         586,
         491,

@@ -128,7 +128,13 @@ def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
             if oblique and (
                 not frame.covers(path)
                 or any(sh.LineString([c, d]).distance(p) < 0.65 for p in ink)
-                or any(path.intersects(p) or label.intersects(p) for p in reserved)
+            ):
+                continue
+            # Oblique details already supply buffered envelopes. The branch
+            # plan reserves text boxes and also needs the extension line gap.
+            if any(
+                path.distance(p) <= (0 if oblique else 0.65) or label.intersects(p)
+                for p in reserved
             ):
                 continue
             if not frame.covers(label) or any(
@@ -143,3 +149,21 @@ def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
         else:
             raise ValueError("No clear aligned dimension location")
     return printed
+
+
+def branch_annotations(page, anchors, paths, limits):
+    """Keep all marks and dimensions. Reverse the reservation order on a tight plan."""
+    entities = page.doc["entities"]
+    start = len(entities)
+    try:
+        ink = dimensions(page, paths, limits)
+        tags(page, anchors, limits, ink)
+        return
+    except ValueError:
+        del entities[start:]
+    try:
+        boxes = tags(page, anchors, limits, [])
+        dimensions(page, paths, limits, reserved=boxes)
+    except ValueError:
+        del entities[start:]
+        raise

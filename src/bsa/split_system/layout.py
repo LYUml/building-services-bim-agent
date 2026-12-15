@@ -746,6 +746,13 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
                         b,
                         group,
                     )
+            if "balanced_ventilation" in cfg and wind_hours is None:
+                from . import outdoor_fit
+
+                current, work = outdoor_fit.choose(
+                    prepared, b, groups, preserve=prior is not None
+                )
+            elif prior is not None:
                 current, work = joint.choose(groups, cfg["window_dba"], preserve=True)
             elif wind_hours is not None:
                 for z, group in zip(batch, groups, strict=True):

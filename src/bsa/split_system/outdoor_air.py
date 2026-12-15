@@ -270,7 +270,50 @@ def opening(cut):
     return z - half, z + half, sh.box(x - w, y - d, x + w, y + d)
 
 
+class NoPair(ValueError):
+    """A physical space cannot accept both outdoor paths in this layout."""
+
+    def __init__(self, zone, message):
+        self.zone = zone
+        super().__init__(message)
+
+
+class ReservedSpace:
+    """Filter plan candidates by bounds, keeping the exact three-dimensional test."""
+
+    def __init__(self, parts):
+        self.parts = list(parts)
+        self.index = sh.STRtree([p for _, p, _, _ in self.parts])
+
+    def conflict(self, shapes, gap):
+        parts = [s[1:] for s in shapes]
+        indices = self.index.query(
+            [p for p, _, _ in parts], predicate="dwithin", distance=gap
+        )[1]
+        if not len(indices):
+            return None
+        # Keep the original reservation order for reproducible diagnostics.
+        others = [self.parts[i] for i in sorted(set(indices))]
+        return bank_dx.blocked(parts, others, gap, None)
+
+
 def design(m, b, a):
+    # Keep previously feasible wall cuts. Expand only a blocked room and
+    # always recheck all rooms together under the original constraints.
+    refined = set()
+    while True:
+        try:
+            result = place(m, b, a, refined)
+            if refined:
+                result["refined_wall_bands"] = sorted(refined)
+            return result
+        except NoPair as exc:
+            if exc.zone in refined:
+                raise
+            refined.add(exc.zone)
+
+
+def place(m, b, a, refined):
     air, spec = parameters(b)
     cfg = b["split"]
     scope = m["ifc_scope"]
@@ -287,7 +330,7 @@ def design(m, b, a):
     index = sh.STRtree([s["p"] for s in scene])
     lookup = {s["guid"]: s for s in scene}
     plant = sources(a)
-    space = list(occupied(a, b))
+    space = ReservedSpace(occupied(a, b))
     fans = {x["id"]: x for x in spec["fans"]}
     choices = {}
     inventory = {}
@@ -297,7 +340,21 @@ def design(m, b, a):
             != scope["rooms"][entry["guid"]]["id"]
         ):
             raise ValueError("Missing parent space for " + key)
-        variants = route.variants(entry, scope, scene, air, spec, index, lookup)
+        try:
+            variants = route.variants(
+                entry,
+                scope,
+                scene,
+                air,
+                spec,
+                index,
+                lookup,
+                refine=entry["zone"] in refined,
+            )
+        except route.NoWallPath as exc:
+            if entry["zone"] in refined:
+                raise
+            raise NoPair(entry["zone"], str(exc)) from exc
         eligible = []
         rejects = Counter()
         for c, parts in variants:
@@ -329,21 +386,34 @@ def design(m, b, a):
                 continue
             z0, z1, cut = opening(c["cut"])
             parts = parts + [(key, cut, z0, z1)]
-            hit = bank_dx.blocked(
-                [s[1:] for s in parts], space, air["clearance_m"], None
-            )
+            hit = space.conflict(parts, air["clearance_m"])
             if hit:
                 rejects["Occupied by " + hit] += 1
                 continue
             eligible.append((c, parts))
         if not eligible:
-            raise ValueError(
-                f"Direct ventilation held at {key} / {rejects.most_common(4)}"
+            raise NoPair(
+                entry["zone"],
+                f"Direct ventilation held at {key} / {rejects.most_common(4)}",
             )
         choices[key] = eligible
         inventory[key] = dict(
             candidates=len(variants), eligible=len(eligible), rejected=dict(rejects)
         )
+
+        if entry["code"] == "X":
+            supply = choices["VS" + entry["zone"][1:]]
+            if not any(
+                separate(s, x, air)
+                and not bank_dx.blocked(
+                    [v[1:] for v in xs], ss, air["clearance_m"], None
+                )
+                for s, ss in supply
+                for x, xs in eligible
+            ):
+                raise NoPair(
+                    entry["zone"], "No separated ventilation pair for " + entry["zone"]
+                )
 
     def finish(circuits):
         return dict(circuits=circuits, noise=acoustic(plant, windows, cfg, circuits))

@@ -82,7 +82,14 @@ def sheets(m, level, vent):
         page.text(
             14,
             538,
-            "VS    /    Outside air to room      VX    /    Room to atmosphere      Separate from recirculation on M-001. Check site exposure, penetrations and access.",
+            (
+                "VS    /    Outside air to room      VX    /    Room to atmosphere      "
+                + "Zones "
+                + ", ".join(sorted({c["entry"]["zone"] for c in subset}))
+                + f"      See M-301 to M-{300 + (len(vent['circuits']) + 5) // 6} for all rooms. Check outdoor access."
+            )
+            if len(vent["circuits"]) > 6
+            else "VS    /    Outside air to room      VX    /    Room to atmosphere      Separate from recirculation on M-001. Check site exposure, penetrations and access.",
         )
         page.line(576, 534, 576, 217)
         page.line(6, 217, 830, 217)
@@ -105,8 +112,7 @@ def sheets(m, level, vent):
             e = c["entry"]
             paths.append((page.world(*c["cut"]["centre_m"][:2]), anchors[e["hood"]]))
         limits = (10, 224, 568, 530)
-        ink = bank_annotation.dimensions(page, paths, limits)
-        bank_annotation.tags(page, anchors, limits, ink)
+        bank_annotation.branch_annotations(page, anchors, paths, limits)
         page.text(586, 512, "02    All ventilation pairs", 5, True)
         for i, line in enumerate(notes(vent)):
             page.text(586, 488 - i * 17, line, 3.6, i == 0)

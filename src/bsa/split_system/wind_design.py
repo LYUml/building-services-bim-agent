@@ -18,6 +18,7 @@ REASONS = {
     "service_review": "The initial service or sound check needs review before any change of position.",
     "no_improvement": "No eligible room move reduced exposure while preserving air and service performance.",
     "receiver_or_clearance": "Room options failed the combined sound or installation clearance check.",
+    "ventilation": "Retained the installation to protect outdoor air routes and the total window sound bound.",
     "moved": "The selected positions reduce exposure without raising the highest combined window level.",
 }
 
@@ -226,6 +227,23 @@ def search(m, b, plan, profiles):
         evidence[key] = info
         groups.append(group)
     chosen, summary = select(groups, b)
+    if "balanced_ventilation" in plan and summary["status"] == "moved":
+        from . import outdoor_fit
+
+        try:
+            revised = outdoor_fit.check(m, b, chosen)
+            if (
+                revised["noise"]["worst_dba"]
+                > plan["balanced_ventilation"]["noise"]["worst_dba"] + 1e-6
+            ):
+                raise ValueError("Higher combined ventilation and condenser noise")
+        except ValueError as exc:
+            chosen = [group[0] for group in groups]
+            summary.update(
+                status="ventilation",
+                selected_dba=summary["worst_dba"],
+                rejected_layout=str(exc),
+            )
     for i, group in zip(chosen, groups, strict=True):
         base = group[0]
         note = evidence[i["row"]["key"]]

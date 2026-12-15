@@ -8,8 +8,8 @@ import shapely as sh
 from . import bank_space, bank_exhaust, pressure
 
 
-def candidates(room, wall, scene, spec, air, mm):
-    """Midpoints of the remaining entry bands on an axis-aligned exterior face."""
+def candidates(room, wall, scene, spec, air, mm, *, refine=False):
+    """Sample clear wall bands. On retry include locations near both jambs."""
     x, y, u, v = wall["p"].bounds
     axis = 0 if u - x < v - y else 1
     cross = 1 - axis
@@ -57,9 +57,10 @@ def candidates(room, wall, scene, spec, air, mm):
     for low, high in sorted(bands, key=lambda r: (r[0] - r[1], r[0])):
         if low >= high:
             continue
-        for along in dict.fromkeys(
-            round(low + (high - low) * f, 6) for f in (0.5, 0.25, 0.75)
-        ):
+        fractions = (0.5, 0.25, 0.75)
+        if refine:
+            fractions += (0.125, 0.875, 0.025, 0.975, 0.375, 0.625)
+        for along in dict.fromkeys(round(low + (high - low) * f, 6) for f in fractions):
             midpoint = (start + stop) / 2
             points = [
                 (d, t) if axis == 0 else (t, d)
@@ -176,7 +177,11 @@ def screen(parts, entry, room, cut, scene, index, air):
                 raise ValueError("Obstruction " + obj["id"])
 
 
-def variants(entry, scope, scene, air, spec, index, objects):
+class NoWallPath(ValueError):
+    """No branch through any of the wall positions under consideration."""
+
+
+def variants(entry, scope, scene, air, spec, index, objects, *, refine=False):
     room = objects[entry["guid"]]
     walls = sorted(
         {
@@ -192,7 +197,9 @@ def variants(entry, scope, scene, air, spec, index, objects):
         if not wall or wall["kind"] != "WALL":
             continue
         for mm in sorted(spec["duct_mm"]):
-            for cut, sign, face in candidates(room, wall, scene, spec, air, mm):
+            for cut, sign, face in candidates(
+                room, wall, scene, spec, air, mm, refine=refine
+            ):
                 cut["duct"] = "B" + entry["terminal"]
                 for offset in sorted(spec["fan_offsets_m"]):
                     for fan in spec["fans"]:
@@ -222,7 +229,7 @@ def variants(entry, scope, scene, air, spec, index, objects):
                             )
                         )
     if not options:
-        raise ValueError(
+        raise NoWallPath(
             "No eligible separate ventilation path for "
             + entry["guid"]
             + " / "

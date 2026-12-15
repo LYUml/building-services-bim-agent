@@ -313,12 +313,19 @@ def solve(prepared, els, survey, b, choices, prior):
             groups.extend(groups_in_room)
         if prior is not None:
             preserve(prior, groups, prepared, els, survey, windows, b)
-        chosen, work = joint.choose(
-            groups,
-            b["split"]["window_dba"],
-            protect_flow=prior is None,
-            preserve=prior is not None,
-        )
+        if "balanced_ventilation" in b["split"]:
+            from . import outdoor_fit
+
+            chosen, work = outdoor_fit.choose(
+                prepared, b, groups, preserve=prior is not None
+            )
+        else:
+            chosen, work = joint.choose(
+                groups,
+                b["split"]["window_dba"],
+                protect_flow=prior is None,
+                preserve=prior is not None,
+            )
         work["counts_considered"] = history
     else:
         chosen = []
