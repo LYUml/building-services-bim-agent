@@ -15,7 +15,7 @@ NOTE = (
 )
 
 
-def section_at(model, settings, row, z, rotation):
+def section_at(model, settings, row, z):
     item = model.by_guid(row["guid"])
     host = None
     if row["kind"] == "WALL":
@@ -29,7 +29,7 @@ def section_at(model, settings, row, z, rotation):
             raise ValueError("Missing unique wall host")
         host = links[0].RelatingBuildingElement.GlobalId
     raw = ifc_section.section(ifc_section.geometry(settings, obj), z)
-    p = sh.set_precision(affinity.rotate(raw, rotation, origin=(0, 0)), GRID)
+    p = sh.set_precision(raw, GRID)
     if p.is_empty or not p.is_valid:
         raise ValueError("Unavailable horizontal section")
     return dict(row, p=p, host=host)
@@ -138,7 +138,34 @@ def enclosures(sections, prior, *, level, cut):
     )
 
 
-def diagnostic(model, settings, elements, findings, rotation):
+def orient(sections, rotation):
+    """Rotate the completed survey once, after all face and wall intersections."""
+    if not rotation:
+        return
+    for floor, section in sections.items():
+        # Northing sort order can change when a cut is solved in the IFC frame.
+        # Give the revised frame a distinct namespace to reject stale selections.
+        names = {"unbounded": "unbounded"}
+        for cell in section["cells"]:
+            previous = cell["id"]
+            cell["id"] = f"{floor}-P{len(names):03d}"
+            names[previous] = cell["id"]
+        for opening in section["openings"]:
+            opening["adjacent"] = [names[key] for key in opening["adjacent"]]
+        for row in (*section["cells"], *section["walls"], *section["openings"]):
+            source = sh.from_wkt(row["wkt"])
+            survey = affinity.rotate(source, rotation, origin=(0, 0))
+            if survey.is_empty or not survey.is_valid:
+                raise ValueError("Invalid survey orientation on " + floor)
+            # Avoid a second precision reduction through geometry.wkt.
+            row["wkt"] = sh.to_wkt(survey, rounding_precision=-1)
+        section.update(
+            section_frame="IFC world metres before rotation",
+            output_rotation_deg=rotation,
+        )
+
+
+def diagnostic(model, settings, elements, findings):
     """Retain the original wall-only survey for comparison. Resolve no space by guess."""
     groups = defaultdict(list)
     for item in elements:
@@ -163,9 +190,21 @@ def diagnostic(model, settings, elements, findings, rotation):
                 )
                 continue
             try:
-                sections.append(section_at(model, settings, row, cut, rotation))
+                sections.append(section_at(model, settings, row, cut))
             except (RuntimeError, ValueError) as exc:
                 problems.append(dict(guid=row["guid"], reason=str(exc)))
         if any(section["kind"] == "WALL" for section in sections):
             results[floor] = enclosures(sections, problems, level=floor, cut=cut)
     return results
+
+
+def survey(model, settings, elements, findings, levels, rotation):
+    """Solve all incidence and height checks before changing coordinate frames."""
+    from . import ifc_vertical
+
+    sections = diagnostic(model, settings, elements, findings)
+    if not sections:
+        return {}, {}
+    vertical = ifc_vertical.review(model, sections, levels, 0)
+    orient(sections, rotation)
+    return sections, vertical

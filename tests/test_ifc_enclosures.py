@@ -112,3 +112,49 @@ def test_rotated_void_and_permuted_rows():
     result = run(rows)
     assert result == run(rows[::-1])
     assert result["door_linked"] == 2
+
+
+@pytest.mark.parametrize("angle", [0, 19.134, -51.3, 123.67])
+def test_north_transform_follows_wall_and_soffit_overlay(monkeypatch, angle):
+    from bsa.split_system import ifc_vertical
+
+    source = run(partitions())
+    monkeypatch.setattr(
+        ifc_enclosures, "diagnostic", lambda *_: {"L": deepcopy(source)}
+    )
+
+    def check_frame(model, sections, levels, rotation):
+        assert rotation == 0 and sections["L"] == source
+        rows = [
+            dict(role="floor", z=0, guid="slab", kind="IfcSlab", p=sh.box(0, 0, 12, 5)),
+            # Preserve a real opening, even when the missing strip is narrow.
+            dict(
+                role="soffit",
+                z=2.4,
+                guid="roof",
+                kind="IfcSlab",
+                p=sh.box(0, 0, 11.9999, 5),
+            ),
+        ]
+        for cell in sections["L"]["cells"]:
+            cell["vertical"] = ifc_vertical.interval(
+                sh.from_wkt(cell["wkt"]), 0, 1.2, 2.7, rows
+            )
+        return {"bounded": 1}
+
+    monkeypatch.setattr(ifc_vertical, "review", check_frame)
+    result, counts = ifc_enclosures.survey(None, None, [], {}, {}, angle)
+    assert counts["bounded"] == 1
+    a, b = result["L"]["cells"]
+    assert a["vertical"]["status"] == "bounded"
+    assert b["vertical"]["reasons"] == ["partial soffit face"]
+    assert b["vertical"]["soffit"]["uncovered_m2"] == pytest.approx(0.0005)
+    assert result["L"]["openings"][0]["adjacent"] == [a["id"], b["id"]]
+    assert a["id"] == ("L-P001" if angle else "L-C001")
+    for kind in ("cells", "walls", "openings"):
+        for old, new in zip(source[kind], result["L"][kind], strict=True):
+            before = sh.from_wkt(old["wkt"])
+            back = affinity.rotate(sh.from_wkt(new["wkt"]), -angle, origin=(0, 0))
+            assert before.symmetric_difference(back).area < 1e-10
+            if kind == "cells":
+                assert old["walls"] == new["walls"] and old["doors"] == new["doors"]

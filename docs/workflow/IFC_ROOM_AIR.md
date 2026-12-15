@@ -28,6 +28,8 @@ The survey does not establish free passage, fire separation or permission to reu
 
 ## When the export omits room boundaries
 
+For wall-only floors the survey resolves jambs, wall contacts, floor support and soffits in IFC world coordinates. It then rotates the completed sections to the same north frame as the rest of the survey. When a rotation is present, use the new `-P` cell identifiers from the survey and confirm them against the plate. A previous `-C` selection could address a different cell after sorting in the new frame. With no rotation the existing identifiers remain valid. Partial faces and unfilled openings still need review.
+
 Start with `bsa coordination survey-ifc-air building.ifc --out inventory` or `bsa_survey_ifc_air`. Inspect `wall_sections` in survey.json. The counts for geometry errors, missing boundary assignments, inferred spaces and candidate footprints are separate. An empty geometry error list alone cannot clear a room.
 
 * With explicit spaces but no boundary relationships on a storey, BSA compares **every** space section to the enclosed cells left by full wall footprints. It excludes the unbounded exterior. The test uses a one-micrometre calculation grid with no gap repair. Wall sections must be constant and cover the room height. Opposite wall faces, neighbouring spaces, external wall flags where present and individual hosted window openings must agree. A partial export keeps its existing references. A failed storey remains unresolved.

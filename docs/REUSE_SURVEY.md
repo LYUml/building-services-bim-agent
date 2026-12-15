@@ -1,3 +1,9 @@
+## Room sections on a rotated IFC
+
+Compared the [existing ifc2plan adaptation and source hashes](../src/bsa/split_system/upstream.json), [section cuts](../src/bsa/split_system/ifc_section.py), wall contacts and [vertical survey](../src/bsa/split_system/ifc_vertical.py). Separate roundings after rotation can displace the seam between surfaces with different vertex spacing. The [enclosure survey](../src/bsa/split_system/ifc_enclosures.py) resolves contacts and cover in the original world grid and rotates the completed geometry once. The change uses existing dependencies and BSA code. No upstream file or model was added.
+
+Replayed the original housing IFC from the [closed repeat](../benchmarks/independent-hvac/REPEAT.md) with `survey-ifc-air`. Checked both enclosure plots. Vertical evidence improved from six to eight of twelve cells. The two corrected profiles now have four wall contacts each and remain on hold for unfilled openings. Four other partial slabs, 24 section observations and three cells awaiting use remain. [Frame tests](../tests/test_ifc_enclosures.py) include an actual narrow loss of soffit cover. This is a development geometry result only.
+
 ## Overhead service exclusions on a routed issue
 
 Compared the pinned [pyRevit geometry helpers](https://github.com/pyrevitlabs/pyRevit/blob/960e6d827d8ffe9a1955a860bcadc89b128e0f17/pyrevitlib/pyrevit/revit/db/create.py), the existing room extrusion adapter, the BSA section search and the [DirectShape API](https://help.autodesk.com/cloudhelp/2026/ENU/Revit-API-MainReference/files/html/de35fe1d-a1e4-b003-ff87-66978f6a19f0.htm). BSA uses the existing host integration with [name validation](https://help.autodesk.com/cloudhelp/2027/ENU/Revit-API-MainReference/files/html/68b151b1-b170-f351-914a-5aa09ecdb1af.htm) and controlled room identifiers. The source note stays separate from the object name. No additional upstream code, case files or dependencies were imported.
