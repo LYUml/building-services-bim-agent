@@ -1,5 +1,11 @@
 # Occupancy and a separate balanced ventilation system
 
+## What to review before changing the layout
+
+If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.json`. Compare the margin-adjusted thermal watts with each available pair. The minimum count assumes identical units. It does not establish that the units fit or that every fan setting covers the room.
+
+After delivery read the `distribution` records in `issue.json` and the performance report alongside the M-0 series plan. The first percentage in the filter row is high-speed coverage with filter resistance. The second is the lower coverage across both low-speed filter states. Each uses the worst of the installed and two specified offset positions. A dash means a low-speed operating point could not be verified. The BCF file locates flagged devices. Occupied comfort at assumed air speeds cannot establish measured coverage.
+
 ## When a room has no clear exterior route
 
 The default split survey keeps each pipe route within the served room. To test crossing one selected neighbour, add an explicit permission or design assumption to `split`. Use the room classification labels in the brief and the maximum distance from the outside wall's inner face to the indoor unit centre. This example permits a study over a control room only.

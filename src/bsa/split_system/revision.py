@@ -294,6 +294,8 @@ def open_evidence(service, annual):
     if rating.get("status") != "pass" or rating.get("verified_rating") is not True:
         pending.append("Cooling rating basis")
     for key, item in sorted(service["rooms"].items()):
+        if "filter" in annual.get("distribution", {}).get(key, {}).get("review", []):
+            pending.append(key + " loaded filter coverage")
         if item.get("sleeve", {}).get("window_heads"):
             pending.append(key + " lintel and fire review")
         if item.get("partition"):

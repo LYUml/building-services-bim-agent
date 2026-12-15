@@ -144,6 +144,12 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
 
         txt(36, 531, note(perf["project_frame"]), 10, sea, True)
     fail = [t["key"] for t in rows if not t["geometry_screen"]]
+    reach_text = "Design flow reach review     " + (", ".join(fail) or "No design-flow reach flags")
+    if "distribution" in perf:
+        from bsa.split_system import distribution
+
+        fail = [key for key, t in perf["distribution"].items() if t["review"]]
+        reach_text = distribution.summary(perf["distribution"])
     unset = [
         k
         for k, z in base["zones"].items()
@@ -151,8 +157,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     ]
     for i, line in enumerate(
         [
-            "Review distribution     "
-            + (", ".join(fail) or "All rooms within project reach and area limits"),
+            reach_text,
             "Review unmet hours or comfort at either speed     "
             + (
                 ", ".join(unset)
@@ -492,6 +497,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if perf.get("services"):
         from bsa.split_system.notes import pages
 
+        if "distribution" in perf:
+            distribution.pages(perf["distribution"], page, row, txt, ink)
         pages(perf["services"], rows, b, page, row, txt, sea, ink, rust, c)
     if coordination:
         issues = coordination["issues"]
@@ -557,6 +564,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     drain_capacity="Check pump and branch limits",
                     window_head="Hold for lintel and fire review",
                     internal_opening="Confirm wall cut and access",
+                    filter_reach="Check loaded filter throw",
                     coil_rating="Check coil flow and rating conditions",
                     operating_point="Measure terminal flow and noise",
                     reach="Check farthest occupied point",

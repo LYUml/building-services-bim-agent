@@ -426,6 +426,11 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
                     text((x - x0) / f - 1.65 * h, (y - y0) / f - 0.5 * h, k, h, True)
                 if split:
                     anchors[doc["entities"][-1]["id"]] = target_id
+    if "distribution" in annual:
+        from bsa.split_system import distribution
+
+        for x, y, value in distribution.cells(lv["rooms"], annual["distribution"]):
+            text(x, y, value, 3.15, y == 219)
     line(513, 161, 831, 161)
     text(524, 144, "04    Checks before installation", 5.6, True)
     for i, note in enumerate(

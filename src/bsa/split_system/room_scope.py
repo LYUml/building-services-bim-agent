@@ -9,7 +9,7 @@ from collections import Counter
 import math
 import unicodedata
 
-from bsa.roomair import design
+from bsa.roomair import capacity, design
 from . import ifc_connections, ifc_voids, storey_choice
 from .sheet_sets import CAPACITY
 
@@ -229,6 +229,7 @@ def evaluate(model, brief, report):
         try:
             product = design.choose(duty, brief)
         except ValueError as err:
+            row["capacity_gap"] = capacity.diagnose(duty, brief)
             failures.append(
                 dict(code="paired_capacity", guid=guid, key=z["key"], reason=str(err))
             )

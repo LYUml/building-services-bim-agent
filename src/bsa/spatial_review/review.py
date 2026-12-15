@@ -306,6 +306,15 @@ def evaluate(m, levels, a, receipt, rows, annual):
             if annual.get("services"):
                 s = annual["services"]["rooms"][key]
                 service_holds(add, key, items, a, annual)
+                states = annual.get("distribution", {}).get(key, {})
+                if "filter" in states.get("review", []):
+                    issue(
+                        "filter_reach",
+                        "High fan coverage below the project target under filter loading.",
+                        distribution=states,
+                        loaded_lps=s["air"]["dirty_lps"],
+                        field_verified=False,
+                    )
                 if s["condensate"]["status"] != "pass":
                     add(
                         "drain_capacity",
@@ -329,6 +338,10 @@ def evaluate(m, levels, a, receipt, rows, annual):
                     state = status(low)
                     if state == "Model":
                         state = t.get("low_duty", {}).get("status", state)
+                    if state == "Model" and {"clean", "loaded"}.intersection(
+                        states.get("review", [])
+                    ):
+                        state = "Check"
                     if state != "Model":
                         issue(
                             "low_fan_reach",
@@ -338,7 +351,7 @@ def evaluate(m, levels, a, receipt, rows, annual):
                             state=state,
                             clean=low["clean"],
                             loaded=low["loaded"],
-                            setout=t.get("low_duty"),
+                            setout=t.get("low_duty") or states or None,
                             field_verified=False,
                         )
             if not t["geometry_screen"]:
@@ -480,6 +493,7 @@ def run(model, brief, issued, out):
         or siting is not None
         or "near_rating" in annual
         or opening_study
+        or "distribution" in info
     ):
         from pypdf import PdfReader
 
@@ -575,6 +589,32 @@ def run(model, brief, issued, out):
         ):
             raise ValueError("Stale service review")
         annual["services"] = service
+        from bsa.split_system import distribution
+
+        if cfg or "distribution" in info:
+            checks = distribution.assess(rooms, measured, b)
+            annual["distribution"] = checks
+        if (
+            "Report" in keys
+            and distribution.TITLE in content
+            and "distribution" not in info
+        ):
+            raise ValueError("Missing installed distribution results")
+        if "distribution" in info:
+            if checks != info["distribution"]:
+                raise ValueError("Distribution differs from the installed system")
+            distribution.verify(content, checks)
+            from bsa.split_system import revision, sheet_sets
+
+            for i, level in enumerate(sheet_sets.paginate(levels), 1):
+                tag = f"M-{i:03d}"
+                record = load(revision.load(d, tag + ".json"))
+                distribution.verify_sheet(
+                    revision.load(d, tag + "/reopened/source-export.dxf"),
+                    record["sheet"],
+                    level,
+                    checks,
+                )
         if "sheets" in info:
             from bsa.split_system import detail
 

@@ -223,7 +223,7 @@ def run(
     from bsa.spatial_review import review
 
     if service:
-        from bsa.split_system import facade
+        from bsa.split_system import distribution, facade
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
         from bsa.split_system import wind, low_speed, wind_design
@@ -238,6 +238,7 @@ def run(
         save(d / "logger-map.json", suggested(traverse, artifacts["Traverse"]))
         artifacts["Logger map"] = digest(d / "logger-map.json")
         data["services"] = service
+        data["distribution"] = distribution.assess(rooms, measured, b)
         if basis:
             change = revision.compare(basis, p, receipt, service, data)
             save(d / "revision.json", change)
@@ -356,6 +357,13 @@ def run(
                     floor,
                     data,
                 )
+            if name.startswith("M-0"):
+                distribution.verify_sheet(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    data["distribution"],
+                )
             if name.startswith("M-0") and controlled:
                 control_report.verify_sheet(
                     d / name / "reopened/source-export.dxf",
@@ -387,6 +395,7 @@ def run(
         raise ValueError("Performance report survey orientation")
     if service:
         facade.verify_report(text, service["rooms"])
+        distribution.verify(text, data["distribution"])
         if sections:
             sheet_sets.verify_report(text, sections)
         if index:
@@ -484,6 +493,7 @@ def run(
         if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
+        **(dict(distribution=data["distribution"]) if service else {}),
         native_review=host.issue_audit.certificate(d),
         **(dict(drawing_sets=sections) if service and sections else {}),
         **(dict(installation_plans=index) if service and index else {}),

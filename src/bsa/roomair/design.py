@@ -10,6 +10,7 @@ from fluids.numerics import interp
 from bsa.field import spaces
 from bsa.field.design import files
 from .survey import prepare, flatten
+from . import capacity
 
 
 def duty(r, b, *, central_outdoor=False):
@@ -58,14 +59,7 @@ def heating(room, b):
 
 
 def choose(load, b):
-    for row in sorted(b["devices"], key=lambda t: t[2]):
-        needs = [load[k] for k in ["cooling_w", "sensible_w", "latent_w", "heating_w"]]
-        caps = [row[2], row[3], row[2] - row[3], row[4]]
-        if all(
-            cap >= q * b["loads"]["margin"] for q, cap in zip(needs, caps, strict=True)
-        ):
-            return row
-    raise ValueError("No paired unit meets all duties")
+    return capacity.select(capacity.targets(load, b["loads"]["margin"]), b["devices"])
 
 
 def diffuser(q_lps, mm, table):
@@ -350,7 +344,12 @@ def validate(b):
             for row in table
         ):
             raise ValueError("Invalid throw data")
-    if b["loads"]["margin"] < 1 or b["loads"]["cool_c"] <= b["loads"]["heat_c"]:
+    if (
+        type(b["loads"]["margin"]) not in (int, float)
+        or not math.isfinite(b["loads"]["margin"])
+        or b["loads"]["margin"] < 1
+        or b["loads"]["cool_c"] <= b["loads"]["heat_c"]
+    ):
         raise ValueError("Check load criteria")
 
 
