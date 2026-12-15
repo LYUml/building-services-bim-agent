@@ -418,6 +418,10 @@ def run(
     text = " ".join(page.extract_text() for page in pdf.pages)
     if "operating_hours" in b["simulation"]:
         operation.verify_report(text, data["base"])
+    if "electricity_basis" in b["simulation"]:
+        from . import electricity
+
+        electricity.verify_report(text, data)
     if data.get("project_frame") and frame.note(data["project_frame"]) not in text:
         raise ValueError("Performance report survey orientation")
     if service:

@@ -131,6 +131,25 @@ The scheduled split study enables ventilation throughout the operating period an
 
 Read the local hours in the Revit room comments and overview drawings. The scheduled study displays the lower occupied pass rate across both air speeds. A failure at either speed requires review even when there are no occupied heating or cooling deviations. A change in daily hours holds a revision for comparison on a consistent basis. Before accepting energy differences, rerun both alternatives with the same schedules, timestep and weather.
 
+## Fixed effective COP for a split study
+
+When a brief imposes a fixed electricity calculation, put the following object inside `simulation` and replace the example with the project's conditions. Without this object the split workflow reports the EnergyPlus electricity meters. Keep the input for the comparisons and subsequent revisions identical.
+
+```json
+{
+  "electricity_basis": {
+    "method": "constant_effective_cop",
+    "heating_cop": 2.75,
+    "cooling_cop": 3.0,
+    "source": "Development comparison only. See the common HVAC task conditions."
+  }
+}
+```
+
+For each hour BSA divides delivered heating and cooling by their respective effective COPs and adds the fan meters once. The split study verifies zero supplemental heat and uses no water pump. The calculation includes both balanced ventilation fans with the room programme. Check the scope separately if the installation has backup heat, pumps or active humidity control.
+
+Read `energy/annual.json`. Within each case `hourly_hvac_kwh` contains 8,760 entries. The first is the hour ending at 01:00 on 1 January. `hvac_peak_hour_kw` is the maximum coincident hourly average power and `peak_hour_ending` gives the first such hour. Site totals and `peak_hour_kw` include lights and equipment. The report compares the fixed calculation against the same simulation's DX electricity in `engine_electricity`. The DX curves still affect coil output and comfort. A change of calculation method cannot establish savings.
+
 ## Automatic control review
 
 When the task allows specific alternative heating setpoints, add the following block at the top level of the split brief. Replace the example with project values, including a source and an electricity allowance for the entire model. Check the controller and permitted deadband. Without this input, the original heating setting remains fixed.

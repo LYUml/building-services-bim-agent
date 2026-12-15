@@ -317,8 +317,10 @@ def solve(r, b, obstacles=()):
 
 def validate(b):
     from .energy import zone_steps
+    from .electricity import validate as validate_electricity
 
     zone_steps(b)
+    validate_electricity(b.get("simulation", {}))
     if "operating_hours" in b.get("simulation", {}):
         from .program import validate_hours
 

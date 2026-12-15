@@ -187,6 +187,10 @@ def plan(m, b, hashes, previous):
         raise ValueError("Revision requires the same split retrofit building and frame")
     if b["simulation"]["epw_sha256"] != brief["simulation"]["epw_sha256"]:
         raise ValueError("Use the same weather for an issue comparison")
+    if b["simulation"].get("electricity_basis") != brief["simulation"].get(
+        "electricity_basis"
+    ):
+        raise ValueError("Use the same electricity basis or reissue both designs")
     if previous["annual"]["base"].get("zone_timesteps_per_hour",4) != energy.zone_steps(b):
         raise ValueError("Use the same EnergyPlus zone timestep or reissue both designs")
     design.validate(b)

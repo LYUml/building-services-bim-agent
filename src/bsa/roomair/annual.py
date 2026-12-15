@@ -8,7 +8,7 @@ import json
 import numpy as np
 from .energy import execute, weather, idf, sha, zone_steps
 from .comfort import pmv_ppd
-from . import operation
+from . import operation, electricity
 
 METERS = [
     "Electricity:Facility",
@@ -153,6 +153,10 @@ def summary(con, rooms, rows, b, *, rating_points=None):
     result = {}
     fans = 0
     cooling = 0
+    fixed = "electricity_basis" in s
+    if fixed:
+        thermal_heat = np.zeros(len(hour))
+        thermal_cool = np.zeros(len(hour))
     for r, t in zip(rooms, rows, strict=True):
         k = r["key"]
         equal(area[k], r["sim_area_m2"], "area " + k)
@@ -197,6 +201,9 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         )
         fans += val(fan, "Fan Electricity Energy") / 3600000
         cooling += val(cool, "Cooling Coil Electricity Energy") / 3600000
+        if fixed:
+            thermal_heat += val(heat, "Heating Coil Heating Energy") / 3600000
+            thermal_cool += val(cool, "Cooling Coil Total Cooling Energy") / 3600000
         temp = val(k, "Zone Mean Air Temperature", "C")
         mrt = val(k, "Zone Mean Radiant Temperature", "C")
         rh = val(k, "Zone Air Relative Humidity", "%")
@@ -246,8 +253,14 @@ def summary(con, rooms, rows, b, *, rating_points=None):
                 )
     equal(fans, hourly[3], "fan energy")
     equal(cooling, hourly[2], "coil cooling energy")
+    basis = {}
+    if fixed:
+        hourly, meters, basis = electricity.estimate(
+            s, month, thermal_heat, thermal_cool, meters, hourly
+        )
     return dict(
         meters=meters,
+        **basis,
         **(
             {"operation": operation.record(s, awake, on, hourly)}
             if on is not None
@@ -291,6 +304,7 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
     if (
         mode in ("initial", "reference", "alternative")
         and base["solar_targets"]
+        or base.get("electricity_basis") != s.get("electricity_basis")
         or "heat_c" in base
         and base["heat_c"] != b["loads"]["heat_c"]
         or "shgc" in base

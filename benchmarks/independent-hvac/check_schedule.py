@@ -128,7 +128,50 @@ def replay(root, mode):
             )
             / 3600000
         )
-        match(engine[~on].sum(), result["operation"]["off_kwh"], "Off hours")
+        target = engine
+        if "electricity_basis" in brief["simulation"]:
+            rule = result["electricity_basis"]
+            require(
+                rule == brief["simulation"]["electricity_basis"]
+                and rule["heating_cop"] == 2.75
+                and rule["cooling_cop"] == 3.0
+                and rule["method"] == "constant_effective_cop",
+                "Common comparison method",
+            )
+            match(result["hourly_hvac_kwh"], effective, "Hourly HVAC at fixed COP")
+            match(result["hvac_peak_hour_kw"], effective.max(), "Hourly peak")
+            match(result["peak_hour_ending"], int(effective.argmax()) + 1, "Peak hour")
+            dx = result["engine_electricity"]
+            match(dx["hvac_kwh"], engine.sum(), "DX electricity")
+            match(dx["hvac_peak_hour_kw"], engine.max(), "DX peak")
+            target = effective
+        match(target.sum(), result["hvac_kwh"], "Annual HVAC electricity")
+        match(target[~on].sum(), result["operation"]["off_kwh"], "Off hours")
+        match(
+            target[awake].sum(),
+            result["operation"]["occupied_kwh"],
+            "Occupied electricity",
+        )
+        match(
+            target[on & ~awake].sum(),
+            result["operation"]["unoccupied_on_kwh"],
+            "Other hours",
+        )
+        all_uses = (
+            target
+            + sum(
+                values(None, p + ":Electricity")
+                for p in ["InteriorLights", "InteriorEquipment"]
+            )
+            / 3600000
+        )
+        match(all_uses.sum(), result["total_kwh"], "Total electricity")
+        match(all_uses.max(), result["peak_hour_kw"], "Total electricity peak")
+        match(
+            np.bincount(np.array(calendar)[:, 1], weights=all_uses)[1:],
+            result["meters"]["Electricity:Facility"]["monthly_kwh"],
+            "Monthly totals",
+        )
     metrics, rooms = annual(
         {
             "hour": list(range(1, 8761)),

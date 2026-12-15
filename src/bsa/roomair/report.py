@@ -82,7 +82,11 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     for x, label, kpi in [
         (36, "CONDITIONED AREA", f"{base['area_m2']:.1f} m2"),
         (242, "ELECTRICITY", f"{base['total_kwh']:.1f} kWh"),
-        (446, "SPACE HVAC", f"{base['hvac_kwh']:.1f} kWh"),
+        (
+            446,
+            "HVAC AT FIXED COP" if "electricity_basis" in base else "SPACE HVAC",
+            f"{base['hvac_kwh']:.1f} kWh",
+        ),
         (
             645,
             "COMFORT AT BOTH SPEEDS",
@@ -383,7 +387,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                 txt(36, 400 + 27 * j, line, 10, sea if j == 0 else quiet, j == 0)
     page(
         "Electricity by month",
-        "Proposed controls. Native hourly meters were checked against monthly and annual registers. Heat and cooling columns show electrical input in kWh.",
+        "Fixed effective COP applied to hourly coil outputs. Heating and cooling show electricity in kWh. See the separate DX sensitivity."
+        if "electricity_basis" in base
+        else "Proposed controls. Native hourly meters were checked against monthly and annual registers. Heat and cooling columns show electrical input in kWh.",
     )
     xs = [41, 125, 221, 313, 398, 482, 577, 674]
     row(
@@ -418,10 +424,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         )
     for j, line in enumerate(
         [
-            f"Peak hourly mean   {base['peak_hour_kw']:.2f} kW electric      |      Heating delivered   {sum(v['heating_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal      |      Cooling removed   {sum(v['cooling_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal",
+            f"Site peak hourly mean   {base['peak_hour_kw']:.2f} kW electric      |      Heating delivered   {sum(v['heating_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal      |      Cooling removed   {sum(v['cooling_thermal_kwh'] for v in base['zones'].values()):.1f} kWh thermal",
             s["station"],
-            f"EnergyPlus 25.2    /    {base.get('zone_timesteps_per_hour',4)} zone steps per hour    /    8760 hours    /    {base['completion']}    /    See completion.json, engine.log and eplusout.err.",
-            f"Heating COP   {s['base_heating_cop']}    |    Cooling COP   {s['base_cooling_cop']}    |    Background   {lz['ach']} ACH    |    Lights   {s['light_w_m2']} W/m2    |    Plug loads   {s['equipment_w_m2']} W/m2",
+            f"EnergyPlus 25.2    /    {base.get('zone_timesteps_per_hour', 4)} zone steps per hour    /    8760 hours    /    {base['completion']}    /    See completion.json, engine.log and eplusout.err.",
+            f"Heating COP   {s.get('electricity_basis', {}).get('heating_cop', s['base_heating_cop'])}    |    Cooling COP   {s.get('electricity_basis', {}).get('cooling_cop', s['base_cooling_cop'])}    |    Background   {lz['ach']} ACH    |    Lights   {s['light_w_m2']} W/m2    |    Plug loads   {s['equipment_w_m2']} W/m2",
             "Simplified glazing placement and opaque surfaces. Shared boundaries assumed adiabatic. Existing envelope, occupancy and ventilation require confirmation.",
         ]
     ):
@@ -661,6 +667,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if "room_program" in b:
         from .program import pages as program_pages
         program_pages(base["zones"],b,page,row,txt,ink,rust)
+    if "electricity_basis" in base:
+        from .electricity import page_electricity
+
+        page_electricity(perf, page, row, txt, ink, rust)
     if "operation" in base:
         from .operation import pages as operation_pages
 

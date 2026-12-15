@@ -4,7 +4,7 @@ from contextlib import closing
 import sqlite3
 import numpy as np
 
-from bsa.roomair import annual, energy, program
+from bsa.roomair import annual, electricity, energy, program
 from . import bank_control, bank_trim, bank_domains
 from .wenta import number
 from .issue import save
@@ -222,10 +222,14 @@ def summary(con, rooms, banks, b, *, hourly=None):
         heat = (q["Heating"] + q["Reheat"]) / 1000
         resistance = q["Reheat"] / 1000 if "heat_rejection" in b["shared_air"] else 0
         power = (
-            cool / s["base_cooling_cop"]
-            + (heat - resistance) / s["base_heating_cop"]
-            + resistance
-            + fans
+            electricity.service(
+                heat - resistance,
+                cool,
+                s["base_heating_cop"],
+                s["base_cooling_cop"],
+                fans,
+                resistance,
+            )
             + total / 1000
         )
         hvac += power

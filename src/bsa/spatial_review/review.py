@@ -496,6 +496,7 @@ def run(model, brief, issued, out):
         or opening_study
         or "distribution" in info
         or "operating_hours" in b.get("simulation", {})
+        or "electricity_basis" in b.get("simulation", {})
     ):
         from pypdf import PdfReader
 
@@ -513,6 +514,10 @@ def run(model, brief, issued, out):
             raise ValueError("Changed IFC")
         room_scope.verify_report(content, m["ifc_scope"])
     design.validate(b)
+    if "electricity_basis" in b.get("simulation", {}):
+        from bsa.roomair import electricity
+
+        electricity.verify_report(content, annual)
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
     if "control_study" in b:
