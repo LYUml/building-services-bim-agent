@@ -95,9 +95,10 @@ def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
         lines = captions[key] if captions else [key]
         for i, line in enumerate(lines):
             page.text(x, y + 5.2 * ((len(lines) - 1) / 2 - i), line, 3, i == 0)
+    return [value[2] for value in result.values()]
 
 
-def dimensions(page, paths, limits, *, blocked=()):
+def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
     """Order extensions by drawing axis, independently of flow direction."""
     frame = sh.box(*limits)
     ink = [*objects(page), *blocked]
@@ -105,26 +106,38 @@ def dimensions(page, paths, limits, *, blocked=()):
     for start, end in paths:
         a, b = sorted([start, end])
         vertical = abs(a[0] - b[0]) < 1e-6
-        if not vertical and abs(a[1] - b[1]) > 1e-6:
+        if not oblique and not vertical and abs(a[1] - b[1]) > 1e-6:
             raise ValueError("Use axis-aligned runs for fan dimensions")
+        span = math.dist(a, b)
+        if not span > 1e-6:
+            raise ValueError("Dimension needs two distinct ends")
+        dx, dy = [(end - start) / span for start, end in zip(a, b)]
         for distance in (12, -12, 8, -8, 16, -16, 21, -21, 26, -26, 32, -32):
-            delta = (-distance, 0) if vertical else (0, -distance)
+            gap = distance if vertical else -distance
+            delta = (-dy * gap, dx * gap)
             c, d = [(x + delta[0], y + delta[1]) for x, y in (a, b)]
-            centre = sh.Point((c[0] + d[0]) / 2, (c[1] + d[1]) / 2)
-            x, y = centre.coords[0]
-            label = (
-                sh.box(x - 6, y - 8, x + 1, y + 8)
-                if vertical
-                else sh.box(x - 8, y - 1, x + 8, y + 6)
+            x, y = (c[0] + d[0]) / 2, (c[1] + d[1]) / 2
+            width = max(8, 1.5 * len(f"{span * page.scale:.2f}")) if oblique else 8
+            label = sh.Polygon(
+                [
+                    (x + u * dx - v * dy, y + u * dy + v * dx)
+                    for u, v in ((-width, -1), (width, -1), (width, 6), (-width, 6))
+                ]
             )
             path = sh.LineString([a, c, d, b])
+            if oblique and (
+                not frame.covers(path)
+                or any(sh.LineString([c, d]).distance(p) < 0.65 for p in ink)
+                or any(path.intersects(p) or label.intersects(p) for p in reserved)
+            ):
+                continue
             if not frame.covers(label) or any(
                 p.intersects(label) for p in ink + printed
             ):
                 continue
             if any(path.intersects(p) for p in printed):
                 continue
-            page.dim(*a, *b, distance if vertical else -distance)
+            page.dim(*a, *b, gap)
             printed.extend([label, path.buffer(0.65)])
             break
         else:

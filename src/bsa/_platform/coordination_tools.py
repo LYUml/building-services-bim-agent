@@ -69,7 +69,7 @@ def catalogue():
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
                  'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('author routed air circuits','bsa coordination author-air-network','bsa_author_air_network',
-                 'original IFC and bsa.routed-air/1 design with terminal duties, routes and pressure allowances','sized round air circuits, reviewed native RVT, plans, registers and source holds'))
+                 'original IFC and bsa.routed-air/1 design or a terminal change against a prior issue','sized round air circuits, reviewed native RVT, plans, registers, linked changes and source holds'))
     rows.append(('room HVAC delivery','bsa coordination deliver-hvac','bsa_deliver_hvac',
                  'IFC or surveyed rooms, room-air brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
@@ -179,6 +179,7 @@ def configure(sub):
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
     routed=commands.add_parser('author-air-network',help='Compile bsa.routed-air/1 circuits and reopen the sized network and DWGs for review')
     for key in ('model','design'):routed.add_argument(key,type=Path)
+    routed.add_argument('--revise-from',type=Path,help='Prior routed issue. Supply a bsa.routed-air-change/1 order as the design.')
     for key in ('out','revit','runner','autocad'):routed.add_argument('--'+key,type=Path,required=key=='out')
     deliver=commands.add_parser('deliver-hvac',help='Design, simulate, issue and reopen a private HVAC review package using the hosts found by Setup')
     for key in ('model','brief'):deliver.add_argument(key,type=Path)
@@ -393,7 +394,7 @@ def dispatch(args):
             hosts={k:v or config['floor_hosts'][k] for k,v in hosts.items()}
         if args.operation=='author-air-network':
             from .plant.routed_issue import run
-            result=run(args.model,args.design,args.out,**hosts)
+            result=run(args.model,args.design,args.out,revise_from=args.revise_from,**hosts)
         elif args.operation=='deliver-hvac':
             from .roomair.delivery import run
             result=run(args.model,args.brief,args.out,weather=args.weather,work=args.work,

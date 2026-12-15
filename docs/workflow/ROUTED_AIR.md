@@ -7,7 +7,7 @@ bsa coordination author-air-network building.ifc circuits.json --out First
 bsa coordination author-air-network building.ifc changed.json --out Changed
 ```
 
-Use project-relative paths under the selected project. Setup supplies the host paths. The MCP equivalent is `bsa_author_air_network(model, design, out)`. Start the server with the licensed Revit, runner and AutoCAD paths. The destination must be new. Preserve the initial source and issue. Changes are a fresh compilation, so compare stable project marks and the original room GUIDs across issues. Revit instance IDs are local to each issue.
+Use project-relative paths under the selected project. Setup supplies the host paths. The MCP equivalent is `bsa_author_air_network(model, design, out)`. Start the server with the licensed Revit, runner and AutoCAD paths. The destination must be new. Preserve the initial source, issue and the returned `receipt_sha256`. For a [linked terminal change](#change-a-terminal) keep this digest separately. Each issue is compiled afresh. Compare stable project marks and room identities across issues. Revit instance IDs are local to each issue.
 
 ## Prepare the design
 
@@ -48,4 +48,38 @@ The author derives duty from the leaves, selects sizes against velocity, frictio
 
 `design.json` retains the source values. `plan.json` records the derived service graph, selected geometry, opening requests, pressure changes and original IFC holds. `Air.rvt` is independently reopened. Check `NativeReview/check.json`, `physical-paths.json`, the editable Revit views and the itemized schedules. M-101 onwards show the floors. M-601 onwards give the reopened straight run quantities and circuit pressure calculations. Inspect every AutoCAD plot, room, dimension, arrow and label. A failed operation leaves diagnostics in its destination and no successful `routed-issue.json`. Reissue in a fresh directory after changing the authoritative source.
 
+The automatic aligned dimensions include oblique straight runs. Each plan's `dimensioned_ducts_mm` in `routed-issue.json` gives the length by duct mark. The author checks native dimension scale, unmodified dimension text, length and both extension points against a single level run's reopened ports. A drawing with a correct number on a displaced pair of extension lines fails this check. Labels include the room and branch where space permits. Use the register for the full list. Review the plotted dimension placement and completeness separately. A failure during plotting or change comparison keeps the native model in `host/Unissued.rvt`.
+
 This output is an air coordination package for review. It does not establish building coverage, product performance, refrigeration or drainage design, annual energy, comfort or field performance. The [full HVAC delivery](SHARED_AIR.md) and independent acceptance gates still apply.
+
+## Change a terminal
+
+Save a change order in the project. Replace the sample hash, reason, mark, duty and survey coordinates with the actual instruction. Keep the original model and the entire previous issue. Use a baseline issued with a separate `receipt_sha256` and a byte-preserved `design.json`.
+
+```json
+{
+  "schema": "bsa.routed-air-change/1",
+  "previous_sha256": "digest returned when First was issued",
+  "source": "Coordination example only. Increase East and move it along its run.",
+  "preserve_room_balance": true,
+  "terminals": {"East": {"xyz": [7.12,4,2.6], "duty_m3h": 190}}
+}
+```
+
+```powershell
+bsa coordination author-air-network building.ifc change.json --revise-from First --out Revised
+```
+
+In MCP use `bsa_author_air_network(model="building.ifc", design="change.json", revise_from="First", out="Revised")`. A terminal can change position, duty or both. Its note and any explicit branch end move with it. BSA preserves the existing supply minus return at each room and unit. If the task changes supply alone, only a single matching return at that same unit and room can take the difference automatically. With multiple returns, give the revised duties explicitly. Changing extract duties, transfer arrangements or the outdoor air ratio requires the full design. A new bend, an undersized collar or a transverse move that needs new routing also requires an updated circuit design.
+
+Inspect `change.json`, the revised `design.json` and `revision.json`. The comparison records manual and automatic edits, before and after positions, native flow and display values, changed duct sections and lengths, critical paths, calculated balancing pressures and unaffected circuits. The previous issue and native evidence are checked again before the new receipt is released. A failed change leaves the original in place and records a hold in the new directory. Review the new plots and keep the new receipt digest for the next instruction.
+
+## Use a section when the IFC has no spaces
+
+Run the [section survey](IFC_ROOM_AIR.md#check-a-section-for-air-coordination) on the original IFC. Only cells with `coordination.status` equal to `needs_use` can be selected. Inspect the evidence against the building and task. Replace each room entry in the design with the following form, using a real cell ID from that survey and a project-specific basis for the use.
+
+```json
+{"Room1": {"cell": "F123-C001", "use": "Office", "basis": "Assumed use for a routing study. Confirm with the client."}}
+```
+
+Keep local room and equipment keys stable across issues. The author repeats the survey against the locked IFC digest, checks the installed service envelopes and uses the local keys for derived rooms. It rejects mixed cell and space identities. Inspect `room_cells`, `unselected_cells` and `source_pending` in `plan.json`. The section evidence includes the cut, wall and opening identities, the supporting planes and the stated basis. The original IFC remains unchanged. Confirm every opening, occupancy, escape route and ceiling condition independently. The routed design still requires the circuit, component and pressure data above.

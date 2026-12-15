@@ -244,7 +244,7 @@ def run(plan, model, folder, revit, runner, *, source=None):
     return result
 
 
-def certificate(folder, *, files=None):
+def certificate(folder, *, files=None, staged=False):
     """Bind the saved issue to the readonly evidence again at delivery time."""
     review = folder / "NativeReview"
     path = review / "check.json"
@@ -256,7 +256,7 @@ def certificate(folder, *, files=None):
     meta = proof["native"]
     evidence = [
         (path, receipt_hash),
-        (folder / "Air.rvt", meta["sha256"]),
+        (folder / ("host/Unissued.rvt" if staged else "Air.rvt"), meta["sha256"]),
         (folder / "plan.json", proof["source_sha256"]),
         (folder / "reopened.json", proof["author_sha256"]),
         (review / "services.json", meta["capture_sha256"]),

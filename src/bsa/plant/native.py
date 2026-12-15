@@ -111,7 +111,7 @@ def room_controls(plan, data):
         raise ValueError("Reopened room controls differ at " + ", ".join(changed))
 
 
-def author(m, b, a, out, revit, runner):
+def author(m, b, a, out, revit, runner, *, stage_only=False):
     interference.planned(a["ducts"], a.get("services", {}).get("pipes", {}))
     templates = (
         Path(os.environ["ProgramData"])
@@ -181,5 +181,6 @@ def author(m, b, a, out, revit, runner):
         and file_hash(out / "plan.json") != source
     ):
         raise ValueError("Source or reviewed native files changed before promotion")
-    candidate.rename(final)
+    if not stage_only:
+        candidate.rename(final)
     return data, status

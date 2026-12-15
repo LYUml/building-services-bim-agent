@@ -76,7 +76,16 @@ def generate(data, destination):
         text(939, 748, f"SECTION    {n:02d}    /    {len(ordered):02d}", 11, True)
         line(911, 100, 911, 722, "#ADC1C8")
         for row, p in shapes:
-            draw(p, "#CAEBE6" if row["doors"] else "#F5E3C4")
+            fill = "#CAEBE6" if row["doors"] else "#F5E3C4"
+            if "coordination" in row:
+                fill = (
+                    "#CAEBE6"
+                    if row["coordination"]["status"] == "needs_use"
+                    else "#F5E3C4"
+                )
+            if row.get("vertical", {}).get("status") == "review":
+                fill = "#E5D9F7"
+            draw(p, fill)
         for p in walls:
             draw(p, ink)
         for item, p in windows:
@@ -125,18 +134,37 @@ def generate(data, destination):
             y = 686 - idx * 33
             text(940, y, label, 11)
             text(1116, y, val, 11, True)
-        line(940, 557, 1149, 557)
+        if "vertical_review" in data:
+            bounded = sum(c["vertical"]["status"] == "bounded" for c, _ in shapes)
+            text(940, 554, "Floor and soffit found", 11)
+            text(1116, 554, bounded, 11, True)
+        line(940, 539, 1149, 539)
         for idx, (shade, label) in enumerate(
             [
                 (ink, "Cut wall"),
-                ("#CAEBE6", "Cell with door contact"),
-                ("#F5E3C4", "Other enclosed region"),
+                (
+                    "#CAEBE6",
+                    "Needs project use"
+                    if "vertical_review" in data
+                    else "Cell with door contact",
+                ),
+                (
+                    "#F5E3C4",
+                    "Check plan and openings"
+                    if "vertical_review" in data
+                    else "Other enclosed region",
+                ),
                 ("#148379", "Hosted door opening"),
                 ("#609FD3", "Hosted window opening"),
                 ("#C05B1D", "Unresolved incidence"),
+                *(
+                    [("#E5D9F7", "Check floor or soffit")]
+                    if "vertical_review" in data
+                    else []
+                ),
             ]
         ):
-            y = 517 - idx * 29
+            y = 517 - idx * 27
             square(940, y, shade)
             text(962, y + 2, label)
         text(940, 314, "Before assigning a use", 13, True, teal)
@@ -150,8 +178,8 @@ def generate(data, destination):
                 "Verify all heights, external openings,",
                 "missing inserts and room boundaries.",
                 "",
-                "See survey.json for all cell IDs, plan",
-                "section areas and opening references.",
+                "See survey.json for cell IDs, opening",
+                "references and height evidence.",
             ]
         ):
             text(940, 289 - idx * 16, s, 10, False, secondary)

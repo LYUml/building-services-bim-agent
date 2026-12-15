@@ -131,24 +131,51 @@ def context(plan, data, source):
     selected = source["rooms"]
     if not selected or len({identity(k) for k in selected}) != len(selected):
         raise ValueError("Missing or duplicate rooms")
-    if len({r["guid"] for r in selected.values()}) != len(selected):
-        raise ValueError("Duplicate selected IFC room")
-    wanted = [r["guid"] for r in selected.values()]
-    ifc_voids.check_rooms(data, wanted)
-    if ifc_footprint.selected_holds(data, wanted):
-        raise ValueError("Review selected IFC room outlines before authoring")
     floors = spaces.parse(data)
-    by_guid = {
-        e["guid"]: e
-        for scene in floors.values()
-        for e in scene
-        if e["category"] == "area"
-    }
+    plan["source_pending"] = list(data["pending"])
+    if any("cell" in r for r in selected.values()):
+        from bsa.split_system import ifc_cells
+
+        profiles, evidence, remaining = ifc_cells.resolve(data, selected)
+        plan.update(
+            room_cells=evidence,
+            unselected_cells=remaining,
+            room_guids={},
+            unselected_rooms=[],
+        )
+        plan["source_pending"].extend(data["vertical_review"]["pending"])
+        for floor in sorted({v["floor"] for v in profiles.values()}):
+            plan["source_pending"].extend(data["enclosure_review"][floor]["pending"])
+        plan["source_pending"].append(
+            dict(
+                reason="Coordination rooms derived from sections. Confirm uses, access, ceilings and missing partitions.",
+                cells=sorted(v["cell"] for v in evidence.values()),
+            )
+        )
+    else:
+        for r in selected.values():
+            fields(r, "guid use")
+        wanted = [r["guid"] for r in selected.values()]
+        if len(set(wanted)) != len(selected):
+            raise ValueError("Duplicate selected IFC room")
+        ifc_voids.check_rooms(data, wanted)
+        if ifc_footprint.selected_holds(data, wanted):
+            raise ValueError("Review selected IFC room outlines before authoring")
+        by_guid = {
+            e["guid"]: e
+            for scene in floors.values()
+            for e in scene
+            if e["category"] == "area"
+        }
+        if set(wanted) - by_guid.keys():
+            raise ValueError("Selected IFC room missing from the survey")
+        profiles = {k: by_guid[r["guid"]] for k, r in selected.items()}
+        plan["room_guids"] = {k: v["guid"] for k, v in profiles.items()}
+        plan["unselected_rooms"] = sorted(data["rooms"].keys() - set(wanted))
     rooms = {}
     levels = {}
     for key, record in selected.items():
-        fields(record, "guid use")
-        e = by_guid[record["guid"]]
+        e = profiles[key]
         room = rooms[key] = dict(e, key=key, kind=record["use"])
         if (
             not isinstance(room["kind"], str)
@@ -178,7 +205,12 @@ def context(plan, data, source):
             n["floor"] = ordered.index(floor)
             if n["kind"] == "terminal":
                 room = rooms[n["room"]]
-                if floor != room["floor"] or not room["p"].covers(p):
+                if (
+                    floor != room["floor"]
+                    or not room["p"].covers(p)
+                    or low < room["z"]
+                    or top > room["z"] + room["h"] + 1e-6
+                ):
                     raise ValueError("Terminal outside its room " + tag)
                 assigned.add(n["room"])
         for room in rooms.values():
@@ -198,9 +230,6 @@ def context(plan, data, source):
         cuts = obstacles(plan, floors[floor], rows, policy)
         level = bank_space.context(data, levels[floor], {"banks": [{"cuts": cuts}]})
         plan["levels"].append(dict(level, air_openings=cuts))
-    plan["room_guids"] = {k: v["guid"] for k, v in rooms.items()}
-    plan["source_pending"] = data["pending"]
-    plan["unselected_rooms"] = sorted(data["rooms"].keys() - set(wanted))
     plan["storeys"] = ordered
 
     def printed(value, fallback, n):
@@ -218,7 +247,7 @@ def context(plan, data, source):
         for k in ordered
     }
     numbers = {
-        k: printed(data["rooms"][v["guid"]].get("number"), k, 12)
+        k: printed(data["rooms"].get(v.get("guid"), {}).get("number"), k, 12)
         for k, v in rooms.items()
     }
     if len(set(v.casefold() for v in numbers.values())) != len(numbers):

@@ -1,6 +1,7 @@
 """Plans and branch registers from reopened quantities in survey coordinates."""
 
 import math
+import ezdxf
 import shapely as sh
 
 from . import bank_annotation, bank_sheet
@@ -19,7 +20,11 @@ def cover(plan, register=False):
         source="Air distribution"
         + ("    /    IFC    " + plan["ifc_sha256"][:16] if register else ""),
         ifc_sha256=plan["ifc_sha256"],
-        credit="Proposed air circuits. Confirm plant, service access, openings and structural approval.",
+        credit=(
+            "Rooms from wall sections. Check assumed uses, access, soffits and openings."
+            if plan.get("room_cells")
+            else "Proposed air circuits. Confirm plant, service access, openings and structural approval."
+        ),
         label="HVAC    /    DUCTWORK",
         building="Air distribution",
         ifc_scope=dict(storey="Branch coordination"),
@@ -35,12 +40,52 @@ def envelope(page, shape, layer):
             page.poly([page.world(x, y) for x, y in list(loop.coords)[:-1]], layer)
 
 
-def floor(plan, receipt, index, name):
-    lv = plan["levels"][index]
+def floor_parts(plan, index):
     nodes = {k: n for k, n in plan["nodes"].items() if n["floor"] == index}
     ducts = {
         k: r for k, r in plan["ducts"].items() if r["a"] in nodes or r["b"] in nodes
     }
+    return nodes, ducts
+
+
+def check_dimensions(plan, receipt, index, path):
+    """Tie each AutoCAD extension line to the actual pair of Revit ports."""
+    doc = ezdxf.readfile(path)
+    _, ducts = floor_parts(plan, index)
+    dims = doc.modelspace().query("DIMENSION")
+    if doc.units != 4 or not dims:
+        raise ValueError("Expected a dimensioned floor in millimetres")
+    result = {}
+    for dim in dims:
+        if (
+            dim.dimtype not in (0, 1)
+            or dim.dxf.text not in (None, "", "<>")
+            or dim.override().get("dimlfac", 1) != 1
+        ):
+            raise ValueError("Expected an automatic full-scale duct dimension")
+        ends = [dim.dxf.defpoint2.vec2, dim.dxf.defpoint3.vec2]
+        length = dim.get_measurement()
+        matches = []
+        for mark in ducts:
+            run = receipt["items"][mark]
+            a, b = (p["xyz"] for p in run["ports"])
+            if abs(a[2] - b[2]) > 1e-6 or abs(1000 * run["m"] - length) > 0.01:
+                continue
+            millimetres = [(1000 * x, 1000 * y) for x, y, _ in (a, b)]
+            if any(
+                all(math.dist(p, q) <= 0.01 for p, q in zip(order, ends))
+                for order in (millimetres, millimetres[::-1])
+            ):
+                matches.append(mark)
+        if len(matches) != 1 or matches[0] in result:
+            raise ValueError("Check dimension endpoints against reopened duct ports")
+        result[matches[0]] = length
+    return result
+
+
+def floor(plan, receipt, index, name):
+    lv = plan["levels"][index]
+    nodes, ducts = floor_parts(plan, index)
     shapes = {tag: p for tag, p, _, _ in bodies(plan) if tag in nodes or tag in ducts}
     outlines = [sh.Polygon(r["ring"]) for r in lv["boundaries"]]
     x, y, u, v = sh.total_bounds([*outlines, *shapes.values()])
@@ -116,29 +161,64 @@ def floor(plan, receipt, index, name):
                 plan["ducts"][branches[k]]["system"]
             ]
             captions[k] = [mode + "  " + k, f"D{row['mm']:g}   {row['q']:.1f}"]
-    # Dimension the actual end faces of a long level run in model coordinates.
+    # Reserve a legible reference before labelling. Add other run lengths
+    # only where their extension lines also clear all final annotations.
+    frame = (13, 175, 824, 524)
     candidates = sorted(
         (r for r in ducts.values() if abs(r["start"][2] - r["end"][2]) < 1e-6),
         key=lambda r: -r["m"],
     )
+    reserved = []
+    deferred = []
     for r in candidates:
         pair = [page.world(*r[side][:2]) for side in ("start", "end")]
-        if math.dist(*pair) < 20 or min(abs(a - b) for a, b in zip(*pair)) > 1e-6:
+        if math.dist(*pair) < 20:
+            continue
+        if reserved:
+            deferred.append(pair)
             continue
         try:
-            blocked.extend(
+            reserved = bank_annotation.dimensions(
+                page, [pair], frame, blocked=blocked, oblique=True
+            )
+        except ValueError:
+            continue
+    if not reserved:
+        raise ValueError("No legible aligned duct dimension on " + name)
+    detailed = {k: list(v) for k, v in captions.items()}
+    for k in anchors.keys() & branches.keys():
+        room = plan["room_numbers"][nodes[k]["room"]]
+        detailed[k].append(f"Rm {room}   /   {branches[k]}")
+    for lines in (detailed, captions):
+        try:
+            boxes = bank_annotation.tags(
+                page,
+                anchors,
+                (12, 175, 824, 524),
+                blocked + reserved,
+                offsets=offsets,
+                captions=lines,
+            )
+        except ValueError:
+            if lines is captions:
+                raise
+        else:
+            reserved.extend(boxes)
+            break
+    for pair in deferred:
+        try:
+            reserved.extend(
                 bank_annotation.dimensions(
-                    page, [pair], (13, 175, 824, 524), blocked=blocked
+                    page,
+                    [pair],
+                    frame,
+                    blocked=blocked,
+                    oblique=True,
+                    reserved=reserved,
                 )
             )
         except ValueError:
             continue
-        break
-    else:
-        raise ValueError("No legible aligned duct dimension on " + name)
-    bank_annotation.tags(
-        page, anchors, (12, 175, 824, 524), blocked, offsets=offsets, captions=captions
-    )
     for p, ink in background:
         envelope(page, p, ink)
     page.line(9, 157, 826, 157)

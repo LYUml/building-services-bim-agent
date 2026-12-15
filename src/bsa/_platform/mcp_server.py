@@ -145,7 +145,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_survey_ifc_air(model:str,out:str,brief:str|None=None)->dict[str,Any]:
-        """Read IFC rooms, openings and wall evidence. Check void_review for unfilled wall exclusions, area_review and Footprints.pdf for plan and section conflicts, wall_sections for missing boundaries and enclosure_review for door contacts when no rooms exist. A named storey brief maps uses and checks duties. Use building.json only when prepared."""
+        """Read IFC rooms, openings and wall evidence. Check void_review, area_review and wall_sections. Without rooms, inspect vertical_review and the floor, soffit, intrusion and coordination evidence in enclosure_review. Only needs_use cells can enter bsa_author_air_network with a project use and basis. Use building.json only when prepared."""
         return invoke("bsa.split_system.ifc_survey.run",local(model),local(out),brief=local(brief) if brief else None)
 
     @server.tool(annotations=write)
@@ -188,12 +188,13 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
                       revise_from=local(revise_from) if revise_from else None,proposal=local(proposal) if proposal else None,revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
 
     @server.tool(annotations=write)
-    def bsa_author_air_network(model:str,design:str,out:str)->dict[str,Any]:
-        """Size and author a project-routed round air network from the original IFC and a bsa.routed-air/1 design. Independent Revit port, duty and schedule checks and AutoCAD readback in a fresh directory. For review only. Use bsa_deliver_hvac for the supported full simulation and performance package."""
+    def bsa_author_air_network(model:str,design:str,out:str,revise_from:str|None=None)->dict[str,Any]:
+        """Size and author round air circuits from the original IFC and a bsa.routed-air/1 design. Select rooms by guid and use. Without IFC spaces use a needs_use cell, use and basis. Retain receipt_sha256. For a terminal change supply a bsa.routed-air-change/1 order as design and the previous issue as revise_from. Rechecks Revit ports, duties, schedules and AutoCAD readback. For review only. Use bsa_deliver_hvac for full simulation."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.plant.routed_issue.run",local(model),local(design),local(out),
-                      revit=revit,runner=pyrevit_runner,autocad=options["autocad"])
+                      revit=revit,runner=pyrevit_runner,autocad=options["autocad"],
+                      revise_from=local(revise_from) if revise_from else None)
 
     @server.tool(annotations=write)
     def bsa_deliver_hvac(model:str,brief:str,weather:str,out:str,work:str|None=None,revise_from:str|None=None,previous_sha256:str|None=None,siting_seed:str|None=None)->dict[str,Any]:

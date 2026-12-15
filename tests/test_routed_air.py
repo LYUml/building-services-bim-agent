@@ -17,6 +17,7 @@ from bsa.plant import (
     routed_air as net,
     routed_context as site,
     routed_issue as issue,
+    routed_revision as revision,
     routed_sheets,
 )
 from bsa.field.routes import section
@@ -126,7 +127,202 @@ def test_arbitrary_marks_reach_both_native_views(design, monkeypatch):
         texts = [r["text"] for r in doc["entities"] if r["kind"] == "text"]
         assert {"Red", "Blue", "AirBack", "Short", "Inlet"} <= set(texts)
         if name == "M-101":
-            assert any(e["kind"] == "dimension" for e in doc["entities"])
+            assert sum(e["kind"] == "dimension" for e in doc["entities"]) == 4
+            assert {"Rm 101 / Short", "Rm 101 / Far", "Rm 101 / Inlet"} <= {
+                " ".join(s.split()) for s in texts
+            }
+
+
+def test_failed_plot_never_promotes_rvt(tmp_path, design, monkeypatch):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    project = tmp_path / "source.ifc"
+    project.write_text("test")
+    design["ifc_sha256"] = issue.digest(project)
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(design))
+    out = tmp_path / "attempt"
+    monkeypatch.setattr(issue.ifc_survey, "survey", lambda *args: survey())
+
+    def staged(_, __, plan, folder, *args, stage_only):
+        assert stage_only
+        (folder / "host").mkdir()
+        (folder / "host/Unissued.rvt").write_bytes(b"test")
+        return dict(items={**plan["nodes"], **plan["ducts"]}), 0
+
+    def failed(*args, **kwargs):
+        raise ValueError("Failed plot")
+
+    monkeypatch.setattr(native, "author", staged)
+    monkeypatch.setattr(issue, "verify", lambda *args: {})
+    monkeypatch.setattr(
+        issue.issue_audit, "certificate", lambda folder, staged: {"staged": staged}
+    )
+    monkeypatch.setattr(issue.drawing_document, "run", failed)
+    with pytest.raises(ValueError, match="Failed plot"):
+        issue.run(project, spec, out, revit=None, runner=None, autocad=None)
+    assert (out / "host/Unissued.rvt").read_bytes() == b"test"
+    assert issue.read_json(out / "hold.json")["stage"] == "drawings"
+    assert not (out / "Air.rvt").exists() and not (out / "routed-issue.json").exists()
+
+
+def mock_reopened(plan):
+    items = {k: dict(mm=r["mm"], q=r["q"], m=r["m"]) for k, r in plan["ducts"].items()}
+    for mark in air_tables.terminal_branches(plan):
+        node = plan["nodes"][mark]
+        items[mark] = dict(
+            xyz=list(node["xyz"]),
+            airflow=node["duty_m3h"],
+            displayed_flow=dict(text=str(node["duty_m3h"])),
+        )
+    return dict(items=items)
+
+
+def test_linked_terminal_revision(design):
+    before = net.compile_network(design)
+    n = design["nodes"]["Red"]
+    x, y, z = n["xyz"]
+    order = dict(
+        source="Controlled change",
+        previous_sha256="a" * 64,
+        terminals=dict(Red=dict(xyz=[x, y + 0.25, z], duty_m3h=170)),
+    )
+    baseline = copy.deepcopy(design)
+    after, auto = revision.amend(design, before, order["terminals"])
+    assert design == baseline
+    assert after["nodes"]["Red"]["label"][1] == pytest.approx(n["label"][1] + 0.25)
+    assert after["nodes"]["AirBack"]["duty_m3h"] == 295
+    assert set(auto) == {"AirBack"}
+    result = net.compile_network(after)
+    old = (design, before, mock_reopened(before))
+    live = mock_reopened(result)
+    proof = revision.compare(old, result, live, order, auto)
+    assert proof["unchanged_terminals"] == 1
+    assert set(proof["ducts"]) == {"Short", "Inlet", "Main"}
+    assert proof["ducts"]["Main"]["after"]["flow_m3h"] == 295
+    assert proof["affected_circuits"] == ["Primary", "Return"]
+    assert set(proof["pressure"]) == {"Primary", "Return"}
+    for mark, field, value in (
+        ("Blue", "airflow", 0),
+        ("Blue", "xyz", [0, 0, 0]),
+        ("Blue", "displayed_flow", {"text": "0"}),
+        ("Far", "mm", 80),
+        ("Far", "q", 0),
+        ("Far", "m", 1.5),
+    ):
+        bad = copy.deepcopy(live)
+        bad["items"][mark][field] = value
+        with pytest.raises(ValueError, match=mark):
+            revision.compare(old, result, bad, order, auto)
+
+
+@pytest.mark.parametrize(
+    "problem",
+    ["other_room", "ambiguous", "manual", "zero", "same", "unknown", "off_axis"],
+)
+def test_unsupported_terminal_change_keeps_original(design, problem):
+    before = net.compile_network(design)
+    requests = dict(Red=dict(duty_m3h=130))
+    if problem == "other_room":
+        design["nodes"]["AirBack"]["room"] = "202"
+    if problem == "ambiguous":
+        before["nodes"]["Extra"] = copy.deepcopy(before["nodes"]["AirBack"])
+        design["nodes"]["Extra"] = copy.deepcopy(design["nodes"]["AirBack"])
+        before["ducts"]["ExtraReturn"] = dict(before["ducts"]["Inlet"], a="Extra")
+    if problem == "manual":
+        requests["AirBack"] = dict(duty_m3h=200)
+    if problem == "zero":
+        requests["Red"]["duty_m3h"] = 0
+    if problem == "same":
+        requests["Red"]["duty_m3h"] = 110
+    if problem == "unknown":
+        requests["Fake"] = requests.pop("Red")
+    if problem == "off_axis":
+        requests["Red"]["xyz"] = [5.1, 6, 2.65]
+    baseline = copy.deepcopy(design)
+    with pytest.raises(ValueError):
+        changed, _ = revision.amend(design, before, requests)
+        net.compile_network(changed)
+    assert design == baseline
+
+
+def test_move_explicit_terminal_port_at_the_same_offset(design):
+    branch = design["circuits"]["Primary"]["ducts"]["Short"]
+    plan = net.compile_network(design)
+    for field in ("start", "end"):
+        branch[field] = list(plan["ducts"]["Short"][field])
+        branch[field][0] += 0.02
+    before = net.compile_network(design)
+    after, auto = revision.amend(design, before, dict(Red=dict(xyz=[5, 6.2, 2.65])))
+    new = net.compile_network(after)["ducts"]["Short"]
+    assert not auto
+    assert new["start"] == branch["start"]
+    assert new["end"][0] == branch["end"][0]
+    assert new["m"] == pytest.approx(before["ducts"]["Short"]["m"] + 0.2)
+
+
+@pytest.mark.parametrize(
+    "tamper", ["receipt", "drawing", "design", "model", "comparison", "nested"]
+)
+def test_prior_issue_binding(tmp_path, monkeypatch, design, tamper):
+    monkeypatch.setattr(revision.workspace, "allowed", lambda p: True)
+    monkeypatch.setattr(
+        revision.issue_audit, "certificate", lambda p: {"status": "model"}
+    )
+    folder = tmp_path / "prior"
+    folder.mkdir()
+
+    def file(name, data):
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+        return revision.digest(path)
+
+    sha = file("design.json", design)
+    model = design["ifc_sha256"]
+    plan = dict(design_sha256=sha, ifc_sha256=model)
+    file("reopened.json", {})
+    sheet = dict(
+        dwg_sha256=file("M-101/Drawing.dwg", "a"),
+        pdf_sha256=file("M-101/Drawing.pdf", "b"),
+    )
+    report = dict(
+        schema="bsa.routed-air-issue/1",
+        status="issued_for_review",
+        design_sha256=sha,
+        ifc_sha256=model,
+        plan_sha256=file("plan.json", plan),
+        native_review={"status": "model"},
+        drawings={"M-101": sheet},
+        revision=dict(
+            order_sha256=file("change.json", {}),
+            comparison_sha256=file("revision.json", {}),
+        ),
+    )
+    order = dict(
+        schema="bsa.routed-air-change/1",
+        source="Test",
+        terminals=dict(Red=dict(duty_m3h=120)),
+        preserve_room_balance=True,
+        previous_sha256=file("routed-issue.json", report),
+    )
+    out = tmp_path / "next"
+    assert revision.bind(folder, out, model, order) == (design, plan, {})
+    if tamper == "model":
+        model = "wrong"
+    elif tamper == "nested":
+        out = folder / "next"
+    else:
+        file(
+            {
+                "drawing": "M-101/Drawing.dwg",
+                "design": "design.json",
+                "receipt": "routed-issue.json",
+                "comparison": "revision.json",
+            }[tamper],
+            "altered",
+        )
+    with pytest.raises(ValueError):
+        revision.bind(folder, out, model, order)
 
 
 def test_revise_from_terminal_demands(design):
@@ -280,3 +476,165 @@ def test_stale_ifc_leaves_hold(tmp_path, monkeypatch, design):
         issue.run(model, src, out, revit=None, runner=None, autocad=None)
     assert json.loads((out / "hold.json").read_bytes())["stage"] == "design"
     assert not (out / "routed-issue.json").exists()
+
+
+@pytest.mark.parametrize(
+    "fault", ["ok", "shift", "other_floor", "override", "factor", "short", "missing"]
+)
+def test_oblique_dimensions_match_reopened_ports(tmp_path, fault):
+    import ezdxf
+
+    dwg = ezdxf.new(setup=True, units=4)
+    if fault != "missing":
+        delta = 30 if fault == "shift" else 0
+        line = dwg.modelspace().add_aligned_dim(
+            (600 + delta, 800),
+            (delta, 0),
+            120,
+            override={"dimlfac": 2 if fault == "factor" else 1},
+        )
+        line.render()
+        if fault == "override":
+            line.dimension.dxf.text = "1000"
+    path = tmp_path / "source-export.dxf"
+    dwg.saveas(path)
+    nodes = {k: dict(floor=int(fault == "other_floor")) for k in ("T", "U")}
+    plan = dict(nodes=nodes, ducts={"R": dict(a="U", b="T")})
+    run = dict(
+        m=0.8 if fault == "short" else 1,
+        ports=[dict(xyz=[0, 0, 3]), dict(xyz=[0.6, 0.8, 3])],
+    )
+    receipt = dict(items={"R": run})
+    if fault == "ok":
+        proof = routed_sheets.check_dimensions(plan, receipt, 0, path)
+        assert proof == {"R": pytest.approx(1000)}
+    else:
+        with pytest.raises(ValueError, match="dimension"):
+            routed_sheets.check_dimensions(plan, receipt, 0, path)
+
+
+def cell_survey(design):
+    design["rooms"] = {
+        "101": dict(
+            cell="Floor-C001",
+            use="Test room",
+            basis="Assumed use for branch coordination",
+        )
+    }
+    cell = dict(
+        id="Floor-C001",
+        wkt=sh.box(0, 0, 10, 8).wkt,
+        holes=0,
+        doors=["D"],
+        windows=[],
+        walls=["W"],
+        vertical=dict(
+            status="bounded",
+            height_m=3.2,
+            floor=dict(z_m=0, sources=[dict(guid="S")], complete=True),
+            soffit=dict(z_m=3.2, sources=[dict(guid="R")], complete=True),
+        ),
+    )
+    wall = dict(
+        id="w1",
+        guid="W",
+        kind="WALL",
+        category="separator",
+        floor="Floor",
+        wkt=sh.box(-0.1, 0, 0, 8).wkt,
+        z=0,
+        h=3.2,
+    )
+    return dict(
+        elements=[wall],
+        rooms={},
+        pending=[],
+        vertical_review=dict(pending=[]),
+        enclosure_review=dict(
+            Floor=dict(
+                cut_m=1.2,
+                cells=[cell],
+                pending=[],
+                openings=[
+                    dict(kind="DOOR", guid="D", adjacent=["Floor-C001", "unbounded"])
+                ],
+            )
+        ),
+    )
+
+
+def test_assumed_cell_never_becomes_source_space(design, monkeypatch):
+    data = cell_survey(design)
+    original = copy.deepcopy(data)
+    monkeypatch.setattr(issue.ifc_survey, "survey", lambda model, sha: data)
+    plan = issue.build(None, design, design["ifc_sha256"])
+    assert data == original
+    assert not plan["room_guids"] and not plan["design_accepted"]
+    assert plan["room_cells"]["101"]["cell"] == "Floor-C001"
+    assert plan["room_areas_m2"] == {"101": 80}
+    assert (
+        plan["source_pending"]
+        and "wall sections" in routed_sheets.cover(plan)["credit"]
+    )
+    assert plan["levels"][0]["boundaries"][0]["key"] == "101"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "door",
+        "height",
+        "basis",
+        "identity",
+        "geometry",
+        "void",
+        "storey",
+        "ambiguous",
+        "links",
+    ],
+)
+def test_unverified_cell_withholds_model(design, fault):
+    data = cell_survey(design)
+    cell = data["enclosure_review"]["Floor"]["cells"][0]
+    if fault == "door":
+        cell["doors"] = []
+    if fault == "height":
+        cell["vertical"]["soffit"]["complete"] = False
+    if fault == "basis":
+        design["rooms"]["101"]["basis"] = " "
+    if fault == "identity":
+        data["rooms"] = {"real": {}}
+    if fault == "geometry":
+        cell["vertical"]["floor"]["z_m"] = 0.7
+    if fault == "void":
+        data["void_review"] = {"pending": dict(status="hold", host="W")}
+    if fault == "storey":
+        for node in design["nodes"].values():
+            node["xyz"][2] += 4
+    if fault == "ambiguous":
+        data["enclosure_review"]["Floor"]["cells"].append(cell)
+    if fault == "links":
+        data["enclosure_review"]["Floor"]["openings"] = []
+    with pytest.raises(ValueError):
+        site.context(net.compile_network(design), data, design)
+
+
+def test_oblique_dimension_follows_endpoints_on_either_flow_direction():
+    from bsa.plant import bank_annotation
+    from bsa.plant.bank_sheet import Page
+
+    endpoints = [(320, 300), (360, 330)]
+    for pair in (endpoints, endpoints[::-1]):
+        page = Page(
+            routed_sheets.cover(dict(ifc_sha256="a" * 64)), "M-101", "Test", 20, (0, 0)
+        )
+        ink = bank_annotation.dimensions(
+            page, [pair], (30, 200, 600, 500), oblique=True
+        )
+        (dim,) = [e for e in page.doc["entities"] if e["kind"] == "dimension"]
+        assert math.dist(dim["p1"], dim["p2"]) == pytest.approx(1000)
+        assert dim["p1"] < dim["p2"]
+        mid = sh.Point(
+            340 - 0.6 * dim["distance"] / 20, 315 + 0.8 * dim["distance"] / 20
+        )
+        assert all(p.covers(mid) for p in ink)

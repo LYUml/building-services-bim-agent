@@ -1,0 +1,206 @@
+"""Apply a terminal change to an authenticated project source, never to its readback."""
+
+from collections import defaultdict
+from copy import deepcopy
+import math
+from pathlib import Path
+import re
+
+from bsa import workspace
+from bsa.module_contract import read_json
+from . import air_tables, issue_audit, routed_air, wenta
+from .issue import digest
+
+
+def bind(folder, out, ifc_sha256, order):
+    """The receipt hash must have been retained outside the prior issue."""
+    routed_air.fields(
+        order, "schema previous_sha256 source terminals preserve_room_balance"
+    )
+    if (
+        order["schema"] != "bsa.routed-air-change/1"
+        or not isinstance(order["source"], str)
+        or not order["source"].strip()
+        or order["preserve_room_balance"] is not True
+        or not isinstance(order["terminals"], dict)
+        or not order["terminals"]
+    ):
+        raise ValueError(
+            "Specify the reason, changed terminals and preservation of room balance"
+        )
+    folder = Path(folder).resolve()
+    if not workspace.allowed(folder) or out.is_relative_to(folder):
+        raise ValueError("Use a separate project directory for the revised issue")
+
+    def check(name, expected):
+        p = folder / name
+        if (
+            not p.resolve().is_relative_to(folder)
+            or not p.is_file()
+            or digest(p) != expected
+        ):
+            raise ValueError("Missing or changed previous " + name)
+        return p
+
+    issue = read_json(check("routed-issue.json", order["previous_sha256"]))
+    if (
+        issue["schema"] != "bsa.routed-air-issue/1"
+        or issue["status"] != "issued_for_review"
+        or issue["ifc_sha256"] != ifc_sha256
+        or not issue["drawings"]
+    ):
+        raise ValueError("Expected a routed issue of this IFC")
+    design = read_json(check("design.json", issue["design_sha256"]))
+    plan = read_json(check("plan.json", issue["plan_sha256"]))
+    if (
+        design["ifc_sha256"] != ifc_sha256
+        or plan["ifc_sha256"] != ifc_sha256
+        or plan["design_sha256"] != issue["design_sha256"]
+    ):
+        raise ValueError("Different prior model or design")
+    if "revision" in issue:
+        check("change.json", issue["revision"]["order_sha256"])
+        check("revision.json", issue["revision"]["comparison_sha256"])
+    for sheet, row in issue["drawings"].items():
+        if not re.fullmatch(r"M-[0-9]+", sheet):
+            raise ValueError("Unknown prior drawing " + sheet)
+        check(sheet + "/Drawing.dwg", row["dwg_sha256"])
+        check(sheet + "/Drawing.pdf", row["pdf_sha256"])
+    if issue_audit.certificate(folder) != issue["native_review"]:
+        raise ValueError("Changed previous native review")
+    return design, plan, read_json(folder / "reopened.json")
+
+
+def amend(source, plan, requests):
+    """Keep the signed air surplus at each unit/room boundary unchanged."""
+    updated = deepcopy(source)
+    nodes = updated["nodes"]
+    branches = air_tables.terminal_branches(plan)
+    delta = defaultdict(float)
+    returns = defaultdict(list)
+    manual = set()
+    automatic = {}
+
+    def group(mark):
+        run = plan["ducts"][branches[mark]]
+        return updated["circuits"][run["circuit"]]["unit"], nodes[mark]["room"]
+
+    for mark, branch in branches.items():
+        if plan["ducts"][branch]["system"] == "E":
+            returns[group(mark)].append(mark)
+    for mark, changes in requests.items():
+        if mark not in branches:
+            raise ValueError("Unknown terminal " + mark)
+        routed_air.fields(changes, "", "xyz duty_m3h")
+        node = nodes[mark]
+        run = plan["ducts"][branches[mark]]
+        if "xyz" in changes:
+            xyz = routed_air.vector(changes["xyz"])
+            offset = [a - b for a, b in zip(xyz, node["xyz"], strict=True)]
+
+            def move(p):
+                return [v + d for v, d in zip(p, offset, strict=True)]
+
+            node["label"] = move(node["label"])
+            node["xyz"] = list(xyz)
+            link = updated["circuits"][run["circuit"]]["ducts"][branches[mark]]
+            face = "start" if link["a"] == mark else "end"
+            if face in link:
+                link[face] = move(link[face])
+        if "duty_m3h" in changes:
+            if run["system"] not in ("S", "E"):
+                raise ValueError(
+                    "Replan extract and outdoor air together in the full design"
+                )
+            q = wenta.number(changes["duty_m3h"], mark + " duty", positive=True)
+            sign = 1 if run["system"] == "S" else -1
+            delta[group(mark)] += sign * (q - node["duty_m3h"])
+            node["duty_m3h"] = q
+            manual.add(mark)
+        if node == source["nodes"][mark]:
+            raise ValueError("Unchanged terminal " + mark)
+    for (unit, room), diff in sorted(delta.items()):
+        if abs(diff) < 1e-7:
+            continue
+        candidates = returns[unit, room]
+        if len(candidates) != 1 or candidates[0] in manual:
+            raise ValueError(f"Supply matching return duties for {unit} in {room}")
+        mark = candidates[0]
+        before = nodes[mark]["duty_m3h"]
+        after = wenta.number(before + diff, mark + " balanced return", positive=True)
+        nodes[mark]["duty_m3h"] = after
+        automatic[mark] = dict(unit=unit, room=room, before_m3h=before, after_m3h=after)
+    return updated, automatic
+
+
+def compare(previous, plan, receipt, order, automatic):
+    """Record the actual changes after both native checks, including shared trunks."""
+    _, old, observed = previous
+    affected = {
+        plan["ducts"][branch]["circuit"]
+        for tag, branch in air_tables.terminal_branches(plan).items()
+        if tag in order["terminals"] or tag in automatic
+    }
+    runs, terminals, pressure = {}, {}, {}
+    for key, record in plan["pressure"].items():
+        earlier = old["pressure"][key]
+        if record != earlier:
+            if key not in affected:
+                raise ValueError("Unexpected pressure change on " + key)
+
+            def result(r):
+                return {
+                    field: r["final"][field]
+                    for field in ("critical", "required_pa", "q_m3h", "balance_pa")
+                }
+
+            pressure[key] = dict(before=result(earlier), after=result(record))
+
+    def duct(item):
+        return dict(diameter_mm=item["mm"], flow_m3h=item["q"], length_m=item["m"])
+
+    for mark, r in plan["ducts"].items():
+        a, b = (duct(cap["items"][mark]) for cap in (observed, receipt))
+        if old["ducts"][mark] != r:
+            if r["circuit"] not in affected:
+                raise ValueError("Unexpected circuit change on " + mark)
+            runs[mark] = dict(circuit=r["circuit"], before=a, after=b)
+        elif any(
+            abs(a[k] - b[k]) > tol
+            for k, tol in (
+                ("diameter_mm", 0.01),
+                ("flow_m3h", 0.01),
+                ("length_m", 1e-5),
+            )
+        ):
+            raise ValueError("Unexpected native branch change on " + mark)
+    for tag in air_tables.terminal_branches(plan):
+        a, b = (cap["items"][tag] for cap in (observed, receipt))
+        if tag in order["terminals"] or tag in automatic:
+            terminals[tag] = {
+                key: dict(
+                    xyz=item["xyz"],
+                    flow_m3h=item["airflow"],
+                    display=item["displayed_flow"]["text"],
+                )
+                for key, item in (("before", a), ("after", b))
+            }
+        elif (
+            math.dist(a["xyz"], b["xyz"]) > 1e-5
+            or abs(a["airflow"] - b["airflow"]) > 0.01
+            or a["displayed_flow"]["text"] != b["displayed_flow"]["text"]
+        ):
+            raise ValueError("Unexpected native terminal change on " + tag)
+    return dict(
+        previous_sha256=order["previous_sha256"],
+        source=order["source"],
+        requested=order["terminals"],
+        automatic_returns=automatic,
+        terminals=terminals,
+        affected_circuits=sorted(affected),
+        pressure=pressure,
+        ducts=runs,
+        unchanged_terminals=len(air_tables.terminal_branches(plan)) - len(terminals),
+        untouched_circuits=sorted(plan["pressure"].keys() - affected),
+        scope="Changed air duties and positions, duct sizing and calculated pressure. Confirm real fan duty, acoustics, transfer and outdoor air separately.",
+    )

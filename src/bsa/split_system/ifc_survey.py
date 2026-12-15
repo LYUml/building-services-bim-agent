@@ -145,16 +145,19 @@ def survey(path, fingerprint):
     if not rooms and not findings:
         raise ValueError("No usable IfcSpace sections")
     closed = {}
+    levels = storey_choice.levels(model, scale)
     if not rooms:
-        from . import ifc_enclosures
+        from . import ifc_enclosures, ifc_vertical
 
         closed = ifc_enclosures.diagnostic(model,settings,rows,findings,rotation)
+        if closed:
+            vertical = ifc_vertical.review(model, closed, levels, rotation)
         reject(buildings[0], "Wall cells alone do not confirm rooms, occupancies or heights")
-    return dict(
+    data = dict(
         schema="bsa.ifc-room-survey/1",
         ifc_sha256=fingerprint,
         building_guid=buildings[0].GlobalId,
-        storey_evidence=storey_choice.levels(model, scale),
+        storey_evidence=levels,
         site_guid=sites[0].GlobalId if sites else None,
         metres_per_input_unit=scale,
         rotation_to_north_deg=rotation,
@@ -165,11 +168,15 @@ def survey(path, fingerprint):
         **(dict(void_review=voids) if voids else {}),
         **(dict(area_review=area_review) if area_review else {}),
         **(dict(wall_sections=findings) if findings else {}),
-        **(dict(enclosure_review=closed) if closed else {}),
+        **(dict(enclosure_review=closed, vertical_review=vertical) if closed else {}),
         construction_approved=False,
         scope=("World SI space cuts. FootPrint rows retain plan area and body extent for review only. Check section, height, ceiling and access before sizing."
                if area_review else "World SI mid-height sections with full body height. Verify vertical variations, ceiling, structure, glazing, use and installation access separately."),
     )
+    if closed:
+        from . import ifc_cells
+        data["vertical_review"]["needs_use"] = ifc_cells.screen(data)
+    return data
 
 
 def verify_glazing(data, model):
@@ -311,6 +318,11 @@ def store(d, data, building, report):
             plates.update(footprint_plate.generate(data, d / "Footprints.pdf"))
     if data.get("enclosure_review"):
         from importlib.util import find_spec
+        if "vertical_review" in data:
+            review = data["vertical_review"]
+            plates.update(bounded_cells=review["bounded"], height_holds=review["unresolved"],
+                          cells_awaiting_use=review["needs_use"],
+                          surface_holds=len(review["pending"]))
         if find_spec("reportlab"):
             from . import enclosure_plate
             plates.update(enclosure_plate.generate(data,d/"Enclosures.pdf"))

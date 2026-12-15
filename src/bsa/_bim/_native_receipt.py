@@ -1,6 +1,19 @@
 """Shared with the dedicated IronPython host. Keep to its Python 3.4 syntax."""
 
 
+def require_native_path(observed, expected):
+    """Check a document's actual path against a complete controller path."""
+    import os
+
+    def canonical(path):
+        if not path or not os.path.isabs(path):
+            raise ValueError("Expected an absolute native document path")
+        return os.path.normcase(os.path.realpath(path))
+
+    if canonical(observed) != canonical(expected):
+        raise ValueError("Different native document path")
+
+
 def _native_number(value):
     try:
         from System import Int64

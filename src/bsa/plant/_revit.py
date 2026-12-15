@@ -180,7 +180,9 @@ def family(doc, name, item):
                     port(f, entry)
 
         transaction(f, "Duct connectors", populate)
-        f.SaveAs(os.path.join(folder, name + ".rfa"))
+        target = os.path.join(folder, name + ".rfa")
+        f.SaveAs(target)
+        require_native_path(f.PathName, target)
         fam = f.LoadFamily(doc)
         return doc.GetElement(next(iter(fam.GetFamilySymbolIds())))
     finally:
@@ -638,8 +640,12 @@ def structure(doc):
 
 
 def run():
+    if app.Documents.Size or __revit__.ActiveUIDocument is not None:
+        raise ValueError("Air authoring needs a fresh private host")
     doc = app.NewProjectDocument(JOB["template"])
     try:
+        if doc.PathName:
+            raise ValueError("Expected an untitled mechanical project")
         levels = transaction(doc, "Storeys", lambda: structure(doc))
         transaction(doc, "Plates", lambda: architecture(doc, levels))
         transaction(doc, "Mechanical drawings", lambda: views(doc, levels))
@@ -650,11 +656,13 @@ def run():
         ids = transaction(doc, "Air distribution", lambda: mount(doc, levels, symbols))
         restore_job(doc, ids)
         doc.SaveAs(JOB["model"])
+        require_native_path(doc.PathName, JOB["model"])
     finally:
         doc.Close(False)
     log("reopen")
     doc = app.OpenDocumentFile(JOB["model"])
     try:
+        require_native_path(doc.PathName, JOB["model"])
         return inspect(doc, ids)
     finally:
         doc.Close(False)
