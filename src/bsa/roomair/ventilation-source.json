@@ -4,7 +4,9 @@
   "license": "OpenStudio(R) custom license, see ventilation.LICENSE",
   "sha256": {
     "LICENSE.md": "4ed275dc529d4f854a2e7bf98d5e9beb3582e0f9f5a2fa32f1d0ad47e1318567",
-    "lib/openstudio-standards/thermal_zone/information.rb": "e61c6e42a9418db9f3482f19c5075781b544aafa85257f439c83f37b65807ecc"
+    "lib/openstudio-standards/thermal_zone/information.rb": "e61c6e42a9418db9f3482f19c5075781b544aafa85257f439c83f37b65807ecc",
+    "lib/openstudio-standards/hvac/exhaust/create_exhaust_fan.rb": "8e06f764acf08b9b2ddcef91d8fef85e8cf2cc193763d4d8479e280c78fcdfac"
   },
-  "changes": "Adapted thermal_zone_get_outdoor_airflow_rate in program.outdoor_air from Ruby. One explicit space per zone, SI inputs with L/s flow rates. Return each component, validate positive duty and reject unsupported methods. No schedules or standard rate tables imported."
+  "changes": "Adapted thermal_zone_get_outdoor_airflow_rate in program.outdoor_air from Ruby. One explicit space per zone, SI inputs with L/s flow rates. Return each component, validate positive duty and reject unsupported methods. No schedules or standard rate tables imported.",
+  "exhaust_changes": "Adapted adjacent_makeup_air_space and the zone flow and makeup calculation from create_exhaust_fan in exhaust.py. Require a distinct surveyed door between the spaces, deterministic source selection, project fixture or compartment duties in L/s, and a separate debit on the source. The whole project is bound to one building. No dummy fans, default fractions, lookup rates or schedules imported."
 }

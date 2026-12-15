@@ -41,6 +41,14 @@ def load_source(model, brief):
     m, level = bank_rooms.intake(data, b)
     if split_screen:
         system_choice.bind(m["ifc_scope"], split_screen, original)
+    if "separate_exhaust" in b["shared_air"]:
+        from bsa.split_system import ifc_exhaust
+
+        ifc_exhaust.bind(
+            files[0], data, m["ifc_scope"], b["shared_air"]["separate_exhaust"]
+        )
+        if hashes != list(map(digest, files)):
+            raise ValueError("Changed exhaust survey or brief")
     return m, level, b, hashes
 
 
@@ -279,6 +287,10 @@ def coordinate(groups, air, *, check_services=None):
 def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None):
     air = bank_rooms.conditions(b)
     validate_products(air)
+    if "separate_exhaust" in air or "separate_exhaust" in model["ifc_scope"]:
+        raise ValueError(
+            "Separate exhaust survey requires a dedicated fan layout before delivery"
+        )
     rooms = {r["key"]: r for r in model["zones"]}
     flow_floors = flow_floors or {}
     if not (set(heaters) | set(flow_floors)) <= set(rooms):

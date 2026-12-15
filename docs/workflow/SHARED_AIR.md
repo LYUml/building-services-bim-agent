@@ -11,6 +11,26 @@ Start with the structure of [the development brief](../../benchmarks/independent
 * `shared_air.coil_bypass` enables an ideal bypass around a saturated cooling coil. Check casing losses, dehumidification and turndown. Keep this option disabled for unsupported equipment.
 * Only supply `shared_air.electric_trim` when permitted. Include its source, basis, size in metres across, along and above the duct axis, pressure allowance, watts per heater, minimum air speed, straight diameters on each side and maximum discharge temperature. Confirm actual product performance, supply voltage, electrical protection, controls, service space, fire provisions and approvals separately.
 
+## Separate exhaust survey
+
+To survey additional compartments through `survey-ifc-air` or `bsa_survey_ifc_air`, set `shared_air.separate_exhaust.policy` as below. The rule also applies under `shared_alternative.shared_air`. Supply a task-specific rate and an explicit fallback. These figures belong to a development exercise.
+
+```json
+{
+  "basis": "assumption",
+  "source": "Exercise only. Confirm fixtures, doors, air quantities and fire strategy.",
+  "extract_labels": ["WC"],
+  "makeup_priority": ["Flur"],
+  "protected_guids": [],
+  "per_fixture_lps": 10,
+  "per_compartment_lps": 10,
+  "max_free_height_m": 0.16,
+  "transfer_ms": 1.5
+}
+```
+
+Both uses must be outside the primary conditioned room schedule. Use source labels and list every additionally restricted space or door GUID. Doors with declared fire, smoke, acoustic, fire exit or external status are screened out. Missing property data still need review. `scope.json` lists the fixture evidence, donor, actual door, proposed net grille area, flow and remaining approvals. Each source supplies the sum of its transfers. No return air credit is given for sanitary exhaust. A policy alone does not author any fan or permit issue.
+
 ## Filter resistance and controlled flow
 
 For a constant-volume control study, supply `shared_air.filter_loading`. Use the clean duty for `unit_pa` and document the maximum controllable pressure curve for each fan in the selected unit. The following example is a development assumption.

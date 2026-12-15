@@ -349,12 +349,40 @@ def store(d, data, building, report):
 
 
 def run(model, out, brief=None):
-    return store(*inspect(model, out, brief))
+    d, data, building, report = inspect(model, out, brief)
+    if brief and report is not None:
+        source = json.loads(Path(brief).read_text(encoding="utf-8-sig"))
+        air = source.get("shared_alternative", source).get("shared_air", {})
+        if "separate_exhaust" in air:
+            from . import ifc_exhaust
+
+            try:
+                ifc_exhaust.bind(model, data, report, air["separate_exhaust"])
+            except ValueError as exc:
+                report["issues"].append(dict(code="separate_exhaust", reason=str(exc)))
+                building = None
+            if digest(model) != data["ifc_sha256"] or digest(brief) != data["brief_sha256"]:
+                raise ValueError("IFC or brief changed during exhaust survey")
+    result = store(d, data, building, report)
+    if report and "separate_exhaust" in report:
+        study = report["separate_exhaust"]
+        result["separate_exhaust"] = dict(
+            extract_lps=study["extract_lps"],
+            compartments=len(study["pairs"]),
+            makeup_sources=len(study["makeup_lps"]),
+            proposed_transfers=len(study["pairs"]),
+            approval_required=True,
+        )
+    return result
 
 
 def dispatch(operation, model, brief, out, callback, *, shared=None):
     """Use the same preparation, planning and native issue paths for raw IFC input."""
     d, data, building, report = inspect(model, out, brief)
+    if building is not None:
+        source = json.loads(Path(brief).read_text(encoding="utf-8-sig"))
+        if "separate_exhaust" in source.get("shared_alternative", source).get("shared_air", {}):
+            raise ValueError("Separate exhaust requires the shared-air issue path")
     if building is None:
         if shared and report:
             from bsa.plant import system_choice
