@@ -34,6 +34,7 @@
   },
   "handoff": {
     "uid": "2e2aa8e2-a360-4071-ba37-a10119284b3c-0048233b",
+    "inlet": 2,
     "port": 1
   },
   "position_tolerance_mm": 0.5,

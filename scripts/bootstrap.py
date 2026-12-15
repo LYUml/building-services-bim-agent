@@ -210,6 +210,11 @@ def main(argv=None):
             env={**os.environ,'BSA_PROJECT_ROOT':str(selected or ROOT)})
         complete = json.loads((output/'air-issue.json').read_text(encoding='utf-8'))
         plan = next(p for p in complete['cad'] if p['plan_notes'])
+        duties = complete['duty_review']
+        receipt.update(floor_duty_review=duties, floor_duty_evidence=str(output/'reopened-duties.json'))
+        print(f"Branch check covered {duties['checked_ducts']} ducts. "
+              f"{duties['existing_unverified']} existing duties still need review. "
+              "Whole-system performance remains unverified.", flush=True)
         receipt.update(floor_model=complete['issued'],floor_dwg=plan['dwg'],floor_plot=plan['plot'],
                        floor_evidence=str(output/'air-issue.json'),native_execution_verified=True,
                        floor_rooms=complete['rooms'],floor_schedule_members=complete['schedule_members'],

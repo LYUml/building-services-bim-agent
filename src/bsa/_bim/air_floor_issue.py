@@ -2,7 +2,7 @@
 import math
 from pathlib import Path
 
-from . import air_floor_change, revit_batch, storey_issue, storey_rooms, workspace
+from . import air_floor_change, air_floor_duties, revit_batch, storey_issue, storey_rooms, workspace
 from .source_refs import file_hash
 from .storey_sheet_check import verify
 
@@ -121,12 +121,17 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         original = storey_issue.read(job["before"])
         first = air_floor_change.reconcile(order,original,revised=bool(parent))
         storey_issue.write(out/"initial-review.json",first)
+        air_floor_duties.preflight(order,original,first["route"])
         storey_issue.write(job["correction"],first["correction"])
         wait_for(Path(job["modified"]),out,proc,300)
         modified = storey_issue.read(job["modified"])
         updated = air_floor_change.reconcile(order,modified,revised=bool(parent))
         if updated["status"]!="pass":
             raise ValueError("The proposed native correction did not satisfy the design order: "+str(updated))
+        checked = air_floor_duties.readback(order,original,modified,updated["route"],revised=bool(parent))
+        storey_issue.write(out/"modified-duties.json",checked)
+        if checked["status"]!="pass":
+            raise ValueError("Airflow change outside the reviewed branch. See modified-duties.json")
         recognized = storey_rooms.recognise(modified["rooms"],out/"rooms")
         storey_issue.write(out/"room-areas.json",recognized)
         work = plan(modified,recognized,out,order)
@@ -142,11 +147,18 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     after = storey_issue.read(job["after"])
     sheets = storey_issue.read(job["sheets"])
     final = air_floor_change.reconcile(order,after,revised=bool(parent))
+    duties = air_floor_duties.readback(order,original,after,final["route"],revised=bool(parent))
+    storey_issue.write(out/"reopened-duties.json",duties)
+    if duties!=checked or duties["status"]!="pass":
+        raise ValueError("Reopened airflow changed. See reopened-duties.json")
     if not native["saved_closed_reopened"] or final["status"]!="pass":
         raise ValueError("The independently reopened issue failed the work order")
     storey_issue.write(out/"final-review.json",final)
     changed = air_floor_change.verify_change(original,after,final["route"],order["position_tolerance_mm"])
     result = storey_issue.compare(modified,after,sheets,work)
+    if result["schedule_members"]!=duties["scheduled"]:
+        raise ValueError("Incomplete airflow schedule coverage")
+    result["duty_review"] = air_floor_duties.summary(duties,file_hash(out/"reopened-duties.json"))
     if not any(p["target_visible"] for sheet in sheets for p in sheet["plans"]):
         raise ValueError("The issued mechanical plan does not display the specified terminal")
     identities = note_index(sheets,work)

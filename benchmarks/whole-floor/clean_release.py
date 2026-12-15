@@ -49,6 +49,16 @@ def run(archive,expected,out):
     if delivery.get("schema")=="bsa.air-floor-issue/1":
         if delivery["status"]!="pass" or not delivery.get("cad") or not delivery["saved_closed_reopened"]:
             raise ValueError("The reopened installed floor and DWGs must pass their checks")
+        duties=delivery["duty_review"]
+        record=Path(result["floor_duty_evidence"])
+        raw=record.read_bytes()
+        data=json.loads(raw)
+        if (duties!=result["floor_duty_review"] or duties["sha256"]!=hashlib.sha256(raw).hexdigest()
+                or data["whole_system_accepted"] is not False or data["status"]!="pass"
+                or data["failures"] or data["scheduled"]!=delivery["schedule_members"]
+                or len(data["unverified_existing"])!=duties["existing_unverified"]):
+            raise ValueError("Installed airflow evidence differs from the reopened order")
+        report["floor_duty_review"]=duties
     else:
         exits.append(delivery["whole_storey"]["revit_exit_code"])
         if delivery.get("design_status","pass")!="pass":

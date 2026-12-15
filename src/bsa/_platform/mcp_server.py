@@ -129,7 +129,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_issue_air_floor(order:str,models:str,out:str,prior:str|None=None)->dict[str,Any]:
-        """Issue a source-bound floor or update the prior issued RVT. Reconcile terminal and branch flow, preserve physical ports and refresh native sheets and DWG plots."""
+        """Issue or revise a source-bound air floor. Check the ordered change through declared supply passages and refresh RVT sheets and DWGs. Inspect duty_review for existing unknowns and the end of observed coverage."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("The floor issue requires configured Revit, private runner and AutoCAD hosts")
         return invoke("bsa.air_floor_issue.run",local(order),local(models),local(out),prior=local(prior) if prior else None,
