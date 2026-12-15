@@ -4,7 +4,9 @@
 
 def water_port(f, entry, equipment):
     kind, loc, axis, dia = entry
-    normal = DB.XYZ(0.0, axis[0], axis[1]).Normalize()
+    # Older bank/split designs give the Y and Z components in the family
+    # frame. Routed designs can also terminate on the local X faces.
+    normal = DB.XYZ(*([0.0] + axis if len(axis) == 2 else axis)).Normalize()
     face = solid(f, [normal.X, normal.Y, normal.Z], loc, [0.048, 0.048], 0.022)
     c = DB.ConnectorElement.CreatePipeConnector(
         f, DB.Plumbing.PipeSystemType.OtherPipe, face
@@ -59,17 +61,17 @@ def mount_water(doc, levels, objs):
     log("Service types")
     base = next(iter(collect(doc, DB.Plumbing.PipeType)))
     needed = set(pipe["service"] for pipe in JOB["pipes"].values())
-    copper = {}
+    copper, waste = {}, {}
     for pipe in JOB["pipes"].values():
-        if pipe["service"] not in ("G", "L"):
-            continue
         size, od = pipe["nominal_mm"], pipe["od_mm"]
-        bore = pipe.get("bore_mm", od - 1.6)
+        drain = pipe["service"] == "C"
+        sections = waste if drain else copper
+        bore = pipe.get("bore_mm", 20.0 if drain else od - 1.6)
         spec = (size, bore, od)
-        if not 0 < bore < od or copper.setdefault(size, spec) != spec:
-            raise ValueError("Conflicting copper pipe sections")
+        if not 0 < bore < od or sections.setdefault(size, spec) != spec:
+            raise ValueError("Conflicting pipe sections")
     cu = make_pipe_type(doc, base, "Refrigerant copper OD", sorted(copper.values())) if copper else None
-    pvc = make_pipe_type(doc, base, "Condensate PVC", [(20.0, 20.0, 26.0)])
+    pvc = make_pipe_type(doc, base, "Condensate PVC", sorted(waste.values())) if waste else None
     system = {}
     for k, title in [("L", "Liquid"), ("G", "Gas"), ("C", "Condensate")]:
         if k not in needed:
@@ -89,7 +91,7 @@ def mount_water(doc, levels, objs):
         e.get_Parameter(BIP.RBS_PIPE_DIAMETER_PARAM).Set(pipe["nominal_mm"] / 304.8)
         tag(e, name)
         e.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).Set(
-            "SS " + k + " / OD " + str(pipe["od_mm"]) + " mm"
+            pipe.get("caption", "SS " + k + " / OD " + str(pipe["od_mm"]) + " mm")
         )
         objs[name] = e
         doc.Regenerate()
@@ -126,7 +128,14 @@ def mount_water(doc, levels, objs):
     ]:
         item = next((v for v in fields if v.ParameterId == DB.ElementId(key)), None)
         if item:
-            schedule.Definition.AddField(item)
+            field = schedule.Definition.AddField(item)
+            if JOB.get("routed_services") and key in (
+                BIP.RBS_PIPE_DIAMETER_PARAM,
+                BIP.CURVE_ELEM_LENGTH,
+            ):
+                spec = DB.FormatOptions(DB.UnitTypeId.Millimeters)
+                spec.Accuracy = 0.01
+                field.SetFormatOptions(spec)
 
 
 def water_schedule_name():

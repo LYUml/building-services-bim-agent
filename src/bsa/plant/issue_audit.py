@@ -196,7 +196,19 @@ def verify(plan, capture, graph):
     schedule = air_tables.verify_issue(
         plan, dict(items=tags, air_tables=capture["air_tables"])
     )
+    if "service_design" in plan:
+        from . import routed_piping
+
+        routed_piping.schedule(plan, tags, capture["pipe_tables"])
+    spatial = {}
+    if "room_areas_m2" in plan:
+        from bsa.roomair import frame
+
+        spatial["enclosures"] = frame.enclosures(
+            plan["levels"], capture.get("enclosures", [])
+        )
     return dict(
+        **spatial,
         checked_ports=len(seen),
         terminal_routes=len(reached),
         terminals=expected,
@@ -289,6 +301,7 @@ def certificate(folder, *, files=None, staged=False):
                 raise ValueError("Conflicting native issue identity at " + p.name)
     return dict(
         review_sha256=receipt_hash,
+        **(dict(enclosures=proof["enclosures"]) if "enclosures" in proof else {}),
         sha256=meta["sha256"],
         checked_ports=proof["checked_ports"],
         terminal_routes=proof["terminal_routes"],

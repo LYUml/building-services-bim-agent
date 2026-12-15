@@ -47,7 +47,7 @@ def trace(system, receipt):
         e = n[key]
         if e["penetrations"] != 0:
             raise ValueError("Unresolved wall or opening crossing " + key)
-        if key.startswith("C"):
+        if s["service"] == "C":
             run = math.dist(e["start"][:2], e["end"][:2])
             if run <= 0 or (e["start"][2] - e["end"][2]) / run < 0.01 - 1e-8:
                 raise ValueError("Condensate requires continuous fall " + key)
@@ -59,7 +59,7 @@ def trace(system, receipt):
             or not close(e["od_mm"], s["od_mm"], 0.01)
             or not close(
                 e["bore_mm"],
-                20 if s["service"] == "C" else s.get("bore_mm", s["od_mm"] - 1.6),
+                s.get("bore_mm", 20 if s["service"] == "C" else s["od_mm"] - 1.6),
                 0.01,
             )
             or len(e["ports"]) != 2

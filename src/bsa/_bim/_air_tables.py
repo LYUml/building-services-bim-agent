@@ -61,7 +61,11 @@ def read_air_table(view, pipe=False):
             int(BIP.RBS_PIPE_FLOW_PARAM if pipe else BIP.RBS_DUCT_FLOW_PARAM): "flow",
             int(BIP.ALL_MODEL_INSTANCE_COMMENTS): "comment",
         }
-        columns = {}
+        if pipe:
+            by_id[int(BIP.RBS_PIPING_SYSTEM_TYPE_PARAM)] = "service"
+            by_id[int(BIP.RBS_PIPE_DIAMETER_PARAM)] = "diameter"
+            by_id[int(BIP.CURVE_ELEM_LENGTH)] = "length"
+        columns, headings = {}, {}
         visible = 0
         for field_id in definition.GetFieldOrder():
             field = definition.GetField(field_id)
@@ -72,6 +76,15 @@ def read_air_table(view, pipe=False):
                 if name in columns:
                     raise ValueError("Duplicate " + name + " column")
                 columns[name] = visible
+                if pipe:
+                    headings[name] = field.ColumnHeading
+                if pipe and name in ("diameter", "length"):
+                    fmt = field.GetFormatOptions()
+                    table[name + "_mm"] = (
+                        not fmt.UseDefault
+                        and fmt.GetUnitTypeId() == DB.UnitTypeId.Millimeters
+                        and fmt.Accuracy <= 0.01
+                    )
                 if pipe and name == "flow":
                     fmt = field.GetFormatOptions()
                     table["flow_lph"] = (
@@ -92,6 +105,14 @@ def read_air_table(view, pipe=False):
             row = {"index": int(i)}
             for key, index in columns.items():
                 row[key] = view.GetCellText(section, i, grid.FirstColumnNumber + index)
+            if (
+                pipe
+                and definition.ShowHeaders
+                and i == grid.FirstRowNumber
+                and all(row[key] == value for key, value in headings.items())
+            ):
+                table["header"] = row
+                continue
             if row["mark"]:
                 table["rows"].append(row)
     except Exception as error:

@@ -63,11 +63,19 @@ def payload(m, b, a, out, templates):
         )
         item["symbol"] = key
         families[key] = family
+    pipes = a.get("services", {}).get("pipes", {})
+    if "service_design" in a:
+        from . import routed_piping
+
+        pipes = {
+            k: dict(r, caption=routed_piping.label(a, r)) for k, r in pipes.items()
+        }
     return dict(
         nodes=nodes,
+        **(dict(routed_services=True) if "service_design" in a else {}),
         label_terminals=a.get("label_terminals", False),
         families=families,
-        pipes=a.get("services", {}).get("pipes", {}),
+        pipes=pipes,
         ducts=a["ducts"],
         **(
             dict(levels=a["levels"], storeys=len(a["levels"]) - 1)
@@ -163,7 +171,7 @@ def author(m, b, a, out, revit, runner, *, stage_only=False):
         data = revit_batch.wait(out / "reopened.json", proc, timeout=660)
     finally:
         status = revit_batch.wait_for_exit(proc, timeout=120)
-    if job.get("project_angle"):
+    if "project_angle" in job:
         frame.verify(a["levels"], job["project_angle"], data["survey"]["frame"])
     air_tables.verify_issue(a, data)
     room_controls(a, data)

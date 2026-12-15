@@ -1,0 +1,396 @@
+"""Coordination report for a reopened service graph. No simulated or measured claims."""
+
+from collections import Counter
+import math
+
+from pypdf import PdfReader
+from reportlab.lib.colors import HexColor
+from reportlab.pdfgen.canvas import Canvas
+
+from . import air_tables, routed_piping
+
+
+NAVY = "#123647"
+TEAL = "#006E69"
+INK = "#304D5A"
+ALERT = "#98401C"
+MUTED = "#53707A"
+
+
+class Book:
+    def __init__(self, path, plan):
+        self.path = path
+        self.c = Canvas(str(path), pagesize=(842, 595), invariant=True)
+        self.c.setTitle("Air system performance review")
+        self.c.setAuthor("Building Services BIM Agent")
+        self.identity = (
+            "IFC   "
+            + plan["ifc_sha256"][:16]
+            + "      /      DESIGN   "
+            + plan["design_sha256"][:16]
+        )
+        self.printed = []
+        self.bottom = 595
+
+    def text(self, x, y, s, size=10, bold=False, color=INK, space=None):
+        value = str(s)
+        if not value or not value.isascii() or not value.isprintable():
+            raise ValueError("Unsupported report field")
+        font = "Helvetica-Bold" if bold else "Helvetica"
+        width = self.c.stringWidth(value, font, size)
+        limit = 806 - x if space is None else space
+        if width > limit:
+            size *= limit / width
+        if size < 7:
+            raise ValueError("Performance report field too long " + value[:28])
+        self.c.setFillColor(HexColor(color))
+        self.c.setFont(font, size)
+        self.c.drawString(x, 595 - y, value)
+        self.printed[-1].append(" ".join(value.split()))
+
+    def band(self, x, y, w, h, color):
+        self.c.setFillColor(HexColor(color))
+        self.c.rect(x, 595 - y - h, w, h, stroke=0, fill=1)
+
+    def page(self, title, subtitle):
+        if self.printed:
+            self.c.showPage()
+        self.printed.append([])
+        self.band(36, 27, 16, 4, TEAL)
+        self.text(63, 33, "MECHANICAL     /     AIR SYSTEMS", 9, True, TEAL)
+        self.text(688, 33, "DESIGN REVIEW", 10, True, ALERT)
+        self.text(36, 74, title, 25, True, NAVY)
+        self.text(36, 96, subtitle, 10, False, MUTED)
+        self.band(36, 548, 770, 1, "#C4D6D9")
+        self.text(36, 569, self.identity, 8, True, MUTED)
+        self.text(552, 569, "PROPOSED    /    CHECK BEFORE USE", 8, True, ALERT)
+        self.text(781, 569, f"{len(self.printed):02d}", 10, True, NAVY)
+
+    def grid(self, y, left, heads, rows, pitch=22):
+        for i, line in enumerate([heads, *rows]):
+            yy = y + i * pitch
+            if not i or not i % 2:
+                self.band(36, yy, 770, pitch, "#DDEDEB" if not i else "#F2F6F7")
+            for x, end, s in zip(left, [*left[1:], 808], line, strict=True):
+                self.text(
+                    x,
+                    yy + pitch * 0.68,
+                    s,
+                    9.1,
+                    not i or x == left[0],
+                    NAVY if not i else INK,
+                    end - x - 6,
+                )
+
+    def rows(self, title, note, cols, heads, rows):
+        for start in range(0, len(rows), 17):
+            block = rows[start : start + 17]
+            height = (1 + len(block)) * 21
+            if start or self.bottom + 56 + height > 532:
+                self.page(title, note)
+                top = 120
+            else:
+                self.text(36, self.bottom + 24, title, 15, True, NAVY)
+                self.text(36, self.bottom + 42, note, 9.5, False, MUTED)
+                top = self.bottom + 56
+            self.grid(top, cols, heads, block, 21)
+            self.bottom = top + height
+
+    def finish(self):
+        self.c.save()
+        pages = PdfReader(self.path).pages
+        for page, lines in zip(pages, self.printed, strict=True):
+            read = Counter(
+                " ".join(s.split()) for s in page.extract_text().splitlines()
+            )
+            missing = Counter(lines) - read
+            if missing:
+                raise ValueError(
+                    "Performance report readback " + str(list(missing)[:3])
+                )
+        return len(self.printed)
+
+
+def publish(path, plan, receipt, proof, drawings, comparison):
+    book = Book(path, plan)
+    pressure = plan["pressure"]
+    checks = plan.get("section_recovery", {})
+    raw = plan.get("no_reserve_comparison", {})
+    items = receipt["items"]
+    ducts = [items[k] for k in plan["ducts"]]
+    area = sum(d["mm"] * math.pi * d["m"] / 1000 for d in ducts)
+    branches = air_tables.terminal_branches(plan)
+    supply = sum(
+        items[k]["airflow"]
+        for k, t in branches.items()
+        if plan["ducts"][t]["system"] == "S"
+    )
+    book.page(
+        "Air system performance review",
+        "Selected rooms and connected equipment    /    Quantities from the reopened model    /    Pressure from design calculations",
+    )
+    for i, (name, val) in enumerate(
+        [
+            ("ROOMS CHECKED", str(len(proof["enclosures"]))),
+            ("SUPPLY AT TERMINALS", f"{supply:.1f} m3/h"),
+            ("STRAIGHT DUCT", f"{sum(d['m'] for d in ducts):.2f} m"),
+            ("BARE DUCT SURFACE", f"{area:.2f} m2"),
+        ]
+    ):
+        x = 36 + i * 193
+        book.band(x, 122, 189, 68, "#E9F3F2")
+        book.text(x + 12, 143, name, 8.2, True, TEAL)
+        book.text(x + 12, 175, val, 18, True, NAVY, 165)
+    book.text(36, 224, "Native checks", 15, True, NAVY)
+    book.text(
+        36,
+        246,
+        f"{proof['checked_ports']} physical ports checked     /     {proof['terminal_routes']} terminal paths     /     {proof['condensate_routes']} gravity drain paths     /     {len(drawings)} AutoCAD drawings reopened",
+    )
+    book.text(36, 266, "Model SHA-256    " + proof["sha256"], 9, False, MUTED)
+    book.text(36, 306, "Design assumptions and trade-offs", 15, True, NAVY)
+    book.text(
+        36,
+        328,
+        f"Runs upsized for pressure    {sum(len(v['changes']) for v in pressure.values())}     /     Layouts rejected during clearance checks    {len(checks.get('attempts', []))}",
+    )
+    if "straight_m2" in raw:
+        base = raw["straight_m2"]
+        book.text(
+            36,
+            348,
+            f"Without protected reserve    {base:.2f} m2     /     With reserve    {area:.2f} m2     /     Change    {area - base:+.2f} m2 of straight duct surface",
+            10,
+            True,
+            TEAL,
+        )
+    else:
+        book.text(
+            36,
+            348,
+            "The surface comparison without reserve was unavailable."
+            if raw
+            else "No separate pressure reserve was tested. Check the project allowances.",
+        )
+    book.text(
+        36,
+        368,
+        "Straight surface excludes fittings and insulation. Verify loaded pressure, fan duty, motor power and balancing with product data.",
+    )
+    book.text(36, 407, "Open checks", 15, True, ALERT)
+    book.text(
+        36,
+        429,
+        f"Review {len(plan['source_pending'])} source items in plan.json and the omitted area register. Inspect all plots, openings, access and construction details.",
+    )
+    book.text(
+        36,
+        449,
+        "This review covers the stated operating point. Check loads, sound, comfort, annual energy and site delivery separately.",
+    )
+    book.text(
+        36,
+        469,
+        "The schedule values are model duties. This issue contains no field measurements or annual simulation.",
+    )
+    book.text(
+        36,
+        516,
+        "SOURCE RECORD    /    design.json    +    plan.json    +    NativeReview/check.json",
+        9,
+        True,
+        TEAL,
+    )
+
+    rows = []
+    for key, r in sorted(pressure.items()):
+        a = r["final"]
+        spare = r["available_pa"] - a["required_pa"] - r.get("reserve_pa", 0)
+        baseline = raw.get("required_pa", {}).get(key)
+        rows.append(
+            [
+                key,
+                a["critical"],
+                f"{a['q_m3h']:.1f}",
+                f"{baseline:.2f}" if baseline is not None else "-",
+                f"{a['required_pa']:.2f}",
+                f"{r['available_pa']:.2f}",
+                f"{r.get('reserve_pa', 0):.2f}",
+                f"{spare:.2f}",
+            ]
+        )
+    book.rows(
+        "Critical pressure paths",
+        "Pressure in Pa. Reference uses the same model without the protected reserve. Spare is the balance after deducting that reserve.",
+        [43, 183, 324, 407, 492, 574, 656, 733],
+        [
+            "Circuit",
+            "End",
+            "m3/h",
+            "Reference",
+            "Required",
+            "Allowance",
+            "Reserve",
+            "Spare",
+        ],
+        rows,
+    )
+    rows = []
+    for tag, branch in sorted(
+        branches.items(),
+        key=lambda pair: (
+            plan["room_numbers"][plan["nodes"][pair[0]]["room"]],
+            pair[0],
+        ),
+    ):
+        n = plan["nodes"][tag]
+        room = plan["room_numbers"][n["room"]]
+        run = plan["ducts"][branch]
+        study = pressure[run["circuit"]]["final"]
+        rows.append(
+            [
+                room,
+                tag,
+                run["system"],
+                branch,
+                f"{items[tag]['airflow']:.1f}",
+                f"{items[branch]['mm']:g}",
+                f"{items[branch]['m']:.3f}",
+                f"{study['balance_pa'][tag]:.2f}",
+            ]
+        )
+    book.rows(
+        "Terminal duties and balancing",
+        "S supply    /    E return    /    X extract    /    Additional pressure for balancing is a calculation. Verify damper settings on site.",
+        [43, 119, 272, 325, 479, 560, 638, 729],
+        ["Room", "Terminal", "Air", "Branch", "m3/h", "Dia mm", "Length m", "Add Pa"],
+        rows,
+    )
+    if checks:
+        rows = []
+        for k, v in sorted(checks["changes"].items()):
+            num = next(
+                (
+                    i + 1
+                    for i, r in enumerate(checks["attempts"])
+                    if k in r["conflict_mm"]
+                ),
+                None,
+            )
+            reason = "Pressure recovery"
+            if num:
+                reason = checks["attempts"][num - 1]["reason"]
+                if not reason.isascii() or len(reason) > 45:
+                    reason = "Clash " + str(num)
+            rows.append(
+                [
+                    k,
+                    plan["ducts"][k]["circuit"],
+                    str(v["before_mm"]),
+                    str(v["after_mm"]),
+                    reason,
+                ]
+            )
+        book.rows(
+            "Revised duct sections",
+            "The first pressure solution failed a clearance check. See section_recovery in plan.json for attempted sizes and obstacle identities.",
+            [43, 185, 328, 455, 554],
+            ["Run", "Circuit", "Rejected layout mm", "Issued mm", "Reason"],
+            rows,
+        )
+    if "services" in plan:
+        water = receipt["services"]["items"]
+        live = routed_piping.evaluate(plan, water, items)
+        rows = []
+        for mark, s in sorted(plan["services"]["pipes"].items()):
+            line = water[mark]
+            rows.append(
+                [
+                    mark,
+                    s["a"],
+                    s["b"],
+                    line["system"].removeprefix("SS "),
+                    f"{line['od_mm']:.2f}",
+                    f"{line['bore_mm']:.2f}",
+                    f"{line['m']:.3f}",
+                    f"{(line['start'][2] - line['end'][2]) * 1000:.1f}",
+                ]
+            )
+        book.rows(
+            "External plant connections",
+            "Direct runs between equipment faces. Confirm insulation, clearances, outdoor air paths, support, charge and oil return.",
+            [43, 173, 307, 437, 539, 605, 671, 741],
+            [
+                "Line",
+                "From",
+                "To",
+                "Service",
+                "OD mm",
+                "Bore mm",
+                "Length m",
+                "Fall mm",
+            ],
+            rows,
+        )
+        rows = []
+        for key, r in sorted(live.items()):
+            if "duty_lph" not in r:
+                continue
+            basis = plan["service_design"]["groups"][
+                plan["service_design"]["selected"][key]["unit"]
+            ]["drain"]["basis"]
+
+            def value(k):
+                return f"{r[k]:.2f}" if k in r else "-"
+
+            rows.append(
+                [
+                    r["mark"],
+                    basis,
+                    value("supply_m3h"),
+                    value("coil_lph"),
+                    value("latent_kw_th"),
+                    value("duty_lph"),
+                    f"{r['grade'] * 100:.2f}",
+                    value("half_full_lph"),
+                ]
+            )
+        book.rows(
+            "Condensate at the design point",
+            "Coil duty follows moisture removal where specified. The sizing limit assumes full latent duty. Check the trap and downstream disposal.",
+            [43, 174, 271, 362, 450, 545, 638, 712],
+            [
+                "Drain",
+                "Basis",
+                "Air m3/h",
+                "Coil L/h",
+                "Latent kW",
+                "Sizing L/h",
+                "Grade %",
+                "Half-full L/h",
+            ],
+            rows,
+        )
+    if comparison:
+        rows = []
+        for mark, p in sorted(comparison["terminals"].items()):
+            a, b = p["before"], p["after"]
+            rows.append(
+                [
+                    mark,
+                    "Return balance"
+                    if mark in comparison["automatic_returns"]
+                    else "Instruction",
+                    f"{a['flow_m3h']:.1f}",
+                    f"{b['flow_m3h']:.1f}",
+                    f"{1000 * math.dist(a['xyz'], b['xyz']):.1f}",
+                ]
+            )
+        book.rows(
+            "Changes from the preceding issue",
+            f"{comparison['unchanged_terminals']} unchanged terminals checked. Full positions, pressures and linked duct changes are recorded in revision.json.",
+            [43, 239, 412, 540, 669],
+            ["Terminal", "Basis", "Prior m3/h", "Issued m3/h", "Movement mm"],
+            rows,
+        )
+    return book.finish()

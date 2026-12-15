@@ -1,6 +1,8 @@
 """Issue an explicitly routed air network from its IFC and project duty record."""
 
+import heapq
 import math
+from copy import deepcopy
 from pathlib import Path
 
 from bsa import drawing_document, workspace
@@ -10,19 +12,91 @@ from bsa.split_system import ifc_survey
 from . import (
     air_tables,
     bank_sheet,
+    interference,
     issue_audit,
     native,
     routed_air,
     routed_context,
+    routed_piping,
+    routed_report,
     routed_revision,
     routed_sheets,
 )
 from .issue import digest, save
 
 
+def fit(initial, data, source):
+    """Keep apertures, air duties and fan budget fixed. Reselect from permitted sections."""
+
+    def area(plan):
+        return sum(math.pi * d["m"] * d["mm"] / 1000 for d in plan["ducts"].values())
+
+    queue = [(area(initial), (), initial)]
+    seen = {()}
+    attempts = []
+    while queue:
+        cost, key, plan = heapq.heappop(queue)
+        try:
+            interference.planned(plan["ducts"], {})
+            routed_context.context(plan, data, source)
+        except interference.SectionConflict as clash:
+            rejected = {
+                m: plan["ducts"][m]["mm"] for m in clash.marks if m in plan["ducts"]
+            }
+            if not rejected:
+                raise
+            record = dict(
+                reason=str(clash),
+                conflict_mm=rejected,
+                surface_m2=cost,
+                excluded=dict(key),
+            )
+            attempts.append(record)
+            # A smaller envelope on at least one of the interfering runs
+            # is necessary. Explore both directions of a pair conflict.
+            for mark, diameter in sorted(rejected.items()):
+                new = tuple(sorted({**dict(key), mark: diameter}.items()))
+                if new in seen:
+                    continue
+                if len(seen) >= 256:
+                    raise ValueError(
+                        "Section search exhausted at " + str(clash)
+                    ) from clash
+                seen.add(new)
+                try:
+                    variant = routed_air.size_network(source, dict(new))
+                except ValueError as error:
+                    record.setdefault("infeasible", {})[mark] = str(error)
+                    continue
+                heapq.heappush(queue, (area(variant), new, variant))
+        else:
+            if attempts:
+                plan["section_recovery"] = dict(
+                    attempts=attempts,
+                    excluded_at_or_above_mm=dict(key),
+                    initial_surface_m2=area(initial),
+                    selected_surface_m2=cost,
+                    changes={
+                        m: dict(before_mm=initial["ducts"][m]["mm"], after_mm=d["mm"])
+                        for m, d in plan["ducts"].items()
+                        if d["mm"] != initial["ducts"][m]["mm"]
+                    },
+                )
+            return plan
+    last = attempts[-1]
+    raise ValueError(
+        "No feasible section layout. "
+        + last["reason"]
+        + " / "
+        + str(last.get("infeasible", {}))
+    )
+
+
 def build(model, source, sha):
     routed_air.fields(
-        source, "schema ifc_sha256 source rooms limits clearance nodes circuits"
+        source,
+        "schema ifc_sha256 source rooms limits clearance nodes circuits",
+        "services",
     )
     if (
         source["schema"] != "bsa.routed-air/1"
@@ -31,9 +105,31 @@ def build(model, source, sha):
         or not source["source"].strip()
     ):
         raise ValueError("Specify the routed design basis and original IFC digest")
-    a = routed_air.compile_network(source)
+    a = routed_air.size_network(source)
     data = ifc_survey.survey(model, sha)
-    routed_context.context(a, data, source)
+    a = fit(a, data, source)
+    if any(row.get("reserve_pa", 0) for row in source["circuits"].values()):
+        baseline = deepcopy(source)
+        for row in baseline["circuits"].values():
+            row.pop("reserve_pa", None)
+        try:
+            ref = fit(routed_air.size_network(baseline), data, baseline)
+        except ValueError as exc:
+            a["no_reserve_comparison"] = dict(unavailable=str(exc))
+        else:
+            a["no_reserve_comparison"] = dict(
+                required_pa={
+                    k: r["final"]["required_pa"] for k, r in ref["pressure"].items()
+                },
+                straight_m2=sum(
+                    math.pi * r["mm"] * r["m"] / 1000 for r in ref["ducts"].values()
+                ),
+                changed_mm={
+                    k: dict(reference_mm=ref["ducts"][k]["mm"], issued_mm=d["mm"])
+                    for k, d in a["ducts"].items()
+                    if d["mm"] != ref["ducts"][k]["mm"]
+                },
+            )
     a.update(
         schema="bsa.routed-air-plan/1",
         ifc_sha256=sha,
@@ -70,7 +166,10 @@ def verify(plan, receipt):
         tags.append(f"{mark} D{duct['mm']:g} {terminal['airflow']:g} m3/h")
     if sorted(tags) != sorted(" ".join(s.split()) for s in receipt["labels"]):
         raise ValueError("Reopened terminal label")
-    return dict(rooms=len(rooms), openings=len(expected), terminal_notes=len(tags))
+    checks = dict(rooms=len(rooms), openings=len(expected), terminal_notes=len(tags))
+    if "services" in plan:
+        checks["services"] = routed_piping.verify(plan, receipt)
+    return checks
 
 
 def run(model, design, out, *, revit, runner, autocad, revise_from=None):
@@ -116,6 +215,8 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
         stage = "layout"
         # Prove we can place labels for this scope before starting a host.
         expected = {"items": {**plan["nodes"], **plan["ducts"]}}
+        if "services" in plan:
+            expected["services"] = {"items": plan["services"]["pipes"]}
         for _, doc in routed_sheets.drawings(plan, expected):
             drawing_document.validate(doc)
         stage = "model"
@@ -165,9 +266,22 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 docs[name]["dimensioned_ducts_mm"] = routed_sheets.check_dimensions(
                     plan, receipt, index, target / "reopened/source-export.dxf"
                 )
+            elif "services" in plan and name.startswith("M-5"):
+                from . import routed_details
+
+                docs[name]["dimensioned_pipe_runs_mm"] = routed_details.check(
+                    plan, receipt, name, target / "reopened/source-export.dxf"
+                )
+        stage = "report"
+        report_draft = out / "host/Review.pdf"
+        pages = routed_report.publish(
+            report_draft, plan, receipt, proof, docs, comparison if revision else None
+        )
+        report_hash = digest(report_draft)
         stage = "check"
         if (
             not docs
+            or digest(report_draft) != report_hash
             or issue_audit.certificate(out, staged=True) != proof
             or read_json(out / "design.json") != source
             or digest(out / "design.json") != design_hash
@@ -193,6 +307,13 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             plan_sha256=digest(out / "plan.json"),
             revit_exit_code=status,
             native_review=proof,
+            report=dict(
+                sha256=report_hash,
+                pages=pages,
+                annual_simulation=False,
+                field_measurements=False,
+            ),
+            recovered_sections=len(plan.get("section_recovery", {}).get("changes", {})),
             checks=checks,
             drawings=docs,
             pressure_revisions=sum(
@@ -205,17 +326,31 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             design_accepted=False,
             construction_approved=False,
             visual_review="pending",
-            scope="Specified round air circuits only. Check all source holds, other storeys, structure, access, loads, fan curves, noise, comfort, balancing and site measurements separately.",
+            scope=(
+                "Specified round air circuits and direct plant connections. "
+                if "services" in plan
+                else "Specified round air circuits only. "
+            )
+            + "Check all source holds, other storeys, structure, access, loads, fan curves, noise, comfort, balancing and site measurements separately.",
         )
         stage = "promotion"
         # A failed plotting, comparison or evidence check leaves only a draft.
         final = out / "Air.rvt"
-        if final.exists() or (out / "routed-issue.json").exists():
+        pdf = out / "Air performance.pdf"
+        if final.exists() or pdf.exists() or (out / "routed-issue.json").exists():
             raise ValueError("Unexpected prior issue at destination")
         (out / "host/Unissued.rvt").rename(final)
-        if issue_audit.certificate(out) != proof:
-            raise ValueError("Native evidence changed at promotion")
-        save(out / "routed-issue.json", result)
+        try:
+            report_draft.rename(pdf)
+            if issue_audit.certificate(out) != proof or digest(pdf) != report_hash:
+                raise ValueError("Native evidence changed at promotion")
+            save(out / "routed-issue.json", result)
+        except Exception:
+            if not (out / "host/Unissued.rvt").exists() and final.is_file():
+                final.rename(out / "host/Unissued.rvt")
+            if not report_draft.exists() and pdf.is_file():
+                pdf.rename(report_draft)
+            raise
         return dict(result, receipt_sha256=digest(out / "routed-issue.json"))
     except Exception as e:
         save(

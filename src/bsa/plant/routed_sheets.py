@@ -50,8 +50,11 @@ def floor_parts(plan, index):
 
 def check_dimensions(plan, receipt, index, path):
     """Tie each AutoCAD extension line to the actual pair of Revit ports."""
-    doc = ezdxf.readfile(path)
     _, ducts = floor_parts(plan, index)
+    return check_pairs(ezdxf.readfile(path), ducts, receipt["items"])
+
+
+def check_pairs(doc, ducts, items, *, projected=False):
     dims = doc.modelspace().query("DIMENSION")
     if doc.units != 4 or not dims:
         raise ValueError("Expected a dimensioned floor in millimetres")
@@ -62,14 +65,17 @@ def check_dimensions(plan, receipt, index, path):
             or dim.dxf.text not in (None, "", "<>")
             or dim.override().get("dimlfac", 1) != 1
         ):
-            raise ValueError("Expected an automatic full-scale duct dimension")
+            raise ValueError("Expected an automatic full-scale service dimension")
         ends = [dim.dxf.defpoint2.vec2, dim.dxf.defpoint3.vec2]
         length = dim.get_measurement()
         matches = []
         for mark in ducts:
-            run = receipt["items"][mark]
+            run = items[mark]
             a, b = (p["xyz"] for p in run["ports"])
-            if abs(a[2] - b[2]) > 1e-6 or abs(1000 * run["m"] - length) > 0.01:
+            if not projected and abs(a[2] - b[2]) > 1e-6:
+                continue
+            expected = math.dist(a[:2], b[:2]) if projected else run["m"]
+            if abs(1000 * expected - length) > 0.01:
                 continue
             millimetres = [(1000 * x, 1000 * y) for x, y, _ in (a, b)]
             if any(
@@ -78,7 +84,7 @@ def check_dimensions(plan, receipt, index, path):
             ):
                 matches.append(mark)
         if len(matches) != 1 or matches[0] in result:
-            raise ValueError("Check dimension endpoints against reopened duct ports")
+            raise ValueError("Check dimension endpoints against reopened service ports")
         result[matches[0]] = length
     return result
 
@@ -265,6 +271,10 @@ def drawings(plan, receipt):
     for i in range(len(plan["levels"])):
         name = "M-" + str(101 + i)
         yield name, floor(plan, receipt, i, name)
+    if "services" in plan:
+        from . import routed_details
+
+        yield from routed_details.drawings(plan, receipt)
     rows = []
     for k, r in sorted(plan["ducts"].items(), key=lambda x: (x[1]["circuit"], x[0])):
         live = receipt["items"][k]
@@ -293,6 +303,7 @@ def drawings(plan, receipt):
             ]
         )
     summary = []
+    protected = any("reserve_pa" in p for p in plan["pressure"].values())
     for code, study in sorted(plan["pressure"].items()):
         first, final = study["initial"], study["final"]
         summary.append(
@@ -304,7 +315,8 @@ def drawings(plan, receipt):
                 f"{first['required_pa']:.2f}",
                 f"{final['required_pa']:.2f}",
                 f"{study['available_pa']:.2f}",
-                f"{study['available_pa'] - final['required_pa']:.2f}",
+                *([f"{study.get('reserve_pa', 0):.2f}"] if protected else []),
+                f"{study['available_pa'] - study.get('reserve_pa', 0) - final['required_pa']:.2f}",
                 str(len(study["changes"])),
             ]
         )
@@ -365,7 +377,9 @@ def drawings(plan, receipt):
                 14,
                 139,
                 808,
-                [0, 100, 200, 300, 389, 474, 555, 638, 710],
+                [0, 100, 200, 300, 377, 449, 518, 588, 648, 710]
+                if protected
+                else [0, 100, 200, 300, 389, 474, 555, 638, 710],
                 [
                     "Circuit",
                     "Unit",
@@ -374,6 +388,7 @@ def drawings(plan, receipt):
                     "Initial",
                     "Final",
                     "Allowance",
+                    *(["Reserve"] if protected else []),
                     "Spare",
                     "Upsized runs",
                 ],

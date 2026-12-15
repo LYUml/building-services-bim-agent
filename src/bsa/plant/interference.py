@@ -108,6 +108,14 @@ def examine(runs):
     return hits
 
 
+class SectionConflict(ValueError):
+    """A known conflict where at least one implicated run must change."""
+
+    def __init__(self, message, *marks):
+        super().__init__(message)
+        self.marks = marks
+
+
 def planned(ducts, pipes):
     runs = [
         Run.make(k, None, kind, row["start"], row["end"], row[field])
@@ -117,9 +125,10 @@ def planned(ducts, pipes):
     hits = examine(runs)
     if hits:
         x = hits[0]
-        raise ValueError(
+        raise SectionConflict(
             f"Straight service clash {x['marks']} at {x['witness_m']} m "
-            f"({len(hits)} pairs). Replan before authoring."
+            f"({len(hits)} pairs). Replan before authoring.",
+            *x["marks"],
         )
 
 

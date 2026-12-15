@@ -101,6 +101,45 @@ def test_frame_fails_if_either_reading_is_wrong(defect):
         frame.verify(job["levels"], angle, rec)
 
 
+def test_enclosures_compare_shape_beyond_reported_area_and_number():
+    level = office()["levels"][0]
+    first = level["boundaries"][0]
+    first["key"] = "W"
+    pts = [p + [level["z"]] for p in first["ring"]]
+    segments = [[a, b] for a, b in zip(pts, pts[1:])]
+    room = dict(
+        uid="u1",
+        id=88,
+        kind="Room",
+        number="W",
+        level_m=3.2,
+        origin_m=[1, 1, 4.4],
+        loops=[segments],
+        area_m2=sh.Polygon(first["ring"]).area,
+    )
+    assert frame.enclosures([level], [room])["W"]["segments"] == 4
+    for mistake in ("same_area", "hole", "floor", "missing", "open", "seed"):
+        altered = deepcopy(room)
+        if mistake == "same_area":
+            for pair in altered["loops"][0]:
+                for index, p in enumerate(pair):
+                    pair[index] = [p[0] + 0.01, *p[1:]]
+        elif mistake == "hole":
+            altered["loops"].append(segments)
+        elif mistake == "floor":
+            altered["level_m"] = 6.4
+        elif mistake == "missing":
+            altered["unavailable"] = "No boundary"
+        elif mistake == "open":
+            altered["loops"][0].pop()
+        else:
+            altered["origin_m"] = [-1, 0, 3.2]
+        with pytest.raises(ValueError, match="room"):
+            frame.enclosures([level], [altered])
+    with pytest.raises(ValueError, match="inventory"):
+        frame.enclosures([level], [room, room])
+
+
 @pytest.mark.parametrize("layer", ["A-WALL", "A-GLAZ", "A-DOOR"])
 def test_text_can_be_clear_while_the_leader_crosses_an_opening(tmp_path, layer):
     doc = ezdxf.new()

@@ -61,6 +61,8 @@ def bind(folder, out, ifc_sha256, order):
     if "revision" in issue:
         check("change.json", issue["revision"]["order_sha256"])
         check("revision.json", issue["revision"]["comparison_sha256"])
+    if "report" in issue:
+        check("Air performance.pdf", issue["report"]["sha256"])
     for sheet, row in issue["drawings"].items():
         if not re.fullmatch(r"M-[0-9]+", sheet):
             raise ValueError("Unknown prior drawing " + sheet)
@@ -135,6 +137,10 @@ def amend(source, plan, requests):
 
 def compare(previous, plan, receipt, order, automatic):
     """Record the actual changes after both native checks, including shared trunks."""
+    if previous[1].get("services") != plan.get("services"):
+        raise ValueError(
+            "Air-only revision would change the pipe layout. Review the new service design separately."
+        )
     _, old, observed = previous
     affected = {
         plan["ducts"][branch]["circuit"]
@@ -198,6 +204,17 @@ def compare(previous, plan, receipt, order, automatic):
         automatic_returns=automatic,
         terminals=terminals,
         affected_circuits=sorted(affected),
+        **(
+            dict(
+                plant_checks=dict(
+                    before=old["pipe_checks"],
+                    after=plan["pipe_checks"],
+                    geometry_preserved=True,
+                )
+            )
+            if "services" in plan
+            else {}
+        ),
         pressure=pressure,
         ducts=runs,
         unchanged_terminals=len(air_tables.terminal_branches(plan)) - len(terminals),

@@ -138,7 +138,7 @@ def options(code, link, nodes, q, b):
 
 
 def circuit(code, request, nodes, limits):
-    fields(request, "unit system fixed_pa available_pa ducts")
+    fields(request, "unit system fixed_pa available_pa ducts", "reserve_pa")
     system, root, links = request["system"], request["unit"], request["ducts"]
     if system not in issue_audit.AIR_TYPES or nodes[root]["kind"] != "AHU":
         raise ValueError("Unknown circuit or equipment at " + code)
@@ -174,9 +174,13 @@ def circuit(code, request, nodes, limits):
         )
 
     initial = solve()
-    limit = wenta.number(
+    available = wenta.number(
         request["available_pa"], code + " pressure allowance", positive=True
     )
+    reserve = wenta.number(request.get("reserve_pa", 0), code + " protected reserve")
+    limit = available - reserve
+    if limit <= 0:
+        raise ValueError("Pressure reserve exhausts the allowance on " + code)
     deficits = {k: v - limit for k, v in initial["path_pa"].items() if v > limit + 1e-8}
     edits = {}
     if deficits:
@@ -200,13 +204,29 @@ def circuit(code, request, nodes, limits):
         r.update(circuit=code, system=system)
     return (
         runs,
-        dict(initial=initial, final=final, available_pa=limit, changes=edits),
+        dict(
+            initial=initial,
+            final=final,
+            available_pa=available,
+            changes=edits,
+            **(dict(reserve_pa=reserve) if "reserve_pa" in request else {}),
+        ),
         members,
     )
 
 
-def compile_network(source):
+def size_network(source, excluded=()):
+    """Size the hydraulic tree. Geometry approval is required before use."""
     source = deepcopy(source)
+    if excluded:
+        for request in source["circuits"].values():
+            for mark, line in request["ducts"].items():
+                if mark in excluded:
+                    line["sizes_mm"] = [
+                        d
+                        for d in line.get("sizes_mm", source["limits"]["sizes_mm"])
+                        if d < excluded[mark]
+                    ]
     b = source["limits"]
     fields(b, "rho roughness_mm kinematic_viscosity sizes_mm max_velocity_ms max_pa_m")
     for field in b.keys() - {"sizes_mm"}:
@@ -271,5 +291,10 @@ def compile_network(source):
     if not air_tables.terminal_branches(plan):
         raise ValueError("Missing room terminals")
     issue_audit.intended(devices, ducts)
-    interference.planned(ducts, {})
+    return plan
+
+
+def compile_network(source):
+    plan = size_network(source)
+    interference.planned(plan["ducts"], {})
     return plan

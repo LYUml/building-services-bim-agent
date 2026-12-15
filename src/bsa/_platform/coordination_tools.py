@@ -69,7 +69,7 @@ def catalogue():
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
                  'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('author routed air circuits','bsa coordination author-air-network','bsa_author_air_network',
-                 'original IFC and bsa.routed-air/1 design or a terminal change against a prior issue','sized round air circuits, reviewed native RVT, plans, registers, linked changes and source holds'))
+                 'original IFC and bsa.routed-air/1 design or a terminal change against a prior issue','sized round air circuits, optional external DX pairs and gravity drains, reviewed native RVT, plans, registers, linked changes and source holds'))
     rows.append(('room HVAC delivery','bsa coordination deliver-hvac','bsa_deliver_hvac',
                  'IFC or surveyed rooms, room-air brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
@@ -177,7 +177,7 @@ def configure(sub):
     reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
     reconcile.add_argument('--stage-presets',action='store_true',help='Set all terminal presets on a working copy only, including incomplete systems. Always returns review.')
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
-    routed=commands.add_parser('author-air-network',help='Compile bsa.routed-air/1 circuits and reopen the sized network and DWGs for review')
+    routed=commands.add_parser('author-air-network',help='Compile bsa.routed-air/1 circuits with optional DX pairs and drains, reopen the sized network and DWGs for review')
     for key in ('model','design'):routed.add_argument(key,type=Path)
     routed.add_argument('--revise-from',type=Path,help='Prior routed issue. Supply a bsa.routed-air-change/1 order as the design.')
     for key in ('out','revit','runner','autocad'):routed.add_argument('--'+key,type=Path,required=key=='out')

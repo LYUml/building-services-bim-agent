@@ -38,13 +38,17 @@ def estimate(row, duties):
     inlet = duties[name]
     if inlet["service"] != "intake" or inlet["equipment"] != mark:
         raise ValueError(mark + " / coil must use its own intake")
+    return moisture_lph(mark, inlet["flow_lps"] * 3.6, basis)
+
+
+def moisture_lph(mark, flow_m3h, basis):
+    """Dry-air mass times humidity-ratio drop at the declared airflow station."""
     for key in ("dry_air_kg_m3", "removal_kg_kg", "liquid_kg_l", "factor"):
         wenta.number(basis[key], mark + " " + key, positive=True)
     if basis["factor"] < 1:
         raise ValueError(mark + " / invalid condensate reserve")
     return wenta.number(
-        inlet["flow_lps"]
-        * 3.6
+        wenta.number(flow_m3h, mark + " coil flow", positive=True)
         * basis["dry_air_kg_m3"]
         * basis["removal_kg_kg"]
         * basis["factor"]

@@ -9,6 +9,7 @@ from shapely import affinity
 from bsa.field import spaces
 from bsa.split_system import ifc_voids, ifc_footprint
 from . import bank_space
+from .interference import SectionConflict
 from .routed_air import fields, identity
 from .wenta import number
 
@@ -41,8 +42,9 @@ def bodies(plan):
             raise ValueError("Use separate vertical and level runs at " + tag)
 
 
-def parts(plan, gap):
-    rows = list(bodies(plan))
+def parts(plan, gap, *, extra=(), pipes=None):
+    rows = [*bodies(plan), *extra]
+    lines = {**plan["ducts"], **(pipes or {})}
     index = sh.STRtree([p for _, p, _, _ in rows])
     for i, (tag, p, low, top) in enumerate(rows):
         for j in index.query(p, predicate="dwithin", distance=gap):
@@ -50,14 +52,41 @@ def parts(plan, gap):
                 continue
             other, q, z, end = rows[j]
             if any(
-                a in plan["ducts"]
-                and b in (plan["ducts"][a]["a"], plan["ducts"][a]["b"])
+                a in lines and b in (lines[a]["a"], lines[a]["b"])
                 for a, b in ((tag, other), (other, tag))
             ):
                 continue
             if min(top, end) - max(low, z) > -gap + 1e-7 and p.distance(q) < gap - 1e-7:
-                raise ValueError("Air service clash " + tag + " with " + other)
+                raise SectionConflict(
+                    "Air service clash " + tag + " with " + other, tag, other
+                )
     return rows
+
+
+def pipe_space(plan, equipment, pipes, scene, policy):
+    """Reserve access around the new equipment and insulated straight runs."""
+    extra = []
+    for tag, p, z, top in bodies(dict(nodes=equipment, ducts={})):
+        zone = p.buffer(equipment[tag]["access_m"], join_style="mitre")
+        extra.append((tag, zone, z, top))
+    for tag, r in pipes.items():
+        radius = max(0.024, (r["od_mm"] + 2 * r["insulation_mm"]) / 2000)
+        start, end = r["start"], r["end"]
+        low, high = sorted((start[2], end[2]))
+        strip = sh.LineString([start[:2], end[:2]]).buffer(radius, cap_style="flat")
+        extra.append((tag, strip, low - radius, high + radius))
+    parts(plan, policy["clearance_m"], extra=extra, pipes=pipes)
+    obstacles(plan, scene, extra, policy)
+    for tag, p, low, top in extra:
+        for room in scene:
+            if (
+                room["category"] == "area"
+                and min(top, room["z"] + room["h"]) > max(low, room["z"])
+                and room["p"].intersects(p)
+            ):
+                raise ValueError(
+                    "Check proposed external service " + tag + " against " + room["id"]
+                )
 
 
 def cut(tag, r, wall, policy):
@@ -65,7 +94,7 @@ def cut(tag, r, wall, policy):
     a, b = r["start"], r["end"]
     axis = 0 if abs(b[0] - a[0]) > abs(b[1] - a[1]) else 1
     if abs(a[2] - b[2]) > 1e-7 or abs(a[1 - axis] - b[1 - axis]) > 1e-7:
-        raise ValueError("Inspect oblique or vertical wall clash " + tag)
+        raise SectionConflict("Inspect oblique or vertical wall clash " + tag, tag)
     x, y, z = a
     half = r["mm"] / 2000 + policy["opening_margin_m"]
     limits = wall["p"].bounds
@@ -85,7 +114,7 @@ def cut(tag, r, wall, policy):
         and wall["z"] < z - half
         and z + half + policy["opening_head_m"] <= wall["z"] + wall["h"] + 1e-6
     ):
-        raise ValueError("Check opening extent " + tag + " / " + wall["id"])
+        raise SectionConflict("Check opening extent " + tag + " / " + wall["id"], tag)
     return dict(
         wall=wall["id"],
         guid=wall["guid"],
@@ -114,7 +143,7 @@ def obstacles(plan, scene, rows, policy):
             ):
                 continue
             if tag not in plan["ducts"] or s["kind"] != "WALL":
-                raise ValueError("Obstruction " + tag + " / " + s["id"])
+                raise SectionConflict("Obstruction " + tag + " / " + s["id"], tag)
             c = cut(tag, plan["ducts"][tag], s, policy)
             c["probe"] = tag + "@" + s["id"]
             proposed.append(c)
@@ -222,9 +251,21 @@ def context(plan, data, source):
                     or top + policy["clearance_m"] > room["z"] + room["h"] + 1e-6
                 )
             ):
-                raise ValueError("Check service height " + tag + " / " + room["key"])
+                raise SectionConflict(
+                    "Check service height " + tag + " / " + room["key"], tag
+                )
     if assigned != rooms.keys():
         raise ValueError("Unserved rooms " + str(sorted(rooms.keys() - assigned)))
+    if "services" in source:
+        from . import routed_piping
+
+        scene = [obj for values in floors.values() for obj in values]
+        scene.extend(dict(r, category="area", id=key) for key, r in rooms.items())
+        plan["pipe_checks"] = routed_piping.route(
+            plan,
+            source["services"],
+            lambda equipment, pipes: pipe_space(plan, equipment, pipes, scene, policy),
+        )
     plan["levels"] = []
     for floor in ordered:
         cuts = obstacles(plan, floors[floor], rows, policy)

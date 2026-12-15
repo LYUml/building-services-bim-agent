@@ -103,7 +103,10 @@ def loss_check(key, circuit, source, inventory, checks):
         for tag, path in routes.items()
     }
     loss = max(sums.values())
-    require(loss <= circuit["available_pa"] + 1e-6, "Pressure allowance " + key)
+    require(
+        loss + circuit.get("reserve_pa", 0) <= circuit["available_pa"] + 1e-6,
+        "Pressure allowance " + key,
+    )
     return rows, sums
 
 
@@ -139,10 +142,7 @@ def verify(model, design, folder, capture):
         detail, losses[key] = loss_check(key, circuit, source, elements, check)
         require(not rows.keys() & detail.keys(), "Duplicate run")
         rows.update(detail)
-    require(
-        elements.keys() == rows.keys() | source["nodes"].keys(),
-        "Service graph inventory",
-    )
+    pipes = {}
     notes = Counter()
     schedule = {}
     heads = {}
@@ -164,14 +164,44 @@ def verify(model, design, folder, capture):
             for line in texts.values():
                 notes.update(v for _, v in line)
             continue
+        if name.startswith("M-5"):
+            notes_by_line = [
+                " ".join(v for _, v in sorted(line)) for line in texts.values()
+            ]
+            for line in texts.values():
+                values = [v for _, v in sorted(line)]
+                if len(values) != 12 or values[1] not in (
+                    "Gas",
+                    "Liquid",
+                    "Condensate",
+                ):
+                    continue
+                mark = values[0]
+                require(mark not in pipes, "Duplicate pipe row")
+                matching = [s for s in notes_by_line if s.startswith(values[2] + " / ")]
+                require(len(matching) == 1, "Missing plant note")
+                pipes[mark] = (values, matching[0])
+            continue
         for line in texts.values():
             values = [v for _, v in sorted(line)]
             if len(values) == 12 and values[0] in rows:
                 require(values[0] not in schedule, "Duplicate schedule row")
                 schedule[values[0]] = values
-            if len(values) == 9 and values[0] in losses:
+            if len(values) in (9, 10) and values[0] in losses:
                 require(values[0] not in heads, "Duplicate pressure row")
                 heads[values[0]] = values
+    service_marks = set()
+    drains = {}
+    if "services" in source:
+        import check_routed_lines
+
+        service_marks, drains = check_routed_lines.verify(
+            source, elements, native, check, pipes
+        )
+    require(
+        elements.keys() == rows.keys() | source["nodes"].keys() | service_marks,
+        "Service graph inventory",
+    )
     require(
         schedule.keys() == rows.keys() and heads.keys() == losses.keys(),
         "Displayed row inventory",
@@ -197,12 +227,103 @@ def verify(model, design, folder, capture):
     require(not (expected - notes), "Plan captions and levels " + str(expected - notes))
     for key, values in losses.items():
         entry = heads[key]
+        circuit = source["circuits"][key]
+        reserve = circuit.get("reserve_pa", 0)
+        if any("reserve_pa" in c for c in source["circuits"].values()):
+            require(
+                len(entry) == 10 and abs(float(entry[7]) - reserve) <= 0.0051,
+                "Protected pressure reserve " + key,
+            )
         require(
             abs(max(values.values()) - float(entry[5])) <= 0.0051
+            and abs(float(entry[6]) - circuit["available_pa"]) <= 0.0051
+            and abs(
+                float(entry[-2])
+                - (circuit["available_pa"] - max(values.values()) - reserve)
+            )
+            <= 0.0051
             and abs(max(values.values()) - values[entry[2]]) < 1e-5,
             "Pressure schedule " + key,
         )
+    report = {}
+    if "report" in issue:
+        from pypdf import PdfReader
+
+        doc = folder / "Air performance.pdf"
+        require(sha(doc) == issue["report"]["sha256"], "Unbound review report")
+        pages = PdfReader(doc).pages
+        require(
+            len(pages) == issue["report"]["pages"]
+            and not issue["report"]["annual_simulation"]
+            and not issue["report"]["field_measurements"],
+            "Report scope",
+        )
+        fields = [
+            " ".join(v.split()) for p in pages for v in p.extract_text().splitlines()
+        ]
+        require(
+            "Model SHA-256 " + check["model_sha256"] in fields, "Report native model"
+        )
+        for key, row in heads.items():
+            expected = [
+                key,
+                row[2],
+                row[3],
+                None,
+                row[5],
+                row[6],
+                row[7] if len(row) == 10 else "0.00",
+                row[-2],
+            ]
+            require(
+                any(
+                    all(
+                        cell is None or cell == actual
+                        for cell, actual in zip(
+                            expected, fields[i : i + 8], strict=True
+                        )
+                    )
+                    for i in range(len(fields) - 7)
+                    if fields[i] == key
+                ),
+                "Report pressure row " + key,
+            )
+        for mark, values in drains.items():
+            indices = [
+                i
+                for i, v in enumerate(fields[:-7])
+                if v == mark and fields[i + 1] in ("assumption", "brief")
+            ]
+            require(len(indices) == 1, "Report drain line " + mark)
+            row = fields[indices[0] : indices[0] + 8]
+            for index, field in [
+                (2, "supply_m3h"),
+                (3, "coil_lph"),
+                (5, "design_lph"),
+                (7, "available_lph"),
+            ]:
+                if field in values:
+                    require(
+                        abs(float(row[index]) - values[field]) <= 0.0051,
+                        "Drain report " + mark,
+                    )
+        for key, e in issue["native_review"]["enclosures"].items():
+            matches = [
+                v
+                for v in native["enclosures"]
+                if v.get("number") == key and v.get("kind") == "Room"
+            ]
+            require(
+                len(matches) == 1
+                and e["id"] == matches[0]["id"]
+                and abs(e["area_m2"] - matches[0]["area_m2"]) < 1e-5,
+                "Room inventory " + key,
+            )
+        report = dict(
+            report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
+        )
     return dict(
+        **report,
         ports=check["ports"],
         pairs=check["connections"],
         routes=len(check["paths"]),
@@ -210,6 +331,7 @@ def verify(model, design, folder, capture):
         duct_m=check["duct_m"],
         losses_pa={k: max(v.values()) for k, v in losses.items()},
         duct_rows=len(rows),
+        **(dict(pipe_rows=len(pipes), gravity=drains) if pipes else {}),
         dimensions=[d for s in check["sheets"] for d in s["linear"]],
         field_verified=False,
     )

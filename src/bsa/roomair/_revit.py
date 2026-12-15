@@ -126,9 +126,18 @@ def room_enclosure(doc, levels):
             doc, DB.Plane.CreateByNormalAndOrigin(DB.XYZ.BasisZ, pt([0, 0, z]))
         )
         curves = DB.CurveArray()
-        for r in record["boundaries"]:
-            for c in profile(r["ring"], z):
-                curves.Append(c)
+        segments = record.get("separators")
+        if segments is None:
+            segments = [
+                (a, b)
+                for r in record["boundaries"]
+                for a, b in zip(r["ring"], r["ring"][1:])
+            ]
+        for a, b in segments:
+            start, end = pt(a + [z]), pt(b + [z])
+            if start.DistanceTo(end) <= app.ShortCurveTolerance:
+                raise ValueError("Room separation below Revit tolerance " + str((a, b)))
+            curves.Append(DB.Line.CreateBound(start, end))
         if curves.Size:
             doc.Create.NewRoomBoundaryLines(sketch, curves, plan)
             doc.Regenerate()
@@ -271,7 +280,7 @@ def room_check(doc):
         result["program"] = program
     if control:
         result["control"] = control
-    if JOB.get("project_angle"):
+    if "project_angle" in JOB:
         result["frame"] = read_frame(doc)
     cuts = [c for lv in JOB["levels"] for c in lv.get("air_openings", [])]
     if cuts:

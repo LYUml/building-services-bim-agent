@@ -4,6 +4,7 @@ import copy
 import itertools
 import json
 import math
+import os
 from pathlib import Path
 
 import pytest
@@ -85,6 +86,86 @@ def survey():
         wkt=sh.box(0, 0, 10, 8).wkt,
     )
     return dict(elements=[area], rooms={"A": {}}, pending=[])
+
+
+def adjoining_rooms(design):
+    survey_data = survey()
+    original = survey_data["elements"].pop()
+    design["rooms"] = {}
+    for mark, key, guid, box in (
+        ("AirBack", "101", "A", (0, 0, 4, 8)),
+        ("Blue", "102", "B", (4, 0, 10, 5)),
+        ("Red", "103", "C", (4, 5, 10, 8)),
+    ):
+        design["rooms"][key] = dict(guid=guid, use="Office")
+        design["nodes"][mark]["room"] = key
+        survey_data["rooms"][guid] = {}
+        survey_data["elements"].append(
+            dict(original, guid=guid, id=key, wkt=sh.box(*box).wkt)
+        )
+    a = net.compile_network(design)
+    return site.context(a, survey_data, design)
+
+
+def test_shared_edges_split_at_t_junction_without_changing_survey(design):
+    from bsa.roomair import frame
+
+    plan = adjoining_rooms(design)
+    job = native.payload({}, {}, plan, Path("."), Path("."))
+    before = copy.deepcopy(job)
+    prepared = frame.internal(job)
+    assert job == before
+    assert prepared["project_angle"] == 0
+    edges = prepared["levels"][0]["separators"]
+    assert len(edges) == 10
+    assert [[4.0, 0.0], [4.0, 5.0]] in edges and [[4.0, 5.0], [4.0, 8.0]] in edges
+    basis = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]
+
+    def observe(i, pair):
+        points = [[*p, 0] for p in pair]
+        return dict(uid=str(i), internal_m=points, shared_m=points)
+
+    data = dict(basis_m=basis, edges=[observe(i, row) for i, row in enumerate(edges)])
+    assert frame.verify(plan["levels"], 0, data)["edges"] == 10
+    data["edges"].append(observe(10, [[4.0, 0.0], [4.0, 8.0]]))
+    with pytest.raises(ValueError, match="separation"):
+        frame.verify(plan["levels"], 0, data)
+    plan["levels"][0]["boundaries"][1]["ring"] = list(
+        map(list, sh.box(3.9, 0, 10, 8).exterior.coords)
+    )
+    with pytest.raises(ValueError, match="Overlapping room"):
+        frame.separators(plan["levels"][0])
+
+
+@pytest.mark.skipif(
+    not (os.environ.get("BSA_TEST_REVIT") and os.environ.get("BSA_TEST_PYREVIT")),
+    reason="Requires a dedicated licensed Revit session and pinned batch runner",
+)
+def test_adjoining_rooms_reopen_with_unique_shared_separators(tmp_path, design):
+    from bsa.plant.issue import save
+
+    plan = adjoining_rooms(design)
+    save(tmp_path / "plan.json", plan)
+    receipt, status = native.author(
+        {},
+        {},
+        plan,
+        tmp_path,
+        Path(os.environ["BSA_TEST_REVIT"]),
+        Path(os.environ["BSA_TEST_PYREVIT"]),
+    )
+    assert status == 0
+    assert not receipt["warnings"] and not receipt["alerts"]
+    assert len(receipt["survey"]["frame"]["edges"]) == 10
+    assert receipt["survey"]["areas"] == pytest.approx(
+        {"101": 32, "102": 30, "103": 18}
+    )
+    assert issue.verify(plan, receipt)["rooms"] == 3
+    assert set(issue.issue_audit.certificate(tmp_path)["enclosures"]) == {
+        "101",
+        "102",
+        "103",
+    }
 
 
 def test_metric_and_internal_levels_print_the_same_millimetre():
@@ -261,7 +342,8 @@ def test_move_explicit_terminal_port_at_the_same_offset(design):
 
 
 @pytest.mark.parametrize(
-    "tamper", ["receipt", "drawing", "design", "model", "comparison", "nested"]
+    "tamper",
+    ["receipt", "drawing", "design", "model", "comparison", "nested", "performance"],
 )
 def test_prior_issue_binding(tmp_path, monkeypatch, design, tamper):
     monkeypatch.setattr(revision.workspace, "allowed", lambda p: True)
@@ -292,6 +374,7 @@ def test_prior_issue_binding(tmp_path, monkeypatch, design, tamper):
         ifc_sha256=model,
         plan_sha256=file("plan.json", plan),
         native_review={"status": "model"},
+        report={"sha256": file("Air performance.pdf", "bound")},
         drawings={"M-101": sheet},
         revision=dict(
             order_sha256=file("change.json", {}),
@@ -317,6 +400,7 @@ def test_prior_issue_binding(tmp_path, monkeypatch, design, tamper):
                 "drawing": "M-101/Drawing.dwg",
                 "design": "design.json",
                 "receipt": "routed-issue.json",
+                "performance": "Air performance.pdf",
                 "comparison": "revision.json",
             }[tamper],
             "altered",
@@ -338,6 +422,19 @@ def test_revise_from_terminal_demands(design):
         before["ducts"]["Short"]["m"] + 0.25
     )
     assert after["ducts"]["Main"]["mm"] > before["ducts"]["Main"]["mm"]
+
+
+def test_protect_project_reserve_before_selecting_sections(design):
+    tree = design["circuits"]["Primary"]
+    tree.update(available_pa=31, reserve_pa=8)
+    plan = net.compile_network(design)
+    study = plan["pressure"]["Primary"]
+    assert study["reserve_pa"] == 8 and study["available_pa"] == 31
+    assert study["initial"]["required_pa"] > 23 >= study["final"]["required_pa"]
+    for value in (-1, True, 31, 32):
+        tree["reserve_pa"] = value
+        with pytest.raises(ValueError, match="reserve"):
+            net.compile_network(design)
 
 
 def test_surface_compared_to_all_feasible_sizes(design):
@@ -364,6 +461,55 @@ def test_surface_compared_to_all_feasible_sizes(design):
         if len(drops) == 3 and 12 + drops[0] + max(drops[1:]) <= 23:
             offers.append(cost(mm))
     assert cost([plan["ducts"][k]["mm"] for k in group]) == pytest.approx(min(offers))
+
+
+def test_recover_from_blocked_upsize_without_reducing_reserve(
+    design, monkeypatch, tmp_path
+):
+    from bsa.plant import routed_report
+    from pypdf import PdfReader
+
+    data = survey()
+    data["elements"].append(
+        dict(
+            id="Pier",
+            floor="Floor",
+            category="separator",
+            kind="COLUMN",
+            guid="C",
+            z=0,
+            h=3,
+            wkt=sh.box(2.9, 4.124, 3.1, 4.21).wkt,
+        )
+    )
+    monkeypatch.setattr(issue.ifc_survey, "survey", lambda *args: data)
+    design["circuits"]["Primary"].update(available_pa=31, reserve_pa=12)
+    frozen = copy.deepcopy(design)
+    plan = issue.build(None, design, design["ifc_sha256"])
+    assert frozen == design
+    recovery = plan["section_recovery"]
+    assert recovery["attempts"][0]["conflict_mm"] == {"Main": 200}
+    assert recovery["changes"]["Main"] == dict(before_mm=200, after_mm=160)
+    assert "Pier" in recovery["attempts"][0]["reason"]
+    assert plan["pressure"]["Primary"]["final"]["required_pa"] <= 19
+    assert plan["no_reserve_comparison"]["required_pa"]["Primary"] > 19
+    path = tmp_path / "review.pdf"
+    plan["design_sha256"] = "a" * 64
+    receipt = mock_reopened(plan)
+    proof = dict(
+        enclosures={"101": {}},
+        checked_ports=16,
+        terminal_routes=3,
+        condensate_routes=0,
+        sha256="0" * 64,
+    )
+    pages = routed_report.publish(path, plan, receipt, proof, {"M-101": {}}, None)
+    content = " ".join(p.extract_text() for p in PdfReader(path).pages)
+    assert pages >= 2 and "Pier" in content and "Pressure recovery" in content
+    assert "18.90" in content and "12.00" in content
+    design["circuits"]["Primary"]["ducts"]["Short"]["sizes_mm"] = [125]
+    with pytest.raises(ValueError, match="No feasible section layout"):
+        issue.build(None, design, design["ifc_sha256"])
 
 
 @pytest.mark.parametrize(

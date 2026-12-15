@@ -42,6 +42,49 @@ Obtain the original IFC digest, floor identifiers, storey names and room GUIDs w
 * Provide a straight duct between neighbouring elements. The author derives centre ports on facing surfaces. For eccentric connections specify both `start` and `end` in survey metres. Use level or vertical spools normal to the faces. Allow space for the modelled collars. Put a joint at every bend and branch. These are editable coordination fittings with defined connectors and envelopes. Confirm detailed fitting geometry and installed resistance separately.
 * Each `k` is the local loss coefficient on that run. `rho` is in kg/m³ and viscosity in m²/s. Per-run `sizes_mm` overrides the general list, e.g. a single fixed neck. Supply a consistent `fixed_pa` and `available_pa` for each tree. Split the pressure basis explicitly where the same fan serves several trees. Include applicable loaded losses and reserves. Pressure budget checks alone do not establish fan capacity. Balancing coefficients need actual device data.
 
+### Protect fan pressure and recover a blocked diameter
+
+Set an optional `reserve_pa` on each circuit. With `available_pa` of 52 and an explicit project reserve of 6 Pa, every path including fixed and terminal losses must fit within 46 Pa. Do not include the same 6 Pa in `fixed_pa`. A missing reserve defaults to zero. Specify the source of the budget and reserve in the design basis.
+
+If a selected diameter blocks an opening or clashes with another run, the author tries smaller permitted sections at the conflict and can increase other sections to recover pressure. It checks the resulting network against the original geometry and duties. The search orders alternatives by straight duct surface and stops with a hold if the bounded search is exhausted. It cannot move a wall, change a fan curve or add a new route.
+
+In `plan.json`, `section_recovery` records rejected sections, obstacle marks, changed diameters and surface area. When a reserve is specified, `no_reserve_comparison` repeats the calculation on the same project without the protected margin and records the reference pressure and area or explains why it was unavailable. Surface area excludes fittings and insulation. This comparison alone cannot establish installed cost or energy use.
+
+## Optional outdoor equipment and condensate
+
+Use the same command or MCP tool. Add a top-level `services` mapping keyed by the air handler mark. Each entry can contain `dx`, `drain` or both. The following fragment assumes an **external** air handler centred at `[-2.55, 4.50, 4.7875]` with an unrotated `[2.50, 4.10, 1.90]` m casing. It illustrates a separate test condition. Replace the geometry, study assumptions, operating point and limits with project evidence.
+
+```json
+{
+  "services": {
+    "Unit": {
+      "dx": {
+        "basis": "assumption", "source": "Development example only. Verify with the selected equipment.",
+        "target": "ODU-01", "selection": "Outdoor equipment envelope",
+        "size": [0.55, 1.10, 1.20], "access_m": 0.35, "runs_m": [0.30, 2.40, 3.00],
+        "minimum_m": 2.0, "maximum_m": 5.0,
+        "L": {"mark": "CU-1", "tap_m": [-3.8, 4.31, 4.8], "nominal_mm": 9.52, "bore_mm": 7.92, "od_mm": 9.52, "insulation_mm": 10},
+        "G": {"mark": "VP-1", "tap_m": [-3.8, 4.58, 4.8], "nominal_mm": 15.88, "bore_mm": 14.28, "od_mm": 15.88, "insulation_mm": 15}
+      },
+      "drain": {
+        "basis": "assumption", "source": "Development example only. Verify cooling, water properties, trap and site disposal.",
+        "target": "AB-01", "selection": "Proposed air break",
+        "size": [0.16, 0.16, 0.20], "access_m": 0.20, "runs_m": [0.12, 1.25],
+        "boundary": "trapped_outlet_to_proposed_air_break", "grade": 0.02,
+        "manning_n": 0.011, "density_kg_m3": 1000, "latent_j_kg": 2450000, "cooling_kw_th": 12,
+        "C": {"mark": "Waste-1", "tap_m": [-3.8, 5.7, 4.12], "nominal_mm": 25, "bore_mm": 24, "od_mm": 32, "insulation_mm": 6},
+        "coil": {"stream": "all_supply", "dry_air_kg_m3": 1.18, "entering_kg_kg": 0.012, "leaving_kg_kg": 0.008}
+      }
+    }
+  }
+}
+```
+
+* Use `basis` of `brief` or `assumption` and a traceable `source` for each group. Specify the actual horizontal run choices in metres and the **survey coordinates** of the taps on one of the vertical casing faces. The target shares the unit's orientation. Its receiving face centres on the arriving pipe or on the midpoint of the two connections. This scope supports straight, level refrigerant pairs to the same unit and straight falling drains to a separate receiving point. It excludes bends, branches, wall penetrations, lift and downstream waste.
+* BSA tests shorter runs first, checks both lines against the declared length interval, reserves the larger of the collar and insulated diameter, and checks equipment access in plan against other services and surveyed objects. It can revisit earlier choices when a later connection cannot fit. Check `service_design.attempts` for the tried lengths and rejected options. A search limit produces a hold. Confirm exterior status, bearing capacity, intake and discharge, product-specific clearances, acoustic receptors and installation details separately.
+* The drain screen uses a fractional grade, the project's liquid density and heat of vaporisation, and half-full gravity capacity at the actual bore. It bounds condensate by assigning all stated cooling kW to latent cooling. If the entire supply crosses a dehumidifying coil, optional `coil` inputs give a second estimate from dry-air density at the stated volume, air volume per hour and the humidity ratio drop per kg of dry air. These are calculated duties. No field flow or equipment rating is inferred. A latent load exceeding the stated cooling duty blocks issue. A smaller load still requires sensible capacity verification.
+* M-501 onward show each plant connection in survey coordinates, horizontal dimensions, section, sloping length, fall, access and sizing basis. The Revit pipe schedule carries service, dimensions and a duty note. A linked outlet edit recalculates the coil estimate and checks the existing pipe layout. Reissue from a complete design if the change also needs a different plant arrangement. Retain and review the earlier issue.
+
 ## Read the issue
 
 The author derives duty from the leaves, selects sizes against velocity, friction and face limits and compares the losses on every path. Where needed it increases sizes to minimise added straight surface. The final network is checked again for clashes, new through-wall openings and clear height. Displaced and sloping runs, complex host geometry and oblique wall crossings require separate resolution. Approval of penetrations, slab and shaft coordination, access, insulation, supports and fire review remain open.
@@ -50,7 +93,22 @@ The author derives duty from the leaves, selects sizes against velocity, frictio
 
 The automatic aligned dimensions include oblique straight runs. Each plan's `dimensioned_ducts_mm` in `routed-issue.json` gives the length by duct mark. The author checks native dimension scale, unmodified dimension text, length and both extension points against a single level run's reopened ports. A drawing with a correct number on a displaced pair of extension lines fails this check. Labels include the room and branch where space permits. Use the register for the full list. Review the plotted dimension placement and completeness separately. A failure during plotting or change comparison keeps the native model in `host/Unissued.rvt`.
 
-This output is an air coordination package for review. It does not establish building coverage, product performance, refrigeration or drainage design, annual energy, comfort or field performance. The [full HVAC delivery](SHARED_AIR.md) and independent acceptance gates still apply.
+The author splits shared room edges at junctions and issues each common segment once. It preserves the surveyed room outlines, checks the reopened lines after splitting and rejects overlapping interiors. Resolve ambiguous or very short geometry in the project source.
+
+`Air performance.pdf` gives the model hash, calculated design-point losses, balancing duties and material trade-offs. It includes external services and previous-issue comparisons where applicable. The author reads the printed tables back and records the PDF hash and page count in `routed-issue.json`. Keep this file and the original report for subsequent changes. The pressure table in M-601 starts from the smallest permitted hydraulic sizes for the selected layout. The report reference instead uses a complete sizing run without the protected margin.
+
+### Replay the native files
+
+Use `bsa_reopen_hvac` with the issued model and **all** DWGs, or run the following from a source checkout. Use a fresh output path and supply the paths to the licensed hosts and runner. Adjust the sheet list to the issue. The last command runs a separate read-only checker on the observed native data. It checks the selected circuits under turbulent flow. It does not grant blind comparison credit.
+
+```powershell
+bsa coordination reopen-hvac First/Air.rvt --revit $revit --runner $runner --autocad $autocad --out Check --dwg First/M-101/Drawing.dwg --dwg First/M-501/Drawing.dwg --dwg First/M-601/Drawing.dwg
+python "$checkout/benchmarks/independent-hvac/check_routed_air.py" building.ifc circuits.json First Check
+```
+
+For a linked revision use its preserved full `design.json` as the checker input. Review the plotted PDFs at drawing scale alongside the report and reopen evidence.
+
+This coordination package is for review. Building coverage, product performance, refrigeration and drainage approval, annual energy, comfort and field performance require further evidence. The [full HVAC delivery](SHARED_AIR.md) and independent acceptance gates still apply.
 
 ## Change a terminal
 

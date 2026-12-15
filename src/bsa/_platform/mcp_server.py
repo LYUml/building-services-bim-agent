@@ -189,7 +189,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_author_air_network(model:str,design:str,out:str,revise_from:str|None=None)->dict[str,Any]:
-        """Size and author round air circuits from the original IFC and a bsa.routed-air/1 design. Select rooms by guid and use. Without IFC spaces use a needs_use cell, use and basis. Retain receipt_sha256. For a terminal change supply a bsa.routed-air-change/1 order as design and the previous issue as revise_from. Rechecks Revit ports, duties, schedules and AutoCAD readback. For review only. Use bsa_deliver_hvac for full simulation."""
+        """Size and author round air circuits from the original IFC and a bsa.routed-air/1 design. Optional services per AHU route direct outdoor DX pairs and gravity drains. Select rooms by guid and use. Without IFC spaces use a needs_use cell, use and basis. Retain receipt_sha256. For a terminal change supply a bsa.routed-air-change/1 order as design and the previous issue as revise_from. Rechecks Revit ports, duties, schedules and AutoCAD readback. For review only. Use bsa_deliver_hvac for full simulation."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.plant.routed_issue.run",local(model),local(design),local(out),

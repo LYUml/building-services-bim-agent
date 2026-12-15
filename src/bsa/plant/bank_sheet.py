@@ -76,7 +76,10 @@ class Page:
                 "Review pressure allowances, fan controls and damper authority before installation.",
             )
             if register
-            else "Proposed service spaces and wall penetrations. Confirm structure, fire protection, access and equipment before use.",
+            else m.get(
+                "plan_note",
+                "Proposed service spaces and wall penetrations. Confirm structure, fire protection, access and equipment before use.",
+            ),
             3.1,
         )
         self.text(
@@ -91,7 +94,7 @@ class Page:
             11,
             m.get("units", "Diameter in mm    /    Airflows in L/s")
             if register
-            else "Dimensions in mm    /    Airflows in m3/h",
+            else m.get("plan_units", "Dimensions in mm    /    Airflows in m3/h"),
             3.4,
         )
 

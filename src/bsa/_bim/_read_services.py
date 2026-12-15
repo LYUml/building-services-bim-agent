@@ -186,6 +186,8 @@ def describe(e):
             ("flow_m3h", BIP.RBS_PIPE_FLOW_PARAM, 3600.0 * 0.3048**3),
             ("diameter_mm", BIP.RBS_CURVE_DIAMETER_PARAM, 304.8),
             ("diameter_mm", BIP.RBS_PIPE_DIAMETER_PARAM, 304.8),
+            ("bore_mm", BIP.RBS_PIPE_INNER_DIAM_PARAM, 304.8),
+            ("od_mm", BIP.RBS_PIPE_OUTER_DIAMETER, 304.8),
             ("width_mm", BIP.RBS_CURVE_WIDTH_PARAM, 304.8),
             ("height_mm", BIP.RBS_CURVE_HEIGHT_PARAM, 304.8),
         ]:
@@ -195,11 +197,41 @@ def describe(e):
     return item
 
 
+def spatial_record(e):
+    """Survey the actual enclosure loops, independently of any room schedule."""
+    result = dict(uid=e.UniqueId, id=int(e.Id.Value), loops=[])
+    try:
+        result.update(
+            number=e.Number,
+            area_m2=e.Area * 0.3048**2,
+            kind=e.GetType().Name,
+        )
+        level = doc.GetElement(e.LevelId)
+        if level:
+            result["level_m"] = xyz(DB.XYZ(0, 0, level.ProjectElevation))[2]
+        if isinstance(e.Location, DB.LocationPoint):
+            result["origin_m"] = xyz(e.Location.Point)
+        options = DB.SpatialElementBoundaryOptions()
+        try:
+            for loop in e.GetBoundarySegments(options) or []:
+                result["loops"].append(
+                    [
+                        [xyz(p) for p in segment.GetCurve().Tessellate()]
+                        for segment in loop
+                    ]
+                )
+        finally:
+            options.Dispose()
+    except Exception as error:
+        result["unavailable"] = str(error)
+    return result
+
+
 def inventory():
     items, views, links = [], [], []
     systems = evaluate_air_systems(doc) if JOB.get("tables") else []
     pipes = evaluate_pipe_systems(doc) if JOB.get("tables") else []
-    schedules = []
+    schedules, enclosures = [], []
     for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
         if isinstance(e, DB.View):
             if not e.IsTemplate and e.ViewType.ToString() in (
@@ -217,6 +249,8 @@ def inventory():
                     schedules.append(e)
         elif isinstance(e, DB.RevitLinkInstance):
             links.append(int(e.Id.Value))
+        elif isinstance(e, DB.SpatialElement):
+            enclosures.append(spatial_record(e))
         else:
             record = describe(e)
             if record is not None:
@@ -226,6 +260,7 @@ def inventory():
         units="metres",
         frame="shared",
         elements=items,
+        enclosures=enclosures,
         views=views,
         air_systems=systems,
         air_tables=[
