@@ -15,6 +15,20 @@ The optional design command previews the decision. The issue command replans fro
 * The new RVT is a fresh model. Compare physical positions, sizes, flows, identities by mark and operating conditions. Revit element identifiers can change between files. Inspect `revision.json`, `issue.json`, the before/after page of Performance.pdf and both native plots. A hold blocks acceptance. Awaiting visual review still requires inspection, project approvals and field checks. An earlier issue may no longer fit the current building.
 * Results cover the requested split retrofit, including all surveyed exterior receptors when enabled. No structural or discharge approval follows. This mode cannot carry forward conditional glazing amendments, change the room list or adjudicate compliance for an entire building.
 
+## Read room and plant changes
+
+For a split package use the same delivery command as the first issue, with the new brief and a fresh output path. Supply the previous package and its independently retained transmittal digest. Keep the old files available until the revised handoff and review are complete.
+
+~~~powershell
+bsa coordination deliver-hvac building.ifc updated.json --weather climate.epw --revise-from original --previous-sha256 $firstManifest --out revised --revit $revit --runner $runner --autocad $autocad
+bsa coordination review-room-air building.ifc updated.json revised --out independent
+~~~
+
+* In the revision summary, `retained` and `modified` describe installation choices. Check the measured `same_geometry` flag and any findings before accepting retained work.
+* When both issues have operating schedules, read `program_changed` and `controls_changed` separately. One thermal room may serve several indoor units. A changed head count can change outdoor air, gains and startup while leaving the same equipment in place. The schedule on each plan shows occupied heating above any local preheat time and temperature.
+* In Performance.pdf compare the paired room rows. Each reports the lower passing count across the two air speeds in the primary simulation. The HVAC electricity and peak cover the full model. Read the schedule and control trial pages to assess the change at equal occupancy. Comparing different occupancy levels alone cannot establish savings.
+* Review rechecks the current annual data and reopened room properties against `revision.json`, the report and issue findings. Packaging additionally reconstructs the comparison from both issues. The previous manifest is required to anchor the preceding evidence. Historical issues can still be inspected without adding data to them. Do not republish an old comparison lacking the required rows as a fresh one.
+
 ## Reading and checking the installation plans
 
 When the floor plan scale denominator exceeds 50, `bsa_issue_room_air` adds enlarged plans from M-101. Find the detail numbers on the overview, in the Performance.pdf installation plan index and in `issue.json` under `installation_plans`. A detail keeps the survey coordinates in model-space millimetres. Adjacent architecture is clipped at the view edge. The service overview currently covers at most six rooms per floor. Each enlargement groups up to three rooms, keeping each installation together.

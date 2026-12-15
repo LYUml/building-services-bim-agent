@@ -251,7 +251,7 @@ def run(
         data["services"] = service
         data["distribution"] = distribution.assess(rooms, measured, b)
         if basis:
-            change = revision.compare(basis, p, receipt, service, data)
+            change = revision.compare(basis, p, receipt, service, data, b)
             save(d / "revision.json", change)
             data["revision"] = change
             artifacts["Revision"] = digest(d / "revision.json")

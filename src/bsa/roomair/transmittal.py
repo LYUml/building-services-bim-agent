@@ -121,6 +121,7 @@ def split(root, model, folder, previous, files):
             or read(root / "revision.json")["previous_issue_sha256"] != prior
         ):
             raise ValueError("Incorrect prior split issue")
+        revision.verify_pair(baseline, saved, read(root / "revision.json"))
     for p, h in saved["files"].items():
         retain(files, root, p, h)
     split_year(root, root / "energy", files)

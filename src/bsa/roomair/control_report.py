@@ -1,6 +1,8 @@
 """Review the setpoint decision in the reopened schedule and performance report."""
 
 TITLE = "Heating setpoint decision"
+HEADER = "Proposed heating setpoints    /    Confirm thermostat resolution"
+START_HEADER = "Heating settings    /    Occupied above, preheat below    /    Local time    /    Confirm controls"
 
 
 def label(key, zone):
@@ -11,7 +13,22 @@ def label(key, zone):
     return text
 
 
-def verify_sheet(export, sheet, level, annual):
+def schedule(level, annual, *, legacy=False):
+    zones = annual["base"]["zones"]
+    marks = [(r["key"], zones[r.get("zone_key", r["key"])]) for r in level["rooms"]]
+    split = not legacy and any("preheat" in z for _, z in marks)
+    yield 524, 422, START_HEADER if split else HEADER
+    for i, (k, z) in enumerate(marks):
+        x = 524 + 49 * i
+        if not split:
+            yield x, 409, label(k, z)
+            continue
+        yield x, 413, f"{k}  {z['heat_c']:g} C"
+        if v := z.get("preheat"):
+            yield x, 404, f"{v['period']}  {v['heat_c']:g} C"
+
+
+def verify_sheet(export, sheet, level, annual, *, legacy=False):
     import ezdxf
 
     x0, y0 = sheet["window"][:2]
@@ -20,15 +37,14 @@ def verify_sheet(export, sheet, level, annual):
         ((t.dxf.insert.x - x0) / scale, (t.dxf.insert.y - y0) / scale, t.dxf.text)
         for t in ezdxf.readfile(export).modelspace().query("TEXT")
     ]
-    for i, r in enumerate(level["rooms"]):
-        k = r["key"]
-        expected = label(k, annual["base"]["zones"][r.get("zone_key", k)])
-        if [
-            s
-            for x, y, s in values
-            if abs(x - (524 + 49 * i)) < 0.05 and abs(y - 409) < 0.05
-        ] != [expected]:
-            raise ValueError("Reopened thermostat schedule " + k)
+    actual = [(x, y, s) for x, y, s in values if 521 <= x <= 820 and 400 <= y <= 426]
+    old = legacy and any(s == HEADER for _, _, s in actual)
+    expected = list(schedule(level, annual, legacy=old))
+    if len(actual) != len(expected) or any(
+        [s for x, y, s in actual if abs(x - u) < 0.05 and abs(y - v) < 0.05] != [value]
+        for u, v, value in expected
+    ):
+        raise ValueError("Reopened thermostat schedule " + sheet["number"])
 
 
 def trial_fields(study, i):

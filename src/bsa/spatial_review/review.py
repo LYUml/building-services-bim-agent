@@ -492,6 +492,9 @@ def run(model, brief, issued, out):
     if before != [info["sha256"][k] for k in keys]:
         raise ValueError("Changed issue inputs")
     m, b, p, receipt, annual = [load(paths[i]) for i in [0, 1, 2, 4, 5]]
+    revised = "revision" in p
+    if revised != ("revision" in info) or revised != ("Revision" in info["sha256"]):
+        raise ValueError("Missing or unexpected split revision")
     design.check_scope(m, b, before)
     siting = p.get("control_study", {}).get("siting")
     cfg = b.get("split") or {}
@@ -505,6 +508,7 @@ def run(model, brief, issued, out):
         or "distribution" in info
         or "operating_hours" in b.get("simulation", {})
         or "electricity_basis" in b.get("simulation", {})
+        or revised
     ):
         from pypdf import PdfReader
 
@@ -515,6 +519,16 @@ def run(model, brief, issued, out):
         paths.append(pdf)
         before.append(info["report_sha256"])
         keys.append("Report")
+    if revised:
+        from bsa.split_system import revision
+
+        change = revision.load(d, "revision.json")
+        if sha(change) != info["sha256"]["Revision"]:
+            raise ValueError("Changed split revision")
+        paths.append(change)
+        before.append(info["sha256"]["Revision"])
+        keys.append("Revision")
+        revision.verify_current(load(change), info, p, annual, b, receipt, content)
     if "ifc_scope" in m:
         from bsa.split_system import room_scope
 
@@ -668,7 +682,9 @@ def run(model, brief, issued, out):
                 if "control_study" in b:
                     from bsa.roomair import control_report, zoned_control
 
-                    control_report.verify_sheet(export, record["sheet"], level, annual)
+                    control_report.verify_sheet(
+                        export, record["sheet"], level, annual, legacy=True
+                    )
                     zoned_control.verify_sheet(export, record["sheet"], level, annual)
                 distribution.verify_sheet(
                     export,

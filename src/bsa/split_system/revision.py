@@ -8,7 +8,7 @@ import re
 from bsa import workspace
 from bsa.plant.issue import digest
 from bsa.roomair import design, energy
-from . import layout, reach, terminals
+from . import layout, operation_change, reach, terminals
 
 TITLE = "Changes from the previous issue"
 
@@ -365,8 +365,13 @@ def room_total(service, keys, parent):
     )
 
 
-def compare(previous, proposal, native, service, annual):
+def compare(previous, proposal, native, service, annual, brief):
     record = proposal["revision"]
+    if record["previous_issue_sha256"] != previous["digest"]:
+        raise ValueError("Revision has a different previous plan")
+    for source in (previous["annual"], annual):
+        if source["base"]["zones"].keys() != record["rooms"].keys():
+            raise ValueError("Incomplete thermal room inventory")
     rooms = {}
     findings = []
     periods = [
@@ -483,6 +488,7 @@ def compare(previous, proposal, native, service, annual):
     return dict(
         previous_issue_sha256=previous["digest"],
         rooms=rooms,
+        **operation_change.compare(previous, annual, brief, native),
         **(dict(circuits=circuits) if circuits is not None else {}),
         review=findings,
         **(
@@ -513,8 +519,45 @@ def disposition(change, failed, uncertain, alerts, service, coordination):
         findings=problems,
         modified=[k for k, v in change["rooms"].items() if not v["retained"]],
         retained=[k for k, v in change["rooms"].items() if v["retained"]],
+        **operation_change.labels(change),
         rollback="Retain the preceding issue intact. Reconcile current conditions before reuse.",
     )
+
+
+def verify_current(change, info, plan, annual, brief, native, text):
+    """Check the current issue independently of access to its predecessor."""
+    if change["previous_issue_sha256"] != plan["revision"]["previous_issue_sha256"]:
+        raise ValueError("Revision refers to a different proposal")
+    if "operation" in change:
+        state = operation_change.snapshot(annual, brief, native)
+        if state != change["operation"]["current"]:
+            raise ValueError("Current operation differs from the issued simulation")
+    summary = disposition(
+        change,
+        info["checks_failed"],
+        info["comfort_review"],
+        info["host_warnings"],
+        dict(status=info["services_review"]),
+        info["coordination"],
+    )
+    if summary != info["revision"]:
+        raise ValueError("Revision disposition does not match change evidence")
+    verify_report(text, change)
+
+
+def verify_pair(previous, current, change):
+    """Handoff has both sealed issues. Recompute all before and after values."""
+    annual = dict(current["annual"], distribution=current["info"]["distribution"])
+    expected = compare(
+        previous,
+        current["plan"],
+        current["native"],
+        current["service"],
+        annual,
+        current["brief"],
+    )
+    if json.loads(json.dumps(expected, allow_nan=False)) != change:
+        raise ValueError("Replayed split revision differs from issued comparison")
 
 
 def fields(k, v):
@@ -591,6 +634,8 @@ def pages(data, page, row, txt, ink, rust):
         txt(
             37, 534, "Previous issue SHA256    " + data["previous_issue_sha256"], 9, ink
         )
+    if "operation" in data:
+        operation_change.pages(data["operation"], page, row, txt, ink, rust)
 
 
 def verify_report(text, change):
@@ -603,3 +648,5 @@ def verify_report(text, change):
     for k, v in change["rooms"].items():
         if body.count(" ".join(fields(k, v))) != 1:
             raise ValueError("Revision report row " + k)
+    if "operation" in change:
+        operation_change.verify_report(body, change["operation"])
