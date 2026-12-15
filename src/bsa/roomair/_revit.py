@@ -165,6 +165,16 @@ def room_enclosure(doc, levels):
             tag(model, model.ApplicationDataId)
 
 
+def covered_length(intervals):
+    """Count a probe on a common solid face once. Preserve every real gap."""
+    stop = 0.0
+    length = 0.0
+    for low, high in sorted(intervals):
+        length += max(0.0, high - max(low, stop))
+        stop = max(stop, high)
+    return length
+
+
 def air_openings(doc, cuts):
     """Measure two clear spans and the adjacent uncut wall depth on reopened solids."""
     walls = []
@@ -188,7 +198,7 @@ def air_openings(doc, cuts):
         )
 
     def thickness(a, b):
-        length = 0.0
+        occupied = []
         line = DB.Line.CreateBound(a, b)
         for obj, corners in walls:
             if min(v.Z for v in corners) > max(a.Z, b.Z) or max(
@@ -197,22 +207,29 @@ def air_openings(doc, cuts):
                 continue
             hit = obj.IntersectWithCurve(line, DB.SolidCurveIntersectionOptions())
             for i in range(hit.SegmentCount):
-                length += hit.GetCurveSegment(i).Length * 0.3048
+                edge = hit.GetCurveSegment(i)
+                occupied.append(
+                    sorted(a.DistanceTo(edge.GetEndPoint(j)) for j in (0, 1))
+                )
             hit.Dispose()
-        return length
+        return covered_length(occupied) * 0.3048
 
     for cut in cuts:
         x, y, z = cut["centre_m"]
         width = cut["opening_m"]
         span = width + 0.02
         depth = cut["depth_m"] / 2 + 0.02
+
+        def probe(along, cross):
+            if cut.get("axis", 0) == 1:
+                return point(x + cross, y + along, z)
+            return point(x + along, y + cross, z)
+
         result[cut["duct"]] = [
-            span - thickness(point(x, y - span / 2, z), point(x, y + span / 2, z)),
+            span - thickness(probe(0, -span / 2), probe(0, span / 2)),
             span - thickness(point(x, y, z - span / 2), point(x, y, z + span / 2)),
-            thickness(point(x - depth, y, z), point(x + depth, y, z)),
-            thickness(
-                point(x - depth, y - span / 2, z), point(x + depth, y - span / 2, z)
-            ),
+            thickness(probe(-depth, 0), probe(depth, 0)),
+            thickness(probe(-depth, -span / 2), probe(depth, -span / 2)),
         ]
     return result
 
@@ -229,7 +246,7 @@ def room_check(doc):
     for room in rooms:
         value = room.get_Parameter(BIP.ALL_MODEL_INSTANCE_COMMENTS).AsString() or ""
         for line in value.split(" || "):
-            if line.startswith("People "):
+            if line.startswith(("People ", "Ventilation ")):
                 program[room.Number] = [
                     room.get_Parameter(BIP.ROOM_NAME).AsString(),
                     line,

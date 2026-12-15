@@ -199,7 +199,15 @@ def plate(m, level, live, *, index):
         [r[:4] for r in entries],
         15,
     )
-    page.text(606, 208, "Simultaneous cooling at all listed sources", 3.6, True)
+    page.text(
+        606,
+        208,
+        "Includes separate fans and hoods on M-301"
+        if "separate_exhaust" in live
+        else "Simultaneous cooling at all listed sources",
+        3.6,
+        True,
+    )
     page.text(
         606,
         193,

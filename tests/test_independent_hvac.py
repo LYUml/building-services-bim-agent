@@ -40,6 +40,10 @@ def test_shared_dwg_scope_follows_the_brief_and_unit_count(monkeypatch):
     assert required_sheets(air, 4) == paired | {"M-401"}
     assert required_sheets(air, 5) == paired | {"M-401", "M-402", "M-702"}
     assert "M-503" in required_sheets(air, 13)
+    assert required_sheets(dict(air, separate_exhaust={}), 4) == paired | {
+        "M-301",
+        "M-401",
+    }
     with pytest.raises(ValueError, match="unit count"):
         required_sheets(air, 0)
 
@@ -68,6 +72,15 @@ def test_survey_traces_real_junction_after_heater_and_counts_per_handler(
     paths.append(dict(service="ReturnAir", equipment=dict(mark="other")))
     put(tmp_path / "physical-paths.json", dict(paths=paths))
     assert demand(tmp_path) == {"M-201", "M-202"}
+    for i, p in enumerate(paths):
+        p["terminal"] = {"mark": str(i)}
+    paths.extend(
+        dict(service="SupplyAir", equipment=dict(mark=x), terminal=dict(mark=x))
+        for x in ("abc", "def")
+    )
+    put(tmp_path / "physical-paths.json", dict(paths=paths))
+    assert demand(tmp_path) == {"M-201", "M-202", "M-203"}
+    assert demand(tmp_path, {"abc", "def"}) == {"M-201", "M-202"}
 
 
 def test_traverse_is_inside_source_space_at_all_heights(monkeypatch):

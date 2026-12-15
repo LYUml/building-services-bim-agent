@@ -179,7 +179,20 @@ def drawing_rows(capture):
     return rows
 
 
-def exterior(ifc, capture, issue, manifest, dx, units, parts, machines, text, cfg):
+def exterior(
+    ifc,
+    capture,
+    issue,
+    manifest,
+    dx,
+    units,
+    parts,
+    machines,
+    text,
+    cfg,
+    *,
+    separate=None,
+):
     """Check all outdoor contributions, actual plan geometry, schedule and receiver."""
     expected = {}
     rates = cfg["outdoor_sound"]
@@ -201,6 +214,9 @@ def exterior(ifc, capture, issue, manifest, dx, units, parts, machines, text, cf
                 limits["basis"],
             )
     data = dx["combined"]
+    if separate:
+        require(expected.keys().isdisjoint(separate), "duplicate fan or hood")
+        expected.update(separate)
     require(
         expected.keys() == data["sources"].keys() and not data["field_verified"],
         "outdoor inventory",
@@ -279,6 +295,10 @@ def exterior(ifc, capture, issue, manifest, dx, units, parts, machines, text, cf
         for values in cells.values():
             found.append([s for _, s in sorted(values)])
     for mark, (_, power, role, basis) in expected.items():
+        if separate and mark in separate:
+            label = f"{mark} {power:g} {critical['contributions_dba'][mark]:.2f}"
+            require(label in text, "separate source level " + mark)
+            continue
         labels = [
             mark,
             role,
@@ -470,9 +490,27 @@ def audit(ifc, brief, folder, capture, token):
     windows, high = noise(ifc, machines, dx["acoustics"], cfg)
     require(("combined" in dx) == ("outdoor_sound" in cfg), "sound scope")
     extra_checks = {}
+    aux = None
+    if "separate_exhaust" in air:
+        import check_shared_exhaust
+
+        aux = check_shared_exhaust.screen(ifc, spec, folder, capture, text)
+        extra_checks["separate_fans_w"] = round(aux["watts"], 5)
+        hours = np.isin(np.arange(8760) % 24 + 1, spec["simulation"]["operating_hours"])
+        powers.append(hours * aux["watts"] / 1000)
     if "outdoor_sound" in cfg:
         extra_checks["combined"] = exterior(
-            ifc, capture, issue, manifest, dx, units, parts, machines, text, cfg
+            ifc,
+            capture,
+            issue,
+            manifest,
+            dx,
+            units,
+            parts,
+            machines,
+            text,
+            cfg,
+            separate=aux["sound"] if aux else None,
         )
     load = sum(powers)
     require(

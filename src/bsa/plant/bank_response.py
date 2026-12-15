@@ -1,7 +1,7 @@
 """Bounded trials after a changed load degrades an otherwise qualified floor."""
 
 from copy import deepcopy
-from . import banks, bank_drain, bank_season, bank_revision
+from . import banks, bank_drain, bank_season, bank_revision, bank_exhaust, bank_space
 
 
 def predicted(model, plan, result, b):
@@ -9,8 +9,11 @@ def predicted(model, plan, result, b):
     state = dict(
         banks=plan["banks"],
         annual=result,
-        openings=sum(len(u["cuts"]) for u in plan["banks"]),
+        openings=len(bank_space.openings(plan)),
     )
+    if "separate_exhaust" in plan:
+        state["separate_exhaust"] = plan["separate_exhaust"]
+        bank_exhaust.reconcile(state)
     if "condensate" in plan:
         state["condensate"] = deepcopy(plan["condensate"])
         for unit, branch in state["condensate"]["lines"].items():

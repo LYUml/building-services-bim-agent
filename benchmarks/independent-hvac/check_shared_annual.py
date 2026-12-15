@@ -50,7 +50,7 @@ def profiles(path):
         return {columns[k]: q for k, q in data.items()}, np.array(periods).T
 
 
-def calculate(out, plan, *, hourly=None, resistance_reheat=False):
+def calculate(out, plan, *, hourly=None, resistance_reheat=False, ventilation_w=None):
     proof = read(out / "proof.json")
     for name in [
         "balance.json",
@@ -86,6 +86,14 @@ def calculate(out, plan, *, hourly=None, resistance_reheat=False):
     clo = np.where((month >= 5) & (month <= 9), 0.6, 1.0)
     stats = {}
     electricity = np.zeros(8760)
+    if ventilation_w is not None:
+        electricity += on * ventilation_w / 1000
+        require(
+            abs(float(electricity.sum()) - report["separate_fans_kwh"]) < 1e-6,
+            "separate fan electricity",
+        )
+    else:
+        require("separate_fans_kwh" not in report, "unexpected fan electricity")
     faults = []
     for bank in plan["banks"]:
         key = "AH" + bank["tag"]

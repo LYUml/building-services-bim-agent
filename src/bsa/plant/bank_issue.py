@@ -1,7 +1,7 @@
 """Reissue and verify a shared-air IFC proposal from the original design inputs."""
 
-from .bank_space import context
-from . import system_choice, bank_drain, bank_dx, bank_dx_sheet
+from .bank_space import context, openings, additional_rooms
+from . import system_choice, bank_drain, bank_dx, bank_dx_sheet, bank_exhaust
 
 
 def physical_model(model, level, plan, brief):
@@ -15,7 +15,9 @@ def physical_model(model, level, plan, brief):
         for k in u["rooms"]
     }
     lv = context(model, level, plan)
-    lv["air_openings"] = [c for v in plan["banks"] for c in v["cuts"]]
+    lv["air_openings"] = openings(plan)
+    separate = plan.get("separate_exhaust", {}).get("circuits", {})
+    zones = {c["entry"]["zone"]: c["entry"] for c in separate.values()}
     rows = {k: r for v in plan["banks"] for k, r in v["rooms"].items()}
     outside = {
         k: value
@@ -26,6 +28,14 @@ def physical_model(model, level, plan, brief):
         .items()
     }
     for room in lv["boundaries"]:
+        if room["key"] in zones:
+            entry = zones[room["key"]]
+            room["program"] = "Ventilation %s / %s / %.3f L/s" % (
+                entry["terminal"],
+                entry["fan"],
+                entry["lps"],
+            )
+            continue
         if room["key"] in targets:
             room["control"] = "Heat trim Oct-Apr %.2f C / May-Sep %.2f C" % tuple(
                 targets[room["key"]]
@@ -62,6 +72,11 @@ def physical_model(model, level, plan, brief):
         },
         levels=[lv],
     )
+    for c in separate.values():
+        for group in ("nodes", "ducts"):
+            if a[group].keys() & c["network"][group].keys():
+                raise ValueError("Duplicate separate ventilation mark")
+            a[group].update(c["network"][group])
     return bank_dx.install(bank_drain.install(a, plan, brief), plan)
 
 
@@ -71,7 +86,8 @@ def audit(model, b, a, plan, receipt):
     from bsa.roomair.native import verify_air
     from . import bank_rooms, bank_graph, bank_columns, pressure
 
-    items, survey = verify_air(a, model["zones"], receipt, shared=True)
+    all_rooms = model["zones"] + additional_rooms(model, plan)
+    items, survey = verify_air(a, all_rooms, receipt, shared=True)
     context = a["levels"][0]
     if receipt["warnings"] or receipt["alerts"]:
         raise ValueError(
@@ -79,8 +95,7 @@ def audit(model, b, a, plan, receipt):
             + str((receipt["warnings"] + receipt["alerts"])[:2])
         )
     if any(
-        not abs(survey["areas"][r["key"]] - r["net_area_m2"]) < 0.01
-        for r in model["zones"]
+        not abs(survey["areas"][r["key"]] - r["net_area_m2"]) < 0.01 for r in all_rooms
     ):
         raise ValueError("Reopened room area")
     if survey["program"] != {
@@ -172,17 +187,23 @@ def audit(model, b, a, plan, receipt):
     from .bank_season import registers
 
     system_choice.check(model, banks)
+    separate = bank_exhaust.review(plan, air, items)
+    if separate:
+        banks[0]["separate_fan_w"] = separate["clean_w"]
     settings = registers(banks, b["loads"])
     drainage = bank_drain.review(a, plan, b, receipt) if "condensate" in plan else None
     dx = {}
     if "heat_rejection" in b["shared_air"]:
         if not drainage or "heat_rejection" not in plan:
             raise ValueError("Missing paired heat rejection and drainage")
-        dx = bank_dx.review(model, b, banks, plan, receipt["services"]["items"])
+        dx = bank_dx.review(
+            model, b, banks, plan, receipt["services"]["items"], separate=separate
+        )
     elif "heat_rejection" in plan:
         raise ValueError("Unrequested DX connections")
     return dict(
         banks=banks,
+        **(dict(separate_exhaust=separate) if separate else {}),
         **(dict(condensate=drainage) if drainage else {}),
         **(dict(heat_rejection=dx) if dx else {}),
         **(dict(seasonal_c=settings) if settings else {}),
@@ -271,6 +292,8 @@ def run(
             d / "annual", m["zones"], design, live, b, weather, exe, record
         )
         live["annual"] = simulation
+        if "separate_exhaust" in live:
+            bank_exhaust.reconcile(live)
         bank_drain.compare_annual(live, b)
         live["comparison"] = record
         details = dict(
@@ -319,6 +342,9 @@ def run(
     if simulated:
         generators.append(bank_sheet.controls)
     generators.extend(bank_schematic.sheets(live).values())
+    from . import bank_exhaust_sheet
+
+    generators.extend(bank_exhaust_sheet.sheets(live).values())
     for generate in generators:
         document = generate(m, level, live)
         name = document["sheet"]["number"]
@@ -359,6 +385,7 @@ def run(
         zones=len(m["zones"]),
         units=len(live["banks"]),
         **bank_dx.summary(live),
+        **bank_exhaust.summary(live),
         host_warnings=[],
         visual_review="pending",
         construction_approved=False,
@@ -378,6 +405,7 @@ def run(
     return dict(
         issue=str(d / "issue.json"),
         **system_choice.summary(m),
+        **bank_exhaust.summary(live),
         **change,
         native_review=result["native_review"],
         **details,

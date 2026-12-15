@@ -13,6 +13,14 @@ from .issue import digest, save
 
 
 def targets(plan):
+    for tag, r in plan.get("separate_exhaust", {}).items():
+        yield tag + "/flow_lps", "L/s", r["uid"]
+        yield r["fan"] + "/flow_lps", "L/s", r["fan_uid"]
+        yield r["fan"] + "/static_pa", "Pa", r["fan_uid"]
+        yield r["hood"] + "/flow_lps", "L/s", r["hood_uid"]
+        if "door" in r:
+            yield tag + "/door/flow_lps", "L/s", r["door"]
+            yield tag + "/door/drop_pa", "Pa", r["door"]
     for ah, unit in plan["units"].items():
         for code, side in unit["sides"].items():
             yield f"{ah}/{code}/flow_lps", "L/s", unit["uid"]
@@ -82,6 +90,32 @@ def fan_limits(plan, brief, performance):
         result[name] = spec
     if result.keys() != plan["units"].keys():
         raise ValueError("Incomplete fan schedule")
+    stations = plan.get("separate_exhaust", {})
+    circuits = performance.get("separate_exhaust", {}).get("circuits", {})
+    if stations.keys() != circuits.keys() or bool(stations) != (
+        "separate_exhaust" in air
+    ):
+        raise ValueError("Incomplete separate fan schedule")
+    if stations:
+        from .bank_exhaust import requirements
+
+        models = {f["id"]: f for f in requirements(air)["fans"]}
+        for mark, r in stations.items():
+            base = circuits[mark]
+            e = base["entry"]
+            duty = base["duty"]
+            if (
+                any(r[k] != v for k, v in e.items())
+                or r["selection"] != duty["fan"]
+                or any(
+                    r[k] != duty[k]
+                    for k in ("required_pa", "loaded_pa", "available_pa", "reserve_pa")
+                )
+                or r["reserve_pa"] != air["fan_reserve_pa"]
+                or r["fan"] in result
+            ):
+                raise ValueError("Unbound separate fan duty " + mark)
+            result[r["fan"]] = models[r["selection"]]["curve"]
     return result
 
 
@@ -135,6 +169,63 @@ class Balance:
         def balance(key, a, b, target):
             if a is not None and b is not None:
                 self.check(stamp, key, a - b, 0, c["imbalance_fraction"] * target)
+
+        transfers = {}
+        donors = {}
+        for tag, ref in self.plan.get("separate_exhaust", {}).items():
+            q = ref["lps"]
+            mark = ref["fan"]
+            terminal = flow(tag, q)
+            fan = flow(mark, q)
+            hood = flow(ref["hood"], q)
+            balance(mark + "/room_residual_lps", fan, terminal, q)
+            balance(mark + "/weather_residual_lps", fan, hood, q)
+            static = row.get(mark + "/static_pa")
+            if static is not None:
+                self.check(
+                    stamp,
+                    mark + "/static_pa",
+                    static,
+                    ref[self.pressure_key],
+                    c["static_tolerance_pa"],
+                )
+            if fan is not None:
+                cap = wenta.margin(self.curves[mark], fan / 1000, 0)
+                if cap is None:
+                    self.out_of_range.setdefault(mark, dict(time=stamp, flow_lps=fan))
+                elif static is not None:
+                    self.check(
+                        stamp,
+                        mark + "/pressure_margin_pa",
+                        cap - ref["reserve_pa"] - static,
+                        0,
+                        0,
+                        minimum=True,
+                    )
+            if "door" in ref:
+                door = flow(tag + "/door", q)
+                transfers.setdefault(ref["donor"], []).append(door)
+                balance(tag + "/transfer_residual_lps", terminal, door, q)
+                drop = row.get(tag + "/door/drop_pa")
+                if drop is not None:
+                    self.check(
+                        stamp,
+                        tag + "/door/drop_pa",
+                        drop,
+                        ref["transfer_pa"],
+                        c["static_tolerance_pa"],
+                    )
+                    if drop <= 0:
+                        self.check(stamp, tag + "/door/direction", 0, 1, 0)
+            else:
+                donors[ref["guid"]] = (tag, terminal, q)
+        if transfers.keys() != donors.keys():
+            raise ValueError("Missing surveyed transfer source")
+        for guid, (tag, reading, q) in donors.items():
+            if None not in transfers[guid]:
+                balance(
+                    tag + "/makeup_residual_lps", reading, math.fsum(transfers[guid]), q
+                )
 
         for ah, u in self.plan["units"].items():
             fans = {}

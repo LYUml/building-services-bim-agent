@@ -206,6 +206,10 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         bank_feedback.check_replay(result, plan, record)
         bank_feedback.check_rooms(trials[record["selected"]], result)
         live.update(annual=result, comparison=record)
+        if "separate_exhaust" in live:
+            from . import bank_exhaust
+
+            bank_exhaust.reconcile(live)
         if "condensate" in live:
             bank_drain.compare_annual(live, b)
         sheets["M-601"] = bank_sheet.controls
@@ -215,6 +219,13 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             + sum(v["status"] != "infeasible" for v in record["attempts"].values()),
             annual=bank_feedback.decision(plan, result),
         )
+    from . import bank_exhaust
+
+    same(
+        issue.get("separate_exhaust"),
+        bank_exhaust.summary(live).get("separate_exhaust"),
+        "separate ventilation summary",
+    )
     check_json(d / "performance.json", live)
     from . import bank_field, bank_schematic
 
@@ -235,6 +246,9 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         )
         live["measurement_plan"] = plan_data
         sheets.update(bank_schematic.sheets(live))
+    from . import bank_exhaust_sheet
+
+    sheets.update(bank_exhaust_sheet.sheets(live))
     delta = bank_revision.check_previous(d, issue, m, live, prior)
     if delta:
         live["revision"] = delta

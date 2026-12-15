@@ -287,10 +287,23 @@ def summary(con, rooms, banks, b, *, hourly=None):
         )
     if zones.keys() != areas.keys():
         raise ValueError("Supply and room inventory mismatch")
+    extra = [bank["separate_fan_w"] for bank in banks if "separate_fan_w" in bank]
+    ventilation = {}
+    if extra:
+        if (
+            len(extra) != 1
+            or not 0 < extra[0] < float("inf")
+            or "separate_exhaust" not in b["shared_air"]
+        ):
+            raise ValueError("Expected a single separate ventilation power allowance")
+        load = on * extra[0] / 1000
+        hvac += load
+        ventilation["separate_fans_kwh"] = float(load.sum())
     if hourly is not None:
         hourly.extend(hvac.tolist())
     failed = {k: r["issues"] for k, r in {**systems, **zones}.items() if r["issues"]}
     return dict(
+        **ventilation,
         hours=len(hour),
         occupied_h=int(awake.sum()),
         operating_h=int(on.sum()),

@@ -105,6 +105,7 @@ Types = DB.Mechanical.DuctSystemType
 systems = {
     "S": Types.SupplyAir,
     "E": Types.ReturnAir,
+    "X": Types.ExhaustAir,
     "OA": Types.SupplyAir,
     "EA": Types.ExhaustAir,
 }
@@ -355,7 +356,10 @@ def inspect(doc, ids):
     data = {}
     for key, uid in ids.items():
         e = doc.GetElement(uid)
-        if key in JOB.get("pipes", {}) or JOB["nodes"].get(key, {}).get("kind") in ("outdoor", "airbreak"):
+        if key in JOB.get("pipes", {}) or JOB["nodes"].get(key, {}).get("kind") in (
+            "outdoor",
+            "airbreak",
+        ):
             continue
         ports = []
         for c in placed(e):

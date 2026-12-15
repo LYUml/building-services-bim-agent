@@ -47,7 +47,7 @@ def validate(cfg, units):
             )
 
 
-def emitters(banks, cfg):
+def emitters(banks, cfg, separate=None):
     result = {}
     for bank in banks:
         nodes = bank["network"]["nodes"]
@@ -71,6 +71,20 @@ def emitters(banks, cfg):
                 basis=ratings["basis"],
                 source=ratings["source"],
             )
+    if separate:
+        for c in separate["circuits"].values():
+            for k, role in (("fan", "fan casing"), ("hood", "vent hood")):
+                key = c["entry"][k]
+                item = c["network"]["nodes"][key]
+                if key in result or item["kind"] != ("AHU" if k == "fan" else "hood"):
+                    raise ValueError("Separate exhaust emitter mismatch " + key)
+                result[key] = dict(
+                    role=role,
+                    xyz=item["xyz"],
+                    lwa=c["duty"][k + "_lwa"],
+                    basis=separate["basis"],
+                    source=separate["source"],
+                )
     return result
 
 
@@ -90,10 +104,10 @@ def field(sources, windows, near_m):
     return terms
 
 
-def residual(banks, windows, cfg):
+def residual(banks, windows, cfg, separate=None):
     """Available power at each window in the units used during condenser search."""
     a = cfg["outdoor_sound"]
-    terms = field(emitters(banks, cfg), windows, cfg["near_field_m"])
+    terms = field(emitters(banks, cfg, separate), windows, cfg["near_field_m"])
     budget = a["limit_dba"] - a["reserve_db"]
     used = sound.dbsum(list(terms.values()), axis=0)
     if np.any(used >= budget):
@@ -106,10 +120,10 @@ def residual(banks, windows, cfg):
     )
 
 
-def evaluate(banks, pairs, windows, cfg):
+def evaluate(banks, pairs, windows, cfg, separate=None):
     """Rebuild all terms from the current equipment and hood coordinates."""
     a = cfg["outdoor_sound"]
-    sources = emitters(banks, cfg)
+    sources = emitters(banks, cfg, separate)
     if set(pairs) != {"AH" + v["tag"] for v in banks}:
         raise ValueError("Outdoor sound coverage mismatch")
     for mark, v in pairs.items():

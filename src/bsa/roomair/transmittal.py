@@ -227,6 +227,11 @@ def review_items(info, *, system=None):
         if dx is not None and (dx["refrigerant_pairs"] != info["units"] or not routes):
             raise ValueError("Incomplete set of native heat pump pairs")
         items["shared_services"] = dict(
+            **(
+                {"separate_exhaust": info["separate_exhaust"]}
+                if "separate_exhaust" in info
+                else {}
+            ),
             refrigerant_pairs=dx["refrigerant_pairs"] if dx else 0,
             heat_rejection=dx
             if dx

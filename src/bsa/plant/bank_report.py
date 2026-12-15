@@ -138,7 +138,7 @@ def publish(path, m, b, plan, live, hashes):
     metric(426, "FROST BYPASS", "%.2f kW thermal" % total("frost_bypass_heat_kw"))
     metric(
         621,
-        "BOTH FAN SYSTEMS",
+        "PRIMARY AHU FANS" if "separate_exhaust" in live else "BOTH FAN SYSTEMS",
         "%.3f kW electric" % sum(sum(t["fan_electric_kw"]) for t in plants),
     )
     cols = [40, 116, 205, 288, 395, 500, 606, 712]
@@ -698,6 +698,17 @@ def publish(path, m, b, plan, live, hashes):
     ducts = sorted(
         (k, d) for bank in banks for k, d in bank["network"]["ducts"].items()
     )
+    if "separate_exhaust" in live:
+        from . import bank_exhaust_sheet
+
+        bank_exhaust_sheet.pages(live, page, text, row, checks)
+        ducts.extend(
+            sorted(
+                (k, d)
+                for c in live["separate_exhaust"]["circuits"].values()
+                for k, d in c["network"]["ducts"].items()
+            )
+        )
     for offset in range(0, len(ducts), 19):
         page(
             "Physical duct register",

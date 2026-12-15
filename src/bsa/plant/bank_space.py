@@ -149,16 +149,50 @@ def penetrations(net, rooms, scene, air):
     return commissioning
 
 
+def openings(plan):
+    return [c for v in plan["banks"] for c in v["cuts"]] + [
+        row["cut"]
+        for row in plan.get("separate_exhaust", {}).get("circuits", {}).values()
+    ]
+
+
+def additional_rooms(m, plan):
+    if "separate_exhaust" not in plan:
+        return []
+    level = spaces.parse(m)[m["zones"][0]["floor"]]
+    by_guid = {o["guid"]: o for o in level if o["category"] == "area"}
+    result = []
+    for c in plan["separate_exhaust"]["circuits"].values():
+        entry = c["entry"]
+        space = by_guid[entry["guid"]]
+        p = space["p"]
+        if p.geom_type != "Polygon" or len(p.interiors):
+            raise ValueError(
+                "Review independent ventilation room boundary " + space["id"]
+            )
+        result.append(
+            dict(
+                space,
+                key=entry["zone"],
+                net_area_m2=p.area,
+                kind="Makeup" if entry["code"] == "S" else "Sanitary exhaust",
+            )
+        )
+    return result
+
+
 def context(m, level, plan):
     scene = spaces.parse(m)[level["id"]].copy()
-    for bank in plan["banks"]:
-        for cut in bank["cuts"]:
-            x, y, z = cut["centre_m"]
-            half = cut["opening_m"] / 2
-            t = cut["depth_m"] / 2
-            # context() expands its architectural opening cutter by 2 mm in plan.
-            poly = sh.box(x - t, y - half + 0.002, x + t, y + half - 0.002)
-            scene.append(
-                dict(category="opening", kind="SERVICE", z=z - half, h=2 * half, p=poly)
-            )
-    return native.context(level, scene)
+    for cut in openings(plan):
+        x, y, z = cut["centre_m"]
+        half = cut["opening_m"] / 2
+        t = cut["depth_m"] / 2
+        # context() expands its architectural opening cutter by 2 mm in plan.
+        poly = sh.box(x - t, y - half + 0.002, x + t, y + half - 0.002)
+        if cut.get("axis", 0) == 1:
+            poly = sh.box(x - half + 0.002, y - t, x + half - 0.002, y + t)
+        scene.append(
+            dict(category="opening", kind="SERVICE", z=z - half, h=2 * half, p=poly)
+        )
+    rooms = level["rooms"] + additional_rooms(m, plan)
+    return native.context(dict(level, rooms=rooms), scene)

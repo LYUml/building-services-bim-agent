@@ -9,7 +9,13 @@ from bsa.source_refs import file_hash
 from . import air_tables, continuity, joint_check
 
 
-AIR_TYPES = {"S": "SupplyAir", "E": "ReturnAir", "OA": "SupplyAir", "EA": "ExhaustAir"}
+AIR_TYPES = {
+    "S": "SupplyAir",
+    "E": "ReturnAir",
+    "X": "ExhaustAir",
+    "OA": "SupplyAir",
+    "EA": "ExhaustAir",
+}
 PIPE_TYPES = {"L": "SS Liquid", "G": "SS Gas", "C": "SS Condensate"}
 
 
@@ -28,7 +34,7 @@ def intended(nodes, ducts):
         name, owner, side = adjacency[tag][0]
         edge = ducts[name]
         service = edge["system"]
-        if (service, side) not in (("S", "b"), ("E", "a")):
+        if (service, side) not in (("S", "b"), ("E", "a"), ("X", "a")):
             raise ValueError("Conflicting terminal service at " + tag)
         visited = {tag}
         route = [tag, name, owner]

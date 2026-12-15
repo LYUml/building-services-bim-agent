@@ -40,6 +40,8 @@ def required_sheets(air, units):
     """Derive the drawing register from the requested services and unit count."""
     require(type(units) is int and units > 0, "unit count")
     labels = {"M-101", "M-501", "M-601"}
+    if "separate_exhaust" in air:
+        labels.add("M-301")
     if "condensate" in air:
         labels.update(f"M-{502 + i // 12}" for i in range(0, units, 12))
     if "heat_rejection" in air:
@@ -191,7 +193,7 @@ def domain_shells(folder, bank, bounds, sources, steps):
     return external
 
 
-def energy_check(root, data, sources, simulation, *, paired=False):
+def energy_check(root, data, sources, simulation, *, paired=False, ventilation_w=None):
     from check_shared_annual import calculate
 
     """Recalculate each recorded hour before comparing simultaneous floor peak."""
@@ -200,7 +202,13 @@ def energy_check(root, data, sources, simulation, *, paired=False):
     require(kind == annual.get("thermal_domains", "floor"), "thermal basis")
     if kind == "floor":
         meter = {}
-        stats = calculate(root, data, hourly=meter, resistance_reheat=paired)
+        stats = calculate(
+            root,
+            data,
+            hourly=meter,
+            resistance_reheat=paired,
+            ventilation_w=ventilation_w,
+        )
         return stats, meter["hvac_electric_kwh"]
     proof = read(root / "proof.json")
     require(
@@ -215,7 +223,7 @@ def energy_check(root, data, sources, simulation, *, paired=False):
     faces = 0
     engines = set()
     bounds = {r["id"]: r["bounds"] for r in sources.values()}
-    for bank in data["banks"]:
+    for i, bank in enumerate(data["banks"]):
         tag = "AH" + bank["tag"]
         require(re.fullmatch(r"AH[0-9]+[EW]", tag) and tag not in systems, "unit tag")
         folder = root / tag
@@ -235,7 +243,11 @@ def energy_check(root, data, sources, simulation, *, paired=False):
         faces += domain_shells(folder, bank, bounds, sources, part["zone_steps"])
         meter = {}
         stats = calculate(
-            folder, {"banks": [bank]}, hourly=meter, resistance_reheat=paired
+            folder,
+            {"banks": [bank]},
+            hourly=meter,
+            resistance_reheat=paired,
+            ventilation_w=ventilation_w if i == 0 else None,
         )
         require(
             not stats["failed"] and meter["hour"] == list(range(1, 8761)), "unit result"
@@ -296,7 +308,8 @@ def audit(ifc, d, *, capture_dir=None):
             capture_dir is not None,
             "Independent capture required for the shared measurement plan",
         )
-        labels.update(check_shared_balance.demand(capture_dir))
+        separate = set(read(d / "air-test.json").get("separate_exhaust", {}))
+        labels.update(check_shared_balance.demand(capture_dir, separate))
     require(labels == {k for k in hashes if k.startswith("M-")}, "sheet scope")
     for code in labels:
         require(sha(d / code / "Drawing.dwg") == hashes[code], "native file " + code)
@@ -319,12 +332,26 @@ def audit(ifc, d, *, capture_dir=None):
         )
     check, exports = drawing(d, hashes, labels, capture_dir, paired=paired)
     sources = occupants(ifc, brief, text)
+    aux = dict(terminals=set(), marks=set(), watts=None)
+    if "separate_exhaust" in air:
+        import check_shared_exhaust
+
+        aux = check_shared_exhaust.screen(ifc, brief, d, capture_dir, text)
     if "AirTest" in hashes:
-        check_shared_balance.audit(d, capture_dir, exports, text, sources)
+        check_shared_balance.audit(
+            d, capture_dir, exports, text, sources, separate=aux["terminals"]
+        )
     data = read(d / "performance.json")
     native = read(d / "reopened.json")
     services = check_services(
-        d, sources, brief["shared_alternative"], native, issue, text, exports=exports
+        d,
+        sources,
+        brief["shared_alternative"],
+        native,
+        issue,
+        text,
+        exports=exports,
+        separate=aux["marks"],
     )
     items = native["items"]
     capture = read(d / "NativeReview/services.json")
@@ -343,7 +370,12 @@ def audit(ifc, d, *, capture_dir=None):
         [physical({k: items[k] for k in cc}) for cc in nx.connected_components(edges)]
     )
     stats, hourly = energy_check(
-        d / "annual", data, sources, brief["simulation"], paired=paired
+        d / "annual",
+        data,
+        sources,
+        brief["simulation"],
+        paired=paired,
+        ventilation_w=aux["watts"],
     )
     annual = data["annual"]
     require(
@@ -353,8 +385,8 @@ def audit(ifc, d, *, capture_dir=None):
         "annual delivery",
     )
     identity = {}
-    covered = set()
-    branches = Counter()
+    covered = set(aux["terminals"])
+    branches = Counter({"B" + k: items[k]["airflow"] for k in covered})
     heaters = set()
     for bank in data["banks"]:
         tag = "AH" + bank["tag"]
@@ -460,12 +492,14 @@ def audit(ifc, d, *, capture_dir=None):
         rooms=identity,
         register_cells=count,
         terms=len(covered),
+        **({"separate": aux["details"]} if covered and "details" in aux else {}),
         heaters=len(heaters),
         **(
             {"loaded_margin_pa": services["loaded_margin_pa"]}
             if "loaded_margin_pa" in services
             else {}
         ),
+        openings=services["openings"] + len(aux["terminals"]),
         **{
             k: services[k]
             for k in (
@@ -474,14 +508,23 @@ def audit(ifc, d, *, capture_dir=None):
                 "reserve_pa",
                 "outdoor_m3h",
                 "supply_m3h",
-                "openings",
             )
         },
     )
 
 
-def compare(ifc, first, second, *, captures=None):
+def compare(ifc, first, second, *, captures=None, change_exhaust=False):
     briefs = [read(p / "inputs/brief.json") for p in (first, second)]
+    if change_exhaust:
+        for task, q in zip(briefs, (10, 20), strict=True):
+            policy = task["shared_alternative"]["shared_air"]["separate_exhaust"][
+                "policy"
+            ]
+            require(
+                policy.pop("per_fixture_lps") == policy.pop("per_compartment_lps") == q
+                and bool(policy.pop("source").strip()),
+                "planned auxiliary change",
+            )
     changes = [b["room_program"].pop("rooms") for b in briefs]
     require(
         briefs[0] == briefs[1]
@@ -518,6 +561,27 @@ def compare(ifc, first, second, *, captures=None):
                 "unchanged room " + room,
             )
     require(len(differences) == 1, "change coverage")
+    if change_exhaust:
+        prev, now = a["separate"], b["separate"]
+        delta = read(second / "revision.json")["separate_effects"]
+        require(
+            prev["rooms"].keys() == now["rooms"].keys() == delta.keys()
+            and now["watts"] > prev["watts"],
+            "changed ventilation coverage",
+        )
+        for g, prior in prev["rooms"].items():
+            current = now["rooms"][g]
+            require(
+                current["lps"] == prior["lps"] * 2
+                and current["mm"] > prior["mm"]
+                and {"mm", "lps", "opening"} <= set(delta[g]),
+                "changed duct duty and aperture",
+            )
+            if "free_cm2" in prior:
+                require(
+                    current["free_cm2"] > prior["free_cm2"] and "free_cm2" in delta[g],
+                    "changed door transfer",
+                )
     return dict(
         issues=[{k: v for k, v in row.items() if k != "rooms"} for row in (a, b)],
         change=differences,
@@ -527,11 +591,18 @@ def compare(ifc, first, second, *, captures=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--change-exhaust", action="store_true")
     for name in ("ifc", "first", "second"):
         parser.add_argument(name, type=Path)
     parser.add_argument(
         "--captures", type=Path, nargs=2, metavar=("FIRST_CHECK", "SECOND_CHECK")
     )
     args = parser.parse_args()
-    result = compare(args.ifc, args.first, args.second, captures=args.captures)
+    result = compare(
+        args.ifc,
+        args.first,
+        args.second,
+        captures=args.captures,
+        change_exhaust=args.change_exhaust,
+    )
     print(json.dumps(result, indent=2, allow_nan=False))

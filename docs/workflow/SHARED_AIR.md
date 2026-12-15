@@ -31,6 +31,41 @@ To survey additional compartments through `survey-ifc-air` or `bsa_survey_ifc_ai
 
 Both uses must be outside the primary conditioned room schedule. Use source labels and list every additionally restricted space or door GUID. Doors with declared fire, smoke, acoustic, fire exit or external status are screened out. Missing property data still need review. `scope.json` lists the fixture evidence, donor, actual door, proposed net grille area, flow and remaining approvals. Each source supplies the sum of its transfers. No return air credit is given for sanitary exhaust. A policy alone does not author any fan or permit issue.
 
+### Issue separate makeup and exhaust
+
+For the same `deliver-hvac` or `bsa_deliver_hvac` run, add a sibling `system` beside `policy` inside `shared_air.separate_exhaust`. The following inputs illustrate a design study. Replace these assumptions with the project's constraints.
+
+```json
+{
+  "basis": "assumption",
+  "source": "Development exercise. Check fan curves, transfer resistance, loss, frost and weather protection.",
+  "control": "constant_volume",
+  "operation": "shared_schedule",
+  "makeup_condition": "unconditioned",
+  "fan_offsets_m": [4.5, 6.5],
+  "hood_offset_m": 2,
+  "room_offset_m": 1,
+  "centre_m": 2.4,
+  "access_m": 0.42,
+  "terminal_size_m": 0.28,
+  "grille_pa": 8,
+  "hood_pa": 8,
+  "transfer_pa": 4,
+  "filter_pa": 16,
+  "duct_mm": [80, 100, 125, 160],
+  "fans": [
+    {"id": "F1", "size_m": 0.32, "efficiency": 0.39, "curve": [[0, 85], [0.02, 45]], "casing_lwa": 54, "hood_lwa": 53},
+    {"id": "F2", "size_m": 0.44, "efficiency": 0.43, "curve": [[0, 130], [0.04, 80]], "casing_lwa": 57, "hood_lwa": 56}
+  ]
+}
+```
+
+Enter fan limits as pairs of m³/s and Pa, overall efficiency as a fraction and sound power levels in dB(A). The terminal and fan offsets refer to the inner face of the wall. The hood offset starts at the fan. The centre height starts at the room floor. Each donor needs one supply from outdoors and each compartment needs an independent outlet to outdoors. Both require a straight perpendicular run through an accessible exterior wall aligned with a model axis. The layout checks access, obstructions, spacing between outdoor intakes and discharges, and coordination with the main plant. Review rejected routes in the study when a bank cannot be placed.
+
+The transfer loss is charged once on the exhaust path. The clean and loaded points use the matching supply or exhaust allowance and preserve the project fan reserve. Check the physical supply and exhaust paths in the reopened RVT, the terminal and duct schedules, the transfer proposals on M-301 and the electricity breakdown in the performance report. Revise from the previous sealed package to compare the fan, flow, duct, penetration and transfer requirements. For commissioning, collect both fan duties and the door flow and pressure difference in the issued field book.
+
+Only the separate fan electricity enters the annual estimate on the shared schedule. The unconditioned spaces have no thermal or comfort result. Verify outdoor air suitability, heating and freeze protection, door modifications, support, weather exposure, recirculation, sound and measured balance before adopting the proposal. A transfer proposal on a drawing does not establish an installed door grille.
+
 ## Filter resistance and controlled flow
 
 For a constant-volume control study, supply `shared_air.filter_loading`. Use the clean duty for `unit_pa` and document the maximum controllable pressure curve for each fan in the selected unit. The following example is a development assumption.

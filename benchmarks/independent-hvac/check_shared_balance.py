@@ -8,11 +8,14 @@ import ezdxf
 from check_program import read, require, sha
 
 
-def demand(capture):
+def demand(capture, separate=frozenset()):
     """Count panels by physical supply paths at each handler."""
     paths = read(capture / "physical-paths.json")["paths"]
     counts = Counter(
-        r["equipment"]["mark"] for r in paths if r["service"] == "SupplyAir"
+        r["equipment"]["mark"]
+        for r in paths
+        if r["service"] == "SupplyAir"
+        and (not separate or r["terminal"]["mark"] not in separate)
     )
     require(bool(counts), "no supply paths in capture")
     return {
@@ -129,7 +132,7 @@ def filter_duty(bank, side, terms, pa, before, allowed, text):
     return margin
 
 
-def audit(root, capture, exports, text, sources):
+def audit(root, capture, exports, text, sources, *, separate=frozenset()):
     issue = read(root / "issue.json")
     hashes = issue["sha256"]
     template = root / "air-test.json"
@@ -148,7 +151,7 @@ def audit(root, capture, exports, text, sources):
                 "captured duct " + k,
             )
     paths = read(capture / "physical-paths.json")["paths"]
-    sheets = diagram(exports, demand(capture), hashes)
+    sheets = diagram(exports, demand(capture, separate), hashes)
     terms = {}
     require(
         plan["measured"] is False
@@ -180,12 +183,15 @@ def audit(root, capture, exports, text, sources):
                 require(mark not in terms, "duplicate terminal station")
                 terms[mark] = (ah, s, m)
     require(
-        set(terms) == {t["terminal"]["mark"] for t in paths}
-        and len(terms) == len(paths),
+        set(terms) | separate == {t["terminal"]["mark"] for t in paths}
+        and len(terms) + len(separate) == len(paths)
+        and set(plan.get("separate_exhaust", {})) == separate,
         "terminal mapping",
     )
     for route in paths:
         k = route["terminal"]["mark"]
+        if k in separate:
+            continue
         ah, side, m = terms[k]
         obj = parts[k]
         zone = m["zone"]
@@ -265,7 +271,7 @@ def audit(root, capture, exports, text, sources):
                 row[x - 2, cy + (49 if supply else -54)] == h, "missing heater " + k
             )
     require(
-        f"{len(terms)} terminals / {len(plan['rooms'])} rooms / {12 * len(plan['rooms'])} traverse readings per sample"
+        f"{len(terms) + len(separate)} terminals / {len(plan['rooms'])} rooms / {12 * len(plan['rooms'])} traverse readings per sample"
         in text,
         "report scope",
     )

@@ -187,11 +187,39 @@ def measurement_plan(model, live, receipt, hashes):
                 systems[code]["loaded_pa"] = test["required_pa"]
                 systems[code]["filter_pa"] = test["added_pa"]
         units[ah] = dict(uid=identity(ah), sides=systems)
+    extra = {}
+    if "separate_exhaust" in live:
+        system = live["separate_exhaust"]
+        for tag, circuit in system["circuits"].items():
+            e = circuit["entry"]
+            duty = circuit["duty"]
+            record = dict(
+                **e,
+                uid=identity(tag),
+                fan_uid=identity(e["fan"]),
+                hood_uid=identity(e["hood"]),
+                xyz_m=items[tag]["xyz"],
+                selection=duty["fan"],
+                required_pa=duty["required_pa"],
+                loaded_pa=duty["loaded_pa"],
+                available_pa=duty["available_pa"],
+                reserve_pa=duty["reserve_pa"],
+            )
+            if e["code"] == "X":
+                pair = system["transfers"][e["guid"]]
+                record.update(
+                    donor=pair["donor"],
+                    door=pair["transfer"]["door"],
+                    centre_m=pair["transfer"]["centre_m"],
+                    transfer_pa=duty["transfer_pa"],
+                )
+            extra[tag] = record
     if (
         rooms.keys() != by_zone.keys()
         or not rooms
         or {k for k, t in items.items() if t["category"] == "Air Terminals"}
-        != {
+        != extra.keys()
+        | {
             k
             for u in units.values()
             for s in u["sides"].values()
@@ -208,6 +236,7 @@ def measurement_plan(model, live, receipt, hashes):
             else "Steady cooling, design fan settings, clean filters. Same timestamp for all channels. XY survey metres, Z of traverses above finished floor."
         ),
         criteria=CRITERIA,
+        **({"separate_exhaust": extra} if extra else {}),
         units=units,
         rooms=rooms,
         measured=False,
@@ -216,10 +245,20 @@ def measurement_plan(model, live, receipt, hashes):
 
 
 def summary(plan):
+    separate = plan.get("separate_exhaust", {})
     return dict(
+        **(
+            dict(
+                separate_fans=len(separate),
+                transfers=sum(row["code"] == "X" for row in separate.values()),
+            )
+            if separate
+            else {}
+        ),
         handlers=len(plan["units"]),
         zones=len(plan["rooms"]),
-        terminals=sum(
+        terminals=len(separate)
+        + sum(
             len(s["terminals"])
             for u in plan["units"].values()
             for s in u["sides"].values()

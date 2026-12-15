@@ -156,9 +156,15 @@ def check_project(folder, zones, b, *, model_path=None):
     return check_services(d, zones, b, rec, issue, text)
 
 
-def check_services(d, zones, b, rec, issue, text, *, exports=None):
+def check_services(
+    d, zones, b, rec, issue, text, *, exports=None, separate=frozenset()
+):
     """Independent KIT hydraulics, coil duty and sheet checks on the issued files."""
-    raw = rec["items"]
+    require(
+        bool(separate) == ("separate_exhaust" in b["shared_air"]),
+        "separate ventilation evidence",
+    )
+    raw = {k: v for k, v in rec["items"].items() if k not in separate}
     drawings = issue["sha256"]
     report = read(d / "performance.json")
     ducts = {k: r for k, r in raw.items() if r["category"] == "Ducts"}
@@ -562,7 +568,12 @@ def check_services(d, zones, b, rec, issue, text, *, exports=None):
                 "%.1f / %.1f" % (segments[k], segments["E" + mark]),
             ],
         )
-    cuts = rec["survey"]["air_openings"]
+    cuts = {k: v for k, v in rec["survey"]["air_openings"].items() if k not in separate}
+    require(
+        set(rec["survey"]["air_openings"]) & separate
+        == {k for k in separate if k.startswith("B")},
+        "independent cut inventory",
+    )
     require(len(cuts) == 34, "wall cut register")
     for code, (width, height, blocked, depth) in cuts.items():
         dia = ducts[code]["mm"]

@@ -62,6 +62,10 @@ def previous(model, folder, destination, brief):
     from . import bank_drain, bank_dx_sheet
 
     live = json.loads((root / "performance.json").read_bytes())
+    if "separate_exhaust" in live and "separate_exhaust" not in brief["shared_air"]:
+        raise ValueError("Retain the prior separate ventilation scope")
+    from . import bank_exhaust_sheet
+
     if (
         any("loaded" in bank["performance"] for bank in live.get("banks", []))
         and "filter_loading" not in brief["shared_air"]
@@ -88,6 +92,7 @@ def previous(model, folder, destination, brief):
         "M-601",
         *bank_drain.sheets(live),
         *bank_dx_sheet.sheets(live),
+        *bank_exhaust_sheet.sheets(live),
     }
     if "AirTest" in sha:
         from . import bank_schematic, bank_field
@@ -255,6 +260,11 @@ def details(model, live):
         rooms=rooms,
         units=units,
         **(
+            {"separate_exhaust": exhaust_details(live["separate_exhaust"])}
+            if "separate_exhaust" in live
+            else {}
+        ),
+        **(
             dict(
                 combined_peak_dba=number(
                     live["heat_rejection"]["combined"]["peak_dba"], 5
@@ -296,6 +306,30 @@ def details(model, live):
         peak_hour_kw=number(annual["hvac_peak_hour_kw"], 3),
         openings=live["openings"],
     )
+
+
+def exhaust_details(system):
+    details = {}
+    for tag, c in system["circuits"].items():
+        e = c["entry"]
+        guid = e["guid"]
+        p = system["transfers"].get(guid, {})
+        details[guid] = dict(
+            room=e["room"],
+            service=e["code"],
+            lps=number(e["lps"]),
+            donor=p.get("donor"),
+            door=p.get("transfer", {}).get("door"),
+            free_cm2=p.get("transfer", {}).get("required_free_cm2"),
+            fan=c["duty"]["fan"],
+            duty_pa=number(c["duty"]["required_pa"]),
+            loaded_pa=number(c["duty"]["loaded_pa"]),
+            margin_pa=number(c["duty"]["margin_pa"]),
+            mm=number(c["network"]["ducts"]["B" + tag]["mm"]),
+            nodes={k: xyz(n["xyz"]) for k, n in c["network"]["nodes"].items()},
+            opening=c["cut"],
+        )
+    return details
 
 
 def installation(item):
@@ -356,6 +390,17 @@ def compare(prior_sha, before, after):
         raise ValueError("Changed IFC room coverage")
     changes = {}
     review = []
+    prior = before.get("separate_exhaust", {})
+    current = after.get("separate_exhaust", {})
+    if any(
+        g not in current or current[g]["service"] != r["service"]
+        for g, r in prior.items()
+    ):
+        raise ValueError("Lost separate service or changed duty direction")
+    changes_aux = {
+        g: sorted(k for k, v in r.items() if prior.get(g, {}).get(k) != v)
+        for g, r in current.items()
+    }
     for guid, b in new.items():
         a = old[guid]
         delta = [
@@ -400,6 +445,7 @@ def compare(prior_sha, before, after):
         previous=before,
         current=after,
         effects=changes,
+        **({"separate_effects": changes_aux} if current else {}),
         **(
             dict(dx_effects=bank_dx.effects(before, after))
             if "pairs" in before or "pairs" in after
@@ -424,6 +470,11 @@ def summary(change):
         status="hold" if change["review"] else "awaiting_visual_review",
         **groups,
         review=change["review"],
+        **(
+            {"separate_effects": change["separate_effects"]}
+            if "separate_effects" in change
+            else {}
+        ),
         **(dict(dx_effects=change["dx_effects"]) if "dx_effects" in change else {}),
         **(
             dict(drain_effects=change["drain_effects"])
@@ -482,6 +533,72 @@ def check_previous(d, issue, m, live, prior):
 
 def pages(change, page, row, text, checks):
     before, after = change["previous"], change["current"]
+    if "separate_effects" in change:
+        labels = sorted(change["separate_effects"])
+        for i in range(0, len(labels), 12):
+            title = "Separate ventilation after the change"
+            page(
+                title,
+                "Before and after by IFC room. PS supplies outside air. PX discharges sanitary air. Area denotes the required net transfer opening.",
+            )
+            checks.append(title)
+            cols = [40, 113, 189, 294, 387, 487, 590, 700]
+            row(
+                141,
+                cols,
+                [
+                    "Room",
+                    "Service",
+                    "Flow L/s",
+                    "D mm",
+                    "Area cm2",
+                    "Fan",
+                    "Loaded Pa",
+                    "Spare Pa",
+                ],
+                True,
+            )
+            for j, guid in enumerate(labels[i : i + 12]):
+                current = after["separate_exhaust"][guid]
+                prior = before.get("separate_exhaust", {}).get(guid, {})
+
+                def display(record, key):
+                    value = record.get(key)
+                    if value is None:
+                        return "-"
+                    return str(value) if key == "fan" else f"{value:g}"
+
+                row(
+                    165 + 21 * j,
+                    cols,
+                    [
+                        current["room"],
+                        "P" + current["service"],
+                        *(
+                            display(prior, k) + " / " + display(current, k)
+                            for k in (
+                                "lps",
+                                "mm",
+                                "free_cm2",
+                                "fan",
+                                "loaded_pa",
+                                "margin_pa",
+                            )
+                        ),
+                    ],
+                )
+            text(
+                36,
+                465,
+                "Check the actual grille free area, donor pressure and fan setting again after any change to the air path.",
+                10,
+            )
+            text(
+                36,
+                490,
+                "Opening centres and routes are listed on the separate ventilation drawings. See revision.json for the changes by room.",
+                10,
+            )
     if "drain_effects" in change:
         labels = sorted(change["drain_effects"])
         for i in range(0, len(labels), 12):

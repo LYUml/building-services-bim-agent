@@ -287,10 +287,8 @@ def coordinate(groups, air, *, check_services=None):
 def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None):
     air = bank_rooms.conditions(b)
     validate_products(air)
-    if "separate_exhaust" in air or "separate_exhaust" in model["ifc_scope"]:
-        raise ValueError(
-            "Separate exhaust survey requires a dedicated fan layout before delivery"
-        )
+    if ("separate_exhaust" in air) != ("separate_exhaust" in model["ifc_scope"]):
+        raise ValueError("Separate exhaust scope mismatch")
     rooms = {r["key"]: r for r in model["zones"]}
     flow_floors = flow_floors or {}
     if not (set(heaters) | set(flow_floors)) <= set(rooms):
@@ -370,13 +368,37 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
             )
         )
     services = None
-    if "condensate" in air or "heat_rejection" in air:
-        from . import bank_drain, bank_dx
+    if "condensate" in air or "heat_rejection" in air or "separate_exhaust" in air:
+        from . import bank_drain, bank_dx, bank_exhaust_route
 
         obstacles = bank_drain.architecture(model)
         site = bank_dx.site(model, air) if "heat_rejection" in air else None
+        separate = (
+            bank_exhaust_route.prepare(model, scene, air)
+            if "separate_exhaust" in air
+            else None
+        )
 
         def services(candidate):
+            if separate:
+
+                def finish(supplement, additional):
+                    blocked = [*obstacles, *additional]
+                    if site:
+                        return bank_dx.routes(
+                            candidate, b, blocked, site, separate=supplement
+                        )
+                    if "condensate" in air:
+                        return dict(condensate=bank_drain.routes(candidate, b, blocked))
+                    return {}
+
+                return bank_exhaust_route.arrange(
+                    separate,
+                    candidate,
+                    model["ifc_scope"]["separate_exhaust"],
+                    air,
+                    finish,
+                )
             if site:
                 return bank_dx.routes(candidate, b, obstacles, site)
             return dict(condensate=bank_drain.routes(candidate, b, obstacles))
@@ -388,6 +410,10 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
     if Counter(k for t in chosen for k in t["rooms"]) != Counter(rooms.keys()):
         raise ValueError("Incomplete shared-air coverage")
     system_choice.check(model, chosen)
+    support = services(chosen) if services else {}
+    if "separate_exhaust" in support:
+        # Allocate floor fan electricity to exactly one simulation domain.
+        chosen[0]["separate_fan_w"] = support["separate_exhaust"]["clean_w"]
     return dict(
         schema="bsa.shared-air/1",
         input_sha256=hashes,
@@ -399,7 +425,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
         metrics=rank(chosen),
         construction_approved=False,
         measured_airflow=False,
-        **(services(chosen) if services else {}),
+        **support,
         **({"route_correction": correction} if correction else {}),
     )
 
@@ -427,9 +453,12 @@ def run(model, brief, out, *, weather=None):
         )
     d.parent.mkdir(exist_ok=True, parents=True)
     save(d, result)
+    from . import bank_exhaust
+
     return dict(
         plan=str(d),
         **system_choice.summary(m),
+        **bank_exhaust.summary(result),
         **details,
         zones=len(m["zones"]),
         flow_m3h=result["metrics"][0],

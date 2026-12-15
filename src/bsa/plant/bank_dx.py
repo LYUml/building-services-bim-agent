@@ -126,14 +126,16 @@ def observe(choices, windows, cfg):
     )
 
 
-def routes(banks, b, obstacles, scope):
+def routes(banks, b, obstacles, scope, *, separate=None):
     """Backtrack through clashes, acoustic exceedances and lost drain access."""
     products, windows = scope
     air = b["shared_air"]
     cfg = air["heat_rejection"]
     margin = air["clearance_m"]
     balance = (
-        bank_exterior.residual(banks, windows, cfg) if "outdoor_sound" in cfg else None
+        bank_exterior.residual(banks, windows, cfg, separate)
+        if "outdoor_sound" in cfg
+        else None
     )
     pts = np.array([p["xyz"] for p in windows])
     solids = [p for bank in banks for p in bank_space.solids(bank["network"])]
@@ -143,6 +145,10 @@ def routes(banks, b, obstacles, scope):
         for key, v in bank["network"]["nodes"].items()
         if v["kind"] == "hood"
     }
+    if separate:
+        from . import bank_exhaust_route
+
+        hoods.update(bank_exhaust_route.hoods(separate["circuits"]))
     options = {}
     rejected = Counter()
     for bank in banks:
@@ -261,7 +267,7 @@ def routes(banks, b, obstacles, scope):
         field_verified=False,
     )
     if balance is not None:
-        dx["combined"] = bank_exterior.evaluate(banks, chosen, windows, cfg)
+        dx["combined"] = bank_exterior.evaluate(banks, chosen, windows, cfg, separate)
     return dict(heat_rejection=dx, condensate=drainage)
 
 
@@ -305,7 +311,7 @@ def install(a, plan):
     return a
 
 
-def review(m, b, live_banks, plan, items):
+def review(m, b, live_banks, plan, items, *, separate=None):
     """After the physical port trace, rebuild both services and receiver levels."""
     from copy import deepcopy
     from bsa.split_system.audit import compare
@@ -356,7 +362,7 @@ def review(m, b, live_banks, plan, items):
     if ("outdoor_sound" in cfg) != ("combined" in pred):
         raise ValueError("Changed exterior sound scope")
     if "combined" in pred:
-        combined = bank_exterior.evaluate(live_banks, pairs, windows, cfg)
+        combined = bank_exterior.evaluate(live_banks, pairs, windows, cfg, separate)
         bank_exterior.compare(pred["combined"], combined)
         return dict(pred, pairs=pairs, acoustics=result, combined=combined)
     return dict(pred, pairs=pairs, acoustics=result)

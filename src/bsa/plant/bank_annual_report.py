@@ -58,6 +58,14 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
                 ],
             ],
         )
+    if "separate_fans_kwh" in annual:
+        text(
+            36,
+            363,
+            f"Total includes {annual['separate_fans_kwh']:.2f} kWh for the separate ventilation fans outside the air handler rows. Area covers conditioned rooms.",
+            9,
+            True,
+        )
     for i, line in enumerate(
         [
             "Central heat includes electric reheat at COP 1 after dehumidification. Local heat is additional. Drain shows condensate mass."

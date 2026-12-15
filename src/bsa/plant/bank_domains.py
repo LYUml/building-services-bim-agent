@@ -237,7 +237,13 @@ def combine(outputs, nfaces):
     )
     if monthly.shape != (12,) or abs(monthly.sum() - total.sum()) > 1e-6:
         raise ValueError("Annual and monthly electrical ledgers differ")
+    separate = [
+        r["separate_fans_kwh"] for r, _ in outputs.values() if "separate_fans_kwh" in r
+    ]
+    if len(separate) > 1:
+        raise ValueError("Separate ventilation charged to multiple domains")
     return dict(
+        **({"separate_fans_kwh": separate[0]} if separate else {}),
         **{k: first[k] for k in fixed},
         thermal_domains=POLICY,
         exterior_faces_checked=nfaces,
