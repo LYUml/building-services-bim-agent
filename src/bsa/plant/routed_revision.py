@@ -2,13 +2,14 @@
 
 from collections import defaultdict
 from copy import deepcopy
+from fractions import Fraction
 import math
 from pathlib import Path
 import re
 
 from bsa import workspace
 from bsa.module_contract import read_json
-from . import air_tables, issue_audit, routed_air, routed_motion, wenta
+from . import air_tables, issue_audit, return_balance, routed_air, routed_motion, wenta
 from .issue import digest
 
 
@@ -17,7 +18,7 @@ def bind(folder, out, ifc_sha256, order):
     routed_air.fields(
         order,
         "schema previous_sha256 source terminals preserve_room_balance",
-        "fixed_joints",
+        "fixed_joints fixed_returns",
     )
     if (
         order["schema"] != "bsa.routed-air-change/1"
@@ -75,12 +76,12 @@ def bind(folder, out, ifc_sha256, order):
     return design, plan, read_json(folder / "reopened.json")
 
 
-def amend(source, plan, requests, *, fixed_joints=()):
+def amend(source, plan, requests, *, fixed_joints=(), fixed_returns=()):
     """Keep the signed air surplus at each unit/room boundary unchanged."""
     updated = deepcopy(source)
     nodes = updated["nodes"]
     branches = air_tables.terminal_branches(plan)
-    delta = defaultdict(float)
+    delta = defaultdict(Fraction)
     returns = defaultdict(list)
     manual = set()
     automatic = {}
@@ -91,7 +92,17 @@ def amend(source, plan, requests, *, fixed_joints=()):
 
     for mark, branch in branches.items():
         if plan["ducts"][branch]["system"] == "E":
+            key = plan["ducts"][branch]["circuit"]
+            if branch not in updated["circuits"][key]["ducts"]:
+                raise ValueError("Return branch outside the prior source at " + mark)
             returns[group(mark)].append(mark)
+    available = {m for members in returns.values() for m in members}
+    if (
+        not isinstance(fixed_returns, (list, tuple))
+        or any(not isinstance(m, str) or m not in available for m in fixed_returns)
+        or len(set(fixed_returns)) != len(fixed_returns)
+    ):
+        raise ValueError("Expected unique fixed return terminals")
     for mark, changes in requests.items():
         if mark not in branches:
             raise ValueError("Unknown terminal " + mark)
@@ -118,22 +129,23 @@ def amend(source, plan, requests, *, fixed_joints=()):
                 )
             q = wenta.number(changes["duty_m3h"], mark + " duty", positive=True)
             sign = 1 if run["system"] == "S" else -1
-            delta[group(mark)] += sign * (q - node["duty_m3h"])
+            if mark in fixed_returns:
+                raise ValueError("Cannot revise fixed return duty " + mark)
+            delta[group(mark)] += sign * (
+                return_balance.volume(q) - return_balance.volume(node["duty_m3h"])
+            )
             node["duty_m3h"] = q
             manual.add(mark)
         if node == source["nodes"][mark]:
             raise ValueError("Unchanged terminal " + mark)
     for (unit, room), diff in sorted(delta.items()):
-        if abs(diff) < 1e-7:
+        if diff == 0:
             continue
-        candidates = returns[unit, room]
-        if len(candidates) != 1 or candidates[0] in manual:
-            raise ValueError(f"Supply matching return duties for {unit} in {room}")
-        mark = candidates[0]
-        before = nodes[mark]["duty_m3h"]
-        after = wenta.number(before + diff, mark + " balanced return", positive=True)
-        nodes[mark]["duty_m3h"] = after
-        automatic[mark] = dict(unit=unit, room=room, before_m3h=before, after_m3h=after)
+        candidates = set(returns[unit, room]).difference(manual, fixed_returns)
+        changes = return_balance.allocate(nodes, candidates, diff, f"{unit} in {room}")
+        for mark, change in changes.items():
+            nodes[mark]["duty_m3h"] = change["after_m3h"]
+            automatic[mark] = dict(unit=unit, room=room, **change)
     for mark in manual.union(automatic):
         if "loss_curve" in nodes[mark]:
             nodes[mark]["loss_pa"] = routed_air.end_loss(mark, nodes[mark])
@@ -274,8 +286,10 @@ def compare(previous, plan, receipt, order, automatic):
         requested=order["terminals"],
         automatic_returns=automatic,
         fixed_joints=order.get("fixed_joints", []),
+        fixed_returns=order.get("fixed_returns", []),
         moved_joints=joints,
         terminals=terminals,
+        return_method="bounded_proportional",
         end_losses=end_losses,
         affected_circuits=sorted(affected),
         **(dict(fan_changes=changes) if "fans" in plan else {}),

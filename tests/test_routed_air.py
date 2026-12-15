@@ -716,6 +716,142 @@ def test_new_resistance_for_manual_supply_and_matched_return(design):
         net.compile_network(new)
 
 
+def two_returns(design):
+    nodes = design["nodes"]
+    nodes["AirBack"].update(duty_m3h=100)
+    nodes["Other"] = dict(
+        nodes["AirBack"], xyz=[3, 2, 2.65], label=[3.3, 2.6, 2.65], duty_m3h=135
+    )
+    nodes["Splitter"] = dict(nodes["Tap"], xyz=[1, 2, 2.65])
+    runs = design["circuits"]["Return"]["ducts"]
+    runs["Inlet"]["a"] = "Splitter"
+    runs["NearBack"] = dict(a="AirBack", b="Splitter", k=0.55)
+    runs["FarBack"] = dict(a="Other", b="Splitter", k=0.62)
+    for mark, lo, hi in (("AirBack", 95, 112), ("Other", 55, 210)):
+        nodes[mark]["loss_curve"] = dict(
+            basis="assumption",
+            source="Return range test",
+            points=[[lo, 2], [nodes[mark]["duty_m3h"], 4], [hi, 6]],
+        )
+    return net.compile_network(design)
+
+
+@pytest.mark.parametrize(
+    "supply,first,other,bound",
+    [
+        (175, 112, 188, "maximum"),
+        (45, 95, 75, "minimum"),
+        (120, 104.3, 140.7, None),
+        (100, 95.7, 129.3, None),
+    ],
+)
+def test_multiple_returns_respect_individual_curve_limits(
+    design, supply, first, other, bound, monkeypatch
+):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    import check_routed_change as audit
+
+    prior = two_returns(design)
+    original = copy.deepcopy(design)
+    request = {"Red": dict(duty_m3h=supply)}
+    changed, automatic = revision.amend(design, prior, request)
+    assert design == original
+    assert automatic["AirBack"]["bound"] == bound
+    assert automatic["AirBack"]["after_m3h"] == first
+    assert automatic["Other"]["after_m3h"] == other
+    assert changed["nodes"]["Other"]["loss_pa"] != 4
+    result = net.compile_network(changed)
+    assert result["ducts"]["Inlet"]["q"] == pytest.approx(supply + 125)
+    assert result["pressure"]["Return"]["final"]["paths"]["AirBack"] == [
+        "Inlet",
+        "NearBack",
+    ]
+    devices = {m: ("Unit", "E") for m in ("AirBack", "Other")}
+    fields = [
+        s
+        for m in sorted(automatic)
+        for s in (
+            m,
+            "Unit",
+            "101",
+            f"{automatic[m]['before_m3h']:.1f}",
+            f"{automatic[m]['after_m3h']:.1f}",
+            "assumption",
+            automatic[m]["bound"] or "-",
+        )
+    ]
+    audit.check_returns(design, changed, devices, request, [], automatic, fields)
+    fields[4] = "99.5"
+    with pytest.raises(ValueError, match="Printed return allocation"):
+        audit.check_returns(design, changed, devices, request, [], automatic, fields)
+    # Preserve the total but bias the two returns by one cubic metre per hour.
+    sign = 1 if bound == "minimum" else -1
+    changed["nodes"]["AirBack"]["duty_m3h"] += sign
+    changed["nodes"]["Other"]["duty_m3h"] -= sign
+    with pytest.raises(ValueError, match="Proportional return"):
+        audit.check_returns(design, changed, devices, request, [], automatic, fields)
+
+
+def test_automatic_return_preserves_a_protected_or_manual_duty(design):
+    prior = two_returns(design)
+    edit = dict(Red=dict(duty_m3h=130))
+    changed, auto = revision.amend(design, prior, edit, fixed_returns=["AirBack"])
+    assert set(auto) == {"Other"}
+    assert auto["Other"]["after_m3h"] == 155
+    assert changed["nodes"]["AirBack"] == design["nodes"]["AirBack"]
+    edit["AirBack"] = dict(duty_m3h=107)
+    changed, auto = revision.amend(design, prior, edit)
+    assert set(auto) == {"Other"}
+    assert auto["Other"]["after_m3h"] == 148
+    assert changed["nodes"]["AirBack"]["duty_m3h"] == 107
+    assert net.compile_network(changed)["unit_m3h"]["Unit"]["E"] == 255
+    with pytest.raises(ValueError, match="fixed return"):
+        revision.amend(design, prior, edit, fixed_returns=["AirBack"])
+
+
+@pytest.mark.parametrize(
+    "locks", [["AirBack", "Other"], ["Tap"], ["Red"], ["Other", "Other"], "Other", None]
+)
+def test_infeasible_return_or_invalid_lock_keeps_source(design, locks):
+    before = two_returns(design)
+    original = copy.deepcopy(design)
+    edit = dict(Red=dict(duty_m3h=120))
+    with pytest.raises(ValueError, match="return"):
+        revision.amend(design, before, edit, fixed_returns=locks)
+    with pytest.raises(ValueError, match="Return curve limits"):
+        revision.amend(design, before, dict(Red=dict(duty_m3h=200)))
+    assert original == design
+
+
+def test_multiple_returns_with_no_curve_keep_unverified_basis_and_total(design):
+    from bsa.plant import return_balance
+    from fractions import Fraction
+    from hashlib import sha256
+
+    folder = Path(return_balance.__file__).parent
+    reference = json.loads((folder / "return_balance.json").read_text(encoding="utf8"))
+    assert (
+        reference["sha256"]["LICENSE.txt"]
+        == sha256((folder / "return_balance.LICENSE").read_bytes()).hexdigest()
+    )
+    for order in ("ABC", "CBA"):
+        nodes = {m: dict(duty_m3h=100) for m in order}
+        result = return_balance.allocate(nodes, order, Fraction(1, 10), "test")
+        assert list(result) == ["A"]
+        assert result["A"]["after_m3h"] == 100.1
+        assert result["A"]["curve_basis"] == "unverified"
+    two_returns(design)
+    for name in ("Other", "AirBack"):
+        del design["nodes"][name]["loss_curve"]
+    before = net.compile_network(design)
+    new, auto = revision.amend(design, before, dict(Red=dict(duty_m3h=125)))
+    assert auto["AirBack"]["after_m3h"] == 106.4
+    assert auto["Other"]["after_m3h"] == 143.6
+    assert net.compile_network(new)["unit_m3h"]["Unit"]["E"] == 250
+
+
 def test_linked_terminal_revision(design):
     before = net.compile_network(design)
     n = design["nodes"]["Red"]
@@ -954,7 +1090,20 @@ def test_independent_change_review_checks_offsets_and_printed_travel(
         auto,
     )
     pair = [capture(before), capture(after)]
-    report = ["Tap", "3", "+200.0", "+0.0", "200.0"]
+    report = [
+        "Tap",
+        "3",
+        "+200.0",
+        "+0.0",
+        "200.0",
+        "AirBack",
+        "Unit",
+        "101",
+        "235.0",
+        "245.0",
+        "unverified",
+        "-",
+    ]
 
     def replay():
         return auditor.compare_values(design, new, order, delta, pair, report)

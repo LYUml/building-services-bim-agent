@@ -93,13 +93,86 @@ def immutable(source):
     )
 
 
-def compare_values(old, new, order, comparison, inventory, fields):
+def check_returns(old, new, devices, requests, fixed, automatic, fields, numbers=None):
+    """Recover the common flow multiplier from conservation, independent of active-set selection."""
+    groups = defaultdict(list)
+    for m, (unit, system) in devices.items():
+        if system == "E" and m not in fixed and "duty_m3h" not in requests.get(m, {}):
+            groups[unit, old["nodes"][m]["room"]].append(m)
+    require(
+        set(automatic) <= {m for ends in groups.values() for m in ends},
+        "Automatic return scope",
+    )
+    for (unit, room), ends in groups.items():
+        if not automatic.keys() & set(ends):
+            continue
+        target = math.fsum(new["nodes"][m]["duty_m3h"] for m in ends)
+        curves = {m: old["nodes"][m].get("loss_curve", {}) for m in ends}
+        bounds = {
+            m: (v["points"][0][0], v["points"][-1][0]) if v else (0, math.inf)
+            for m, v in curves.items()
+        }
+
+        def projected(mark, factor):
+            lo, hi = bounds[mark]
+            return max(lo, min(hi, old["nodes"][mark]["duty_m3h"] * factor))
+
+        lo, hi = 0, max(target / old["nodes"][m]["duty_m3h"] for m in ends)
+        for _ in range(80):
+            mid = (lo + hi) / 2
+            if math.fsum(projected(m, mid) for m in ends) < target:
+                lo = mid
+            else:
+                hi = mid
+        for m in ends:
+            expected = projected(m, mid)
+            duty = new["nodes"][m]["duty_m3h"]
+            lower, upper = bounds[m]
+            require(
+                lower <= duty <= upper and abs(expected - duty) < 0.1000001,
+                "Proportional return " + m,
+            )
+            if m not in automatic:
+                continue
+            row = automatic[m]
+            bound = "minimum" if duty == lower else "maximum" if duty == upper else None
+            basis = curves[m].get("basis", "unverified")
+            require(
+                (row["unit"], row["room"]) == (unit, room)
+                and row["bound"] == bound
+                and abs(expected + row["rounding_m3h"] - duty) < 1e-7
+                and row["basis"] == "proportional"
+                and row["curve_basis"] == basis,
+                "Allocation evidence " + m,
+            )
+            expected_row = [
+                m,
+                unit,
+                numbers[room] if numbers else room,
+                f"{row['before_m3h']:.1f}",
+                f"{duty:.1f}",
+                basis,
+                bound or "-",
+            ]
+            require(
+                sum(
+                    fields[i : i + 7] == expected_row
+                    for i, t in enumerate(fields)
+                    if t == m
+                )
+                == 1,
+                "Printed return allocation " + m,
+            )
+
+
+def compare_values(old, new, order, comparison, inventory, fields, numbers=None):
     require(
         immutable(old) == immutable(new),
         "Changed device, circuit or project conditions",
     )
     requests = order["terminals"]
     locked = order.get("fixed_joints", [])
+    fixed_returns = order.get("fixed_returns", [])
     terminal_ids = {k for k, n in old["nodes"].items() if n["kind"] == "terminal"}
     require(
         requests
@@ -110,7 +183,8 @@ def compare_values(old, new, order, comparison, inventory, fields):
     require(all(old["nodes"][k]["kind"] == "joint" for k in locked), "Protected joints")
     require(
         comparison["requested"] == requests
-        and comparison.get("fixed_joints", []) == locked,
+        and comparison.get("fixed_joints", []) == locked
+        and comparison.get("fixed_returns", []) == fixed_returns,
         "Change record",
     )
     devices = {}
@@ -120,6 +194,16 @@ def compare_values(old, new, order, comparison, inventory, fields):
                 if name in terminal_ids:
                     devices[name] = (c["unit"], c["system"])
     moves = comparison.get("moved_joints", {})
+    require(
+        len(set(fixed_returns)) == len(fixed_returns)
+        and all(
+            m in devices
+            and devices[m][1] == "E"
+            and "duty_m3h" not in requests.get(m, {})
+            for m in fixed_returns
+        ),
+        "Protected return duties",
+    )
     automatic = comparison["automatic_returns"]
     steps = {}
     travel = {}
@@ -143,6 +227,7 @@ def compare_values(old, new, order, comparison, inventory, fields):
             elif abs(q1 - q0) > 1e-7:
                 require(
                     system == "E"
+                    and name not in fixed_returns
                     and name in automatic
                     and automatic[name]["before_m3h"] == q0
                     and automatic[name]["after_m3h"] == q1,
@@ -192,6 +277,10 @@ def compare_values(old, new, order, comparison, inventory, fields):
         "Movement register",
     )
     require(all(abs(x) < 1e-6 for x in rooms.values()), "Zone transfer changed")
+    if comparison.get("return_method") == "bounded_proportional":
+        check_returns(
+            old, new, devices, requests, fixed_returns, automatic, fields, numbers
+        )
     count = check_axes(old, [spools(old, v) for v in inventory], steps)
     return dict(
         duct_axes=count,
@@ -205,6 +294,14 @@ def verify(model, order, previous, first_capture, changed, last_capture):
     ref = read(order)
     token = sha(previous / "routed-issue.json")
     link = read(changed / "routed-issue.json")["revision"]
+    detail = read(changed / "revision.json")
+    require(
+        link["automatic_returns"] == detail["automatic_returns"]
+        and link.get("fixed_returns", []) == ref.get("fixed_returns", [])
+        and link.get("return_method") == detail.get("return_method")
+        and link.get("return_method") in (None, "bounded_proportional"),
+        "Return allocation receipt",
+    )
     require(
         ref["previous_sha256"] == token == link["previous_sha256"]
         and sha(order) == sha(changed / "change.json") == link["order_sha256"]
@@ -227,7 +324,12 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         for row in page.extract_text().splitlines()
     ]
     result = compare_values(
-        *designs, ref, read(changed / "revision.json"), inventory, fields
+        *designs,
+        ref,
+        read(changed / "revision.json"),
+        inventory,
+        fields,
+        read(changed / "plan.json")["room_numbers"],
     )
     return dict(
         **result,

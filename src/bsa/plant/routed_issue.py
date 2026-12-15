@@ -208,6 +208,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 previous[1],
                 order["terminals"],
                 fixed_joints=order.get("fixed_joints", []),
+                fixed_returns=order.get("fixed_returns", []),
             )
             save(out / "design.json", source)
         design_hash = digest(out / "design.json")
@@ -249,6 +250,8 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                     else {}
                 ),
                 automatic_returns=automatic,
+                fixed_returns=comparison["fixed_returns"],
+                return_method=comparison["return_method"],
                 moved_joints=comparison["moved_joints"],
                 unchanged_terminals=comparison["unchanged_terminals"],
             )

@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/NatLabRockies/EnergyPlus",
+  "revision": "cf7368216c73c43181e057fa33b479c4e0c86df0",
+  "release": "EnergyPlus version 25.2.0",
+  "license": "return_balance.LICENSE",
+  "attribution": "EnergyPlus, Copyright (c) 1996-2025, The Board of Trustees of the University of Illinois, The Regents of the University of California, through Lawrence Berkeley National Laboratory (subject to receipt of any required approvals from the U.S. Dept. of Energy), Oak Ridge National Laboratory, managed by UT-Battelle, Alliance for Sustainable Energy, LLC, and other contributors. All rights reserved.",
+  "sha256": {
+    "LICENSE.txt": "722f94f361ce8636a722472155d82ba6da84a435e0d527d70918a467b275f15d",
+    "src/EnergyPlus/DataZoneEquipment.cc": "e6ef40d4878be8f139444ac98bc4a2bbe4736283e0e9642250b78527b6ae647c"
+  },
+  "changes": {
+    "src/EnergyPlus/DataZoneEquipment.cc": "Ported the multiple-node proportional adjustment and the fixed-flow exclusion in EquipConfiguration::calcReturnFlows (lines 2305-2476) to return_balance.py. Use design volumes at common density for one unit and room at a time. Hold specified duties and protected ends. Repeat the adjustment on free ends when a terminal reaches a tabulated pressure-curve limit. Keep reproducible schedule rounding. Does not implement the engine's zone state, schedules, exhaust control or air loop simulation."
+  }
+}

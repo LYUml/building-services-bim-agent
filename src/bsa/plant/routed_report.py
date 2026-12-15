@@ -549,7 +549,10 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             rows.append(
                 [
                     mark,
-                    "Return balance"
+                    "Move and balance"
+                    if mark in comparison["automatic_returns"]
+                    and mark in comparison["requested"]
+                    else "Return balance"
                     if mark in comparison["automatic_returns"]
                     else "Instruction",
                     f"{a['flow_m3h']:.1f}",
@@ -564,6 +567,33 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ["Terminal", "Basis", "Prior m3/h", "Issued m3/h", "Movement mm"],
             rows,
         )
+        if comparison.get("automatic_returns"):
+            book.rows(
+                "Return air allocation",
+                "Prior shares within each room and unit. Limits refer to the pressure table. Check unverified ranges before balancing on site.",
+                [43, 175, 315, 417, 508, 604, 720],
+                [
+                    "Return",
+                    "Unit",
+                    "Room",
+                    "Prior m3/h",
+                    "New m3/h",
+                    "Curve basis",
+                    "Limit",
+                ],
+                [
+                    [
+                        mark,
+                        item["unit"],
+                        plan["room_numbers"][item["room"]],
+                        f"{item['before_m3h']:.1f}",
+                        f"{item['after_m3h']:.1f}",
+                        item["curve_basis"],
+                        item["bound"] or "-",
+                    ]
+                    for mark, item in sorted(comparison["automatic_returns"].items())
+                ],
+            )
         if comparison.get("moved_joints"):
             offsets = []
             for name, item in sorted(comparison["moved_joints"].items()):
