@@ -169,6 +169,8 @@ def study(rooms, rows, b, *, network=False):
     for z, t in zip(rooms, rows, strict=True):
         if t.get("speed_checks"):
             entry = assess(z, t, b)
+            if "zone_key" in z:
+                entry["zone_key"] = z["zone_key"]
             if network:
                 entry["low_duty"] = t["low_duty"]
                 if t["low_duty"]["status"] != "Model" and not entry["failed_lps"]:
@@ -198,6 +200,13 @@ def fields(results):
 
 
 TITLE = "Can one outlet cover the room?"
+SECTOR_TITLE = "Can one outlet cover its service sector?"
+
+
+def title(results):
+    return SECTOR_TITLE if any("zone_key" in t for t in results.values()) else TITLE
+
+
 NETWORK_TITLE = "Reduced-speed coverage at setting-out limits"
 
 
@@ -274,7 +283,7 @@ def pages(results, page, row, txt, ink, rust):
     values = list(fields(results))
     for start in range(0, len(values), 12):
         page(
-            TITLE,
+            title(results),
             "Fixed cooling flows. Each compatible model is shown at its most restrictive tabulated or interpolated throw.",
         )
         xs = [40, 100, 180, 260, 330, 405, 475, 552, 657]
@@ -330,6 +339,6 @@ def verify(text, results):
         raise ValueError("Check reduced-speed coverage and duty")
     values = list(fields(results))
     if values and (
-        TITLE not in body or any(body.count(" ".join(v)) != 1 for v in values)
+        title(results) not in body or any(body.count(" ".join(v)) != 1 for v in values)
     ):
         raise ValueError("Check the single-outlet coverage comparison")

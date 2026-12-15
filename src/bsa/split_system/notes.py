@@ -8,6 +8,7 @@ from reportlab.lib.colors import HexColor
 
 def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
     served = service["rooms"]
+    tag = "Circuit" if "parallel_service" in b["split"] else "Room"
     if all("sleeve" in served[t["key"]] for t in rows):
         for first in range(0, len(rows), 12):
             page(
@@ -19,7 +20,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 119,
                 cols,
                 [
-                    "Room",
+                    tag,
                     "Host references",
                     "Levels",
                     "Low m",
@@ -50,7 +51,23 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             "Pipe routes across a neighbouring room. Opening centres in survey coordinates. Confirm rights of access, fire protection and structure.",
         )
         cols = [41, 105, 171, 269, 354, 439, 520, 597, 675, 739]
-        row(119, cols, ["Room", "Via", "IFC host", "X m", "Y m", "Z m", "W mm", "H mm", "Wall mm", "Basis"], True)
+        row(
+            119,
+            cols,
+            [
+                tag,
+                "Via",
+                "IFC host",
+                "X m",
+                "Y m",
+                "Z m",
+                "W mm",
+                "H mm",
+                "Wall mm",
+                "Basis",
+            ],
+            True,
+        )
         for i, values in enumerate(internal[first : first + 12]):
             row(145 + 22 * i, cols, values)
         txt(37, 438, "Verify before installation", 13, rust, True)
@@ -67,7 +84,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             119,
             cols,
             [
-                "Room",
+                tag,
                 "Opening",
                 "Head m",
                 "Sill of cut m",
@@ -102,7 +119,7 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
                 cols,
                 [
                     "Outlet",
-                    "Room",
+                    tag,
                     "Inlet mm",
                     "L/s",
                     "TP Pa",

@@ -270,13 +270,17 @@ def comment(p):
 
 def verify_native(receipt, rows):
     expected = {
-        row["key"]: [row["program"]["use"], comment(row["program"])] for row in rows
+        row["key"]: [row["program"]["use"], comment(row["program"])]
+        for row in rows
+        if row.get("zone_key", row["key"]) == row["key"]
     }
     if receipt["survey"].get("program") != expected:
         raise ValueError("Reopened RVT room use, occupants or outdoor air")
 
 
-def label(k, p):
+def label(k, p, zone=None):
+    if zone and zone != k:
+        return f"{k} in {zone}"
     return f"{k}  {p['people']}p  {p['outdoor_lps']:.2f}"
 
 
@@ -291,12 +295,12 @@ def verify_sheet(export, sheet, level, annual):
     ]
     for i, r in enumerate(level["rooms"]):
         k = r["key"]
-        p = annual["base"]["zones"][k]["program"]
+        p = annual["base"]["zones"][r.get("zone_key", k)]["program"]
         if [
             s
             for x, y, s in texts
             if abs(x - (524 + 49 * i)) < 0.05 and abs(y - 380) < 0.05
-        ] != [label(k, p)]:
+        ] != [label(k, p, r.get("zone_key"))]:
             raise ValueError("Reopened headcount or ventilation " + k)
 
 

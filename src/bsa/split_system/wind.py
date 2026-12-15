@@ -157,12 +157,13 @@ def evaluate(m, b, service, receipt, results, folder, *, profiles=None):
         return out
     weather = station(epw, b)
     out["missing_weather_hours"] = int((~np.isfinite(weather[1])).sum())
-    masks = duties(sql, base, service["rooms"])
+    zones = {k: v.get("zone_key", k) for k, v in service["rooms"].items()}
+    masks = duties(sql, base, set(zones.values()))
     for key, v in service["rooms"].items():
         tag = "O" + key[1:]
         model = v["outdoor"]
         angle = direction(receipt["services"]["items"], tag, products[model])
-        profile = weather, *masks[key]
+        profile = weather, *masks[zones[key]]
         if profiles is not None:
             profiles[key] = profile
         out["units"][tag] = dict(

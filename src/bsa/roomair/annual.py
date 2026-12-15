@@ -260,10 +260,29 @@ def reviewed_warnings(path):
 
 
 def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
-    """Rebuild the primary simulation input and reconcile its original hourly database."""
+    """Rebuild one scenario from its brief and reconcile its original hourly database."""
     from bsa import workspace
 
     base = report[mode]
+    s = b["simulation"]
+    if mode not in ("base", "alternative", "reference", "initial", "near_rating"):
+        raise ValueError("Unknown annual replay case")
+    if mode == "reference":
+        b = dict(
+            b, loads=dict(b["loads"], heat_c=s["reference_heat_c"]), _room_heat_c={}
+        )
+    shgc = s["variant_shgc"] if mode == "alternative" else s["shgc"]
+    if (
+        mode in ("initial", "reference", "alternative")
+        and base["solar_targets"]
+        or "heat_c" in base
+        and base["heat_c"] != b["loads"]["heat_c"]
+        or "shgc" in base
+        and base["shgc"] != shgc
+        or "control_study" in b
+        and base.get("room_heat_c") != b.get("_room_heat_c", {})
+    ):
+        raise ValueError("Unexpected annual replay settings for " + mode)
     folder = root / mode
     epw, template, model, sql = [
         folder / name for name in ("climate.epw", "in.idf", "model.idf", "eplusout.sql")
@@ -296,7 +315,7 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
         rows,
         b,
         weather(epw, b),
-        b["simulation"]["shgc"],
+        shgc,
         base["solar_targets"],
         **extra,
     )
@@ -309,6 +328,25 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
         raise ValueError("Primary simulation summary disagrees with SQL")
     if [sha(v) for v in files] != expected:
         raise ValueError("Annual evidence changed during review")
+
+
+def replay_comparisons(root, rooms, rows, b, report):
+    """Keep reference and glazing comparisons bound to the same physical installation."""
+    modes = ["alternative", "reference"]
+    if "initial" in report:
+        modes.append("initial")
+    for mode in modes:
+        if mode not in report:
+            raise ValueError("Missing annual comparison " + mode)
+        replay_base(root, rooms, rows, b, report, mode=mode)
+    baseline = report.get("initial", report["base"])
+    if (
+        report["control_change_kwh"]
+        != baseline["total_kwh"] - report["reference"]["total_kwh"]
+        or report["change_kwh"]
+        != report["alternative"]["total_kwh"] - report["base"]["total_kwh"]
+    ):
+        raise ValueError("Stale electrical comparison")
 
 
 def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):

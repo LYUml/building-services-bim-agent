@@ -151,6 +151,24 @@ def load(path, root):
 
 
 def prediction(rooms, rows, b):
+    if "parallel_service" in b.get("split", {}):
+        from bsa.split_system import parallel
+
+        aligned = []
+        for c, t in zip(parallel.mapping(rooms, b, rows), rows, strict=True):
+            scene = {}
+            parallel.bind(scene, c["zone"], c, b)
+            duty = scene["circuit_duty"]
+            try:
+                product = design.choose(duty, b)
+            except ValueError:
+                return [], t["key"] + " insufficient capacity"
+            if product[:2] != [t["indoor"], t["outdoor"]]:
+                return [], t["key"] + " equipment change required"
+            if c["index"] == 0 and "room_program" in b:
+                duty["program"] = design.duty(c["parent"], b)["program"]
+            aligned.append(dict(t, **duty, balanced_pa=t["services"]["air"]["fan_pa"]))
+        return aligned, None
     aligned = []
     for r, t in zip(rooms, rows, strict=True):
         if r["key"] != t["key"] or r["id"] != t["room"]:
@@ -200,6 +218,9 @@ def study(root, m, b, plan, rooms, *, run=None):
                 raise ValueError(problem)
             trial["reasons"] = [problem]
             continue
+        from bsa.split_system import parallel
+
+        prepared, current = parallel.thermal(rooms, prepared, current)
         points = rating.estimate(prepared, current)["rooms"]
         if set(points) != {r["key"] for r in rooms}:
             raise ValueError("Verified product pairing needed for control study")
@@ -266,7 +287,11 @@ def verify_final(plan, receipt, report, b):
     chosen = study["attempts"][study["selected"]]
     if compact(report) != chosen["cases"]:
         raise ValueError("Reopened installation changed the control comparison")
-    expect = {r["key"]: note(r, b) for r in plan["rooms"]}
+    expect = {
+        r["key"]: note(r, b)
+        for r in plan["rooms"]
+        if r.get("zone_key", r["key"]) == r["key"]
+    }
     if receipt["survey"].get("control") != expect:
         raise ValueError("Reopened room control disagrees with planned heating")
     if any(

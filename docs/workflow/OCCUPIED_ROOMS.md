@@ -1,5 +1,30 @@
 # Occupancy and a separate balanced ventilation system
 
+## Several matched pairs in one room
+
+If one pair cannot carry the load or cover the space at reduced speed, allow the designer to try more outlets. Set the following fields inside `split` for a scoped IFC brief with measured windows, permitted stations and the supported fan curves. The example uses a 20 mm installation allowance. Replace this value and the operating assumption with the project conditions.
+
+```json
+{
+  "all_storeys": true,
+  "whole_window": true,
+  "setout_tolerance_m": 0.02,
+  "low_tap_reach": true,
+  "low_fan_network": true,
+  "parallel_service": {
+    "basis": "assumption",
+    "source": "Study identical units in one mixed room with synchronised cycling. Confirm controls on site.",
+    "max_units_per_room": 2
+  }
+}
+```
+
+Use `bsa_design_room_air`, `bsa_deliver_hvac` and `bsa_review_room_air` over MCP or the [delivery commands](COORDINATION_TOOLS.md). Omit any siting seed. The limit accepts two to eight pairs and stays fixed across revisions for stable circuit numbers. The solver starts with the first count that can meet all four thermal duties. It splits the long axis into connected equal-area sectors for outlet coverage. Supply points must stay in their sectors at both set-out limits. Return paths and equipment use the actual walls. The count search prefers fewer failed speed and filter checks, then fewer units. The joint clearance and sound calculation uses retained candidates at those counts. It can exhaust these choices without ruling out a different subdivision or system.
+
+Use `plan.json` to trace each circuit in `service_zones` to its real room. Check `floors` for count trials. Each pair has a separate native supply, return, outdoor unit, two refrigerant lines and a gravity branch to a proposed air break. Plan rows show circuit load shares. The performance report gives room totals. Read people and ventilation once per room. Control, comfort and unmet hours belong to the thermal room. The annual comparison uses an equivalent heat pump at summed flow and capacity, identical fan pressure, common COP and simultaneous cycling. Check staging, air mixing, local velocities, combined indoor noise and controls separately.
+
+For revisions, use the preceding package with its separate manifest hash. Compare the room totals and individual circuits in `revision.json`. Retention requires unchanged equipment, both air paths and three pipe runs. A review package can include rejected changes, simulation warnings and pending site checks. Retain the previous package for rollback.
+
 ## What to review before changing the layout
 
 If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.json`. Compare the margin-adjusted thermal watts with each available pair. The minimum count assumes identical units. It does not establish that the units fit or that every fan setting covers the room.

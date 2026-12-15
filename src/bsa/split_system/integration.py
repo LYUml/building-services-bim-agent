@@ -6,12 +6,20 @@ from . import layout, installation, audit, low_speed
 
 
 def compile_submission(m, b, p, levels, rooms):
+    parts = None
     if b.get("split"):
         if "choices" not in p or not p["choices"]:
             raise ValueError("Missing split decisions")
         _, source, routes, scored = layout.resolve(m, b, p["choices"])
+        if "parallel_service" in b["split"]:
+            from . import parallel
+
+            parts = parallel.mapping(rooms, b, p["choices"])
+            rooms = [c["zone"] for c in parts]
+            if p.get("service_zones") != {r["key"]: r["zone_key"] for r in rooms}:
+                raise ValueError("Changed circuit service zones")
         if "rooms" in p:
-            original = native.checked(rooms, p["rooms"], b)
+            original = native.checked(rooms, p["rooms"], b, circuits=parts)
             if any(
                 v["coords"] != q["coords"]
                 or v.get("terminal", "TMRA") != q.get("terminal", "TMRA")
@@ -20,8 +28,10 @@ def compile_submission(m, b, p, levels, rooms):
                 raise ValueError("Decision and air placement disagree")
     else:
         source = p["rooms"]
-    rows = native.checked(rooms, source, b)
-    a = native.system(m, levels, rows, b)
+    rows = native.checked(rooms, source, b, circuits=parts)
+    a = native.system(m, levels, rows, b, service_rooms=rooms)
+    if parts is not None:
+        a["circuit_map"] = parts
     if b.get("split"):
         installation.compile_job(a, rooms, rows, routes, b)
         a["outcome"] = scored
@@ -33,6 +43,8 @@ def replay(m, b, levels, rooms, a, rows, receipt):
     if not b.get("split"):
         return measured, None
     service = audit.review(m, b, levels, a, measured, receipt)
+    if "circuit_map" in a:
+        rooms = [c["zone"] for c in a["circuit_map"]]
     service["outcome"] = a["outcome"]
     for r, t in zip(rooms, measured, strict=True):
         detail = service["rooms"][t["key"]]

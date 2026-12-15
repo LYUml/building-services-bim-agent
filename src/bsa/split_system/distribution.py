@@ -75,6 +75,7 @@ def assess(rooms, rows, b):
             counts=counts,
             review=failed,
             field_verified=False,
+            **(dict(zone_key=room["zone_key"]) if "zone_key" in room else {}),
         )
     return result
 
@@ -83,8 +84,9 @@ def summary(data):
     def affected(names):
         return sum(bool(names.intersection(d["review"])) for d in data.values())
 
+    unit = "Circuits" if any("zone_key" in t for t in data.values()) else "Rooms"
     return (
-        f"Rooms to review / {len(data)} total / High clean {affected({'high'})}"
+        f"{unit} to review / {len(data)} total / High clean {affected({'high'})}"
         f" / High loaded {affected({'filter'})} / Low clean or loaded {affected({'clean', 'loaded'})}"
     )
 
@@ -118,7 +120,7 @@ def pages(data, page, row, txt, ink):
             119,
             xs,
             [
-                "Room",
+                "Circuit" if "zone_key" in ordered[0][1] else "Room",
                 "Points",
                 "Required",
                 "Shift mm",

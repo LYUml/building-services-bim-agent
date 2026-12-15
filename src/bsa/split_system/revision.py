@@ -190,12 +190,24 @@ def plan(m, b, hashes, previous):
     if previous["annual"]["base"].get("zone_timesteps_per_hour",4) != energy.zone_steps(b):
         raise ValueError("Use the same EnergyPlus zone timestep or reissue both designs")
     design.validate(b)
+    if "control_study" in previous["plan"]:
+        brief = dict(brief, _room_heat_c=previous["plan"]["control_study"]["heat_c"])
     choices, rows, routes, _ = layout.resolve(
         before, brief, previous["plan"]["choices"]
     )
     from bsa.roomair import survey
 
     zones = survey.flatten(survey.prepare(before, brief))
+    if "parallel_service" in b["split"]:
+        from . import parallel
+
+        prior = parallel.previous(zones, choices, rows, routes, brief, b)
+        result = layout.plan(m, b, hashes, prior=prior)
+        result["revision"] = parallel.changes(prior, result, previous["digest"])
+        check_manifest(previous)
+        return result
+    if "parallel_service" in brief["split"]:
+        raise ValueError("Retain parallel service authority to revise shared rooms")
     prior = {
         z["id"]: dict(choice=q, zone=z, slot=routes[z["key"]]["slot"], row=r)
         for z, q, r in zip(zones, choices, rows, strict=True)
@@ -306,44 +318,105 @@ def open_evidence(service, annual):
     return pending
 
 
+def installation_same(before, after, key, *, allow_terminal=False):
+    old = prior_installation(before, key)
+    new = prior_installation(after, key)
+    return all(
+        all(math.dist(a[k], b[k]) <= 0.0002 for k in ("start", "end"))
+        and abs(a["od_mm"] - b["od_mm"]) < 0.01
+        for a, b in zip(old, new, strict=True)
+    ) and air_consistent(before, after, key, allow_terminal=allow_terminal)
+
+
+def room_total(service, keys, parent):
+    """Use measured branch sums. Report the smallest fall and retain every circuit."""
+    units = {k: service["rooms"][k] for k in keys}
+    if (
+        not units
+        or len(units) != len(keys)
+        or any(q.get("zone_key", k) != parent for k, q in units.items())
+    ):
+        raise ValueError("Changed installed circuit membership " + parent)
+
+    def total(section, name):
+        return math.fsum(q[section][name] for q in units.values())
+
+    return dict(
+        circuits=units,
+        outdoor=[q["outdoor"] for q in units.values()],
+        outdoor_xyz=[q["outdoor_xyz"] for q in units.values()],
+        air={k: total("air", k) for k in ("target_lps", "dirty_lps")},
+        refrigerant={k: total("refrigerant", k) for k in ("liquid_m", "gas_m")},
+        condensate=dict(
+            plan_m=total("condensate", "plan_m"),
+            fall_mm=min(q["condensate"]["fall_mm"] for q in units.values()),
+        ),
+    )
+
+
 def compare(previous, proposal, native, service, annual):
     record = proposal["revision"]
     rooms = {}
     findings = []
-    for key, reason in record["rooms"].items():
-        before = previous["service"]["rooms"][key]
-        after = service["rooms"][key]
-        old = prior_installation(previous["native"], key)
-        new = prior_installation(native, key)
-        same = all(
-            all(math.dist(a[k], b[k]) <= 0.0002 for k in ("start", "end"))
-            and abs(a["od_mm"] - b["od_mm"]) < 0.01
-            for a, b in zip(old, new, strict=True)
-        )
-        if reason.get("terminal_only") and not (
-            same
-            and air_consistent(previous["native"], native, key, allow_terminal=True)
+    circuits = record.get("circuits")
+    if circuits is not None:
+        for field, source in (
+            ("before_keys", previous["service"]),
+            ("after_keys", service),
         ):
-            findings.append(key + " pipe or air route moved during outlet replacement")
-        same = same and air_consistent(previous["native"], native, key)
-        if reason["retained"] and not same:
-            findings.append(key + " installation changed")
+            marks = [k for r in record["rooms"].values() for k in r[field]]
+            if len(set(marks)) != len(marks) or set(marks) != set(source["rooms"]):
+                raise ValueError("Incomplete revision inventory")
+        if set(circuits) != set(service["rooms"]):
+            raise ValueError("Untracked revised circuit")
+    for key, reason in record["rooms"].items():
+        if circuits is not None:
+            before = room_total(previous["service"], reason["before_keys"], key)
+            after = room_total(service, reason["after_keys"], key)
+            if reason["retained"] != (
+                reason["before_keys"] == reason["after_keys"]
+                and all(circuits[c]["retained"] for c in reason["after_keys"])
+            ):
+                raise ValueError("Inconsistent room retention " + key)
+        else:
+            before = previous["service"]["rooms"][key]
+            after = service["rooms"][key]
+        same = reason.get("before_keys") == reason.get("after_keys")
+        unchanged = abs(reason["before_cooling_w"] - reason["after_cooling_w"]) < 1
+        for mark in reason.get("after_keys", [key]):
+            edit = circuits[mark] if circuits is not None else reason
+            if circuits is not None and edit["zone_key"] != key:
+                raise ValueError("Reallocated circuit " + mark)
+            if mark not in reason.get("before_keys", [key]):
+                if edit["retained"] or edit.get("terminal_only"):
+                    raise ValueError("New circuit shown as retained " + mark)
+                continue
+            if edit.get("terminal_only") and not installation_same(
+                previous["native"], native, mark, allow_terminal=True
+            ):
+                findings.append(
+                    mark + " pipe or air route moved during outlet replacement"
+                )
+            kept = installation_same(previous["native"], native, mark)
+            same = same and kept
+            if edit["retained"] and not kept:
+                findings.append(mark + " installation changed")
+            if edit["retained"] and unchanged:
+                prior_branch = previous["service"]["rooms"][mark]
+                actual = service["rooms"][mark]
+                if actual["air"]["dirty_lps"] < prior_branch["air"]["dirty_lps"] - 0.01:
+                    findings.append(mark + " loaded airflow")
+                for field in ("clean", "loaded", "low"):
+                    original = prior_branch.get("stress", {}).get(field)
+                    if (
+                        original is not None
+                        and actual.get("stress", {}).get(field, -1) < original - 1e-6
+                    ):
+                        findings.append(mark + " reach " + field)
         prior = limits(previous["annual"], key)
         final = limits(annual, key)
-        if (
-            reason["retained"]
-            and abs(reason["before_cooling_w"] - reason["after_cooling_w"]) < 1
-        ):
+        if reason["retained"] and unchanged:
             # Same cooling demand and layout. Flag any degradation on replay.
-            if after["air"]["dirty_lps"] < before["air"]["dirty_lps"] - 0.01:
-                findings.append(key + " loaded airflow")
-            for field in ("clean", "loaded", "low"):
-                original = before.get("stress", {}).get(field)
-                if (
-                    original is not None
-                    and after.get("stress", {}).get(field, -1) < original - 1e-6
-                ):
-                    findings.append(key + " reach " + field)
             for field in ("comfort", "sensitivity"):
                 if (
                     prior[field] is None
@@ -365,6 +438,11 @@ def compare(previous, proposal, native, service, annual):
                 fall_mm=r["condensate"]["fall_mm"],
                 target_lps=r["air"]["target_lps"],
                 loaded_lps=r["air"]["dirty_lps"],
+                **(
+                    dict(circuits={k: measured(q) for k, q in r["circuits"].items()})
+                    if "circuits" in r
+                    else {}
+                ),
             )
 
         rooms[key] = dict(
@@ -385,6 +463,7 @@ def compare(previous, proposal, native, service, annual):
     return dict(
         previous_issue_sha256=previous["digest"],
         rooms=rooms,
+        **(dict(circuits=circuits) if circuits is not None else {}),
         review=findings,
         open_evidence=open_evidence(service, annual),
         previous=totals(previous["service"], previous["annual"]),
@@ -442,7 +521,9 @@ def pages(data, page, row, txt, ink, rust):
     for i in range(0, len(keys), 8):
         page(
             TITLE,
-            "Previous and revised duties, design airflow, liquid line length and condensate fall. Keep denotes the same installation layout.",
+            "Room totals for cooling, airflow and liquid line length. Fall is the minimum across the room's drains. Keep requires all circuits to match."
+            if "circuits" in data
+            else "Previous and revised duties, design airflow, liquid line length and condensate fall. Keep denotes the same installation layout.",
         )
         cols = [40, 92, 174, 254, 326, 413, 490, 572, 646, 728]
         row(

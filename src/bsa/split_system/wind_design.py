@@ -178,17 +178,28 @@ def option_group(z, original, b, slots, scene, windows, at, fixed):
 
 def search(m, b, plan, profiles):
     zones = m["zones"]
+    sectors = {}
+    if "parallel_service" in b["split"]:
+        from . import parallel
+
+        sectors = {
+            q["zone"]["key"]: q for q in parallel.mapping(zones, b, plan["choices"])
+        }
+        zones = [part["zone"] for part in sectors.values()]
     els = spaces.parse(m)
     survey = facade.Survey(els, m.get("facade_context"))
     originals = {c["key"]: c for c in plan["choices"]}
     if len(originals) != len(zones) or set(originals) != {z["key"] for z in zones}:
         raise ValueError("Check wind design scope")
-    changes = plan.get("revision", {}).get("rooms", {})
+    revision = plan.get("revision", {})
+    changes = revision.get("circuits", revision.get("rooms", {}))
 
     @lru_cache(maxsize=None)
     def at(key, azimuth):
+        parent = sectors[key]["parent"]["key"] if sectors else key
         return {
-            mode: count(wind.compare(azimuth, *profiles[mode][key])) for mode in MODES
+            mode: count(wind.compare(azimuth, *profiles[mode][parent]))
+            for mode in MODES
         }
 
     groups = []
@@ -200,11 +211,13 @@ def search(m, b, plan, profiles):
             edit.get("retained") or edit.get("terminal_only") or edit.get("duty_before")
         )
         scene = dict(geometry.geo(els[z["floor"]]), survey=survey)
+        if sectors:
+            parallel.bind(scene, z, sectors[key], b)
         group, info = option_group(
             z,
             originals[key],
             b,
-            m["mounts"][key],
+            m["mounts"][z.get("zone_key", key)],
             scene,
             next(iter(m["receivers"].values())),
             at,
@@ -246,7 +259,12 @@ def study(m, b, plan, folder, report):
         raise ValueError(
             "Check axes, installation allowance and receiver coverage before siting"
         )
-    profiles = observations(folder, report, b, [c["key"] for c in plan["choices"]])
+    profiles = observations(
+        folder,
+        report,
+        b,
+        list(dict.fromkeys(c.get("zone_key", c["key"]) for c in plan["choices"])),
+    )
     if profiles is None:
         choices = plan["choices"]
         result = dict(status="incomplete_weather", site_verified=False)
@@ -257,8 +275,13 @@ def study(m, b, plan, folder, report):
     _, rows, _, by_floor = layout.resolve(m, b, choices)
     update = dict(plan, choices=choices, rooms=rows, floors=by_floor)
     if "outlet_review" in plan or "ifc_scope" in m:
+        regions = m["zones"]
+        if "parallel_service" in b["split"]:
+            from . import parallel
+
+            regions = [p["zone"] for p in parallel.mapping(regions, b, choices)]
         update["outlet_review"] = reach.study(
-            m["zones"], rows, b, network=reach.use_network(b)
+            regions, rows, b, network=reach.use_network(b)
         )
     return update, result
 
@@ -281,15 +304,16 @@ def verify(plan, service, b, report, folder):
     }:
         raise ValueError("Outdoor readback changed the survey scope")
     weather = wind.station(folder / "near_rating/climate.epw", b)
+    zones = plan.get("service_zones", {k: k for k in keys})
     sensitivity = wind.duties(
-        folder / "near_rating/eplusout.sql", report["near_rating"], keys
+        folder / "near_rating/eplusout.sql", report["near_rating"], set(zones.values())
     )
     for k, expected in proof["rooms"].items():
         actual = view["units"]["O" + k[1:]]
         bearing = actual["discharge_deg"]
         check = dict(
             base=count(actual),
-            near_rating=count(wind.compare(bearing, weather, *sensitivity[k])),
+            near_rating=count(wind.compare(bearing, weather, *sensitivity[zones[k]])),
         )
         if (
             abs(math.remainder(bearing - expected["selected_deg"], 360)) > 1e-5

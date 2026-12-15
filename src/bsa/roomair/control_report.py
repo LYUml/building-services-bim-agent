@@ -18,7 +18,7 @@ def verify_sheet(export, sheet, level, annual):
     ]
     for i, r in enumerate(level["rooms"]):
         k = r["key"]
-        expected = label(k, annual["base"]["zones"][k])
+        expected = label(k, annual["base"]["zones"][r.get("zone_key", k)])
         if [
             s
             for x, y, s in values

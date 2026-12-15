@@ -78,7 +78,7 @@ def _receiver_energy(xyz, prod, cfg, project):
 
 def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
     key = zone["key"]
-    load = design.duty(zone, b)
+    load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
     device = design.choose(load, b)
     prod = performance.DATA["devices"][device[0]]
     if (choice["indoor"], choice["outdoor"]) != tuple(device[:2]):
@@ -109,7 +109,15 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
     width = max(0.9, device[7] * 0.001 + 0.15)
     geometry.check_geometry(zone, scene, slot, coords, width, step)
     model = choice.get("terminal", "TMRA")
-    details = design.performance(zone, b, device, coords, terminal=model, sight=sight)
+    details = design.performance(
+        zone,
+        b,
+        device,
+        coords,
+        terminal=model,
+        sight=sight,
+        enclosure=scene.get("route_boundary"),
+    )
     t = dict(
         key=key,
         room=zone["id"],
@@ -182,6 +190,8 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
             actual = step + change
             point = geometry.points(slot, actual, span, sense)
             geometry.check_geometry(zone, scene, slot, point, width, actual)
+            if "circuit_duty" in scene and not sh.covers(p, sh.Point(point[:2])):
+                raise ValueError("Supply tolerance outside service sector")
             performance.refrigerant(
                 prod, length + change, length + change, ref["lift_m"]
             )
@@ -234,7 +244,7 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
     ok = robust and fan["status"] == "pass" and cd["status"] == "pass"
     footprint = sh.Polygon(job["reservation"])
     band = (xyz[2] - unit["size"][2] / 2, xyz[2] + unit["size"][2] / 2)
-    if "adjacent_service" in cfg:
+    if "adjacent_service" in cfg or "circuit_duty" in scene:
         footprint = transit.envelope(slot, job, step, span, width, tolerance)
         band = (min(band[0], zone["z"] + b["limits"]["free_m"]), max(band[1], zone["z"] + zone["h"]))
     return dict(
@@ -291,11 +301,16 @@ def bounds(points, slot, offset, depths, radius, blocked=None):
     return np.cumsum(counts)[:-1] / len(points)
 
 
-def options(zone, slots, els, windows, b, *, survey=None):
-    device = design.choose(design.duty(zone, b), b)
+def options(zone, slots, els, windows, b, *, survey=None, circuit=None):
     scene = geometry.geo(els)
     if survey is not None:
         scene["survey"] = survey
+    if circuit is not None:
+        from .parallel import bind
+
+        bind(scene, zone, circuit, b)
+    load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
+    device = design.choose(load, b)
     plans = {}
     errors = []
     for model in terminals.models(b):
@@ -305,8 +320,8 @@ def options(zone, slots, els, windows, b, *, survey=None):
             errors.append(str(exc))
             continue
         for item in _options(zone, slots, scene, windows, b, model, device):
-            # The outside receiver vector and physical reservation are
-            # identical for all terminals on the same rack and setback.
+            # Keep one local candidate per rack and setback. Receiver power is
+            # shared. Alternative interior paths may have different clearances.
             v = item["choice"]
             rack = v["mount"], v.get("setback_m")
             prev = plans.get(rack)
@@ -354,7 +369,11 @@ def _options(zone, slots, scene, windows, b, model, device):
             # A span outside a curve cannot rule out another span or model.
             continue
     plans = []
-    safe = p.difference(scene["inside"]).buffer(-max(0.51, width / 2) + 1e-6)
+    safe = (
+        scene.get("route_boundary", p)
+        .difference(scene["inside"])
+        .buffer(-max(0.51, width / 2) + 1e-6)
+    )
     sh.prepare(safe)
     tolerance = b["split"].get("setout_tolerance_m", 0.0)
     for i, slot in enumerate(slots):
@@ -395,7 +414,11 @@ def _options(zone, slots, scene, windows, b, model, device):
             if not len(depths):
                 continue
             u, v = slot["along"]
-            if b["split"].get("survey_bays_only") or "transit" in slot:
+            if (
+                b["split"].get("survey_bays_only")
+                or "transit" in slot
+                or "circuit_duty" in scene
+            ):
                 candidates_ok = np.ones(len(depths), dtype=bool)
                 for shift in (-tolerance, 0.0, tolerance):
                     axis = np.array(slot["anchor"]) + (depths + shift)[:, None] * [
@@ -412,21 +435,30 @@ def _options(zone, slots, scene, windows, b, model, device):
             for sign in (-1, 1):
                 side = sign * span / 2
                 org = np.asarray(slot["anchor"]) + np.array([u, v]) * side
-                sources = org + depths[:, None] * [-v, u]
+                candidate_depths = depths
+                if "circuit_duty" in scene:
+                    allowed = np.ones(len(depths), dtype=bool)
+                    for delta in (-tolerance, 0.0, tolerance):
+                        test = org + (depths + delta)[:, None] * [-v, u]
+                        allowed &= sh.contains_xy(p, *test.T)
+                    candidate_depths = depths[allowed]
+                    if not len(candidate_depths):
+                        continue
+                sources = org + candidate_depths[:, None] * [-v, u]
                 blocked = shadows.hidden(
                     walls,
                     pts,
                     org,
                     np.array([-v, u]),
-                    depths[0] - tolerance,
-                    depths[-1] + tolerance,
+                    candidate_depths[0] - tolerance,
+                    candidate_depths[-1] + tolerance,
                 )
-                farthest = np.zeros(len(depths))
-                nominal = np.ones(len(depths))
-                loaded = np.ones(len(depths))
-                reduced = np.ones(len(depths))
-                fixed_errors = np.zeros(len(depths), dtype=int)
-                duty = np.ones(len(depths))
+                farthest = np.zeros(len(candidate_depths))
+                nominal = np.ones(len(candidate_depths))
+                loaded = np.ones(len(candidate_depths))
+                reduced = np.ones(len(candidate_depths))
+                fixed_errors = np.zeros(len(candidate_depths), dtype=int)
+                duty = np.ones(len(candidate_depths))
                 for delta in (-tolerance, 0.0, tolerance) if tolerance else (0.0,):
                     at = sources + np.array([-v, u]) * delta
                     for pt in verts:
@@ -436,7 +468,9 @@ def _options(zone, slots, scene, windows, b, model, device):
                         radius = fan[tag] if isinstance(tag, str) else tag
                         if tolerance:
                             radius = (round(1e6 * radius) + 0.5) / 1e6
-                        return bounds(pts, slot, side, depths + delta, radius, blocked)
+                        return bounds(
+                            pts, slot, side, candidate_depths + delta, radius, blocked
+                        )
 
                     nominal = np.minimum(nominal, screen("t50_m"))
                     loaded = np.minimum(loaded, screen("dirty_t50_m"))
@@ -450,7 +484,7 @@ def _options(zone, slots, scene, windows, b, model, device):
                         else:
                             duty.fill(0)
                         if delta == 0:
-                            dist = np.zeros(len(depths))
+                            dist = np.zeros(len(candidate_depths))
                             for pt in verts:
                                 dist = np.maximum(dist, np.hypot(*(at - pt).T))
                             for r in fan["fixed_radii"]:
@@ -461,12 +495,12 @@ def _options(zone, slots, scene, windows, b, model, device):
                                 )
                 candidates.append(
                     [
-                        depths,
-                        np.full_like(depths, span),
-                        np.full(len(depths), sign),
+                        candidate_depths,
+                        np.full_like(candidate_depths, span),
+                        np.full(len(candidate_depths), sign),
                         farthest,
-                        np.full_like(depths, fan["t50_m"]),
-                        np.full_like(depths, fan["dirty_t50_m"]),
+                        np.full_like(candidate_depths, fan["t50_m"]),
+                        np.full_like(candidate_depths, fan["dirty_t50_m"]),
                         nominal,
                         loaded,
                         reduced,
@@ -665,6 +699,14 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
     zones = prepared["zones"]
     if prior is not None and {z["id"] for z in zones} != set(prior):
         raise ValueError("Revision requires the same set of source rooms")
+    if "parallel_service" in cfg:
+        from . import parallel
+
+        if wind_hours is not None:
+            raise ValueError(
+                "Parallel circuits require a zone duty mask for each outdoor unit"
+            )
+        return parallel.solve(prepared, els, survey, b, choices, prior)
     if choices is not None and (
         not isinstance(choices, list)
         or len(choices) != len(zones)
@@ -760,11 +802,17 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
 def plan(m, b, hashes, *, prior=None):
     choices, rows, _, outcomes = resolve(m, b, prior=prior)
     review = {}
+    regions = m["zones"]
+    if "parallel_service" in b["split"]:
+        from . import parallel
+
+        regions = [part["zone"] for part in parallel.mapping(m["zones"], b, choices)]
+        review["service_zones"] = {t["key"]: t["zone_key"] for t in rows}
     if "ifc_scope" in m or any(
         c.get("terminal") in ("TMS24", "OMNI24") for c in choices
     ):
         review["outlet_review"] = reach.study(
-            m["zones"], rows, b, network=reach.use_network(b)
+            regions, rows, b, network=reach.use_network(b)
         )
     return dict(
         **review,

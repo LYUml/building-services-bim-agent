@@ -261,6 +261,13 @@ def run(model, brief, issued, measurements, out, record=None, mapping=None):
     from bsa.roomair import survey
 
     zones = list(survey.flatten(survey.prepare(m, b)))
+    if "parallel_service" in b["split"]:
+        from . import parallel
+
+        links = [
+            dict(key=k, zone_key=v["zone_key"]) for k, v in service["rooms"].items()
+        ]
+        zones = [p["zone"] for p in parallel.mapping(zones, b, links)]
     t = template(zones, receipt, service, info["sha256"])
     result = assess(
         t, doc, service, b["split"]["window_dba"], hashes[7] if record else None

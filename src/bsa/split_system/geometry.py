@@ -155,7 +155,7 @@ def points(slot, depth, span, sense):
 
 def check_geometry(room, scene, slot, coords, width, depth):
     a = slot["anchor"]
-    p = spaces.polygon(room)
+    p = scene["route_boundary"] if "route_boundary" in scene else spaces.polygon(room)
     center = at(a, slot["along"], -depth)
     axis = sh.LineString([coords[:2], coords[2:]])
     clearance = max(0.51, width / 2)

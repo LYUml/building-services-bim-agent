@@ -49,6 +49,66 @@ def verify_ifc_text(export, sheet, model, level, services):
                 raise ValueError("Reopened IFC room mapping " + room["key"])
 
 
+def verify_duty(export, sheet, level, rows, items, annual):
+    """Check plotted cells against the physically reopened terminal and coil duties."""
+    import ezdxf
+
+    x0, y0 = sheet["window"][:2]
+    scale = sheet["scale"]
+    cells = [
+        ((t.dxf.insert.x - x0) / scale, (t.dxf.insert.y - y0) / scale, t.dxf.text)
+        for t in ezdxf.readfile(export).modelspace().query("TEXT")
+    ]
+    by = {t["key"]: t for t in rows}
+    step = min(14, 145 / len(level["rooms"]))
+    for i, r in enumerate(level["rooms"], 1):
+        k = r["key"]
+        j = k[1:]
+        row = by[k]
+        zone = annual["base"]["zones"][r.get("zone_key", k)]
+        supply = items["S" + j]
+        device = items["U" + j]
+        x, y, _ = supply["xyz"]
+        values = [
+            (
+                522,
+                [
+                    (524, k),
+                    (607, f"{r['net_area_m2']:.1f}"),
+                    (633, str(round(row["cooling_w"]))),
+                    (660, str(round(row["heating_w"]))),
+                    (689, device["selection"].split(" / ")[0]),
+                    (737, f"{supply['airflow'] / 3.6:g}"),
+                    (758, f"{items['BS' + j]['mm']:g}"),
+                    (791, f"{row['external_pa']:.1f}"),
+                ],
+            ),
+            (
+                320,
+                [
+                    (524, k),
+                    (549, f"{row['t50_m']:.2f}"),
+                    (581, f"{row['max_distance_m']:.2f}"),
+                    (617, f"{100 * row['coverage']:.1f}%"),
+                    (654, str(round(x * 1000))),
+                    (691, str(round(y * 1000))),
+                    (726, f"{device['xyz'][2]:+.3f}"),
+                    (759, f"{100 * zone['comfort']['fraction']:.1f}%"),
+                ],
+            ),
+        ]
+        for top, expected in values:
+            for u, label in expected:
+                if [
+                    s
+                    for a, b, s in cells
+                    if abs(u - a) < 0.05 and abs(top - i * step - b) < 0.05
+                ] != [label]:
+                    raise ValueError(
+                        f"Reopened schedule {sheet['number']} at {k} column {u}"
+                    )
+
+
 def verify_diffusers(export, sheet, level, items, services):
     """Compare every room with the actual RVT selection at its own sheet location."""
     import ezdxf
@@ -219,9 +279,11 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     text(
         524,
         539,
-        "Load in W thermal   /   Unit flow is recirculation   /   Separate balanced air assumed"
-        if programmed else
-        "Load in W thermal    /    One ducted indoor unit per room    /    No outdoor air credit",
+        "Per circuit    /    Sector area and load share in W    /    Recirculation only    /    Comfort by room"
+        if "circuit_map" in a
+        else "Load in W thermal   /   Unit flow is recirculation   /   Separate balanced air assumed"
+        if programmed
+        else "Load in W thermal    /    One ducted indoor unit per room    /    No outdoor air credit",
     )
     index = {t["key"]: t for t in rows}
     labels = [
@@ -270,11 +332,17 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         if split:
             name = "S" + j
             text(524 + 49 * i, 362, name + " " + a["nodes"][name]["selection"], 3.3, True)
-        zone = annual["base"]["zones"][k]
+        zone = annual["base"]["zones"][r.get("zone_key", k)]
         if "control_study" in annual:
             text(524 + 49*i,409,control_label(k,zone),3.2,True)
         if programmed:
-            text(524 + 49*i,380,outdoor_label(k,zone["program"]),3.2,True)
+            text(
+                524 + 49 * i,
+                380,
+                outdoor_label(k, zone["program"], r.get("zone_key")),
+                3.2,
+                True,
+            )
         ct = zone["comfort"]
         sx, sy, rx, ry = t["coords"]
         ctr = a["nodes"]["U" + j]["xyz"][2]
@@ -471,7 +539,13 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         (71, "Cross   /   Supply", "H-SUPPLY"),
         (197, "Slash   /   Return", "H-RETURN"),
         (328, "Zone   /   Unit envelope", "H-UNIT"),
-        (496, "Arc   /   T50 clipped to walls", "H-THROW"),
+        (
+            496,
+            "Arc   /   T50 in sector"
+            if "circuit_map" in a
+            else "Arc   /   T50 clipped to walls",
+            "H-THROW",
+        ),
         (688, "D   /   Duct diameter", "A-WALL"),
     ]:
         line(x, 65, x + 19, 65, ink)

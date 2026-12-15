@@ -121,13 +121,22 @@ def review(model, b, levels, system, rows, receipt):
     active = {}
     for level in levels:
         units = {}
-        for room in level["rooms"]:
+        rooms = level["rooms"]
+        if "circuit_map" in system:
+            rooms = [
+                dict(c["parent"], key=c["zone"]["key"])
+                for c in system["circuit_map"]
+                if c["parent"]["floor"] == level["id"]
+            ]
+        for room in rooms:
             t = by[room["key"]]
             j = t["key"][1:]
             name = "O" + j
             product = DATA["devices"][t["indoor"]]
             device = next(d for d in b["devices"] if d[0] == t["indoor"])
             metrics = check_room(t, product, n, device, b)
+            if "zone_key" in t:
+                metrics["zone_key"] = t["zone_key"]
             metrics.update(
                 outdoor_xyz=n[name]["xyz"],
                 outdoor=product["outdoor"],

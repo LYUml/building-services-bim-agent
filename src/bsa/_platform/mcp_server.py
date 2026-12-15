@@ -170,7 +170,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_review_room_air(model:str,brief:str,issued:str,out:str)->dict[str,Any]:
-        """Replay the original IFC or prepared survey. Check room coverage, native reservations and comfort. Save BCF issues and verify their selections."""
+        """Replay the original IFC or prepared survey. Check native paths, room and circuit assignments, plotted duty cells, comfort and annual comparisons. Save BCF issues and verify their selections."""
         return invoke("bsa.spatial_review.review.run",local(model),local(brief),local(issued),local(out))
 
     @server.tool(annotations=write)
@@ -198,7 +198,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_deliver_hvac(model:str,brief:str,weather:str,out:str,work:str|None=None,revise_from:str|None=None,previous_sha256:str|None=None,siting_seed:str|None=None)->dict[str,Any]:
-        """Deliver from IFC or surveyed rooms, a room-air brief and EPW. Design, simulate, issue, package and reopen the actual transfer in Revit and AutoCAD. Use a new out and optional separate new work directory. For changes give the previous package and its saved manifest digest. A new controlled split design may start with adjustable service bay choices in siting_seed. The aligned IFC shared alternative supports condensate and paired heat_rejection studies in shared_air. Review short-step capacity, clearance, rating and site limitations."""
+        """Deliver from IFC or surveyed rooms, a room-air brief and EPW. Design, simulate, issue, package and reopen the actual transfer in Revit and AutoCAD. Use a new out and optional separate new work directory. For changes give the previous package and its saved manifest digest. For scoped IFC rooms, split.parallel_service permits matched pairs per room with a sourced limit and synchronous duty assumption. Use siting_seed only for a fresh single-pair control study. The aligned IFC shared alternative supports condensate and paired heat_rejection studies in shared_air. Review short-step capacity, clearance, rating and site limitations."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.roomair.delivery.run",local(model),local(brief),local(out),weather=local(weather),
@@ -213,7 +213,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_design_room_air(model:str,brief:str,out:str,revise_from:str|None=None,weather:str|None=None)->dict[str,Any]:
-        """Size ducted splits from IFC or surveyed JSON. Pass weather to test a permitted shared_alternative on a named IFC floor with missing installation axes. Use revise_from to recheck a previous split issue."""
+        """Size ducted splits from IFC or surveyed JSON. For multiple matched pairs in an IFC room, provide split.parallel_service with basis, source and max_units_per_room, plus whole-window receivers, set-out and low-flow checks. Pass weather to test a permitted shared_alternative on a named IFC floor with missing installation axes. Use revise_from to recheck a previous split issue."""
         return invoke("bsa.roomair.design.run",local(model),local(brief),local(out),revise_from=local(revise_from) if revise_from else None,weather=local(weather) if weather else None)
 
     @server.tool(annotations=write)

@@ -81,6 +81,10 @@ def run(
     if siting_seed is not None:
         from bsa.split_system import wind_design
 
+        if "parallel_service" in b.get("split", {}):
+            raise ValueError(
+                "Derive matched pairs from the source IFC without a siting seed"
+            )
         if not controlled or not wind_design.eligible(m, b):
             raise ValueError("Use a controlled split study with complete siting inputs")
         proposal = siting_seed
@@ -170,7 +174,7 @@ def run(
     if "room_program" in b:
         from . import program
 
-        usage = {row["key"]: row["program"] for row in rows}
+        usage = {row["key"]: row["program"] for row in rows if "program" in row}
         for level in a["levels"]:
             for item in level["boundaries"]:
                 spec = usage[item["key"]]
@@ -195,7 +199,13 @@ def run(
     if status != 0:
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
-    data = annual.annual(d / "energy", rooms, measured, b, weather, exe, targets)
+    from bsa.split_system import parallel
+
+    equipment, settings = parallel.thermal(rooms, measured, b)
+    data = annual.annual(
+        d / "energy", rooms, equipment, settings, weather, exe, targets
+    )
+    levels, rooms = parallel.mechanical(levels, a)
     if "outlet_review" in p:
         data["outlet_review"] = integration.verify_reach(p, rooms, measured, b)
     if controlled:
@@ -358,6 +368,14 @@ def run(
                     data,
                 )
             if name.startswith("M-0"):
+                sheet.verify_duty(
+                    d / name / "reopened/source-export.dxf",
+                    drawing_data["sheet"],
+                    floor,
+                    measured,
+                    receipt["items"],
+                    data,
+                )
                 distribution.verify_sheet(
                     d / name / "reopened/source-export.dxf",
                     drawing_data["sheet"],
@@ -394,6 +412,8 @@ def run(
     if data.get("project_frame") and frame.note(data["project_frame"]) not in text:
         raise ValueError("Performance report survey orientation")
     if service:
+        if "circuit_map" in a:
+            parallel.verify_report(text, measured)
         facade.verify_report(text, service["rooms"])
         distribution.verify(text, data["distribution"])
         if sections:
@@ -540,7 +560,12 @@ def run(
         traced=2 * len(measured),
         checked=service["native_editable"] if service else len(receipt["items"]),
         ducts=len(a["ducts"]),
-        rooms=len(measured),
+        rooms=len(equipment),
+        **(
+            dict(circuits=len(measured), service_zones=p["service_zones"])
+            if "circuit_map" in a
+            else {}
+        ),
         checks_failed=sorted(set(failed)),
         comfort_review=uncertain,
         construction_approved=False,

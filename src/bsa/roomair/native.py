@@ -7,14 +7,32 @@ from .survey import flatten
 from . import design
 
 
-def checked(rooms, rows, b):
+def checked(rooms, rows, b, *, circuits=None):
     if len(rows) != len(rooms) or len({r["key"] for r in rows}) != len(rows):
         raise ValueError("Duplicate or missing room")
     by = {t["key"]: t for t in rows}
     result = []
-    for r in rooms:
+    for i, r in enumerate(rooms):
         t = by[r["key"]]
-        loads = design.duty(r, b)
+        enclosure = None
+        if circuits is not None:
+            from bsa.split_system import parallel
+
+            part = circuits[i]
+            scene = {}
+            parallel.bind(scene, r, part, b)
+            loads = scene["circuit_duty"]
+            enclosure = scene["route_boundary"]
+            loads.update(zone_key=part["parent"]["key"], circuit_count=part["count"])
+            if "room_program" in b and part["index"] == 0:
+                loads["program"] = design.duty(part["parent"], b)["program"]
+            if any(
+                t.get(k) != loads.get(k)
+                for k in ("zone_key", "circuit_count", "program")
+            ):
+                raise ValueError("Circuit or room program mismatch " + r["key"])
+        else:
+            loads = design.duty(r, b)
         row = design.choose(loads, b)
         if (r["id"], row[0], row[1]) != (t["room"], t["indoor"], t["outdoor"]):
             raise ValueError("Equipment or source mismatch " + r["key"])
@@ -27,7 +45,14 @@ def checked(rooms, rows, b):
             q_lps=row[5],
             diameter_mm=row[8],
             **loads,
-            **design.performance(r, b, row, coords, terminal=t.get("terminal", "TMRA")),
+            **design.performance(
+                r,
+                b,
+                row,
+                coords,
+                terminal=t.get("terminal", "TMRA"),
+                enclosure=enclosure,
+            ),
         )
         for name, tol in dict(
             q_lps=0.01,
@@ -114,10 +139,11 @@ def context(level, els):
     return dict(h=level["h"], z=level["z"], boundaries=bounds, objects=objects)
 
 
-def system(m, levels, rows, b):
+def system(m, levels, rows, b, *, service_rooms=None):
     nodes = {}
     ducts = {}
-    for r, t in zip(flatten(levels), rows, strict=True):
+    rooms = flatten(levels) if service_rooms is None else service_rooms
+    for r, t in zip(rooms, rows, strict=True):
         sx, sy, rx, ry = t["coords"]
         length = math.hypot(sx - rx, sy - ry)
         x = (sx + rx) / 2
@@ -305,11 +331,14 @@ def audit(a, rooms, rows, b, receipt):
     items, survey = verify_air(a, rooms, receipt)
     measured = []
     labels = []
+    for r in rooms:
+        if abs(survey["areas"][r["key"]] / r["net_area_m2"] - 1) > 0.01:
+            raise ValueError("Room area " + r["key"])
+    if "circuit_map" in a:
+        rooms = [c["zone"] for c in a["circuit_map"]]
     for r, t in zip(rooms, rows, strict=True):
         k = r["key"]
         j = k[1:]
-        if abs(survey["areas"][k] / r["net_area_m2"] - 1) > 0.01:
-            raise ValueError("Room area " + k)
         s = items["S" + j]
         ret = items["R" + j]
         actual = dict(
@@ -322,4 +351,4 @@ def audit(a, rooms, rows, b, receipt):
         labels.append(f"{k}   D{actual['diameter_mm']:g}\r{s['airflow']:g} m3/h")
     if sorted(labels) != sorted(receipt["labels"]):
         raise ValueError("RVT tags")
-    return checked(rooms, measured, b)
+    return checked(rooms, measured, b, circuits=a.get("circuit_map"))

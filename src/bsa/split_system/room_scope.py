@@ -203,6 +203,9 @@ def evaluate(model, brief, report):
     """Report load and outdoor flow even when the requested split route cannot fit."""
     record_envelope(model, report)
     design.validate(brief)
+    from . import parallel
+
+    multi = parallel.policy(brief)
     failures = report["issues"]
     counts = Counter()
     for z in model["zones"]:
@@ -230,6 +233,12 @@ def evaluate(model, brief, report):
             product = design.choose(duty, brief)
         except ValueError as err:
             row["capacity_gap"] = capacity.diagnose(duty, brief)
+            if (
+                multi
+                and row["capacity_gap"]["minimum_pairs"] <= multi["max_units_per_room"]
+            ):
+                row["parallel_review"] = True
+                continue
             failures.append(
                 dict(code="paired_capacity", guid=guid, key=z["key"], reason=str(err))
             )

@@ -86,15 +86,29 @@ def groups(rooms):
 
     count = math.ceil(len(rooms) / CAPACITY)
 
-    def candidates():
+    parents = {k: r.get("zone_key", k) for k, r in table.items()}
+
+    def ordered():
         for order in orders(centres):
             for seq in (order, order[::-1]):
-                breaks = [round(len(rooms) * i / count) for i in range(count + 1)]
-                sets = [tuple(sorted(seq[a:b])) for a, b in zip(breaks, breaks[1:])]
-                spans = [size(v) for v in sets]
-                yield max(spans), sum(spans), sorted(sets)
+                yield seq
+                if len(set(parents.values())) < len(table):
+                    # Retain spatial order within a room, then keep its outlets together.
+                    rank = {
+                        p: i
+                        for i, p in enumerate(dict.fromkeys(parents[k] for k in seq))
+                    }
+                    yield sorted(seq, key=lambda k: rank[parents[k]])
 
-    _, _, best = min(candidates())
+    def candidates():
+        breaks = [round(len(rooms) * i / count) for i in range(count + 1)]
+        for seq in ordered():
+            sets = [tuple(sorted(seq[a:b])) for a, b in zip(breaks, breaks[1:])]
+            spans = [size(v) for v in sets]
+            visits = sum(len({parents[k] for k in v}) for v in sets)
+            yield visits, max(spans), sum(spans), sorted(sets)
+
+    _, _, _, best = min(candidates())
     return [[table[key] for key in keys] for keys in best]
 
 
@@ -152,7 +166,7 @@ def title(lv):
         + str(len(lv["rooms"]))
         + " of "
         + str(lv["floor_count"])
-        + " rooms"
+        + (" circuits" if "zone_key" in lv["rooms"][0] else " rooms")
     )
 
 

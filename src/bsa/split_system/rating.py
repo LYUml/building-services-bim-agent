@@ -99,9 +99,15 @@ def estimate(rows, b):
         return result
     for r in rows:
         key = r["key"]
-        pair = (r["indoor"], r["outdoor"])
+        pair = (r.get("unit_indoor", r["indoor"]), r["outdoor"])
         point = POINTS.get(pair)
-        device = next((d for d in b["devices"] if tuple(d[:2]) == pair), None)
+        count = len(r["circuits"]) if "unit_indoor" in r else 1
+        if point and count > 1:
+            point = tuple(v * count for v in point[:6]) + point[6:]
+        device = next(
+            (d for d in b["devices"] if tuple(d[:2]) == (r["indoor"], r["outdoor"])),
+            None,
+        )
         if (
             not point
             or not device
@@ -152,6 +158,8 @@ def estimate(rows, b):
             variant_in_range=LIMITS[0] <= z <= LIMITS[1],
         )
         item = result["rooms"][key]
+        if count > 1:
+            item["circuits"] = r["circuits"]
         try:
             check = coil_state.screen(item, BYPASS[pair])
         except ValueError as err:

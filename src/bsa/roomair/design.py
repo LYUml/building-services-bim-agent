@@ -190,26 +190,29 @@ class SightGrid:
         self.visible = visible
 
 
-def performance(r, b, device, coords, *, terminal="TMRA", sight=None):
+def performance(r, b, device, coords, *, terminal="TMRA", sight=None, enclosure=None):
     if b.get("split"):
         from bsa.split_system.terminals import check
 
         check(b, terminal, device, r)
     p = spaces.polygon(r)
+    walls = enclosure if enclosure is not None else p
     sx, sy, rx, ry = coords
     line = sh.LineString([(sx, sy), (rx, ry)])
     clearance = max(0.51, b["limits"]["terminal_wall_m"], device[7] / 2000 + 0.075)
-    if not 1.72 - 1e-5 <= line.length <= 2.32 + 1e-5 or not p.covers(
+    if not 1.72 - 1e-5 <= line.length <= 2.32 + 1e-5 or not walls.covers(
         line.buffer(clearance)
     ):
         raise ValueError("Room service envelope " + r["id"])
+    if enclosure is not None and not p.covers(sh.Point(sx, sy)):
+        raise ValueError("Supply outside service sector")
     if r["h"] - 0.44 < b["limits"]["free_m"] - 1e-6:
         raise ValueError("Clear height")
     h = hydraulic(device, line.length, b, terminal=terminal)
     t50 = h["t50_m"]
     c = sh.Point(sx, sy)
     far = max(math.dist((sx, sy), pt) for pt in sh.get_coordinates(p))
-    near = c.distance(p.boundary)
+    near = c.distance(walls.boundary)
     # Intersect in plan and exclude points behind recesses. This is not ADPI.
     if sight is None:
         sight = SightGrid(p)
@@ -433,7 +436,10 @@ def run(model, brief, out, *, revise_from=None, weather=None):
     with dest.open("x", encoding="utf8") as f:
         json.dump(result, f, allow_nan=False)
     return dict(
-        rooms=len(result["rooms"]),
+        rooms=len(set(result["service_zones"].values()))
+        if "service_zones" in result
+        else len(result["rooms"]),
+        **(dict(circuits=len(result["rooms"])) if "service_zones" in result else {}),
         plan=str(dest),
         **({"revision": result["revision"]} if revise_from else {}),
         coverage_review=[r["key"] for r in result["rooms"] if not r["geometry_screen"]],

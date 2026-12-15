@@ -83,7 +83,11 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         (36, "CONDITIONED AREA", f"{base['area_m2']:.1f} m2"),
         (242, "ELECTRICITY", f"{base['total_kwh']:.1f} kWh"),
         (446, "SPACE HVAC", f"{base['hvac_kwh']:.1f} kWh"),
-        (645, "COMFORT AT BOTH SPEEDS", f"{passing(base)} / {len(rows)} rooms"),
+        (
+            645,
+            "COMFORT AT BOTH SPEEDS",
+            f"{passing(base)} / {len(base['zones'])} rooms",
+        ),
     ]:
         txt(x, 133, label, 9, sea, True)
         txt(x, 162, kpi, 18, ink, True)
@@ -122,7 +126,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                 f"{v['hvac_kwh']:.1f}",
                 f"{v['total_kwh']:.1f}",
                 f"{v['eui_kwh_m2']:.1f}",
-                f"{passing(v)} / {len(rows)}",
+                f"{passing(v)} / {len(base['zones'])}",
                 len(v["warnings"]),
             ],
         )
@@ -179,6 +183,11 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             10,
             rust if (i == 0 and fail or i == 1 and unset) else quiet,
         )
+    grouped = any("zone_key" in t for t in rows)
+    if grouped:
+        from bsa.split_system import parallel
+
+        parallel.pages(rows, b, page, row, txt, ink, rust)
     for block in range(0, len(rooms), 13):
         chunk = list(zip(rooms, rows, strict=True))[block : block + 13]
         page(
@@ -190,7 +199,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             125,
             xs,
             [
-                "Room",
+                "Circuit" if grouped else "Room",
                 "Source area",
                 "Indoor",
                 "Outdoor",
@@ -248,7 +257,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         txt(
             36,
             495,
-            "Room keys map to U indoor, S supply, R return and BS / BR ducts by numeric suffix. Revit room numbers and sheet callouts use the same keys.",
+            "Circuit keys map to U indoor, S supply, R return and BS / BR ducts by numeric suffix. See the room allocation table."
+            if grouped
+            else "Room keys map to U indoor, S supply, R return and BS / BR ducts by numeric suffix. Revit room numbers and sheet callouts use the same keys.",
         )
         txt(
             36,
@@ -262,7 +273,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         )
         page(
             "Reach and occupied hours",
-            "PMV percentiles are calculated over valid awake hours. Missing hours count against the target. The sensitivity case changes relative speed only.",
+            "Reach by circuit sector. Comfort and unmet hours apply to the whole room and repeat for each circuit. Count each thermal room once."
+            if grouped
+            else "PMV percentiles are calculated over valid awake hours. Missing hours count against the target. The sensitivity case changes relative speed only.",
         )
         xs = [40, 87, 137, 187, 249, 316, 384, 508, 573, 642, 710, 762]
         row(
@@ -286,7 +299,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         )
         for j, (r, t) in enumerate(chunk):
             k = r["key"]
-            v = base["zones"][k]
+            v = base["zones"][r.get("zone_key", k)]
             ct = v["comfort"]
             row(
                 148 + 18 * j,
@@ -604,6 +617,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                 True,
             )
     if "ifc_rooms" in m:
+        if grouped:
+            rooms = m["zones"]
         for start in range(0, len(rooms), 15):
             page(
                 "IFC room and opening references",

@@ -104,7 +104,8 @@ def service_holds(add, key, items, system, annual):
             host_ids=sleeve["host_ids"],
             **head,
         )
-    point = annual.get("cooling_basis", {}).get("rooms", {}).get(key, {})
+    parent = annual["services"]["rooms"][key].get("zone_key", key)
+    point = annual.get("cooling_basis", {}).get("rooms", {}).get(parent, {})
     state = point.get("coil_state")
     if not state:
         return
@@ -113,7 +114,7 @@ def service_holds(add, key, items, system, annual):
         for line in (annual.get(mode) or {}).get("warnings", []):
             if (
                 re.search(
-                    r"\b" + re.escape(key) + r" PTHP (?:HEATING|COOLING) COIL\b",
+                    r"\b" + re.escape(parent) + r" PTHP (?:HEATING|COOLING) COIL\b",
                     line,
                     re.I,
                 )
@@ -288,7 +289,7 @@ def evaluate(m, levels, a, receipt, rows, annual):
             key = r["key"]
             num = key[1:]
             t = by[key]
-            q = annual["base"]["zones"][key]
+            q = annual["base"]["zones"][r.get("zone_key", key)]
 
             def issue(tag, description, **details):
                 add(
@@ -524,6 +525,19 @@ def run(model, brief, issued, out):
         raise ValueError("Missing control authority")
     rows, a = integration.compile_submission(m, b, p, levels, rooms)
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
+    from bsa.split_system import parallel
+
+    thermal_rooms = rooms
+    equipment, settings = parallel.thermal(rooms, measured, b)
+    levels, rooms = parallel.mechanical(levels, a)
+    if "circuit_map" in a:
+        if (
+            info.get("circuits") != len(measured)
+            or info["rooms"] != len(equipment)
+            or info.get("service_zones") != p["service_zones"]
+        ):
+            raise ValueError("Changed issued circuit or room count")
+        parallel.verify_report(content, measured)
     if "outlet_review" in p:
         from bsa.split_system import reach
 
@@ -536,7 +550,11 @@ def run(model, brief, issued, out):
         from bsa.roomair.annual import replay_base
         from bsa.split_system import wind
 
-        replay_base(d / "energy", rooms, measured, b, annual)
+        replay_base(d / "energy", thermal_rooms, equipment, settings, annual)
+        if "sheets" in info or "reference" in annual:
+            from bsa.roomair.annual import replay_comparisons
+
+            replay_comparisons(d / "energy", thermal_rooms, equipment, settings, annual)
         if annual.get("cooling_basis", {}).get("rooms") and not annual.get(
             "near_rating"
         ):
@@ -544,13 +562,13 @@ def run(model, brief, issued, out):
         if "control_study" in b or "near_rating" in annual:
             from bsa.split_system import rating, coil_state
 
-            expected = rating.estimate(measured, b)
+            expected = rating.estimate(equipment, settings)
             points = expected["rooms"]
             replay_base(
                 d / "energy",
-                rooms,
-                measured,
-                b,
+                thermal_rooms,
+                equipment,
+                settings,
                 annual,
                 mode="near_rating",
                 cooling=points,
@@ -609,8 +627,22 @@ def run(model, brief, issued, out):
             for i, level in enumerate(sheet_sets.paginate(levels), 1):
                 tag = f"M-{i:03d}"
                 record = load(revision.load(d, tag + ".json"))
+                from bsa.roomair import sheet
+
+                export = revision.load(d, tag + "/reopened/source-export.dxf")
+                sheet.verify_duty(
+                    export, record["sheet"], level, measured, receipt["items"], annual
+                )
+                if "ifc_rooms" in m:
+                    sheet.verify_ifc_text(export, record["sheet"], m, level, False)
+                if "room_program" in b:
+                    program.verify_sheet(export, record["sheet"], level, annual)
+                if "control_study" in b:
+                    from bsa.roomair import control_report
+
+                    control_report.verify_sheet(export, record["sheet"], level, annual)
                 distribution.verify_sheet(
-                    revision.load(d, tag + "/reopened/source-export.dxf"),
+                    export,
                     record["sheet"],
                     level,
                     checks,
