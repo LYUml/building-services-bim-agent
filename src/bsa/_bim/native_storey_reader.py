@@ -42,7 +42,7 @@ def spaces_on(document, transform, category, datum, boundary_options=None):
     return sorted(rows, key=lambda r: r["id"])
 
 
-def end_ports(element):
+def end_ports(element, detailed=False):
     manager = getattr(element, "ConnectorManager", None)
     model = getattr(element, "MEPModel", None)
     if manager is None and model is not None:
@@ -65,6 +65,10 @@ def end_ports(element):
         rows.append(dict(id=port.Id, xyz_mm=point_mm(port.Origin), shape=shape, connector_type=str(port.ConnectorType),
                          size_mm=[round(v * 304.8, 3) for v in section], peers=peers,
                          system_type=str(port.DuctSystemType), direction=str(port.Direction)))
+        if detailed:
+            cs = port.CoordinateSystem
+            rows[-1].update(connected=port.IsConnected, flow_l_s=round(port.Flow*28.316846592,6),
+                            axes=[[round(n,9) for n in (u.X,u.Y,u.Z)] for u in (cs.BasisX,cs.BasisY,cs.BasisZ)])
     return sorted(rows, key=lambda r: r["id"])
 
 

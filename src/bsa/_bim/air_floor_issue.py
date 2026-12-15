@@ -2,7 +2,7 @@
 import math
 from pathlib import Path
 
-from . import air_floor_change, air_floor_duties, revit_batch, storey_issue, storey_rooms, workspace
+from . import air_floor_change, air_floor_duties, air_floor_notes, revit_batch, storey_issue, storey_rooms, workspace
 from .source_refs import file_hash
 from .storey_sheet_check import verify
 
@@ -80,6 +80,9 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         raise ValueError("Select a project work order and fresh issue directory")
     order = storey_issue.read(order_file)
     air_floor_change.validate(order)
+    if "supply_path" in order:
+        from .air_supply_route import passages
+        passages(order)
     source = local_rvt(models,order["model"])
     link = local_rvt(models,order["link"])
     samples = Path(revit).resolve().parent/"Samples"
@@ -109,6 +112,8 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     index = out/"selection.json"
     storey_issue.write(index,dict(level=order["level"],level_id=order["level_id"],members={}))
     job = storey_issue.job_paths(out,model,folder/link.name,index,"issue")
+    if "supply_path" in order:
+        job["supply_equipment"]=order["supply_path"]["equipment"]["uid"]
     job.update(air_order=True,target_terminal=order["terminal"]["uid"],correction=str(out/"correction.json"),modified=str(out/"corrected-inventory.json"),
                prior_sheets=parent["sheet_identity"] if parent else None)
     (out/"plots").mkdir()
@@ -135,6 +140,7 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         recognized = storey_rooms.recognise(modified["rooms"],out/"rooms")
         storey_issue.write(out/"room-areas.json",recognized)
         work = plan(modified,recognized,out,order)
+        work["duty_block"]=air_floor_notes.section(work,order,checked)
         if parent and set(parent["sheet_identity"]["notes"])!={n["key"] for n in work["notes"]}:
             raise ValueError("The revised floor requires a new annotation layout")
         storey_issue.write(job["work"],work)
@@ -162,6 +168,8 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     if not any(p["target_visible"] for sheet in sheets for p in sheet["plans"]):
         raise ValueError("The issued mechanical plan does not display the specified terminal")
     identities = note_index(sheets,work)
+    identities["duty_notes"]=air_floor_notes.capture(sheets,work,
+        parent["sheet_identity"].get("duty_notes",{}) if parent else {})
     if parent:
         old = parent["sheet_identity"]
         if (identities["sheets"]!=old["sheets"] or identities["plan_id"]!=old["plan_id"] or

@@ -188,6 +188,12 @@ def verify(plots, sheets, work, out, autocad):
             date=work["issue_date"]
         groups=[g for g in work["groups"] if g["sheet"]==number]
         cells=schedule_cells(layout,groups)
+        block=work.get("duty_block",{})
+        duty=list(block["lines"].values()) if block.get("sheet")==number else []
+        if duty:
+            editable=Counter(label for x,y,label in texts(layout))
+            if any(editable[note["text"]]!=1 for note in duty):
+                raise ValueError("AutoCAD must contain each editable duty note exactly once")
         notes=plan_labels(doc.modelspace(),work["notes"],sheet["plans"][0]["scale"]) if number==work["plan_sheet"] else 0
         native=[float(d)*25.4/72 for d in (page.mediabox.width,page.mediabox.height)]
         media=next((m for m in MEDIA if max(abs(v-d) for v,d in zip(m,native))<.2),None)
@@ -201,10 +207,11 @@ def verify(plots, sheets, work, out, autocad):
             viewports=storey_viewports.verify(layout,sheet["plans"],origin)
         title_ink=prepare_title_ink(layout,plots)
         plot(path,layout.name,media,pdf,autocad,origin)
-        printed=printed_content(pdf,number,work["notes"] if notes else [],groups)
+        printed=printed_content(pdf,number,(work["notes"] if notes else [])+duty,groups)
         result.append(dict(sheet=number,dwg=str(path),dwg_sha256=file_hash(path),plot=str(pdf),plot_sha256=file_hash(pdf),
                            schedule_cells=cells,plan_notes=notes,plot_origin_mm=origin,printed_strings=printed,title_ink=title_ink,
                            scale=measure_paper(layout,pdf,media,origin)))
         if date:result[-1]["issue_date"]=date
+        if duty:result[-1]["duty_notes"]=len(duty)
         if viewports:result[-1]["viewports"]=viewports
     return result

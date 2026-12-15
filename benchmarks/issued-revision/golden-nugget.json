@@ -37,6 +37,19 @@
     "inlet": 2,
     "port": 1
   },
+  "supply_path": {
+    "equipment": {
+      "uid": "757c0ae1-d4a7-4664-871d-aa7eab76ef0e-002e1bfb",
+      "port": 2
+    },
+    "passages": [
+      {
+        "uid": "870e077d-411d-47d4-a648-448dde90dfcc-002fd64f",
+        "inlet": 1,
+        "outlet": 2
+      }
+    ]
+  },
   "position_tolerance_mm": 0.5,
   "flow_tolerance_l_s": 0.01
 }

@@ -58,6 +58,8 @@ def read_air_design(doc):
         native_ports = {c.Id:c for c in hvac(element)}
         for port in row["ports"]:
             connector = native_ports[port["id"]]
+            cs = connector.CoordinateSystem
+            port["axes"] = [[round(n,9) for n in (u.X,u.Y,u.Z)] for u in (cs.BasisX,cs.BasisY,cs.BasisZ)]
             port["connected"] = connector.IsConnected
             port["system_type"] = str(connector.DuctSystemType)
     return dict(schema="bsa.air-design-observation/1", action="inspect", model_modified=doc.IsModified,

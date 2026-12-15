@@ -67,6 +67,9 @@ def inspect_documents(doc, original_sheet_ids):
             cells = [[schedule.GetCellText(DB.SectionType.Body,i,j) for j in range(grid.FirstColumnNumber,grid.LastColumnNumber+1)]
                      for i in range(grid.FirstRowNumber,grid.LastRowNumber+1)]
             record["schedules"].append(dict(name=schedule.Name,id=schedule.Id.Value,cells=cells))
+        if JOB.get("air_order"):
+            record["duty_notes"]=[dict(uid=n.UniqueId,text=n.Text) for n in
+                DB.FilteredElementCollector(doc,sheet.Id).OfClass(DB.TextNote) if n.OwnerViewId==sheet.Id]
         sheets.append(record)
     return sorted(sheets,key=lambda s:s["number"])
 
@@ -120,12 +123,14 @@ def execute_document():
         other_options = floor_members(doc,scope["level_id"],secondary=True)
         excluded = read_storey(doc,scope["level"],JOB["link"],other_options,scope["level_id"])["elements"]
     before = read_storey(doc,scope["level"],JOB["link"],members,scope.get("level_id"))
+    if JOB.get("supply_equipment"):supply_context(doc,before)
     publish(JOB["before"],before)
     if JOB.get("air_order"):
         correction = await_instruction(JOB["correction"])
         if correction:
             apply_air_change(doc,correction)
         before = read_storey(doc,scope["level"],JOB["link"],members,scope.get("level_id"))
+        if JOB.get("supply_equipment"):supply_context(doc,before)
         publish(JOB["modified"],before)
     if JOB["action"]=="inventory":
         if not doc.Close(False):raise ValueError("Could not close the private inventory")
@@ -160,6 +165,7 @@ def execute_document():
     reopened = app.OpenDocumentFile(target)
     if not same(reopened.PathName,target) or reopened.IsModified:raise ValueError("The saved issue did not reopen cleanly")
     after = read_storey(reopened,scope["level"],JOB["link"],members,scope.get("level_id"))
+    if JOB.get("supply_equipment"):supply_context(reopened,after)
     if JOB.get("air_order"):
         other = floor_members(reopened,scope["level_id"],secondary=True)
         if (other != other_options or

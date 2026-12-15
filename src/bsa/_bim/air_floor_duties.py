@@ -208,7 +208,7 @@ def readback(order, before, after, route, *, revised):
         for v in junction_checks
         if v["status"] == "fail"
     )
-    return dict(
+    record = dict(
         junctions=junction_checks,
         schema="bsa.air-floor-duties/1",
         status="fail" if faults else "pass",
@@ -224,6 +224,13 @@ def readback(order, before, after, route, *, revised):
         failures=faults,
         unverified_existing=inherited,
     )
+    if "supply_path" in order:
+        from .air_supply_route import compare
+
+        record["upstream"] = compare(
+            order, before["supply_context"], after["supply_context"], route, target
+        )
+    return record
 
 
 def preflight(order, frame, route):
@@ -234,6 +241,10 @@ def preflight(order, frame, route):
     )
     if walk[: len(route)] != route:
         raise ValueError("Supply handoff differs from the correction path")
+    if "supply_path" in order:
+        from .air_supply_route import observe
+
+        observe(order, frame["supply_context"], route, baseline=True)
 
 
 def summary(data, digest):
@@ -244,6 +255,7 @@ def summary(data, digest):
         sha256=digest,
         whole_system_accepted=False,
         checked_ducts=sum(r["category"] in DUCTS for r in data["duties"]),
+        upstream=data.get("upstream", {}).get("summary"),
         junctions_checked=sum(j["status"] == "pass" for j in data["junctions"]),
         junctions_pending=sum(j["status"] == "pending" for j in data["junctions"]),
         boundary=data["boundary"],

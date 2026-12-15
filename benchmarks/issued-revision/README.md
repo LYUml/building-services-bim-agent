@@ -14,6 +14,14 @@ $revisedFloor = Join-Path (Resolve-Path runs) 'HG EG coordinated issue'
 
 `air-issue.json` identifies the issued RVT and each DWG and plot. `initial-review.json` and `final-review.json` report the observed design findings. The correction moves the existing outlet, drop and elbow along the straight approach to the fixed damper. The two independently reopened sheets retain the original sheet, plan and text-note identities. The native schedule shared fields and the leader are refreshed from the changed model.
 
+### Trace a change to the supply equipment
+
+For a cross-storey check set `supply_path.equipment.uid` to the equipment UniqueId and `port` to the required native outlet. Declare the paired ports on the handoff and each additional two-port accessory in `supply_path.passages`. The [sample order](golden-nugget.json) uses one further passage. Identify each passage from the actual family. The reader discovers ducts and branches by their physical connectors. It stops on an undeclared passage, an ambiguous inlet, a cycle, a missing peer or a different equipment outlet.
+
+`reopened-duties.json` records the physical path under `upstream.path`. The floor summary still counts only floor members. The separate upstream check can resolve a junction that lacks a neighbour in the floor inventory. It requires the same duty change all the way to the specified equipment, with unchanged side flows. Connector sections are compared in their observed coordinate frames.
+
+The first schedule sheet shows the checked flow, the limits of the check and any existing unloaded members. The revision updates the same native text notes. Inspect the schedule, plan leader and plotted DWG together. A reported Revit critical pressure applies to the terminal's system. It need not be the pressure loss along this branch. Compare it to a sourced fan operating point separately. If the system reading is unavailable the note retains the uncertainty. Without `supply_path` the equipment trace remains unverified.
+
 ### Read the airflow checks
 
 The work order identifies the discharge port in `handoff.port`. Its optional `handoff.inlet` declares the matching supply inlet of that two-port accessory. Read the two identifiers from the model before using this option. With no inlet the audit stops at the discharge. An upstream change cannot get credit across an unknown passage.

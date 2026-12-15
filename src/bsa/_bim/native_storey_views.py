@@ -292,6 +292,7 @@ def refresh_storey(doc, work, prior):
                 instance.RemoveLeaders()
         for group in work["groups"]:
             write_group(doc,group)
+        if work.get("duty_block"):place_duty_notes(doc,work,prior)
         if tr.Commit()!=DB.TransactionStatus.Committed:
             raise ValueError("Could not save the refreshed sheets")
     finally:
@@ -342,6 +343,7 @@ def author_storey(doc, original, work):
             y = high.V-(high.V-low.V)*.08-group["offset_mm"]/304.8
             DB.ScheduleSheetInstance.Create(doc,sheet.Id,schedule.Id,DB.XYZ(x,y,0))
         doc.Regenerate()
+        if work.get("duty_block"):place_duty_notes(doc,work,None)
         if tr.Commit()!=DB.TransactionStatus.Committed:raise ValueError("Native sheet transaction did not commit")
     except:
         if tr.GetStatus()==DB.TransactionStatus.Started:tr.RollBack()
