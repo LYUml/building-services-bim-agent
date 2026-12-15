@@ -284,6 +284,47 @@ def coordinate(groups, air, *, check_services=None):
     )
 
 
+def coordinated_services(model, b, scene, air):
+    """Use the same service and access checks for layout and resizing."""
+    services = None
+    if "condensate" in air or "heat_rejection" in air or "separate_exhaust" in air:
+        from . import bank_drain, bank_dx, bank_exhaust_route
+
+        obstacles = bank_drain.architecture(model)
+        site = bank_dx.site(model, air) if "heat_rejection" in air else None
+        separate = (
+            bank_exhaust_route.prepare(model, scene, air)
+            if "separate_exhaust" in air
+            else None
+        )
+
+        def services(candidate):
+            if separate:
+
+                def finish(supplement, additional):
+                    blocked = [*obstacles, *additional]
+                    if site:
+                        return bank_dx.routes(
+                            candidate, b, blocked, site, separate=supplement
+                        )
+                    if "condensate" in air:
+                        return dict(condensate=bank_drain.routes(candidate, b, blocked))
+                    return {}
+
+                return bank_exhaust_route.arrange(
+                    separate,
+                    candidate,
+                    model["ifc_scope"]["separate_exhaust"],
+                    air,
+                    finish,
+                )
+            if site:
+                return bank_dx.routes(candidate, b, obstacles, site)
+            return dict(condensate=bank_drain.routes(candidate, b, obstacles))
+
+    return services
+
+
 def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None):
     air = bank_rooms.conditions(b)
     validate_products(air)
@@ -367,42 +408,7 @@ def plan(model, b, hashes, *, heaters=frozenset(), flow_floors=None, zoning=None
                 held=held,
             )
         )
-    services = None
-    if "condensate" in air or "heat_rejection" in air or "separate_exhaust" in air:
-        from . import bank_drain, bank_dx, bank_exhaust_route
-
-        obstacles = bank_drain.architecture(model)
-        site = bank_dx.site(model, air) if "heat_rejection" in air else None
-        separate = (
-            bank_exhaust_route.prepare(model, scene, air)
-            if "separate_exhaust" in air
-            else None
-        )
-
-        def services(candidate):
-            if separate:
-
-                def finish(supplement, additional):
-                    blocked = [*obstacles, *additional]
-                    if site:
-                        return bank_dx.routes(
-                            candidate, b, blocked, site, separate=supplement
-                        )
-                    if "condensate" in air:
-                        return dict(condensate=bank_drain.routes(candidate, b, blocked))
-                    return {}
-
-                return bank_exhaust_route.arrange(
-                    separate,
-                    candidate,
-                    model["ifc_scope"]["separate_exhaust"],
-                    air,
-                    finish,
-                )
-            if site:
-                return bank_dx.routes(candidate, b, obstacles, site)
-            return dict(condensate=bank_drain.routes(candidate, b, obstacles))
-
+    services = coordinated_services(model, b, scene, air)
     selected, correction = coordinate(groups, air, check_services=services)
     for record, best in zip(options, selected, strict=True):
         record["selected"] = [list(v["rooms"]) for v in best]

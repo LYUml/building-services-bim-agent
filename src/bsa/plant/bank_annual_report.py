@@ -134,6 +134,7 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
             "targeted",
             "minimum",
             "fraction",
+            "resize",
         )
     ]
     for i, (name, v) in enumerate(first):
@@ -195,8 +196,15 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         from .bank_response import report
 
         report(recovery, record, live, page, text, row, checks, numbers)
+    if "pressure_study" in record:
+        from .bank_relief import report as pressure_report
+
+        pressure_report(record, page, row, text, checks)
     if trial := record["attempts"].get("seasonal"):
-        selected = record["selected"] == "seasonal"
+        selected = (
+            record.get("pressure_study", {}).get("parent", record["selected"])
+            == "seasonal"
+        )
         effect = trial["effect"]
         page(
             "Seasonal branch heat review",

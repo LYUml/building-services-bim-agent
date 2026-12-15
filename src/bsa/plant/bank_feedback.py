@@ -120,6 +120,7 @@ def compare(
     basis=None,
     protect_routes=True,
     refine=True,
+    review_margins=True,
 ):
     attempts = {}
     candidates = {}
@@ -340,6 +341,12 @@ def compare(
         if protect_routes:
             recovery["policy"] = "shared-revision/3" if refine else "shared-revision/2"
         response["revision_trials"] = recovery
+    if selected and review_margins and "filter_loading" in b["shared_air"]:
+        from . import bank_relief
+
+        selected, response["pressure_study"] = bank_relief.compare(
+            m, b, selected, candidates, accepted, attempts, test, basis
+        )
     status = "selected" if selected else "hold"
     record = dict(
         **response,
@@ -352,7 +359,7 @@ def compare(
         rollback="original.json",
         epw_sha256=b["simulation"]["epw_sha256"],
     )
-    if response:
+    if recovery:
         record["rule"] = (
             "Meet both comfort checks and the service limits. Reject deterioration in unchanged rooms before comparing simulated HVAC electricity."
         )
@@ -368,6 +375,11 @@ def compare(
             record["stop"] += (
                 " Compare up to two further trials for local heat and mixed-air electricity."
             )
+    if "pressure_study" in response:
+        record["stop"] += (
+            " Test one fixed-duty bore alternative for a small loaded margin."
+            " Keep the qualified parent on any room, clearance, service, peak or energy hold."
+        )
     if review is None:
         for path, pair in snapshots.items():
             check_trial(path, *pair)

@@ -146,6 +146,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             legacy="search_policy" not in prior_record,
             protect_routes=policy in {"shared-revision/2", "shared-revision/3"},
             refine=policy == "shared-revision/3",
+            review_margins="pressure_study" in prior_record,
             basis=anchor,
         )
         same(

@@ -485,7 +485,11 @@ def audit(ifc, d, *, capture_dir=None):
         and all(abs(items[k]["q"] - q) < 0.05 for k, q in branches.items()),
         "combined flow",
     )
+    from check_shared_margin import audit as margin_study
+
+    margin = margin_study(d, data, sources, brief, aux["watts"], text, energy_check)
     return dict(
+        **({"pressure_study": margin} if margin else {}),
         steps=annual["zone_steps"],
         hvac_kwh=stats["hvac_kwh"],
         peak_kw=round(annual["hvac_peak_hour_kw"], 4),

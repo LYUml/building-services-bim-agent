@@ -182,6 +182,28 @@ def solve(net, air, side):
     return result
 
 
+def larger_bores(ducts, air, paths, loads, *, main_limit=400):
+    """Minimum extra barrel area to relieve the given terminal deficits."""
+    offers = {}
+    for k, d in ducts.items():
+        offers[k] = []
+        if d["role"] == "runout":
+            continue
+        limit = main_limit if d["role"] == "main" else 400
+        for mm in sorted(set(air["duct_mm"])):
+            if d["mm"] < mm <= limit:
+                relief = d["pa"] - pressure.resized(d, mm, air)["pa"]
+                if relief > 0:
+                    offers[k].append(
+                        (relief, math.pi * d["m"] * (mm - d["mm"]) / 1000, mm)
+                    )
+    changes = []
+    for k, mm in pressure.minimum_surface(paths, loads, offers).items():
+        changes.append(dict(duct=k, before_mm=ducts[k]["mm"], after_mm=mm))
+        ducts[k] = pressure.resized(ducts[k], mm, air)
+    return changes
+
+
 def performance(net, air, unit, temp, heat, *, select=False):
     initial = {}
     config = dict(air, fan_curves=unit["fan_curves"])
@@ -201,21 +223,7 @@ def performance(net, air, unit, temp, heat, *, select=False):
         loads.update({k: v - cap for k, v in t["path_pa"].items() if v > cap + 1e-7})
     ducts = net["ducts"]
     if loads and select:
-        offers = {}
-        for k, d in ducts.items():
-            offers[k] = []
-            if d["role"] == "runout":
-                continue
-            for mm in sorted(set(air["duct_mm"])):
-                if d["mm"] < mm <= 400:
-                    relief = d["pa"] - pressure.resized(d, mm, air)["pa"]
-                    if relief > 0:
-                        offers[k].append(
-                            (relief, math.pi * d["m"] * (mm - d["mm"]) / 1000, mm)
-                        )
-        for k, mm in pressure.minimum_surface(paths, loads, offers).items():
-            changes.append(dict(duct=k, before_mm=ducts[k]["mm"], after_mm=mm))
-            ducts[k] = pressure.resized(ducts[k], mm, air)
+        changes = larger_bores(ducts, air, paths, loads)
     for k, d in ducts.items():
         if (
             d["mm"] > 400.001
