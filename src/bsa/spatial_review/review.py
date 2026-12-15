@@ -729,10 +729,20 @@ def run(model, brief, issued, out):
             from bsa.split_system import detail
 
             detail.replay(d, info, levels, integration.lookup(receipt))
-            from bsa.split_system import outdoor_sheets
+            from bsa.split_system import outdoor_sheets, schematic, sheet_sets
 
             outdoor_sheets.replay(
                 d, info, m, levels[0], service.get("balanced_ventilation")
+            )
+            schematic.replay(
+                d,
+                info,
+                m,
+                sheet_sets.paginate(levels),
+                service,
+                receipt,
+                annual,
+                content,
             )
     analysis = evaluate(m, levels, a, receipt, measured, annual)
     if before != [sha(v) for v in paths]:

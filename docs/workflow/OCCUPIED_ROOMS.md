@@ -150,6 +150,14 @@ For each hour BSA divides delivered heating and cooling by their respective effe
 
 Read `energy/annual.json`. Within each case `hourly_hvac_kwh` contains 8,760 entries. The first is the hour ending at 01:00 on 1 January. `hvac_peak_hour_kw` is the maximum coincident hourly average power and `peak_hour_ending` gives the first such hour. Site totals and `peak_hour_kw` include lights and equipment. The report compares the fixed calculation against the same simulation's DX electricity in `engine_electricity`. The DX curves still affect coil output and comfort. A change of calculation method cannot establish savings.
 
+## Trace the issued room systems
+
+The standard split delivery creates editable schematic sheets starting with M-201. Follow the return terminal through the indoor unit to the supply terminal. Each row gives the plan and section references for that circuit. The schedule uses the reopened flows, labelled diameter, balancing pressure, loaded airflow and room total. The liquid and gas lines can reverse. Follow the condensate arrow to the proposed air break. Inspect the actual invert levels in the sections and confirm the downstream drain.
+
+Count recirculation once per indoor unit. Count dedicated outdoor air and exhaust once per thermal room. The first circuit shows the separate pair, including the clean and loaded pressure requirements. Other circuits refer back to that diagram. A project without dedicated air in this scope needs separate ventilation evidence. A diagram alone cannot establish operating flow.
+
+The performance report lists the same paths under **Connected room systems**. `issue.json` maps circuit marks to drawings in `system_schematics`. The normal room review rebuilds the register from reopened physical connections and duties, checks the plan and section references and verifies the plotted DWG evidence. The development [independent reader](../../benchmarks/independent-hvac/check_split_schematic.py) also compares the native port graph with the arrows, paths, labels and report for the direct ducted IFC study.
+
 ## Diagnose occupied failures and test startup
 
 With scheduled operation, `comfort_hours` records each room's cold, warm and unavailable occupied hours under each air speed. A missed hour with a valid negative PMV counts as cold even when the failure is due to PPD. Each count retains the same denominator. The performance report shows the worst valid failed hour, hours with both heating and cooling, low humidity and cold hours with radiant temperature below air temperature. These are diagnostic observations. They cannot identify a physical cause on their own.

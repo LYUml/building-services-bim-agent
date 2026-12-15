@@ -235,6 +235,7 @@ def run(
 
     air_summary = {}
     ventilation_sheets = {}
+    diagrams = {}
     if service:
         from bsa.split_system import distribution, facade
         from bsa.split_system.air_log import suggested
@@ -287,7 +288,7 @@ def run(
         for i, lv in enumerate(plotted)
     ]
     if service:
-        from bsa.split_system import detail
+        from bsa.split_system import detail, schematic
         from bsa.split_system.sheet import drawing
 
         installation_plans, index = detail.expand(
@@ -296,6 +297,11 @@ def run(
         if index:
             data["installation_plans"] = index
             drawings.extend(installation_plans)
+        diagrams, data["air_paths"] = schematic.sheets(
+            m, plotted, service, receipt, data
+        )
+        air_summary["system_schematics"] = schematic.index(data["air_paths"])
+        drawings.extend(diagrams.items())
         drawings.extend(ventilation_sheets.items())
         drawings.extend(
             (f"M-{i + 501:03d}", drawing(m, lv, i, service, receipt, b))
@@ -313,7 +319,7 @@ def run(
             and result["native_audit"]["editable_entity_correspondence"]
         ):
             raise ValueError("Check sheet " + name)
-        if name in ventilation_sheets:
+        if name in ventilation_sheets or name in diagrams:
             from bsa.plant import bank_sheet
 
             bank_sheet.verify(drawing_data, d / name / "reopened/source-export.dxf")
@@ -450,6 +456,7 @@ def run(
             sheet_sets.verify_report(text, sections)
         if index:
             detail.verify_report(text, index)
+        schematic.verify_report(text, data["air_paths"])
         if "room_program" in b:
             program.verify_report(text, data["base"]["zones"])
         if controlled:

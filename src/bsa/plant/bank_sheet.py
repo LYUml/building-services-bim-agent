@@ -519,7 +519,9 @@ def verify(doc, path):
     """Coordinate-keyed check of every visible text entity on the reopened DWG."""
 
     def value(pt, s):
-        return (round(pt[0], 2), round(pt[1], 2), " ".join(s.split()))
+        # Match Page.pt's five-place model grid. Coarser rounding can put an
+        # authored half-step and its DWG round-trip on opposite sides of a tie.
+        return (round(pt[0], 5), round(pt[1], 5), " ".join(s.split()))
 
     required = Counter(
         value(e["insert"], e["text"]) for e in doc["entities"] if e["kind"] == "text"

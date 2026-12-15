@@ -259,6 +259,16 @@ def replay(root, manifest, pages):
         and not ("balanced_ventilation" in manifest and item["sheet"].startswith("M-3"))
     )
     wanted = Counter(name for k, p in expected.items() for name in (k, p["service"]))
+    if "system_schematics" in manifest:
+        register = manifest["system_schematics"]
+        if not isinstance(register, dict) or set(register) != {
+            key for part in expected.values() for key in part["keys"]
+        }:
+            raise ValueError("Incomplete schematic membership")
+        diagrams = set(register.values())
+        if diagrams != {f"M-{i + 201}" for i in range(len(diagrams))}:
+            raise ValueError("Unexpected schematic numbering")
+        wanted.update(diagrams)
     if actual != wanted:
         raise ValueError("Missing or duplicated plan or service sheet")
     report = load(root, "Performance.pdf")

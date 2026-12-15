@@ -695,6 +695,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             ink,
             rust,
         )
+    if "air_paths" in perf:
+        from bsa.split_system import schematic
+
+        schematic.pages(perf["air_paths"], page, row, txt, ink, rust)
     if "revision" in perf:
         from bsa.split_system.revision import pages
         pages(perf["revision"],page,row,txt,ink,rust)
