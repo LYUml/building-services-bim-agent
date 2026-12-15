@@ -34,6 +34,19 @@ Use metadata only until the freeze. Take one education, one social services and 
 
 Exclude all earlier projects and their re-exports. Check the development checkout, benchmark history, knowledge references, installer and private development runs. In addition to provider and place, compare file bytes, project, site and building GUIDs and overlapping sets of wall or space identifiers. Halt for investigation on any shared root identifier or three matching members. These are conservative identity checks. A model regenerated with new GUIDs still needs a provenance check. Keep all holds. Do not replace a sample.
 
+## Keeping the control usable
+
+For a new trial use a separate study runtime directory outside the candidate installation. Prepare it before the freeze. Keep the control and its sibling `-cpython` directory together for both rounds and all replays.
+
+```text
+python -B parity.py INSTALL ARCHIVE RECEIPT CONTROL --prepare
+python -B parity.py INSTALL ARCHIVE RECEIPT CONTROL
+```
+
+The second command verifies the actual base interpreter paths, Python distribution, packages and control imports. Preserve its output with the private preflight. The standalone interpreter copy includes the runtime licence and excludes bytecode caches. A custom import hook, an unexpected base package, a link, a reused target or a different file digest stops preparation or verification. Reserve enough space for this copy. The activated virtual environment alone still relies on the Python installation named in its configuration.
+
+The independent Windows preparation exercise used the ZIP from `6852f8a7` and a separate new control. It verified 2,818 base files, matched 75 distribution versions and confirmed no control import of BSA. The file inventory digest was `8e7e4a9f89d831f7a7b790bfd93c8db578da97e143219039f7301c7c801ffda7`. During the already frozen exercise an earlier shared base became unavailable during a timed turn. Its absence affected four logged commands. The operator restored the same base and rechecked the libraries and barriers without replacing the attempt or extending the turn. Retain an independence hold on that pair. The new preparation procedure applies to future studies.
+
 ## Common conditions
 
 Use [the task](TASK.md) and privately committed change without any supplied space lists, preferred routes or proposed installation points. Use the same reference pack with the weather file, source-labelled cooling, fan and terminal data, indicative study equipment envelopes and operating conditions. No raw manufacturer manuals are republished. The weather is imposed across projects. These are hypothetical retrofit conditions with no representation of actual operating conditions. Engineering acceptance concerns this defined design study. It cannot certify a building for construction or establish site performance.

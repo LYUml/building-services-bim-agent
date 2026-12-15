@@ -106,11 +106,88 @@ def requirements(candidate):
     return rows
 
 
+def base_manifest(folder):
+    """Check the standalone CPython tree used by Setup, excluding bytecode caches."""
+    import seals
+
+    manifest = {
+        name: sha256
+        for name, sha256 in seals.index(folder).items()
+        if "__pycache__" not in name.split("/") and not name.endswith(".pyc")
+    }
+    require(
+        {"python.exe", "python3.dll", "LICENSE.txt", "Lib/os.py"} <= manifest.keys()
+        and any(re.fullmatch(r"python3\d+\.dll", name) for name in manifest),
+        "Expected the standalone Windows Python distribution",
+    )
+    for name in manifest:
+        parts = name.lower().split("/")
+        require(
+            not name.lower().endswith((".pth", "._pth"))
+            and "bsa" not in parts
+            and "sitecustomize.py" not in parts
+            and "usercustomize.py" not in parts
+            and (
+                "site-packages" not in parts
+                or re.match(
+                    r"lib/site-packages/(pip/|pip-[0-9.]+\.dist-info/|readme\.txt$)",
+                    name.lower(),
+                )
+            ),
+            "Unexpected package or import hook in base Python",
+        )
+    return manifest
+
+
+def copy_base(source, target):
+    """A venv alone still resolves its base interpreter from the donor installation."""
+    import shutil
+
+    source = source.resolve(strict=True)
+    target = target.absolute()
+    require(
+        not target.exists()
+        and target.resolve() == target
+        and not target.is_relative_to(source),
+        "Use a new independent interpreter folder",
+    )
+    expected = base_manifest(source)
+    target.mkdir(parents=True)
+    for name in expected:
+        path = target / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with (source / name).open("rb") as src, path.open("xb") as dst:
+            shutil.copyfileobj(src, dst)
+    require(base_manifest(target) == expected, "Base interpreter copy differs")
+    return target / "python.exe"
+
+
+def base_folder(control):
+    return control.absolute().with_name(control.name + "-cpython")
+
+
+def detached(candidate, control):
+    """Verify both actual base paths and the Python libraries before the study."""
+    import seals
+
+    base = base_folder(control)
+    active = Path(runtime(control / RUNTIME)["executable"]).resolve(strict=True)
+    source = Path(runtime(candidate)["executable"]).resolve(strict=True).parent
+    require(
+        active == base / "python.exe" and source != base,
+        "Control still depends on a different installation",
+    )
+    files = base_manifest(base)
+    require(files == base_manifest(source), "Control base files differ")
+    return dict(files=len(files), sha256=seals.digest(files))
+
+
 def prepare(candidate, control):
     require(not control.exists(), "Use a fresh control directory")
     wanted = requirements(candidate)
-    base = runtime(candidate)["executable"]
-    subprocess.run([base, "-I", "-m", "venv", control], check=True)
+    source = Path(runtime(candidate)["executable"]).parent
+    base = copy_base(source, base_folder(control))
+    subprocess.run([base, "-I", "-B", "-m", "venv", control], check=True)
     interpreter = control / RUNTIME
     subprocess.run(
         [
@@ -169,4 +246,5 @@ if __name__ == "__main__":
     if a.prepare:
         prepare(candidate, a.control)
     result["comparison"] = compare(candidate, a.control / RUNTIME)
+    result["control_base"] = detached(candidate, a.control)
     print(json.dumps(result, indent=2))

@@ -607,6 +607,71 @@ def test_runtime_library_parity(tmp_path, monkeypatch):
             parity.compare(candidate, py)
 
 
+@pytest.fixture
+def windows_base(tmp_path):
+    base = tmp_path / "standalone"
+    for name in (
+        "python.exe",
+        "python3.dll",
+        "python312.dll",
+        "LICENSE.txt",
+        "Lib/os.py",
+        "Lib/site-packages/pip/__init__.py",
+    ):
+        put(base / name)
+    put(base / "Lib/__pycache__/os.cpython-312.pyc")
+    return base
+
+
+def test_trial_owns_a_separate_interpreter(windows_base, tmp_path, monkeypatch):
+    control = tmp_path / "stock"
+    candidate = tmp_path / "app/python.exe"
+    own = parity.base_folder(control)
+    exe = parity.copy_base(windows_base, own)
+    source = windows_base / "python.exe"
+    assert not (own / "Lib/__pycache__").exists()
+    assert not source.samefile(exe)
+    monkeypatch.setattr(
+        parity,
+        "runtime",
+        lambda path: dict(executable=source if path == candidate else exe),
+    )
+    assert parity.detached(candidate, control)["files"] == 6
+    put(windows_base / "Lib/os.py", "replaced")
+    with pytest.raises(ValueError, match="files differ"):
+        parity.detached(candidate, control)
+    assert (own / "Lib/os.py").read_text() == "test"
+    monkeypatch.setattr(parity, "runtime", lambda path: dict(executable=source))
+    with pytest.raises(ValueError, match="depends"):
+        parity.detached(candidate, control)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "Lib/site-packages/bsa/__init__.py",
+        "Lib/site-packages/loader.pth",
+        "Lib/sitecustomize.py",
+        "python312._pth",
+    ],
+)
+def test_control_does_not_copy_product_or_import_hooks(windows_base, tmp_path, extra):
+    put(windows_base / extra)
+    dest = tmp_path / "reserved"
+    with pytest.raises(ValueError, match="Unexpected package"):
+        parity.copy_base(windows_base, dest)
+    assert not dest.exists()
+
+
+def test_leave_existing_runtime_and_donor_untouched(windows_base, tmp_path):
+    old = put(tmp_path / "existing/python.exe", "original")
+    for target in (old.parent, windows_base / "child"):
+        with pytest.raises(ValueError, match="independent"):
+            parity.copy_base(windows_base, target)
+    assert old.read_text() == "original"
+    assert not (windows_base / "child").exists()
+
+
 def comparison_fixture():
     mapping = {
         case: dict(A="control", B="augmented")
