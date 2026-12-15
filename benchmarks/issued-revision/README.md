@@ -15,6 +15,12 @@ $revisedFloor = Join-Path $env:BSA_PROJECT_ROOT 'HG EG coordinated issue'
 
 `air-issue.json` identifies the issued RVT and each DWG and plot. `initial-review.json` and `final-review.json` report the observed design findings. The correction moves the existing outlet, drop and elbow along the straight approach to the fixed damper. The two independently reopened sheets retain the original sheet, plan and text-note identities. The native schedule shared fields and the leader are refreshed from the changed model.
 
+### Check the annotations on both issues
+
+The floor operation plans editable labels from room boundaries, family footprints and measured anchors. It opens a provisional DWG in AutoCAD and uses the returned plan curves to choose clear positions in the Revit model. Compare `provisional-plan.json`, `label-review.json` and `issue-plan.json` to see the moves. The provisional export is diagnostic. Use the final DWGs listed in `air-issue.json` for review.
+
+The final check reads the saved sheets, editable text and terminal leader. The terminal label and leader must stay in the specified room. A cramped room may have a room number outside it with a leader back to its anchor. Inspect the plotted plan and schedule at print scale, including the leader targets, hatches, symbols and any unsupported curves. Missing space or a failed readback stops issue.
+
 ### Restore an unloaded branch before moving it
 
 [The second order](offset-branch.json) uses the same original models. It specifies two development duties. Neither represents a survey of the existing use. Run in a fresh project with the installed hosts. The first command checks the original source, corrects the specified zero and issues the model. The second revises that issue.

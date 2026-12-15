@@ -47,8 +47,11 @@ def schedule_cells(layout, groups):
     return len(observed)*6
 
 
-def plan_labels(model, notes, scale):
+def plan_labels(model, notes, scale, regions=None):
     labels=list(texts(model))
+    if regions:
+        from .air_floor_labels import check_export
+        check_export(model,labels,notes,regions,scale)
     for note in notes:
         x,y=note["xy_mm"]
         for line,text in enumerate(note["text"].splitlines()):
@@ -194,7 +197,7 @@ def verify(plots, sheets, work, out, autocad):
             editable=Counter(label for x,y,label in texts(layout))
             if any(editable[note["text"]]!=1 for note in duty):
                 raise ValueError("AutoCAD must contain each editable duty note exactly once")
-        notes=plan_labels(doc.modelspace(),work["notes"],sheet["plans"][0]["scale"]) if number==work["plan_sheet"] else 0
+        notes=plan_labels(doc.modelspace(),work["notes"],sheet["plans"][0]["scale"],work.get("label_regions")) if number==work["plan_sheet"] else 0
         native=[float(d)*25.4/72 for d in (page.mediabox.width,page.mediabox.height)]
         media=next((m for m in MEDIA if max(abs(v-d) for v,d in zip(m,native))<.2),None)
         if media is None:raise ValueError("Unsupported native paper dimensions: "+str(native))

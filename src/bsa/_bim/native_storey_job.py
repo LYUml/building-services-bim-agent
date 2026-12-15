@@ -147,6 +147,14 @@ def execute_document():
             refresh_storey(doc,work,prior)
         else:
             author_storey(doc,before,work)
+        if JOB.get("label_decision"):
+            try:
+                review_air_sheet(doc,originals,work)
+            except:
+                # This is a private working copy. No output model has been saved.
+                if not doc.IsModifiable and not __revit__.ActiveUIDocument and same(doc.PathName,path):
+                    doc.Close(False)
+                raise
     elif JOB["action"]=="benchmark":
         author_submission(doc,read_json(JOB["benchmark_geometry"]),JOB["benchmark_root"])
     else:

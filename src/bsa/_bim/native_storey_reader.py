@@ -72,6 +72,26 @@ def end_ports(element, detailed=False):
     return sorted(rows, key=lambda r: r["id"])
 
 
+def plan_obstructions(arch,transform,bottom,top):
+    """Transform all eight box corners before clipping linked symbols to this storey."""
+    rows=[]
+    for kind in ("OST_Stairs","OST_StairsRuns","OST_Ramps","OST_StructuralColumns",
+                 "OST_Columns","OST_Doors","OST_PlumbingFixtures"):
+        items=DB.FilteredElementCollector(arch).OfCategory(getattr(DB.BuiltInCategory,kind)).WhereElementIsNotElementType()
+        for item in items:
+            box=item.get_BoundingBox(None)
+            if not box:continue
+            trans=transform.Multiply(box.Transform)
+            pts=[trans.OfPoint(DB.XYZ(x,y,z))
+                 for x in (box.Min.X,box.Max.X) for y in (box.Min.Y,box.Max.Y) for z in (box.Min.Z,box.Max.Z)]
+            if max(p.Z for p in pts)<=bottom+.001 or (top is not None and min(p.Z for p in pts)>=top-.001):
+                continue
+            coords=list(zip(*[point_mm(p) for p in pts]))
+            rows.append(dict(uid=item.UniqueId,category=kind,
+                             bounds_mm=[[f(values) for values in coords] for f in (min,max)]))
+    return sorted(rows,key=lambda r:r["uid"])
+
+
 def read_storey(doc, level_name, architectural_path, members, level_id=None):
     levels = list(DB.FilteredElementCollector(doc).OfClass(DB.Level))
     matches = [lev for lev in levels if (lev.Id.Value==level_id if level_id is not None else lev.Name==level_name)]
@@ -136,6 +156,9 @@ def read_storey(doc, level_name, architectural_path, members, level_id=None):
         source_counts[cat] = count
     if set(e["id"] for e in elements) != set(members):
         raise ValueError("The native storey is missing one or more selected members")
+    extra={}
+    if globals().get("JOB",{}).get("air_order"):
+        extra["plan_obstructions"]=plan_obstructions(arch,transform,bottom,top)
     return dict(level=level_name, level_id=lev.Id.Value, elevation_mm=round(bottom*304.8, 3),
                 upper_elevation_mm=round(top*304.8, 3) if top is not None else None, rooms=rooms, spaces=spaces,
-                elements=sorted(elements, key=lambda r:r["id"]), coverage=source_counts)
+                elements=sorted(elements, key=lambda r:r["id"]), coverage=source_counts,**extra)

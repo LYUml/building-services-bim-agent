@@ -120,6 +120,39 @@ def place_duty_notes(doc, work, previous):
             raise ValueError("Native duty note clashes with a schedule or the sheet boundary")
         prior=box.Min.Y
 
+def review_air_sheet(doc, originals, work):
+    """Hold the private document open until the controller reviews projected curves."""
+    sheets=inspect_documents(doc,originals)
+    [sheet]=[s for s in sheets if s["number"]==work["plan_sheet"]]
+    ids=List[DB.ElementId]()
+    ids.Add(DB.ElementId(sheet["id"]))
+    opts=DB.DWGExportOptions()
+    opts.MergedViews=True
+    opts.TargetUnit=DB.ExportUnit.Millimeter
+    if not doc.Export(JOB["preview_dir"],"Plan",ids,opts):
+        raise ValueError("Could not export the provisional plan")
+    publish(JOB["preview"],sheets)
+    decision=await_instruction(JOB["label_decision"])
+    tr=DB.Transaction(doc,"Coordinate plan notes with projected architecture")
+    tr.Start()
+    try:
+        for change in decision["changes"]:
+            instance=doc.GetElement(change["uid"])
+            if (not isinstance(instance,DB.TextNote) or instance.OwnerViewId.Value!=sheet["plans"][0]["id"]
+                    or instance.Text.strip()!=change["text"].strip()):
+                raise ValueError("The measured plan note has changed")
+            if list(instance.GetLeaders()):instance.RemoveLeaders()
+            x,y=change["xy_mm"]
+            instance.Coord=DB.XYZ(x/304.8,y/304.8,instance.Coord.Z)
+            if "leader_mm" in change:
+                ex,ey=change["leader_mm"]
+                leader=instance.AddLeader(DB.TextNoteLeaderTypes.TNLT_STRAIGHT_L if ex<x else DB.TextNoteLeaderTypes.TNLT_STRAIGHT_R)
+                leader.End=DB.XYZ(ex/304.8,ey/304.8,instance.Coord.Z)
+        if tr.Commit()!=DB.TransactionStatus.Committed:
+            raise ValueError("Native plan note corrections failed")
+    finally:
+        if tr.GetStatus()==DB.TransactionStatus.Started:tr.RollBack()
+
 def apply_air_change(doc, correction):
     ids = List[DB.ElementId]()
     for index, member in enumerate(correction["members"]):

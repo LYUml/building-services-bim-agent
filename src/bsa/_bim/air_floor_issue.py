@@ -30,38 +30,16 @@ def previous(root):
     return report, model
 
 
-def plan(inventory, recognized, out, order):
-    from shapely.geometry import box
+def plan(inventory, recognized, out, order, ink_tree=None):
+    from .air_floor_labels import layout
     work = storey_issue.make_work(inventory,recognized,out)
     terminal = next(e for e in inventory["elements"] if e["uid"]==order["terminal"]["uid"])
     cells = storey_issue.storey_schedule.printed(storey_issue.schedule_member(terminal))
     x,y = terminal["path_mm"][0][:2]
-    work["notes"].append(dict(key="terminal-"+terminal["uid"],xy_mm=[x-2600,y+1200],leader_mm=[x,y],
+    work["notes"].append(dict(key="terminal-"+terminal["uid"],xy_mm=[x,y],leader_mm=[x,y],
                               text="SA {}   {} mm\r{} L/s".format(terminal["mark"],cells[1],cells[2])))
-    # Allow room notes to move out of small service spaces while keeping their
-    # leader on the original room. Reserve the text footprint at drawing scale.
     work["compact_floor"] = True
-    occupied = []
-    obstacles = [box(*e["bounds_mm"][0][:2],*e["bounds_mm"][1][:2]) for e in inventory["elements"]
-                 if e.get("bounds_mm")]
-    for note in sorted(work["notes"],key=lambda n:(not n["key"].startswith("terminal-"),n["key"])):
-        x,y = note["xy_mm"]
-        anchor = note.get("leader_mm",[x,y])
-        lines = note["text"].splitlines()
-        w,h = max(map(len,lines))*100, len(lines)*220
-        options = [(x,y)]+[(x+dx*r,y+dy*r) for r in (750,1400,2100,3000,4000)
-                           for dx,dy in ((-1,1),(1,1),(-1,-1),(1,-1),(0,1),(0,-1),(-1,0),(1,0))]
-        def score(point):
-            a,b = point
-            frame = box(a-100,b-h-100,a+w+100,b+100)
-            collisions = sum(frame.intersection(old).area for old in occupied)
-            ink = sum(frame.intersection(old).area for old in obstacles)
-            return (collisions,ink,math.dist(point,(x,y)))
-        a,b = min(options,key=score)
-        occupied.append(box(a-100,b-h-100,a+w+100,b+100))
-        note["xy_mm"] = [a,b]
-        if (a,b)!=(x,y) or "leader_mm" in note:
-            note["leader_mm"] = anchor
+    layout(work, inventory, order, ink_tree)
     return work
 
 
@@ -79,6 +57,23 @@ def note_index(sheets, work):
     return dict(plan_id=view["id"],notes=notes,sheets=[dict(id=s["id"],uid=s["uid"]) for s in sheets],
                 viewports=[dict(uid=p["uid"],viewport_uid=p["viewport_uid"],scale=p["scale"]) for p in sheet["plans"]])
 
+
+def coordinate_labels(work, measured, inventory, recognized, out, order, autocad):
+    import ezdxf
+    from . import cad_intake, storey_plan_ink
+    [source] = (out/"provisional").glob("*.dwg")
+    dxf = cad_intake.export_dwg(source,out/"plan-readback",autocad)
+    tree, stats = storey_plan_ink.read(ezdxf.readfile(dxf).modelspace(),work["notes"])
+    final = plan(inventory,recognized,out,order,tree)
+    final["duty_block"] = work["duty_block"]
+    changes = []
+    for a,b in zip(work["notes"],final["notes"],strict=True):
+        key=a["key"]
+        if b["key"]!=key or a["text"]!=b["text"]:
+            raise ValueError("Repositioning cannot change the label register")
+        if a!=b:
+            changes.append(dict(b,uid=measured["notes"][key]["uid"],before=a))
+    return final, dict(curves=stats,changes=changes,dwg_sha256=file_hash(source),readback_sha256=file_hash(dxf))
 
 def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     order_file, models, out = (Path(p).resolve() for p in (order_file,models,out))
@@ -128,6 +123,9 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     job.update(air_order=True,target_terminal=order["terminal"]["uid"],correction=str(out/"correction.json"),modified=str(out/"corrected-inventory.json"),
                prior_sheets=parent["sheet_identity"] if parent else None)
     (out/"plots").mkdir()
+    (out/"provisional").mkdir()
+    job.update(work=str(out/"provisional-plan.json"),preview_dir=str(out/"provisional"),
+               preview=str(out/"provisional-sheets.json"),label_decision=str(out/"label-review.json"))
     extra = Path(__file__).with_name("native_air_change.py").read_text(encoding="utf-8")
     proc = revit_batch.start(out/"host",revit,runner,job,extra+"\n"+storey_issue.native_code())
     try:
@@ -157,6 +155,12 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         if parent and set(parent["sheet_identity"]["notes"])!={n["key"] for n in work["notes"]}:
             raise ValueError("The revised floor requires a new annotation layout")
         storey_issue.write(job["work"],work)
+        wait_for(Path(job["preview"]),out,proc,480)
+        draft = storey_issue.read(job["preview"])
+        measured = note_index(draft,work)
+        work, decision = coordinate_labels(work,measured,modified,recognized,out,order,autocad)
+        storey_issue.write(out/"issue-plan.json",work)
+        storey_issue.write(job["label_decision"],decision)
         native = revit_batch.wait(job["receipt"],proc,600)
     except BaseException as exc:
         (out/"planning-error.txt").write_text(str(exc),encoding="utf-8")
@@ -183,6 +187,10 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     if not any(p["target_visible"] for sheet in sheets for p in sheet["plans"]):
         raise ValueError("The issued mechanical plan does not display the specified terminal")
     identities = note_index(sheets,work)
+    if identities!=measured:
+        raise ValueError("The native notes or views changed identity after plan coordination")
+    result["label_review"] = dict(curves=decision["curves"],repositioned=len(decision["changes"]),
+                                  review_sha256=file_hash(job["label_decision"]))
     identities["duty_notes"]=air_floor_notes.capture(sheets,work,
         parent["sheet_identity"].get("duty_notes",{}) if parent else {})
     if parent:
