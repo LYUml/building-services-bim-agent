@@ -8,7 +8,7 @@ from bsa import drawing_document, workspace
 from bsa.plant import native as host
 from bsa.plant.issue import save, digest
 from bsa.field.design import files
-from . import design, energy, annual, survey, report, sheet, frame
+from . import design, energy, annual, survey, report, sheet, frame, operation
 from bsa.split_system import integration
 
 
@@ -191,13 +191,13 @@ def run(
             if digest(stored) != expected:
                 raise ValueError("Changed design input during snapshot")
     (d / "plan.json").write_bytes(raw)
-    receipt, status = host.author(m, b, a, d, revit, runner)
+    receipt, revit_exit = host.author(m, b, a, d, revit, runner)
     if receipt["survey"].get("solar_targets", {}) != notes:
         raise ValueError("Reopened RVT solar-control notes")
     if "room_program" in b:
         program.verify_native(receipt, rows)
     measured, service = integration.replay(m, b, levels, rooms, a, rows, receipt)
-    if status != 0:
+    if revit_exit != 0:
         raise ValueError("Revit job failed to exit")
     save(d / "verified.json", measured)
     from bsa.split_system import parallel
@@ -416,6 +416,8 @@ def run(
     )
     pdf = PdfReader(file)
     text = " ".join(page.extract_text() for page in pdf.pages)
+    if "operating_hours" in b["simulation"]:
+        operation.verify_report(text, data["base"])
     if data.get("project_frame") and frame.note(data["project_frame"]) not in text:
         raise ValueError("Performance report survey orientation")
     if service:
@@ -515,9 +517,12 @@ def run(
     if controlled and controls.status(p["control_study"])["hold"]:
         uncertain.extend(controls.target_keys(data))
     for k, v in data["base"]["zones"].items():
-        if v["comfort"]["status"] == "review" and k not in uncertain:
+        comfort_status = v["comfort"]["status"]
+        if "operation" in data["base"]:
+            _, comfort_status = operation.governing(v)
+        if comfort_status == "review" and k not in uncertain:
             uncertain.append(k)
-        if v["comfort"]["status"] == "fail" or not v["unmet_pass"]:
+        if comfort_status == "fail" or not v["unmet_pass"]:
             failed.append(k)
     summary = dict(
         **(dict(distribution=data["distribution"]) if service else {}),
@@ -585,7 +590,7 @@ def run(
             sha256=artifacts,
             report_sha256=digest(file),
             pages=pages,
-            revit_exit=status,
+            revit_exit=revit_exit,
             sheets=sheets,
             **summary,
         ),

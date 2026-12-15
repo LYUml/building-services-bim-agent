@@ -3,6 +3,7 @@
 import math
 import shapely as sh
 from bsa.field.spaces import polygon
+from .operation import governing
 
 
 def source_note(m, services=False):
@@ -66,6 +67,13 @@ def verify_duty(export, sheet, level, rows, items, annual):
         j = k[1:]
         row = by[k]
         zone = annual["base"]["zones"][r.get("zone_key", k)]
+        timed = "operation" in annual["base"]
+        fraction = zone["comfort"]["fraction"]
+        flags = []
+        if timed:
+            fraction, status = governing(zone)
+            if status != "pass" or not row["geometry_screen"]:
+                flags.append((802, "CHK"))
         supply = items["S" + j]
         device = items["U" + j]
         x, y, _ = supply["xyz"]
@@ -93,7 +101,8 @@ def verify_duty(export, sheet, level, rows, items, annual):
                     (654, str(round(x * 1000))),
                     (691, str(round(y * 1000))),
                     (726, f"{device['xyz'][2]:+.3f}"),
-                    (759, f"{100 * zone['comfort']['fraction']:.1f}%"),
+                    (759, f"{100 * fraction:.1f}%"),
+                    *flags,
                 ],
             ),
         ]
@@ -300,11 +309,14 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     for x, label in labels:
         text(x, 522, label, 3.3, True)
     step = min(14, 145 / max(1, len(lv["rooms"])))
+    timed = "operation" in annual["base"]
     text(524, 347, "03    Distribution and comfort", 6.1, True)
     text(
         524,
         336,
-        "Ceiling supply    /    T50 at 0.254 m/s    /    Awake hours meeting both project targets",
+        "Ceiling supply    /    T50 at 0.254 m/s    /    Lower occupied pass rate across both air speeds"
+        if timed
+        else "Ceiling supply    /    T50 at 0.254 m/s    /    Awake hours meeting both project targets",
     )
     for x, label in [
         (524, "ID"),
@@ -324,7 +336,9 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         text(524,422,"Proposed heating setpoints    /    Confirm thermostat resolution",3.3,True)
     if programmed:
         from .program import label as outdoor_label
-        text(524,395,"Design people and outdoor L/s    /    Existing balanced air    /    Verify on site",3.3,True)
+        from .program import plan_header
+
+        text(524, 395, plan_header(annual), 3.3, True)
     for i, r in enumerate(lv["rooms"]):
         k = r["key"]
         t = index[k]
@@ -343,12 +357,19 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
                 3.2,
                 True,
             )
-        ct = zone["comfort"]
+        fraction, status = (
+            governing(zone)
+            if timed
+            else (
+                zone["comfort"]["fraction"],
+                zone["comfort"]["status"],
+            )
+        )
         sx, sy, rx, ry = t["coords"]
         ctr = a["nodes"]["U" + j]["xyz"][2]
         flag = (
             "OK"
-            if t["geometry_screen"] and ct["status"] == "pass" and zone["unmet_pass"]
+            if t["geometry_screen"] and status == "pass" and zone["unmet_pass"]
             else "CHK"
         )
         if (
@@ -396,7 +417,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
             (654, round(sx * 1000)),
             (691, round(sy * 1000)),
             (726, f"{ctr:+.3f}"),
-            (759, f"{100 * ct['fraction']:.1f}%"),
+            (759, f"{100 * fraction:.1f}%"),
             (802, flag),
         ]:
             text(x, y, label, 3.28, x in (524, 802))

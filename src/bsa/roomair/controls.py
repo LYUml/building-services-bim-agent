@@ -93,6 +93,8 @@ def assess(first, result, cfg):
         if (
             set(q["zones"]) != set(a["zones"])
             or q["hours"] != 8760
+            or q.get("operation", {}).get("periods")
+            != a.get("operation", {}).get("periods")
             or q["shgc"] != a["shgc"]
         ):
             raise ValueError("Different simulation scope")

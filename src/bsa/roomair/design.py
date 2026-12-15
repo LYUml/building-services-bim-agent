@@ -319,6 +319,14 @@ def validate(b):
     from .energy import zone_steps
 
     zone_steps(b)
+    if "operating_hours" in b.get("simulation", {}):
+        from .program import validate_hours
+
+        validate_hours(b["simulation"])
+        if "room_program" not in b:
+            raise ValueError(
+                "Scheduled outdoor air requires an explicit room programme"
+            )
     if "_room_heat_c" in b:
         raise ValueError("Heating decisions belong to the verified plan")
     if "control_study" in b:

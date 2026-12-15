@@ -16,16 +16,7 @@ def validate(b):
     for name in ("station", "notes"):
         if not isinstance(s[name], str) or not s[name].strip():
             raise ValueError("Identify climate and control assumptions")
-    for name in ("awake_hours", "operating_hours"):
-        hours = s[name]
-        if (
-            not hours
-            or any(type(h) is not int or h < 1 or h > 24 for h in hours)
-            or len(set(hours)) != len(hours)
-        ):
-            raise ValueError("Distinct hour-ending times required")
-    if not set(s["awake_hours"]) <= set(s["operating_hours"]):
-        raise ValueError("No common air supply during occupancy")
+    program.validate_hours(s)
     for name in (
         "shgc",
         "base_cooling_cop",

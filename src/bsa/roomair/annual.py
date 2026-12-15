@@ -8,6 +8,7 @@ import json
 import numpy as np
 from .energy import execute, weather, idf, sha, zone_steps
 from .comfort import pmv_ppd
+from . import operation
 
 METERS = [
     "Electricity:Facility",
@@ -116,6 +117,9 @@ def summary(con, rooms, rows, b, *, rating_points=None):
     month, hour, val = series(con)
     s = b["simulation"]
     awake = np.isin(hour, s["awake_hours"])
+    on = None
+    if "operating_hours" in s:
+        on = operation.verify_clock(s, hour, awake, val, equal)
     area = dict(con.execute("SELECT ZoneName,FloorArea FROM Zones"))
     volumes = dict(con.execute("SELECT ZoneName,Volume FROM Zones"))
     if set(area) != {r["key"] for r in rooms}:
@@ -196,10 +200,11 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         temp = val(k, "Zone Mean Air Temperature", "C")
         mrt = val(k, "Zone Mean Radiant Temperature", "C")
         rh = val(k, "Zone Air Relative Humidity", "%")
-        unmet = [
-            float(val(k, "Zone " + n + " Setpoint Not Met Time", "hr").sum())
+        times = [
+            val(k, "Zone " + n + " Setpoint Not Met Time", "hr")
             for n in ["Heating", "Cooling"]
         ]
+        unmet = [float((v if on is None else v[awake]).sum()) for v in times]
         result[k] = dict(
             comfort=comfort(temp, mrt, rh, month, awake, s, s["vr_ms"]),
             sensitivity=comfort(temp, mrt, rh, month, awake, s, s["sensitivity_ms"]),
@@ -215,12 +220,18 @@ def summary(con, rooms, rows, b, *, rating_points=None):
             awake_air_c=[float(temp[awake].min()), float(temp[awake].max())],
             awake_rh_outside_30_70_h=int((((rh < 30) | (rh > 70)) & awake).sum()),
         )
+        if on is not None:
+            result[k]["availability"] = operation.verify_room(
+                k, on, awake, times, val, equal
+            )
         if "room_program" in b:
             from .program import reconcile
 
-            result[k]["program"], ventilation = reconcile(r, b, awake, val, equal)
+            result[k]["program"], ventilation = reconcile(
+                r, b, awake, val, equal, operating=on
+            )
             fans += ventilation
-        if "control_study" in b:
+        if "control_study" in b or on is not None:
             from .design import heating
 
             result[k]["heat_c"] = heating(r, b)
@@ -237,6 +248,11 @@ def summary(con, rooms, rows, b, *, rating_points=None):
     equal(cooling, hourly[2], "coil cooling energy")
     return dict(
         meters=meters,
+        **(
+            {"operation": operation.record(s, awake, on, hourly)}
+            if on is not None
+            else {}
+        ),
         zones=result,
         area_m2=sum(area.values()),
         volumes_m3=volumes,

@@ -111,10 +111,25 @@ For a room-air design, include `room_program` in the project brief. Supply the p
 
 1. Set `basis` to `brief`, `survey` or `assumption`. Define a profile for each use. By default the use comes from the surveyed room kind. Each room takes the ceiling of its net area divided by the specified area per person. To change one room, add an entry under `rooms` keyed by its original room ID, for example `{"use":"OFFICE_SPACE","people":5,"source":"Revised seating plan, room 14"}`. Use a positive integer count. Keep the actual reference with each override.
 2. Set `loads.internal_w_m2` to the sum of the lighting and equipment densities in `simulation`. Set `loads.latent_w_m2` to zero. The calculation adds explicit occupant gains and outdoor-air duty. The sum or maximum of the four flow terms applies per room. Fan pressure and total efficiency are per fan. Supply fan heat enters the sensible cooling duty. Heating sizing takes no credit for people or fan heat.
-3. Run [design and issue](SPLIT_REVISION.md) with the project weather. The simulation applies the full occupied duty during the specified occupied hours and turns people and ventilation off otherwise. Read the source, counts and fan kWh in Performance.pdf. Check room comments in the reopened RVT and L/s on M-001. The two ventilation fans are included in the annual meter. The split unit recirculates room air.
+3. Run [design and issue](SPLIT_REVISION.md) with the project weather. The simulation applies full people gains during the specified occupied hours. By default the ventilation schedule follows occupancy and the heat pump can cycle throughout the day. Read the source, counts and fan kWh in Performance.pdf. Check room comments in the reopened RVT and L/s on the overview sheets. The two ventilation fans are included in the annual meter. The split unit recirculates room air.
 4. Keep the first issue and run with `revise_from` after a change. Verify changes in equipment size, capacity, operating point, physical routing and schedules individually. Adjacent zones can show small numerical or physical changes. Check the review issues and hourly outputs before accepting a revision.
 
 This mode does not size outdoor-air ducts or approve an existing installation. Field flows, controls, intake quality, balance, operating hours, pressure and fan performance all need evidence. A missing use profile stops the run. Omitting the entire block retains the earlier aggregate load model.
+
+## Scheduled operation
+
+For explicit daily air system hours, set both arrays inside `simulation` with the project room programme. Use distinct integer hour endings in local standard time. Every occupied hour must have air service. The following development example permits operation from 05:00 to 18:00 and occupancy from 08:00 to 17:00 every day. The end time is exclusive. Keep the source of the daily pattern with the brief.
+
+```json
+{
+  "operating_hours": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+  "awake_hours": [9, 10, 11, 12, 13, 14, 15, 16, 17]
+}
+```
+
+The scheduled split study enables ventilation throughout the operating period and permits room heat pumps to cycle on demand. People gains follow occupancy. Lighting and plug loads follow the specified background fraction outside occupied hours. The reader checks the two schedules and thermostat settings hour by hour, including actual simulated outdoor flow, fan power, occupant gains and shutdown of the recirculation fan and coils. It counts occupied heating and cooling deviations against the room limit. Check unoccupied and full-year deviations separately in the report. Earlier studies without an operating schedule retain their full-year unmet test.
+
+Read the local hours in the Revit room comments and overview drawings. The scheduled study displays the lower occupied pass rate across both air speeds. A failure at either speed requires review even when there are no occupied heating or cooling deviations. A change in daily hours holds a revision for comparison on a consistent basis. Before accepting energy differences, rerun both alternatives with the same schedules, timestep and weather.
 
 ## Automatic control review
 

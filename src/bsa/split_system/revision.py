@@ -360,6 +360,15 @@ def compare(previous, proposal, native, service, annual):
     record = proposal["revision"]
     rooms = {}
     findings = []
+    periods = [
+        a["base"].get("operation", {}).get("periods")
+        for a in (previous["annual"], annual)
+    ]
+    schedule_change = periods[0] != periods[1]
+    if schedule_change:
+        findings.append(
+            "Changed schedule. Recalculate both cases on the same hours before comparing performance."
+        )
     circuits = record.get("circuits")
     if circuits is not None:
         for field, source in (
@@ -417,7 +426,7 @@ def compare(previous, proposal, native, service, annual):
                         findings.append(mark + " reach " + field)
         prior = limits(previous["annual"], key)
         final = limits(annual, key)
-        if reason["retained"] and unchanged:
+        if reason["retained"] and unchanged and not schedule_change:
             # Same cooling demand and layout. Flag any degradation on replay.
             for field in ("comfort", "sensitivity"):
                 if (
@@ -467,6 +476,11 @@ def compare(previous, proposal, native, service, annual):
         rooms=rooms,
         **(dict(circuits=circuits) if circuits is not None else {}),
         review=findings,
+        **(
+            dict(previous_periods=periods[0], current_periods=periods[1])
+            if schedule_change
+            else {}
+        ),
         open_evidence=open_evidence(service, annual),
         previous=totals(previous["service"], previous["annual"]),
         current=totals(service, annual),
@@ -515,6 +529,7 @@ def totals_line(data):
     return (
         f"Cooling sound bound {a['peak_dba']:.2f} to {b['peak_dba']:.2f} dBA"
         f"    /    Annual model {a['annual_kwh']:.2f} to {b['annual_kwh']:.2f} kWh"
+        + ("    /    Hours differ" if "current_periods" in data else "")
     )
 
 

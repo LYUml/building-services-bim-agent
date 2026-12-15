@@ -327,13 +327,15 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     round(v["unmet_heating_h"] + v["unmet_cooling_h"], 2),
                     v["awake_rh_outside_30_70_h"],
                     ct["unavailable_hours"],
-                    "CHK" if k in fail + unset else "OK",
+                    "CHK" if k in fail or r.get("zone_key", k) in unset else "OK",
                 ],
             )
         for j, line in enumerate(
             [
                 f"Plan screen     T50 / farthest vertex   {lim['min_t50_ratio']} to {lim['max_t50_ratio']}     |     Visible 120 mm grid coverage at least {lim['minimum_coverage'] * 100:g}%     |     No extrapolation",
-                f"Awake test     |PMV| <= {s['pmv_limit']} and PPD <= {s['ppd_limit']}% during at least {s['comfort_fraction'] * 100:g}% of {len(s['awake_hours']) * 365} hours     |     Unmet heating and cooling limited to {s['unmet_h_limit']} h/year",
+                f"Awake test     |PMV| <= {s['pmv_limit']} and PPD <= {s['ppd_limit']}% during at least {s['comfort_fraction'] * 100:g}% of {len(s['awake_hours']) * 365} hours     |     "
+                + ("Occupied unmet " if "operation" in base else "Unmet ")
+                + f"heating and cooling limited to {s['unmet_h_limit']} h/year",
                 f"Relative speed   {s['vr_ms']} and {s['sensitivity_ms']} m/s     |     Activity   {s['met']} met     |     May to September   {s['summer_clo']} clo     |     Other months   {s['winter_clo']} clo",
                 "RH out shows awake hours outside 30 to 70 percent humidity as a diagnostic. The task has no humidification or dehumidification criterion.",
                 "Hour-ending local times   "
@@ -659,6 +661,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
     if "room_program" in b:
         from .program import pages as program_pages
         program_pages(base["zones"],b,page,row,txt,ink,rust)
+    if "operation" in base:
+        from .operation import pages as operation_pages
+
+        operation_pages(base, s, page, row, txt, ink, rust)
     if "revision" in perf:
         from bsa.split_system.revision import pages
         pages(perf["revision"],page,row,txt,ink,rust)

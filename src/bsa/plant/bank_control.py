@@ -4,7 +4,7 @@ IdealLoads actuators impose the common discharge on EnergyPlus thermal zones.
 These are idealised air and coil balances, not rated equipment performance.
 """
 
-from bsa.roomair import energy
+from bsa.roomair import energy, program
 
 
 def equipment(put, k):
@@ -295,19 +295,7 @@ def controls(put, banks, b, rooms):
         put("Schedule:Constant", name, "Any", val)
     put("ScheduleTypeLimits", "Any")
     put("ThermostatSetpoint:DualSetpoint", "Range", "Heat", "Cool")
-    hours = []
-    for i in range(1, 25):
-        hours.extend(
-            [f"Until: {i:02d}:00", int(i in b["simulation"]["operating_hours"])]
-        )
-    put(
-        "Schedule:Compact",
-        "Running",
-        "Fraction",
-        "Through: 12/31",
-        "For: AllDays",
-        *hours,
-    )
+    program.schedule(put, b["simulation"], operating=True)
     put("EnergyManagementSystem:Sensor", "RunSignal", "Running", "Schedule Value")
     put("EnergyManagementSystem:Sensor", "PeopleOn", "Occupied", "Schedule Value")
     for var, sensor in [

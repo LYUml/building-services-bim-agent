@@ -495,6 +495,7 @@ def run(model, brief, issued, out):
         or "near_rating" in annual
         or opening_study
         or "distribution" in info
+        or "operating_hours" in b.get("simulation", {})
     ):
         from pypdf import PdfReader
 
@@ -550,6 +551,12 @@ def run(model, brief, issued, out):
         from bsa.roomair import program
 
         program.verify_native(receipt, rows)
+        if "operating_hours" in b.get("simulation", {}):
+            from bsa.roomair import operation
+
+            program.verify_report(content, annual["base"]["zones"])
+            operation.verify_report(content, annual["base"])
+            operation.check_receipt(info, annual["base"], measured)
     if service:
         from bsa.roomair.annual import replay_base
         from bsa.split_system import wind

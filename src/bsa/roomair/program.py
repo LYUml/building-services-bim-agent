@@ -131,6 +131,11 @@ def requirements(room, b, *, central=False):
             fan_efficiency=oa["fan_efficiency"],
             ventilation_system="External balanced supply and exhaust during occupied hours",
         )
+        if "operating_hours" in b.get("simulation", {}):
+            fans.update(
+                ventilation_system="External balanced supply and exhaust during system hours",
+                duty_periods=periods(b["simulation"]),
+            )
     return dict(
         use=name,
         people=count,
@@ -161,13 +166,49 @@ def design_gains(room, b):
     return p
 
 
-def schedule(put, config):
+def validate_hours(config):
+    for name in ("awake_hours", "operating_hours"):
+        hours = config.get(name)
+        if (
+            not isinstance(hours, list)
+            or not hours
+            or any(type(h) is not int or h < 1 or h > 24 for h in hours)
+            or len(set(hours)) != len(hours)
+        ):
+            raise ValueError("Distinct hour-ending times required for " + name)
+    if not set(config["awake_hours"]) <= set(config["operating_hours"]):
+        raise ValueError("No common air supply during occupancy")
+
+
+def periods(config):
+    """Compact local time intervals, including discontinuous and overnight runs."""
+    validate_hours(config)
+
+    def block(hours):
+        intervals = []
+        for end in sorted(hours):
+            if intervals and intervals[-1][1] == end - 1:
+                intervals[-1][1] = end
+            else:
+                intervals.append([end - 1, end])
+        return ", ".join(f"{start:02d}-{end:02d}" for start, end in intervals)
+
+    return {
+        "air": block(config["operating_hours"]),
+        "people": block(config["awake_hours"]),
+    }
+
+
+def schedule(put, config, *, operating=False):
+    if operating:
+        validate_hours(config)
+    active = config["operating_hours" if operating else "awake_hours"]
     hours = []
     for i in range(1, 25):
-        hours.extend([f"Until: {i:02d}:00", int(i in config["awake_hours"])])
+        hours.extend([f"Until: {i:02d}:00", int(i in active)])
     put(
         "Schedule:Compact",
-        "Occupied",
+        "Running" if operating else "Occupied",
         "Fraction",
         "Through: 12/31",
         "For: AllDays",
@@ -203,7 +244,7 @@ def objects(put, k, p):
         "ZoneVentilation:DesignFlowRate",
         k + "Outdoor",
         k,
-        "Occupied",
+        "Running" if "duty_periods" in p else "Occupied",
         "Flow/Zone",
         p["outdoor_lps"] / 1000,
         "",
@@ -238,15 +279,16 @@ LATENT = "Other Equipment Latent Gain Energy"
 TITLE = "Occupied loads and outdoor air"
 
 
-def reconcile(room, b, awake, val, equal):
+def reconcile(room, b, awake, val, equal, *, operating=None):
     k = room["key"]
     gains = design_gains(room, b)
     flow = val(k, FLOW, "m3/s") * 1000
     fans = val(k, POWER) / 3600000
-    equal(flow, awake * gains["outdoor_lps"], k + " outdoor flow")
-    equal(
-        fans, awake * 2 * gains["fan_each_w"] / 1000, k + " balanced ventilation fans"
-    )
+    if ("duty_periods" in gains) != (operating is not None):
+        raise ValueError("Missing or unexpected ventilation hours " + k)
+    on = awake if operating is None else operating
+    equal(flow, on * gains["outdoor_lps"], k + " outdoor flow")
+    equal(fans, on * 2 * gains["fan_each_w"] / 1000, k + " balanced ventilation fans")
     for source, code, watt in (
         ("SENSIBLE", SENSIBLE, "sensible_w"),
         ("LATENT", LATENT, "latent_w"),
@@ -257,15 +299,19 @@ def reconcile(room, b, awake, val, equal):
     return dict(
         **gains,
         occupied_hours=int(awake.sum()),
-        min_on_lps=float(flow[awake].min()),
-        max_off_lps=float(flow[~awake].max()) if (~awake).any() else None,
+        min_on_lps=float(flow[on].min()),
+        max_off_lps=float(flow[~on].max()) if (~on).any() else None,
         volume_m3=float(flow.sum() * 3.6),
         vent_fans_kwh=float(fans.sum()),
     ), fans
 
 
 def comment(p):
-    return f"People {p['people']} / OA {p['outdoor_lps']:.2f} L/s / Existing balanced / Verify"
+    line = f"People {p['people']} / OA {p['outdoor_lps']:.2f} L/s / Existing balanced / Verify"
+    if "duty_periods" in p:
+        duty = p["duty_periods"]
+        line += f" / Air {duty['air']} / Occupied {duty['people']} local"
+    return line
 
 
 def verify_native(receipt, rows):
@@ -284,6 +330,17 @@ def label(k, p, zone=None):
     return f"{k}  {p['people']}p  {p['outdoor_lps']:.2f}"
 
 
+def plan_header(annual):
+    schedule = annual["base"].get("operation")
+    if schedule is None:
+        return "Design people and outdoor L/s    /    Existing balanced air    /    Verify on site"
+    periods = schedule["periods"]
+    duty = f"Air {periods['air']}    /    Occupied {periods['people']} local"
+    if len(duty) > 66:
+        duty = "Daily air and occupancy periods in performance report"
+    return "People and outdoor L/s    /    Verify balanced air    /    " + duty
+
+
 def verify_sheet(export, sheet, level, annual):
     import ezdxf
 
@@ -293,6 +350,10 @@ def verify_sheet(export, sheet, level, annual):
         ((e.dxf.insert.x - x0) / scale, (e.dxf.insert.y - y0) / scale, e.dxf.text)
         for e in ezdxf.readfile(export).modelspace().query("TEXT")
     ]
+    if "operation" in annual["base"] and [
+        s for x, y, s in texts if abs(x - 524) < 0.05 and abs(y - 395) < 0.05
+    ] != [plan_header(annual)]:
+        raise ValueError("Reopened ventilation hours on " + sheet["number"])
     for i, r in enumerate(level["rooms"]):
         k = r["key"]
         p = annual["base"]["zones"][r.get("zone_key", k)]["program"]
@@ -369,7 +430,9 @@ def pages(zones, b, page, row, txt, ink, rust):
         txt(
             37,
             501,
-            "Min L/s is the lowest simulated occupied flow. Scheduled people and ventilation are off outside the project occupied hours.",
+            "Min L/s covers every enabled hour including preconditioning. See the operating schedule for air and occupancy periods."
+            if "operating_hours" in b["simulation"]
+            else "Min L/s is the lowest simulated occupied flow. Scheduled people and ventilation are off outside the project occupied hours.",
             10,
         )
         txt(

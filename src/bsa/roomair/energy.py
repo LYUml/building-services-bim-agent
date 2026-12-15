@@ -128,10 +128,17 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
             ]
         )
     put("Schedule:Compact", "Use", "Fraction", "Through: 12/31", "For: AllDays", *slots)
+    timed = shared is None and "operating_hours" in config
+    if timed and "room_program" not in b:
+        raise ValueError("Scheduled ventilation requires a room programme")
     if "room_program" in b:
         from . import program
 
         program.schedule(put, config)
+        if timed:
+            program.schedule(put, config, operating=True)
+            for key in ("Running", "Occupied"):
+                put("Output:Variable", key, "Schedule Value", "Hourly")
     exposed = {key for key in ("base", "roof") if any(r[key] for r in rooms)}
     if any(e["out"] for r in rooms for e in r["edges"]):
         exposed.add("wall")
@@ -335,7 +342,7 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
             0,
             0,
             0,
-            "",
+            "Running" if timed else "",
             "",
             "DrawThrough",
             config["fan_efficiency"],
@@ -365,7 +372,7 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
     if shared is not None:
         shared(put)
     put("Output:SQLite", "SimpleAndTabular")
-    if "control_study" in b:
+    if "control_study" in b or timed:
         for mode in ("Heating", "Cooling"):
             put(
                 "Output:Variable",
