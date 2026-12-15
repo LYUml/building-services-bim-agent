@@ -1,0 +1,57 @@
+{
+  "schema": "bsa.air-floor-order/1",
+  "project": "Golden Nugget, Graz",
+  "source": "https://blogs.autodesk.com/bimblog/bibliothek/golden-nugget/",
+  "level": "HG_EG_FBOK",
+  "level_id": 1522955,
+  "model": "BIM_Projekt_Golden_Nugget-Gebaeudetechnik.rvt",
+  "link": "BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau.rvt",
+  "files": {
+    "BIM_Projekt_Golden_Nugget-Architektur_und_Ingenieurbau.rvt": "9ea803946f30332174bef69fb833a566bce13c5fb61b229df98af1e340fbba18",
+    "BIM_Projekt_Golden_Nugget-Gebaeudetechnik.rvt": "fcb84423f8310d1c31ed68df441e9e48c42d6b9778cba6c5da8d4f66d5a0b8fe"
+  },
+  "scope": "Review the main and primary floor. Restore the required duty on a presently unloaded terminal, check its path to the supply equipment and preserve the adjacent branches and secondary option.",
+  "design_scope": "main_and_primary",
+  "terminal": {
+    "uid": "5e114173-0e17-4ab0-a682-1f25c936fd9b-002e1681",
+    "mark": "64",
+    "room_uid": "c129c52e-c25f-42f2-abdc-43261df6f547-00148212",
+    "initial_xyz_mm": [
+      27351.917,
+      4917.7179,
+      750.0001
+    ],
+    "initial_l_s": 35
+  },
+  "change": {
+    "target_xyz_mm": [
+      27345.868076,
+      5117.626405,
+      750.0001
+    ],
+    "target_l_s": 45,
+    "authority": "Development exercise only. Set 35 L/s at initial issue and 45 L/s after moving the floor outlet 200 mm along the final straight duct away from the controller. No surveyed load or field measurement is implied."
+  },
+  "handoff": {
+    "uid": "2e2aa8e2-a360-4071-ba37-a10119284b3c-00482367",
+    "port": 1,
+    "inlet": 2
+  },
+  "supply_path": {
+    "equipment": {
+      "uid": "757c0ae1-d4a7-4664-871d-aa7eab76ef0e-002e1bfb",
+      "port": 2
+    },
+    "passages": [
+      {
+        "uid": "870e077d-411d-47d4-a648-448dde90dfcc-002fd64f",
+        "inlet": 1,
+        "outlet": 2
+      }
+    ],
+    "existing_round_rim_mm": 0.2,
+    "rim_basis": "Development tolerance for the model geometry of existing circular joints only. Confirm fit and sealing on site."
+  },
+  "position_tolerance_mm": 0.5,
+  "flow_tolerance_l_s": 0.01
+}

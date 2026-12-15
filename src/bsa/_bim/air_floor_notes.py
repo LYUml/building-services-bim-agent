@@ -1,5 +1,6 @@
 """Editable schedule notes for a checked supply route and its remaining uncertainties."""
 
+import math
 from .air_floor_duties import summary
 
 
@@ -79,6 +80,12 @@ def section(work, order, record):
         )
         note("boundary", "Trace to the equipment outlet remains unverified.")
     note("limits", "Items for review", True)
+    if evidence["upstream"] and evidence["upstream"].get("inclined_joints"):
+        note(
+            "fit",
+            f"Check {r['inclined_joints']} inclined round joints    /    "
+            f"Rim offset bound {math.ceil(1000 * r['max_rim_mm']) / 1000:.3f} mm    /    Limit {r['rim_limit_mm']:g} mm",
+        )
     if evidence["existing_unverified"]:
         note(
             "zeros",

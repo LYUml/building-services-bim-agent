@@ -8,11 +8,29 @@ Run the following in a newly extracted release on a Windows machine with the two
 .\Setup.cmd
 $setup = Get-Content .bsa/setup-result.json -Raw | ConvertFrom-Json
 $projectPython = $setup.python
-$revisedFloor = Join-Path (Resolve-Path runs) 'HG EG coordinated issue'
+$env:BSA_PROJECT_ROOT = Split-Path $setup.floor_issue
+$revisedFloor = Join-Path $env:BSA_PROJECT_ROOT 'HG EG coordinated issue'
 & $projectPython -m bsa.cli coordination issue-air-floor $setup.floor_order --models $setup.floor_original_models --prior $setup.floor_issue --out $revisedFloor
 ```
 
 `air-issue.json` identifies the issued RVT and each DWG and plot. `initial-review.json` and `final-review.json` report the observed design findings. The correction moves the existing outlet, drop and elbow along the straight approach to the fixed damper. The two independently reopened sheets retain the original sheet, plan and text-note identities. The native schedule shared fields and the leader are refreshed from the changed model.
+
+### Restore an unloaded branch before moving it
+
+[The second order](offset-branch.json) uses the same original models. It specifies two development duties. Neither represents a survey of the existing use. Run in a fresh project with the installed hosts. The first command checks the original source, corrects the specified zero and issues the model. The second revises that issue.
+
+```powershell
+$env:BSA_PROJECT_ROOT = Split-Path $setup.floor_issue
+$order = Resolve-Path benchmarks/issued-revision/offset-branch.json
+$initial = Join-Path $env:BSA_PROJECT_ROOT 'Offset initial'
+$change = Join-Path $env:BSA_PROJECT_ROOT 'Offset moved'
+& $projectPython -m bsa.cli coordination issue-air-floor $order --models $setup.floor_original_models --out $initial
+& $projectPython -m bsa.cli coordination issue-air-floor $order --models $setup.floor_original_models --prior $initial --out $change
+```
+
+The same operation is available as `bsa_issue_air_floor` with project-relative inputs. Each new issue retains the exact work order under `order.json`. Do not edit a saved issue in place. Pass a new order for a different instruction. The correction follows an unbranched rigid run with two-port elbows, transitions and unions. The nearest aligned horizontal length absorbs the displacement. The run ends at the specified accessory. No side takeoff, flex run, sloped move, reversal, room boundary crossing or unrelated translation is permitted. Check clearances and obstructions separately.
+
+Opposed normals remain the default. A project can specify `supply_path.existing_round_rim_mm` and `rim_basis` for an existing circular joint. The sum of the centre offset, radius difference and maximum rim displacement due to rotation must fit inside this limit. The limit cannot exceed 0.5 mm or the project position tolerance. New deviations fail. Existing deviations cannot increase beyond 0.001 mm of numerical allowance. Read the affected port IDs from `existing_rim_mm` in the path record. This modelling allowance does not establish installation fit.
 
 ### Trace a change to the supply equipment
 

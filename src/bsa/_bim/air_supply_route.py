@@ -24,7 +24,7 @@ def axes(port):
     return basis
 
 
-def match_faces(p, other, alignment):
+def match_faces(p, other, alignment, rim_limit=None):
     """Return True only for a verified interchange of the local width and height axes."""
     a, b = axes(p), axes(other)
     sizes = p["size_mm"], other["size_mm"]
@@ -34,7 +34,6 @@ def match_faces(p, other, alignment):
         or p["shape"] not in ("Round", "Rectangular", "Oval")
         or any(len(v) != 3 or not all(map(finite, v)) for v in positions)
         or math.dist(*positions) > alignment
-        or dot(a[2], b[2]) > -1 + 1e-7
         or any(
             len(row) != (1 if p["shape"] == "Round" else 2)
             or any(not finite(x) or x <= 0 for x in row)
@@ -50,10 +49,20 @@ def match_faces(p, other, alignment):
             raise ValueError("Misaligned noncircular port axes")
     if any(abs(m - n) > 0.001 for m, n in zip(x, y[::-1] if swap else y, strict=True)):
         raise ValueError("Incompatible physical sections")
-    return swap
+    error = None
+    if dot(a[2], b[2]) > -1 + 1e-7:
+        if p["shape"] != "Round" or rim_limit is None or dot(a[2], b[2]) >= 0:
+            raise ValueError("Port normals are not opposed")
+        # Rotating one circular face onto the other sweeps a chord at the rim.
+        # The chord, centre offset and radius difference bound the mismatch.
+        chord = math.dist(a[2], [-u for u in b[2]]) * max(x[0], y[0]) / 2
+        error = math.dist(*positions) + chord + abs(x[0] - y[0]) / 2
+        if error > rim_limit:
+            raise ValueError("Circular rim mismatch exceeds the work order")
+    return swap, error
 
 
-def pair(rows, key, p, alignment, tolerance):
+def pair(rows, key, p, alignment, tolerance, rim_limit):
     if not p["connected"] or len(p["peers"]) != 1:
         raise ValueError(f"Open or ambiguous physical port at {key}, {p['id']}")
     k, j = p["peers"][0]
@@ -69,14 +78,26 @@ def pair(rows, key, p, alignment, tolerance):
     ):
         raise ValueError(f"Peer airflow mismatch at {k}, {j}")
     try:
-        swap = match_faces(p, q, alignment)
+        swap, offset = match_faces(p, q, alignment, rim_limit)
     except ValueError as exc:
         raise ValueError(f"{exc} at {key}, {p['id']} and {k}, {j}") from exc
-    return k, j, swap
+    return k, j, swap, offset
 
 
 def passages(order):
     gate = order["handoff"]
+    spec = order["supply_path"]
+    if "existing_round_rim_mm" in spec:
+        limit = spec["existing_round_rim_mm"]
+        if (
+            not finite(limit)
+            or not 0 < limit <= min(0.5, order["position_tolerance_mm"])
+            or not isinstance(spec.get("rim_basis"), str)
+            or not spec["rim_basis"].strip()
+        ):
+            raise ValueError(
+                "Specify a sourced rim tolerance within the position tolerance"
+            )
     source = order["supply_path"]["equipment"]
     if (
         not source.get("uid")
@@ -105,6 +126,7 @@ def observe(order, context, route, *, baseline=False):
     tol = order["flow_tolerance_l_s"]
     alignment = min(order["position_tolerance_mm"], 0.5)
     allowed = passages(order)
+    limit = order["supply_path"].get("existing_round_rim_mm")
     walk = []
     visited = set()
     key = route[0]
@@ -148,6 +170,7 @@ def observe(order, context, route, *, baseline=False):
         weights = {}
         mates = {}
         turned = False
+        residuals = {}
         for j, p in ports.items():
             supply(p, "In" if j == inlet else "Out", key)
             value = p["flow_l_s"]
@@ -157,7 +180,9 @@ def observe(order, context, route, *, baseline=False):
                 or (not baseline and j in (inlet, outgoing) and value == 0)
             ):
                 raise ValueError(f"Invalid flow at {key}, {j}")
-            k, end, swap = pair(rows, key, p, alignment, tol)
+            k, end, swap, offset = pair(rows, key, p, alignment, tol, limit)
+            if offset is not None:
+                residuals[j] = offset
             weights[j] = value
             mates[j] = (k, end, rows[k]["uid"])
             if j == inlet:
@@ -189,6 +214,7 @@ def observe(order, context, route, *, baseline=False):
                 sections={j: (p["shape"], p["size_mm"]) for j, p in ports.items()},
                 peers=mates,
                 flows=weights,
+                existing_rim_mm=residuals,
             )
         )
         if source:
@@ -208,8 +234,14 @@ def compare(order, before, after, route, target):
     if abs(first["flows"][first["inlet"]] - target) > tol:
         raise ValueError("Wrong terminal port duty")
     for a, b in zip(old, new, strict=True):
-        if any(a[k] != b[k] for k in a if k != "flows"):
+        if any(a[k] != b[k] for k in a if k not in {"flows", "existing_rim_mm"}):
             raise ValueError(f"Supply path or section changed at {a['member']}")
+        for port, error in b["existing_rim_mm"].items():
+            prior = a["existing_rim_mm"].get(port)
+            if prior is None or error > prior + 0.001:
+                raise ValueError(
+                    f"New or increased rim mismatch at {b['member']}, {port}"
+                )
         for j, v in b["flows"].items():
             change = delta if j in (b["inlet"], b["outlet"]) else 0
             if abs(v - a["flows"][j] - change) > tol:
@@ -229,6 +261,18 @@ def compare(order, before, after, route, target):
         connections=len(new) - 1,
         interchanged_axes=sum(e["interchanged_axes"] for e in new),
     )
+    inclined = {
+        tuple(sorted(((e["member"], j), e["peers"][j][:2]))): error
+        for e in new
+        for j, error in e["existing_rim_mm"].items()
+    }
+    if inclined:
+        summary.update(
+            inclined_joints=len(inclined),
+            max_rim_mm=max(inclined.values()),
+            rim_limit_mm=order["supply_path"]["existing_round_rim_mm"],
+            rim_basis=order["supply_path"]["rim_basis"],
+        )
     return dict(
         summary=summary,
         path=new,

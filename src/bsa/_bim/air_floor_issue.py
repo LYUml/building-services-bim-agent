@@ -1,5 +1,7 @@
 """Issue and revise a saved mechanical floor, including model-bound native sheets."""
 import math
+import hashlib
+import json
 from pathlib import Path
 
 from . import air_floor_change, air_floor_duties, air_floor_notes, revit_batch, storey_issue, storey_rooms, workspace
@@ -18,6 +20,10 @@ def previous(root):
     report = storey_issue.read(root/"air-issue.json")
     if report.get("status")!="pass" or not report.get("saved_closed_reopened"):
         raise ValueError("A reopened and accepted prior issue is required")
+    snapshot = root/"order.json"
+    if (snapshot.exists() or report.get("order_snapshot")) and (
+            snapshot.is_symlink() or not snapshot.is_file() or file_hash(snapshot)!=report["order_sha256"]):
+        raise ValueError("The prior work order no longer matches the issue")
     model = local_rvt(root/"model",report["model_file"])
     if file_hash(model)!=report["model_sha256"]:
         raise ValueError("The saved model differs from the prior issue")
@@ -78,7 +84,9 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     order_file, models, out = (Path(p).resolve() for p in (order_file,models,out))
     if not workspace.allowed(order_file) or not workspace.intake_output(out):
         raise ValueError("Select a project work order and fresh issue directory")
-    order = storey_issue.read(order_file)
+    order_bytes = order_file.read_bytes()
+    order_digest = hashlib.sha256(order_bytes).hexdigest()
+    order = json.loads(order_bytes.decode("utf-8-sig"))
     air_floor_change.validate(order)
     if "supply_path" in order:
         from .air_supply_route import passages
@@ -103,6 +111,9 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         if file_hash(link)!=parent["link_sha256"]:
             raise ValueError("The previous architectural link has changed")
     out.mkdir(parents=True,exist_ok=False)
+    order_snapshot = out/"order.json"
+    with order_snapshot.open("xb") as stream:
+        stream.write(order_bytes)
     folder = out/"model"
     folder.mkdir()
     import shutil
@@ -133,6 +144,8 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         updated = air_floor_change.reconcile(order,modified,revised=bool(parent))
         if updated["status"]!="pass":
             raise ValueError("The proposed native correction did not satisfy the design order: "+str(updated))
+        expected_change = air_floor_change.verify_change(original,modified,updated["route"],order["position_tolerance_mm"])
+        storey_issue.write(out/"modified-geometry.json",expected_change)
         checked = air_floor_duties.readback(order,original,modified,updated["route"],revised=bool(parent))
         storey_issue.write(out/"modified-duties.json",checked)
         if checked["status"]!="pass":
@@ -161,6 +174,8 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
         raise ValueError("The independently reopened issue failed the work order")
     storey_issue.write(out/"final-review.json",final)
     changed = air_floor_change.verify_change(original,after,final["route"],order["position_tolerance_mm"])
+    if changed != expected_change:
+        raise ValueError("The physical branch change differs after reopening")
     result = storey_issue.compare(modified,after,sheets,work)
     if result["schedule_members"]!=duties["scheduled"]:
         raise ValueError("Incomplete airflow schedule coverage")
@@ -180,9 +195,11 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
                   preserved_alternative_members=len(storey_issue.read(out/"preserved-options.json")),
                   schema="bsa.air-floor-issue/1",status=final["status"],level_id=order["level_id"],
                   original_sha256=order["files"][order["model"]],link_sha256=order["files"][order["link"]],
-                  model_sha256=file_hash(job["issued"]),order_sha256=file_hash(order_file),
+                  model_sha256=file_hash(job["issued"]),order_sha256=order_digest,order_snapshot=order_snapshot.name,
                   prior_model_sha256=parent["model_sha256"] if parent else None,
                   issued=job["issued"],revit_exit_code=exit_code,sheet_identity=identities,changes=changed,
                   correction=first["correction"],saved_closed_reopened=native["saved_closed_reopened"])
+    if any(file_hash(p)!=order_digest for p in (order_file, order_snapshot)):
+        raise ValueError("The work order changed during issue")
     storey_issue.write(out/"air-issue.json",result)
     return result
