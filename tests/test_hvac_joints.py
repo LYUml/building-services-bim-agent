@@ -515,7 +515,7 @@ def test_design_port_looks_up_exact_native_type():
     assert joints.compile_plan(data, rows[:1])["holds"]
 
 
-@pytest.mark.parametrize("fault", ["width", "roll", "size", "ok"])
+@pytest.mark.parametrize("fault", ["width", "roll", "size", "transposed", "ok"])
 def test_reopened_rectangular_face_must_retain_profile_and_roll(fault):
     a, b = [0, 0, 0], [0, 1, 0]
     data, _ = rectangular(inventory(run(1, "A", a, b), run(2, "B", b, [0, 2, 0])), [])
@@ -529,6 +529,8 @@ def test_reopened_rectangular_face_must_retain_profile_and_roll(fault):
         p.update(width_mm=150, height_mm=400)
     if fault == "size":
         p["height_mm"] += 0.02
+    if fault == "transposed":
+        p.update(width_mm=150, height_mm=400, width_axis=[0, 0, 1])
     _, ports = joint_check.index(data)
     call = dict(
         type_id=4,
@@ -536,11 +538,98 @@ def test_reopened_rectangular_face_must_retain_profile_and_roll(fault):
         system_type="Supply",
         ports=[dict(domain="DomainHvac")],
     )
-    if fault == "ok":
+    if fault in ("ok", "transposed"):
         assert joint_check.face(("A", 1), ports, call) == ("B", 0)
     else:
         with pytest.raises(ValueError, match="sections differ"):
             joint_check.face(("A", 1), ports, call)
+
+
+@pytest.mark.parametrize(
+    "case,alignment",
+    [
+        ("same", "aligned"),
+        ("flip", "aligned"),
+        ("turned", "transposed"),
+        ("missing", "unknown frame"),
+        ("skew", "unknown frame"),
+        ("twist", "incompatible roll"),
+        ("lost", "unknown dimensions"),
+        ("wrong", "dimensions differ across a quarter turn"),
+        ("swapped", "dimensions differ on parallel axes"),
+        ("back", "normals not opposed"),
+        ("square", "transposed"),
+    ],
+)
+def test_rectangular_passage_in_shared_frame(case, alignment):
+    from bsa.plant import continuity
+
+    a, b, c = [0, 0, 0], [1, 1, 0], [2, 2, 0]
+    size = 400 if case == "square" else 150
+    data, _ = rectangular(
+        inventory(run(1, "A", a, b), run(2, "B", b, c)), [], height=size
+    )
+    x, y = data["elements"]
+    x["role"] = "MechanicalEquipment"
+    y["role"] = "DuctTerminal"
+    # Keep just the corresponding two end faces, with opposed normals.
+    x["connectors"] = x["connectors"][1:]
+    y["connectors"] = y["connectors"][:1]
+    pair(x, 0, y, 0)
+    for e, direction in ((x, "Out"), (y, "In")):
+        e["connectors"][0].update(flow_m3h=120, direction=direction)
+    p = x["connectors"][0]
+    q = y["connectors"][0]
+    if case == "flip":
+        q["width_axis"] = p["width_axis"]
+    if case in ("square", "turned", "wrong"):
+        q["width_axis"] = [0, 0, -1]
+    if case in ("turned", "swapped"):
+        q.update(width_mm=150, height_mm=400)
+    if case == "missing":
+        q["width_axis"] = None
+    if case == "skew":
+        q["width_axis"] = q["normal"]
+    if case == "back":
+        q["normal"] = p["normal"]
+    if case == "lost":
+        q.pop("height_mm")
+    if case == "twist":
+        q["width_axis"] = [0.5, -0.5, 2**-0.5]
+    proof = continuity.inspect(data["elements"])
+    assert proof["reciprocal_pairs"] == 1
+    assert proof["rectangular_joints"]["counts"] == {alignment: 1}
+    if alignment in ("transposed", "aligned"):
+        assert not proof["faults"] and not proof["pending"]
+        assert len(proof["paths"]) == 1
+        assert len(proof["rectangular_joints"]["transposed"]) == int(
+            alignment == "transposed"
+        )
+    else:
+        assert not proof["paths"]
+        issues = proof["pending" if alignment.startswith("unknown") else "faults"]
+        assert any(
+            row["reason"].endswith(alignment) and row["peer"]["mark"] == "B"
+            for row in issues
+        )
+
+
+def test_device_face_order_uses_roll_before_authoring():
+    data, _ = rectangular(
+        inventory(run(1, "A", [0, 0, 0], [0, 0, 1]), run(2, "B", [0, 0, 1], [0, 0, 2])),
+        [],
+    )
+    a, b = data["elements"]
+    b["role"] = "DuctTerminal"
+    p = a["connectors"][1]
+    q = b["connectors"][0]
+    p["width_axis"] = [1, 0, 0]
+    q.update(width_axis=[0, 1, 0], width_mm=150, height_mm=400)
+    row = request("JOIN", ["A", "B"], [0, 0, 1])
+    assert joints.match(row, dict(A=a, B=b))["kind"] == "device"
+    q["width_axis"] = [1, 0, 0]
+    with pytest.raises(ValueError, match="Mismatched"):
+        joints.match(row, dict(A=a, B=b))
 
 
 def pair(a, i, b, j):

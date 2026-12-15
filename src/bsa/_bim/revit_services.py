@@ -140,6 +140,8 @@ def observe(model, out, revit, runner):
     )
     locations = warning_locations(capture)
     graph = continuity.inspect(elements, locations["warnings"])
+    if "rectangular_joints" in graph:
+        metadata["rectangular_joint_profiles"] = graph["rectangular_joints"]["counts"]
     drains = graph["condensate"]
     path = out / "physical-paths.json"
     write(path, dict(capture_sha256=metadata["capture_sha256"], **graph))

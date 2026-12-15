@@ -110,6 +110,8 @@ For a combined revision pass the optional joint `intent` to the same tool or use
 
 ## Reopen a standalone HVAC submission
 
+For rectangular ducts inspect `model.rectangular_joint_profiles` and `physical-paths.json`. The reader keeps the two Revit port references and compares their dimensions along the observed axes in the same coordinate frame. A quarter turn with transposed width and height can describe the same opening. The `rectangular_joints.transposed` records identify both ports, their original sizes and the directions used. A different opening or roll interrupts air path verification. Missing or invalid axes put the joint on hold. The physical pair count includes all reciprocal references, including those with a section fault. Inspect the fitting body, clearances and fabrication details separately.
+
 Use `bsa_reopen_hvac` with project paths `model`, `out` and an optional ordered list `drawings`. Configure Revit, the pinned runner and AutoCAD Core Console at server start. Use a new destination for every capture. For a trusted standalone RVT saved in the installed version, the tool opens a private copy and closes it without saving. It records all supported air and piping elements, including unmarked equipment, and collects ports independently of the author's element list. Each supplied DWG is opened on a separate copy in AutoCAD. Compare the file digests with the locked submission.
 
 Example from PowerShell with the installed CLI and a selected project root

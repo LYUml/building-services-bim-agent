@@ -2,7 +2,7 @@
 
 from collections import Counter
 from math import dist, isfinite
-from . import joints, continuity
+from . import joints, continuity, rectangular_faces
 
 
 def index(capture):
@@ -37,17 +37,18 @@ def face(key, pins, request):
         ):
             raise ValueError("Connected to a different service")
     cos = -0.9997 if request["classification"] == "Sanitary" else -0.999999
-    if (
-        dist(p["origin_m"], q["origin_m"]) > joints.JOINT_TOL
-        or joints.dot(p["normal"], q["normal"]) > cos
-        or p["shape"] != q["shape"]
-        or any(
-            abs(x - y) > 0.01
-            for x, y in zip(joints.dimensions(p), joints.dimensions(q), strict=True)
+    if p["shape"] == "Rectangular":
+        compatible = rectangular_faces.compare(p, q) in rectangular_faces.MATCH
+    else:
+        compatible = (
+            p["shape"] == q["shape"]
+            and joints.dot(p["normal"], q["normal"]) <= cos
+            and all(
+                abs(x - y) <= 0.01
+                for x, y in zip(joints.dimensions(p), joints.dimensions(q), strict=True)
+            )
         )
-        or p["shape"] == "Rectangular"
-        and abs(joints.dot(p["width_axis"], q["width_axis"])) < 0.999999
-    ):
+    if dist(p["origin_m"], q["origin_m"]) > joints.JOINT_TOL or not compatible:
         raise ValueError("Opposed faces do not coincide or sections differ")
     return peer
 

@@ -69,7 +69,7 @@ def catalogue():
     rows.append(('partitioned room design','bsa coordination design-room-air','bsa_design_room_air',
                  'IFC or surveyed rooms, openings and product brief','room loads, paired units, duct and throw checks'))
     rows.append(('author routed air circuits','bsa coordination author-air-network','bsa_author_air_network',
-                 'original IFC and bsa.routed-air/1 design or a terminal change against a prior issue','sized round air circuits, optional external DX pairs and gravity drains, reviewed native RVT, plans, registers, linked changes and source holds'))
+                 'original IFC and bsa.routed-air/1 design or a terminal change against a prior issue','sized round air circuits, optional fan selection with loaded filters, external DX pairs and gravity drains, reviewed native RVT, plans, registers, linked changes and source holds'))
     rows.append(('room HVAC delivery','bsa coordination deliver-hvac','bsa_deliver_hvac',
                  'IFC or surveyed rooms, room-air brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',

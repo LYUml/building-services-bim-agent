@@ -4,7 +4,7 @@ from collections import Counter
 from itertools import combinations
 import math
 
-from . import continuity
+from . import continuity, rectangular_faces
 
 
 POINT_TOL = 0.0001  # m, allows a design point rounded to 0.1 mm
@@ -139,6 +139,7 @@ def dimensions(p):
 
 def match(r, items):
     refs = []
+    faces = []
     types = set()
     for mark in r["members"]:
         if mark not in items:
@@ -164,6 +165,7 @@ def match(r, items):
         if len(pins) != 1:
             raise ValueError("Ambiguous or missing design port on " + mark)
         p = pins[0]
+        faces.append(p)
         if (
             p["connector_type"] != "End"
             or p["classification"] != r["classification"]
@@ -239,12 +241,9 @@ def match(r, items):
         )
         if not (a["curve"] and b["curve"]):
             tolerance = -0.9997 if r["classification"] == "Sanitary" else -0.999999
-            if (
-                not same
-                or cosine > tolerance
-                or a["shape"] == "Rectangular"
-                and abs(dot(a["width_axis"], b["width_axis"])) < 0.999999
-            ):
+            if a["shape"] == "Rectangular":
+                same = rectangular_faces.compare(*faces) in rectangular_faces.MATCH
+            if not same or cosine > tolerance:
                 raise ValueError("Mismatched device faces")
             if b["curve"]:
                 refs.reverse()

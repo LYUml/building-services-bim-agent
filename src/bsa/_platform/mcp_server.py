@@ -189,7 +189,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_author_air_network(model:str,design:str,out:str,revise_from:str|None=None)->dict[str,Any]:
-        """Size and author round air circuits from the original IFC and a bsa.routed-air/1 design. Optional services per AHU route direct outdoor DX pairs and gravity drains. Select rooms by guid and use. Without IFC spaces use a needs_use cell, use and basis. Retain receipt_sha256. For a terminal change supply a bsa.routed-air-change/1 order as design and the previous issue as revise_from. Rechecks Revit ports, duties, schedules and AutoCAD readback. For review only. Use bsa_deliver_hvac for full simulation."""
+        """Size and author round air circuits from an IFC and a bsa.routed-air/1 design. Set fans to select variable-speed fans and size ducts for clean and loaded filters, including a series inlet and outlet. Fan curves use m3/s, terminal loss_curve uses m3/h. Optional services per AHU route DX pairs and gravity drains. Select rooms by guid and use or a needs_use cell, use and basis. Retain receipt_sha256. For a bsa.routed-air-change/1 terminal order supply the previous issue as revise_from. Rechecks Revit ports, duties, schedules and AutoCAD readback. For review only. Use bsa_deliver_hvac for full simulation."""
         if not (revit and pyrevit_runner and options.get("autocad")):
             raise ValueError("Select Revit, the pinned runner and AutoCAD Core Console at server start")
         return invoke("bsa.plant.routed_issue.run",local(model),local(design),local(out),
@@ -232,7 +232,7 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
 
     @server.tool(annotations=write)
     def bsa_reopen_hvac(model:str,out:str,drawings:list[str]|None=None)->dict[str,Any]:
-        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air paths, duties, unmarked fitting proposals, named condensate routes, local falls, warning leads, straight service overlaps and native CAD exports in a new project folder. Read only. Review faults and pending evidence separately. No field, visual or engineering verdict."""
+        """Reopen private copies of a standalone same-version RVT and up to 32 DWGs in dedicated hosts. Record air paths, duties, rectangular connector profiles and roll, unmarked fitting proposals, named condensate routes, local falls, warning leads, straight overlaps and native CAD exports in a new project folder. Read only. Review faults and pending evidence separately. No field, visual or engineering verdict."""
         if not (revit and pyrevit_runner and (not drawings or options.get("autocad"))):
             raise ValueError("Select Revit and its runner at server start. Add AutoCAD for DWG readback.")
         return invoke("bsa.revit_services.run",local(model),local(out),drawings=[local(p) for p in drawings or []],

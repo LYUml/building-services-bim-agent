@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from math import dist, isfinite
 
 from bsa.port_paths import from_port
-from . import condensate
+from . import condensate, rectangular_faces
 
 
 AIR = "DomainHvac"
@@ -76,6 +76,8 @@ def inspect(elements, warnings=(), *, terminal_directions=None):
     ports, faults, pending = {}, [], []
     adjacency = defaultdict(set)
     pairs = set()
+    sections = Counter()
+    transposed = []
     terminal_keys = []
     equipment = set()
 
@@ -181,6 +183,27 @@ def inspect(elements, warnings=(), *, terminal_directions=None):
         pairs.add((key, other))
         if p["domain"] != AIR:
             continue
+        if "Rectangular" in (p.get("shape"), peer.get("shape")):
+            alignment = rectangular_faces.compare(p, peer)
+            sections[alignment] += 1
+            if alignment != "aligned":
+                details = dict(
+                    peer=location(other),
+                    sections_mm=[
+                        [v.get("width_mm"), v.get("height_mm")] for v in (p, peer)
+                    ],
+                    width_axes=[v.get("width_axis") for v in (p, peer)],
+                )
+                if alignment == "transposed":
+                    transposed.append(dict(**location(key), **details))
+                else:
+                    note(
+                        key,
+                        "rectangular joint / " + alignment,
+                        alignment.startswith("unknown"),
+                        **details,
+                    )
+                    continue
         if _flow(p) and _flow(peer):
             residual = p["flow_m3h"] - peer["flow_m3h"]
             if abs(residual) > DUTY_TOLERANCE:
@@ -285,6 +308,11 @@ def inspect(elements, warnings=(), *, terminal_directions=None):
         joint_tolerance_m=JOINT_TOLERANCE,
         duty_tolerance_m3h=DUTY_TOLERANCE,
         reciprocal_pairs=len(pairs),
+        **(
+            dict(rectangular_joints=dict(counts=dict(sections), transposed=transposed))
+            if sections
+            else {}
+        ),
         terminal_ports=len(terminal_keys),
         condensate=condensate.inspect(owners, ports, pairs, warnings),
         paths=paths,
