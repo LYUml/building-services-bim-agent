@@ -144,6 +144,14 @@ def test_shared_edges_split_at_t_junction_without_changing_survey(design):
 def test_adjoining_rooms_reopen_with_unique_shared_separators(tmp_path, design):
     from bsa.plant.issue import save
 
+    design["ceiling_reserves"] = {
+        "103": dict(
+            soffit_m=3.2,
+            depth_m=0.15,
+            basis="assumption",
+            source="Test | owner <note> / overhead",
+        )
+    }
     plan = adjoining_rooms(design)
     save(tmp_path / "plan.json", plan)
     receipt, status = native.author(
@@ -161,11 +169,22 @@ def test_adjoining_rooms_reopen_with_unique_shared_separators(tmp_path, design):
         {"101": 32, "102": 30, "103": 18}
     )
     assert issue.verify(plan, receipt)["rooms"] == 3
-    assert set(issue.issue_audit.certificate(tmp_path)["enclosures"]) == {
+    certificate = issue.issue_audit.certificate(tmp_path)
+    assert set(certificate["enclosures"]) == {
         "101",
         "102",
         "103",
     }
+    cap = certificate["ceiling_reserves"]["103"]
+    assert cap["underside_m"] == pytest.approx(3.05)
+    assert cap["volume_m3"] == pytest.approx(2.7)
+    capture = issue.read_json(tmp_path / "NativeReview/services.json")
+    for t in capture["air_tables"]:
+        if t["role"] in ("DuctTerminal", "DuctCurves"):
+            assert t["flow_format"]["factor_m3h"] == pytest.approx(3.6)
+    for e in capture["elements"]:
+        if e["role"] in ("DuctTerminal", "DuctCurves"):
+            assert e["displayed_flow"]["format"]["factor_m3h"] == pytest.approx(3.6)
 
 
 def test_metric_and_internal_levels_print_the_same_millimetre():
@@ -1257,6 +1276,169 @@ def test_surface_compared_to_all_feasible_sizes(design):
         if len(drops) == 3 and 12 + drops[0] + max(drops[1:]) <= 23:
             offers.append(cost(mm))
     assert cost([plan["ducts"][k]["mm"] for k in group]) == pytest.approx(min(offers))
+
+
+def test_room_ceiling_change_reselects_crossing_main_and_reopens_solid(
+    design, monkeypatch, tmp_path
+):
+    from bsa.plant import routed_report, ceiling_reserve
+    from pypdf import PdfReader
+
+    data = survey()
+    region = sh.union_all([sh.box(0, 0, 4, 2), sh.box(2.5, 2, 3.5, 5)])
+    room = data["elements"][0]
+    room["wkt"] = region.wkt
+    data["elements"].append(
+        dict(room, id="next", guid="B", wkt=sh.box(0, 0, 10, 8).difference(region).wkt)
+    )
+    data["rooms"]["B"] = {}
+    design["rooms"]["102"] = dict(guid="B", use="Office")
+    for k in ("Red", "Blue"):
+        design["nodes"][k]["room"] = "102"
+    design["nodes"]["AirBack"]["size"][2] = 0.175
+    design["circuits"]["Primary"].update(available_pa=31, reserve_pa=12)
+    monkeypatch.setattr(issue.ifc_survey, "survey", lambda *args: data)
+    before = issue.build(None, design, design["ifc_sha256"])
+    basis = dict(
+        soffit_m=2.91,
+        depth_m=0.15,
+        basis="brief",
+        source="Client | ceiling <zone> / test",
+    )
+    order = dict(
+        previous_sha256="a" * 64,
+        source="Ceiling only",
+        terminals={},
+        ceiling_reserves={"101": basis},
+    )
+    after, auto = revision.amend(
+        design, before, {}, ceiling_reserves=order["ceiling_reserves"]
+    )
+    assert not auto and "ceiling_reserves" not in design
+    plan = issue.build(None, after, design["ifc_sha256"])
+    assert plan["section_recovery"]["changes"]["Main"] == dict(
+        before_mm=200, after_mm=160
+    )
+    assert plan["pressure"]["Primary"]["final"]["required_pa"] <= 19
+    record = plan["ceiling_reserves"]["101"]
+    assert record["mark"] == "AT Floor 1 CZ-101"
+    assert {"AirBack", "Inlet", "Main"} == set(record["checked"])
+    assert record["clearance_m"] >= 0.02
+    live = mock_reopened(plan)
+    delta = revision.compare(
+        (design, before, mock_reopened(before)), plan, live, order, auto
+    )
+    assert delta["affected_circuits"] == ["Primary", "Return"]
+    assert delta["ceiling_changes"]["101"]["before"] is None
+    assert delta["unchanged_terminals"] == 3
+    ring = plan["levels"][0]["objects"]["CZ-101"][0]["rings"][0]
+    shape = dict(
+        mark=record["mark"],
+        id=42,
+        name=record["mark"],
+        volume_m3=region.area * 0.15,
+        lower=[[*p, 2.76] for p in ring],
+        upper=[[*p, 2.91] for p in reversed(ring)],
+    )
+    evidence = ceiling_reserve.verify(plan, [shape])
+    assert evidence["101"]["underside_m"] == 2.76
+    for invalid in (
+        [],
+        [shape, shape],
+        [dict(shape, name="bad")],
+        [dict(shape, volume_m3=2)],
+        [dict(shape, lower=shape["upper"])],
+        [dict(shape, upper=[[x + 0.01, y, z] for x, y, z in shape["upper"]])],
+    ):
+        with pytest.raises(ValueError, match="ceiling"):
+            ceiling_reserve.verify(plan, invalid)
+    plan["design_sha256"] = "f" * 64
+    proof = dict(
+        enclosures={"101": {}, "102": {}},
+        checked_ports=16,
+        terminal_routes=3,
+        condensate_routes=0,
+        sha256="a" * 64,
+        ceiling_reserves=evidence,
+    )
+    name, drawing = next(routed_sheets.ceiling_schedules(plan))
+    assert name == "M-801"
+    issue.drawing_document.validate(drawing)
+    path = tmp_path / "report.pdf"
+    routed_report.publish(path, plan, live, proof, {name: {}}, delta)
+    text = " ".join(page.extract_text() for page in PdfReader(path).pages)
+    assert "Overhead exclusions by room" in text and "150.0" in text
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    from check_routed_air import ceiling_check
+
+    segments = [[[*a, 0], [*b, 0]] for a, b in zip(ring, ring[1:])]
+    capture = dict(
+        enclosures=[dict(number="101", kind="Room", level_m=0, loops=[segments])],
+        ceiling_reserves=[shape],
+        elements=[dict(mark=k, origin_m=n["xyz"]) for k, n in after["nodes"].items()]
+        + [
+            dict(
+                mark=k,
+                native_class="Duct",
+                axis_m=[r["start"], r["end"]],
+                diameter_mm=r["mm"],
+            )
+            for k, r in plan["ducts"].items()
+        ],
+    )
+    cells = [
+        entity["text"]
+        for entity in drawing["entities"]
+        if entity["kind"] == "text" and entity["insert"][1] == 454
+    ]
+    fields = [token.strip() for token in text.splitlines()]
+
+    def replay():
+        return ceiling_check(
+            after, capture, plan["room_numbers"], {"101": cells}, fields
+        )
+
+    assert replay()["101"]["members"] == 3
+    cells[4] = "120.0"
+    with pytest.raises(ValueError, match="Ceiling schedule"):
+        replay()
+    cells[4] = "150.0"
+    fields[fields.index("150.0", fields.index("Overhead exclusions by room"))] = "140.0"
+    with pytest.raises(ValueError, match="Ceiling report"):
+        replay()
+    next(e for e in capture["elements"] if e["mark"] == "Main")["diameter_mm"] = 200
+    with pytest.raises(ValueError, match="Ceiling headroom"):
+        replay()
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("depth_m", 0),
+        ("depth_m", True),
+        ("source", ""),
+        ("basis", "guessed"),
+        ("soffit_m", 3.25),
+        ("soffit_m", 2.2),
+        ("soffit_m", float("nan")),
+    ],
+)
+def test_reject_unverified_ceiling(design, field, value):
+    limits = dict(soffit_m=3.2, depth_m=0.15, basis="brief", source="test")
+    limits[field] = value
+    design["ceiling_reserves"] = {"101": limits}
+    with pytest.raises(ValueError, match="soffit|ceiling|Ceiling"):
+        site.context(net.compile_network(design), survey(), design)
+
+
+def test_ceiling_zone_cannot_move_fixed_equipment(design):
+    design["ceiling_reserves"] = {
+        "101": dict(soffit_m=3, depth_m=0.15, basis="brief", source="test")
+    }
+    with pytest.raises(ValueError, match="Ceiling reserve 101 / Unit"):
+        issue.fit(net.size_network(design), survey(), design)
 
 
 def test_recover_from_blocked_upsize_without_reducing_reserve(

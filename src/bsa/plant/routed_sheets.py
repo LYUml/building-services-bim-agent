@@ -27,6 +27,13 @@ def cover(plan, register=False):
         ),
         label="HVAC    /    DUCTWORK",
         building="Air distribution",
+        **(
+            dict(
+                plan_note="For room soffits, restricted zones and governing service clearances see ceiling schedule M-801 onwards."
+            )
+            if plan.get("ceiling_reserves")
+            else {}
+        ),
         ifc_scope=dict(storey="Branch coordination"),
         units="Air in m3/h    /    Diameter in mm",
     )
@@ -115,6 +122,8 @@ def floor(plan, receipt, index, name):
     window = sh.box(*[v / 1000 for v in page.pt(24, 178) + page.pt(812, 518)])
     background = []
     for kind, els in lv["objects"].items():
+        if kind.startswith("CZ-"):
+            continue
         profiles = [sh.Polygon(s["rings"][0], s["rings"][1:]) for s in els]
         if profiles:
             background.append(
@@ -404,6 +413,72 @@ def drawings(plan, receipt):
         yield name, page.doc
     if "fans" in plan:
         yield from fan_schedules(plan, receipt)
+    if plan.get("ceiling_reserves"):
+        yield from ceiling_schedules(plan)
+
+
+def ceiling_schedules(plan):
+    rows = []
+    for room, v in sorted(plan["ceiling_reserves"].items()):
+        rows.append(
+            [
+                plan["room_numbers"][room],
+                str(v["level"]),
+                v["basis"],
+                elevation(v["soffit_m"]),
+                f"{v['depth_m'] * 1000:.1f}",
+                elevation(v["underside_m"]),
+                v["limiting_mark"],
+                elevation(v["underside_m"] - v["clearance_m"]),
+                f"{v['clearance_m'] * 1000:.1f}",
+                f"{v['minimum_clearance_m'] * 1000:.1f}",
+            ]
+        )
+    for start in range(0, len(rows), 24):
+        name = "M-" + str(801 + start // 24)
+        header = cover(plan, register=True)
+        header.update(
+            units="Level elevations in m    /    Depth and clearance in mm",
+            note="Keep the full room footprint clear between the lower limit and the declared soffit. Check supports and insulation separately.",
+        )
+        page = bank_sheet.Page(
+            header,
+            name,
+            "Ceiling coordination    /    Overhead exclusions",
+            1,
+            [0, 0],
+            register=True,
+        )
+        page.text(
+            15, 512, "ROOM LIMITS    /    Exclusions above air services", 4.4, True
+        )
+        page.text(
+            15,
+            497,
+            "EL uses the IFC datum. The governing mark has the smallest vertical gap to the underside of the reserved zone.",
+            3.4,
+        )
+        page.table(
+            14,
+            468,
+            808,
+            [0, 70, 113, 186, 262, 333, 408, 598, 680, 740],
+            [
+                "Room",
+                "Level",
+                "Basis",
+                "Soffit EL",
+                "Depth",
+                "Limit EL",
+                "Governing service",
+                "Top EL",
+                "Gap",
+                "Required",
+            ],
+            rows[start : start + 24],
+            14,
+        )
+        yield name, page.doc
 
 
 def fan_schedules(plan, receipt):

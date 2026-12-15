@@ -227,11 +227,38 @@ def spatial_record(e):
     return result
 
 
+def ceiling_record(e):
+    """Measure a proposed overhead exclusion on the independently opened model."""
+    result = dict(id=int(e.Id.Value), mark=text(e, BIP.ALL_MODEL_MARK))
+    try:
+        result["name"] = e.Name
+        solids = [
+            s for s in e.get_Geometry(DB.Options())
+            if isinstance(s, DB.Solid) and s.Volume > 0
+        ]
+        if len(solids) != 1:
+            raise ValueError("Expected one ceiling reserve solid")
+        result["volume_m3"] = solids[0].Volume * 0.3048**3
+        for face in solids[0].Faces:
+            if not isinstance(face, DB.PlanarFace) or abs(face.FaceNormal.Z) < 0.999999:
+                continue
+            key = "lower" if face.FaceNormal.Z < 0 else "upper"
+            loops = list(face.GetEdgesAsCurveLoops())
+            if len(loops) != 1 or key in result:
+                raise ValueError("Ambiguous ceiling face")
+            result[key] = [
+                xyz(p) for curve in loops[0] for p in list(curve.Tessellate())[:-1]
+            ]
+    except Exception as error:
+        result["unavailable"] = str(error)
+    return result
+
+
 def inventory():
     items, views, links = [], [], []
     systems = evaluate_air_systems(doc) if JOB.get("tables") else []
     pipes = evaluate_pipe_systems(doc) if JOB.get("tables") else []
-    schedules, enclosures = [], []
+    schedules, enclosures, reserves = [], [], []
     for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
         if isinstance(e, DB.View):
             if not e.IsTemplate and e.ViewType.ToString() in (
@@ -251,6 +278,12 @@ def inventory():
             links.append(int(e.Id.Value))
         elif isinstance(e, DB.SpatialElement):
             enclosures.append(spatial_record(e))
+        elif (
+            isinstance(e, DB.DirectShape)
+            and e.ApplicationId == "BSA"
+            and " CZ-" in (e.ApplicationDataId or "")
+        ):
+            reserves.append(ceiling_record(e))
         else:
             record = describe(e)
             if record is not None:
@@ -261,6 +294,7 @@ def inventory():
         frame="shared",
         elements=items,
         enclosures=enclosures,
+        ceiling_reserves=reserves,
         views=views,
         air_systems=systems,
         air_tables=[

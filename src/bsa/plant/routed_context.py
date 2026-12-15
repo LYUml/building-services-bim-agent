@@ -8,7 +8,7 @@ from shapely import affinity
 
 from bsa.field import spaces
 from bsa.split_system import ifc_voids, ifc_footprint
-from . import bank_space
+from . import bank_space, ceiling_reserve
 from .interference import SectionConflict
 from .routed_air import fields, identity
 from .wenta import number
@@ -256,6 +256,7 @@ def context(plan, data, source):
                 )
     if assigned != rooms.keys():
         raise ValueError("Unserved rooms " + str(sorted(rooms.keys() - assigned)))
+    ceiling_reserve.apply(plan, source, rooms, rows)
     if "services" in source:
         from . import routed_piping
 
@@ -294,6 +295,7 @@ def context(plan, data, source):
     if len(set(v.casefold() for v in numbers.values())) != len(numbers):
         numbers = {k: k for k in rooms}
     plan["room_numbers"] = numbers
+    ceiling_reserve.embed(plan)
     for level in plan["levels"]:
         for r in level["boundaries"]:
             r["key"] = numbers[r["key"]]

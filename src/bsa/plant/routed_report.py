@@ -617,4 +617,36 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                 ["Joint", "Connected runs", "East mm", "North mm", "Travel mm"],
                 offsets,
             )
+    if plan.get("ceiling_reserves"):
+        zones = []
+        for room, v in sorted(plan["ceiling_reserves"].items()):
+            actual = proof["ceiling_reserves"][room]
+            zones.append(
+                [
+                    plan["room_numbers"][room],
+                    str(actual["id"]),
+                    v["basis"],
+                    f"{actual['soffit_m']:+.3f}",
+                    f"{actual['underside_m']:+.3f}",
+                    f"{1000 * (actual['soffit_m'] - actual['underside_m']):.1f}",
+                    v["limiting_mark"],
+                    f"{v['clearance_m'] * 1000:.1f}",
+                ]
+            )
+        book.rows(
+            "Overhead exclusions by room",
+            "RVT solid elevations in survey metres. Depth and design gap in mm. Confirm the soffit, supports and insulation before installation.",
+            [43, 110, 198, 276, 356, 430, 495, 738],
+            [
+                "Room",
+                "Revit ID",
+                "Basis",
+                "Soffit",
+                "Limit",
+                "Depth",
+                "Governing service",
+                "Gap",
+            ],
+            zones,
+        )
     return book.finish()

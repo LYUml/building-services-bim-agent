@@ -16,6 +16,120 @@ import ports
 from parity import require, read, sha
 
 
+def ceiling_check(source, native, numbers, register, fields):
+    """Rebuild the cap from measured room outlines, solid faces and issued service positions."""
+    import shapely as sh
+    from shapely import affinity
+
+    result = {}
+    spec = source.get("ceiling_reserves", {})
+    clearance = source["clearance"]["clearance_m"]
+    objects = native.get("ceiling_reserves", [])
+    require(len(objects) == len(register) == len(spec), "Ceiling inventory")
+    for k, item in spec.items():
+        room = numbers[k]
+        (e,) = [
+            r
+            for r in native["enclosures"]
+            if r["kind"] == "Room" and r["number"] == room
+        ]
+        (loop,) = e["loops"]
+        area = sh.Polygon([p[:2] for line in loop for p in line[:-1]])
+        low = e["level_m"]
+        top = item["soffit_m"]
+        base = top - item["depth_m"]
+        row = register[room]
+        tag = f"AT Floor {int(row[1])} CZ-{k}"
+        (block,) = [v for v in objects if v["mark"] == v["name"] == tag]
+        require(
+            base - low >= source["clearance"]["free_m"] - 1e-6
+            and item["depth_m"] > 0
+            and abs(block["volume_m3"] - area.area * item["depth_m"]) < 1e-4,
+            "Ceiling volume " + room,
+        )
+        for side, z in (("lower", base), ("upper", top)):
+            pts = block[side]
+            poly = sh.Polygon([p[:2] for p in pts])
+            require(
+                poly.is_valid
+                and area.symmetric_difference(poly).area < 0.0001
+                and all(abs(p[2] - z) < 1e-5 for p in pts),
+                "Ceiling outline " + room,
+            )
+        heights = {}
+        for el in native["elements"]:
+            name = el["mark"]
+            if name in source["nodes"]:
+                n = source["nodes"][name]
+                dx, dy, dz = [s / 2 for s in n["size"]]
+                x, y, z = el["origin_m"]
+                outline = affinity.rotate(
+                    sh.box(x - dx, y - dy, x + dx, y + dy),
+                    n.get("angle", 0),
+                    origin=(x, y),
+                    use_radians=True,
+                )
+                a, b = z - dz, z + dz
+            elif el["native_class"] == "Duct":
+                u, v = el["axis_m"]
+                radius = el["diameter_mm"] / 2000
+                if math.dist(u[:2], v[:2]) < 1e-6:
+                    outline = sh.Point(u[:2]).buffer(radius, quad_segs=32)
+                    a, b = sorted([u[2], v[2]])
+                else:
+                    outline = sh.LineString([u[:2], v[:2]]).buffer(
+                        radius, cap_style="flat"
+                    )
+                    a, b = min(u[2], v[2]) - radius, max(u[2], v[2]) + radius
+            else:
+                continue
+            if a < top and b > low and area.distance(outline) < clearance - 1e-7:
+                heights[name] = b
+        highest = max(heights.values())
+        gap = base - highest
+        require(
+            gap >= clearance - 1e-6 and abs(heights[row[6]] - highest) < 1e-5,
+            "Ceiling headroom " + room,
+        )
+        require(
+            row[2] == item["basis"]
+            and all(
+                abs(float(row[i]) - v) < tol
+                for i, v, tol in (
+                    (3, top, 0.00051),
+                    (4, item["depth_m"] * 1000, 0.051),
+                    (5, base, 0.00051),
+                    (7, highest, 0.00051),
+                    (8, 1000 * gap, 0.051),
+                    (9, 1000 * clearance, 0.051),
+                )
+            ),
+            "Ceiling schedule " + room,
+        )
+        printed = [
+            room,
+            str(block["id"]),
+            row[2],
+            row[3],
+            row[5],
+            row[4],
+            row[6],
+            row[8],
+        ]
+        require(
+            any(fields[i : i + 8] == printed for i in range(len(fields) - 7)),
+            "Ceiling report " + room,
+        )
+        result[k] = dict(
+            room=room,
+            depth_m=item["depth_m"],
+            clearance_m=gap,
+            governing=row[6],
+            members=len(heights),
+        )
+    return result
+
+
 def hydraulic(diameter_mm, length, q, k, cfg):
     diameter = diameter_mm / 1000
     speed = q / (900 * math.pi * diameter**2)
@@ -163,6 +277,7 @@ def verify(model, design, folder, capture):
     schedule = {}
     heads = {}
     fans = {}
+    ceilings = {}
     for i, path in enumerate(files, 1):
         name = path.parent.name
         entry = issue["drawings"][name]
@@ -201,6 +316,11 @@ def verify(model, design, folder, capture):
             continue
         for line in texts.values():
             values = [v for _, v in sorted(line)]
+            if name.startswith("M-8"):
+                if len(values) == 10 and values[:2] != ["Room", "Level"]:
+                    require(values[0] not in ceilings, "Duplicate ceiling row")
+                    ceilings[values[0]] = values
+                continue
             if len(values) == 10 and values[4] in ("clean", "loaded"):
                 key = (values[0], values[4])
                 require(key not in fans, "Duplicate fan row")
@@ -343,6 +463,15 @@ def verify(model, design, folder, capture):
             )
         report = dict(
             report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
+        )
+    if ceilings or "ceiling_reserves" in source or native.get("ceiling_reserves"):
+        plan = folder / "plan.json"
+        require(
+            "report" in issue and sha(plan) == issue["plan_sha256"],
+            "Ceiling report and plan",
+        )
+        report["ceiling_reserves"] = ceiling_check(
+            source, native, read(plan)["room_numbers"], ceilings, fields
         )
     if "fans" in source:
         import check_routed_fans

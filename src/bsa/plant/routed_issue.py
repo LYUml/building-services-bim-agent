@@ -97,7 +97,7 @@ def build(model, source, sha):
     routed_air.fields(
         source,
         "schema ifc_sha256 source rooms limits clearance nodes circuits",
-        "services fans",
+        "services fans ceiling_reserves",
     )
     if (
         source["schema"] != "bsa.routed-air/1"
@@ -209,6 +209,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 order["terminals"],
                 fixed_joints=order.get("fixed_joints", []),
                 fixed_returns=order.get("fixed_returns", []),
+                ceiling_reserves=order.get("ceiling_reserves"),
             )
             save(out / "design.json", source)
         design_hash = digest(out / "design.json")
@@ -250,6 +251,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                     else {}
                 ),
                 automatic_returns=automatic,
+                ceiling_changes=comparison.get("ceiling_changes", {}),
                 fixed_returns=comparison["fixed_returns"],
                 return_method=comparison["return_method"],
                 moved_joints=comparison["moved_joints"],
@@ -354,6 +356,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 else {}
             ),
             source_holds=len(plan["source_pending"]),
+            ceiling_zones=len(plan.get("ceiling_reserves", {})),
             unselected_rooms=len(plan["unselected_rooms"]),
             coordination_cells=len(plan.get("room_cells", {})),
             unselected_cells=len(plan.get("unselected_cells", [])),

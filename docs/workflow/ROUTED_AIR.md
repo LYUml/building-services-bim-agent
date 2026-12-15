@@ -50,6 +50,29 @@ If a selected diameter blocks an opening or clashes with another run, the author
 
 In `plan.json`, `section_recovery` records rejected sections, obstacle marks, changed diameters and surface area. When a reserve is specified, `no_reserve_comparison` repeats the calculation on the same project without the protected margin and records the reference pressure and area or explains why it was unavailable. Surface area excludes fittings and insulation. This comparison alone cannot establish installed cost or energy use.
 
+### Reserve overhead space in a room
+
+Add `ceiling_reserves` to the routed design or [linked order](#change-a-terminal). Use the design room key. The following example sets aside 150 mm below an assumed horizontal soffit at survey elevation +5.700 m. The lower limit for the exclusion is +5.550 m. With a project clearance of 20 mm the top of the air service must stay at or below +5.530 m.
+
+```json
+{
+  "ceiling_reserves": {
+    "Room1": {
+      "basis": "assumption",
+      "source": "Example only. Confirm the soffit and service allowance.",
+      "soffit_m": 5.7,
+      "depth_m": 0.15
+    }
+  }
+}
+```
+
+State the basis as `brief`, `survey` or `assumption` with a source reference. Use the same survey datum as the model. Each reserve covers one whole selected room. Supply one horizontal plane within the modelled room height and a positive depth of at least 3 mm for the native solid. Keep the required occupied height below it. For a ceiling-only instruction set `terminals` to `{}`. An order can add or replace a reserve. Unmentioned rooms keep their limits.
+
+The design checks air devices and round ducts including trunks crossing the room. If a duct interferes, BSA can change permitted sections on the pressure paths and check the affected circuits again. A fixed equipment clash, insufficient headroom or an infeasible pressure budget stops the issue. Review hanger, maintenance and insulation allowances separately. Sloped or stepped soffits need their own survey and coordination.
+
+Find the proposed exclusion under `CZ-` and the room key in Revit. It is a generic coordination solid. It represents space kept clear for other work. The separate readback checks the mark, volume and both face outlines and elevations. Compare the check in `native_review.ceiling_reserves`, the M-801 schedule, `Air performance.pdf` and, after a change, `ceiling_changes` in `revision.json`. The independent replay checks the measured room against the solid, the duct axes and diameters, device locations and design case sizes.
+
 ## Size ducts and select a controlled fan together
 
 For one variable-speed fan on the supply and return of the two-port example above, add this top-level field to the same design. The values are fictitious software test data. Replace them with the project control basis and compatible fan curves. The cabinet, wheel envelope, ports and maintenance space must suit every allowed option.

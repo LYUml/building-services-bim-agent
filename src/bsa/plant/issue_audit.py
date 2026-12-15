@@ -209,10 +209,15 @@ def verify(plan, capture, graph):
     spatial = {}
     if "room_areas_m2" in plan:
         from bsa.roomair import frame
+        from . import ceiling_reserve
 
         spatial["enclosures"] = frame.enclosures(
             plan["levels"], capture.get("enclosures", [])
         )
+        if plan.get("ceiling_reserves") or capture.get("ceiling_reserves"):
+            spatial["ceiling_reserves"] = ceiling_reserve.verify(
+                plan, capture.get("ceiling_reserves", [])
+            )
     return dict(
         **spatial,
         checked_ports=len(seen),
@@ -283,6 +288,8 @@ def certificate(folder, *, files=None, staged=False):
     ]
     if "warning_sha256" in meta:
         evidence.append((review / "warnings.json", meta["warning_sha256"]))
+    if "airflow_cells_sha256" in meta:
+        evidence.append((review / "airflow-cells.json", meta["airflow_cells_sha256"]))
     if proof["status"] != "verified" or proof["design_accepted"] is not False:
         raise ValueError("An unverified model cannot be issued")
     for p, expected in evidence:
@@ -307,6 +314,11 @@ def certificate(folder, *, files=None, staged=False):
                 raise ValueError("Conflicting native issue identity at " + p.name)
     return dict(
         review_sha256=receipt_hash,
+        **(
+            dict(ceiling_reserves=proof["ceiling_reserves"])
+            if "ceiling_reserves" in proof
+            else {}
+        ),
         **(dict(enclosures=proof["enclosures"]) if "enclosures" in proof else {}),
         sha256=meta["sha256"],
         checked_ports=proof["checked_ports"],

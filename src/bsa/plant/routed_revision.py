@@ -18,7 +18,7 @@ def bind(folder, out, ifc_sha256, order):
     routed_air.fields(
         order,
         "schema previous_sha256 source terminals preserve_room_balance",
-        "fixed_joints fixed_returns",
+        "fixed_joints fixed_returns ceiling_reserves",
     )
     if (
         order["schema"] != "bsa.routed-air-change/1"
@@ -26,10 +26,14 @@ def bind(folder, out, ifc_sha256, order):
         or not order["source"].strip()
         or order["preserve_room_balance"] is not True
         or not isinstance(order["terminals"], dict)
-        or not order["terminals"]
+        or not (order["terminals"] or order.get("ceiling_reserves"))
+        or (
+            "ceiling_reserves" in order
+            and not isinstance(order["ceiling_reserves"], dict)
+        )
     ):
         raise ValueError(
-            "Specify the reason, changed terminals and preservation of room balance"
+            "Specify the reason, changed terminals or ceiling reserves and preservation of room balance"
         )
     folder = Path(folder).resolve()
     if not workspace.allowed(folder) or out.is_relative_to(folder):
@@ -76,9 +80,19 @@ def bind(folder, out, ifc_sha256, order):
     return design, plan, read_json(folder / "reopened.json")
 
 
-def amend(source, plan, requests, *, fixed_joints=(), fixed_returns=()):
+def amend(
+    source, plan, requests, *, fixed_joints=(), fixed_returns=(), ceiling_reserves=None
+):
     """Keep the signed air surplus at each unit/room boundary unchanged."""
     updated = deepcopy(source)
+    if ceiling_reserves is not None:
+        if not isinstance(ceiling_reserves, dict) or not ceiling_reserves:
+            raise ValueError("Expected room-specific ceiling instructions")
+        prior = updated.setdefault("ceiling_reserves", {})
+        for room, record in ceiling_reserves.items():
+            if room not in updated["rooms"] or prior.get(room) == record:
+                raise ValueError("Unknown room or unchanged ceiling reserve " + room)
+            prior[room] = deepcopy(record)
     nodes = updated["nodes"]
     branches = air_tables.terminal_branches(plan)
     delta = defaultdict(Fraction)
@@ -167,6 +181,25 @@ def compare(previous, plan, receipt, order, automatic):
         for tag, branch in air_tables.terminal_branches(plan).items()
         if tag in order["terminals"] or tag in automatic
     }
+    ceilings = {}
+    prescribed = order.get("ceiling_reserves", {})
+    requested = previous[0].get("ceiling_reserves", {}) | prescribed
+    if plan.get("ceiling_reserves", {}).keys() != requested.keys():
+        raise ValueError("Ceiling scope changed")
+    for room, instruction in requested.items():
+        row = plan["ceiling_reserves"][room]
+        if any(row.get(k) != v for k, v in instruction.items()):
+            raise ValueError("Different ceiling reserve at " + room)
+        if room in prescribed:
+            earlier = old.get("ceiling_reserves", {}).get(room)
+            ceilings[room] = dict(before=earlier, after=row)
+            for record in (earlier, row):
+                if record:
+                    affected.update(
+                        plan["ducts"][m]["circuit"]
+                        for m in record["checked"]
+                        if m in plan["ducts"]
+                    )
     changes = {}
     if old.get("fans", {}).keys() != plan.get("fans", {}).keys():
         raise ValueError("Changed fan inventory")
@@ -284,6 +317,7 @@ def compare(previous, plan, receipt, order, automatic):
         previous_sha256=order["previous_sha256"],
         source=order["source"],
         requested=order["terminals"],
+        **(dict(ceiling_changes=ceilings) if ceilings else {}),
         automatic_returns=automatic,
         fixed_joints=order.get("fixed_joints", []),
         fixed_returns=order.get("fixed_returns", []),

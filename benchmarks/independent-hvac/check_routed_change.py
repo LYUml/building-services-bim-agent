@@ -166,8 +166,24 @@ def check_returns(old, new, devices, requests, fixed, automatic, fields, numbers
 
 
 def compare_values(old, new, order, comparison, inventory, fields, numbers=None):
+    ceilings = order.get("ceiling_reserves", {})
+    expected = dict(old)
+    if ceilings:
+        expected["ceiling_reserves"] = old.get("ceiling_reserves", {}) | ceilings
+    changes = comparison.get("ceiling_changes", {})
+    require(ceilings.keys() == changes.keys(), "Ceiling record")
+    for room, entry in ceilings.items():
+        baseline = old.get("ceiling_reserves", {}).get(room)
+        before = changes[room]["before"]
+        require(
+            entry != baseline
+            and (baseline is None) == (before is None)
+            and all(before[k] == x for k, x in (baseline or {}).items())
+            and all(changes[room]["after"][k] == x for k, x in entry.items()),
+            "Ceiling instruction " + room,
+        )
     require(
-        immutable(old) == immutable(new),
+        immutable(expected) == immutable(new),
         "Changed device, circuit or project conditions",
     )
     requests = order["terminals"]
@@ -175,7 +191,7 @@ def compare_values(old, new, order, comparison, inventory, fields, numbers=None)
     fixed_returns = order.get("fixed_returns", [])
     terminal_ids = {k for k, n in old["nodes"].items() if n["kind"] == "terminal"}
     require(
-        requests
+        (requests or ceilings)
         and requests.keys() <= terminal_ids
         and order["preserve_room_balance"] is True,
         "Change scope",
@@ -297,6 +313,7 @@ def verify(model, order, previous, first_capture, changed, last_capture):
     detail = read(changed / "revision.json")
     require(
         link["automatic_returns"] == detail["automatic_returns"]
+        and link.get("ceiling_changes", {}) == detail.get("ceiling_changes", {})
         and link.get("fixed_returns", []) == ref.get("fixed_returns", [])
         and link.get("return_method") == detail.get("return_method")
         and link.get("return_method") in (None, "bounded_proportional"),
@@ -333,6 +350,11 @@ def verify(model, order, previous, first_capture, changed, last_capture):
     )
     return dict(
         **result,
+        **(
+            dict(ceiling_reserves=reports[1]["ceiling_reserves"])
+            if "ceiling_reserves" in reports[1]
+            else {}
+        ),
         flows=[r["flows"] for r in reports],
         losses_pa=[r["losses_pa"] for r in reports],
         **(

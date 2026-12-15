@@ -1,0 +1,132 @@
+"""Room-specific overhead exclusion measured from a declared horizontal soffit."""
+
+import math
+from copy import deepcopy
+
+import shapely as sh
+
+from . import routed_air
+from .interference import SectionConflict
+
+
+def apply(plan, source, rooms, bodies):
+    if "ceiling_reserves" not in source:
+        return
+    spec = source["ceiling_reserves"]
+    if not isinstance(spec, dict) or not spec or spec.keys() - rooms.keys():
+        raise ValueError("Expected ceiling reserves by selected room key")
+    policy = source["clearance"]
+    gap = policy["clearance_m"]
+    records = {}
+    for key, instruction in sorted(spec.items()):
+        routed_air.fields(instruction, "soffit_m depth_m basis source")
+        soffit = instruction["soffit_m"]
+        depth = instruction["depth_m"]
+        if (
+            instruction["basis"] not in ("brief", "survey", "assumption")
+            or not isinstance(instruction["source"], str)
+            or not instruction["source"].strip()
+            or any(
+                type(x) not in (int, float) or not math.isfinite(x)
+                for x in [soffit, depth]
+            )
+            or depth < 0.003
+        ):
+            raise ValueError(
+                "Document the soffit and reserved depth in metres for " + key
+            )
+        room = rooms[key]
+        base = soffit - depth
+        floor = room["z"]
+        if base < floor + policy["free_m"] or soffit > floor + room["h"] + 1e-6:
+            raise ValueError("Ceiling reserve outside usable room height " + key)
+        # Include crossing mains and the clearance envelope at the room edge.
+        margin = {}
+        for tag, shape, low, top in bodies:
+            if (
+                low >= floor + room["h"]
+                or top <= floor
+                or room["p"].distance(shape) >= gap
+            ):
+                continue
+            margin[tag] = base - top
+            if margin[tag] < gap - 1e-7:
+                raise SectionConflict("Ceiling reserve " + key + " / " + tag, tag)
+        if not margin:
+            raise ValueError("No services to coordinate in " + key)
+        critical = min(margin, key=lambda k: (margin[k], k))
+        records[key] = dict(
+            instruction,
+            underside_m=base,
+            floor_m=floor,
+            minimum_clearance_m=gap,
+            limiting_mark=critical,
+            clearance_m=margin[critical],
+            checked=sorted(margin),
+        )
+    plan["ceiling_reserves"] = records
+
+
+def embed(plan):
+    for i, level in enumerate(plan["levels"], 1):
+        for room in level["boundaries"]:
+            key = room["key"]
+            row = plan.get("ceiling_reserves", {}).get(key)
+            if row:
+                # Never turn a note, file name or IFC description into a Revit name.
+                name = "CZ-" + key
+                level["objects"][name] = [
+                    dict(
+                        z=row["underside_m"],
+                        h=row["depth_m"],
+                        rings=[deepcopy(room["ring"])],
+                    )
+                ]
+                row.update(mark=f"AT Floor {i} {name}", level=i)
+
+
+def verify(plan, observed):
+    """Verify both horizontal faces of each solid in shared survey coordinates."""
+    targets = plan.get("ceiling_reserves", {})
+    marks = {r["mark"] for r in targets.values()}
+    found = {r["mark"]: r for r in observed}
+    if (
+        len(found) != len(observed)
+        or found.keys() != marks
+        or len(marks) != len(targets)
+    ):
+        raise ValueError("Unexpected or missing ceiling reserve")
+    checked = {}
+    for key, design in targets.items():
+        mark = design["mark"]
+        record = found[mark]
+        level = plan["levels"][design["level"] - 1]
+        ring = level["objects"]["CZ-" + key][0]["rings"][0]
+        polygon = sh.Polygon(ring)
+        volume = polygon.area * design["depth_m"]
+        if (
+            record.get("name") != mark
+            or record.get("unavailable")
+            or not math.isclose(
+                record.get("volume_m3", 0), volume, rel_tol=1e-6, abs_tol=1e-7
+            )
+        ):
+            raise ValueError("Check reopened ceiling solid " + mark)
+        for side, attr in (("lower", "underside_m"), ("upper", "soffit_m")):
+            pts = record.get(side) or []
+            if len(pts) < 3 or any(not abs(p[2] - design[attr]) <= 1e-5 for p in pts):
+                raise ValueError("Check reopened ceiling elevation " + mark)
+            shape = sh.Polygon([p[:2] for p in pts])
+            if (
+                not shape.is_valid
+                or not shape.boundary.hausdorff_distance(polygon.boundary) <= 1e-5
+            ):
+                raise ValueError("Check reopened ceiling outline " + mark)
+        checked[key] = dict(
+            mark=mark,
+            id=record["id"],
+            soffit_m=record["upper"][0][2],
+            underside_m=record["lower"][0][2],
+            volume_m3=record["volume_m3"],
+        )
+    return checked

@@ -160,6 +160,10 @@ def room_enclosure(doc, levels):
             )
             model.ApplicationId = "BSA"
             model.ApplicationDataId = level.Name + " " + name
+            if name.startswith("CZ-"):
+                if not DB.NamingUtils.IsValidName(model.ApplicationDataId):
+                    raise ValueError("Invalid ceiling coordination name")
+                model.Name = model.ApplicationDataId
             parts = List[DB.GeometryObject]()
             for q in pieces:
                 loops = List[DB.CurveLoop]()
