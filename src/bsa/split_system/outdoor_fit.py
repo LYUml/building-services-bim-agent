@@ -29,7 +29,7 @@ def pool(m, b, zone):
             entry, m["ifc_scope"], scene, air, spec, index, lookup, refine=True
         ):
             try:
-                outdoor.operating_point(entry, c["duty"], fans[c["duty"]["fan"]])
+                outdoor.duty_and_clearance(c, fans, air, nearest, cfg)
             except ValueError:
                 continue
             if any(

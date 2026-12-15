@@ -148,10 +148,16 @@ def geometry(entry, cut, sign, face, spec, fan, offset, mm, air):
     return net
 
 
-def solids(circuit, spec):
+def solids(circuit, spec, *, hood_travel=0):
     for mark, p, z, h in bank_space.solids(circuit["network"]):
         if mark == circuit["entry"]["fan"]:
             p = p.buffer(spec["access_m"], join_style="mitre")
+        if hood_travel and mark in (
+            circuit["entry"]["hood"],
+            "D" + circuit["entry"]["hood"],
+        ):
+            # Conservative plan envelope for the hood and its outside spool.
+            p = p.buffer(hood_travel, join_style="mitre")
         yield mark, p, z, h
 
 
@@ -215,7 +221,13 @@ def variants(entry, scope, scene, air, spec, index, objects, *, refine=False):
                                 duty=duty,
                                 fan_offset_m=offset,
                             )
-                            parts = list(solids(record, spec))
+                            parts = list(
+                                solids(
+                                    record,
+                                    spec,
+                                    hood_travel=air.get("hood_tolerance_m", 0),
+                                )
+                            )
                             screen(parts, entry, room, cut, scene, index, air)
                         except ValueError as err:
                             rejected[str(err)] += 1

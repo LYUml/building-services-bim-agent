@@ -44,13 +44,34 @@ def fields(c):
 
 
 def notes(vent):
+    if "hood_allowance" in vent["noise"]:
+        study = vent["noise"]["hood_allowance"]
+        spacing = [
+            f"Intake to exhaust    {vent['hood_spacing_m']:.3f} m    /    {study['hood_spacing_m']:.3f} m min",
+            f"Intake to condenser    {vent['discharge_spacing_m']:.3f} m    /    {study['discharge_spacing_m']:.3f} m min",
+            f"Window bound    {vent['noise']['worst_dba']:.2f} dBA    /    {study['noise']['worst_dba']:.2f} dBA max",
+        ]
+    else:
+        spacing = [
+            f"Nearest intake to exhaust    {vent['hood_spacing_m']:.2f} m",
+            f"Nearest intake to condenser    {vent['discharge_spacing_m']:.2f} m",
+            f"Combined window bound    {vent['noise']['worst_dba']:.2f} dBA",
+        ]
     return [
         f"Supply    {vent['outdoor_lps']:.2f} L/s     /    Exhaust    {vent['exhaust_lps']:.2f} L/s",
         f"Clean    {vent['clean_w']:.2f} W     /    Loaded    {vent['loaded_w']:.2f} W",
         f"Least pressure margin    {vent['least_margin_pa']:.2f} Pa after reserve",
-        f"Nearest intake to exhaust    {vent['hood_spacing_m']:.2f} m",
-        f"Nearest intake to condenser    {vent['discharge_spacing_m']:.2f} m",
-        f"Combined window bound    {vent['noise']['worst_dba']:.2f} dBA",
+        *spacing,
+    ]
+
+
+def setout(vent):
+    study = vent["noise"].get("hood_allowance")
+    if not study:
+        return []
+    return [
+        f"Hood travel +/- {1000 * study['travel_m']:g} mm along each exterior duct.",
+        f"Rebalance on site. Least trim left    {study['least_balance_pa']:.2f} Pa.",
     ]
 
 
@@ -122,8 +143,13 @@ def sheets(m, level, vent):
                 "Dedicated constant-volume fans. No heat recovery.",
                 "Outdoor air enters each room without pretreatment.",
                 "Clean pressure includes the scheduled balancing loss.",
-                "Filters increase the head at constant design volume.",
-                "Check grilles, noise, supports and local control on site.",
+                *(
+                    setout(vent)
+                    or [
+                        "Filters increase the head at constant design volume.",
+                        "Check grilles, noise, supports and local control on site.",
+                    ]
+                ),
                 "WS is the square wall cut. Verify fire protection.",
                 "Wall to hood centres. Survey coordinates in mm.",
                 "Review design only. No field readings included.",
@@ -258,12 +284,21 @@ def pages(vent, summary, config, page, row, txt, ink, rust):
             "Window sound includes condensers, ventilation fans and weather hoods. Check re-entry, frost, room jets and indoor noise separately.",
             10,
         )
+        adjustments = setout(vent)
+        if adjustments:
+            txt(37, 418, "    ".join(adjustments), 10, ink, True)
+            txt(
+                37,
+                436,
+                "Minima use horizontal centre distances. The upper sound bound allows each hood to approach a window independently.",
+                10,
+            )
         for i, source in enumerate(
             (config, config["system"], config["filter_loading"])
         ):
             txt(
                 37,
-                426 + 20 * i,
+                453 + 15 * i if adjustments else 426 + 20 * i,
                 source["basis"].upper() + "    /    " + source["source"],
                 9,
             )
@@ -280,7 +315,12 @@ def pages(vent, summary, config, page, row, txt, ink, rust):
 def verify_report(text, vent, summary):
     body = " ".join(text.split())
     for tag, subset in groups(vent):
-        for line in [TITLE + " / " + tag, annual_line(summary), *notes(vent)]:
+        for line in [
+            TITLE + " / " + tag,
+            annual_line(summary),
+            *notes(vent),
+            *setout(vent),
+        ]:
             if " ".join(line.split()) not in body:
                 raise ValueError("Missing ventilation evidence " + tag)
         for c in subset:

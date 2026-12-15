@@ -21,7 +21,7 @@ from bsa.plant import (
 )
 from bsa.roomair import program
 
-from . import facade, installation, sound
+from . import facade, hood_allowance, installation, sound
 
 
 def parameters(b):
@@ -40,7 +40,7 @@ def parameters(b):
     }
     if (
         not isinstance(cfg, dict)
-        or cfg.keys()
+        or cfg.keys() - {"hood_tolerance_m"}
         != positive
         | {
             "source",
@@ -68,6 +68,8 @@ def parameters(b):
     for key, value in cfg["velocity_ms"].items():
         wenta.number(value, key, positive=True)
     wenta.number(cfg["fan_reserve_pa"], "fan reserve")
+    if "hood_tolerance_m" in cfg:
+        wenta.number(cfg["hood_tolerance_m"], "hood tolerance", positive=True)
     for info in (cfg, cfg["system"], cfg["filter_loading"]):
         if (
             not isinstance(info, dict)
@@ -83,6 +85,9 @@ def parameters(b):
         free_m=b["limits"]["free_m"],
         separate_exhaust=dict(system=dict(cfg["system"], transfer_pa=0)),
     )
+    tolerance = air.get("hood_tolerance_m", 0)
+    air["minimum_weather_spacing_m"] += 2 * tolerance
+    air["minimum_discharge_spacing_m"] += tolerance
     bank_filter.loading(air)
     spec = bank_exhaust.requirements(air, balanced=True)
     if any(f["efficiency"] > 1 or f["size_m"] <= 0 for f in spec["fans"]):
@@ -194,6 +199,11 @@ def acoustic(outdoor, windows, cfg, circuits):
     result = sound.review(items, windows, cfg)
     if result["status"] != "pass":
         raise ValueError("Combined ventilation noise or receiver distance")
+    tolerance = cfg.get("balanced_ventilation", {}).get("hood_tolerance_m")
+    if tolerance:
+        result["hood_allowance"] = hood_allowance.assess(
+            result, items, circuits, cfg, tolerance
+        )
     result.update(
         source_count=len(items),
         scope="All condensers at nominal cooling plus both fans and hoods in each room. All surveyed storeys. Check ambient levels, directivity and reflections.",
@@ -214,6 +224,20 @@ def separate(a, b, air):
     ):
         return False
     return True
+
+
+def duty_and_clearance(c, fans, air, nearest, cfg):
+    entry = c["entry"]
+    c["duty"] = operating_point(entry, c["duty"], fans[c["duty"]["fan"]])
+    tolerance = air.get("hood_tolerance_m", 0)
+    if tolerance:
+        hood_allowance.spool(c, tolerance)
+        loc = point(c, "hood")
+        if (
+            min(math.dist(loc, p) for p in nearest(loc))
+            < cfg["far_field_m"] + tolerance - 1e-8
+        ):
+            raise ValueError("Hood set-out reaches the acoustic near field")
 
 
 def search(options, air, finish):
@@ -359,7 +383,7 @@ def place(m, b, a, refined):
         rejects = Counter()
         for c, parts in variants:
             try:
-                c["duty"] = operating_point(entry, c["duty"], fans[c["duty"]["fan"]])
+                duty_and_clearance(c, fans, air, nearest, cfg)
             except ValueError as exc:
                 rejects[str(exc)] += 1
                 continue
@@ -515,6 +539,14 @@ def replay(m, b, a, receipt):
     windows = sound.survey_windows(spaces.parse(m), m["zones"][0]["floor"], b["split"])
     total = acoustic(units, windows, b["split"], installed)
     if (
+        abs(
+            hood_allowance.governing(total)["worst_dba"]
+            - hood_allowance.governing(a["balanced_ventilation"]["noise"])["worst_dba"]
+        )
+        > 0.005
+    ):
+        raise ValueError("Set-out sound changed after reopening")
+    if (
         abs(total["worst_dba"] - a["balanced_ventilation"]["noise"]["worst_dba"])
         > 0.005
     ):
@@ -581,6 +613,7 @@ def annual(vent, data):
             z["program"]["vent_fans_kwh"] for z in rooms.values()
         ),
         peak_dba=vent["noise"]["worst_dba"],
+        **hood_allowance.summary(vent["noise"]),
         field_verified=False,
     )
 

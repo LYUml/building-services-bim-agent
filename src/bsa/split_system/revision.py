@@ -8,7 +8,7 @@ import re
 from bsa import workspace
 from bsa.plant.issue import digest
 from bsa.roomair import design, energy
-from . import layout, operation_change, outdoor_change, reach, terminals
+from . import hood_allowance, layout, operation_change, outdoor_change, reach, terminals
 
 TITLE = "Changes from the previous issue"
 
@@ -486,7 +486,7 @@ def compare(previous, proposal, native, service, annual, brief):
     def totals(s, a):
         noise = s.get("balanced_ventilation", {}).get("noise")
         return dict(
-            peak_dba=noise["worst_dba"]
+            peak_dba=hood_allowance.governing(noise)["worst_dba"]
             if noise
             else max(x["worst_dba"] for x in s["noise"].values()),
             annual_kwh=a["base"]["total_kwh"],

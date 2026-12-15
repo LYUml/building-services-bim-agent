@@ -34,3 +34,11 @@ The solver first uses the existing wall positions. A room with no separated path
 Re-selection can prune a room once. It stops if the options still conflict. Per-circuit screening is conservative and the search can miss feasible solutions outside the retained set. A subsequent move to reduce wind exposure also needs feasible outdoor air paths and must preserve the combined sound bound. Read the siting evidence to see a rejected move. M-501 onwards includes fans and hoods in the combined window result.
 
 Dimension placement can consume the only readable position for a fan tag. The annotation pass can undo its own work and reserve labels first. All marks and all aligned dimensions must fit. Check the plots at the stated scale, including the sheet references when more than three rooms require ventilation.
+
+## Allow for installation error at weather hoods
+
+If the project specifies a maximum axial displacement, give `split.balanced_ventilation.hood_tolerance_m` in metres and cite its basis in the source. For example, 0.02 allows each hood to move up to 20 mm either way on the straight horizontal duct between fan and hood. Omitting this field checks nominal positions only. The wall opening, fan and condenser must stay fixed.
+
+BSA reserves a larger footprint for each moving hood and spool. It subtracts two allowances from horizontal intake to exhaust separation and one from intake to condenser separation. The receiver calculation reduces the shortest three-dimensional distance from each moving source to each window by one allowance and combines all concurrent sources again. These conservative bounds allow different directions at each window. They do not predict contaminant transport.
+
+Check M-301 onwards for nominal values and limits. The section sheets and issue comparison use the governing sound bound. See `balanced_ventilation.noise.hood_allowance` in `services.json` for each window and spool. A spool must retain at least 150 mm of straight length and enough balancing pressure to absorb the added friction. Re-trim each branch to its design flow on site and verify the installed clearances, filter condition, fan operating point and sound. Changes to the direction, fittings, duct size or stationary equipment require another design check.

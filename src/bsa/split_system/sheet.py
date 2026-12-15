@@ -355,18 +355,21 @@ def drawing(m, lv, idx, service, receipt, b):
         if direct
         else service["noise"].get(lv["id"]) or service["noise"]["combined"]
     )
+    governing = noise.get("hood_allowance", {}).get("noise", noise)
     line(458, 254, 831, 254)
     txt(471, 235, "04    Critical receiver and provisions", 6.35, True)
     for i, msg in enumerate(
         [
             (
-                "Combined sound bound at "
+                "Sound with hood travel at "
+                if "hood_allowance" in noise
+                else "Combined sound bound at "
                 if direct
                 else "Cooling upper bound at "
                 if noise.get("whole_window")
                 else "Cooling noise at "
             )
-            + f"{noise['critical']}    {noise['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
+            + f"{governing['critical']}    {governing['worst_dba']:.1f} dBA      /      Project target {b['split']['window_dba']:g} dBA",
             (
                 "All surveyed floors. Condensers, ventilation fans and hoods. See M-301 for the air routes."
                 if direct
@@ -385,7 +388,9 @@ def drawing(m, lv, idx, service, receipt, b):
             "The service opening is proposed. Survey the wall and confirm fire and weather sealing.",
             "Verify pipe insulation, R32 application limits, pump batch flow and receptor capacity before installation.",
             "Fan H setting. Check final balancing, noise, measured airflow and local air speed after commissioning.",
-            f"Peak at window centres {noise['centre_peak_dba']:.1f} dBA. Upper bound uses nearest point per unit. Verify on site."
+            f"Nominal window centre peak {noise['centre_peak_dba']:.1f} dBA. Recheck hood positions and fan balance on site."
+            if "hood_allowance" in noise
+            else f"Peak at window centres {noise['centre_peak_dba']:.1f} dBA. Upper bound uses nearest point per unit. Verify on site."
             if noise.get("whole_window")
             else "See the performance report for pressure, resistance, receiver assumptions and annual comparison.",
         ]

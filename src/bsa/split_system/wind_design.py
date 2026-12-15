@@ -228,13 +228,18 @@ def search(m, b, plan, profiles):
         groups.append(group)
     chosen, summary = select(groups, b)
     if "balanced_ventilation" in plan and summary["status"] == "moved":
-        from . import outdoor_fit
+        from . import hood_allowance, outdoor_fit
 
         try:
             revised = outdoor_fit.check(m, b, chosen)
             if (
                 revised["noise"]["worst_dba"]
                 > plan["balanced_ventilation"]["noise"]["worst_dba"] + 1e-6
+                or hood_allowance.governing(revised["noise"])["worst_dba"]
+                > hood_allowance.governing(plan["balanced_ventilation"]["noise"])[
+                    "worst_dba"
+                ]
+                + 1e-6
             ):
                 raise ValueError("Higher combined ventilation and condenser noise")
         except ValueError as exc:

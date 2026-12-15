@@ -102,6 +102,112 @@ def ducts(air, parts, q, tag, hood):
     return drop, mm
 
 
+def setout(root, parts, brief, schedules, paths, summary, text):
+    """Rebuild sound power, receiver distances and pressure reserve from native marks."""
+    project = brief["split"]
+    air = project["balanced_ventilation"]
+    delta = air["hood_tolerance_m"]
+    require(delta > 0 and math.isfinite(delta), "invalid hood travel")
+    sources = {}
+    fans = {q["id"]: q for q in air["system"]["fans"]}
+    equipment = brief["products"]["devices"]
+    units = []
+    intake = []
+    exhaust = []
+    spare = []
+    for k, item in parts.items():
+        if k.startswith("O") and k[1:].isdigit():
+            source = equipment[parts["U" + k[1:]]["comment"].split(" / ")[0]]
+            require(source["outdoor"] == item["comment"], "condenser type")
+            sources[k] = (source["cooling_lwa"], 0)
+            units.append(item["origin_m"][:2])
+    for zone, (q, terms) in schedules.items():
+        for prefix, side, group in (("VS", "OA", intake), ("VX", "EA", exhaust)):
+            tag = prefix + zone[1:]
+            fan = "F" + tag
+            hood = side + tag
+            group.append(parts[hood]["origin_m"][:2])
+            catalog = fans[parts[fan]["comment"]]
+            sources[fan] = (catalog["casing_lwa"], 0)
+            sources[hood] = (catalog["hood_lwa"], delta)
+            spool = parts["D" + hood]
+            require(spool["length_m"] - delta >= 0.15 - 1e-8, "spool too short " + tag)
+            _, gradient, _ = reference["loss"](
+                dict(air, rho=brief["loads"]["rho"]),
+                spool["flow_m3h"],
+                spool["diameter_mm"],
+            )
+            remaining = paths[tag]["duty"]["balance_pa"] - delta * gradient
+            require(remaining >= 0, "spool pressure loss " + tag)
+            spare.append(remaining)
+
+    def closest(first, last):
+        return min(math.dist(p, u) for p in first for u in last)
+
+    hoods = closest(intake, exhaust) - 2 * delta
+    outdoor = closest(intake, units) - delta
+    require(
+        hoods >= air["minimum_weather_spacing_m"]
+        and outdoor >= air["minimum_discharge_spacing_m"],
+        "hood separation",
+    )
+    windows = [
+        e
+        for e in read(root / "inputs/building.json")["elements"]
+        if e["kind"] == "WINDOW"
+    ]
+    nearest = math.inf
+    levels = {}
+    for window in windows:
+        poly = sh.from_wkt(window["wkt"])
+        z = window["z"]
+        power = 0
+        for tag, (lwa, shift) in sources.items():
+            x, y, h = parts[tag]["origin_m"]
+            distance = (
+                math.hypot(
+                    poly.distance(sh.Point(x, y)), max(z - h, 0, h - z - window["h"])
+                )
+                - shift
+            )
+            nearest = min(distance, nearest)
+            require(
+                distance >= project["far_field_m"] - 1e-8, "near-field under travel"
+            )
+            power += 10 ** ((lwa - 11) / 10) * project["directivity"] / distance**2
+        levels[window["id"]] = 10 * math.log10(power)
+    worst = max(levels, key=levels.get)
+    require(
+        levels[worst] <= project["window_dba"] and summary["critical"] == worst,
+        "window bound",
+    )
+    for key, expected in dict(
+        travel_m=delta,
+        hood_spacing_m=hoods,
+        discharge_spacing_m=outdoor,
+        least_balance_pa=min(spare),
+        peak_dba=levels[worst],
+        nearest_m=nearest,
+    ).items():
+        require(abs(expected - summary[key]) < 1e-5, "set-out " + key)
+    for message in (
+        f"{1000 * delta:g} mm along each exterior duct",
+        f"{hoods:.3f} m min",
+        f"{outdoor:.3f} m min",
+        f"{levels[worst]:.2f} dBA max",
+        f"Least trim left {min(spare):.2f} Pa",
+    ):
+        require(message in text, "missing set-out value " + message)
+    return dict(
+        sources=len(sources),
+        windows=len(windows),
+        hood_min_m=hoods,
+        unit_min_m=outdoor,
+        peak_dba=levels[worst],
+        least_trim_pa=min(spare),
+    )
+
+
 def verify(root):
     root = Path(root)
     info = read(root / "issue.json")
@@ -265,7 +371,19 @@ def verify(root):
         abs(electricity - info["balanced_ventilation"]["ventilation_kwh"]) < 0.005,
         "ventilation fan meter",
     )
+    allowance = {}
+    if "hood_tolerance_m" in air:
+        allowance["setout"] = setout(
+            root,
+            parts,
+            b,
+            schedules,
+            actual,
+            info["balanced_ventilation"]["hood_allowance"],
+            text,
+        )
     return dict(
+        **allowance,
         paths=len(tags),
         wall_probes=11 * len(tags),
         minimum_spare_pa=min(margins),
