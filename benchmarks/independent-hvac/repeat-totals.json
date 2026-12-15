@@ -1,0 +1,107 @@
+{
+  "candidate": "6852f8a7babbb0ba2007b4f7999bb6def839682b",
+  "comparison": {
+    "accepted": {
+      "augmented": 0,
+      "control": 0
+    },
+    "comparison_pass": false,
+    "conditions": {
+      "all_augmented": false,
+      "paired": false,
+      "positive_means": false,
+      "same_conditions": true,
+      "wins": false
+    },
+    "losses": 0,
+    "mean_advantage": {
+      "overall": 0.0,
+      "paired": null
+    },
+    "pairs": 0,
+    "wins": 0
+  },
+  "draw": "a5e0457e006216953f43376996e110b6be1ea87221d1d875fd182b75db8c254f",
+  "freeze": "822c1779c1ef44a41ad5a3827e2f82667d0c99bb7c18ecc1e397695705505ea5",
+  "review": "8486faf8fa218732ec842db2e898621894b4b503469aa56cc8a8c583a507525b",
+  "rounds": {
+    "initial": {
+      "locked": "94056eea4ef52d648a00ece800f2d9aa591eeecef370bfe589993626e3b6948a",
+      "parties": {
+        "augmented": {
+          "accepted": 0,
+          "diagnostic_reads": 0,
+          "dwg": 17,
+          "elapsed_s": 12312.995,
+          "frozen_reads": 3,
+          "issues": 3,
+          "open_ports": 140,
+          "pdf": 20,
+          "physical_ports": 1234,
+          "rvt": 3,
+          "terminal_open": 32,
+          "terminal_unknown": 0,
+          "terminal_zero": 66,
+          "terminals": 98,
+          "warnings": 51
+        },
+        "control": {
+          "accepted": 0,
+          "diagnostic_reads": 0,
+          "dwg": 16,
+          "elapsed_s": 13347.199,
+          "frozen_reads": 3,
+          "issues": 3,
+          "open_ports": 4,
+          "pdf": 19,
+          "physical_ports": 2384,
+          "rvt": 3,
+          "terminal_open": 0,
+          "terminal_unknown": 0,
+          "terminal_zero": 55,
+          "terminals": 102,
+          "warnings": 34
+        }
+      }
+    },
+    "revision": {
+      "locked": "dde2f545bf49d57fd8e517d00c9fafb898a2a62f3f52f57969a127e7a7335f8e",
+      "parties": {
+        "augmented": {
+          "accepted": 0,
+          "diagnostic_reads": 0,
+          "dwg": 18,
+          "elapsed_s": 7644.302,
+          "frozen_reads": 3,
+          "issues": 3,
+          "open_ports": 0,
+          "pdf": 21,
+          "physical_ports": 1844,
+          "rvt": 3,
+          "terminal_open": 0,
+          "terminal_unknown": 0,
+          "terminal_zero": 66,
+          "terminals": 98,
+          "warnings": 63
+        },
+        "control": {
+          "accepted": 0,
+          "diagnostic_reads": 0,
+          "dwg": 17,
+          "elapsed_s": 9134.699,
+          "frozen_reads": 3,
+          "issues": 3,
+          "open_ports": 0,
+          "pdf": 20,
+          "physical_ports": 2514,
+          "rvt": 3,
+          "terminal_open": 0,
+          "terminal_unknown": 0,
+          "terminal_zero": 57,
+          "terminals": 104,
+          "warnings": 33
+        }
+      }
+    }
+  }
+}

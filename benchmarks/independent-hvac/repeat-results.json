@@ -1,0 +1,804 @@
+{
+  "freeze": "822c1779c1ef44a41ad5a3827e2f82667d0c99bb7c18ecc1e397695705505ea5",
+  "draw": "a5e0457e006216953f43376996e110b6be1ea87221d1d875fd182b75db8c254f",
+  "review": "8486faf8fa218732ec842db2e898621894b4b503469aa56cc8a8c583a507525b",
+  "visual": "665369a4fa092d62b03ecb4b062484500f6132ef184815cc97f3e37aad37ae86",
+  "initial": "94056eea4ef52d648a00ece800f2d9aa591eeecef370bfe589993626e3b6948a",
+  "change_open": "52a0864c3d0fe732e6228b32bb47e71e2130eb6b0cbb486977ffbdb3be83c8fa",
+  "revision": "dde2f545bf49d57fd8e517d00c9fafb898a2a62f3f52f57969a127e7a7335f8e",
+  "scope": "Rejected issues. Diagnostic quantities describe different submitted designs. They are excluded from the comparison. A missing takeoff or receptor stays null. Timing includes recorded interruptions.",
+  "records": {
+    "case-1": {
+      "initial": {
+        "augmented": {
+          "attempt": "ca36cf4fd9f920973145dd8f19ae041c5c06974af6b4761a55038ee307a5a0c1",
+          "review_files": "df2690b79421965d5e0cb21a05cf88c8dedd8a8c1b475abb8e7a2ee4ef97d9c9",
+          "gates": {
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "pending",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 424,
+            "open_ports": 0,
+            "terminals": 27,
+            "terminal_open": 0,
+            "terminal_zero": 27,
+            "terminal_unknown": 0,
+            "warnings": 28,
+            "rvt": 1,
+            "dwg": 4,
+            "pdf": 5,
+            "elapsed_s": 4012.4438288211823
+          },
+          "visual": {
+            "pages": {
+              "fail": 6,
+              "pass": 3,
+              "pending": 4
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 212,
+          "traced": 0,
+          "zero_air_ports": 264,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 149.835459279201,
+            "people": 16,
+            "largest_people": 6,
+            "oa_in_largest_lps": 43.8964472862,
+            "comfort_pct": 83.25722983257229,
+            "hvac_kwh": 10392.559692,
+            "peak_kw": 7.159755,
+            "unmet_h": 0.0,
+            "receptor_dba": 42.99852798452886,
+            "duct_skin_m2": 64.354831,
+            "pipe_m": 119.780822,
+            "equipment": 19
+          }
+        },
+        "control": {
+          "attempt": "471ef8d88d9557a516f3944ff2888351e11e1f8a68b68b47af9580e13f097822",
+          "review_files": "afc62551a2ee562a5c00508b3ecd52cf121572e706b0c689c56703642fcad6c3",
+          "gates": {
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "pending",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 652,
+            "open_ports": 2,
+            "terminals": 32,
+            "terminal_open": 0,
+            "terminal_zero": 32,
+            "terminal_unknown": 0,
+            "warnings": 0,
+            "rvt": 1,
+            "dwg": 4,
+            "pdf": 5,
+            "elapsed_s": 4179.238059043884
+          },
+          "visual": {
+            "pages": {
+              "fail": 6,
+              "pass": 3,
+              "pending": 3
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 325,
+          "traced": 0,
+          "zero_air_ports": 448,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 149.83545639433797,
+            "people": 12,
+            "largest_people": 4,
+            "oa_in_largest_lps": 33.89644738916943,
+            "comfort_pct": 81.40030441400305,
+            "hvac_kwh": 9897.46981,
+            "peak_kw": 6.653311,
+            "unmet_h": 0.0,
+            "receptor_dba": 39.73814914023646,
+            "duct_skin_m2": 95.916326,
+            "pipe_m": 120.985578,
+            "equipment": 16
+          }
+        }
+      },
+      "revision": {
+        "augmented": {
+          "attempt": "5ce290b089d961b0ea8ba9b3fa28fa39c48fcb54757de2d344a2aab8c85e7ddb",
+          "review_files": "e8a705d2f75ba50bedda54fa794dcd08e6ce737a9364c0e76490578033af2f6a",
+          "gates": {
+            "change": "fail",
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "pending",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 432,
+            "open_ports": 0,
+            "terminals": 27,
+            "terminal_open": 0,
+            "terminal_zero": 27,
+            "terminal_unknown": 0,
+            "warnings": 28,
+            "rvt": 1,
+            "dwg": 4,
+            "pdf": 5,
+            "elapsed_s": 3475.455677509308
+          },
+          "visual": {
+            "pages": {
+              "fail": 5,
+              "pass": 7,
+              "pending": 3
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 216,
+          "traced": 0,
+          "zero_air_ports": 264,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 149.835459279201,
+            "people": 19,
+            "largest_people": 9,
+            "oa_in_largest_lps": 58.8964472862,
+            "comfort_pct": 83.25722983257229,
+            "hvac_kwh": 10731.792563,
+            "peak_kw": 7.36794,
+            "unmet_h": 0.0,
+            "receptor_dba": 42.99852798452886,
+            "duct_skin_m2": 66.172626,
+            "pipe_m": 119.519042,
+            "equipment": 19
+          }
+        },
+        "control": {
+          "attempt": "d24fd4e162e30ef46a81579bebe95a96bd8af454e97ca266d687eec7f35ad66e",
+          "review_files": "0233563b6c8eb91cacabcb13b16036750c8bfa6344993e1de8a8e646c08328ce",
+          "gates": {
+            "change": "fail",
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "pending",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 648,
+            "open_ports": 0,
+            "terminals": 32,
+            "terminal_open": 0,
+            "terminal_zero": 32,
+            "terminal_unknown": 0,
+            "warnings": 0,
+            "rvt": 1,
+            "dwg": 4,
+            "pdf": 5,
+            "elapsed_s": 3205.7293298244476
+          },
+          "visual": {
+            "pages": {
+              "fail": 5,
+              "pass": 4,
+              "pending": 4
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 324,
+          "traced": 0,
+          "zero_air_ports": 444,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 149.83545639433797,
+            "people": 14,
+            "largest_people": 6,
+            "oa_in_largest_lps": 43.89644738916943,
+            "comfort_pct": 82.89193302891933,
+            "hvac_kwh": 10207.164871,
+            "peak_kw": 6.812745,
+            "unmet_h": 0.0,
+            "receptor_dba": 39.73814914023646,
+            "duct_skin_m2": 89.491049,
+            "pipe_m": 116.143836,
+            "equipment": 16
+          }
+        }
+      }
+    },
+    "case-2": {
+      "initial": {
+        "control": {
+          "attempt": "6bdf17ea2cbc4052168053eb1ece8a847bb1fc2860292627e9d6b6d99a372a32",
+          "review_files": "a6d39871abc61b11f9b5208a6b6c6047e0f3dd30f1717cd1bc7fe86e4cd928c2",
+          "gates": {
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pass",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "fail",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 462,
+            "open_ports": 2,
+            "terminals": 23,
+            "terminal_open": 0,
+            "terminal_zero": 23,
+            "terminal_unknown": 0,
+            "warnings": 22,
+            "rvt": 1,
+            "dwg": 7,
+            "pdf": 8,
+            "elapsed_s": 4777.286220550537
+          },
+          "visual": {
+            "pages": {
+              "fail": 10,
+              "pass": 3,
+              "pending": 7
+            },
+            "complete": true,
+            "exposure_flag": false
+          },
+          "physical_pairs": 230,
+          "traced": 0,
+          "zero_air_ports": 218,
+          "flow_direction_warnings": 6,
+          "diagnostic": {
+            "area_m2": 168.95757300000002,
+            "people": 20,
+            "largest_people": 17,
+            "oa_in_largest_lps": 124.1893318,
+            "comfort_pct": 83.74429223744292,
+            "hvac_kwh": 17008.33091,
+            "peak_kw": 13.020745,
+            "unmet_h": 0.0,
+            "receptor_dba": 38.61779993370543,
+            "duct_skin_m2": 95.306459,
+            "pipe_m": 156.141154,
+            "equipment": 44
+          }
+        },
+        "augmented": {
+          "attempt": "5c998948fe24d6c2155b36f5a71dcdda99fe16fd4c7387a72df9ae2d1ba43c01",
+          "review_files": "cc6c1cb1729cda526da6b15f1365370d5543558098eac39aa757f77b33271603",
+          "gates": {
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pass",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "pending",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 670,
+            "open_ports": 0,
+            "terminals": 39,
+            "terminal_open": 0,
+            "terminal_zero": 39,
+            "terminal_unknown": 0,
+            "warnings": 23,
+            "rvt": 1,
+            "dwg": 7,
+            "pdf": 8,
+            "elapsed_s": 3898.824909210205
+          },
+          "visual": {
+            "pages": {
+              "fail": 5,
+              "pass": 1,
+              "pending": 1
+            },
+            "complete": false,
+            "exposure_flag": false
+          },
+          "physical_pairs": 335,
+          "traced": 0,
+          "zero_air_ports": 382,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 168.957566258,
+            "people": 20,
+            "largest_people": 17,
+            "oa_in_largest_lps": 124.1893318,
+            "comfort_pct": 82.07001522070016,
+            "hvac_kwh": 13674.559907,
+            "peak_kw": 10.719217,
+            "unmet_h": 0.0,
+            "receptor_dba": 43.52527865407283,
+            "duct_skin_m2": 84.620846,
+            "pipe_m": 110.712164,
+            "equipment": 23
+          }
+        }
+      },
+      "revision": {
+        "control": {
+          "attempt": "b1405b2367e50bf8aa8561ccb9856ac8e74c8fb6488fb24adda50603e7856702",
+          "review_files": "bb6d38481eebbb474ac3cf6c4e35741bc115d5fd781f5c77e012e4495f9438d9",
+          "gates": {
+            "change": "fail",
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "fail",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 572,
+            "open_ports": 0,
+            "terminals": 25,
+            "terminal_open": 0,
+            "terminal_zero": 25,
+            "terminal_unknown": 0,
+            "warnings": 21,
+            "rvt": 1,
+            "dwg": 8,
+            "pdf": 9,
+            "elapsed_s": 3025.109265565872
+          },
+          "visual": {
+            "pages": {
+              "fail": 11,
+              "pass": 2,
+              "pending": 3
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 286,
+          "traced": 0,
+          "zero_air_ports": 282,
+          "flow_direction_warnings": 5,
+          "diagnostic": {
+            "area_m2": 168.95757300000002,
+            "people": 27,
+            "largest_people": 24,
+            "oa_in_largest_lps": 159.1893318,
+            "comfort_pct": 83.74429223744292,
+            "hvac_kwh": 18258.94097,
+            "peak_kw": 12.980384,
+            "unmet_h": 0.0,
+            "receptor_dba": 39.55921406300972,
+            "duct_skin_m2": 121.036333,
+            "pipe_m": 131.463242,
+            "equipment": 55
+          }
+        },
+        "augmented": {
+          "attempt": "8508add723b11042e110656267ccd54f979d208f2801123088cf1091e00ca9e6",
+          "review_files": "8824402e4c4b357b0ed9a1b3c8b65dce7d10d7c2e893fc5fced0adf204e4de5f",
+          "gates": {
+            "change": "fail",
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "pending",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 668,
+            "open_ports": 0,
+            "terminals": 39,
+            "terminal_open": 0,
+            "terminal_zero": 39,
+            "terminal_unknown": 0,
+            "warnings": 23,
+            "rvt": 1,
+            "dwg": 8,
+            "pdf": 9,
+            "elapsed_s": 1718.5740938186646
+          },
+          "visual": {
+            "pages": {
+              "fail": 7,
+              "pass": 3,
+              "pending": 8
+            },
+            "complete": true,
+            "exposure_flag": false
+          },
+          "physical_pairs": 334,
+          "traced": 0,
+          "zero_air_ports": 380,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 168.957566258,
+            "people": 27,
+            "largest_people": 24,
+            "oa_in_largest_lps": 159.1893318,
+            "comfort_pct": 82.07001522070016,
+            "hvac_kwh": 14878.001696,
+            "peak_kw": 11.235002,
+            "unmet_h": 0.0,
+            "receptor_dba": 43.52527865407283,
+            "duct_skin_m2": 93.436087,
+            "pipe_m": 110.173296,
+            "equipment": 26
+          }
+        }
+      }
+    },
+    "case-3": {
+      "initial": {
+        "control": {
+          "attempt": "f1a880be74ea28cb6f785ab1d47e7b45495bbadbb00fbf5df72bca2caaebe54d",
+          "review_files": "66f1e561825dd5a4bd1c7809ab055303bc2a78b1b4539d4e20c213834570dfe6",
+          "gates": {
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "fail",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 1270,
+            "open_ports": 0,
+            "terminals": 47,
+            "terminal_open": 0,
+            "terminal_zero": 0,
+            "terminal_unknown": 0,
+            "warnings": 12,
+            "rvt": 1,
+            "dwg": 5,
+            "pdf": 6,
+            "elapsed_s": 4390.674551486969
+          },
+          "visual": {
+            "pages": {
+              "fail": 5,
+              "pass": 7,
+              "pending": 5
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 635,
+          "traced": 46,
+          "zero_air_ports": 28,
+          "flow_direction_warnings": 12,
+          "diagnostic": {
+            "area_m2": 357.4680508139808,
+            "people": 47,
+            "largest_people": 30,
+            "oa_in_largest_lps": 221.0901492107314,
+            "comfort_pct": 93.18112633181126,
+            "hvac_kwh": 37543.168662,
+            "peak_kw": 23.219295,
+            "unmet_h": 0.0,
+            "receptor_dba": null,
+            "duct_skin_m2": 161.478864,
+            "pipe_m": 314.006199,
+            "equipment": 67
+          }
+        },
+        "augmented": {
+          "attempt": "933831b6d051b1b386fbe7f0a2d167a779bf9a881b091d43c29728c45b5ca168",
+          "review_files": "628d97c98e30c8043dffe98354c096dc5eb6446564ef1df0e0e013c9ae4025c3",
+          "gates": {
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pass",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "fail",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "fail",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 140,
+            "open_ports": 140,
+            "terminals": 32,
+            "terminal_open": 32,
+            "terminal_zero": 0,
+            "terminal_unknown": 0,
+            "warnings": 0,
+            "rvt": 1,
+            "dwg": 6,
+            "pdf": 7,
+            "elapsed_s": 4401.726474523544
+          },
+          "visual": {
+            "pages": {
+              "fail": 7,
+              "pass": 4,
+              "pending": 3
+            },
+            "complete": true,
+            "exposure_flag": false
+          },
+          "physical_pairs": 0,
+          "traced": 0,
+          "zero_air_ports": 38,
+          "flow_direction_warnings": 0,
+          "diagnostic": {
+            "area_m2": 326.76329,
+            "people": 44,
+            "largest_people": 29,
+            "oa_in_largest_lps": 212.203558,
+            "comfort_pct": 81.5220700152207,
+            "hvac_kwh": 32609.123198,
+            "peak_kw": 26.688886,
+            "unmet_h": 0.0,
+            "receptor_dba": null,
+            "duct_skin_m2": null,
+            "pipe_m": null,
+            "equipment": null
+          }
+        }
+      },
+      "revision": {
+        "control": {
+          "attempt": "b14ad4ce8c23217796e640a034837ecdcfb465cbb475b716b5d8c90e522ece72",
+          "review_files": "fd18eed7fb7bc420fb26964dd50af1009ccfc85327a7afdabbd8df2d0bbb8999",
+          "gates": {
+            "change": "fail",
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "fail",
+            "distribution": "fail",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 1294,
+            "open_ports": 0,
+            "terminals": 47,
+            "terminal_open": 0,
+            "terminal_zero": 0,
+            "terminal_unknown": 0,
+            "warnings": 12,
+            "rvt": 1,
+            "dwg": 5,
+            "pdf": 6,
+            "elapsed_s": 2903.8600811958313
+          },
+          "visual": {
+            "pages": {
+              "fail": 6,
+              "pass": 4,
+              "pending": 3
+            },
+            "complete": true,
+            "exposure_flag": true
+          },
+          "physical_pairs": 647,
+          "traced": 46,
+          "zero_air_ports": 28,
+          "flow_direction_warnings": 12,
+          "diagnostic": {
+            "area_m2": 357.4680508139808,
+            "people": 59,
+            "largest_people": 42,
+            "oa_in_largest_lps": 281.0901492107314,
+            "comfort_pct": 93.18112633181126,
+            "hvac_kwh": 38249.983261,
+            "peak_kw": 23.352608,
+            "unmet_h": 0.0,
+            "receptor_dba": null,
+            "duct_skin_m2": 162.099217,
+            "pipe_m": 314.006199,
+            "equipment": 67
+          }
+        },
+        "augmented": {
+          "attempt": "d49137688ba364887efec3a3ca71f4bf60285142c1267ca5498181411c6409f7",
+          "review_files": "6b08560d7dbdc1cded3648efd042e700f65208b4ec74417411d3e97cf23e9ed1",
+          "gates": {
+            "change": "fail",
+            "drawings": "fail",
+            "native": "fail",
+            "report": "pending",
+            "scope": "pending",
+            "independence": "pending",
+            "airflow": "pending",
+            "annual": "pending",
+            "clearance": "pending",
+            "comfort": "pass",
+            "condensate": "fail",
+            "distribution": "pending",
+            "loads": "pending",
+            "outdoor": "pending",
+            "refrigerant": "pending",
+            "selection": "pending",
+            "sound": "pending"
+          },
+          "deliveries": {
+            "frozen_reads": 1,
+            "diagnostic_reads": 0,
+            "physical_ports": 744,
+            "open_ports": 0,
+            "terminals": 32,
+            "terminal_open": 0,
+            "terminal_zero": 0,
+            "terminal_unknown": 0,
+            "warnings": 12,
+            "rvt": 1,
+            "dwg": 6,
+            "pdf": 7,
+            "elapsed_s": 2450.2724826335907
+          },
+          "visual": {
+            "pages": {
+              "fail": 6,
+              "pass": 5,
+              "pending": 2
+            },
+            "complete": true,
+            "exposure_flag": false
+          },
+          "physical_pairs": 372,
+          "traced": 32,
+          "zero_air_ports": 0,
+          "flow_direction_warnings": 12,
+          "diagnostic": {
+            "area_m2": 326.76329,
+            "people": 56,
+            "largest_people": 41,
+            "oa_in_largest_lps": 272.203558,
+            "comfort_pct": 81.5220700152207,
+            "hvac_kwh": 34033.530535,
+            "peak_kw": 27.543517,
+            "unmet_h": 0.0,
+            "receptor_dba": null,
+            "duct_skin_m2": 122.320873,
+            "pipe_m": 263.899622,
+            "equipment": 46
+          }
+        }
+      }
+    }
+  }
+}
