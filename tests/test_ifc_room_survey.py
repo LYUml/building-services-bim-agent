@@ -22,6 +22,14 @@ def test_ifc2plan_pin():
     assert len(pin["files"]) == 3 and pin["changes"]
 
 
+def test_split_system_license_bytes_match_pins():
+    folder = Path(cuts.__file__).parent
+    records = json.loads((folder / "upstream.json").read_bytes())
+    expected = {k: v["files"]["LICENSE"] for k, v in records.items()}
+    actual = {p.stem: sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.LICENSE")}
+    assert actual == expected
+
+
 def test_nested_sections_and_missing_ring():
     shapes = [
         trimesh.creation.box(extents=[w, w, 4]) for w in (6, 10, 2)
