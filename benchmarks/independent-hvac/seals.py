@@ -116,6 +116,12 @@ def snapshot(source, target):
 def lock_contract(target, candidate, criteria, brief, change, resources):
     """Record the actual bytes before selecting sites. Keep the change in the private area."""
     require(not target.exists(), "New study required")
+    if (criteria / "run.json").is_file():
+        config = read(criteria / "run.json")
+        if "codex" in config or "cli_bundle" in config:
+            from cli_bundle import inventory
+
+            inventory(config)
     require(
         re.fullmatch("[0-9a-f]{40}", candidate["commit"])
         and re.fullmatch("[0-9a-f]{64}", candidate["archive"])
@@ -143,6 +149,7 @@ def lock_contract(target, candidate, criteria, brief, change, resources):
     )
     for name in (
         "visual_review.py",
+        "cli_bundle.py",
         "contest.py",
         "host_request.py",
         "isolation.py",

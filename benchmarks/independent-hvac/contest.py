@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import time
 
+import cli_bundle
 import isolation
 import host_request
 from parity import read, require, sha
@@ -106,10 +107,11 @@ def execute(log, codex, plain, installed):
     augmented = r["augmented"]
     python = installed if augmented else plain
     n = 1 + len(list(log.glob("turn-*.json")))
+    require(n <= run["turns"], "Execution budget exhausted")
     require(
-        n <= run["turns"] and sha(codex) == run["codex"],
-        "Execution budget or CLI changed",
+        not (log / f"invocation-{n}.json").exists(), "Record interrupted turn first"
     )
+    bundle = cli_bundle.matches(codex, run)
     require(
         n == 1 or (log / f"native-{n - 1}.json").is_file(), "Record previous turn first"
     )
@@ -124,9 +126,16 @@ def execute(log, codex, plain, installed):
     prompt = instruction(augmented, r["phase"] == "revision", n)
     seals.commit(
         log / f"invocation-{n}.json",
-        dict(probe=probe, prompt=prompt, command=list(map(str, cmd))),
+        dict(
+            probe=probe,
+            prompt=prompt,
+            command=list(map(str, cmd)),
+            cli_bundle=bundle,
+            dispatched_at=time.time(),
+        ),
     )
     start = time.time()
+    clock = time.monotonic()
     with (
         (log / f"output-{n}.jsonl").open("xb") as out,
         (log / f"errors-{n}.txt").open("xb") as err,
@@ -144,10 +153,14 @@ def execute(log, codex, plain, installed):
             status = p.returncode
         except subprocess.TimeoutExpired:
             status = "timeout"
+    # Preserve timing and exit evidence even if a subsequent file inventory
+    # refuses links. This receipt can never authorise a host request.
+    elapsed = time.monotonic() - clock
+    timing = dict(start=start, elapsed_s=elapsed, status=status)
+    seals.commit(log / f"process-{n}.json", timing)
+    cli_bundle.matches(codex, run)
     result = dict(
-        start=start,
-        elapsed_s=time.time() - start,
-        status=status,
+        **timing,
         request=(work / "request-host.txt").is_file(),
         files=seals.index(work / "submission"),
     )
@@ -167,6 +180,7 @@ def prepare_command(log, draw_hash):
     seals.check(root, draw_hash)
     rules = read(root / "freeze.json")["rules"]
     for name in (
+        "cli_bundle.py",
         "contest.py",
         "host_request.py",
         "transport.py",

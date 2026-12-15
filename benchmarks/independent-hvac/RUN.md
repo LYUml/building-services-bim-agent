@@ -47,6 +47,20 @@ The second command verifies the actual base interpreter paths, Python distributi
 
 The independent Windows preparation exercise used the ZIP from `6852f8a7` and a separate new control. It verified 2,818 base files, matched 75 distribution versions and confirmed no control import of BSA. The file inventory digest was `8e7e4a9f89d831f7a7b790bfd93c8db578da97e143219039f7301c7c801ffda7`. During the already frozen exercise an earlier shared base became unavailable during a timed turn. Its absence affected four logged commands. The operator restored the same base and rechecked the libraries and barriers without replacing the attempt or extending the turn. Retain an independence hold on that pair. The new preparation procedure applies to future studies.
 
+### Preserve the CLI used by both sides
+
+Before a new freeze, keep a private local snapshot of the installed Windows desktop CLI in a fresh subdirectory of the host test area outside all stations. Set `$tests` to the Tests directory reported by `bsa storage` and choose a new study folder. From the repository root run
+
+```powershell
+$cli = (Get-Command codex.exe).Source
+$bundle = Join-Path $tests "study-cli"
+python benchmarks/independent-hvac/cli_bundle.py $cli $bundle
+```
+
+Include both printed fields (`codex` and `cli_bundle`) in the private `run.json`. Use the copied `codex.exe` for all visibility probes, production turns and anonymous reads. Keep the local executables out of repositories, candidate packages and public receipts. Check both station profiles before the draw. The six executable hashes cover the CLI and neighbouring helpers. They do not pin a remote model service, the launcher application or the Windows installation.
+
+Each production turn checks those files before the sandbox probe and after process exit. It records the dispatch and writes a separate timed process receipt before indexing the deliverables. A missing turn receipt after a dispatch prevents an automatic retry. Preserve the interruption and partial files, count the turn, withhold any unsealed native request and record time uncertainty separately. Do not silently replace a binary or confer an advantage for a failed launch.
+
 ## Common conditions
 
 Use [the task](TASK.md) and privately committed change without any supplied space lists, preferred routes or proposed installation points. Use the same reference pack with the weather file, source-labelled cooling, fan and terminal data, indicative study equipment envelopes and operating conditions. No raw manufacturer manuals are republished. The weather is imposed across projects. These are hypothetical retrofit conditions with no representation of actual operating conditions. Engineering acceptance concerns this defined design study. It cannot certify a building for construction or establish site performance.

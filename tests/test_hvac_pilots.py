@@ -84,8 +84,12 @@ def test_reexport_and_duplicate_exclusions(tmp_path, monkeypatch):
 def test_isolated_rounds_with_mocked_execution(tmp_path, monkeypatch):
     store = contest.isolation.initialize(tmp_path / "trial")
     root = store / "study"
-    program = tmp_path / "mock"
-    program.write_text("mock", encoding="utf8")
+    source = tmp_path / "desktop"
+    source.mkdir()
+    for name in contest.cli_bundle.FILES:
+        (source / name).write_text(name, encoding="utf8")
+    program = tmp_path / "runtime" / "codex.exe"
+    cli = contest.cli_bundle.prepare(source / "codex.exe", program.parent)
     stamp = seals.sha(program)
     seals.commit(
         tmp_path / "rules/run.json",
@@ -97,7 +101,7 @@ def test_isolated_rounds_with_mocked_execution(tmp_path, monkeypatch):
             turns=3,
             model_seconds=100,
             host_seconds=90,
-            codex=stamp,
+            **cli,
         ),
     )
     seals.commit(tmp_path / "resources/shared.json", dict(note="test"))
@@ -142,9 +146,13 @@ def test_isolated_rounds_with_mocked_execution(tmp_path, monkeypatch):
             contest.station(root, draw, phase, *seq[1])
         for site, label in seq:
             log = contest.station(root, draw, phase, site, label)
-            for _ in range(3):
+            for index in range(1, 4):
                 outcome = contest.execute(log, program, program, program)
                 assert not outcome["request"] and outcome["status"] == 0
+                assert (
+                    seals.read(log / f"process-{index}.json")["elapsed_s"]
+                    == outcome["elapsed_s"]
+                )
                 contest.record_native(log, "not requested")
             with pytest.raises(ValueError, match="budget"):
                 contest.execute(log, program, program, program)
