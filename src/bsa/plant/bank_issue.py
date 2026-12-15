@@ -290,12 +290,19 @@ def run(
         artifacts["Revision"] = digest(d / "revision.json")
         change["revision"] = bank_revision.summary(delta)
         live["revision"] = delta
+    from . import bank_field, bank_schematic
+
+    test_plan = bank_field.measurement_plan(m, live, receipt, artifacts)
+    save(d / bank_field.FILE, test_plan)
+    artifacts["AirTest"] = digest(d / bank_field.FILE)
+    live["measurement_plan"] = test_plan
     sheets = []
     generators = [bank_sheet.floor, bank_sheet.section]
     generators.extend(bank_drain.sheets(live).values())
     generators.extend(bank_dx_sheet.sheets(live).values())
     if simulated:
         generators.append(bank_sheet.controls)
+    generators.extend(bank_schematic.sheets(live).values())
     for generate in generators:
         document = generate(m, level, live)
         name = document["sheet"]["number"]
@@ -340,6 +347,7 @@ def run(
         visual_review="pending",
         construction_approved=False,
         measured_airflow=False,
+        measurement_plan=bank_field.summary(test_plan),
         **(
             dict(
                 annual_proof=digest(d / "annual/proof.json"),
@@ -361,6 +369,7 @@ def run(
         checked=live["checked"],
         openings=live["openings"],
         dwg_reopened=len(sheets),
+        measurement_plan=result["measurement_plan"],
         report_pages=pages,
         visual_review="pending",
         construction_approved=False,

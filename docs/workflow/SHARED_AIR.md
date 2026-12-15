@@ -65,6 +65,28 @@ The example assigns 65 dBA to each of the three sources as a procurement ceiling
 
 Review the M-401 series, the concurrent sound report page and `heat_rejection.combined` in `performance.json`. Use the receiver ID to find the coordinates and every individual contribution. The normal review call rechecks the source positions from the native readback. The study assumes nominal cooling, hemispherical spreading and no shielding. Verify spectra, directivity, reflections, ambient sound and any other noise sources separately. The reserve is a design allowance. Actual operation, window conditions and regulatory compliance remain open.
 
+## Shared air measurement plan
+
+New shared issues include M-201 onwards, a report page and `air-test.json`. Read the branches in takeoff order from the handler. Each schematic panel shows up to seven taps on each side, with native marks, diameters in mm, design L/s and required balancing losses in Pa. Use the floor plan for locations. An in-line heater may split a branch into two ducts. The pressure loss is a design requirement. Obtain damper selections and settings from the actual product curves.
+
+Use `bsa_deliver_hvac` to make a sealed package. Keep the returned manifest digest separately. Under the configured project root, export the channel map to a new directory outside that package. The command also writes a pending `review.json`.
+
+```powershell
+bsa coordination check-shared-measurements Issue --manifest-sha256 $digest --out Stations
+```
+
+Copy `Stations/channel-map.json` for the survey. Keep the template digest, `target` and `station_id` for each reading. Match the raw UTF-8 CSV headers with `time_column` and each unique `column`. Set each input `unit` to match the instrument. Flow supports `L/s`, `m3/h`, `m3/s` and `cfm`. Use `Pa` or `kPa` for pressure, `m/s` or `ft/min` for speed, and `degC` or `degF` for temperature. Keep at least two simultaneous rows with increasing ISO dates and times on one test day. Record `interval_s`, `tolerance_s`, `instruments` and `calibration_due` (ISO date). Leave missing readings blank. Set `conditions_confirmed` only after checking the stations, fan pressure basis, stable design cooling operation and clean filters.
+
+```powershell
+bsa coordination check-shared-measurements Issue --manifest-sha256 $digest --out Review --record Survey.csv --mapping Survey.json
+```
+
+The corresponding MCP tool is `bsa_check_shared_measurements(issued, manifest_sha256, out, record?, mapping?)`. Use a fresh map after a change. Keep raw logs, calibration certificates and reviews outside the transfer. Both calls verify the sealed package before and after processing.
+
+For each sample, check terminal duty, room and system balance, outside and relief air, fan static pressure and cabinet flow. The tool interpolates both fans at their observed volumes, applies the project cap and reserve and flags unsupported operating points. The room outdoor share assumes full mixing. The cooling screen needs a control temperature plus simultaneous dry bulb and speed at four interior positions at 0.1, 0.6 and 1.1 m above the floor. See the criteria in `air-test.json`. Confirm representativeness, instrument uncertainty, leakage, access and mixing separately.
+
+Read `checks`, `failures`, `pending` and `log` in the returned review. A recorded failure takes priority over missing evidence. Missing channels, gaps or unconfirmed conditions prevent `within_screen`. With a log, the CLI returns 2 for `pending` or `fail`. A numerical pass leaves site verification and construction approval open. No observation changes the design or replaces its history.
+
 ## Execution
 
 Start the MCP service with the normal project root and native hosts. All tool paths are project relative. For an annual case, call `bsa_design_plant` with `model`, `brief`, `weather` and a new JSON `out`. The design is accompanied by a sibling study directory. Then call `bsa_issue_plant` with the same inputs and a new output directory. The issue repeats the design search. A supplied `proposal` must reproduce the selected plan. For direct issue, omit the proposal and the preliminary design call. If the project changes, issue into a fresh folder from the original model and the amended brief. Preserve the old folder for comparison.

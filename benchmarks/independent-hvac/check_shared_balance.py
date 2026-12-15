@@ -1,0 +1,195 @@
+"""Read a development balance sheet from separate host captures without author imports."""
+
+from collections import Counter
+from itertools import groupby
+import math
+
+import ezdxf
+from check_program import read, require, sha
+
+
+def demand(capture):
+    """Count panels by physical supply paths at each handler."""
+    paths = read(capture / "physical-paths.json")["paths"]
+    counts = Counter(
+        r["equipment"]["mark"] for r in paths if r["service"] == "SupplyAir"
+    )
+    require(bool(counts), "no supply paths in capture")
+    return {
+        f"M-{201 + i // 2}"
+        for i in range(sum(math.ceil(n / 7) for n in counts.values()))
+    }
+
+
+def tap(route, objects):
+    chain = [key for key, _ in groupby(step["mark"] for step in route["steps"])]
+    require(
+        chain[0] == route["terminal"]["mark"]
+        and chain[-1] == route["equipment"]["mark"],
+        "terminal endpoints",
+    )
+    fittings = [i for i, k in enumerate(chain) if objects[k]["role"] == "DuctFitting"]
+    require(bool(fittings), "missing main takeoff")
+    main = chain[fittings[0] + 1]
+    require(
+        all(objects[k]["role"] == "DuctCurves" for k in [main, chain[1]]),
+        "branch ducts",
+    )
+    heaters = {k for k in chain if objects[k]["role"] == "DuctAccessory"}
+    return main, chain[1], heaters, len(fittings)
+
+
+def diagram(exports, labels, hashes):
+    by_label = {}
+    for label in sorted(labels):
+        records = {}
+        for entry in ezdxf.readfile(exports[hashes[label]]).modelspace().query("TEXT"):
+            if entry.dxf.layer != "H-NOTE":
+                continue
+            point = (round(entry.dxf.insert.x, 2), round(entry.dxf.insert.y, 2))
+            require(point not in records, "overlapping schematic text")
+            records[point] = " ".join(entry.dxf.text.split())
+        by_label[label] = records
+    return by_label
+
+
+def traverse(points, bounds, key):
+    """Test the development IFC's rectangular office bounds, independently of the plan."""
+    horizontal = Counter(tuple(p["xyz_m"][:2]) for p in points)
+    require(
+        len(points) == 12
+        and len({tuple(p["xyz_m"]) for p in points}) == 12
+        and len(horizontal) == 4
+        and set(horizontal.values()) == {3}
+        and Counter(p["xyz_m"][2] for p in points) == {0.1: 4, 0.6: 4, 1.1: 4}
+        and all(
+            min(x - lo, hi - x) >= 0.6 - 0.0001
+            for station in horizontal
+            for x, (lo, hi) in zip(station, bounds[:2], strict=True)
+        )
+        and all(p["speed_ms"] is None and p["temperature_c"] is None for p in points),
+        "sample locations " + key,
+    )
+
+
+def audit(root, capture, exports, text, sources):
+    issue = read(root / "issue.json")
+    hashes = issue["sha256"]
+    template = root / "air-test.json"
+    require(sha(template) == hashes["AirTest"], "test plan identity")
+    plan = read(template)
+    components = read(capture / "services.json")["elements"]
+    parts = {v["mark"]: v for v in components}
+    paths = read(capture / "physical-paths.json")["paths"]
+    sheets = diagram(exports, demand(capture), hashes)
+    terms = {}
+    require(
+        plan["measured"] is False
+        and plan["basis"]
+        == {k: hashes[k] for k in ("Model", "Brief", "Revit", "Readback", "Duties")},
+        "measurement basis",
+    )
+    require(
+        Counter(r["id"] for r in plan["rooms"].values())
+        == Counter(r["id"] for r in sources.values()),
+        "missing or repeated survey room",
+    )
+    for key, room in plan["rooms"].items():
+        src = sources[room["number"]]
+        require(
+            src["id"] == room["id"]
+            and abs(src["outdoor_lps"] - room["required_outdoor_lps"]) < 0.001,
+            "measurement room " + key,
+        )
+        traverse(room["traverse"], src["bounds"], key)
+    for ah, unit in plan["units"].items():
+        require(unit["uid"] == parts[ah]["unique_id"], "unit station " + ah)
+        for s, row in unit["sides"].items():
+            hood = row["weather"]
+            require(
+                hood["uid"] == parts[hood["mark"]]["unique_id"], "weather station " + ah
+            )
+            for mark, m in row["terminals"].items():
+                require(mark not in terms, "duplicate terminal station")
+                terms[mark] = (ah, s, m)
+    require(
+        set(terms) == {t["terminal"]["mark"] for t in paths}
+        and len(terms) == len(paths),
+        "terminal mapping",
+    )
+    for route in paths:
+        k = route["terminal"]["mark"]
+        ah, side, m = terms[k]
+        obj = parts[k]
+        zone = m["zone"]
+        room = plan["rooms"][zone]
+        require(
+            ah == route["equipment"]["mark"] == room["unit"]
+            and side == {"SupplyAir": "S", "ReturnAir": "E"}[route["service"]],
+            "branch endpoint " + k,
+        )
+        require(
+            m["uid"] == obj["unique_id"]
+            and math.dist(obj["origin_m"], m["xyz_m"]) < 0.0001
+            and all(
+                lo < x < hi
+                for x, (lo, hi) in zip(
+                    obj["origin_m"][:2],
+                    sources[room["number"]]["bounds"][:2],
+                    strict=True,
+                )
+            )
+            and abs(route["duty_m3h"] / 3.6 - m["target_lps"]) < 0.001
+            and m["flow_lps"] is None,
+            "terminal identity and flow " + k,
+        )
+        main, branch, heaters, rank = tap(route, parts)
+        require(
+            m["main"] == main
+            and m["branch"] == branch
+            and abs(m["main_lps"] * 3.6 - parts[main]["flow_m3h"]) < 0.01
+            and abs(m["main_mm"] - parts[main]["diameter_mm"]) < 0.01
+            and abs(m["branch_mm"] - parts[branch]["diameter_mm"]) < 0.01
+            and set(m["heaters"]) == heaters
+            and all(parts[h]["unique_id"] == m["heaters"][h]["uid"] for h in heaters),
+            "physical branch chain " + k,
+        )
+        hits = [
+            (s, x, y)
+            for s, vals in sheets.items()
+            for (x, y), value in vals.items()
+            if value == k
+        ]
+        require(len(hits) == 1, "one schematic terminal " + k)
+        label, x, y = hits[0]
+        row = sheets[label]
+        supply = side == "S"
+        cy = y - (21 if supply else -13)
+        trunk = parts[main]
+        require(
+            x == 194 + 91 * ((rank - 1) % 7)
+            and row[89, cy - 2] == ah
+            and row[x + 30, y] == "Rm " + room["number"],
+            "branch order " + k,
+        )
+        require(
+            row[x - 2, cy + (72 if supply else -76)]
+            == "%s D%.0f %.1f" % (main, trunk["diameter_mm"], trunk["flow_m3h"] / 3.6),
+            "main label " + k,
+        )
+        require(
+            row[x, y - 10]
+            == "D%.1f %.1f L/s"
+            % (parts[branch]["diameter_mm"], route["duty_m3h"] / 3.6),
+            "branch label " + k,
+        )
+        for h in heaters:
+            require(
+                row[x - 2, cy + (49 if supply else -54)] == h, "missing heater " + k
+            )
+    require(
+        f"{len(terms)} terminals / {len(plan['rooms'])} rooms / {12 * len(plan['rooms'])} traverse readings per sample"
+        in text,
+        "report scope",
+    )
+    return len(terms)

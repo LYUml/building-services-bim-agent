@@ -148,6 +148,12 @@ def configure(sub):
     field.add_argument('--out',required=True,type=Path)
     field.add_argument('--record',type=Path)
     field.add_argument('--mapping',type=Path,help='Replay the original instrument CSV against its issued channel map')
+    shared=commands.add_parser('check-shared-measurements',help='Map channels or review simultaneous instrument readings against a sealed shared-air issue')
+    shared.add_argument('issued',type=Path)
+    shared.add_argument('--manifest-sha256',required=True)
+    shared.add_argument('--out',type=Path,required=True)
+    shared.add_argument('--record',type=Path)
+    shared.add_argument('--mapping',type=Path)
     wind=commands.add_parser('optimize-outdoor-wind',help='Compare wind exposure at alternative condenser positions')
     for key in ('model','brief','issued'):wind.add_argument(key,type=Path)
     wind.add_argument('--out',required=True,type=Path)
@@ -322,6 +328,9 @@ def dispatch(args):
     elif args.operation=='check-split-measurements':
         from .split_system.field import run
         result=run(args.model,args.brief,args.issued,args.measurements,args.out,record=args.record,mapping=args.mapping)
+    elif args.operation=='check-shared-measurements':
+        from .plant.bank_measurements import run
+        result=run(args.issued,args.manifest_sha256,args.out,record=args.record,mapping=args.mapping)
     elif args.operation=='optimize-outdoor-wind':
         from .split_system.wind_option import run
         result=run(args.model,args.brief,args.issued,args.out,protect_modes=args.protect_modes)
@@ -458,4 +467,6 @@ def dispatch(args):
         return 2
     if args.operation=='review-air-design':
         return 0 if result['status']=='pass' else 2
+    if args.operation=='check-shared-measurements' and args.record:
+        return 0 if result['status']=='within_screen' else 2
     return 2 if args.operation in ('rooms','module') and result['execution']['status']!='completed' else 0

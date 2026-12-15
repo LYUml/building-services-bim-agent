@@ -1,0 +1,359 @@
+"""Evaluate a clean-filter field log independently of the shared HVAC author."""
+
+from datetime import date
+import json
+import math
+from pathlib import Path
+
+from bsa import workspace
+from bsa.roomair import transmittal
+from bsa.split_system import air_log, field
+from . import bank_field, pressure, wenta
+from .issue import digest, save
+
+
+def targets(plan):
+    for ah, unit in plan["units"].items():
+        for code, side in unit["sides"].items():
+            yield f"{ah}/{code}/flow_lps", "L/s", unit["uid"]
+            yield f"{ah}/{code}/static_pa", "Pa", unit["uid"]
+            weather = side["weather"]
+            yield weather["mark"] + "/flow_lps", "L/s", weather["uid"]
+            for mark, value in side["terminals"].items():
+                yield mark + "/flow_lps", "L/s", value["uid"]
+    for zone, room in plan["rooms"].items():
+        yield f"{zone}/control_c", "degC", room["id"]
+        for i in range(1, len(room["traverse"]) + 1):
+            yield f"{zone}/{i}/temperature_c", "degC", room["id"]
+            yield f"{zone}/{i}/speed_ms", "m/s", room["id"]
+
+
+def channel_map(plan, fingerprint):
+    return dict(
+        schema=air_log.FORMAT,
+        template_sha256=fingerprint,
+        time_column="timestamp",
+        interval_s=None,
+        tolerance_s=None,
+        instruments=None,
+        calibration_due=None,
+        conditions_confirmed=False,
+        channels=[
+            dict(column=name, target=name, unit=unit, station_id=uid)
+            for name, unit, uid in targets(plan)
+        ],
+    )
+
+
+def fan_limits(plan, brief, performance):
+    """Bind the fan and cabinet to the selected equipment in the sealed issue."""
+    air = brief.get("shared_alternative", brief)["shared_air"]
+    products = {u["id"]: u for u in air["units"]}
+    result = {}
+    for b in performance["banks"]:
+        name = "AH" + b["tag"]
+        unit = products[b["unit"]]
+        spec = dict(
+            fan_curves=unit["fan_curves"],
+            fan_budget_pa=air["fan_budget_pa"],
+            fan_reserve_pa=air.get("fan_reserve_pa", 0),
+            limits_m3h=unit["limits_m3h"],
+        )
+        for code, side in plan["units"][name]["sides"].items():
+            limit = pressure.limit(spec, code, side["target_lps"] * 3.6)
+            if not math.isclose(limit, side["available_pa"], abs_tol=0.001):
+                raise ValueError("Wrong fan or reserve basis at " + name + "/" + code)
+        result[name] = spec
+    if result.keys() != plan["units"].keys():
+        raise ValueError("Incomplete fan schedule")
+    return result
+
+
+class Balance:
+    """Accumulate worst simultaneous residuals without filling a missing timestamp."""
+
+    def __init__(self, plan, curves):
+        self.plan = plan
+        self.curves = curves
+        self.out_of_range = {}
+        self.results = {}
+        self.criteria = plan["criteria"]
+
+    def check(self, stamp, key, observed, expected, tolerance, *, minimum=False):
+        difference = expected - observed if minimum else abs(observed - expected)
+        stats = self.results.setdefault(key, dict(samples=0, outside=0))
+        stats["samples"] += 1
+        stats["outside"] += int(difference > tolerance + 1e-7)
+        if "worst" not in stats or difference > stats["worst"]["deviation"]:
+            stats["worst"] = dict(
+                time=stamp,
+                observed=observed,
+                expected=expected,
+                tolerance=tolerance,
+                deviation=difference,
+                minimum=minimum,
+            )
+
+    def sample(self, stamp, row):
+        c = self.criteria
+
+        def flow(name, target):
+            value = row.get(name + "/flow_lps")
+            if value is not None:
+                self.check(
+                    stamp,
+                    name + "/flow_lps",
+                    value,
+                    target,
+                    c["flow_tolerance"] * target,
+                )
+            return value
+
+        def balance(key, a, b, target):
+            if a is not None and b is not None:
+                self.check(stamp, key, a - b, 0, c["imbalance_fraction"] * target)
+
+        for ah, u in self.plan["units"].items():
+            fans = {}
+            air = {}
+            by_zone = {}
+            for code, s in u["sides"].items():
+                fan = f"{ah}/{code}"
+                q = s["target_lps"]
+                fans[code] = flow(fan, q)
+                available = None
+                if fans[code] is not None:
+                    spec = self.curves[ah]
+                    reading = fans[code]
+                    self.check(
+                        stamp,
+                        fan + "/cabinet_margin_lps",
+                        spec["limits_m3h"] / 3.6 - reading,
+                        0,
+                        0,
+                        minimum=True,
+                    )
+                    if (
+                        wenta.margin(spec["fan_curves"][code], reading * 3.6 / 3600, 0)
+                        is None
+                    ):
+                        self.out_of_range.setdefault(
+                            fan, dict(time=stamp, flow_lps=reading)
+                        )
+                    else:
+                        available = pressure.limit(spec, code, reading * 3.6)
+                hood = s["weather"]
+                air[code] = flow(hood["mark"], hood["target_lps"])
+                pa = row.get(fan + "/static_pa")
+                if pa is not None:
+                    self.check(
+                        stamp,
+                        fan + "/static_pa",
+                        pa,
+                        s["required_pa"],
+                        c["static_tolerance_pa"],
+                    )
+                if available is not None and pa is not None:
+                    self.check(
+                        stamp,
+                        fan + "/pressure_margin_pa",
+                        available - pa,
+                        0,
+                        0,
+                        minimum=True,
+                    )
+                values = []
+                for mark, m in s["terminals"].items():
+                    value = flow(mark, m["target_lps"])
+                    values.append(value)
+                    by_zone.setdefault(m["zone"], {"S": [], "E": []})[code].append(
+                        value
+                    )
+                if None not in values:
+                    balance(fan + "/sum_residual_lps", math.fsum(values), fans[code], q)
+                if None not in (air[code], fans[code]):
+                    self.check(
+                        stamp,
+                        fan + "/recirculation_lps",
+                        fans[code] - air[code],
+                        0,
+                        0,
+                        minimum=True,
+                    )
+            supply = u["sides"]["S"]
+            balance(
+                ah + "/fan_residual_lps", fans["S"], fans["E"], supply["target_lps"]
+            )
+            balance(
+                ah + "/weather_residual_lps",
+                air["S"],
+                air["E"],
+                supply["weather"]["target_lps"],
+            )
+            for key, flows in by_zone.items():
+                room = self.plan["rooms"][key]
+                total = {
+                    code: math.fsum(v) if v and None not in v else None
+                    for code, v in flows.items()
+                }
+                balance(
+                    key + "/room_residual_lps",
+                    total["S"],
+                    total["E"],
+                    room["target_lps"],
+                )
+                if None not in (air["S"], fans["S"], total["S"]) and fans["S"] > 0:
+                    estimated = total["S"] * min(1, air["S"] / fans["S"])
+                    self.check(
+                        stamp,
+                        key + "/estimated_outdoor_lps",
+                        estimated,
+                        room["required_outdoor_lps"],
+                        0,
+                        minimum=True,
+                    )
+
+
+def review(plan, fingerprint, record, spec, curves):
+    if spec.get("template_sha256") != fingerprint:
+        raise ValueError("Channel map belongs to another issue")
+    expected = {k: (u, uid) for k, u, uid in targets(plan)}
+    for ch in spec["channels"]:
+        if not isinstance(ch, dict) or ch.get("target") not in expected:
+            raise ValueError("Unknown station in shared-air survey")
+        unit, identity = expected[ch["target"]]
+        if (
+            air_log.UNITS.get(ch.get("unit"), (None, None))[1] != unit
+            or ch.get("station_id") != identity
+        ):
+            raise ValueError("Incompatible unit or station identity at " + ch["target"])
+    screen = Balance(plan, curves)
+    service = {"rooms": {k: {"air": r} for k, r in plan["rooms"].items()}}
+    summary = air_log.reduce_log(record, spec, service=service, observer=screen.sample)
+    channels = summary["channels"]
+    missing = sorted(expected.keys() - channels.keys())
+    pending = ["Outside fan curve " + name for name in screen.out_of_range]
+    if missing:
+        pending.append("Unmapped stations")
+    if summary["gaps"]:
+        pending.append("Sampling gaps")
+    if any(c["missing"] for c in channels.values()):
+        pending.append("Missing samples")
+    if not isinstance(spec.get("instruments"), str) or not spec["instruments"].strip():
+        pending.append("Instrument IDs")
+    if spec.get("conditions_confirmed") is not True:
+        pending.append("Confirm design conditions and test locations")
+    first, last = (date.fromisoformat(summary[k][:10]) for k in ("first", "last"))
+    if (
+        first != last
+        or first > date.today()
+        or not spec.get("calibration_due")
+        or date.fromisoformat(spec["calibration_due"]) < last
+    ):
+        pending.append("Single valid test day with calibration")
+    flags = {name: r for name, r in screen.results.items() if r["outside"]}
+    traverse = summary["simultaneous"]["cooling"]
+    for k, room in plan["rooms"].items():
+        stats = traverse.get(k)
+        if len(room["traverse"]) != 12 or not stats or stats["incomplete"]:
+            pending.append("Cooling traverse " + k)
+        if stats and stats["below_limit"]:
+            flags[k + "/cooling_distribution"] = stats
+    for name, stats in channels.items():
+        if stats["samples"] == 0:
+            continue
+        if stats["unit"] == "degC":
+            field.number(stats["minimum"], 0, 60)
+            field.number(stats["maximum"], 0, 60)
+        if stats["unit"] == "m/s":
+            field.number(stats["maximum"], 0, 20)
+    if any(r["samples"] != summary["timestamps"] for r in screen.results.values()):
+        pending.append("Incomplete simultaneous balance")
+    return dict(
+        status="fail" if flags else "pending" if pending else "within_screen",
+        failures=flags,
+        missing=missing,
+        pending=pending,
+        checks=screen.results,
+        outside_fan_curves=screen.out_of_range,
+        log=summary,
+    )
+
+
+def run(issued, manifest_sha256, out, *, record=None, mapping=None):
+    root = Path(issued).resolve()
+    output = Path(out).resolve()
+    if (
+        not workspace.intake_output(output)
+        or output.exists()
+        or output.is_relative_to(root)
+        or (record is None) != (mapping is None)
+    ):
+        raise ValueError(
+            "Use a fresh project review outside the issue. Provide both record and mapping or neither."
+        )
+    transmittal.verify(root, manifest_sha256)
+    path = root / bank_field.FILE
+    issue = json.loads((root / "issue.json").read_bytes())
+    if "AirTest" not in issue["sha256"] or not path.is_file():
+        raise ValueError("Select a sealed shared issue with its air-test.json")
+    fingerprint = digest(path)
+    plan = json.loads(path.read_bytes())
+    if (
+        plan["schema"] != bank_field.SCHEMA
+        or plan["measured"] is not False
+        or plan["criteria"] != field.CRITERIA
+        or fingerprint != issue["sha256"]["AirTest"]
+        or plan["basis"]
+        != {
+            k: issue["sha256"][k]
+            for k in ("Model", "Brief", "Revit", "Readback", "Duties")
+        }
+        or bank_field.summary(plan) != issue["measurement_plan"]
+    ):
+        raise ValueError("Changed shared-air evidence or project criteria")
+    details = dict(
+        status="pending",
+        pending=["Original instrument log and completed channel map required"],
+        failures={},
+        missing=[key for key, _, _ in targets(plan)],
+    )
+    if record is not None:
+        paths = [Path(p).resolve() for p in (record, mapping)]
+        if not all(workspace.allowed(p) and p.is_file() for p in paths):
+            raise ValueError("Supply the original CSV and project channel map")
+        hashes = list(map(digest, paths))
+        curves = fan_limits(
+            plan,
+            json.loads((root / "inputs/brief.json").read_bytes()),
+            json.loads((root / "performance.json").read_bytes()),
+        )
+        details = review(
+            plan, fingerprint, paths[0], air_log.read_map(paths[1]), curves
+        )
+        details["fan_limits"] = curves
+        if hashes != list(map(digest, paths)):
+            raise ValueError("Changed log or map during calculation")
+        details.update(record_sha256=hashes[0], map_sha256=hashes[1])
+    transmittal.verify(root, manifest_sha256)
+    details.update(
+        manifest_sha256=manifest_sha256,
+        template_sha256=fingerprint,
+        measurement_plan=bank_field.summary(plan),
+        construction_approved=False,
+        field_verified=False,
+        scope="Numerical screen of synchronized clean-filter samples only. The outdoor share assumes complete mixing. Confirm calibration, instrument position, leakage, weather and actual operating conditions independently.",
+    )
+    output.mkdir(parents=True, exist_ok=False)
+    if record is None:
+        save(output / "channel-map.json", channel_map(plan, fingerprint))
+    save(output / "review.json", details)
+    return {
+        k: v
+        for k, v in details.items()
+        if k not in ("checks", "log", "failures", "missing", "fan_limits")
+    } | dict(
+        failed_checks=len(details["failures"]),
+        unmapped=len(details.get("missing", [])),
+        out=str(output),
+    )

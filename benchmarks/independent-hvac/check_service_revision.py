@@ -59,7 +59,9 @@ def drawing(d, hashes, labels, verify=None, *, paired=False):
         physical_read = ports.verify(
             verify,
             d / "Air.rvt",
-            issued_order(d) if paired else sorted(d.glob("M-*/Drawing.dwg")),
+            issued_order(d)
+            if paired or (d / "transmittal.json").exists()
+            else sorted(d.glob("M-*/Drawing.dwg")),
         )
         require(physical_read["status"] == "pass", "independent port and drawing check")
     copy = read(verify / "reopen.json")
@@ -287,6 +289,14 @@ def audit(ifc, d, *, capture_dir=None):
     brief = read(d / "inputs/brief.json")
     air = brief["shared_alternative"]["shared_air"]
     labels = required_sheets(air, issue["units"])
+    if "AirTest" in hashes or (d / "air-test.json").exists():
+        import check_shared_balance
+
+        require(
+            capture_dir is not None,
+            "Independent capture required for the shared measurement plan",
+        )
+        labels.update(check_shared_balance.demand(capture_dir))
     require(labels == {k for k in hashes if k.startswith("M-")}, "sheet scope")
     for code in labels:
         require(sha(d / code / "Drawing.dwg") == hashes[code], "native file " + code)
@@ -309,6 +319,8 @@ def audit(ifc, d, *, capture_dir=None):
         )
     check, exports = drawing(d, hashes, labels, capture_dir, paired=paired)
     sources = occupants(ifc, brief, text)
+    if "AirTest" in hashes:
+        check_shared_balance.audit(d, capture_dir, exports, text, sources)
     data = read(d / "performance.json")
     native = read(d / "reopened.json")
     services = check_services(

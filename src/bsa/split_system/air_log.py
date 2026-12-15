@@ -67,7 +67,7 @@ def read_map(path):
     return m
 
 
-def reduce_log(record, spec, *, service=None):
+def reduce_log(record, spec, *, service=None, observer=None):
     seconds, tolerance = spec.get("interval_s"), spec.get("tolerance_s")
     if (
         not all(
@@ -146,6 +146,8 @@ def reduce_log(record, spec, *, service=None):
                 v.append(x)
                 values[ch["target"]] = x
             simultaneous.add(now.isoformat(), values)
+            if observer is not None:
+                observer(now.isoformat(), values)
     if count < 2:
         raise ValueError("At least two timestamps required")
     rows = {}

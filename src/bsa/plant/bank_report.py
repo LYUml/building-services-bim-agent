@@ -1,4 +1,4 @@
-"""Stage-limited report generated after a shared-air RVT and its two DWGs reopen."""
+"""Stage-limited report generated after a shared-air RVT and its DWGs reopen."""
 
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
@@ -722,6 +722,10 @@ def publish(path, m, b, plan, live, hashes):
                 ],
             )
             checks.append(k)
+    if "measurement_plan" in live:
+        from . import bank_schematic
+
+        bank_schematic.pages(live["measurement_plan"], page, text, row, checks)
     if "condensate" in live:
         from . import bank_drain
 
@@ -769,12 +773,19 @@ def publish(path, m, b, plan, live, hashes):
         text(36, 319, NOTE, 9, True, warning)
         checks.append(NOTE)
     text(36, 346, "SHA-256    /    Inputs and reopened deliverables", 15, True, navy)
-    pitch = min(21, 162 / max(1, len(hashes) - 1))
-    if pitch < 13:
-        raise ValueError("Split the report identity register before adding entries")
+    pitch = min(21, 162 / max(1, min(len(hashes), 13) - 1))
     for j, (k, v) in enumerate(hashes.items()):
-        text(36, 377 + pitch * j, k, 9, True)
-        text(140, 377 + pitch * j, v, 9)
+        y = 377 + pitch * j
+        if j >= 13:
+            offset = (j - 13) % 19
+            if offset == 0:
+                page(
+                    "File identity    /    Continued",
+                    "SHA-256 of the remaining issued evidence and native sheets.",
+                )
+            y = 140 + 21 * offset
+        text(36, y, k, 9, True)
+        text(140, y, v, 9)
         checks.append(v)
     canvas.save()
     reader = PdfReader(path)

@@ -218,6 +218,8 @@ def review_items(info, *, system=None):
     if info.get("coordination", {}).get("topics"):
         items["coordination_topics"] = info["coordination"]["topics"]
     if system == "shared":
+        if "measurement_plan" in info:
+            items["measurement_plan"] = info["measurement_plan"]
         routes = info["native_review"]["condensate_routes"]
         if routes and routes != info["units"]:
             raise ValueError("Incomplete set of native air handler drains")

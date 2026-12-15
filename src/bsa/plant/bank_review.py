@@ -216,6 +216,25 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             annual=bank_feedback.decision(plan, result),
         )
     check_json(d / "performance.json", live)
+    from . import bank_field, bank_schematic
+
+    if (
+        "AirTest" in hashes
+        or "measurement_plan" in issue
+        or (d / bank_field.FILE).exists()
+    ):
+        path = safe(d / bank_field.FILE)
+        same(digest(path), hashes.get("AirTest"), "measurement plan hash")
+        plan_data = bank_field.measurement_plan(m, live, receipt, hashes)
+        check_json(path, plan_data)
+        details["measurement_plan"] = bank_field.summary(plan_data)
+        same(
+            issue.get("measurement_plan"),
+            details["measurement_plan"],
+            "measurement stations",
+        )
+        live["measurement_plan"] = plan_data
+        sheets.update(bank_schematic.sheets(live))
     delta = bank_revision.check_previous(d, issue, m, live, prior)
     if delta:
         live["revision"] = delta

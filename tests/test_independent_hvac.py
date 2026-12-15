@@ -44,6 +44,50 @@ def test_shared_dwg_scope_follows_the_brief_and_unit_count(monkeypatch):
         required_sheets(air, 0)
 
 
+def test_survey_traces_real_junction_after_heater_and_counts_per_handler(
+    monkeypatch, tmp_path
+):
+    monkeypatch.syspath_prepend(str(BENCH))
+    from check_shared_balance import demand, tap
+
+    route = dict(
+        terminal=dict(mark="out"),
+        equipment=dict(mark="fan"),
+        steps=[
+            dict(mark=k) for k in "out b b heat heat u tap main tap2 root fan".split()
+        ],
+    )
+    objects = {s["mark"]: dict(role="DuctCurves") for s in route["steps"]}
+    objects["heat"]["role"] = "DuctAccessory"
+    objects["tap"]["role"] = objects["tap2"]["role"] = "DuctFitting"
+    assert tap(route, objects) == ("main", "b", {"heat"}, 2)
+    paths = [
+        dict(service="SupplyAir", equipment=dict(mark=k))
+        for k in ["fan"] * 8 + ["other"] * 3
+    ]
+    paths.append(dict(service="ReturnAir", equipment=dict(mark="other")))
+    put(tmp_path / "physical-paths.json", dict(paths=paths))
+    assert demand(tmp_path) == {"M-201", "M-202"}
+
+
+def test_traverse_is_inside_source_space_at_all_heights(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH))
+    from check_shared_balance import traverse
+
+    points = [
+        dict(xyz_m=[x, y, z], speed_ms=None, temperature_c=None)
+        for x in (1, 2)
+        for y in (2, 3)
+        for z in (0.1, 0.6, 1.1)
+    ]
+    bounds = [(0, 3), (1, 4), (6, 8.7)]
+    traverse(points, bounds, "A")
+    for i in range(3):
+        points[i]["xyz_m"][0] = 3.1
+    with pytest.raises(ValueError, match="sample locations"):
+        traverse(points, bounds, "A")
+
+
 def test_read_dwg_in_sealed_order_and_reject_substitutions(monkeypatch, tmp_path):
     monkeypatch.syspath_prepend(str(BENCH))
     from check_shared_condensate import issued_order, sha

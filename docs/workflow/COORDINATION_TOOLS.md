@@ -135,6 +135,10 @@ Read `reopen.json` together with the detailed observations and CAD exports. Link
 For room groups on a named IFC floor see [shared air](SHARED_AIR.md).
 It covers common air units, outdoor and return balance, annual controls, native
 issue and read-only review of the retained design decisions.
+After delivery, use `bsa_check_shared_measurements` or
+`bsa coordination check-shared-measurements` with the sealed package and
+its separate manifest digest to export the [station map](SHARED_AIR.md#shared-air-measurement-plan)
+and review synchronized readings outside the package.
 
 For a complete storey already open in Revit, call `bsa_read_revit_storey` with the active
 project copy, its process ID, the exact level and the architectural document title for

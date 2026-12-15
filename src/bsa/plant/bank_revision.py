@@ -82,6 +82,11 @@ def previous(model, folder, destination, brief):
         *bank_drain.sheets(live),
         *bank_dx_sheet.sheets(live),
     }
+    if "AirTest" in sha:
+        from . import bank_schematic, bank_field
+
+        files[safe(root / bank_field.FILE)] = sha["AirTest"]
+        sheets.update(bank_schematic.sheets(live))
     if len(original["sheets"]) != len(sheets):
         raise ValueError("Incomplete prior shared sheet set")
     for row in original["sheets"]:

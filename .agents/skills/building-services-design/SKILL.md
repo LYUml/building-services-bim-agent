@@ -25,6 +25,10 @@ For an aligned IFC floor with a shared air brief, use `bsa_design_plant` and
 branch revisions. Preserve holds, compare failed options and replay the delivered
 files with `bsa_review_plant`. See [shared air](../../../docs/workflow/SHARED_AIR.md)
 for evidence, operating assumptions and the boundary of this workflow.
+For a sealed shared issue from `bsa_deliver_hvac`, use
+`bsa_check_shared_measurements` with the retained manifest digest for the
+station map and again with the map and original synchronized CSV for review.
+Keep observations external. A numerical pass alone cannot verify site conditions.
 
 When a model library is available, use `bsa_extract_model_case` with a stable
 project key across revisions and disciplines. Search other projects with

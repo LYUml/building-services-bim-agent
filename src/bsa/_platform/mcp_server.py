@@ -159,6 +159,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         return invoke("bsa.split_system.field.run",local(model),local(brief),local(issued),local(measurements),local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
 
     @server.tool(annotations=write)
+    def bsa_check_shared_measurements(issued:str,manifest_sha256:str,out:str,record:str|None=None,mapping:str|None=None)->dict[str,Any]:
+        """Prepare a shared-air channel map or check timed CSV readings against the sealed transfer. Keep the review outside the issue."""
+        return invoke("bsa.plant.bank_measurements.run",local(issued),manifest_sha256,local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
+
+    @server.tool(annotations=write)
     def bsa_optimize_outdoor_wind(model:str,brief:str,issued:str,out:str,protect_modes:bool=False)->dict[str,Any]:
         """Compare siting by opposing wind hours. Use protect_modes to prevent increases in cooling or heating separately. Reissue for native review."""
         return invoke("bsa.split_system.wind_option.run",local(model),local(brief),local(issued),local(out),protect_modes=protect_modes)
