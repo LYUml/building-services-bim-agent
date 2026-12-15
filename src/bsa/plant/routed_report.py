@@ -393,4 +393,27 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ["Terminal", "Basis", "Prior m3/h", "Issued m3/h", "Movement mm"],
             rows,
         )
+        if comparison.get("moved_joints"):
+            offsets = []
+            for name, item in sorted(comparison["moved_joints"].items()):
+                dx, dy, dz = [
+                    1000 * (y - x)
+                    for x, y in zip(item["before"], item["after"], strict=True)
+                ]
+                offsets.append(
+                    [
+                        name,
+                        str(len(item["ducts"])),
+                        f"{dx:+.1f}",
+                        f"{dy:+.1f}",
+                        f"{math.hypot(dx, dy, dz):.1f}",
+                    ]
+                )
+            book.rows(
+                "Fittings moved to keep branches aligned",
+                "Offsets in survey coordinates from the reopened models. Check hangers, access, openings and fittings at the new positions.",
+                [43, 239, 412, 540, 669],
+                ["Joint", "Connected runs", "East mm", "North mm", "Travel mm"],
+                offsets,
+            )
     return book.finish()

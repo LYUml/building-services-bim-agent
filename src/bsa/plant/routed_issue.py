@@ -203,7 +203,10 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             order = source
             previous = routed_revision.bind(revise_from, out, hashes[0], order)
             source, automatic = routed_revision.amend(
-                previous[0], previous[1], order["terminals"]
+                previous[0],
+                previous[1],
+                order["terminals"],
+                fixed_joints=order.get("fixed_joints", []),
             )
             save(out / "design.json", source)
         design_hash = digest(out / "design.json")
@@ -240,6 +243,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 comparison_sha256=digest(out / "revision.json"),
                 affected_circuits=comparison["affected_circuits"],
                 automatic_returns=automatic,
+                moved_joints=comparison["moved_joints"],
                 unchanged_terminals=comparison["unchanged_terminals"],
             )
         stage = "drawings"

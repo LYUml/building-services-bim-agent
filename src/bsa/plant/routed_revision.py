@@ -8,14 +8,16 @@ import re
 
 from bsa import workspace
 from bsa.module_contract import read_json
-from . import air_tables, issue_audit, routed_air, wenta
+from . import air_tables, issue_audit, routed_air, routed_motion, wenta
 from .issue import digest
 
 
 def bind(folder, out, ifc_sha256, order):
     """The receipt hash must have been retained outside the prior issue."""
     routed_air.fields(
-        order, "schema previous_sha256 source terminals preserve_room_balance"
+        order,
+        "schema previous_sha256 source terminals preserve_room_balance",
+        "fixed_joints",
     )
     if (
         order["schema"] != "bsa.routed-air-change/1"
@@ -73,7 +75,7 @@ def bind(folder, out, ifc_sha256, order):
     return design, plan, read_json(folder / "reopened.json")
 
 
-def amend(source, plan, requests):
+def amend(source, plan, requests, *, fixed_joints=()):
     """Keep the signed air surplus at each unit/room boundary unchanged."""
     updated = deepcopy(source)
     nodes = updated["nodes"]
@@ -132,6 +134,8 @@ def amend(source, plan, requests):
         after = wenta.number(before + diff, mark + " balanced return", positive=True)
         nodes[mark]["duty_m3h"] = after
         automatic[mark] = dict(unit=unit, room=room, before_m3h=before, after_m3h=after)
+    targets = {k: v["xyz"] for k, v in requests.items() if "xyz" in v}
+    routed_motion.move_joints(updated, plan, targets, fixed_joints)
     return updated, automatic
 
 
@@ -142,6 +146,7 @@ def compare(previous, plan, receipt, order, automatic):
             "Air-only revision would change the pipe layout. Review the new service design separately."
         )
     _, old, observed = previous
+    joints = routed_motion.observed(old, plan, observed, receipt, order)
     affected = {
         plan["ducts"][branch]["circuit"]
         for tag, branch in air_tables.terminal_branches(plan).items()
@@ -202,6 +207,8 @@ def compare(previous, plan, receipt, order, automatic):
         source=order["source"],
         requested=order["terminals"],
         automatic_returns=automatic,
+        fixed_joints=order.get("fixed_joints", []),
+        moved_joints=joints,
         terminals=terminals,
         affected_circuits=sorted(affected),
         **(

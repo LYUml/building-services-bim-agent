@@ -248,6 +248,9 @@ def test_failed_plot_never_promotes_rvt(tmp_path, design, monkeypatch):
 
 def mock_reopened(plan):
     items = {k: dict(mm=r["mm"], q=r["q"], m=r["m"]) for k, r in plan["ducts"].items()}
+    for k, n in plan["nodes"].items():
+        if n["kind"] == "joint":
+            items[k] = dict(xyz=list(n["xyz"]), pinned=False)
     for mark in air_tables.terminal_branches(plan):
         node = plan["nodes"][mark]
         items[mark] = dict(
@@ -318,12 +321,201 @@ def test_unsupported_terminal_change_keeps_original(design, problem):
     if problem == "unknown":
         requests["Fake"] = requests.pop("Red")
     if problem == "off_axis":
-        requests["Red"]["xyz"] = [5.1, 6, 2.65]
+        # This forces a shift of the fixed air handler. A lateral Red
+        # move along the main can be accommodated by a travelling tee.
+        requests["Blue"] = dict(xyz=[9, 4.1, 2.65])
     baseline = copy.deepcopy(design)
     with pytest.raises(ValueError):
         changed, _ = revision.amend(design, before, requests)
         net.compile_network(changed)
     assert design == baseline
+
+
+def test_lateral_move_shifts_tee_and_reopens_unchanged_neighbors(design):
+    before = net.compile_network(design)
+    nodes = design["nodes"]
+    prev = copy.deepcopy(design)
+    order = dict(
+        source="Lateral instruction",
+        previous_sha256="d" * 64,
+        terminals=dict(Red=dict(xyz=[5.1, 6, 2.65])),
+    )
+    new, auto = revision.amend(design, before, order["terminals"])
+    assert not auto and design == prev
+    assert new["nodes"]["Tap"]["xyz"] == pytest.approx([5.1, 4, 2.65])
+    assert new["nodes"]["Blue"] == nodes["Blue"]
+    after = site.context(net.compile_network(new), survey(), new)
+    assert after["ducts"]["Main"]["m"] == pytest.approx(
+        before["ducts"]["Main"]["m"] + 0.1
+    )
+    assert after["ducts"]["Far"]["m"] == pytest.approx(
+        before["ducts"]["Far"]["m"] - 0.1
+    )
+    assert after["ducts"]["Short"]["m"] == pytest.approx(before["ducts"]["Short"]["m"])
+    assert after["ducts"]["Short"]["start"][0] == pytest.approx(5.1)
+    live = mock_reopened(after)
+    prev = (design, before, mock_reopened(before))
+    result = revision.compare(prev, after, live, order, auto)
+    assert result["moved_joints"] == {
+        "Tap": dict(
+            before=[5, 4, 2.65], after=[5.1, 4, 2.65], ducts=["Far", "Main", "Short"]
+        )
+    }
+    assert set(result["ducts"]) == {"Far", "Main", "Short"}
+    assert result["untouched_circuits"] == ["Return"]
+    for changes in (dict(pinned=True), dict(xyz=[5, 4, 2.65])):
+        bad = copy.deepcopy(live)
+        bad["items"]["Tap"].update(changes)
+        with pytest.raises(ValueError, match="Tap"):
+            revision.compare(prev, after, bad, order, auto)
+
+
+def test_eccentric_tap_and_terminal_move_in_rotated_survey(design):
+    angle = math.radians(32)
+
+    def rotate(p):
+        x, y, z = p
+        return [
+            math.cos(angle) * x - math.sin(angle) * y,
+            math.sin(angle) * x + math.cos(angle) * y,
+            z,
+        ]
+
+    branch = design["circuits"]["Primary"]["ducts"]["Short"]
+    branch.update(start=rotate([5.02, 4.2, 2.65]), end=rotate([5.02, 5.8, 2.65]))
+    for node in design["nodes"].values():
+        node["angle"] = angle
+        node["xyz"] = rotate(node["xyz"])
+        if "label" in node:
+            node["label"] = rotate(node["label"])
+    before = net.compile_network(design)
+    new, _ = revision.amend(
+        design, before, dict(Red=dict(xyz=rotate([5.3, 6.25, 2.65])))
+    )
+    after = net.compile_network(new)
+    assert after["nodes"]["Tap"]["xyz"] == pytest.approx(rotate([5.3, 4, 2.65]))
+    assert after["ducts"]["Short"]["start"] == pytest.approx(rotate([5.32, 4.2, 2.65]))
+    assert after["ducts"]["Short"]["end"] == pytest.approx(rotate([5.32, 6.05, 2.65]))
+    assert after["ducts"]["Short"]["m"] == pytest.approx(1.85)
+
+
+def test_travel_across_multiple_joints_retains_instructions(design):
+    from bsa.plant import routed_motion
+
+    def run(a, b):
+        x, y = [nodes[k]["xyz"] for k in (a, b)]
+        return dict(a=a, b=b, start=x, end=y, m=math.dist(x, y))
+
+    nodes = design["nodes"]
+    nodes["Upper"] = dict(nodes["Tap"], xyz=[5, 5, 2.65])
+    nodes["Side"] = dict(nodes["Blue"], xyz=[9, 5, 2.65])
+    ducts = dict(
+        left=run("Unit", "Tap"),
+        right=run("Tap", "Blue"),
+        base=run("Tap", "Upper"),
+        end=run("Upper", "Red"),
+        top=run("Upper", "Side"),
+    )
+    plan = dict(ducts=ducts, nodes=nodes)
+    targets = dict(Red=[5.2, 6.3, 2.65], Side=[9.1, 5.25, 2.65])
+    for order in itertools.permutations(targets):
+        result = routed_motion.displaced(plan, {k: targets[k] for k in order})
+        assert result["Tap"] == pytest.approx([0.2, 0, 0])
+        assert result["Upper"] == pytest.approx([0.2, 0.25, 0])
+    with pytest.raises(ValueError, match="Conflicting"):
+        routed_motion.displaced(plan, targets, ["Tap"])
+    nodes["Blue"]["xyz"] = [5, 4, 6.65]
+    ducts["right"] = run("Tap", "Blue")
+    with pytest.raises(ValueError, match="Conflicting"):
+        routed_motion.displaced(plan, targets)
+    assert routed_motion.displaced(plan, {"Blue": [5, 4, 6.9]}) == {}
+
+
+@pytest.mark.parametrize(
+    "fixed", [["Tap"], ["Unit"], ["Missing"], ["Tap", "Tap"], "Tap", None]
+)
+def test_locked_or_invalid_joint_travel_holds(design, fixed):
+    before = net.compile_network(design)
+    requests = dict(Red=dict(xyz=[5.35, 6, 2.65]))
+    with pytest.raises(ValueError, match="Conflicting|fixed joint"):
+        revision.amend(design, before, requests, fixed_joints=fixed)
+    assert design["nodes"]["Tap"]["xyz"] == [5, 4, 2.65]
+
+
+@pytest.mark.parametrize(
+    "xyz", [[5, 3, 2.65], [5, 4.401, 2.65], [5, 6, 3.15], [9.45, 6, 2.65]]
+)
+def test_reversed_or_tilted_branch_never_changes_faces(design, xyz):
+    before = net.compile_network(design)
+    with pytest.raises(ValueError, match="reverse"):
+        revision.amend(design, before, dict(Red=dict(xyz=xyz)))
+    assert design["nodes"]["Tap"]["xyz"] == [5, 4, 2.65]
+
+
+def test_independent_change_review_checks_offsets_and_printed_travel(
+    design, monkeypatch
+):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    import check_routed_change as auditor
+
+    def capture(plan):
+        data = {
+            k: dict(unique_id="element-" + k, origin_m=v["xyz"])
+            for k, v in plan["nodes"].items()
+        }
+        for k, r in plan["ducts"].items():
+            ends = [
+                dict(
+                    origin_m=list(r[point]),
+                    references=[
+                        dict(
+                            owner_unique_id=data[r[side]]["unique_id"],
+                            api_connected_to=True,
+                            reciprocal_reference=True,
+                        )
+                    ],
+                )
+                for point, side in (("end", "b"), ("start", "a"))
+            ]
+            data[k] = dict(connectors=ends)
+        return data
+
+    order = dict(
+        terminals={"Red": dict(xyz=[5.2, 6, 2.65], duty_m3h=120)},
+        previous_sha256="a" * 64,
+        source="instruction",
+        preserve_room_balance=True,
+    )
+    before = net.compile_network(design)
+    new, auto = revision.amend(design, before, order["terminals"])
+    after = net.compile_network(new)
+    delta = revision.compare(
+        (design, before, mock_reopened(before)),
+        after,
+        mock_reopened(after),
+        order,
+        auto,
+    )
+    pair = [capture(before), capture(after)]
+    report = ["Tap", "3", "+200.0", "+0.0", "200.0"]
+
+    def replay():
+        return auditor.compare_values(design, new, order, delta, pair, report)
+
+    assert replay()["duct_axes"] == 4
+    report[2] = "+210.0"
+    with pytest.raises(ValueError, match="Printed"):
+        replay()
+    report[2] = "+200.0"
+    pair[1]["Short"]["connectors"][1]["origin_m"][0] += 0.003
+    with pytest.raises(ValueError, match="connector offset"):
+        replay()
+    pair[1] = capture(after)
+    new["circuits"]["Primary"]["fixed_pa"] = 0
+    with pytest.raises(ValueError, match="conditions"):
+        replay()
 
 
 def test_move_explicit_terminal_port_at_the_same_offset(design):

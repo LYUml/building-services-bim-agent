@@ -128,7 +128,17 @@ Save a change order in the project. Replace the sample hash, reason, mark, duty 
 bsa coordination author-air-network building.ifc change.json --revise-from First --out Revised
 ```
 
-In MCP use `bsa_author_air_network(model="building.ifc", design="change.json", revise_from="First", out="Revised")`. A terminal can change position, duty or both. Its note and any explicit branch end move with it. BSA preserves the existing supply minus return at each room and unit. If the task changes supply alone, only a single matching return at that same unit and room can take the difference automatically. With multiple returns, give the revised duties explicitly. Changing extract duties, transfer arrangements or the outdoor air ratio requires the full design. A new bend, an undersized collar or a transverse move that needs new routing also requires an updated circuit design.
+In MCP use `bsa_author_air_network(model="building.ifc", design="change.json", revise_from="First", out="Revised")`. A terminal can change position, duty or both. Its note and any explicit branch end move with it. BSA preserves the existing supply minus return at each room and unit. If the task changes supply alone, only a single matching return at that same unit and room can take the difference automatically. With multiple returns, give the revised duties explicitly. Changing extract duties, transfer arrangements or the outdoor air ratio requires the full design.
+
+For a lateral move the author can slide connected fittings and resize the adjoining runs. The original connection faces, straight axes, riser positions, equipment and other terminal locations stay fixed relative to their constraints. For example, a branch moving along a straight main can shift its tee, lengthening one adjacent run and shortening the other. Specify `"fixed_joints": ["T1", "T2"]` in the change order to protect particular fitting locations. Use actual joint marks. Conflicting moves, a reversed connection, a tilt or incompatible geometry stop issue. A new route, a new bend or an undersized collar requires an updated circuit design.
+
+Check `moved_joints` in `revision.json` against the travel table in the performance report. Review supports, penetrations and access. For an independent comparison, retain the original order outside the issues and reopen both deliveries in fresh folders. Run this from the project with the source checkout location in `$checkout`.
+
+```powershell
+python "$checkout/benchmarks/independent-hvac/check_routed_change.py" building.ifc change.json First Check Revised RevisedCheck
+```
+
+The comparison checks every measured connector offset and run direction, terminal coordinates and flow instructions, room balance, protected joint positions and printed joint travel. It also replays both sets of air, drawing and pressure checks.
 
 Inspect `change.json`, the revised `design.json` and `revision.json`. The comparison records manual and automatic edits, before and after positions, native flow and display values, changed duct sections and lengths, critical paths, calculated balancing pressures and unaffected circuits. The previous issue and native evidence are checked again before the new receipt is released. A failed change leaves the original in place and records a hold in the new directory. Review the new plots and keep the new receipt digest for the next instruction.
 
