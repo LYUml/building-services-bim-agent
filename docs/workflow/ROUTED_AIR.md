@@ -50,6 +50,37 @@ If a selected diameter blocks an opening or clashes with another run, the author
 
 In `plan.json`, `section_recovery` records rejected sections, obstacle marks, changed diameters and surface area. When a reserve is specified, `no_reserve_comparison` repeats the calculation on the same project without the protected margin and records the reference pressure and area or explains why it was unavailable. Surface area excludes fittings and insulation. This comparison alone cannot establish installed cost or energy use.
 
+## Size ducts and select a controlled fan together
+
+For one variable-speed fan on the supply and return of the two-port example above, add this top-level field to the same design. The values are fictitious software test data. Replace them with the project control basis and compatible fan curves. The cabinet, wheel envelope, ports and maintenance space must suit every allowed option.
+
+```json
+{
+  "fans": {
+    "Fan01": {
+      "circuits": ["Collect", "Deliver"],
+      "basis": "assumption", "source": "Example only. One controlled recirculation fan.",
+      "pressure_basis": "path_total_pa", "rho": 1.2,
+      "control": "variable_speed_constant_volume", "added_filter_pa": 5,
+      "options": {
+        "A": {
+          "basis": "assumption", "source": "Fictitious curve for software testing",
+          "curve": [[0,55],[0.06,35],[0.1,0]], "efficiency": 0.48,
+          "minimum_speed_ratio": 0.3, "input_limit_w": 9
+        }
+      }
+    }
+  }
+}
+```
+
+Assign every circuit once. A fan can serve a single tree or the equal-volume inlet and outlet of one two-port unit. For multiple independent fans around a mixing plenum, define a group per fan and justify the common pressure boundary. A fan spanning a mixing junction needs a separate analysis. Use the same density as the duct calculation and total pressure at the stated boundary. Do not use a static pressure curve without resolving the pressure basis.
+
+* Give full-speed fan points in **m³/s and Pa** in order of increasing volume, with pressure constant or decreasing. Include the clean filter, casing and coil losses exactly once in the design. The extra filter loss is applied once per group at design flow. The clean and loaded controller points use ideal similarity with speed between the stated minimum and full speed. Pressure curves stay inside their tabulated interval. The overall electrical efficiency is held constant.
+* The clean loss of each tree must fit its own allowance after its reserve. The combined fan must deliver the sum of clean losses, filter increment and all protected reserves within both curve and electrical limits. For each option the solver minimises additional straight surface on the available pressure frontiers. It compares feasible options by loaded input, clean input, added surface and option name. Review rejected options in `plan.json`. The method excludes dominated pressure and surface combinations. A hold can require a different control range, section or route.
+* A terminal can provide a `loss_curve` such as `{"basis":"assumption","source":"Example only","points":[[150,6],[170,8],[190,10]]}`. Use **m³/h and Pa** for terminals. Enter the interpolated `loss_pa` at the starting duty. A change updates it for both instructed and automatically balanced terminals. Without a curve, `loss_pa` stays a design allowance. Check fixed equipment losses after every duty change.
+* Review each selected option and both speeds on the reopened Revit equipment, fan schedule M-701 onwards and performance report. The independent replay below also solves each curve segment analytically from the reopened distribution and compares the three records. Verify control stability, motor limits, acoustic performance, branch balancing and measured volumes separately. A computed constant volume cannot establish actual airflow with a dirty filter.
+
 ## Optional outdoor equipment and condensate
 
 Use the same command or MCP tool. Add a top-level `services` mapping keyed by the air handler mark. Each entry can contain `dx`, `drain` or both. The following fragment assumes an **external** air handler centred at `[-2.55, 4.50, 4.7875]` with an unrotated `[2.50, 4.10, 1.90]` m casing. It illustrates a separate test condition. Replace the geometry, study assumptions, operating point and limits with project evidence.

@@ -40,6 +40,25 @@ def vector(p, size=False):
     return p
 
 
+def end_loss(tag, node):
+    """Interpolate the project end loss only inside the evidenced duty range."""
+    record = node["loss_curve"]
+    fields(record, "source basis points")
+    curve = record["points"]
+    if (
+        record["basis"] not in ("assumption", "catalogue", "brief")
+        or not isinstance(record["source"], str)
+        or not record["source"].strip()
+        or not isinstance(curve, list)
+        or any(not isinstance(p, list) or len(p) != 2 for p in curve)
+    ):
+        raise ValueError("Expected terminal [m3/h, Pa] points and source at " + tag)
+    value = wenta.interpolate(curve, node["duty_m3h"])
+    if value is None or any(a[1] > b[1] for a, b in zip(curve, curve[1:])):
+        raise ValueError("End loss outside supported rising curve at " + tag)
+    return value
+
+
 def validate_nodes(nodes):
     for tag, n in nodes.items():
         typ = n.get("kind")
@@ -52,7 +71,9 @@ def validate_nodes(nodes):
         if typ == "terminal":
             required += " room label"
             vector(n.get("label"))
-        fields(n, required, "angle")
+        fields(n, required, "angle loss_curve" if typ == "terminal" else "angle")
+        if "loss_curve" in n and abs(n["loss_pa"] - end_loss(tag, n)) > 1e-6:
+            raise ValueError("Scheduled end loss differs from curve at " + tag)
         vector(n["xyz"])
         vector(n["size"], True)
         angle = n.get("angle", 0)
@@ -137,7 +158,7 @@ def options(code, link, nodes, q, b):
     return choices
 
 
-def circuit(code, request, nodes, limits):
+def circuit(code, request, nodes, limits, fan_data=None, *, selected=None):
     fields(request, "unit system fixed_pa available_pa ducts", "reserve_pa")
     system, root, links = request["system"], request["unit"], request["ducts"]
     if system not in issue_audit.AIR_TYPES or nodes[root]["kind"] != "AHU":
@@ -183,7 +204,7 @@ def circuit(code, request, nodes, limits):
         raise ValueError("Pressure reserve exhausts the allowance on " + code)
     deficits = {k: v - limit for k, v in initial["path_pa"].items() if v > limit + 1e-8}
     edits = {}
-    if deficits:
+    if selected is None and (deficits or fan_data is not None):
         offers = {
             k: [
                 (r["pa"] - alt["pa"], math.pi * r["m"] * (mm - r["mm"]) / 1000, mm)
@@ -192,11 +213,15 @@ def circuit(code, request, nodes, limits):
             ]
             for k, r in runs.items()
         }
-        for k, mm in pressure.minimum_surface(
-            initial["paths"], deficits, offers
-        ).items():
-            edits[k] = dict(before_mm=runs[k]["mm"], after_mm=mm)
-            runs[k] = choices[k][mm]
+        if fan_data is not None:
+            fan_data[code] = pressure.surface_frontier(
+                initial["paths"], initial["path_pa"], offers
+            )
+        if deficits:
+            selected = pressure.minimum_surface(initial["paths"], deficits, offers)
+    for k, mm in (selected or {}).items():
+        edits[k] = dict(before_mm=runs[k]["mm"], after_mm=mm)
+        runs[k] = choices[k][mm]
     final = solve()
     if final["required_pa"] > limit + 1e-8:
         raise ValueError("Unresolved pressure deficit " + code)
@@ -245,10 +270,11 @@ def size_network(source, excluded=()):
     studies = {}
     owners = defaultdict(list)
     duties = defaultdict(dict)
+    frontiers = {} if "fans" in source else None
     for key, cfg in source["circuits"].items():
         if identity(key) in {k.casefold() for k in studies}:
             raise ValueError("Duplicate circuit " + key)
-        runs, proof, members = circuit(key, cfg, devices, b)
+        runs, proof, members = circuit(key, cfg, devices, b, frontiers)
         studies[key] = proof
         for k in members:
             owners[k].append(key)
@@ -288,6 +314,10 @@ def size_network(source, excluded=()):
         unit_m3h=dict(duties),
         label_terminals=True,
     )
+    if frontiers is not None:
+        from . import routed_fans
+
+        routed_fans.apply(source, plan, frontiers)
     if not air_tables.terminal_branches(plan):
         raise ValueError("Missing room terminals")
     issue_audit.intended(devices, ducts)

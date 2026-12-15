@@ -131,11 +131,12 @@ def combine(left, right):
     return rows
 
 
-def minimum_surface(paths, deficits, offers):
-    """Exact discrete sizing on a forest. Each offer is (Pa saved, area added, bore).
+def surface_frontier(paths, deficits, offers):
+    """Pareto choices (remaining Pa, area added, sizes) in ascending pressure order.
 
-    No change is always available. Only paths with a pressure deficit can benefit
-    from upsizing. The caller verifies all routes form a rooted forest first.
+    Each offer is (Pa saved, area added, bore). Pass full path pressures to
+    retain different possible allocations between the inlet and outlet of
+    one fan. The caller verifies the rooted forest before sizing.
     """
     children = {}
     parent = {}
@@ -177,7 +178,12 @@ def minimum_surface(paths, deficits, offers):
                 frontier.append(row)
         return frontier
 
-    remaining, cost, selection = visit(None)[0]
+    return visit(None)
+
+
+def minimum_surface(paths, deficits, offers):
+    """Cheapest selection covering every requested pressure deficit."""
+    remaining, cost, selection = surface_frontier(paths, deficits, offers)[0]
     if remaining > 1e-9:
         raise ValueError(
             "No remaining bore meets fan pressure at " + ", ".join(sorted(deficits))

@@ -70,7 +70,13 @@ def immutable(source):
     return dict(
         conditions=omit(source, "nodes", "circuits"),
         devices={
-            k: omit(n, "xyz", "duty_m3h", "label")
+            k: omit(
+                n,
+                "xyz",
+                "duty_m3h",
+                "label",
+                *(["loss_pa"] if "loss_curve" in n else []),
+            )
             if n["kind"] == "terminal"
             else omit(n, "xyz")
             if n["kind"] == "joint"

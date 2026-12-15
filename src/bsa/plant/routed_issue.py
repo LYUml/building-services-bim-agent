@@ -96,7 +96,7 @@ def build(model, source, sha):
     routed_air.fields(
         source,
         "schema ifc_sha256 source rooms limits clearance nodes circuits",
-        "services",
+        "services fans",
     )
     if (
         source["schema"] != "bsa.routed-air/1"
@@ -242,6 +242,11 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 order_sha256=hashes[1],
                 comparison_sha256=digest(out / "revision.json"),
                 affected_circuits=comparison["affected_circuits"],
+                **(
+                    dict(fan_changes=comparison["fan_changes"])
+                    if "fan_changes" in comparison
+                    else {}
+                ),
                 automatic_returns=automatic,
                 moved_joints=comparison["moved_joints"],
                 unchanged_terminals=comparison["unchanged_terminals"],
@@ -322,6 +327,15 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             drawings=docs,
             pressure_revisions=sum(
                 len(r["changes"]) for r in plan["pressure"].values()
+            ),
+            **(
+                dict(
+                    fan_selections={
+                        tag: row["selected"] for tag, row in plan["fans"].items()
+                    }
+                )
+                if "fans" in plan
+                else {}
             ),
             source_holds=len(plan["source_pending"]),
             unselected_rooms=len(plan["unselected_rooms"]),

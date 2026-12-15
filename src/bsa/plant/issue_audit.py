@@ -95,6 +95,12 @@ def verify(plan, capture, graph):
         )
     ):
         raise ValueError("Native inventory differs from the standalone service graph")
+    for fan in plan.get("fans", {}).values():
+        unit = fan["unit"]
+        if tags[unit].get("comment") != plan["nodes"][unit]["selection"]:
+            raise ValueError(
+                "Changed native fan selection or control setting at " + unit
+            )
     seen = set()
     for table, air in ((plan["ducts"], True), (pipes, False)):
         for mark, r in table.items():

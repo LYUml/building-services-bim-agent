@@ -261,6 +261,259 @@ def mock_reopened(plan):
     return dict(items=items)
 
 
+def dual_pressure(design):
+    spec = dict(
+        basis="assumption",
+        source="Fictitious test curve",
+        efficiency=0.45,
+        minimum_speed_ratio=0.2,
+        input_limit_w=25,
+        curve=[[0, 60], [0.1, 35], [0.175, 5]],
+    )
+    drive = dict(
+        basis="assumption",
+        source="Test controls",
+        circuits=["Primary", "Return"],
+        pressure_basis="path_total_pa",
+        control="variable_speed_constant_volume",
+        rho=1.2,
+        added_filter_pa=5,
+        options={"Small": spec},
+    )
+    design["fans"] = {"Fan": drive}
+    return drive
+
+
+def test_series_fan_compared_with_all_bores(design):
+    fan = dual_pressure(design)
+    fan["options"]["Flat"] = dict(fan["options"]["Small"], curve=[[0, 20], [0.1, 0]])
+    fan["options"]["Slow"] = dict(fan["options"]["Small"], efficiency=0.3)
+    original = copy.deepcopy(design)
+    plan = net.compile_network(design)
+    assert design == original
+    result = plan["fans"]["Fan"]
+    assert result["selected"] == "Small" and not result["field_verified"]
+    assert result["candidates"]["Flat"]["shortfall_pa"] > 0
+    assert result["clean"]["pressure_pa"] == pytest.approx(38.197454)
+    head = 60 - 250 * 235 / 3600
+    assert all(s["initial"]["required_pa"] < head for s in plan["pressure"].values())
+    assert result["initial_clean_pa"] > head
+    assert 0 < result["spare_pa"] < 0.5
+    assert result["loaded"]["electric_w"] == pytest.approx(
+        43.197454 * 235 / 3600 / 0.45
+    )
+    for state in ("clean", "loaded"):
+        r = result[state]["speed_ratio"]
+        assert (60 * r * r - 250 * 235 / 3600 * r) == pytest.approx(
+            result[state]["pressure_pa"]
+        )
+    names = ["Main", "Short", "Far", "Inlet"]
+    options = []
+    for bores in itertools.product(design["limits"]["sizes_mm"], repeat=4):
+        costs = []
+        skin = 0
+        for k, d in zip(names, bores, strict=True):
+            run = plan["ducts"][k]
+            speed, dyn, grad, _ = section(run["q"], d, False, design["limits"])
+            if speed > 6 or grad > 6:
+                break
+            costs.append(run["m"] * grad + 0.5 * dyn)
+            skin += run["m"] * d
+        if len(costs) == 4 and 24 + costs[0] + max(costs[1:3]) + costs[-1] + 5 <= head:
+            options.append(skin)
+    actual = sum(run["m"] * run["mm"] for run in plan["ducts"].values())
+    assert actual == pytest.approx(min(options))
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "low",
+        "speed",
+        "power",
+        "out-of-range",
+        "density",
+        "missing",
+        "duplicate",
+        "static",
+        "rise",
+        "source",
+        "nan",
+        "reserve",
+    ],
+)
+def test_fan_hold_before_host(design, fault):
+    fan = dual_pressure(design)
+    option = fan["options"]["Small"]
+    if fault == "low":
+        fan["added_filter_pa"] = 50
+    elif fault == "speed":
+        option["minimum_speed_ratio"] = 0.99
+    elif fault == "power":
+        option["input_limit_w"] = 1
+    elif fault == "out-of-range":
+        option["curve"] = [[0, 80], [0.05, 40]]
+    elif fault == "density":
+        fan["rho"] = 1.25
+    elif fault == "missing":
+        fan["circuits"] = ["Return"]
+    elif fault == "duplicate":
+        design["fans"]["Other"] = fan
+    elif fault == "static":
+        fan["pressure_basis"] = "static"
+    elif fault == "rise":
+        option["curve"][1][1] = 100
+    elif fault == "source":
+        option["source"] = " "
+    elif fault == "nan":
+        fan["added_filter_pa"] = math.nan
+    else:
+        design["circuits"]["Return"]["reserve_pa"] = 22
+    with pytest.raises(ValueError):
+        net.compile_network(design)
+
+
+def test_revision_switches_fan_and_retains_prior_issue(design, tmp_path, monkeypatch):
+    from bsa.plant import routed_report
+    from bsa import drawing_document
+    from pypdf import PdfReader
+
+    fan = dual_pressure(design)
+    spec = fan["options"]["Small"]
+    fan["options"]["Large"] = dict(spec, curve=[[0, 85], [0.22, 12]], efficiency=0.35)
+    spec["input_limit_w"] = 6.3
+    before = net.compile_network(design)
+    assert before["fans"]["Fan"]["selected"] == "Small"
+    order = dict(
+        source="Higher duty",
+        previous_sha256="a" * 64,
+        terminals=dict(Red={"duty_m3h": 210}),
+    )
+    source, auto = revision.amend(design, before, order["terminals"])
+    after = site.context(net.compile_network(source), survey(), source)
+    after.update(design_sha256="b" * 64, ifc_sha256=source["ifc_sha256"])
+    live = mock_reopened(after)
+    live["items"]["Unit"] = after["nodes"]["Unit"].copy()
+    delta = revision.compare(
+        (design, before, mock_reopened(before)), after, live, order, auto
+    )
+    r = delta["fan_changes"]["Fan"]
+    assert r["before"]["selected"] == "Small" and r["after"]["selected"] == "Large"
+    assert r["after"]["q_m3h"] == 335
+    assert "Fan Large" in live["items"]["Unit"]["selection"]
+    assert "Fan Small" in before["nodes"]["Unit"]["selection"]
+    assert source["nodes"]["Unit"]["selection"] == "AHU"
+    name, doc = next(routed_sheets.fan_schedules(after, live))
+    assert name == "M-701"
+    drawing_document.validate(doc)
+    proof = dict(
+        enclosures={"101": {}},
+        checked_ports=16,
+        terminal_routes=3,
+        condensate_routes=0,
+        sha256="0" * 64,
+    )
+    pdf = tmp_path / "review.pdf"
+    routed_report.publish(pdf, after, live, proof, {name: {}}, delta)
+    words = " ".join(p.extract_text() for p in PdfReader(pdf).pages)
+    assert all(s in words for s in ["Fan changes", "Small", "Large", "335.0", "loaded"])
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    import check_routed_fans as audit
+
+    fields = [" ".join(x.split()) for x in words.splitlines()]
+    observed = {"Unit": dict(comment=live["items"]["Unit"]["selection"])}
+    heads = {k: v["final"]["path_pa"] for k, v in after["pressure"].items()}
+    rows = {}
+    for mode in ("clean", "loaded"):
+        state = r["after"][mode]
+        rows["Fan", mode] = [
+            "Fan",
+            "Unit",
+            "Large",
+            "Primary + Return",
+            mode,
+            "335.0",
+            f"{state['pressure_pa']:.2f}",
+            f"{state['speed_ratio']:.1%}",
+            f"{state['electric_w']:.2f}",
+            "assumption",
+        ]
+
+    def verify():
+        return audit.verify(source, observed, heads, {"Fan": "Large"}, rows, fields)
+
+    assert verify()["Fan"]["loaded"]["speed_ratio"] == pytest.approx(
+        r["after"]["loaded"]["speed_ratio"]
+    )
+    for idx in (5, 6, 7, 8):
+        row = rows["Fan", "loaded"]
+        old = row[idx]
+        row[idx] = "80%" if idx == 7 else "0"
+        with pytest.raises(ValueError, match="Fan schedule"):
+            verify()
+        row[idx] = old
+    observed["Unit"]["comment"] = "old fan"
+    with pytest.raises(ValueError, match="Reopened equipment"):
+        verify()
+    live["items"]["Unit"]["selection"] = "stale"
+    with pytest.raises(ValueError, match="fan setting"):
+        next(routed_sheets.fan_schedules(after, live))
+
+
+@pytest.mark.parametrize("duty", [200, 220, 240, 250, 260])
+def test_selected_series_bores_survive_replay(design, duty):
+    fan = dual_pressure(design)
+    fan["options"]["Small"]["input_limit_w"] = 6.3
+    fan["options"]["Large"] = dict(
+        fan["options"]["Small"],
+        curve=[[0, 85], [0.22, 12]],
+        efficiency=0.35,
+        input_limit_w=30,
+    )
+    initial = net.compile_network(design)
+    new, _ = revision.amend(design, initial, {"Red": dict(duty_m3h=duty)})
+    plan = net.compile_network(new)
+    required = sum(r["final"]["required_pa"] for r in plan["pressure"].values())
+    assert plan["fans"]["Fan"]["clean"]["pressure_pa"] == pytest.approx(required)
+
+
+def test_new_resistance_for_manual_supply_and_matched_return(design):
+    for tag in ("Red", "AirBack"):
+        node = design["nodes"][tag]
+        q = node["duty_m3h"]
+        node["loss_curve"] = dict(
+            basis="assumption", source="Test point", points=[[q, 4], [q + 80, 10]]
+        )
+    initial = net.compile_network(design)
+    order = dict(
+        source="Test revision",
+        previous_sha256="a" * 64,
+        terminals=dict(Red=dict(duty_m3h=150)),
+    )
+    new, auto = revision.amend(design, initial, order["terminals"])
+    final = net.compile_network(new)
+    record = revision.compare(
+        (design, initial, mock_reopened(initial)),
+        final,
+        mock_reopened(final),
+        order,
+        auto,
+    )
+    for tag in ("Red", "AirBack"):
+        assert design["nodes"][tag]["loss_pa"] == 4
+        assert new["nodes"][tag]["loss_pa"] == 7
+        assert record["end_losses"][tag] == dict(
+            before_pa=4, after_pa=7, basis="assumption"
+        )
+    with pytest.raises(ValueError, match="curve"):
+        revision.amend(design, initial, dict(Red=dict(duty_m3h=195)))
+    new["nodes"]["AirBack"]["loss_pa"] = 4
+    with pytest.raises(ValueError, match="Scheduled"):
+        net.compile_network(new)
+
+
 def test_linked_terminal_revision(design):
     before = net.compile_network(design)
     n = design["nodes"]["Red"]

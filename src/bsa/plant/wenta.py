@@ -113,20 +113,25 @@ def solve(
 
 
 def margin(points, q_m3s, required_pa):
-    """Linear interpolation on a finite curve. Return None outside its range."""
-    number(q_m3s, "fan flow")
+    """Linear fan interpolation in m³/s. Return None outside the supported range."""
+    return interpolate(points, number(q_m3s, "fan flow"), required_pa)
+
+
+def interpolate(points, flow, required_pa=0):
+    """Use the curve's volume unit for the query. Pressure is always in Pa."""
+    number(flow, "curve flow")
     number(required_pa, "required pressure")
     if len(points) < 2:
-        raise ValueError("Insufficient fan curve")
+        raise ValueError("Insufficient pressure curve")
     previous = -1
     for q, p in points:
-        if number(q, "fan curve flow") <= previous:
-            raise ValueError("Fan flow must increase")
-        number(p, "fan curve pressure")
+        if number(q, "curve flow") <= previous:
+            raise ValueError("Curve flow must increase")
+        number(p, "curve pressure")
         previous = q
     for (q0, p0), (q1, p1) in zip(points, points[1:]):
-        if q0 <= q_m3s <= q1:
-            return p0 + (q_m3s - q0) / (q1 - q0) * (p1 - p0) - required_pa
+        if q0 <= flow <= q1:
+            return p0 + (flow - q0) / (q1 - q0) * (p1 - p0) - required_pa
     return None
 
 

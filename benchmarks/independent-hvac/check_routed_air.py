@@ -50,6 +50,22 @@ def loss_check(key, circuit, source, inventory, checks):
         node = source["nodes"][tag]
         if node["kind"] not in ("terminal", "hood"):
             continue
+        if "loss_curve" in node:
+            curve = node["loss_curve"]["points"]
+            q = node["duty_m3h"]
+            require(
+                all(a < c and 0 <= b <= d for (a, b), (c, d) in zip(curve, curve[1:])),
+                "Terminal resistance curve " + tag,
+            )
+            require(
+                any(
+                    a <= q <= c
+                    and abs((b * (c - q) + d * (q - a)) / (c - a) - node["loss_pa"])
+                    <= 1e-6
+                    for (a, b), (c, d) in zip(curve, curve[1:])
+                ),
+                "End pressure " + tag,
+            )
         require(tag != root, "Loop")
         end = tag
         walked = [tag]
@@ -146,6 +162,7 @@ def verify(model, design, folder, capture):
     notes = Counter()
     schedule = {}
     heads = {}
+    fans = {}
     for i, path in enumerate(files, 1):
         name = path.parent.name
         entry = issue["drawings"][name]
@@ -184,6 +201,11 @@ def verify(model, design, folder, capture):
             continue
         for line in texts.values():
             values = [v for _, v in sorted(line)]
+            if len(values) == 10 and values[4] in ("clean", "loaded"):
+                key = (values[0], values[4])
+                require(key not in fans, "Duplicate fan row")
+                fans[key] = values
+                continue
             if len(values) == 12 and values[0] in rows:
                 require(values[0] not in schedule, "Duplicate schedule row")
                 schedule[values[0]] = values
@@ -322,6 +344,15 @@ def verify(model, design, folder, capture):
         report = dict(
             report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
         )
+    if "fans" in source:
+        import check_routed_fans
+
+        require("report" in issue, "Missing fan performance report")
+        report["fans"] = check_routed_fans.verify(
+            source, elements, losses, issue["fan_selections"], fans, fields
+        )
+    else:
+        require(not fans, "Unexpected fan settings")
     return dict(
         **report,
         ports=check["ports"],

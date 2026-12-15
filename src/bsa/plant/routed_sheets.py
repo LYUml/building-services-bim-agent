@@ -402,3 +402,83 @@ def drawings(plan, receipt):
             3.4,
         )
         yield name, page.doc
+    if "fans" in plan:
+        yield from fan_schedules(plan, receipt)
+
+
+def fan_schedules(plan, receipt):
+    rows = []
+    for tag, fan in sorted(plan["fans"].items()):
+        unit = fan["unit"]
+        if receipt["items"][unit]["selection"] != plan["nodes"][unit]["selection"]:
+            raise ValueError("Unverified fan setting " + tag)
+        for state in ("clean", "loaded"):
+            duty = fan[state]
+            rows.append(
+                [
+                    tag,
+                    unit,
+                    fan["selected"],
+                    " + ".join(fan["circuits"]),
+                    state,
+                    f"{fan['q_m3h']:.1f}",
+                    f"{duty['pressure_pa']:.2f}",
+                    f"{duty['speed_ratio']:.1%}",
+                    f"{duty['electric_w']:.2f}",
+                    fan["curve_basis"],
+                ]
+            )
+    for start in range(0, len(rows), 24):
+        name = "M-" + str(701 + start // 24)
+        header = cover(plan, register=True)
+        header["units"] = (
+            "Air in m3/h    /    Total pressure in Pa    /    Electrical input in W"
+        )
+        page = bank_sheet.Page(
+            header,
+            name,
+            "Air distribution    /    Fan schedule",
+            1,
+            [0, 0],
+            register=True,
+        )
+        page.text(
+            15,
+            512,
+            "VARIABLE SPEED    /    Constant volume at the scheduled duty",
+            4.4,
+            True,
+        )
+        page.text(
+            15,
+            497,
+            "Pressure includes both air paths where listed together. Verify operating range, controls and filter loading with the supplier.",
+            3.4,
+        )
+        page.table(
+            14,
+            468,
+            808,
+            [0, 81, 164, 251, 414, 483, 547, 607, 661, 727],
+            [
+                "Fan",
+                "Unit",
+                "Option",
+                "Circuits",
+                "Filter",
+                "m3/h",
+                "Pa",
+                "Speed",
+                "Input W",
+                "Curve",
+            ],
+            rows[start : start + 24],
+            14,
+        )
+        page.text(
+            15,
+            75,
+            "Calculated duties. Balance each branch and measure flow in service. See the performance review for limits and reserves.",
+            3.4,
+        )
+        yield name, page.doc

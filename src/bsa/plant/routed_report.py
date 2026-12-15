@@ -235,6 +235,72 @@ def publish(path, plan, receipt, proof, drawings, comparison):
         ],
         rows,
     )
+    if "fans" in plan:
+        fan_rows, margins = [], []
+        for tag, fan in sorted(plan["fans"].items()):
+            unit = fan["unit"]
+            if items[unit]["selection"] != plan["nodes"][unit]["selection"]:
+                raise ValueError("Stale fan setting at " + unit)
+            for label in ("clean", "loaded"):
+                point = fan[label]
+                fan_rows.append(
+                    [
+                        tag,
+                        unit,
+                        fan["selected"],
+                        label,
+                        f"{fan['q_m3h']:.1f}",
+                        f"{point['pressure_pa']:.2f}",
+                        f"{point['speed_ratio']:.1%}",
+                        f"{point['electric_w']:.2f}",
+                        fan["curve_basis"],
+                    ]
+                )
+            margins.append(
+                [
+                    tag,
+                    " + ".join(fan["circuits"]),
+                    f"{fan['initial_clean_pa']:.2f}",
+                    f"{fan['full_speed_pa']:.2f}",
+                    f"{fan['input_limit_pa']:.2f}",
+                    f"{fan['added_filter_pa']:.2f}",
+                    f"{fan['reserve_pa']:.2f}",
+                    f"{fan['spare_pa']:.2f}",
+                ]
+            )
+        book.rows(
+            "Controlled fan duties",
+            "Predicted at constant volume using total pressure and fixed overall efficiency. Check the drive, controller and field delivery.",
+            [43, 137, 231, 330, 410, 492, 570, 648, 720],
+            [
+                "Fan",
+                "Unit",
+                "Option",
+                "Filter",
+                "m3/h",
+                "Pa",
+                "Speed",
+                "Input W",
+                "Curve",
+            ],
+            fan_rows,
+        )
+        book.rows(
+            "Fan pressure limits",
+            "Pa at design flow. Starting loss precedes fan resizing. Spare uses the lower of curve and input limits after loading and reserve.",
+            [43, 137, 318, 397, 477, 569, 649, 733],
+            [
+                "Fan",
+                "Series paths",
+                "Starting",
+                "Curve",
+                "Input cap",
+                "Filter",
+                "Reserve",
+                "Spare",
+            ],
+            margins,
+        )
     rows = []
     for tag, branch in sorted(
         branches.items(),
@@ -256,14 +322,25 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                 f"{items[tag]['airflow']:.1f}",
                 f"{items[branch]['mm']:g}",
                 f"{items[branch]['m']:.3f}",
+                f"{n['loss_pa']:.2f}",
                 f"{study['balance_pa'][tag]:.2f}",
             ]
         )
     book.rows(
         "Terminal duties and balancing",
-        "S supply    /    E return    /    X extract    /    Additional pressure for balancing is a calculation. Verify damper settings on site.",
-        [43, 119, 272, 325, 479, 560, 638, 729],
-        ["Room", "Terminal", "Air", "Branch", "m3/h", "Dia mm", "Length m", "Add Pa"],
+        "S supply   /   E return   /   X extract. End losses use design allowances where no curve is supplied. Verify damper settings on site.",
+        [43, 110, 244, 290, 418, 489, 566, 655, 731],
+        [
+            "Room",
+            "Terminal",
+            "Air",
+            "Branch",
+            "m3/h",
+            "Dia mm",
+            "Length m",
+            "End Pa",
+            "Add Pa",
+        ],
         rows,
     )
     if checks:
@@ -372,6 +449,45 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             rows,
         )
     if comparison:
+        if comparison.get("end_losses"):
+            book.rows(
+                "Terminal losses after duty changes",
+                "Curves are interpolated within the submitted range. Confirm fixed allowances against the new operating volume.",
+                [43, 263, 479, 635],
+                ["Terminal", "Basis", "Prior Pa", "Issued Pa"],
+                [
+                    [tag, r["basis"], f"{r['before_pa']:.2f}", f"{r['after_pa']:.2f}"]
+                    for tag, r in sorted(comparison["end_losses"].items())
+                ],
+            )
+        if comparison.get("fan_changes"):
+            book.rows(
+                "Fan changes",
+                "Predicted inputs at constant volume with the loaded filter. Confirm the installation against the selected wheel and drive.",
+                [43, 154, 269, 386, 508, 630, 722],
+                [
+                    "Fan",
+                    "Previous",
+                    "Selected",
+                    "Prior m3/h",
+                    "Issued m3/h",
+                    "Prior W",
+                    "Issued W",
+                ],
+                [
+                    [
+                        tag,
+                        a["selected"],
+                        b["selected"],
+                        f"{a['q_m3h']:.1f}",
+                        f"{b['q_m3h']:.1f}",
+                        f"{a['loaded']['electric_w']:.2f}",
+                        f"{b['loaded']['electric_w']:.2f}",
+                    ]
+                    for tag, r in sorted(comparison["fan_changes"].items())
+                    for a, b in [(r["before"], r["after"])]
+                ],
+            )
         rows = []
         for mark, p in sorted(comparison["terminals"].items()):
             a, b = p["before"], p["after"]

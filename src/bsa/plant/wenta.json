@@ -12,6 +12,6 @@
   "changes": {
     "Solver.cs": "Port of PropagateFlowrates and CriticalPath to Python in wenta.py. The caller identifies the root and end duties. Reject cycles, merged feeds, unserved leaves, disconnected components and pressure basis errors. Accumulate individual path losses.",
     "Balancing.cs": "Adapted RequiredZeta and BalancingZeta. Reject nonpositive dynamic pressure. The empirical damper opening estimate is excluded. Require a product curve for a setting.",
-    "Fan.cs": "Ported fan pressure interpolation, margin, power in SI and PickFan in caller preference order. Retain the input pressure basis. Reject extrapolation and nonfinite or nonphysical inputs. BSA checks both fan sides and the cabinet flow limit separately."
+    "Fan.cs": "Ported fan pressure interpolation, margin, power in SI and PickFan in caller preference order. Retain the input pressure basis. Reject extrapolation and nonfinite or nonphysical inputs. BSA checks both fan sides and the cabinet flow limit separately. Extracted the finite interpolation for reuse with terminal resistance curves in m3/h. Fan inputs and power retain m3/s."
   }
 }

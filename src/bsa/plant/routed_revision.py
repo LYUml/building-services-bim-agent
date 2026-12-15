@@ -134,6 +134,9 @@ def amend(source, plan, requests, *, fixed_joints=()):
         after = wenta.number(before + diff, mark + " balanced return", positive=True)
         nodes[mark]["duty_m3h"] = after
         automatic[mark] = dict(unit=unit, room=room, before_m3h=before, after_m3h=after)
+    for mark in manual.union(automatic):
+        if "loss_curve" in nodes[mark]:
+            nodes[mark]["loss_pa"] = routed_air.end_loss(mark, nodes[mark])
     targets = {k: v["xyz"] for k, v in requests.items() if "xyz" in v}
     routed_motion.move_joints(updated, plan, targets, fixed_joints)
     return updated, automatic
@@ -152,7 +155,24 @@ def compare(previous, plan, receipt, order, automatic):
         for tag, branch in air_tables.terminal_branches(plan).items()
         if tag in order["terminals"] or tag in automatic
     }
+    changes = {}
+    if old.get("fans", {}).keys() != plan.get("fans", {}).keys():
+        raise ValueError("Changed fan inventory")
+    for tag, fan in plan.get("fans", {}).items():
+        before = old["fans"][tag]
+        if before != fan:
+            if not affected.intersection(fan["circuits"]):
+                raise ValueError("Unexpected fan change on " + tag)
+            affected.update(fan["circuits"])
+            changes[tag] = {
+                key: {
+                    k: r[k]
+                    for k in ("selected", "q_m3h", "clean", "loaded", "spare_pa")
+                }
+                for key, r in (("before", before), ("after", fan))
+            }
     runs, terminals, pressure = {}, {}, {}
+    end_losses = {}
     for key, record in plan["pressure"].items():
         earlier = old["pressure"][key]
         if record != earlier:
@@ -187,6 +207,13 @@ def compare(previous, plan, receipt, order, automatic):
             raise ValueError("Unexpected native branch change on " + mark)
     for tag in air_tables.terminal_branches(plan):
         a, b = (cap["items"][tag] for cap in (observed, receipt))
+        if abs(a["airflow"] - b["airflow"]) > 0.01:
+            node = plan["nodes"][tag]
+            end_losses[tag] = dict(
+                before_pa=old["nodes"][tag]["loss_pa"],
+                after_pa=node["loss_pa"],
+                basis=node.get("loss_curve", {}).get("basis", "fixed_allowance"),
+            )
         if tag in order["terminals"] or tag in automatic:
             terminals[tag] = {
                 key: dict(
@@ -210,7 +237,9 @@ def compare(previous, plan, receipt, order, automatic):
         fixed_joints=order.get("fixed_joints", []),
         moved_joints=joints,
         terminals=terminals,
+        end_losses=end_losses,
         affected_circuits=sorted(affected),
+        **(dict(fan_changes=changes) if "fans" in plan else {}),
         **(
             dict(
                 plant_checks=dict(
