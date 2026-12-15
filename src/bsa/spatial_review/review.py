@@ -666,6 +666,10 @@ def run(model, brief, issued, out):
         ):
             raise ValueError("Stale service review")
         annual["services"] = service
+        if revised:
+            from bsa.split_system import outdoor_change
+
+            outdoor_change.verify_current(load(change), service, annual, receipt)
         if "balanced_ventilation" in service:
             from bsa.split_system import outdoor_air, outdoor_sheets
 

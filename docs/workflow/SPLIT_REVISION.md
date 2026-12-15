@@ -19,6 +19,10 @@ The optional design command previews the decision. The issue command replans fro
 
 For a split project with [dedicated room ventilation](DIRECT_VENTILATION.md), retain the M-301 series and check both air paths for each thermal room. A change in outdoor demand can affect the fan duty even where the recirculation units stay in place.
 
+Read `ventilation_changed` by terminal mark. `flow` identifies changed room volumes, `duty` covers operating points including pressure and fan input, and `layout` includes fan type, sizes, route geometry and openings. The lists may overlap. `fan` identifies changes to the selected fan. A removed path or an installation change at unchanged room volume needs explicit review. The paired ventilation page of Performance.pdf shows both issues and the annual fan meters. Where one issue has no direct ventilation design, the comparison marks that side outside scope.
+
+For an occupancy change expected to keep all installations, run `python benchmarks/independent-hvac/check_direct_ventilation.py revised --retained-from original` on the additive outdoor air study. This separate reader checks the native elements by mark, connector geometry and displayed flow changes, including unchanged schedules. Physical relocation or replacement fails this particular comparison. For a planned physical change inspect the two issues individually and verify the changed marks against the design intent.
+
 For a split package use the same delivery command as the first issue, with the new brief and a fresh output path. Supply the previous package and its independently retained transmittal digest. Keep the old files available until the revised handoff and review are complete.
 
 ~~~powershell

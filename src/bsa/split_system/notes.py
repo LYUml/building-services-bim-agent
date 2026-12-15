@@ -484,7 +484,9 @@ def pages(service, rows, b, page, row, txt, sea, ink, rust, c):
             else f"Source floor {floor}"
         )
         page(
-            "Cooling noise at the facade",
+            "Facade noise from condensers alone"
+            if "balanced_ventilation" in b["split"]
+            else "Cooling noise at the facade",
             f"{source}   /   Top ten of {len(v['receivers'])} "
             + ("window bounds" if whole else "window centres")
             + "   /   "

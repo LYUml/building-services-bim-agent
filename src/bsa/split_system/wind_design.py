@@ -374,12 +374,14 @@ def receipt(proof):
     return decision
 
 
-def pages(proof, page, row, txt, ink, rust):
+def pages(proof, page, row, txt, ink, rust, *, dedicated=False):
     rooms = sorted(proof.get("rooms", {}))
     for j in range(0, max(1, len(rooms)), 12):
         page(
             TITLE,
-            "Simulated duty with station wind. P denotes the primary calculation and R the cooling rating sensitivity.",
+            "Condenser sound only. See M-301 for total sound. Station wind with primary duty P and cooling rating sensitivity R."
+            if dedicated
+            else "Simulated duty with station wind. P denotes the primary calculation and R the cooling rating sensitivity.",
         )
         txt(37, 102, summary(proof), 11, ink, True)
         cols = [41, 110, 182, 262, 334, 408, 497, 576, 668]

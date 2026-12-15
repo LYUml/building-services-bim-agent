@@ -2,10 +2,10 @@
 
 from contextlib import closing
 from pathlib import Path
+import argparse
 import json
 import math
 import sqlite3
-import sys
 
 import ezdxf
 import networkx as nx
@@ -105,6 +105,7 @@ def ducts(air, parts, q, tag, hood):
 def verify(root):
     root = Path(root)
     info = read(root / "issue.json")
+    require(sha(root / "Performance.pdf") == info["report_sha256"], "Changed report")
     for key, name in (
         ("Brief", "inputs/brief.json"),
         ("Model", "inputs/building.json"),
@@ -273,5 +274,103 @@ def verify(root):
     )
 
 
+def inventory(root):
+    elements = read(root / "NativeReview/services.json")["elements"]
+    result = {}
+    for part in elements:
+        mark = part["mark"]
+        require(
+            mark and mark not in result and not part["pinned"], "equipment identity"
+        )
+        ports = sorted(
+            (p["origin_m"], p["normal"], p["diameter_mm"], p["direction"])
+            for p in part["connectors"]
+        )
+        require(
+            ports and all(p["physically_connected"] for p in part["connectors"]),
+            "open port " + mark,
+        )
+        result[mark] = (
+            {
+                k: part.get(k)
+                for k in (
+                    "origin_m",
+                    "axis_m",
+                    "diameter_mm",
+                    "comment",
+                    "family",
+                    "type_name",
+                    "category",
+                )
+            },
+            ports,
+            part.get("displayed_flow"),
+        )
+    return result
+
+
+def retained(before, after):
+    """Controlled occupancy revision with all plant and duct geometry retained."""
+    prior = verify(before)
+    current = verify(after)
+    first, last = supplies(before), supplies(after)
+    require(first.keys() == last.keys(), "room inventory")
+    original, new = inventory(before), inventory(after)
+    require(original.keys() == new.keys(), "changed physical inventory")
+    expected = {}
+    changed = []
+    for key, (q, _) in first.items():
+        target = last[key][0]
+        if abs(q - target) < 1e-6:
+            continue
+        for prefix, end in (("VS", "OA"), ("VX", "EA")):
+            tag = prefix + key[1:]
+            changed.append(tag)
+            for k in (tag, "B" + tag, "D" + end + tag):
+                expected[k] = (target - q) * 3.6
+    require(changed, "no change in scheduled outdoor air")
+    for k, part in original.items():
+        require(part[:2] == new[k][:2], "changed installation " + k)
+        old, updated = part[2], new[k][2]
+        if k in expected:
+            require(
+                abs(updated["m3h"] - old["m3h"] - expected[k]) < 0.01
+                and old["text"] != updated["text"],
+                "displayed change " + k,
+            )
+        else:
+            require(old == updated, "unrelated schedule changed " + k)
+    info = read(after / "issue.json")
+    require(
+        sha(after / "revision.json") == info["sha256"]["Revision"], "changed revision"
+    )
+    receipt = info["revision"]
+    require(
+        sha(before / "issue.json") == receipt["previous_issue_sha256"],
+        "wrong first issue",
+    )
+    edits = receipt["ventilation_changed"]
+    require(
+        edits["flow"] == sorted(changed)
+        and not any(edits[k] for k in ("layout", "added", "removed", "fan")),
+        "wrong change list",
+    )
+    return dict(
+        retained_parts=len(new),
+        changed_flow_cells=sorted(expected),
+        before=prior,
+        after=current,
+    )
+
+
 if __name__ == "__main__":
-    print(json.dumps(verify(Path(sys.argv[1])), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path)
+    parser.add_argument("--retained-from", type=Path)
+    args = parser.parse_args()
+    result = (
+        retained(args.retained_from, args.package)
+        if args.retained_from
+        else verify(args.package)
+    )
+    print(json.dumps(result, indent=2))

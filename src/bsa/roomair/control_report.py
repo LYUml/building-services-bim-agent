@@ -191,7 +191,15 @@ def pages(study, b, page, row, txt, ink, rust):
     if "siting" in study:
         from bsa.split_system import wind_design
 
-        wind_design.pages(study["siting"], page, row, txt, ink, rust)
+        wind_design.pages(
+            study["siting"],
+            page,
+            row,
+            txt,
+            ink,
+            rust,
+            dedicated="balanced_ventilation" in (b.get("split") or {}),
+        )
 
 
 def verify_report(text, study):

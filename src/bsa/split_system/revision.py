@@ -8,7 +8,7 @@ import re
 from bsa import workspace
 from bsa.plant.issue import digest
 from bsa.roomair import design, energy
-from . import layout, operation_change, reach, terminals
+from . import layout, operation_change, outdoor_change, reach, terminals
 
 TITLE = "Changes from the previous issue"
 
@@ -496,6 +496,7 @@ def compare(previous, proposal, native, service, annual, brief):
         previous_issue_sha256=previous["digest"],
         rooms=rooms,
         **operation_change.compare(previous, annual, brief, native),
+        **outdoor_change.compare(previous, service, annual, native, findings),
         **(dict(circuits=circuits) if circuits is not None else {}),
         review=findings,
         **(
@@ -527,6 +528,7 @@ def disposition(change, failed, uncertain, alerts, service, coordination):
         modified=[k for k, v in change["rooms"].items() if not v["retained"]],
         retained=[k for k, v in change["rooms"].items() if v["retained"]],
         **operation_change.labels(change),
+        **outdoor_change.labels(change),
         rollback="Retain the preceding issue intact. Reconcile current conditions before reuse.",
     )
 
@@ -585,8 +587,9 @@ def fields(k, v):
 
 def totals_line(data):
     a, b = data["previous"], data["current"]
+    label = "Window sound bound" if "ventilation" in data else "Cooling sound bound"
     return (
-        f"Cooling sound bound {a['peak_dba']:.2f} to {b['peak_dba']:.2f} dBA"
+        f"{label} {a['peak_dba']:.2f} to {b['peak_dba']:.2f} dBA"
         f"    /    Annual model {a['annual_kwh']:.2f} to {b['annual_kwh']:.2f} kWh"
         + ("    /    Hours differ" if "current_periods" in data else "")
     )
@@ -643,6 +646,8 @@ def pages(data, page, row, txt, ink, rust):
         )
     if "operation" in data:
         operation_change.pages(data["operation"], page, row, txt, ink, rust)
+    if "ventilation" in data:
+        outdoor_change.pages(data["ventilation"], page, row, txt, ink, rust)
 
 
 def verify_report(text, change):
@@ -657,3 +662,5 @@ def verify_report(text, change):
             raise ValueError("Revision report row " + k)
     if "operation" in change:
         operation_change.verify_report(body, change["operation"])
+    if "ventilation" in change:
+        outdoor_change.verify_report(body, change["ventilation"])
