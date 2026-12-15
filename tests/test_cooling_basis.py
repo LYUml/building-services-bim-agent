@@ -46,6 +46,29 @@ def test_net_capacity_and_fan_heat(brief):
     assert q["original_m3_s_w"] == pytest.approx(0.145 / 2350)
 
 
+def test_bypass_comes_from_the_exact_pair_not_the_first_table_on_the_page(brief):
+    # EEDEN21B p.33 has two tables. 4D133724 covers the FCAG cassette.
+    # The lower FDXM chart 4D133725 has AFR 8.7 and BF 0.17.
+    charts = {
+        (point[6], point[7], point[8]): (pair[0], point[5], point[9])
+        for pair, point in rating.POINTS.items()
+    }
+    assert charts == {
+        ("EEDEN21B", 29, "4D133740"): ("FDXM25F9", 8.7, 0.17),
+        ("EEDEN21B", 33, "4D133725"): ("FDXM35F9", 8.7, 0.17),
+        ("EEDEN21A", 47, "3D110080C"): ("FDXM50F9", 15.8, 0.11),
+        ("EEDEN21A", 53, "3D110081C"): ("FDXM60F9", 16.0, 0.12),
+    }
+    row = outlet(brief, 1)
+    assert not rating.estimate([row], brief)["rooms"]["Z002"]["coil_state"]["corrected"]
+    # Synthetic high fan heat exercises the wet-coil branch only.
+    row["balanced_pa"] = 100.0
+    result = rating.estimate([row], brief)["rooms"]["Z002"]
+    assert result["coil_state"]["bypass_factor"] == 0.17
+    assert result["coil_state"]["corrected"]
+    assert result["gross_shr"] == pytest.approx(0.6636159)
+
+
 @pytest.mark.parametrize("changed", ["catalogue", "flow", "pair", "duty"])
 def test_reject_mixed_test_conditions(brief, changed):
     rows = [outlet(brief), outlet(brief, 1)]

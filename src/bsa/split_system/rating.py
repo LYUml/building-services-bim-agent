@@ -23,7 +23,8 @@ SOURCES = {
 }
 # Each exact pair at 27 C DB, 19 C WB indoors / 35 C DB outdoors.
 # UK net total and sensible W, high flow L/s, net TC & SHC W at this point,
-# catalogue flow m3/min, data book, page and chart.
+# catalogue flow m3/min, data book, page, chart and cooling bypass factor.
+# A page can contain more than one unit. Bind BF to the same pair and chart.
 POINTS = {
     ("FDXM25F9", "RXM25R9"): (
         2350,
@@ -35,6 +36,7 @@ POINTS = {
         "EEDEN21B",
         29,
         "4D133740",
+        0.17,
     ),
     ("FDXM35F9", "RXM35R9"): (
         3320,
@@ -46,6 +48,7 @@ POINTS = {
         "EEDEN21B",
         33,
         "4D133725",
+        0.17,
     ),
     ("FDXM50F9", "RXM50R"): (
         4890,
@@ -57,6 +60,7 @@ POINTS = {
         "EEDEN21A",
         47,
         "3D110080C",
+        0.11,
     ),
     ("FDXM60F9", "RXM60R"): (
         5860,
@@ -68,14 +72,8 @@ POINTS = {
         "EEDEN21A",
         53,
         "3D110081C",
+        0.12,
     ),
-}
-# Cooling BF on the same pair, airflow and table page as POINTS.
-BYPASS = {
-    ("FDXM25F9", "RXM25R9"): 0.17,
-    ("FDXM35F9", "RXM35R9"): 0.40,
-    ("FDXM50F9", "RXM50R"): 0.11,
-    ("FDXM60F9", "RXM60R"): 0.12,
 }
 # EnergyPlus 25.2, Coil:Cooling:DX:SingleSpeed, non-DOAS application.
 LIMITS = (0.00004027, 0.00006041)
@@ -121,7 +119,7 @@ def estimate(rows, b):
             return result
         if key in result["rooms"]:
             raise ValueError("Duplicate zone in coil comparison")
-        total, sensible, flow, tc, shc, catalogue, book, page, chart = point
+        total, sensible, flow, tc, shc, catalogue, book, page, chart, bypass = point
         pressure = round(
             sim["fan_internal_pa"] + r.get("balanced_pa", r["external_pa"]), 5
         )
@@ -161,7 +159,7 @@ def estimate(rows, b):
         if count > 1:
             item["circuits"] = r["circuits"]
         try:
-            check = coil_state.screen(item, BYPASS[pair])
+            check = coil_state.screen(item, bypass)
         except ValueError as err:
             raise ValueError(f"{key} {pair[0]} / {err}") from err
         item["coil_state"] = check
