@@ -284,6 +284,153 @@ def dual_pressure(design):
     return drive
 
 
+def test_loaded_branches_have_distinct_operating_points(design, monkeypatch):
+    """Reference calculation by nested scalar intersections with hand-set paths."""
+    from scipy.optimize import brentq
+    from fluids.friction import Colebrook
+
+    dual_pressure(design)
+    design["nodes"]["Red"]["loss_curve"] = dict(
+        source="test", basis="assumption", points=[[20, 1], [110, 4], [130, 7]]
+    )
+    saved = copy.deepcopy(design)
+    monkeypatch.setattr(issue.ifc_survey, "survey", lambda *_: survey())
+    plan = issue.build(None, design, design["ifc_sha256"])
+    assert saved == design
+    fan = plan["fans"]["Fan"]
+    trial = plan["filter_response"]["Fan"]
+    point = trial["unchanged_speed"]
+    assert trial["status"] == "solved" and not trial["field_verified"]
+    assert trial["boundary"] == "series"
+    assert not trial["input_over_limit"]
+    assert point["max_head_error_pa"] < 1e-6
+    assert point["max_flow_error_m3h"] < 1e-5
+
+    def drop(edge, volume):
+        duct = plan["ducts"][edge]
+        dia = duct["mm"] * 0.001
+        velocity = volume / (900 * math.pi * dia**2)
+        reynolds = velocity * dia / 1.51e-5
+        assert reynolds > 4000
+        f = Colebrook(reynolds, 0.00009 / dia, tol=1e-12)
+        return (f * duct["m"] / dia + 0.5) * 0.6 * velocity**2
+
+    trim = drop("Far", 125) - drop("Short", 110)
+    speed = fan["clean"]["speed_ratio"]
+    assert trim > 0
+
+    def split(q):
+        def error(red):
+            blue = q - red
+            a = drop("Short", red) + (1 + (red - 20) / 30) + trim * (red / 110) ** 2
+            b = drop("Far", blue) + 4 * (blue / 125) ** 2
+            return a - b
+
+        return brentq(error, q - 125, 110)
+
+    def balance(q):
+        blue = q - split(q)
+        required = (5 + 8 + 8 + 4) * (q / 235) ** 2
+        required += (
+            drop("Main", q)
+            + drop("Inlet", q)
+            + drop("Far", blue)
+            + 4 * (blue / 125) ** 2
+        )
+        assert q / 3600 / speed < 0.1
+        return (60 - 250 * q / 3600 / speed) * speed**2 - required
+
+    q = brentq(balance, 200, 235)
+    red = split(q)
+    assert point["q_m3h"] == pytest.approx(q, abs=1e-6)
+    assert point["terminal_m3h"] == pytest.approx(
+        {"AirBack": q, "Red": red, "Blue": q - red}, abs=1e-6
+    )
+    assert abs(trial["retained"]["Red"] - trial["retained"]["Blue"]) > 1e-4
+    assert point["circuits"]["Primary"]["duct_m3h"]["Main"] == pytest.approx(q)
+    assert point["circuits"]["Return"]["duct_m3h"]["Inlet"] == pytest.approx(q)
+    assert trial["clean"]["terminal_m3h"] == trial["reset"]["terminal_m3h"]
+    assert trial["reset"]["speed_ratio"] > speed
+
+
+@pytest.mark.parametrize("minimum", [110, 109.99])
+def test_loaded_response_stops_at_terminal_data_limit(design, minimum):
+    dual_pressure(design)
+    design["nodes"]["Red"]["loss_curve"] = dict(
+        source="test", basis="brief", points=[[minimum, 4], [115, 4], [130, 6]]
+    )
+    trial = net.compile_network(design)["filter_response"]["Fan"]
+    assert trial["status"] == "pending"
+    assert "unchanged_speed" not in trial
+    assert trial["reset"]["q_m3h"] == 235
+    assert "Red" in trial.get("bounds", [trial.get("limited_by")])
+
+
+def test_control_replay_rejects_inconsistent_schedule(design):
+    from bsa.plant import routed_response
+
+    fan = dual_pressure(design)
+    fan["added_filter_pa"] = 0
+    plan = net.compile_network(design)
+    test = plan["filter_response"]["Fan"]
+    assert test["status"] == "no_increment"
+    assert set(test["retained"].values()) == {1}
+    plan["fans"]["Fan"]["loaded"]["pressure_pa"] += 1
+    with pytest.raises(ValueError, match="Controlled fan"):
+        routed_response.evaluate(design, plan)
+
+
+def test_paired_fan_resets_require_equal_pressure_at_each_end(design):
+    from bsa.plant import routed_response
+
+    dual_pressure(design)
+    plan = net.compile_network(design)
+    plan["pressure"]["Primary"]["final"]["balance_pa"]["Red"] += 0.1
+    with pytest.raises(ValueError, match="Controlled fan"):
+        routed_response.evaluate(design, plan)
+
+
+def test_tiny_numeric_variation_on_unaffected_plenum_fan(design):
+    drive = dual_pressure(design)
+    drive["circuits"] = ["Primary"]
+    design["fans"]["ReturnFan"] = dict(drive, circuits=["Return"])
+    before = net.compile_network(design)
+    orders = dict(Red=dict(xyz=[5, 6.08, 2.65]))
+    command = dict(
+        source="Move one terminal", previous_sha256="a" * 64, terminals=orders
+    )
+    amended, automatic = revision.amend(design, before, orders)
+    after = net.compile_network(amended)
+
+    def compare():
+        return revision.compare(
+            (design, before, mock_reopened(before)),
+            after,
+            mock_reopened(after),
+            command,
+            automatic,
+        )
+
+    results = after["filter_response"]["ReturnFan"]["unchanged_speed"]["terminal_m3h"]
+    results["AirBack"] += 1.0e-10
+    assert "ReturnFan" not in compare().get("filter_changes", {})
+    results["AirBack"] += 0.1
+    with pytest.raises(ValueError, match="Unexpected filter response"):
+        compare()
+
+
+def test_loaded_single_tree_has_its_own_pressure_boundary(design):
+    drive = dual_pressure(design)
+    drive["circuits"] = ["Primary"]
+    design["fans"]["ReturnFan"] = dict(drive, circuits=["Return"], added_filter_pa=8)
+    results = net.compile_network(design)["filter_response"]
+    supply, ret = results["Fan"], results["ReturnFan"]
+    assert supply["boundary"] == ret["boundary"] == "fixed_plenum"
+    assert supply["unchanged_speed"]["q_m3h"] != ret["unchanged_speed"]["q_m3h"]
+    assert set(supply["retained"]) == {"Red", "Blue"}
+    assert set(ret["retained"]) == {"AirBack"}
+
+
 def test_series_fan_compared_with_all_bores(design):
     fan = dual_pressure(design)
     fan["options"]["Flat"] = dict(fan["options"]["Small"], curve=[[0, 20], [0.1, 0]])
@@ -398,6 +545,10 @@ def test_revision_switches_fan_and_retains_prior_issue(design, tmp_path, monkeyp
         (design, before, mock_reopened(before)), after, live, order, auto
     )
     r = delta["fan_changes"]["Fan"]
+    dist = delta["filter_changes"]["Fan"]
+    assert (
+        dist["before"]["terminal_m3h"]["Blue"] != dist["after"]["terminal_m3h"]["Blue"]
+    )
     assert r["before"]["selected"] == "Small" and r["after"]["selected"] == "Large"
     assert r["after"]["q_m3h"] == 335
     assert "Fan Large" in live["items"]["Unit"]["selection"]
@@ -417,6 +568,11 @@ def test_revision_switches_fan_and_retains_prior_issue(design, tmp_path, monkeyp
     routed_report.publish(pdf, after, live, proof, {name: {}}, delta)
     words = " ".join(p.extract_text() for p in PdfReader(pdf).pages)
     assert all(s in words for s in ["Fan changes", "Small", "Large", "335.0", "loaded"])
+    assert "Predicted branch response" in words
+    trial = after["filter_response"]["Fan"]
+    assert f"{trial['retained']['Blue']:.2%}" in words
+    assert f"{trial['unchanged_speed']['terminal_m3h']['Red']:.1f}" in words
+    assert before["filter_response"]["Fan"]["reset"]["q_m3h"] == 235
     monkeypatch.syspath_prepend(
         str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
     )
@@ -447,6 +603,52 @@ def test_revision_switches_fan_and_retains_prior_issue(design, tmp_path, monkeyp
     assert verify()["Fan"]["loaded"]["speed_ratio"] == pytest.approx(
         r["after"]["loaded"]["speed_ratio"]
     )
+    from check_routed_air import hydraulic
+
+    readback = {
+        name: dict(connectors=[dict(diameter_mm=u["mm"])], length_m=u["m"])
+        for name, u in after["ducts"].items()
+    }
+    brief = dict(
+        Fan=dict(
+            status="solved",
+            worst=trial["worst"],
+            field_verified=False,
+            input_over_limit=False,
+            minimum_fraction=min(trial["retained"].values()),
+        )
+    )
+
+    def response():
+        return audit.response(
+            source,
+            readback,
+            heads,
+            verify(),
+            after["filter_response"],
+            brief,
+            fields,
+            hydraulic,
+        )
+
+    assert response()["Fan"]["ends"] == 3
+    readback["Main"]["length_m"] += 0.05
+    with pytest.raises(ValueError, match="Unequal branch pressures"):
+        response()
+    readback["Main"]["length_m"] -= 0.05
+    flows = trial["unchanged_speed"]["terminal_m3h"]
+    flows["Blue"] += 1
+    flows["Red"] -= 1
+    with pytest.raises(ValueError, match="Duct totals"):
+        response()
+    flows["Blue"] -= 1
+    flows["Red"] += 1
+    text = f"{trial['retained']['Blue']:.2%}"
+    n = fields.index(text)
+    fields[n] = "99.99%"
+    with pytest.raises(ValueError, match="Branch response report"):
+        response()
+    fields[n] = text
     for idx in (5, 6, 7, 8):
         row = rows["Fan", "loaded"]
         old = row[idx]

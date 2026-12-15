@@ -171,6 +171,45 @@ def compare(previous, plan, receipt, order, automatic):
                 }
                 for key, r in (("before", before), ("after", fan))
             }
+    responses = {}
+    for tag, row in plan.get("filter_response", {}).items():
+        original = old.get("filter_response", {}).get(tag)
+        if original is None:
+            # Earlier receipts can predate the unchanged-speed calculation.
+            continue
+        a = original.get("unchanged_speed", {}).get("terminal_m3h", {})
+        b = row.get("unchanged_speed", {}).get("terminal_m3h", {})
+        first = original["reset"]["terminal_m3h"]
+        second = row["reset"]["terminal_m3h"]
+        if (
+            all(
+                original.get(k) == row.get(k)
+                for k in (
+                    "status",
+                    "boundary",
+                    "reason",
+                    "bounds",
+                    "limited_by",
+                    "input_over_limit",
+                )
+            )
+            and a.keys() == b.keys()
+            and all(abs(a[k] - b[k]) <= 1e-5 for k in a)
+            and first.keys() == second.keys()
+            and all(abs(first[k] - second[k]) <= 1e-5 for k in first)
+        ):
+            continue
+        if not affected.intersection(plan["fans"][tag]["circuits"]):
+            raise ValueError("Unexpected filter response change on " + tag)
+        responses[tag] = {
+            step: dict(
+                status=mode["status"],
+                worst=mode.get("worst"),
+                terminal_m3h=mode.get("unchanged_speed", {}).get("terminal_m3h"),
+                minimum_fraction=min(mode.get("retained", {}).values(), default=None),
+            )
+            for step, mode in (("before", original), ("after", row))
+        }
     runs, terminals, pressure = {}, {}, {}
     end_losses = {}
     for key, record in plan["pressure"].items():
@@ -240,6 +279,7 @@ def compare(previous, plan, receipt, order, automatic):
         end_losses=end_losses,
         affected_circuits=sorted(affected),
         **(dict(fan_changes=changes) if "fans" in plan else {}),
+        **(dict(filter_changes=responses) if responses else {}),
         **(
             dict(
                 plant_checks=dict(

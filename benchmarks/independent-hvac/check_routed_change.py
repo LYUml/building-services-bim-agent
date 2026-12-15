@@ -233,6 +233,11 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         **result,
         flows=[r["flows"] for r in reports],
         losses_pa=[r["losses_pa"] for r in reports],
+        **(
+            dict(filter_response=[r.get("filter_response") for r in reports])
+            if any("filter_response" in r for r in reports)
+            else {}
+        ),
         field_verified=False,
     )
 

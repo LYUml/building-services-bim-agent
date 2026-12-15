@@ -1,4 +1,4 @@
-"""Coordination report for a reopened service graph. No simulated or measured claims."""
+"""Coordination report for a reopened service graph and its design calculations."""
 
 from collections import Counter
 import math
@@ -109,6 +109,59 @@ class Book:
                     "Performance report readback " + str(list(missing)[:3])
                 )
         return len(self.printed)
+
+
+def filter_rows(book, plan):
+    rows, checks = [], []
+    for tag, trial in plan["filter_response"].items():
+        steady = trial.get("unchanged_speed")
+        reset = trial["reset"]
+        if not steady:
+            status = trial["reason"]
+        elif trial["input_over_limit"]:
+            status = "Input limit exceeded"
+        elif trial["status"] == "no_increment":
+            status = "No increment"
+        else:
+            status = "Solved"
+        checks.append(
+            [
+                tag,
+                trial["boundary"].replace("_", " "),
+                f"{trial['clean']['speed_ratio']:.1%}",
+                f"{reset['speed_ratio']:.1%}",
+                f"{steady['fan_pa']:.2f}" if steady else "-",
+                f"{steady['electric_w']:.2f}" if steady else "-",
+                status,
+            ]
+        )
+        for mark, target in reset["terminal_m3h"].items():
+            node = plan["nodes"][mark]
+            rows.append(
+                [
+                    tag,
+                    mark,
+                    node.get("loss_curve", {}).get("basis", "quadratic"),
+                    f"{target:.1f}",
+                    f"{steady['terminal_m3h'][mark]:.1f}" if steady else "pending",
+                    f"{trial['retained'][mark]:.2%}" if steady else "-",
+                    f"{target:.1f}",
+                ]
+            )
+    book.rows(
+        "Filter loading at unchanged speed",
+        "Independent fan tests at fixed boundaries. Pressure and input apply before speed reset. Confirm common plenum pressure on site.",
+        [43, 137, 240, 315, 384, 444, 505],
+        ["Fan", "Boundary", "Clean", "Reset", "Pa", "Input W", "Check"],
+        checks,
+    )
+    book.rows(
+        "Predicted branch response",
+        "Volumes in m3/h. Quadratic allowances, fixed balancing and filter resistance. Verify reset and simultaneous delivery by measurement.",
+        [43, 177, 319, 418, 508, 619, 720],
+        ["Fan", "End", "Loss basis", "Clean", "No reset", "Retained", "Reset"],
+        rows,
+    )
 
 
 def publish(path, plan, receipt, proof, drawings, comparison):
@@ -301,6 +354,8 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ],
             margins,
         )
+        if "filter_response" in plan:
+            filter_rows(book, plan)
     rows = []
     for tag, branch in sorted(
         branches.items(),

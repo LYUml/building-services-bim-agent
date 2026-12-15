@@ -325,6 +325,8 @@ def size_network(source, excluded=()):
 
 
 def compile_network(source):
+    from . import routed_response
+
     plan = size_network(source)
     interference.planned(plan["ducts"], {})
-    return plan
+    return routed_response.evaluate(source, plan)

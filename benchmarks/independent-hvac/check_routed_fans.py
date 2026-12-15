@@ -132,3 +132,217 @@ def verify(source, elements, losses, selected, cells, fields):
         )
     require(covered == losses.keys(), "Unverified fan circuit")
     return result
+
+
+def _interp(points, q):
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x0 - 1e-10 <= q <= x1 + 1e-10:
+            return (y1 * (q - x0) + y0 * (x1 - q)) / (x1 - x0)
+    raise ValueError("Unsupported flow in operating-point check")
+
+
+def _matches(values, expected):
+    return set(values) == set(expected) and all(
+        abs(values[k] - v) < 2e-5 for k, v in expected.items()
+    )
+
+
+def _tree(source, key, losses, elements, flows, evidence, hydraulic):
+    cfg = source["circuits"][key]
+    index = "b" if cfg["system"] in ("S", "EA") else "a"
+    back = "a" if index == "b" else "b"
+    paths = {}
+    need = {m: 0 for m in cfg["ducts"]}
+    for end in losses:
+        mark = end
+        path = []
+        while mark != cfg["unit"]:
+            (run,) = [k for k, d in cfg["ducts"].items() if d[index] == mark]
+            require(run not in path, "Cyclic branch " + run)
+            path.append(run)
+            need[run] += flows[end]
+            mark = cfg["ducts"][run][back]
+        paths[end] = path
+    rates = math.fsum(flows[m] for m in losses)
+    design = math.fsum(source["nodes"][m]["duty_m3h"] for m in losses)
+    require(
+        _matches(need, evidence["duct_m3h"]) and abs(rates - evidence["q_m3h"]) < 2e-5,
+        "Duct totals " + key,
+    )
+    drops = {}
+    for mark, q in need.items():
+        item = elements[mark]
+        _, drops[mark] = hydraulic(
+            item["connectors"][0]["diameter_mm"],
+            item["length_m"],
+            q,
+            cfg["ducts"][mark]["k"],
+            source["limits"],
+        )
+    expected = {}
+    for mark, path in paths.items():
+        n = source["nodes"][mark]
+        ratio = flows[mark] / n["duty_m3h"]
+        require(0 < ratio <= 1 + 1.0e-9, "Unexpected branch gain " + mark)
+        loss = (
+            _interp(n["loss_curve"]["points"], flows[mark])
+            if "loss_curve" in n
+            else n["loss_pa"] * ratio**2
+        )
+        trim = (max(losses.values()) - losses[mark]) * ratio**2
+        expected[mark] = (
+            math.fsum(drops[m] for m in path)
+            + cfg["fixed_pa"] * (rates / design) ** 2
+            + loss
+            + trim
+        )
+    require(
+        _matches(expected, evidence["path_pa"])
+        and max(expected.values()) - min(expected.values()) < 2e-5,
+        "Unequal branch pressures " + key,
+    )
+    return rates, max(expected.values())
+
+
+def response(source, elements, losses, fans, plan, receipt, fields, hydraulic):
+    """Test the numerical solution against the reopened geometry without a fitter."""
+    registered = {}
+    require(
+        fans.keys() == receipt.keys() == plan.keys(),
+        "Incomplete fan response inventory",
+    )
+    for tag, fan in fans.items():
+        group = source["fans"][tag]
+        option = group["options"][fan["selected"]]
+        keys = group["circuits"]
+        q = fan["volume_m3h"]
+        trial = plan[tag]
+        expected = {
+            mark: source["nodes"][mark]["duty_m3h"] for k in keys for mark in losses[k]
+        }
+        require(
+            trial["field_verified"] is False
+            and receipt[tag]["field_verified"] is False
+            and trial["status"] == receipt[tag]["status"],
+            "Fan response scope " + tag,
+        )
+        require(
+            trial["boundary"] == ("series" if len(keys) == 2 else "fixed_plenum"),
+            "Fan boundary " + tag,
+        )
+        solved = trial["status"] in ("solved", "no_increment")
+        modes = ["clean", "reset"]
+        if solved:
+            modes.append("unchanged_speed")
+        else:
+            require(
+                trial["status"] == "pending"
+                and "unchanged_speed" not in trial
+                and trial["reason"] in fields
+                and receipt[tag]["minimum_fraction"] is None,
+                "Missing response status " + tag,
+            )
+        for mode in modes:
+            operating = trial[mode]
+            flows = operating["terminal_m3h"]
+            require(
+                set(flows) == set(expected) and set(keys) == set(operating["circuits"]),
+                "Flow inventory " + tag,
+            )
+            if mode != "unchanged_speed":
+                require(_matches(flows, expected), "Controlled volume " + tag)
+            speeds = fan["loaded" if mode == "reset" else "clean"]["speed_ratio"]
+            total = operating["q_m3h"]
+            pressure = 0
+            for key in keys:
+                actual, head = _tree(
+                    source,
+                    key,
+                    losses[key],
+                    elements,
+                    flows,
+                    operating["circuits"][key],
+                    hydraulic,
+                )
+                require(abs(total - actual) < 2.0e-5, "Common fan volume " + tag)
+                pressure += head
+            extra = (
+                0 if mode == "clean" else group["added_filter_pa"] * (total / q) ** 2
+            )
+            head = _interp(option["curve"], total / 3600 / speeds) * speeds**2
+            electric = head * total / 3600 / option["efficiency"]
+            require(
+                abs(pressure + extra - head) < 5.0e-5
+                and abs(operating["speed_ratio"] - speeds) < 1.0e-7
+                and abs(operating["fan_pa"] - head) < 2.0e-5
+                and abs(operating["filter_pa"] - extra) < 2.0e-5
+                and abs(operating["electric_w"] - electric) < 2.0e-5,
+                "Fan pressure or power " + tag,
+            )
+        if solved:
+            minimum = min(flows[m] / expected[m] for m in flows)
+            if trial["status"] == "solved":
+                worst = min(sorted(flows), key=lambda m: flows[m] / expected[m])
+                require(
+                    trial["worst"] == receipt[tag]["worst"] == worst,
+                    "Lowest retained fraction " + tag,
+                )
+            else:
+                require(
+                    group["added_filter_pa"] == 0 and _matches(flows, expected),
+                    "Unloaded response " + tag,
+                )
+            require(
+                abs(minimum - receipt[tag]["minimum_fraction"]) < 1e-7
+                and trial["input_over_limit"]
+                == receipt[tag]["input_over_limit"]
+                == (electric > option["input_limit_w"] + 1.0e-7),
+                "Response limits " + tag,
+            )
+        line = [
+            tag,
+            trial["boundary"].replace("_", " "),
+            f"{fan['clean']['speed_ratio']:.1%}",
+            f"{fan['loaded']['speed_ratio']:.1%}",
+        ]
+        if solved:
+            label = (
+                "No increment"
+                if trial["status"] == "no_increment"
+                else ("Input limit exceeded" if trial["input_over_limit"] else "Solved")
+            )
+            point = trial["unchanged_speed"]
+            line.extend([f"{point['fan_pa']:.2f}", f"{point['electric_w']:.2f}", label])
+        else:
+            line.extend(["-", "-", trial["reason"]])
+        require(
+            sum(fields[i : i + 7] == line for i, t in enumerate(fields) if t == tag)
+            == 1,
+            "Unchanged speed report " + tag,
+        )
+        for m, target in expected.items():
+            duty = f"{target:.1f}"
+            values = ["pending", "-"]
+            if solved:
+                fraction = flows[m] / target
+                require(abs(trial["retained"][m] - fraction) < 1e-8, "Retention " + m)
+                values = [f"{flows[m]:.1f}", f"{fraction:.2%}"]
+            row = [
+                tag,
+                m,
+                source["nodes"][m].get("loss_curve", {}).get("basis", "quadratic"),
+                duty,
+                *values,
+                duty,
+            ]
+            require(
+                sum(fields[i : i + 7] == row for i, t in enumerate(fields) if t == tag)
+                == 1,
+                "Branch response report " + m,
+            )
+        registered[tag] = dict(
+            status=trial["status"],
+            ends=len(expected),
+            minimum_fraction=minimum if solved else None,
+        )
+    return registered

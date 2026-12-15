@@ -351,6 +351,20 @@ def verify(model, design, folder, capture):
         report["fans"] = check_routed_fans.verify(
             source, elements, losses, issue["fan_selections"], fans, fields
         )
+        plan = folder / "plan.json"
+        require(sha(plan) == issue["plan_sha256"], "Plan receipt")
+        response = read(plan).get("filter_response")
+        if response is not None or "filter_response" in issue:
+            report["filter_response"] = check_routed_fans.response(
+                source,
+                elements,
+                losses,
+                report["fans"],
+                response,
+                issue["filter_response"],
+                fields,
+                hydraulic,
+            )
     else:
         require(not fans, "Unexpected fan settings")
     return dict(

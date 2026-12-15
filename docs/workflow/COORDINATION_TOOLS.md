@@ -2,6 +2,8 @@
 
 ## Deliver a room HVAC design
 
+If the project already specifies the equipment and connected branches, `bsa_author_air_network` can [calculate terminal flow with and without a fan speed reset](ROUTED_AIR.md#check-branch-flow-under-filter-loading). Check the control assumptions, pending cases and field measurements before using these predictions.
+
 For an aligned IFC floor, an authorised shared alternative can include [external heat pumps and gravity drains](SHARED_AIR.md#paired-outdoor-units). The delivery receipt lists missing branches and unresolved equipment conditions.
 
 Controlled split systems also support [automatic outdoor position review](OUTDOOR_WIND.md#check-positions-before-native-authoring) before Revit authoring.

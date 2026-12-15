@@ -19,6 +19,7 @@ from . import (
     routed_context,
     routed_piping,
     routed_report,
+    routed_response,
     routed_revision,
     routed_sheets,
 )
@@ -137,7 +138,7 @@ def build(model, source, sha):
         design_accepted=False,
         construction_approved=False,
     )
-    return a
+    return routed_response.evaluate(source, a)
 
 
 def verify(plan, receipt):
@@ -332,7 +333,19 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 dict(
                     fan_selections={
                         tag: row["selected"] for tag, row in plan["fans"].items()
-                    }
+                    },
+                    filter_response={
+                        tag: dict(
+                            status=row["status"],
+                            worst=row.get("worst"),
+                            minimum_fraction=min(
+                                row.get("retained", {}).values(), default=None
+                            ),
+                            input_over_limit=row.get("input_over_limit"),
+                            field_verified=False,
+                        )
+                        for tag, row in plan["filter_response"].items()
+                    },
                 )
                 if "fans" in plan
                 else {}
