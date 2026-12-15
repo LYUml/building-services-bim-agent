@@ -294,6 +294,8 @@ def open_evidence(service, annual):
     if rating.get("status") != "pass" or rating.get("verified_rating") is not True:
         pending.append("Cooling rating basis")
     for key, item in sorted(service["rooms"].items()):
+        if item.get("sleeve", {}).get("window_heads"):
+            pending.append(key + " lintel and fire review")
         low = item["air"].get("low_fan")
         if not low or low_speed.status(low) != "Model":
             pending.append(key + " low fan duty")

@@ -1,6 +1,7 @@
 """Join survey geometry, reopened component IDs and performance findings."""
 
 import json
+import re
 from pathlib import Path
 from collections import Counter
 import shapely as sh
@@ -72,6 +73,65 @@ def installed(a, items, floor):
             )
         )
     return parts
+
+
+def service_holds(add, key, items, system, annual):
+    """Create viewpoints on the affected pipes and coil using actual Revit identities."""
+    num = key[1:]
+    sleeve = annual["services"]["rooms"][key].get("sleeve", {})
+    if head := sleeve.get("window_heads"):
+        near = system["service_routes"][key]["slot"]["anchor"]
+        add(
+            "window_head",
+            [kind + num for kind in ("C", "L", "G")],
+            [*near, sum(sleeve["band_m"]) / 2],
+            f"Window head gap {head['minimum_m'] * 1000:.1f} mm. Review structure and fire stopping before the proposed wall cut.",
+            ["HVAC", "Structure"],
+            ["Pipe", "Opening"],
+            zone=key,
+            band_m=sleeve["band_m"],
+            host_ids=sleeve["host_ids"],
+            **head,
+        )
+    point = annual.get("cooling_basis", {}).get("rooms", {}).get(key, {})
+    state = point.get("coil_state")
+    if not state:
+        return
+    warnings = {}
+    for mode in ("base", "near_rating", "reference", "alternative", "initial"):
+        for line in (annual.get(mode) or {}).get("warnings", []):
+            if (
+                re.search(
+                    r"\b" + re.escape(key) + r" PTHP (?:HEATING|COOLING) COIL\b",
+                    line,
+                    re.I,
+                )
+                and "flow rate per watt" in line.lower()
+            ):
+                warnings.setdefault(mode, []).append(line)
+    if warnings or state["corrected"]:
+        reasons = []
+        if warnings:
+            reasons.append("Airflow per unit capacity is outside the simulation range.")
+        if state["corrected"]:
+            reasons.append("Check the bypass sensitivity against gross coil data.")
+        add(
+            "coil_rating",
+            ["U" + num, "O" + num],
+            items["U" + num]["xyz"],
+            " ".join(reasons),
+            ["HVAC", "Performance"],
+            ["Unit", "Coil"],
+            zone=key,
+            indoor=point["indoor"],
+            outdoor=point["outdoor"],
+            book=point["book"],
+            chart=point["chart"],
+            page=point["page"],
+            warnings=warnings,
+            coil_state=state,
+            verified_rating=False,
+        )
 
 
 def evaluate(m, levels, a, receipt, rows, annual):
@@ -234,6 +294,7 @@ def evaluate(m, levels, a, receipt, rows, annual):
 
             if annual.get("services"):
                 s = annual["services"]["rooms"][key]
+                service_holds(add, key, items, a, annual)
                 if s["condensate"]["status"] != "pass":
                     add(
                         "drain_capacity",
@@ -320,6 +381,34 @@ def load(path):
     return json.loads(Path(path).read_bytes().decode("utf-8-sig"))
 
 
+def verify_coil_logs(folder, annual):
+    """Match the source diagnostics even when the warning count is unchanged."""
+    from bsa.roomair.annual import reviewed_warnings
+
+    for mode in ("base", "near_rating", "reference", "alternative", "initial"):
+        if not annual.get(mode):
+            continue
+        error = folder / mode / "eplusout.err"
+        proof = error.with_name("completion.json")
+        if not all(
+            workspace.allowed(path)
+            and path.is_file()
+            and path.resolve().is_relative_to(folder.resolve())
+            for path in (error, proof)
+        ):
+            raise ValueError("Missing EnergyPlus coil diagnostics " + mode)
+        done = load(proof)
+        expected = done["artifacts"][error.name]
+        if (
+            done["completion_verified"] is not True
+            or done["status"] != annual[mode]["completion"]
+            or sha(error) != expected
+            or reviewed_warnings(error) != annual[mode]["warnings"]
+            or sha(error) != expected
+        ):
+            raise ValueError("EnergyPlus diagnostics changed " + mode)
+
+
 def publish(d, identity, analysis, items):
     lookup = {v["uid"]: k for k, v in items.items()}
     d.mkdir(exist_ok=False, parents=True)
@@ -372,7 +461,14 @@ def run(model, brief, issued, out):
     m, b, p, receipt, annual = [load(paths[i]) for i in [0, 1, 2, 4, 5]]
     design.check_scope(m, b, before)
     siting = p.get("control_study", {}).get("siting")
-    if "ifc_scope" in m or "outlet_review" in p or siting is not None:
+    head_study = (b.get("split") or {}).get("window_head_study")
+    if (
+        "ifc_scope" in m
+        or "outlet_review" in p
+        or siting is not None
+        or "near_rating" in annual
+        or head_study
+    ):
         from pypdf import PdfReader
 
         pdf = d / "Performance.pdf"
@@ -415,10 +511,15 @@ def run(model, brief, issued, out):
         from bsa.split_system import wind
 
         replay_base(d / "energy", rooms, measured, b, annual)
-        if "control_study" in b:
-            from bsa.split_system import rating
+        if annual.get("cooling_basis", {}).get("rooms") and not annual.get(
+            "near_rating"
+        ):
+            raise ValueError("Missing annual cooling sensitivity")
+        if "control_study" in b or "near_rating" in annual:
+            from bsa.split_system import rating, coil_state
 
-            points = rating.estimate(measured, b)["rooms"]
+            expected = rating.estimate(measured, b)
+            points = expected["rooms"]
             replay_base(
                 d / "energy",
                 rooms,
@@ -428,6 +529,25 @@ def run(model, brief, issued, out):
                 mode="near_rating",
                 cooling=points,
             )
+            rating.finish(d / "energy", dict(annual, cooling_basis=expected))
+            actual = annual["cooling_basis"]
+            # Earlier issues predate the air-state record. Replay their unchanged
+            # sensitivity only when it needs no correction.
+            if "facade_context" not in m and not any(
+                "coil_state" in r for r in actual["rooms"].values()
+            ):
+                for r in points.values():
+                    if not r["coil_state"]["corrected"]:
+                        r.pop("coil_state")
+            else:
+                verify_coil_logs(d / "energy", annual)
+            if actual != expected:
+                raise ValueError("Cooling sensitivity differs from reopened duties")
+            coil_state.verify(content, expected)
+        if head_study:
+            from bsa.split_system import facade
+
+            facade.verify_report(content, service["rooms"])
         service["wind"] = wind.evaluate(m, b, service, receipt, annual, d / "energy")
         if siting is not None:
             from bsa.split_system import wind_design

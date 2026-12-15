@@ -205,3 +205,72 @@ def test_joint_sensitivity_preserves_the_gap():
     ]
     assert review.find_enclosure(walls) is None
     assert review.find_enclosure(walls, 0.0001).area == pytest.approx(3.6**2, abs=0.005)
+
+
+def test_component_viewpoints_distinguish_window_clearance_and_coil_conditions():
+    key = "Z012"
+    messages = {}
+
+    def add(rule, ids, xyz, message, pair, systems, **evidence):
+        messages[rule] = (ids, xyz, message, evidence)
+
+    sleeve = dict(
+        host_ids=["wall"],
+        band_m=[2.23, 2.49],
+        window_heads=dict(minimum_m=0.03, openings=[dict(opening_guid="void")]),
+    )
+    state = dict(corrected=True)
+    product = dict(
+        indoor="A", outdoor="B", book="D", chart="C", page=12, coil_state=state
+    )
+    problem = (
+        'Sizing "Z012 PTHP HEATING COIL" rated airflow rate per watt is out of range.'
+    )
+    annual = dict(
+        services=dict(rooms={key: dict(sleeve=sleeve)}),
+        cooling_basis=dict(rooms={key: product}),
+        base=dict(warnings=[problem, problem.replace(key, "Z102")]),
+        near_rating=dict(warnings=[problem.replace(key, "Z0123")]),
+    )
+    system = dict(service_routes={key: dict(slot=dict(anchor=[1, 2]))})
+    equipment = dict(U012=dict(xyz=[3, 4, 5]))
+    review.service_holds(add, key, equipment, system, annual)
+    cut = messages["window_head"]
+    assert cut[0] == ["C012", "L012", "G012"] and cut[1] == pytest.approx([1, 2, 2.36])
+    assert "30.0 mm" in cut[2] and cut[3]["openings"][0]["opening_guid"] == "void"
+    coil = messages["coil_rating"]
+    assert coil[0] == ["U012", "O012"] and coil[1] == [3, 4, 5]
+    assert coil[3]["warnings"] == {"base": [problem]}
+    assert "bypass" in coil[2] and not coil[3]["verified_rating"]
+    annual["base"]["warnings"] = []
+    state.update(corrected=False)
+    messages.clear()
+    review.service_holds(add, key, equipment, system, annual)
+    assert set(messages) == {"window_head"}
+
+
+def test_coil_warning_identity_is_replayed(tmp_path, monkeypatch):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    folder = tmp_path / "base"
+    folder.mkdir()
+    log = folder / "eplusout.err"
+    warning = "** Warning ** Z012 PTHP HEATING COIL rated flow rate per watt"
+    log.write_text(warning)
+    row = dict(completion="completed", warnings=[warning])
+    annual = dict(base=row)
+    proof = dict(
+        artifacts={log.name: review.sha(log)},
+        completion_verified=True,
+        status=row["completion"],
+    )
+    (folder / "completion.json").write_text(json.dumps(proof))
+    review.verify_coil_logs(tmp_path, annual)
+    row["warnings"] = [warning.replace("Z012", "Z003")]
+    with pytest.raises(ValueError, match="diagnostics changed"):
+        review.verify_coil_logs(tmp_path, annual)
+    log.write_text(row["warnings"][0])
+    with pytest.raises(ValueError, match="diagnostics changed"):
+        review.verify_coil_logs(tmp_path, annual)
+    log.unlink()
+    with pytest.raises(ValueError, match="Missing EnergyPlus"):
+        review.verify_coil_logs(tmp_path, annual)
