@@ -1343,8 +1343,8 @@ def test_reconcile_preset_mode_stays_in_review_even_for_clean_loop(
     for e in last["elements"]:
         if e["role"] == "DuctTerminal":
             q = e["connectors"][0]["flow_m3h"]
-            e["displayed_flow"] = dict(m3h=q, text=str(q))
-            table["rows"].append(dict(mark=e["mark"], flow=str(q)))
+            e["displayed_flow"] = dict(m3h=q, text=f"{q} m³/h")
+            table["rows"].append(dict(mark=e["mark"], flow=f"{q} m³/h"))
     last["air_tables"] = [table]
 
     monkeypatch.setattr(capture, "observe", observe)

@@ -24,15 +24,35 @@ def _evaluate(doc, system_class):
     return rows
 
 
+def air_format(document, spec, options=None):
+    """Keep field overrides separate from the parameter's project units."""
+    units = document.GetUnits()
+    if options is None or options.UseDefault:
+        options = units.GetFormatOptions(spec)
+    unit = options.GetUnitTypeId()
+    return dict(
+        unit=unit.TypeId,
+        factor_m3h=DB.UnitUtils.ConvertToInternalUnits(1.0, unit) * 3600.0 * 0.3048**3,
+        step=options.Accuracy,
+        decimal=units.DecimalSymbol.ToString(),
+        grouped=options.UseDigitGrouping,
+    )
+
+
 def displayed_airflow(element):
     param = element.get_Parameter(BIP.RBS_DUCT_FLOW_PARAM)
     if param is None:
         return None
     try:
         value = float(param.AsDouble()) * 3600.0 * 0.3048**3
-        return dict(m3h=value if param.HasValue else None, text=param.AsValueString())
+        result = dict(m3h=value if param.HasValue else None, text=param.AsValueString())
     except Exception as error:
         return dict(unavailable=str(error))
+    try:
+        result["format"] = air_format(element.Document, param.Definition.GetDataType())
+    except Exception as error:
+        result["format_error"] = str(error)
+    return result
 
 
 def read_air_table(view, pipe=False):
@@ -76,6 +96,15 @@ def read_air_table(view, pipe=False):
                 if name in columns:
                     raise ValueError("Duplicate " + name + " column")
                 columns[name] = visible
+                if not pipe and name == "flow":
+                    try:
+                        table["flow_format"] = air_format(
+                            view.Document,
+                            field.GetSpecTypeId(),
+                            field.GetFormatOptions(),
+                        )
+                    except Exception as error:
+                        table["format_error"] = str(error)
                 if pipe:
                     headings[name] = field.ColumnHeading
                 if pipe and name in ("diameter", "length"):

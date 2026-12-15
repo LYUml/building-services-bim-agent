@@ -1,9 +1,9 @@
 """Cross-check native schedule cells against source quantities and element parameters."""
 
 from collections import Counter, defaultdict
-import math
 import re
 
+from . import air_readback
 from .continuity import DUTY_TOLERANCE
 
 FLOW = re.compile(r"(?<![\w.,+\-/])([0-9]+(?:\.[0-9]+)?)\s*(L/s|m[3³]/h)\b", re.I)
@@ -13,24 +13,16 @@ PROTECTED = re.compile(
 )
 
 
-def verify_flow(mark, display, text, target):
-    value = (
-        re.match(r"^\s*([0-9]+(?:[.,][0-9]+)?)", text)
-        if isinstance(text, str)
-        else None
-    )
-    if (
-        not display
-        or not value
-        or not float(value[1].replace(",", ".")) > 0
-        or display.get("text") != text
-        or type(display.get("m3h")) not in (float, int)
-        or not display["m3h"] > 0
-        or not math.isclose(display["m3h"], target, abs_tol=DUTY_TOLERANCE, rel_tol=0)
-    ):
+def verify_flow(mark, display, text, target, fmt=None):
+    try:
+        raw = air_readback.parameter(display, target)
+        air_readback.check_text(text, fmt, raw)
+        if fmt is None and display["text"] != text:
+            raise ValueError("unverified schedule override")
+    except ValueError as error:
         raise ValueError(
-            f"{mark} / schedule cell {text!r}, parameter {display}, target {target:g} m3/h"
-        )
+            f"{mark} / schedule cell {text!r}, parameter {display}, target {target:g} m3/h / {error}"
+        ) from error
 
 
 def terminal_branches(plan):
@@ -50,9 +42,7 @@ def terminal_branches(plan):
 
 def verify_issue(plan, receipt):
     """BSA authors one complete itemized schedule for terminals and one for ducts."""
-    terminals = {
-        k: plan["ducts"][d]["q"] for k, d in terminal_branches(plan).items()
-    }
+    terminals = {k: plan["ducts"][d]["q"] for k, d in terminal_branches(plan).items()}
     expected = {
         "DuctCurves": {k: d["q"] for k, d in plan["ducts"].items()},
         "DuctTerminal": terminals,
@@ -69,7 +59,11 @@ def verify_issue(plan, receipt):
             if len(rows[mark]) != 1:
                 raise ValueError(f"{mark} / missing or duplicate schedule row")
             verify_flow(
-                mark, receipt["items"][mark].get("displayed_flow"), rows[mark][0], q
+                mark,
+                receipt["items"][mark].get("displayed_flow"),
+                rows[mark][0],
+                q,
+                tables[0].get("flow_format"),
             )
         checked[role] = len(targets)
     return checked
@@ -207,7 +201,13 @@ def compare_tables(before, after, targets, edits):
                 "FlexDuctCurves",
             ):
                 duty = targets[uid, e["connectors"][0]["id"]] * 3.6
-                verify_flow(mark, e.get("displayed_flow"), row["flow"], duty)
+                verify_flow(
+                    mark,
+                    e.get("displayed_flow"),
+                    row["flow"],
+                    duty,
+                    table.get("flow_format"),
+                )
                 counted.add(uid)
             if uid in changed and "comment" in row:
                 if row["comment"] != changed[uid]:

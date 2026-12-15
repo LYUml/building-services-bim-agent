@@ -1,8 +1,11 @@
 from copy import deepcopy
+from pathlib import Path
+import runpy
+from types import SimpleNamespace
 
 import pytest
 
-from bsa.plant import air_tables
+from bsa.plant import air_readback, air_tables
 
 
 @pytest.fixture
@@ -53,6 +56,123 @@ def test_issue_cross_checks_both_schedules(sample):
     receipt["air_tables"][0]["rows"][0]["flow"] = "25,0 l/s"
     receipt["items"]["BS"]["displayed_flow"]["text"] = "25,0 l/s"
     assert air_tables.verify_issue(*sample)["DuctCurves"] == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "24.9 L/s",
+        "90 L/s",
+        "25 m³/h",
+        "25.0 L/s OLD",
+        "25",
+        "1,000.0 m³/h",
+        "2e1 L/s",
+        "25 Pa",
+        "2500 %",
+    ],
+)
+def test_same_stale_air_text_cannot_confirm_the_duty(sample, text):
+    _, receipt = sample
+    receipt["items"]["S"]["displayed_flow"]["text"] = text
+    receipt["air_tables"][0]["rows"][0]["flow"] = text
+    with pytest.raises(ValueError, match="S / schedule cell"):
+        air_tables.verify_issue(*sample)
+
+
+def test_schedule_override_checked_in_its_own_units(sample):
+    _, receipt = sample
+    table = receipt["air_tables"][1]
+    table["flow_format"] = dict(factor_m3h=1, step=1, decimal="Dot", grouped=False)
+    table["rows"][0]["flow"] = "90"
+    assert air_tables.verify_issue(*sample)["DuctCurves"] == 1
+    table["rows"][0]["flow"] = "90 L/s"
+    with pytest.raises(ValueError, match="unit differs"):
+        air_tables.verify_issue(*sample)
+
+
+def test_reader_observes_project_default_and_field_override():
+    path = Path(air_tables.__file__).parents[1] / "_bim" / "_air_tables.py"
+
+    def opt(unit, step, default):
+        return SimpleNamespace(
+            UseDefault=default,
+            Accuracy=step,
+            UseDigitGrouping=True,
+            GetUnitTypeId=lambda: SimpleNamespace(TypeId=unit),
+        )
+
+    units = SimpleNamespace(
+        GetFormatOptions=lambda spec: opt("lps", 0.1, False),
+        DecimalSymbol=SimpleNamespace(ToString=lambda: "Dot"),
+    )
+    document = SimpleNamespace(GetUnits=lambda: units)
+
+    def internal(value, unit):
+        return value * {"lps": 0.001, "m3h": 1 / 3600}[unit.TypeId] / 0.3048**3
+
+    db = SimpleNamespace(UnitUtils=SimpleNamespace(ConvertToInternalUnits=internal))
+    read = runpy.run_path(str(path), init_globals={"DB": db})["air_format"]
+    for field in (None, opt("m3h", 1, True)):
+        assert read(document, "flow", field)["factor_m3h"] == pytest.approx(3.6)
+    fmt = read(document, "flow", opt("m3h", 1, False))
+    assert fmt["factor_m3h"] == pytest.approx(1)
+    assert fmt["step"] == 1 and fmt["decimal"] == "Dot" and fmt["grouped"]
+
+
+def test_decimal_grouping_and_rounding():
+    fmt = dict(factor_m3h=3.6, step=0.1, decimal="Comma", grouped=True)
+    assert air_readback.check_text("1.200,0 L/s", fmt, 4319.83) == 4320
+    assert air_readback.check_text("1 200", fmt, 4320) == 4320
+    assert air_readback.check_text("0.025 m³/s", None, 90) == 90
+    assert air_readback.check_text("100 cfm", None, 169.9) == pytest.approx(
+        169.90108, abs=0.0001
+    )
+    for s in ("1.200,1", "1,200.0", "1 20,0", "1.200,01", "1.200,0,0", "1 200,0 m³/h"):
+        with pytest.raises(ValueError):
+            air_readback.check_text(s, fmt, 4320)
+    with pytest.raises(ValueError):
+        air_readback.check_text("1 200,0", dict(fmt, grouped=False), 4320)
+
+
+def test_native_readback_marks_unresolved_and_bad_cells(sample):
+    _, receipt = sample
+    for i, e in enumerate(receipt["items"].values(), 1):
+        e.update(
+            id=i, connectors=[dict(domain="DomainHvac", flow_m3h=90) for _ in range(i)]
+        )
+    capture = dict(
+        elements=list(receipt["items"].values()), air_tables=receipt["air_tables"]
+    )
+    terminal, duct = capture["air_tables"]
+    duct["rows"].insert(0, dict(mark="Mark", flow="Flow", index=0))
+    proof = air_readback.inspect(capture)
+    assert len(proof["verified_cells"]) == proof["parameters_checked"] == 2
+    assert proof["faults"] == proof["pending"] == []
+    broken = deepcopy(capture)
+    stale = broken["air_tables"][0]["rows"][0]
+    stale["flow"] = broken["elements"][0]["displayed_flow"]["text"] = "15 L/s"
+    assert air_readback.inspect(broken)["faults"][0]["cells"] == [
+        dict(schedule=0, row=1, text="15 L/s")
+    ]
+    terminal["rows"][0]["flow"] = "0 L/s"
+    duct["rows"].pop()
+    a = air_readback.inspect(capture)
+    assert [(r["id"], r["schedule"], r["row"]) for r in a["faults"]] == [(1, 0, 1)]
+    assert [r["mark"] for r in a["pending"]] == ["BS"]
+    terminal["rows"] *= 2
+    capture["elements"][1]["connectors"][1]["flow_m3h"] = 0
+    a = air_readback.inspect(capture)
+    assert [r["mark"] for r in a["faults"]] == ["BS"]
+    assert len(a["pending"]) == 2 and not a["verified_cells"]
+
+
+def test_parameter_and_schedule_can_both_be_wrong_after_repair(sample):
+    first, after, targets, edits = change(sample)
+    after["elements"][1]["displayed_flow"]["text"] = "25.0 L/s"
+    after["air_tables"][1]["rows"][0]["flow"] = "25.0 L/s"
+    with pytest.raises(ValueError, match="display differs"):
+        air_tables.compare_tables(first, after, targets, edits)
 
 
 @pytest.mark.parametrize(

@@ -116,6 +116,12 @@ For rectangular ducts inspect `model.rectangular_joint_profiles` and `physical-p
 
 Use `bsa_reopen_hvac` with project paths `model`, `out` and an optional ordered list `drawings`. Configure Revit, the pinned runner and AutoCAD Core Console at server start. Use a new destination for every capture. For a trusted standalone RVT saved in the installed version, the tool opens a private copy and closes it without saving. It records all supported air and piping elements, including unmarked equipment, and collects ports independently of the author's element list. Each supplied DWG is opened on a separate copy in AutoCAD. Compare the file digests with the locked submission.
 
+### Visible airflow
+
+Open `airflow-cells.json` beside `services.json` after `bsa coordination reopen-hvac` or `bsa_reopen_hvac`. Compare its capture digest and the file digest in `reopen.json`. The inspection covers air terminals and rigid and flexible ducts. Find each duty by role, mark and Revit element ID. Follow the schedule ID and body row index back to each affected cell. Check `faults` for zero or conflicting quantities and `pending` for unavailable, repeated or unidentifiable rows. A deliberate zero on retained equipment needs a project scope decision.
+
+The issue and change checks compare both printed quantities with the raw parameter. Two identical stale displays can fail together. Schedule format overrides can legitimately use a different unit and rounding increment. Unitless cells need a captured format. For older captures with explicit units, the decimal places determine the rounding interval. The check covers native flow fields. Check equipment duties, text notes, unscheduled elements, the room requirements and field measurements separately.
+
 Example from PowerShell with the installed CLI and a selected project root
 
 ```powershell

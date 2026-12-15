@@ -8,7 +8,7 @@ import shutil
 from . import revit_batch, workspace
 from .cad_intake import export_dwg
 from .source_refs import file_hash
-from bsa.plant import continuity, interference, transition_marks
+from bsa.plant import air_readback, continuity, interference, transition_marks
 
 
 def write(out, data):
@@ -117,6 +117,16 @@ def observe(model, out, revit, runner):
         unmarked=sum(not (e["mark"] or "").strip() for e in elements),
         links=len(capture["link_instances"]),
         warnings=len(capture["warnings"]),
+    )
+    schedule = air_readback.inspect(capture)
+    path = out / "airflow-cells.json"
+    write(path, dict(capture_sha256=metadata["capture_sha256"], **schedule))
+    metadata.update(
+        airflow_cells_file=path.name,
+        airflow_cells_sha256=file_hash(path),
+        verified_airflow_cells=len(schedule["verified_cells"]),
+        airflow_cell_faults=len(schedule["faults"]),
+        airflow_cell_holds=len(schedule["pending"]),
     )
     transitions = transition_marks.inspect(capture)
     if transitions["proposals"] or transitions["pending"]:
