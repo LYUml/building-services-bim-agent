@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/RevitAirflowDesigner/RevitAirflowDesigner",
+  "commit": "b0505195723ea8583849375b0f8cfe829a2d6c05",
+  "copyright": "Copyright (c) 2017 RevitAirflowDesigner",
+  "license": "MIT",
+  "upstream_files": {
+    "python/RevitAirflowDesigner.py": "c20746f941932351c68d5178e38c0e229989c301b364c3307d61a50c87d0f100",
+    "LICENSE": "e367c46c19117c79f605c6fe36647572d8d2360cc171e10ad5589a60226b6a32"
+  },
+  "modified": "Adapted RouteOptions.create_all_path_combinations, create_graph_options and calculate_airflows for upstream-oriented demand accumulation. BSA supplies geometrically plausible paths. Stream a bounded product, collapse duplicate graphs, reject reconvergence per tree and track flow on each edge. No NetworkX 1.x internals, plotting, host code, file IO, pressure estimates or example data."
+}

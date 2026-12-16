@@ -61,7 +61,7 @@ def check_marks(doc, path):
     """Check native leader lines and the crossed opening reserves at full scale."""
     from collections import Counter
 
-    layers = {"H-NOTE", "H-CUT"}
+    layers = {"H-NOTE", "H-CUT", "H-ACCESS"}
 
     def point(p):
         return (round(p[0], 5), round(p[1], 5))
@@ -101,10 +101,42 @@ def check_marks(doc, path):
     return sum(found.values())
 
 
+def terminal_spans(plan, index, items=None):
+    """Allow a setting-out dimension across a short, straight two-port assembly."""
+    nodes, ducts = floor_parts(plan, index)
+    for room in plan.get("room_layout", {}).get("issued", {}).values():
+        unit = room["unit"]
+        if room["pairs"] != 1 or unit not in nodes:
+            continue
+        pair = {}
+        for row in ducts.values():
+            if unit not in (row["a"], row["b"]):
+                continue
+            tag, port = (row["b"], "end") if row["a"] == unit else (row["a"], "start")
+            if tag not in nodes or nodes[tag]["kind"] != "terminal":
+                continue
+            if items is None:
+                point = row[port]
+            else:
+                (physical,) = items[tag]["ports"]
+                point = physical["xyz"]
+            pair[row["system"]] = point
+        if pair.keys() == {"S", "E"}:
+            a, b = pair["S"], pair["E"]
+            if abs(a[2] - b[2]) < 1e-6:
+                yield unit, a, b
+
+
 def check_dimensions(plan, receipt, index, path):
     """Tie each AutoCAD extension line to the actual pair of Revit ports."""
     _, ducts = floor_parts(plan, index)
-    return check_pairs(ezdxf.readfile(path), ducts, receipt["items"])
+    items = dict(receipt["items"])
+    for unit, a, b in terminal_spans(plan, index, items):
+        key = "span/" + unit
+        ducts[key] = items[key] = dict(
+            ports=[dict(xyz=a), dict(xyz=b)], m=math.dist(a, b)
+        )
+    return check_pairs(ezdxf.readfile(path), ducts, items)
 
 
 def check_pairs(doc, ducts, items, *, projected=False):
@@ -167,6 +199,14 @@ def floor(plan, receipt, index, name):
     )
     window = sh.box(*[v / 1000 for v in page.pt(24, 178) + page.pt(812, 518)])
     background = []
+    if "room_layout" in plan:
+        page.doc["layers"]["H-ACCESS"] = dict(color=8, lineweight=25)
+        page.text(
+            14,
+            538,
+            "H-ACCESS    /    End panel access. Keep clear. Local recirculation only. Coordinate ventilation separately.",
+            3.4,
+        )
     for kind, els in lv["objects"].items():
         if kind.startswith("CZ-"):
             continue
@@ -175,7 +215,11 @@ def floor(plan, receipt, index, name):
             background.append(
                 (
                     sh.union_all(profiles).intersection(window),
-                    "A-WALL" if kind in ("COLUMN", "WALL") else "A-OPEN",
+                    "H-ACCESS"
+                    if kind.startswith("MA-")
+                    else "A-WALL"
+                    if kind in ("COLUMN", "WALL")
+                    else "A-OPEN",
                 )
             )
     for pair in plan.get("reserved_openings", []):
@@ -253,7 +297,26 @@ def floor(plan, receipt, index, name):
         except ValueError:
             continue
     if not reserved:
-        raise ValueError("No legible aligned duct dimension on " + name)
+        for unit, a, b in terminal_spans(plan, index):
+            pair = [page.world(*pt[:2]) for pt in (a, b)]
+            if math.dist(*pair) < 20:
+                continue
+            try:
+                reserved = bank_annotation.dimensions(
+                    page, [pair], frame, blocked=blocked, oblique=True
+                )
+            except ValueError:
+                continue
+            page.text(
+                465,
+                538,
+                unit
+                + "    /    Dimension between supply and return necks. See table for duct lengths.",
+                3.4,
+            )
+            break
+        if not reserved:
+            raise ValueError("No legible aligned duct dimension on " + name)
     detailed = {k: list(v) for k, v in captions.items()}
     for k in anchors.keys() & branches.keys():
         room = plan["room_numbers"][nodes[k]["room"]]
@@ -345,6 +408,21 @@ def floor(plan, receipt, index, name):
     return page.doc
 
 
+def register_pages(rows, summary):
+    """Share a sheet between duct and pressure rows without orphaning the latter."""
+    pages = max(1, math.ceil(len(rows) / 24))
+    while (
+        12.7 * math.ceil(len(rows) / pages) + 10 * math.ceil(len(summary) / pages)
+        > 364.81
+    ):
+        pages += 1
+    for i in range(pages):
+        yield tuple(
+            seq[i * len(seq) // pages : (i + 1) * len(seq) // pages]
+            for seq in (rows, summary)
+        )
+
+
 def drawings(plan, receipt):
     for i in range(len(plan["levels"])):
         name = "M-" + str(101 + i)
@@ -398,7 +476,7 @@ def drawings(plan, receipt):
                 str(len(study["changes"])),
             ]
         )
-    for i in range(max(math.ceil(len(rows) / 24), math.ceil(len(summary) / 6))):
+    for i, (schedule, critical) in enumerate(register_pages(rows, summary)):
         name = "M-" + str(601 + i)
         page = bank_sheet.Page(
             cover(plan, register=True),
@@ -440,20 +518,21 @@ def drawings(plan, receipt):
                 "In  m",
                 "Out  m",
             ],
-            rows[i * 24 : (i + 1) * 24],
+            schedule,
             12.7,
         )
-        if i * 6 < len(summary):
+        if critical:
+            anchor = 139 + 10 * max(len(critical) - 6, 0)
             page.text(
                 14,
-                155,
+                anchor + 16,
                 "CRITICAL PATHS    /    Pressure in Pa at the scheduled airflow",
                 4,
                 True,
             )
             page.table(
                 14,
-                139,
+                anchor,
                 808,
                 [0, 100, 200, 300, 377, 449, 518, 588, 648, 710]
                 if protected
@@ -470,7 +549,7 @@ def drawings(plan, receipt):
                     "Spare",
                     "Upsized runs",
                 ],
-                summary[i * 6 : (i + 1) * 6],
+                critical,
                 10,
             )
         page.text(

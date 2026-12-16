@@ -418,6 +418,11 @@ def compare_values(
 
 def verify(model, order, previous, first_capture, changed, last_capture):
     ref = read(order)
+    require(
+        read(previous / "routed-issue.json").get("layout_sha256")
+        == read(changed / "routed-issue.json").get("layout_sha256"),
+        "Layout constraints changed",
+    )
     token = sha(previous / "routed-issue.json")
     link = read(changed / "routed-issue.json")["revision"]
     detail = read(changed / "revision.json")
@@ -485,6 +490,11 @@ def verify(model, order, previous, first_capture, changed, last_capture):
             else {}
         ),
         flows=[r["flows"] for r in reports],
+        **(
+            dict(layouts=[r["layout"] for r in reports])
+            if "layout" in reports[0]
+            else {}
+        ),
         **(
             dict(terminal_tables=[r.get("terminal_table") for r in reports])
             if any("terminal_table" in r for r in reports)

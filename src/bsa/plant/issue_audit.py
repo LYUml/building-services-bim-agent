@@ -251,6 +251,12 @@ def verify(plan, capture, graph, *, legacy_remarks=False):
             spatial["ceiling_reserves"] = ceiling_reserve.verify(
                 plan, capture.get("ceiling_reserves", []), items=tags
             )
+        if "room_layout" in plan:
+            from . import room_layout
+
+            spatial["access_zones"] = room_layout.verify_bays(
+                plan, capture.get("access_zones", [])
+            )
     return dict(
         **spatial,
         checked_ports=len(seen),
@@ -347,6 +353,7 @@ def certificate(folder, *, files=None, staged=False):
                 raise ValueError("Conflicting native issue identity at " + p.name)
     return dict(
         review_sha256=receipt_hash,
+        **(dict(access_zones=proof["access_zones"]) if "access_zones" in proof else {}),
         **(dict(room_remarks=proof["room_remarks"]) if "room_remarks" in proof else {}),
         **(
             dict(ceiling_reserves=proof["ceiling_reserves"])

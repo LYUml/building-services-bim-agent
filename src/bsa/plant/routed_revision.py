@@ -77,6 +77,13 @@ def bind(folder, out, ifc_sha256, order):
     if "revision" in issue:
         check("change.json", issue["revision"]["order_sha256"])
         check("revision.json", issue["revision"]["comparison_sha256"])
+    if "room_layout" in plan or "layout_sha256" in issue:
+        study = plan["room_layout"]
+        if (
+            issue["layout_sha256"] != study["brief_sha256"]
+            or read_json(check("layout.json", issue["layout_sha256"])) != study["brief"]
+        ):
+            raise ValueError("Changed room layout brief")
     if "report" in issue:
         check("Air performance.pdf", issue["report"]["sha256"])
     for sheet, row in issue["drawings"].items():

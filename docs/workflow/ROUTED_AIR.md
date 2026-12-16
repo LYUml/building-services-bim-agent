@@ -1,6 +1,6 @@
 # Author a routed air network
 
-Use `bsa coordination deliver-hvac` for a supported complete design with weather, annual simulation and a performance report. Use this command when the project has a different air layout and the designer can specify the actual devices, branches, duties and pressure allowances. No project Revit, AutoLISP or Python author is needed.
+Use `bsa coordination deliver-hvac` for a supported complete design with weather, annual simulation and a performance report. Use `author-air-network` to [design local recirculation from room loads](#start-with-room-loads) or to issue specified circuits with explicit devices, branches, duties and pressure allowances. No project Revit, AutoLISP or Python author is needed.
 
 ```powershell
 bsa coordination author-air-network building.ifc circuits.json --out First
@@ -8,6 +8,49 @@ bsa coordination author-air-network building.ifc changed.json --out Changed
 ```
 
 Use project-relative paths under the selected project. Setup supplies the host paths. The MCP equivalent is `bsa_author_air_network(model, design, out)`. Start the server with the licensed Revit, runner and AutoCAD paths. The destination must be new. Preserve the initial source, issue and the returned `receipt_sha256`. For a [linked terminal change](#change-a-terminal) keep this digest separately. Each issue is compiled afresh. Compare stable project marks and room identities across issues. Revit instance IDs are local to each issue.
+
+## Start with room loads
+
+When the design basis calls for **separate room recirculation**, use the same author with a `bsa.routed-layout/1` brief. It takes surveyed rooms and design conditions. Omit device coordinates, marks, circuits and duct sizes for individual runs. For a central air system, outside air or a detailed fan and pipe study, use the appropriate workflow above or [specify the actual circuits](#prepare-the-design).
+
+```powershell
+bsa coordination survey-ifc-air building.ifc --out Survey
+bsa coordination author-air-network building.ifc layout.json --out First
+bsa coordination reopen-hvac First/Air.rvt --revit $revit --runner $runner --autocad $autocad --out FirstCheck --dwg First/M-101/Drawing.dwg --dwg First/M-601/Drawing.dwg
+python "$checkout/benchmarks/independent-hvac/check_routed_air.py" building.ifc layout.json First FirstCheck
+```
+
+Pass every DWG in sheet order if the issue has more sheets. Use the original IFC and brief for the independent comparison. The following sample uses **assumptions for testing**. Replace the digest, room identity, use, load basis, clearances and product data. For a room from a wall section, replace the room entry with `{"cell":"F28-P002","use":"Coordination","basis":"Example assignment for a survey trial"}` using the actual survey key and project basis. Include the full group for paired openings and specify a separate load for each selected room.
+
+```json
+{
+  "schema": "bsa.routed-layout/1",
+  "ifc_sha256": "replace with original digest",
+  "service": "local_recirculation_only",
+  "source": "Illustrative sensible load, recirculation and coordination envelopes. No field or catalogue values.",
+  "rooms": {"B": {"guid": "replace with space GUID", "use": "Study"}},
+  "loads": {"B": {"sensible_w_m2": 32, "fixed_sensible_w": 32, "min_m3h": 55}},
+  "cp_j_kgk": 1006, "delta_k": 10, "reserve_fraction": 0.1,
+  "min_separation_m": 1.1, "max_plan_distance_m": 3.6, "min_run_m": 0.2, "run_k": 0.35,
+  "clearance": {"free_m": 2.1, "clearance_m": 0.02, "opening_margin_m": 0.035, "opening_head_m": 0.05},
+  "limits": {
+    "rho": 1.2, "kinematic_viscosity": 0.0000151, "roughness_mm": 0.09,
+    "sizes_mm": [125, 160, 200], "max_velocity_ms": 5, "max_pa_m": 1.2
+  },
+  "terminal": {"size": [0.36,0.36,0.22], "selection": "Test neck", "min_m3h": 40, "max_m3h": 170, "loss_pa": 8},
+  "joint": {"size": [0.35,0.35,0.22], "selection": "Test fitting"},
+  "units": [
+    {"size": [0.48,0.52,0.22], "selection": "Study L", "max_m3h": 160, "sensible_w": 500, "available_pa": 32, "fixed_pa": 4, "reserve_pa": 5, "access_m": 0.23},
+    {"size": [0.58,0.58,0.22], "selection": "Study H", "max_m3h": 400, "sensible_w": 1300, "available_pa": 54, "fixed_pa": 4, "reserve_pa": 5, "access_m": 0.23}
+  ]
+}
+```
+
+* BSA multiplies the surveyed area by the specified sensible load density and adds the fixed load. Capacity includes the fractional reserve. Design recirculation is the greater of the room minimum and 3,600 times the sensible watts divided by air density, specific heat and supply temperature difference. A terminal minimum or rounding up to 0.1 m³/h per outlet may raise the scheduled value. Check actual part-load temperature control. Each tree has its own pressure allowance, internal loss and protected margin. Apportion the losses correctly if one fan serves both directions.
+* The search checks up to six equal supply and return pairs and 16 alternative cabinets. It tries room axes, offsets, branch locations and shared trunks. At the first feasible pair count it favours smaller capacity, fewer fittings, shorter straight runs, lower worst path pressure and shorter maximum plan distance, in that order. It makes no claim to cover every possible route. A failed search leaves a hold and the available trial record. Check `plan.json` under `room_layout` for rejected trials, selected equipment and issued duties.
+* `max_plan_distance_m` limits the distance from any point in the room to the nearest supply centre. `min_separation_m` applies between every supply and return centre. Check throw, short circuiting, ventilation, latent loads, sound, fan curves, annual performance and actual airflow separately. The study cannot establish those conditions.
+* `access_m` reserves the full end panel on one side of each cabinet, perpendicular to the connecting runs. Inspect the MA- solids in Revit and H-ACCESS on the plan. Confirm the actual access side, removal path and installation allowances before use. Where the short ducts cannot take a legible dimension, the drawing can show the distance between the two terminal connection faces. See the table for the individual duct lengths.
+* Keep the original `layout.json`, generated `design.json` and receipt. Use a [linked order](#change-a-terminal) for a terminal change. The whole layout must still meet the selected equipment, room loads, separation, clearance and distance limits. An infeasible revision leaves the prior issue intact.
 
 ## Prepare the design
 

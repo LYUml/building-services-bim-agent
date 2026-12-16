@@ -329,7 +329,7 @@ def inventory():
     items, views, links = [], [], []
     systems = evaluate_air_systems(doc) if JOB.get("tables") else []
     pipes = evaluate_pipe_systems(doc) if JOB.get("tables") else []
-    schedules, enclosures, reserves, walls = [], [], [], []
+    schedules, enclosures, reserves, walls, bays = [], [], [], [], []
     for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
         if isinstance(e, DB.View):
             if not e.IsTemplate and e.ViewType.ToString() in (
@@ -358,6 +358,12 @@ def inventory():
         elif (
             isinstance(e, DB.DirectShape)
             and e.ApplicationId == "BSA"
+            and " MA-" in (e.ApplicationDataId or "")
+        ):
+            bays.append(ceiling_record(e))
+        elif (
+            isinstance(e, DB.DirectShape)
+            and e.ApplicationId == "BSA"
             and " CZ-" in (e.ApplicationDataId or "")
         ):
             reserves.append(ceiling_record(e))
@@ -365,7 +371,7 @@ def inventory():
             record = describe(e)
             if record is not None:
                 items.append(record)
-    if reserves:
+    if reserves or bays:
         for row in items:
             if row["native_class"] == "FamilyInstance":
                 row["service_body"] = service_body(doc.GetElement(row["unique_id"]))
@@ -377,6 +383,7 @@ def inventory():
         enclosures=enclosures,
         ceiling_reserves=reserves,
         context_walls=walls,
+        access_zones=bays,
         views=views,
         air_systems=systems,
         air_tables=[

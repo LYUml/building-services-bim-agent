@@ -339,6 +339,10 @@ def terminal_table(texts, source, rows, elements):
 def verify(model, design, folder, capture, *, clearances=None):
     source = read(design)
     issue = read(folder / "routed-issue.json")
+    if source.get("schema") == "bsa.routed-layout/1":
+        require(sha(design) == issue["layout_sha256"], "Changed layout input")
+        design = folder / "design.json"
+        source = read(design)
     require(
         sha(model) == source["ifc_sha256"] == issue["ifc_sha256"]
         and sha(design) == issue["design_sha256"]
@@ -580,6 +584,13 @@ def verify(model, design, folder, capture, *, clearances=None):
             )
         report.update(
             report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
+        )
+    if "layout_sha256" in issue or (folder / "layout.json").exists():
+        import check_room_layout
+
+        require("report" in issue, "Missing layout report")
+        report["layout"] = check_room_layout.verify(
+            folder, capture, issue, source, native, losses, fields
         )
     automatic = {}
     if any("cell" in r for r in source["rooms"].values()):

@@ -1,0 +1,441 @@
+"""Develop separate recirculation circuits from surveyed rooms and a load brief.
+
+No geometry or routing decisions are read from the project as executable code.
+The ordinary routed plan is the sole model, drawing and change source.
+"""
+
+from collections import Counter
+from copy import deepcopy
+import math
+
+import shapely as sh
+from shapely import affinity
+
+from bsa.field import spaces
+from bsa.split_system import ifc_cells
+from . import room_trees, routed_air, routed_context
+from .routed_air import fields
+from .wenta import number
+
+SCHEMA = "bsa.routed-layout/1"
+SCOPE = "local_recirculation_only"
+MAX_PAIRS = 6
+
+
+def validate(spec, sha):
+    fields(
+        spec,
+        "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
+    )
+    if (
+        spec["schema"] != SCHEMA
+        or spec["ifc_sha256"] != sha
+        or spec["service"] != SCOPE
+        or not isinstance(spec["source"], str)
+        or not spec["source"].strip()
+    ):
+        raise ValueError(
+            "Specify the IFC, layout assumptions and local recirculation scope"
+        )
+    if (
+        not isinstance(spec["rooms"], dict)
+        or not spec["rooms"]
+        or not isinstance(spec["loads"], dict)
+        or spec["rooms"].keys() != spec["loads"].keys()
+    ):
+        raise ValueError("One explicit room load basis per selected room required")
+    for key, load in spec["loads"].items():
+        routed_air.identity(key)
+        fields(load, "sensible_w_m2 fixed_sensible_w min_m3h")
+        for k, v in load.items():
+            number(v, k)
+    for k in (
+        "cp_j_kgk",
+        "delta_k",
+        "max_plan_distance_m",
+        "min_separation_m",
+        "min_run_m",
+    ):
+        number(spec[k], k, positive=True)
+    for k in ("reserve_fraction", "run_k"):
+        number(spec[k], k)
+    number(spec["limits"]["rho"], "air density", positive=True)
+    fields(spec["clearance"], "clearance_m free_m opening_head_m opening_margin_m")
+    for k, v in spec["clearance"].items():
+        number(v, k, positive=True)
+    fields(spec["terminal"], "size selection loss_pa min_m3h max_m3h")
+    fields(spec["joint"], "size selection")
+    number(spec["terminal"]["min_m3h"], "minimum outlet duty")
+    number(spec["terminal"]["max_m3h"], "maximum outlet duty", positive=True)
+    number(spec["terminal"]["loss_pa"], "terminal loss")
+    if spec["terminal"]["min_m3h"] > spec["terminal"]["max_m3h"]:
+        raise ValueError("Terminal duty range")
+    if not isinstance(spec["units"], list) or not 1 <= len(spec["units"]) <= 16:
+        raise ValueError("Select 1 to 16 unit options for this search")
+    names = set()
+    for u in spec["units"]:
+        fields(
+            u,
+            "size selection sensible_w max_m3h fixed_pa available_pa reserve_pa access_m",
+        )
+        for k in ("fixed_pa", "reserve_pa"):
+            number(u[k], k)
+        for k in ("sensible_w", "max_m3h", "available_pa", "access_m"):
+            number(u[k], k, positive=True)
+        if u["selection"] in names:
+            raise ValueError("Ambiguous unit choice")
+        names.add(u["selection"])
+    for r in [spec["terminal"], spec["joint"], *spec["units"]]:
+        routed_air.vector(r["size"], True)
+        s = r["selection"]
+        if (
+            not isinstance(s, str)
+            or not s.isprintable()
+            or not s.strip()
+            or not s.isascii()
+            or len(s) > 48
+        ):
+            raise ValueError("Supply short, distinct study product names")
+
+
+def profiles(data, spec):
+    selected = spec["rooms"]
+    levels = spaces.parse(data)
+    if any("cell" in r for r in selected.values()):
+        rooms, _, _ = ifc_cells.resolve(data, selected)
+    else:
+        by_guid = {
+            r["guid"]: r
+            for scene in levels.values()
+            for r in scene
+            if r["category"] == "area"
+        }
+        rooms = {}
+        for k, r in selected.items():
+            fields(r, "guid use")
+            if r["guid"] not in by_guid:
+                raise ValueError("Unknown room " + k)
+            rooms[k] = by_guid[r["guid"]]
+    return {k: dict(r, key=k) for k, r in rooms.items()}, levels
+
+
+def requirement(spec, room):
+    area = room["p"].area
+    task = spec["loads"][room["key"]]
+    w = area * task["sensible_w_m2"] + task["fixed_sensible_w"]
+    capacity = w * (1 + spec["reserve_fraction"])
+    flow = 3600 * w / (spec["limits"]["rho"] * spec["cp_j_kgk"] * spec["delta_k"])
+    # The additional capacity is held in reserve, not scheduled as airflow.
+    q = max(flow, task["min_m3h"])
+    if not math.isfinite(q + capacity) or q <= 0:
+        raise ValueError("No positive room duty at " + room["key"])
+    return dict(area_m2=area, load_w=w, required_w=capacity, required_m3h=q)
+
+
+def access(cabinet, unit, outline, rows, gap):
+    """Clear the full local end panel on either side orthogonal to the runs."""
+    x, y, z = cabinet["xyz"]
+    width, depth, h = unit["size"]
+    for sign in (1, -1):
+        a = x + sign * width / 2
+        bay = affinity.rotate(
+            sh.box(a, y - depth / 2, a + sign * unit["access_m"], y + depth / 2),
+            cabinet["angle"],
+            origin=(x, y),
+            use_radians=True,
+        )
+        if outline.covers(bay) and all(p.distance(bay) >= gap - 1e-7 for p in rows):
+            return dict(side=sign, depth_m=unit["access_m"], wkt=bay.wkt)
+    raise ValueError("No clear end panel at unit")
+
+
+def check(spec, room, plan, unit, unit_mark, members, scene, demand):
+    """Use the same service and duty tests on the first layout and later edits."""
+    gap = spec["clearance"]["clearance_m"]
+    rows = routed_context.parts(plan, gap)
+    usable = room["p"].buffer(-gap + 1e-7)
+    parts = []
+    floor = room["z"] + spec["clearance"]["free_m"]
+    limit = (
+        room["z"] + room["h"] - room.get("ceiling_reserve", {}).get("depth_m", 0) - gap
+    )
+    for k, p, a, b in rows:
+        if k not in members:
+            continue
+        if k in plan["ducts"] and plan["ducts"][k]["m"] < spec["min_run_m"] - 1e-7:
+            raise ValueError("Insufficient straight length at " + k)
+        if not usable.covers(p):
+            raise ValueError("Outside room setback")
+        if a < floor - 1e-6 or b > limit + 1e-6:
+            raise ValueError("Headroom or ceiling reserve")
+        parts.append((k, p, a, b))
+    if routed_context.obstacles(plan, scene, parts, spec["clearance"]):
+        raise ValueError("Local layout would cut a wall")
+    u = plan["nodes"][unit_mark]
+    bay = access(u, unit, usable, [p for k, p, _, _ in parts if k != unit_mark], gap)
+    z = u["xyz"][2]
+    h = u["size"][2]
+    routed_context.obstacles(
+        plan,
+        scene,
+        [("access", sh.from_wkt(bay["wkt"]), z - h / 2, z + h / 2)],
+        spec["clearance"],
+    )
+    ends = {"S": [], "E": []}
+    for tag in members & plan["nodes"].keys():
+        node = plan["nodes"][tag]
+        if node["kind"] != "terminal":
+            continue
+        (branch,) = [r for r in plan["ducts"].values() if tag in (r["a"], r["b"])]
+        if (
+            not spec["terminal"]["min_m3h"]
+            <= branch["q"]
+            <= spec["terminal"]["max_m3h"]
+        ):
+            raise ValueError("Terminal outside selected duty range at " + tag)
+        ends[branch["system"]].append(tuple(node["xyz"][:2]))
+    q = plan["unit_m3h"][unit_mark]["S"]
+    if (
+        abs(q - plan["unit_m3h"][unit_mark]["E"]) > 0.01
+        or q < demand["required_m3h"] - 1e-7
+        or q > unit["max_m3h"] + 1e-7
+        or unit["sensible_w"] < demand["required_w"]
+    ):
+        raise ValueError("Air duty or capacity at " + unit_mark)
+    distance = room_trees.reach(room["p"], sorted(ends["S"]))
+    separation = min(math.dist(a, b) for a in ends["S"] for b in ends["E"])
+    if (
+        separation < spec["min_separation_m"] - 1e-7
+        or distance > spec["max_plan_distance_m"] + 1e-7
+    ):
+        raise ValueError("Supply reach or return separation at " + unit_mark)
+    losses = [
+        v["final"]["required_pa"]
+        for v in plan["pressure"].values()
+        if v["final"]["root"] == unit_mark
+    ]
+    return dict(
+        unit=unit_mark,
+        selection=unit["selection"],
+        sensible_w=unit["sensible_w"],
+        pairs=len(ends["S"]),
+        scheduled_m3h=q,
+        max_plan_distance_m=distance,
+        separation_m=separation,
+        access=bay,
+        worst_pa=max(losses),
+        straight_m=sum(d["m"] for k, d in plan["ducts"].items() if k in members),
+        joints=sum(
+            n["kind"] == "joint" for k, n in plan["nodes"].items() if k in members
+        ),
+    )
+
+
+def local(spec, room, index, scene, record):
+    demand = requirement(spec, room)
+    device = spec["terminal"]
+    policy = spec["clearance"]
+    rejects = Counter()
+    choices = []
+    trials = 0
+    record.update(demand, holds=rejects, options=[])
+    start = max(1, math.ceil(demand["required_m3h"] / device["max_m3h"]))
+    for n in range(start, MAX_PAIRS + 1):
+        duty = (
+            math.ceil(10 * max(demand["required_m3h"] / n, device["min_m3h"]) - 1e-9)
+            / 10
+        )
+        for unit in sorted(
+            spec["units"], key=lambda r: (r["sensible_w"], r["selection"])
+        ):
+            if (
+                unit["sensible_w"] < demand["required_w"]
+                or n * duty > unit["max_m3h"] + 1e-8
+            ):
+                rejects["Undersized " + unit["selection"]] += 1
+                continue
+            max_h = max(
+                d["size"][2]
+                for d in [device, unit] + ([spec["joint"]] if n > 1 else [])
+            )
+            top = (
+                room["z"]
+                + room["h"]
+                - room.get("ceiling_reserve", {}).get("depth_m", 0)
+                - policy["clearance_m"]
+            )
+            floor = room["z"] + policy["free_m"]
+            if top - floor < max_h - 1e-7:
+                rejects["No vertical space for " + unit["selection"]] += 1
+                continue
+            for pos in room_trees.placements(room["p"], n, unit, spec):
+                for tree in room_trees.trees(
+                    pos["stations"], pos["bands"], pos["offset"], duty
+                ):
+                    trials += 1
+                    partial, predicted = room_trees.make(
+                        room, index, spec, unit, pos, tree, (top + floor) / 2
+                    )
+                    try:
+                        plan = routed_air.size_network(
+                            dict(partial, limits=spec["limits"])
+                        )
+                        if any(
+                            abs(plan["ducts"][tag]["q"] - q) > 0.001
+                            for tag, q in predicted.items()
+                        ):
+                            raise ValueError("Route and pressure tree duties disagree")
+                        members = set(plan["nodes"]) | set(plan["ducts"])
+                        result = check(
+                            spec,
+                            room,
+                            plan,
+                            unit,
+                            "U" + f"{index:02d}",
+                            members,
+                            scene,
+                            demand,
+                        )
+                    except ValueError as exc:
+                        rejects[str(exc)] += 1
+                        continue
+                    metrics = {k: v for k, v in result.items() if k != "access"}
+                    metrics.update(
+                        candidate=trials, angle=pos["angle"], offset_m=pos["offset"]
+                    )
+                    record["options"].append(metrics)
+                    score = (
+                        unit["sensible_w"],
+                        result["joints"],
+                        round(result["straight_m"], 5),
+                        round(result["worst_pa"], 5),
+                        round(result["max_plan_distance_m"], 5),
+                        trials,
+                    )
+                    choices.append((score, partial, result))
+        if choices:
+            break
+    record.update(trials=trials)
+    if not choices:
+        why = (
+            rejects.most_common(1)[0][0]
+            if rejects
+            else "No room pattern within the distance and pair limits"
+        )
+        raise ValueError("No feasible local layout for " + room["key"] + " / " + why)
+    score, selected, metrics = min(choices, key=lambda row: row[0])
+    record.update(selected=score[-1], initial=metrics)
+    return selected
+
+
+def develop(data, spec, sha, study):
+    validate(spec, sha)
+    rooms, levels = profiles(data, spec)
+    source = {
+        k: deepcopy(spec[k])
+        for k in ("ifc_sha256", "source", "rooms", "clearance", "limits")
+    }
+    source.update(schema="bsa.routed-air/1", nodes={}, circuits={})
+    study.update(
+        schema="bsa.room-layout-study/1",
+        brief=spec,
+        rooms={},
+        screening="Applied room sensible loads. Recirculation only. No outdoor air, throw, acoustics or annual performance verified.",
+    )
+    for index, key in enumerate(sorted(rooms), 1):
+        record = study["rooms"][key] = {}
+        room = rooms[key]
+        scene = levels[room["floor"]]
+        local_plan = local(spec, room, index, scene, record)
+        for part in ("nodes", "circuits"):
+            source[part].update(local_plan[part])
+    return source
+
+
+def audit(data, study, plan):
+    """Recheck the complete model, including unaffected rooms, after every change."""
+    spec = study["brief"]
+    rooms, levels = profiles(data, spec)
+    current = {}
+    for key, r in study["rooms"].items():
+        room = rooms[key]
+        chosen = r["initial"]
+        (unit,) = [u for u in spec["units"] if u["selection"] == chosen["selection"]]
+        tag = chosen["unit"]
+        circuits = {k for k, v in plan["pressure"].items() if v["final"]["root"] == tag}
+        members = {
+            v
+            for name, run in plan["ducts"].items()
+            if run["circuit"] in circuits
+            for v in (name, run["a"], run["b"])
+        }
+        current[key] = check(
+            spec,
+            room,
+            plan,
+            unit,
+            tag,
+            members,
+            levels[room["floor"]],
+            requirement(spec, room),
+        )
+    study["issued"] = current
+    for item in current.values():
+        mark = item["unit"]
+        node = plan["nodes"][mark]
+        idx = node["floor"]
+        name = "MA-" + mark
+        bay = item["access"]
+        height = node["size"][2]
+        base = node["xyz"][2] - height / 2
+        plan["levels"][idx]["objects"][name] = [
+            dict(
+                z=base,
+                h=height,
+                rings=[list(map(list, sh.from_wkt(bay["wkt"]).exterior.coords))],
+            )
+        ]
+        bay.update(mark=f"AT Floor {idx + 1} {name}", z_m=base, height_m=height)
+    plan["room_layout"] = study
+    plan["source_pending"].append({"reason": study["screening"]})
+
+
+def verify_bays(plan, observed):
+    """Check the surveyed maintenance volumes in a fresh Revit process."""
+    expected = plan["room_layout"]["issued"]
+    by_mark = {row["mark"]: row for row in observed}
+    if len(observed) != len(expected) or set(by_mark) != {
+        r["access"]["mark"] for r in expected.values()
+    }:
+        raise ValueError("Missing or repeated maintenance zones")
+    checked = {}
+    for key, item in expected.items():
+        bay = item["access"]
+        rec = by_mark[bay["mark"]]
+        p = sh.from_wkt(bay["wkt"])
+        h = bay["height_m"]
+        if (
+            rec.get("name") != rec["mark"]
+            or rec.get("unavailable")
+            or not math.isclose(
+                rec.get("volume_m3", 0), h * p.area, rel_tol=1e-6, abs_tol=1e-8
+            )
+        ):
+            raise ValueError("Incorrect maintenance volume " + key)
+        for end, z in (("lower", bay["z_m"]), ("upper", bay["z_m"] + h)):
+            points = rec.get(end, [])
+            face = sh.Polygon([v[:2] for v in points])
+            if (
+                len(points) < 3
+                or any(not abs(v[2] - z) < 1e-5 for v in points)
+                or not face.is_valid
+                or not face.boundary.hausdorff_distance(p.boundary) < 1e-5
+            ):
+                raise ValueError("Misplaced maintenance space " + key)
+        checked[key] = dict(
+            id=rec["id"],
+            unit=item["unit"],
+            mark=rec["mark"],
+            volume_m3=rec["volume_m3"],
+        )
+    return checked

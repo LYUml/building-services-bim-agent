@@ -205,7 +205,12 @@ def publish(path, plan, receipt, proof, drawings, comparison):
     book.text(
         36,
         328,
-        f"Runs upsized for pressure    {sum(len(v['changes']) for v in pressure.values())}     /     Layouts rejected during clearance checks    {len(checks.get('attempts', []))}",
+        f"Runs upsized for pressure    {sum(len(v['changes']) for v in pressure.values())}     /     Rejected duct sections    {len(checks.get('attempts', []))}"
+        + (
+            f"     /     Initial room trials rejected    {sum(r['trials'] - len(r['options']) for r in plan['room_layout']['rooms'].values())}"
+            if "room_layout" in plan
+            else ""
+        ),
     )
     if "straight_m2" in raw:
         base = raw["straight_m2"]
@@ -765,5 +770,71 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             [42, 100, 220, 315, 416, 510, 618, 716],
             ["Pair", "Room", "Void", "Width", "Height", "Jamb A", "Jamb B", "Cavity"],
             records,
+        )
+    if study := plan.get("room_layout"):
+        rooms = []
+        clearance = []
+        for key, values in study["issued"].items():
+            task = study["rooms"][key]
+            identity = plan["room_numbers"][key]
+            rooms.append(
+                [
+                    identity,
+                    values["unit"],
+                    f"{task['area_m2']:.2f}",
+                    f"{task['load_w']:.1f}",
+                    f"{task['required_w']:.1f}",
+                    f"{values['sensible_w']:.1f}",
+                    str(values["pairs"]),
+                    f"{task['required_m3h']:.1f}",
+                    f"{values['scheduled_m3h']:.1f}",
+                ]
+            )
+            clearance.append(
+                [
+                    identity,
+                    values["unit"],
+                    str(len(task["options"])),
+                    f"{values['straight_m']:.3f}",
+                    str(values["joints"]),
+                    f"{values['worst_pa']:.2f}",
+                    f"{values['max_plan_distance_m']:.3f}",
+                    f"{values['separation_m']:.3f}",
+                    f"{values['access']['depth_m']:.3f}",
+                ]
+            )
+        book.rows(
+            "Local recirculation duty",
+            "Sensible duty and equipment limits from the input assumptions. Ventilation, latent load, fan curves and power require separate checks.",
+            [42, 117, 183, 253, 337, 428, 511, 577, 689],
+            [
+                "Room",
+                "Unit",
+                "m2",
+                "Load W",
+                "With margin W",
+                "Unit W",
+                "Pairs",
+                "Min m3/h",
+                "Issued m3/h",
+            ],
+            rooms,
+        )
+        book.rows(
+            "Room layout checks",
+            "Options at initial sizing. Distances are in plan. Verify throw, noise, access and delivery separately. No outdoor air is included.",
+            [42, 113, 174, 247, 322, 393, 489, 595, 702],
+            [
+                "Room",
+                "Unit",
+                "Options",
+                "Duct m",
+                "Joints",
+                "Worst Pa",
+                "Farthest m",
+                "S to R m",
+                "Bay m",
+            ],
+            clearance,
         )
     return book.finish()

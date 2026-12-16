@@ -94,7 +94,7 @@ def fit(initial, data, source):
     )
 
 
-def build(model, source, sha):
+def build(model, source, sha, *, survey=None):
     routed_air.fields(
         source,
         "schema ifc_sha256 source rooms limits clearance nodes circuits",
@@ -108,7 +108,7 @@ def build(model, source, sha):
     ):
         raise ValueError("Specify the routed design basis and original IFC digest")
     a = routed_air.size_network(source)
-    data = ifc_survey.survey(model, sha)
+    data = ifc_survey.survey(model, sha) if survey is None else survey
     a = fit(a, data, source)
     if any(row.get("reserve_pa", 0) for row in source["circuits"].values()):
         baseline = deepcopy(source)
@@ -205,10 +205,31 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
         if digest(out / filename) != hashes[1]:
             raise ValueError("Source changed before compilation")
         source = read_json(out / filename)
+        from . import room_layout
+
+        study = None
+        survey = None
+        if revise_from is None and source.get("schema") == room_layout.SCHEMA:
+            stage = "room layout"
+            filename = "layout.json"
+            (out / "design.json").rename(out / filename)
+            survey = ifc_survey.survey(model, hashes[0])
+            study = dict(brief_sha256=hashes[1])
+            try:
+                source = room_layout.develop(survey, source, hashes[0], study)
+            except Exception:
+                save(out / "layout-hold.json", study)
+                raise
+            save(out / "design.json", source)
         if revise_from is not None:
             stage = "revision"
             order = source
             previous = routed_revision.bind(revise_from, out, hashes[0], order)
+            if "room_layout" in previous[1]:
+                study = deepcopy(previous[1]["room_layout"])
+                survey = ifc_survey.survey(model, hashes[0])
+                with (out / "layout.json").open("xb") as archived:
+                    archived.write((Path(revise_from) / "layout.json").read_bytes())
             source, automatic = routed_revision.amend(
                 previous[0],
                 previous[1],
@@ -221,7 +242,11 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             save(out / "design.json", source)
         design_hash = digest(out / "design.json")
         stage = "design"
-        plan = build(model, source, hashes[0])
+        if study is not None:
+            plan = build(model, source, hashes[0], survey=survey)
+            room_layout.audit(survey, study, plan)
+        else:
+            plan = build(model, source, hashes[0])
         if revise_from is not None and lowering:
             plan["lowering"] = lowering
         plan["design_sha256"] = design_hash
@@ -292,9 +317,15 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                     doc, target / "reopened/source-export.dxf"
                 ):
                     docs[name]["checked_mark_edges"] = count
-                docs[name]["dimensioned_ducts_mm"] = routed_sheets.check_dimensions(
+                dims = routed_sheets.check_dimensions(
                     plan, receipt, index, target / "reopened/source-export.dxf"
                 )
+                docs[name]["dimensioned_ducts_mm"] = {
+                    k: v for k, v in dims.items() if not k.startswith("span/")
+                }
+                spans = {k[5:]: v for k, v in dims.items() if k.startswith("span/")}
+                if spans:
+                    docs[name]["terminal_spans_mm"] = spans
             elif "services" in plan and name.startswith("M-5"):
                 from . import routed_details
 
@@ -315,6 +346,12 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             or read_json(out / "design.json") != source
             or digest(out / "design.json") != design_hash
             or digest(out / filename) != hashes[1]
+            or study is not None
+            and (
+                digest(out / "layout.json") != study["brief_sha256"]
+                or read_json(out / "layout.json") != study["brief"]
+                or read_json(out / "plan.json")["room_layout"] != study
+            )
             or revision
             and digest(out / "revision.json") != revision["comparison_sha256"]
             or any(
@@ -332,6 +369,14 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             status="issued_for_review",
             ifc_sha256=hashes[0],
             design_sha256=design_hash,
+            **(
+                dict(
+                    layout_sha256=study["brief_sha256"],
+                    layout_service=room_layout.SCOPE,
+                )
+                if study is not None
+                else {}
+            ),
             **(dict(revision=revision) if revision else {}),
             plan_sha256=digest(out / "plan.json"),
             revit_exit_code=status,
