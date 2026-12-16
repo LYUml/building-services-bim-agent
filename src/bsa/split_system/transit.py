@@ -151,19 +151,24 @@ def slots(room, rooms, scene, survey, b, piers):
 
 def envelope(slot, job, depth, span, width, tolerance):
     """Reserve the full service axis and the indoor access allowance at all offsets."""
-    a, d = slot["anchor"], slot["along"]
     return sh.union_all(
-        [
-            sh.Polygon(job["reservation"]),
-            g.rectangle(a, d, -depth - tolerance, slot["setback_m"], 0.22),
-            g.rectangle(
-                a,
-                d,
-                -depth - width / 2 - tolerance,
-                -depth + width / 2 + tolerance,
-                span / 2 + 0.51,
-            ),
-        ]
+        list(reservations(slot, job, depth, span, width, tolerance).values())
+    )
+
+
+def reservations(slot, job, depth, span, width, tolerance):
+    """Retain the individual reservations when locating a blocked move."""
+    a, d = slot["anchor"], slot["along"]
+    return dict(
+        outdoor=sh.Polygon(job["reservation"]),
+        services=g.rectangle(a, d, -depth - tolerance, slot["setback_m"], 0.22),
+        indoor=g.rectangle(
+            a,
+            d,
+            -depth - width / 2 - tolerance,
+            -depth + width / 2 + tolerance,
+            span / 2 + 0.51,
+        ),
     )
 
 

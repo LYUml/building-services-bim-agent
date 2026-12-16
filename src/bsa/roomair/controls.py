@@ -383,9 +383,15 @@ def study(root, m, b, plan, rooms, *, run=None):
     effective = dict(b, _room_heat_c=selection, _preheat=preheat.choice(decision))
     original_siting = initial
     if siting:
+        coordinated = bool(run) or "coordination" in plan["control_study"]["siting"]
         folder = root / str(chosen)
         initial, decision["siting"] = wind_design.study(
-            m, effective, initial, folder, load(folder / "annual.json", root)
+            m,
+            effective,
+            initial,
+            folder,
+            load(folder / "annual.json", root),
+            coordinated=coordinated,
         )
     if "ventilation_pressure" in cfg:
         from bsa.split_system import ventilation_pressure
@@ -401,6 +407,7 @@ def study(root, m, b, plan, rooms, *, run=None):
                 original_siting,
                 root / str(selected_index),
                 results[selected_index],
+                coordinated=coordinated,
             )
             if (
                 revised["choices"] != initial["choices"]

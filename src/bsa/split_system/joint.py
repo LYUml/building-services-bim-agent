@@ -13,11 +13,14 @@ from scipy.sparse import coo_matrix
 import shapely as sh
 from .reach import misses, network_miss
 
+# Absorb projection roundoff at contact. This is no installation allowance.
+TOUCH_M = 1e-8
+
 
 def overlap(a, b):
     a0, a1 = a.get("z_band", (-math.inf, math.inf))
     b0, b1 = b.get("z_band", (-math.inf, math.inf))
-    return a0 <= b1 and b0 <= a1 and a["footprint"].intersects(b["footprint"])
+    return a0 <= b1 and b0 <= a1 and sh.dwithin(a["footprint"], b["footprint"], TOUCH_M)
 
 
 def conflicts(groups):
@@ -33,12 +36,15 @@ def conflicts(groups):
             if (
                 z0 > high
                 or low > z1
-                or any(bounds[k] > box[k + 2] or box[k] > bounds[k + 2] for k in (0, 1))
+                or any(
+                    bounds[k] > box[k + 2] + TOUCH_M or box[k] > bounds[k + 2] + TOUCH_M
+                    for k in (0, 1)
+                )
             ):
                 continue
             for offset in range(0, len(group), 64):
                 new, old = tree.query(
-                    shapes[offset : offset + 64], predicate="intersects"
+                    shapes[offset : offset + 64], predicate="dwithin", distance=TOUCH_M
                 )
                 for i, j in zip(new, old, strict=True):
                     a, b = bands[offset + i]
@@ -58,6 +64,7 @@ def choose(
     minimize_wind=False,
     preserve=False,
     protect_flow=False,
+    excluded=(),
 ):
     if not groups or not math.isfinite(limit) or tolerance <= 0 or max_calls < 1:
         raise ValueError("Check simultaneous source options and project limit")
@@ -93,6 +100,24 @@ def choose(
         lhs.append(-np.inf)
         rhs.append(1.0)
     conflict_count = len(rhs) - n
+    # An outdoor-air conflict is evidence about one complete assignment.
+    # The same room option may work with another choice next door.
+    for combination in excluded:
+        if len(combination) != n:
+            raise ValueError("Incomplete rejected installation")
+        for group, start, index in zip(
+            feasible,
+            np.cumsum([0] + list(map(len, feasible[:-1]))),
+            combination,
+            strict=True,
+        ):
+            if type(index) is not int or not 0 <= index < len(group):
+                raise ValueError("Invalid rejected station")
+            model_rows.append(len(rhs))
+            model_cols.append(int(start) + index)
+            model_vals.append(1.0)
+        lhs.append(-np.inf)
+        rhs.append(n - 1)
     if minimize_wind and (preserve or protect_flow):
         raise ValueError("Select one primary optimisation objective")
     if minimize_wind or preserve or protect_flow:

@@ -76,7 +76,9 @@ def _receiver_energy(xyz, prod, cfg, project):
     return 10 ** (levels / 10)
 
 
-def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
+def select(
+    zone, b, slot, choice, scene, windows, *, energy=None, sight=None, trace=False
+):
     key = zone["key"]
     load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
     device = design.choose(load, b, zone)
@@ -247,18 +249,24 @@ def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
         services=dict(air=fan, refrigerant=ref, condensate=cd, outdoor_xyz=xyz),
     )
     ok = robust and fan["status"] == "pass" and cd["status"] == "pass"
-    footprint = sh.Polygon(job["reservation"])
+    areas = dict(outdoor=sh.Polygon(job["reservation"]))
     band = (xyz[2] - unit["size"][2] / 2, xyz[2] + unit["size"][2] / 2)
     if "adjacent_service" in cfg or "circuit_duty" in scene:
-        footprint = transit.envelope(slot, job, step, span, width, tolerance)
-        band = (min(band[0], zone["z"] + b["limits"]["free_m"]), max(band[1], zone["z"] + zone["h"]))
+        areas = transit.reservations(slot, job, step, span, width, tolerance)
+        band = (
+            min(band[0], zone["z"] + b["limits"]["free_m"]),
+            max(band[1], zone["z"] + zone["h"]),
+        )
     return dict(
         choice=choice,
         row=t,
         route=route,
         score=score,
         ok=ok,
-        footprint=footprint,
+        footprint=sh.union_all(list(areas.values()))
+        if len(areas) > 1
+        else areas["outdoor"],
+        **(dict(reservations=areas) if trace else {}),
         z_band=band,
         energy=energy,
     )
@@ -397,7 +405,8 @@ def _options(zone, slots, scene, windows, b, model, device):
             max_depth = min(
                 max_depth,
                 (zone["h"] - 0.35 - limit["free_m"]) / cfg["drain_grade"]
-                + width / 2 - cfg["air_break_m"],
+                + width / 2
+                - cfg["air_break_m"],
             )
         candidates = []
         for span, low, high in slot["depths"]:

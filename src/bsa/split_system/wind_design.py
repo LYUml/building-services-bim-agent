@@ -119,7 +119,7 @@ def reject(prior, trial):
     return None
 
 
-def select(groups, b):
+def select(groups, b, *, excluded=()):
     original = [g[0] for g in groups]
     before = layout.floor_result(original, b)
     if before["failed"]:
@@ -128,7 +128,7 @@ def select(groups, b):
     status = "no_improvement"
     if any(len(g) > 1 for g in groups):
         limit = min(b["split"]["window_dba"], before["worst_dba"] + 1e-7)
-        best, _ = joint.choose(groups, limit, minimize_wind=True)
+        best, _ = joint.choose(groups, limit, minimize_wind=True, excluded=excluded)
         status = (
             "moved"
             if any(q is not ref for q, ref in zip(best, original, strict=True))
@@ -142,13 +142,15 @@ def select(groups, b):
     )
 
 
-def option_group(z, original, b, slots, scene, windows, at, fixed):
+def option_group(z, original, b, slots, scene, windows, at, fixed, builders=None):
     key = z["key"]
     sight = design.SightGrid(spaces.polygon(z))
 
     def build(choice):
         slot = slots[choice["mount"]]
-        item = layout.select(z, b, slot, choice, scene, windows, sight=sight)
+        item = layout.select(
+            z, b, slot, choice, scene, windows, sight=sight, trace=builders is not None
+        )
         item["wind"] = at(key, direction(slot))
         item["component_hours"] = item["wind"]["base"]["component_hours"]
         return item
@@ -172,12 +174,14 @@ def option_group(z, original, b, slots, scene, windows, at, fixed):
                     rejected[why] += 1
                 else:
                     group.append(trial)
+    if builders is not None and len(group) > 1:
+        builders[key] = build
     return group, dict(
         fixed=fixed, alternatives=len(group) - 1, rejected=dict(rejected)
     )
 
 
-def search(m, b, plan, profiles):
+def search(m, b, plan, profiles, *, coordinated=True):
     zones = m["zones"]
     sectors = {}
     if "parallel_service" in b["split"]:
@@ -204,6 +208,7 @@ def search(m, b, plan, profiles):
         }
 
     groups = []
+    builders = {} if coordinated else None
     evidence = {}
     for z in zones:
         key = z["key"]
@@ -223,27 +228,25 @@ def search(m, b, plan, profiles):
             next(iter(m["receivers"].values())),
             at,
             fixed,
+            builders,
         )
         evidence[key] = info
         groups.append(group)
-    chosen, summary = select(groups, b)
-    if "balanced_ventilation" in plan and summary["status"] == "moved":
-        from . import hood_allowance, outdoor_fit, outdoor_retention
+    from . import wind_fit
 
+    if coordinated:
+        chosen, summary = wind_fit.coordinate(
+            m, b, plan, groups, builders, select, reject
+        )
+    else:
+        chosen, summary = select(groups, b)
+    if (
+        not coordinated
+        and "balanced_ventilation" in plan
+        and summary["status"] == "moved"
+    ):
         try:
-            revised = outdoor_fit.check(
-                m, b, chosen, prior=outdoor_retention.history(plan)
-            )
-            if (
-                revised["noise"]["worst_dba"]
-                > plan["balanced_ventilation"]["noise"]["worst_dba"] + 1e-6
-                or hood_allowance.governing(revised["noise"])["worst_dba"]
-                > hood_allowance.governing(plan["balanced_ventilation"]["noise"])[
-                    "worst_dba"
-                ]
-                + 1e-6
-            ):
-                raise ValueError("Higher combined ventilation and condenser noise")
+            wind_fit.ventilation(m, b, plan, chosen)
         except ValueError as exc:
             chosen = [group[0] for group in groups]
             summary.update(
@@ -279,7 +282,7 @@ def observations(folder, report, b, keys):
     return result
 
 
-def study(m, b, plan, folder, report):
+def study(m, b, plan, folder, report, *, coordinated=True):
     if not eligible(m, b):
         raise ValueError(
             "Check axes, installation allowance and receiver coverage before siting"
@@ -294,7 +297,7 @@ def study(m, b, plan, folder, report):
         choices = plan["choices"]
         result = dict(status="incomplete_weather", site_verified=False)
     else:
-        choices, result = search(m, b, plan, profiles)
+        choices, result = search(m, b, plan, profiles, coordinated=coordinated)
     if result["status"] != "moved" and "rooms" in plan:
         return plan, result
     _, rows, routes, by_floor = layout.resolve(m, b, choices)
@@ -396,6 +399,10 @@ def receipt(proof):
             ]
             for m in MODES
         }
+    if "coordination" in proof:
+        from . import wind_fit_report
+
+        decision["coordination"] = wind_fit_report.counts(proof["coordination"])
     return decision
 
 
@@ -440,10 +447,16 @@ def pages(proof, page, row, txt, ink, rust, *, dedicated=False):
             ]
         ):
             txt(37, 415 + 21 * i, line, 10, rust if i == 5 else ink, i in (0, 5))
+    from . import wind_fit_report
+
+    wind_fit_report.pages(proof, page, row, txt, ink, rust)
 
 
 def verify_report(text, proof):
+    from . import wind_fit_report
+
     body = " ".join(text.split())
+    wind_fit_report.verify(body, proof)
     rows = proof.get("rooms", {})
     n = max(1, (len(rows) + 11) // 12)
     if any(

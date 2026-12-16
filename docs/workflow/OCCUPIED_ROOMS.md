@@ -253,6 +253,24 @@ If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.jso
 
 After delivery read the `distribution` records in `issue.json` and the performance report alongside the M-0 series plan. The first percentage in the filter row is high-speed coverage with filter resistance. The second is the lower coverage across both low-speed filter states. Each uses the worst of the installed and two specified offset positions. A dash means a low-speed operating point could not be verified. The BCF file locates flagged devices. Occupied comfort at assumed air speeds cannot establish measured coverage.
 
+## Check proposed service moves against retained work
+
+In a controlled split study, `deliver-hvac` compares exposure to opposing wind at each eligible facade position. It keeps the original equipment, terminal type and fan duty. A move must improve primary exposure, protect both coil cases and preserve coverage, line lengths and peak sound. On a revision it keeps the protected circuits in their existing positions. Station wind provides a screening condition only. Check recirculation, support and service access on site.
+
+In `plan.json`, follow `control_study.siting.coordination`. A blocked proposal identifies the other circuit, both reserved parts, the common height interval in metres, the plan intersection bounds and the area. Indoor includes terminal access. Services include both refrigerant lines and condensate. These are design reservations. The conflict table in the performance report describes discarded positions, including attempts later adjusted. Use the equipment schedule and reopened model for the selected installation.
+
+When a circuit with only one eligible position blocks an improvement, BSA checks shorter indoor positions on the same surveyed axis. It keeps the outdoor platform, handedness and air span. The 5 mm increments must satisfy the installation range and product minimum line length at the specified set-out allowance. The entire service strip and indoor access must clear the other reservations. Numerical contact within 0.00000001 m in plan counts as touching. This allowance only handles coordinate roundoff.
+
+At most 24 geometrically clear depths per blocked option enter the full equipment, drain, fan and throw checks. The first eligible position returns to the floor search. Recovery at this point alone does not select a design. Where there is dedicated ventilation the joint layout must also clear outdoor air paths and protect the combined window level at nominal and adverse hood positions. A failure removes just that combination. The remaining circuits may still work in a different combination. After eight rejected layouts BSA retains the original positions and records the retry limit. A bounded search can miss other solutions.
+
+For a linked parallel split issue on the AccesS development floor run the following independent check with the separate reader environment. Supply the readback folder that contains `reopen.json` and `services.json`.
+
+```text
+python benchmarks/independent-hvac/check_wind_fit.py ISSUED ISSUED-work/check
+```
+
+The reader reconstructs the circuit reservations, inspects the reopened unit and pipe locations, counts active exposure in both coil cases and compares the conflict table with the proposal. It checks service crossings at minimum length and recovered options. Other refusal causes or failed ventilation combinations require separate review.
+
 ## When a room has no clear exterior route
 
 The default split survey keeps each pipe route within the served room. To test crossing one selected neighbour, add an explicit permission or design assumption to `split`. Use the room classification labels in the brief and the maximum distance from the outside wall's inner face to the indoor unit centre. This example permits a study over a control room only.
