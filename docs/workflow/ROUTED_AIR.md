@@ -136,6 +136,41 @@ The minimum is a project requirement on every terminal at clean speed with the a
 
 The change order can select another cabinet, wheel, duct network and reset speed in a released room. Inspect the before and after rows and pre-reset margin. A larger duct resistance can reduce the *relative* loss of flow while increasing electricity and space use. Check both, especially when the computed margin is close to zero. The fan test excludes control transients, room pressure coupling and measurements. Fan electricity does not modify these steady room heat gains.
 
+### Select radial supply outlets at design flow and with a loaded filter
+
+For the fan-controlled room workflow add `supply_outlets` to the layout brief. The example uses hypothetical test limits and two illustrative assemblies for the same 360 by 360 by 220 mm envelope. Replace the limits and all ratings with traceable project inputs. The base `terminal` still supplies the return device, the shared envelope and the permitted scheduled volume range per pair.
+
+```json
+{
+  "supply_outlets": {
+    "source": "Example radial coverage and single outlet sound limits for a sensitivity study",
+    "min_reach_fraction": 0.75,
+    "max_overrun_m": 2.6,
+    "max_nc": 27,
+    "extra_m3h_per_outlet": [15],
+    "options": {
+      "Std": {
+        "basis": "assumption",
+        "source": "Illustrative standard throw assembly including plenum",
+        "size": [0.36, 0.36, 0.22],
+        "points": [[40, 5, 1, 12], [88, 8, 1.4, 17], [120, 12, 1.8, 20], [170, 18, 2.48, 25]]
+      },
+      "Long": {
+        "basis": "assumption",
+        "source": "Illustrative long throw assembly including plenum",
+        "size": [0.36, 0.36, 0.22],
+        "points": [[80, 6, 1.76, 17], [125, 10, 2.65, 21], [145, 14, 2.95, 23], [172, 20, 3.5, 29]]
+      }
+    }
+  }
+}
+```
+
+* Use one to sixteen interchangeable assemblies. Keys are unique product marks of up to 20 characters. Specify `catalogue`, `brief` or `assumption` with the actual evidence reference. Each row gives m³/h, assembly total loss in Pa, horizontal isothermal T50 in metres at 0.254 m/s and an NC upper bound. Supply increasing flows and nondecreasing ratings. Unknown NC or a pressure basis that omits the plenum needs resolution. No extrapolation. The solver interpolates pressure and throw and takes the enclosing upper NC bound between rows.
+* Each supply takes the portion of the room closest to it. The assigned polygon must be visible from the outlet. Reach is T50 divided by the distance to the farthest point in that polygon. Overrun is the positive distance by which T50 exceeds the distance to the nearest edge, including a mid-plane between outlets. The two project limits apply at clean duty, with filter loading before speed correction and after reset. A pass is an isothermal geometric screen. Check the discharge pattern, wall effects, heating and cooling jets, draught, damper noise, room absorption and combined acoustic performance separately.
+* The solver tries layouts and products at the required rounded duty. If none fit, optional `extra_m3h_per_outlet` lists up to six increasing positive allowances in steps of 0.1 m³/h. The solver tries each increment above the original duty before adding another supply and return pair. It rechecks both air paths, equipment, pressure, fan and spatial fit. An omitted list permits no additional supply from this option. Keep the original duty and review the energy cost of any increase.
+* Read `room_layout.rooms` for rejected candidates and `room_layout.issued` for selected states in `plan.json`. Compare the reopened Revit comments and port volumes with the outlet register after the fan schedules in the M-700 series and the performance report. Controlled rows cover clean and reset duty. Loaded rows use each branch's computed flow at the clean speed. The independent review reconstructs the coverage areas from reopened native room boundaries and checks both schedules against the selection and hydraulic evidence. See the delivery receipt's `outlet_screen` for the scope and worst values. A `no_ratings` result leaves throw and acoustic screening outstanding. Without `supply_outlets` the ordinary placement checks give geometry and duty only.
+
 ### Route balanced ventilation from the room brief
 
 For selected rooms with confirmed exterior contacts add `ventilation` to a [thermal](#size-from-ifc-perimeter-evidence) layout with [fan control](#select-a-fan-with-the-room-layout) and set `service` to `local_with_balanced_ventilation`. Keep `local_recirculation_only` when separate outdoor paths are outside the job. The following fields are an illustrative fragment. Use the selected room keys, project clearances and supported simultaneous equipment data. Supply all dimensions in metres, with size ordered along the wall, normal to the wall and vertical.

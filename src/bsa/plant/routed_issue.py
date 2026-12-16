@@ -20,6 +20,7 @@ from . import (
     routed_exterior,
     routed_levels,
     routed_piping,
+    room_outlets,
     routed_report,
     routed_response,
     routed_revision,
@@ -520,6 +521,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 dict(
                     layout_sha256=study["brief_sha256"],
                     layout_service=study["brief"]["service"],
+                    outlet_screen=room_outlets.summary(study),
                 )
                 if study is not None
                 else {}

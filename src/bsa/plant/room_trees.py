@@ -9,18 +9,23 @@ from bsa.field import spaces
 from .route_options import RouteOptions
 
 
+def cells(p, points):
+    """Split the surveyed room at the nearest-outlet bisectors."""
+    if len(points) == 1:
+        return [p]
+    if len(set(map(tuple, points))) != len(points):
+        raise ValueError("Repeated supply locations")
+    diagram = sh.voronoi_polygons(
+        sh.MultiPoint(points), extend_to=p.envelope, ordered=True
+    )
+    return [cell.intersection(p) for cell in diagram.geoms]
+
+
 def reach(p, points):
     """Maximum in-plan distance to the nearest centre over the actual polygon."""
-    if len(points) == 1:
-        cells = [p]
-    else:
-        diagram = sh.voronoi_polygons(
-            sh.MultiPoint(points), extend_to=p.envelope, ordered=True
-        )
-        cells = [cell.intersection(p) for cell in diagram.geoms]
     return max(
         math.dist(point, q)
-        for point, cell in zip(points, cells, strict=True)
+        for point, cell in zip(points, cells(p, points), strict=True)
         for q in sh.get_coordinates(cell)
     )
 

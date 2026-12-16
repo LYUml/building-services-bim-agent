@@ -1495,6 +1495,10 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
             ],
             clearance,
         )
+        if "supply_outlets" in study["brief"]:
+            from . import outlet_schedule
+
+            outlet_schedule.report(book, study, receipt)
         if "thermal" in study["brief"]:
             thermal_tables(book, plan, study)
         if "ventilation" in study["brief"]:

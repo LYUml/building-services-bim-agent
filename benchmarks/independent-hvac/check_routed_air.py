@@ -406,6 +406,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
     runs = {}
     diagrams, graphed, index_paths = {}, set(), {}
     sections = {}
+    outlet_rows = {}
     for i, path in enumerate(files, 1):
         name = path.parent.name
         entry = issue["drawings"][name]
@@ -463,6 +464,11 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             continue
         for line in texts.values():
             values = [v for _, v in sorted(line)]
+            if name.startswith("M-7") and len(values) == 12 and values[0] != "Outlet":
+                pair = values[0], values[3]
+                require(pair not in outlet_rows, "Duplicate outlet schedule row")
+                outlet_rows[pair] = values
+                continue
             if name.startswith("M-9"):
                 if len(values) in (8, 10, 12) and values[:2] != ["Room", "Unit"]:
                     require(values[0] not in controls, "Duplicate control row")
@@ -710,8 +716,17 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             "Layout exterior basis",
         )
         report["layout"] = check_room_layout.verify(
-            folder, capture, issue, source, native, losses, fields, model=model
+            folder,
+            capture,
+            issue,
+            source,
+            native,
+            losses,
+            fields,
+            model=model,
+            outlet_rows=outlet_rows,
         )
+    require(not outlet_rows, "Unmatched outlet schedule entries")
     automatic = {}
     if any("cell" in r for r in source["rooms"].values()):
         import check_ceiling_surfaces

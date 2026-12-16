@@ -167,6 +167,7 @@ def leaders(
     captions,
     line_targets=None,
     spread=False,
+    refine=False,
 ):
     """Keep full duties and relocate congested tags with an explicit leader.
 
@@ -268,7 +269,7 @@ def leaders(
                     0,
                     None,
                 )
-                if len(group) + len(choices) >= 6:
+                if len(group) + len(choices) >= (100 if refine else 6):
                     return
 
         for x, y, u, v in slots():
@@ -318,7 +319,7 @@ def leaders(
                     ),
                 )
             )
-        count = 120 if spread else 24
+        count = 280 if refine else (120 if spread else 24)
         group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:count])
         if not group:
             raise ValueError("No clear leader or local duty label beside " + key)

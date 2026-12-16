@@ -6,6 +6,7 @@ The ordinary routed plan is the sole model, drawing and change source.
 
 from collections import Counter
 from copy import deepcopy
+from itertools import product
 import math
 
 import shapely as sh
@@ -17,6 +18,7 @@ from . import room_trees, routed_air, routed_context, room_thermal, routed_fans
 from .routed_air import fields
 from .wenta import number
 from . import room_outdoor, room_plant
+from . import room_outlets, routed_response
 
 SCHEMA = "bsa.routed-layout/1"
 SCOPE = "local_recirculation_only"
@@ -27,7 +29,7 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
-        "thermal fan_control ventilation plant exterior simulation",
+        "thermal fan_control ventilation plant exterior simulation supply_outlets",
     )
     if (
         spec["schema"] != SCHEMA
@@ -157,6 +159,7 @@ def validate(spec, sha):
             or len(s) > 48
         ):
             raise ValueError("Supply short, distinct study product names")
+    room_outlets.validate(spec)
 
 
 def profiles(data, spec):
@@ -277,6 +280,7 @@ def check(
     if panels is not None:
         panels.extend(clear)
     ends = {"S": [], "E": []}
+    supply = []
     for tag in members & plan["nodes"].keys():
         node = plan["nodes"][tag]
         if node["kind"] != "terminal":
@@ -289,6 +293,8 @@ def check(
         ):
             raise ValueError("Terminal outside selected duty range at " + tag)
         ends[branch["system"]].append(tuple(node["xyz"][:2]))
+        if branch["system"] == "S":
+            supply.append(tag)
     q = plan["unit_m3h"][unit_mark]["S"]
     if (
         abs(q - plan["unit_m3h"][unit_mark]["E"]) > 0.01
@@ -330,6 +336,8 @@ def check(
             retained_fraction=trial["retained_fraction"],
             minimum_retained_fraction=minimum,
         )
+        if "supply_outlets" in spec:
+            drive["outlets"] = room_outlets.assess(spec, room, plan, mark, supply)
     return dict(
         unit=unit_mark,
         **drive,
@@ -391,13 +399,19 @@ def local(spec, room, index, scene, record, protected=()):
         raise ValueError(
             f"{room['key']} requires {demand['required_m3h']:.3f} m3/h before rounding. Check the eligible unit limit of {flow:g} m3/h and {MAX_PAIRS} pairs at {device['max_m3h']:g} m3/h per terminal"
         )
-    for n in range(start, MAX_PAIRS + 1):
-        duty = (
+    extras = spec.get("supply_outlets", {}).get("extra_m3h_per_outlet", [])
+    for n, extra in product(range(start, MAX_PAIRS + 1), [0, *extras]):
+        base = (
             math.ceil(10 * max(demand["required_m3h"] / n, device["min_m3h"]) - 1e-9)
             / 10
         )
-        for unit in sorted(
-            spec["units"], key=lambda r: (r["sensible_w"], r["selection"])
+        duty = round(base + extra, 1)
+        if duty > device["max_m3h"] or duty * n > flow + 1e-8:
+            rejects["Flow step above outlet or unit limit"] += 1
+            continue
+        for outlet, unit in product(
+            room_outlets.eligible(spec, duty, rejects),
+            sorted(spec["units"], key=lambda r: (r["sensible_w"], r["selection"])),
         ):
             if (
                 not room_thermal.adequate(unit, demand)
@@ -437,9 +451,11 @@ def local(spec, room, index, scene, record, protected=()):
                             )
                         }
                     try:
-                        plan = routed_air.size_network(
-                            dict(partial, limits=spec["limits"])
-                        )
+                        room_outlets.apply(spec, partial, outlet)
+                        network = dict(partial, limits=spec["limits"])
+                        plan = routed_air.size_network(network)
+                        if outlet is not None:
+                            routed_response.evaluate(network, plan)
                         if any(
                             abs(plan["ducts"][tag]["q"] - q) > 0.001
                             for tag, q in predicted.items()

@@ -8,10 +8,9 @@ from shapely import affinity
 from parity import read, require, sha
 
 
-def farthest(room, points):
+def regions(room, points):
     """Clip by pairwise bisectors, independently of the designer's Voronoi construction."""
     extent = 4 * room.length
-    furthest = 0.0
     for a in points:
         region = room
         for b in points:
@@ -29,10 +28,15 @@ def farthest(room, points):
             )
             region = region.intersection(half)
         require(region.area > 0, "Empty supply area")
-        furthest = max(
-            furthest, max(math.dist(p, a) for p in sh.get_coordinates(region))
-        )
-    return furthest
+        yield a, region
+
+
+def farthest(room, points):
+    return max(
+        math.dist(p, a)
+        for a, region in regions(room, points)
+        for p in sh.get_coordinates(region)
+    )
 
 
 def check_bay(block, node, equipment, plan, room, record, zones):
@@ -134,7 +138,18 @@ def check_dimensions(cad, drawing, level, source, elements):
     require(seen == claimed.keys(), "Missing room dimensions")
 
 
-def verify(folder, capture, issue, source, native, losses, fields, *, model=None):
+def verify(
+    folder,
+    capture,
+    issue,
+    source,
+    native,
+    losses,
+    fields,
+    *,
+    model=None,
+    outlet_rows=None,
+):
     file = folder / "layout.json"
     spec = read(file)
     plan = read(folder / "plan.json")
@@ -348,6 +363,7 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
         bays[unit] = bay
         totals = {}
         terminals = {}
+        supply = []
         length = 0.0
         joints = set()
         press = []
@@ -404,9 +420,17 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
                     (port,) = device["connectors"]
                     vol = port["flow_m3h"]
                     bounds = spec["terminal"]
+                    rated = code == "S" and "supply_outlets" in spec
+                    if rated:
+                        supply.append(tag)
                     require(
                         n["room"] == key
-                        and n["loss_pa"] == bounds["loss_pa"]
+                        and (
+                            rated
+                            or n["loss_pa"] == bounds["loss_pa"]
+                            and n["selection"] == bounds["selection"]
+                            and "loss_curve" not in n
+                        )
                         and bounds["min_m3h"] - 1e-6 <= vol <= bounds["max_m3h"] + 1e-6,
                         "Terminal duty " + tag,
                     )
@@ -416,6 +440,23 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
         count = len(terminals["S"])
         q = totals["S"]
         radius = farthest(p, terminals["S"])
+        require(
+            ("outlets" in choice) == ("supply_outlets" in spec), "Outlet schedule scope"
+        )
+        if "supply_outlets" in spec:
+            import check_room_outlets
+
+            extra["outlets"] = check_room_outlets.verify(
+                spec,
+                choice,
+                supply,
+                regions(p, terminals["S"]),
+                elements,
+                devices,
+                plan,
+                outlet_rows,
+                printed,
+            )
         gap = min(math.dist(a, b) for a in terminals["S"] for b in terminals["E"])
         require(
             len(terminals["E"]) == count
@@ -539,6 +580,34 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
             unit=unit, load_w=load, access_m=equipment["access_m"], **facts, **extra
         )
     require(not records and not any(zones.values()), "Extra access areas")
+    if "supply_outlets" in spec:
+        screens = {
+            tag: r for z in survey["issued"].values() for tag, r in z["outlets"].items()
+        }
+        states = [v for r in screens.values() for v in r["states"].values()]
+        require(
+            issue["outlet_screen"]
+            == dict(
+                status="isothermal_screen_only",
+                scope="local_supply",
+                field_verified=False,
+                devices=len(screens),
+                assumed=sorted(
+                    t for t, v in screens.items() if v["basis"] == "assumption"
+                ),
+                minimum_reach_fraction=min(r["reach_fraction"] for r in states),
+                max_nc_bound=max(v["nc_bound"] for v in states),
+                nearest_edge_m=min(r["near_m"] for r in screens.values()),
+                maximum_overrun_m=max(v["overrun_m"] for v in states),
+            ),
+            "Outlet evidence rollup",
+        )
+    elif "outlet_screen" in issue:
+        require(
+            issue["outlet_screen"]
+            == dict(scope="local_supply", status="no_ratings", field_verified=False),
+            "Unrated outlets",
+        )
     if vent:
         import check_room_outdoor
 

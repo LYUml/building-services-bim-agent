@@ -95,6 +95,11 @@ def review(record, annual, design):
         missing_outdoor_paths=cases["declared"]["missing_paths"],
         missing_plant=cases["declared"]["missing_plant"],
         missing_intake_dx=missing_intake_dx,
+        **(
+            {"outlet_screen": record["outlet_screen"]}
+            if "outlet_screen" in record
+            else {}
+        ),
         wet_without_drain={case: v["wet_without_drain"] for case, v in cases.items()},
         warnings={case: v["warnings"] for case, v in cases.items()},
         occupied_limits_h={

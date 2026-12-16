@@ -175,6 +175,40 @@ def check_pairs(doc, ducts, items, *, projected=False):
     return result
 
 
+def duty_leaders(
+    page, anchors, frame, blocked, reserved, offsets, detailed, captions, *, side
+):
+    """Retry a congested register without changing the plotted duty or font.
+
+    Only the full side layout has room for distant leaders. Keep the close
+    poses first. No text or strokes are written until the whole set fits.
+    """
+    passes = [(detailed, False), (captions, False)]
+    if side:
+        compact = {
+            k: [" ".join(line.split()) for line in rows] for k, rows in captions.items()
+        }
+        if compact != captions:
+            passes.append((compact, False))
+        passes.append((captions, True))
+    for i, (labels, refine) in enumerate(passes):
+        try:
+            return bank_annotation.leaders(
+                page,
+                anchors,
+                frame,
+                blocked,
+                reserved,
+                offsets=offsets,
+                captions=labels,
+                spread=side,
+                refine=refine,
+            )
+        except ValueError:
+            if i + 1 == len(passes):
+                raise
+
+
 def floor(plan, receipt, index, name, *, side=False):
     lv = plan["levels"][index]
     nodes, ducts = floor_parts(plan, index)
@@ -390,24 +424,22 @@ def floor(plan, receipt, index, name, *, side=False):
         except ValueError:
             if lines is detailed:
                 continue
-            for labels in (detailed, captions):
-                try:
-                    boxes = bank_annotation.leaders(
-                        page,
-                        anchors,
-                        labels_frame,
-                        blocked,
-                        reserved,
-                        offsets=offsets,
-                        captions=labels,
-                        spread=side,
-                    )
-                    break
-                except ValueError:
-                    if labels is captions:
-                        if not side and (u - x) * 1000 / scale <= 475:
-                            return floor(plan, receipt, index, name, side=True)
-                        raise
+            try:
+                boxes = duty_leaders(
+                    page,
+                    anchors,
+                    labels_frame,
+                    blocked,
+                    reserved,
+                    offsets,
+                    detailed,
+                    captions,
+                    side=side,
+                )
+            except ValueError:
+                if not side and (u - x) * 1000 / scale <= 475:
+                    return floor(plan, receipt, index, name, side=True)
+                raise
         reserved.extend(boxes)
         break
     for pair in deferred:
@@ -643,6 +675,13 @@ def drawings(plan, receipt):
         yield name, page.doc
     if "fans" in plan:
         yield from fan_schedules(plan, receipt)
+        if "supply_outlets" in plan.get("room_layout", {}).get("brief", {}):
+            from . import outlet_schedule
+
+            index = 701 + (len(plan["fans"]) + 11) // 12
+            yield from outlet_schedule.drawings(
+                plan, receipt, cover(plan, register=True), index
+            )
     if plan.get("ceiling_reserves"):
         yield from ceiling_schedules(plan)
     if "controls" in plan:

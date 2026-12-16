@@ -71,6 +71,10 @@ def inspect(model, folder, capture, token, previous=None):
     )
     case = read(folder / "annual.json")["issued"]
     holds = meta["review_items"]
+    require(
+        holds.get("outlet_screen") == issue.get("outlet_screen"),
+        "Outlet screen summary",
+    )
     proposal = read(folder / "design.json")
     unresolved = sorted(
         {
