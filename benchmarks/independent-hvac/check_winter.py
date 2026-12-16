@@ -119,6 +119,14 @@ def verify(root, books):
     content = " ".join(" ".join(p.extract_text() for p in PdfReader(pdf).pages).split())
     data = info["winter_duty"]
     spec = brief["split"].get("winter_duty", {})
+    weather = info.get("winter_weather")
+    if weather:
+        from check_winter_weather import observations, operating
+
+        active = observations(root, brief, weather)
+        if weather["selection_uses_epw"]:
+            spec = dict(spec, wet_bulb_c=weather["minimum_at_design"]["wet_c"])
+    require(weather or "method" not in spec, "Missing weather evidence")
     cfg = brief["loads"]
     wet = spec.get("wet_bulb_c", cfg["cold_c"])
     margin = cfg["margin"]
@@ -189,6 +197,21 @@ def verify(root, books):
                 "Pair citation",
             )
             rated = grids[pair][20][6]
+            if weather:
+                operating(
+                    active,
+                    weather,
+                    c,
+                    total / len(group),
+                    brief,
+                    room,
+                    k,
+                    controls,
+                    trial,
+                    capacity,
+                    grids[pair],
+                    content,
+                )
             spare = min(total_net, rated) - need
             require(
                 spare >= 0 and abs(r["heating_w"] * margin - need) < 1e-5,
@@ -245,7 +268,8 @@ def verify(root, books):
     require(selected.keys() == circuits.keys(), "Unassigned circuit")
     return dict(
         selected=selected,
-        nominal_shortfall_w=swaps,
+        chart_shortfall_w=swaps,
+        cold_operating_hours=len(active) if weather else None,
         outdoor_wb_c=spec.get("wet_bulb_c"),
         installation_verified=False,
     )

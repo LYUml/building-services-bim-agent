@@ -49,6 +49,43 @@ def GetSatVapPres(TDryBulb: float) -> float:
     return SatVapPres
 
 
+def GetHumRatioFromTWetBulb(TDryBulb: float, TWetBulb: float, Pressure: float) -> float:
+    """SI wet-bulb balance adapted from PsychroLib, including the ice branch."""
+    if not -100 <= TWetBulb <= TDryBulb <= 200:
+        raise ValueError("Check dry and wet bulb temperatures")
+    Wsstar = GetHumRatioFromVapPres(GetSatVapPres(TWetBulb), Pressure)
+    if TWetBulb >= 0:
+        HumRatio = (
+            (2501.0 - 2.326 * TWetBulb) * Wsstar - 1.006 * (TDryBulb - TWetBulb)
+        ) / (2501.0 + 1.86 * TDryBulb - 4.186 * TWetBulb)
+    else:
+        HumRatio = (
+            (2830.0 - 0.24 * TWetBulb) * Wsstar - 1.006 * (TDryBulb - TWetBulb)
+        ) / (2830.0 + 1.86 * TDryBulb - 2.1 * TWetBulb)
+    return max(HumRatio, MIN_HUM_RATIO)
+
+
+def GetTWetBulbFromTDewPoint(
+    TDryBulb: float, TDewPoint: float, Pressure: float
+) -> float:
+    """PsychroLib SI bisection using the supplied dew point as the lower bound."""
+    if not -100 <= TDewPoint <= TDryBulb <= 200:
+        raise ValueError("Check dry bulb and dew point temperatures")
+    if not math.isfinite(Pressure) or Pressure <= GetSatVapPres(TDryBulb):
+        raise ValueError("Check station pressure")
+    HumRatio = GetHumRatioFromVapPres(GetSatVapPres(TDewPoint), Pressure)
+    lo, hi = TDewPoint, TDryBulb
+    for _ in range(100):
+        wet = (lo + hi) / 2
+        if hi - lo <= 0.00001:
+            return wet
+        if GetHumRatioFromTWetBulb(TDryBulb, wet, Pressure) > HumRatio:
+            hi = wet
+        else:
+            lo = wet
+    raise ValueError("Wet bulb did not converge")
+
+
 def GetMoistAirEnthalpy(TDryBulb: float, HumRatio: float) -> float:
     if HumRatio < 0:
         raise ValueError("Humidity ratio is negative")

@@ -448,11 +448,21 @@ def run(model, brief, out, *, revise_from=None, weather=None):
             model,
             brief,
             out,
-            lambda prepared: run(prepared, brief, out, revise_from=revise_from),
+            lambda prepared: run(
+                prepared, brief, out, revise_from=revise_from, weather=weather
+            ),
             shared=shared if weather is not None else None,
         )
     (m, b), hashes, dest = files(model, brief, out)
     check_scope(m, b, hashes)
+    from bsa.split_system import winter_weather
+
+    if winter_weather.requested(b):
+        from bsa import workspace
+
+        if not weather or not workspace.allowed(weather):
+            raise ValueError("Supply project --weather for winter selection")
+        b = winter_weather.prepare(b, weather)
     if revise_from:
         from bsa.split_system import revision
 

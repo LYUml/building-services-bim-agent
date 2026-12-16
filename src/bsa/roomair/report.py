@@ -700,6 +700,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         from bsa.split_system import winter
 
         winter.pages(perf["winter_duty"], page, row, txt, ink, rust)
+    if "winter_weather" in perf:
+        from bsa.split_system import winter_weather
+
+        winter_weather.pages(perf["winter_weather"], page, row, txt, ink, rust)
     if "air_paths" in perf:
         from bsa.split_system import schematic
 

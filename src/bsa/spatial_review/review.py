@@ -95,6 +95,7 @@ def service_holds(add, key, items, system, annual):
             outdoor_db_c=winter["outdoor_db_c"],
             outdoor_wb_c=winter["outdoor_wb_c"],
             circuit=record,
+            weather=annual.get("winter_weather", {}).get("circuits", {}).get(key),
         )
     sleeve = annual["services"]["rooms"][key].get("sleeve", {})
     if partition := annual["services"]["rooms"][key].get("partition"):
@@ -572,6 +573,13 @@ def run(model, brief, issued, out):
             raise ValueError("Changed IFC")
         room_scope.verify_report(content, m["ifc_scope"])
     design.validate(b)
+    from bsa.split_system import winter_weather
+
+    weather_selection = winter_weather.requested(b)
+    if weather_selection:
+        from bsa.split_system.revision import load as bound_file
+
+        b = winter_weather.prepare(b, bound_file(d, "energy/base/climate.epw"))
     if "electricity_basis" in b.get("simulation", {}):
         from bsa.roomair import electricity
 
@@ -694,6 +702,22 @@ def run(model, brief, issued, out):
                     "Winter catalogue decision differs from reopened circuits"
                 )
             winter.verify_report(content, annual["winter_duty"])
+            if (
+                weather_selection
+                or "winter_weather" in info
+                or winter_weather.TITLE in content
+            ):
+                annual["winter_weather"] = winter_weather.screen(
+                    b,
+                    annual["winter_duty"],
+                    d / "energy/base/climate.epw",
+                    selected=weather_selection,
+                )
+                if info.get("winter_weather") != annual["winter_weather"]:
+                    raise ValueError(
+                        "Winter weather evidence differs from the project climate"
+                    )
+                winter_weather.verify_report(content, annual["winter_weather"])
         if revised:
             from bsa.split_system import outdoor_change
 

@@ -93,6 +93,10 @@ def run(
     if not workspace.allowed(weather):
         raise ValueError("Project weather required")
     energy.weather(weather, b)
+    from bsa.split_system import winter_weather
+
+    weather_selection = winter_weather.requested(b)
+    b = winter_weather.prepare(b, weather)
     targets = []
     previous = None
     basis = None
@@ -254,6 +258,12 @@ def run(
         data["services"] = service
         data["winter_duty"] = air_summary["winter_duty"] = winter.study(
             measured, service, b
+        )
+        data["winter_weather"] = air_summary["winter_weather"] = winter_weather.screen(
+            b,
+            data["winter_duty"],
+            d / "energy/base/climate.epw",
+            selected=weather_selection,
         )
         if "balanced_ventilation" in service:
             from bsa.split_system import outdoor_air, outdoor_sheets
@@ -461,6 +471,7 @@ def run(
             detail.verify_report(text, index)
         schematic.verify_report(text, data["air_paths"])
         winter.verify_report(text, data["winter_duty"])
+        winter_weather.verify_report(text, data["winter_weather"])
         if "room_program" in b:
             program.verify_report(text, data["base"]["zones"])
         if controlled:

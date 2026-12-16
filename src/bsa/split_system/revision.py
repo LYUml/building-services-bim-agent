@@ -96,6 +96,12 @@ def snapshot(folder, destination):
         raise ValueError("Previous proposal identity")
     if "control_study" in prev["plan"]:
         bind_controls(root, prev["plan"]["control_study"], files)
+    from . import winter_weather
+
+    if winter_weather.requested(prev["brief"]):
+        epw = load(root, "energy/base/climate.epw")
+        files[epw] = prev["brief"]["simulation"]["epw_sha256"]
+        prev["brief"] = winter_weather.prepare(prev["brief"], epw)
     check_manifest(prev)
     return prev
 

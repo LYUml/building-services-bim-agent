@@ -33,6 +33,22 @@ Supply `split.winter_duty` when a coincident wet bulb is available. Use `basis` 
 
 The interpolation window covers indoor 20 to 25 °C and outdoor wet bulb −15 to 6 °C. The report flags missing or out-of-range data and keeps nominal selection provisional. Inspect `winter_duty.circuits` in `issue.json`, the winter output table in the report and the linked indoor and outdoor units in BCF. Confirm actual air volume, defrost and corrections for line length and lift. The reference chart assumes a 5 m line and no lift. To revise an earlier nominal issue, retain its transmittal and reissue from the same original IFC with `--revise-from`.
 
+### Weather sensitivity
+
+Delivery also compares straight heat loss and reference output for scheduled operating hours at outdoor dry bulb up to 6 °C. Review `winter_weather` in `issue.json`. The coldest margin, hours below the unfactored load, hours colder than the design day, hours below reserve within the design envelope, missing weather and points outside the chart have separate fields. Compare the dynamic results in the annual report. A steady loss screen cannot predict startup or room temperature.
+
+To test a conservative alternative, specify the following object as `split.winter_duty` and pass the same project `--weather` to design and issue. The first IFC capacity screen still uses the favourable bound. The design resolves the weather condition before choosing the equipment. Reuse the original weather file for revisions.
+
+```json
+{
+  "method": "minimum_coincident_epw",
+  "basis": "assumption",
+  "source": "Compare all hourly records at the specified winter design dry bulb, including unoccupied hours."
+}
+```
+
+This study takes the minimum wet bulb among **exact** dry bulb matches. It requires a complete dew point and station pressure for every matching hour. The report shows how many matches fall inside the operating period. Keep weather assumptions separate from project design data, manufacturer corrections and site measurements.
+
 ## What to review before changing the layout
 
 If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.json`. Compare the margin-adjusted thermal watts with each available pair. The minimum count assumes identical units. It does not establish that the units fit or that every fan setting covers the room.

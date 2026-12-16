@@ -17,6 +17,6 @@
       "src/python/psychrolib/__init__.py": "37e08506bdc2e652a77026e7107ece7eaabb1c40997b563b88fe2951385aefdf"
     },
     "notice": "psy.LICENSE",
-    "adaptation": "SI branches of GetSatVapPres, GetHumRatioFromVapPres, GetMoistAirEnthalpy, GetMoistAirVolume, GetTDryBulbFromEnthalpyAndHumRatio and GetHumRatioFromEnthalpyAndTDryBulb in physics.py. Inline SI constants, keep the lower humidity bound, reject invalid thermodynamic states and omit global unit switching and JIT."
+    "adaptation": "SI branches of GetSatVapPres, GetHumRatioFromVapPres, GetMoistAirEnthalpy, GetMoistAirVolume, GetTDryBulbFromEnthalpyAndHumRatio and GetHumRatioFromEnthalpyAndTDryBulb in physics.py. Added GetHumRatioFromTWetBulb and GetTWetBulbFromTDewPoint with the SI bisection from GetTWetBulbFromHumRatio. Reuse the supplied dew point, check station pressure and tighten convergence to 0.00001 C. Inline SI constants, keep the lower humidity bound, reject invalid thermodynamic states and omit global unit switching and JIT."
   }
 }

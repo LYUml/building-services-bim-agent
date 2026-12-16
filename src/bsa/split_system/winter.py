@@ -54,17 +54,26 @@ def validate(b):
     if "winter_duty" not in cfg:
         return
     v = cfg["winter_duty"]
+    from .winter_weather import METHOD
+
+    weather = isinstance(v, dict) and v.get("method") == METHOD
     if (
         not isinstance(v, dict)
-        or set(v) != {"basis", "source", "wet_bulb_c"}
+        or set(v) != {"basis", "source", "method" if weather else "wet_bulb_c"}
         or v["basis"] not in ("assumption", "project")
         or not isinstance(v["source"], str)
         or not v["source"].strip()
         or not v["source"].isprintable()
         or len(v["source"]) > 200
-        or not _number(v["wet_bulb_c"])
         or not _number(b["loads"].get("cold_c"))
-        or not -273.15 < v["wet_bulb_c"] <= b["loads"]["cold_c"]
+        or (weather and v["basis"] != "assumption")
+        or (
+            not weather
+            and (
+                not _number(v["wet_bulb_c"])
+                or not -273.15 < v["wet_bulb_c"] <= b["loads"]["cold_c"]
+            )
+        )
     ):
         raise ValueError(
             "Specify the source, basis and coincident winter wet bulb at or below the outdoor dry bulb"
@@ -103,7 +112,8 @@ def conditions(b, room=None):
     key = room.get("zone_key", room.get("key"))
     db = sizing_heat({"key": key}, b)
     basis = b["split"].get("winter_duty")
-    wb = basis["wet_bulb_c"] if basis else dry
+    # The preliminary IFC scope is built without a weather file.
+    wb = basis.get("wet_bulb_c", dry) if basis else dry
     return db, wb
 
 
