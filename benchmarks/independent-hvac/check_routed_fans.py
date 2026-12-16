@@ -299,6 +299,35 @@ def response(source, elements, losses, fans, plan, receipt, fields, hydraulic):
                 == (electric > option["input_limit_w"] + 1.0e-7),
                 "Response limits " + tag,
             )
+        if "minimum_retained_fraction" in group:
+            limit = group["minimum_retained_fraction"]
+            require(
+                type(limit) in (int, float)
+                and 0 < limit <= 1
+                and solved
+                and not trial["input_over_limit"]
+                and minimum >= limit - 1e-9,
+                "Minimum loaded terminal delivery " + tag,
+            )
+            lowest = min(sorted(flows), key=lambda m: flows[m] / expected[m])
+            boundary = [
+                tag,
+                source["circuits"][keys[0]]["unit"],
+                fan["selected"],
+                lowest,
+                f"{limit:.3%}",
+                f"{minimum:.3%}",
+                f"{100 * (minimum - limit):+.3f}",
+            ]
+            require(
+                sum(
+                    fields[i : i + 7] == boundary
+                    for i, t in enumerate(fields)
+                    if t == tag
+                )
+                == 1,
+                "Minimum delivery report " + tag,
+            )
         line = [
             tag,
             trial["boundary"].replace("_", " "),

@@ -196,6 +196,12 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
         and len(source["circuits"]) == 2 * len(spec["rooms"]),
         "Room equipment mapping",
     )
+    controlled = "fan_control" in spec
+    require(
+        ("fans" in source) == controlled
+        and (not controlled or len(source["fans"]) == len(spec["rooms"])),
+        "Room fan inventory",
+    )
     for key, choice in survey["issued"].items():
         unit = choice["unit"]
         number = plan["room_numbers"][key]
@@ -218,6 +224,45 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
             "Selected equipment " + key,
         )
         extra = {}
+        require(("fan" in choice) == controlled, "Room fan assignment " + key)
+        if controlled:
+            fan = choice["fan"]
+            tag = fan["mark"]
+            circuits = sorted(
+                k for k, r in source["circuits"].items() if r["unit"] == unit
+            )
+            require(
+                len(circuits) == 2
+                and source["fans"].get(tag)
+                == dict(
+                    spec["fan_control"],
+                    circuits=circuits,
+                    options=equipment["fan_options"],
+                )
+                and issue["fan_selections"][tag] == fan["selected"],
+                "Room fan basis " + key,
+            )
+            clean = math.fsum(max(losses[k].values()) for k in circuits)
+            loaded = clean + spec["fan_control"]["added_filter_pa"]
+            fraction = issue["filter_response"][tag]["minimum_fraction"]
+            limit = spec["fan_control"]["minimum_retained_fraction"]
+            watts = (
+                loaded
+                * choice["scheduled_m3h"]
+                / 3600
+                / equipment["fan_options"][fan["selected"]]["efficiency"]
+            )
+            require(
+                fraction is not None
+                and fraction >= limit - 1e-9
+                and fan["minimum_retained_fraction"] == limit
+                and abs(fan["retained_fraction"] - fraction) < 1e-7
+                and abs(fan["loaded_w"] - watts) < 1e-4
+                and abs(fan["loaded_pa"] - loaded) < 1e-4
+                and abs(fan["clean_pa"] - clean) < 1e-4,
+                "Room operating point " + key,
+            )
+            extra["fan"] = fan
         if "thermal" in spec:
             thermal = check_room_thermal.verify(
                 shell,

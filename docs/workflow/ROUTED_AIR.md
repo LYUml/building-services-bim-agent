@@ -81,6 +81,38 @@ Add a `thermal` object to the brief and supply every use. For each load include 
 * Infiltration uses `ach` in h⁻¹, `latent_heat` in J/kg and `delta_w` in kg water/kg dry air. Heating omits incidental gains. Population rounds up from area divided by `m2_person` unless a positive integer `people` overrides it in a room load. Outdoor air uses the sum of its area and person components. The report shows its treatment separately. The layout assumes room-neutral ventilation supplied independently and leaves ventilation delivery unverified.
 * BSA uses the higher duty in each category and adds the requested equipment reserve. Recirculation follows the unreserved sensible cooling duty and room minimum. Confirm part-load control, heating airflow, coil performance and noise separately. For a change to four design occupants add `"people":4` to the **complete** B load in the change order below. Use `check_routed_change.py` to compare both native issues. The independent thermal verifier currently supports convex prismatic walls and rectangular openings.
 
+### Select a fan with the room layout
+
+Add `fan_control` at the top level and a `fan_options` mapping to **each** permitted unit. The options use the [full-speed fan format](#size-ducts-and-select-a-controlled-fan-together) and apply only to that cabinet. The following control and single unit fragment use invented test conditions. Keep the fields of any thermal study on the unit as well.
+
+```json
+{
+  "fan_control": {
+    "basis": "assumption", "source": "Control sensitivity only. Confirm controller and filter data.",
+    "pressure_basis": "path_total_pa", "rho": 1.2,
+    "control": "variable_speed_constant_volume",
+    "added_filter_pa": 5, "minimum_retained_fraction": 0.94
+  },
+  "units": [{
+    "selection": "Study cabinet", "size": [0.54, 0.55, 0.22], "sensible_w": 750,
+    "max_m3h": 230, "fixed_pa": 4, "available_pa": 42, "reserve_pa": 5, "access_m": 0.23,
+    "fan_options": {
+      "Test": {
+        "basis": "assumption", "source": "Illustrative drive in study cabinet",
+        "curve": [[0,210],[0.064,58],[0.08,0]], "efficiency": 0.48,
+        "minimum_speed_ratio": 0.2, "input_limit_w": 25
+      }
+    }
+  }]
+}
+```
+
+Each separate cabinet has one controlled fan between its return and supply circuits. BSA uses `fixed_pa`, `available_pa` and `reserve_pa` **per side**. Divide the combined clean allowance between the two sides. The common filter increment is added once. See the two critical paths on the duct schedules, their combined duty and electrical input on M-701 and the pressure and flow margins in the report.
+
+The minimum is a project requirement on every terminal at clean speed with the added filter resistance. Provide a positive fraction through 1. For a fully specified circuit design the same field is optional per fan. A pending response, insufficient flow or excessive electrical input excludes that option if the minimum was specified. The solver tries alternatives in input-power order on each feasible pressure frontier. Review rejected options in `plan.json` under `fans` and layout holds under `room_layout.rooms`. Between room patterns with the same terminal count and cabinet capacity, lower loaded electrical input at reset precedes joint count and length. An infeasible room stops issue. No controls or limiting fraction are inferred for legacy room briefs.
+
+The change order can select another cabinet, wheel, duct network and reset speed in a released room. Inspect the before and after rows and pre-reset margin. A larger duct resistance can reduce the *relative* loss of flow while increasing electricity and space use. Check both, especially when the computed margin is close to zero. The fan test excludes control transients, room pressure coupling and measurements. Fan electricity does not modify these steady room heat gains.
+
 ### Re-select the room system after a load change
 
 For a changed use or internal gain, first establish the revised room load and recirculation requirement. Retain the first issue and receipt. Use a `bsa.routed-load-change/1` order **only when the room's whole local arrangement can be replaced**. Provide the new absolute load inputs for each affected room. Omit all positions, equipment choices and unaffected rooms. This example adds 210 W to room B in the preceding brief.

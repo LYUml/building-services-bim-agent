@@ -72,6 +72,11 @@ def reselect(data, previous, order, study):
         fresh = room_layout.local(spec, room, index, levels[room["floor"]], record)
         if set(fresh["circuits"]) != names or record["initial"]["unit"] != tag:
             raise ValueError("Room circuit identity changed " + key)
+        if "fans" in fresh:
+            (fan,) = fresh["fans"]
+            if set(source["fans"][fan]["circuits"]) != names:
+                raise ValueError("Room fan identity changed " + key)
+            source["fans"][fan] = fresh["fans"][fan]
         for field, marks in [("nodes", nodes), ("circuits", names)]:
             for mark in marks:
                 del source[field][mark]
@@ -155,6 +160,7 @@ def snapshot(plan, observed, key):
         joints=result["joints"],
         straight_m=sum(v["m"] for v in ducts.values()),
         worst_pa=result["worst_pa"],
+        **(dict(fan=result["fan"]) if "fan" in result else {}),
         ducts=ducts,
         devices=devices,
     )
@@ -174,6 +180,13 @@ def compare(previous, source, plan, receipt, order):
         circuits, ducts, nodes = members(original, unit)
         if key not in order["loads"]:
             untouched.update(circuits)
+            if "fan" in earlier:
+                group = earlier["fan"]["mark"]
+                if (
+                    original["fans"][group] != source["fans"][group]
+                    or prior["filter_response"][group] != plan["filter_response"][group]
+                ):
+                    raise ValueError("Protected fan changed " + key)
             qty += 2 * earlier["pairs"]
             if (
                 members(source, unit) != (circuits, ducts, nodes)

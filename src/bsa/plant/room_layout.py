@@ -13,7 +13,7 @@ from shapely import affinity
 
 from bsa.field import spaces
 from bsa.split_system import ifc_cells
-from . import room_trees, routed_air, routed_context, room_thermal
+from . import room_trees, routed_air, routed_context, room_thermal, routed_fans
 from .routed_air import fields
 from .wenta import number
 
@@ -26,7 +26,7 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
-        "thermal",
+        "thermal fan_control",
     )
     if (
         spec["schema"] != SCHEMA
@@ -89,12 +89,24 @@ def validate(spec, sha):
     if not isinstance(spec["units"], list) or not 1 <= len(spec["units"]) <= 16:
         raise ValueError("Select 1 to 16 unit options for this search")
     names = set()
+    if "fan_control" in spec:
+        fields(
+            spec["fan_control"],
+            "basis source pressure_basis control rho added_filter_pa minimum_retained_fraction",
+        )
     for u in spec["units"]:
         fields(
             u,
             "size selection sensible_w max_m3h fixed_pa available_pa reserve_pa access_m"
-            + (" heating_w cooling_w latent_w" if "thermal" in spec else ""),
+            + (" heating_w cooling_w latent_w" if "thermal" in spec else "")
+            + (" fan_options" if "fan_control" in spec else ""),
         )
+        if "fan_control" in spec:
+            routed_fans.validate(
+                dict(spec["fan_control"], circuits=[], options=u["fan_options"]),
+                spec["limits"]["rho"],
+                "room unit",
+            )
         for k in ("fixed_pa", "reserve_pa"):
             number(u[k], k)
         for k in ("sensible_w", "max_m3h", "available_pa", "access_m"):
@@ -252,8 +264,30 @@ def check(spec, room, plan, unit, unit_mark, members, scene, demand):
         for v in plan["pressure"].values()
         if v["final"]["root"] == unit_mark
     ]
+    drive = {}
+    if "fan_control" in spec:
+        (mark,) = [k for k, r in plan["fans"].items() if r["unit"] == unit_mark]
+        fan = plan["fans"][mark]
+        trial = fan["candidates"][fan["selected"]]
+        minimum = spec["fan_control"]["minimum_retained_fraction"]
+        if (
+            fan["selected"] not in unit["fan_options"]
+            or fan["minimum_retained_fraction"] != minimum
+            or trial["retained_fraction"] < minimum - 1e-9
+        ):
+            raise ValueError("Room fan duty at " + unit_mark)
+        drive["fan"] = dict(
+            mark=mark,
+            selected=fan["selected"],
+            clean_pa=fan["clean"]["pressure_pa"],
+            loaded_pa=fan["loaded"]["pressure_pa"],
+            loaded_w=fan["loaded"]["electric_w"],
+            retained_fraction=trial["retained_fraction"],
+            minimum_retained_fraction=minimum,
+        )
     return dict(
         unit=unit_mark,
+        **drive,
         selection=unit["selection"],
         sensible_w=unit["sensible_w"],
         pairs=len(ends["S"]),
@@ -274,6 +308,7 @@ def local(spec, room, index, scene, record):
     device = spec["terminal"]
     policy = spec["clearance"]
     rejects = Counter()
+    fan_holds = {}
     choices = []
     trials = 0
     record.update(demand, holds=rejects, options=[])
@@ -344,6 +379,14 @@ def local(spec, room, index, scene, record):
                     partial, predicted = room_trees.make(
                         room, index, spec, unit, pos, tree, (top + floor) / 2
                     )
+                    if "fan_control" in spec:
+                        partial["fans"] = {
+                            f"F{index:02d}": dict(
+                                spec["fan_control"],
+                                circuits=sorted(partial["circuits"]),
+                                options=unit["fan_options"],
+                            )
+                        }
                     try:
                         plan = routed_air.size_network(
                             dict(partial, limits=spec["limits"])
@@ -366,6 +409,11 @@ def local(spec, room, index, scene, record):
                         )
                     except ValueError as exc:
                         rejects[str(exc)] += 1
+                        if isinstance(exc, routed_fans.FanSelectionError):
+                            sample = fan_holds.setdefault(
+                                exc.stage, dict(count=0, example=str(exc))
+                            )
+                            sample["count"] += 1
                         continue
                     metrics = {k: v for k, v in result.items() if k != "access"}
                     metrics.update(
@@ -374,6 +422,7 @@ def local(spec, room, index, scene, record):
                     record["options"].append(metrics)
                     score = (
                         unit["sensible_w"],
+                        round(result.get("fan", {}).get("loaded_w", 0), 5),
                         result["joints"],
                         round(result["straight_m"], 5),
                         round(result["worst_pa"], 5),
@@ -390,6 +439,15 @@ def local(spec, room, index, scene, record):
             if rejects
             else "No room pattern within the distance and pair limits"
         )
+        if fan_holds:
+            record["fan_holds"] = fan_holds
+            summary = [
+                f"{s['count']} layouts {stage}. Example {s['example']}"
+                for stage, s in fan_holds.items()
+            ]
+            if not any(s["example"] == why for s in fan_holds.values()):
+                summary.append("Most frequent hold / " + why)
+            why = " / ".join(summary)
         raise ValueError("No feasible local layout for " + room["key"] + " / " + why)
     score, selected, metrics = min(choices, key=lambda row: row[0])
     record.update(selected=score[-1], initial=metrics)
@@ -420,8 +478,8 @@ def develop(data, spec, sha, study):
         room = rooms[key]
         scene = levels[room["floor"]]
         local_plan = local(spec, room, index, scene, record)
-        for part in ("nodes", "circuits"):
-            source[part].update(local_plan[part])
+        for part, entries in local_plan.items():
+            source.setdefault(part, {}).update(entries)
     return source
 
 

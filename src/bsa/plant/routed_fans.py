@@ -11,8 +11,17 @@ import math
 from . import air_pressure, routed_air, wenta
 
 
-def _data(row, keys):
-    routed_air.fields(row, keys + " basis source")
+class FanSelectionError(ValueError):
+    """Preserve which check excluded the last eligible drive in a layout."""
+
+    def __init__(self, stage, tag, trials):
+        self.stage = stage
+        reasons = ", ".join(k + " " + v["rejected"] for k, v in trials.items())
+        super().__init__(f"No supported fan {stage} at {tag} / {reasons}")
+
+
+def _data(row, keys, optional=""):
+    routed_air.fields(row, keys + " basis source", optional)
     if (
         row["basis"] not in ("catalogue", "brief", "assumption")
         or not isinstance(row["source"], str)
@@ -38,23 +47,26 @@ def _option(name, spec):
     wenta.number(spec["input_limit_w"], name + " input limit", positive=True)
 
 
-def _connections(source, plan, tag, fan, covered):
-    routed_air.identity(tag)
-    _data(fan, "circuits pressure_basis control rho added_filter_pa options")
-    keys = fan["circuits"]
-    if (
-        not isinstance(keys, list)
-        or not 1 <= len(keys) <= 2
-        or any(not isinstance(k, str) or k not in plan["pressure"] for k in keys)
-        or len(set(keys)) != len(keys)
-        or covered.intersection(keys)
-    ):
-        raise ValueError("Assign each circuit to one fan only")
+def validate(fan, density, tag):
+    _data(
+        fan,
+        "circuits pressure_basis control rho added_filter_pa options",
+        "minimum_retained_fraction",
+    )
+    if "minimum_retained_fraction" in fan:
+        if (
+            wenta.number(
+                fan["minimum_retained_fraction"],
+                "retained terminal fraction",
+                positive=True,
+            )
+            > 1
+        ):
+            raise ValueError("Minimum retained fraction must not exceed one")
     if (
         fan["pressure_basis"] != "path_total_pa"
         or fan["control"] != "variable_speed_constant_volume"
-        or wenta.number(fan["rho"], "curve density", positive=True)
-        != source["limits"]["rho"]
+        or wenta.number(fan["rho"], "curve density", positive=True) != density
     ):
         raise ValueError(
             "Require common density, total pressure and variable-speed control"
@@ -69,6 +81,20 @@ def _connections(source, plan, tag, fan, covered):
         raise ValueError("Provide distinct interchangeable fan options")
     for name, spec in options.items():
         _option(name, spec)
+
+
+def _connections(source, plan, tag, fan, covered):
+    routed_air.identity(tag)
+    validate(fan, source["limits"]["rho"], tag)
+    keys = fan["circuits"]
+    if (
+        not isinstance(keys, list)
+        or not 1 <= len(keys) <= 2
+        or any(not isinstance(k, str) or k not in plan["pressure"] for k in keys)
+        or len(set(keys)) != len(keys)
+        or covered.intersection(keys)
+    ):
+        raise ValueError("Assign each circuit to one fan only")
 
     unit = source["circuits"][keys[0]]["unit"]
     if len(keys) == 2:
@@ -170,42 +196,57 @@ def select(source, plan, tag, fan, unit, available):
         if "rejected" not in r
     ]
     if not feasible:
-        reasons = ", ".join(k + " " + v["rejected"] for k, v in trials.items())
-        raise ValueError(
-            f"No supported fan on the sizing frontier at {tag} / {reasons}"
-        )
-    name = min(feasible)[-1]
-    choice = trials[name]
+        raise FanSelectionError("on the sizing frontier", tag, trials)
+    from . import routed_response
+
     initial = math.fsum(s["final"]["required_pa"] for s in studies)
-    for key, cap in zip(keys, choice["targets_pa"], strict=True):
-        # Preserve the selected bores. Rounding a marginal path into a new
-        # deficit can otherwise switch the optimum on the second solve.
-        bores = next(dict(r[2]) for r in available[key] if r[0] == cap)
-        runs, proof, _ = routed_air.circuit(
-            key,
-            source["circuits"][key],
-            plan["nodes"],
-            source["limits"],
-            selected=bores,
+    # Replay each proposed pair of bores in isolation. A failed drive must
+    # not change the pressure records used to try the next curve.
+    for *_, name in sorted(feasible):
+        choice = trials[name]
+        pressures, ducts = {}, {}
+        for key, cap in zip(keys, choice["targets_pa"], strict=True):
+            # Preserve the selected bores. Rounding a marginal path into a new
+            # deficit can otherwise switch the optimum on the second solve.
+            bores = next(dict(r[2]) for r in available[key] if r[0] == cap)
+            runs, proof, _ = routed_air.circuit(
+                key,
+                source["circuits"][key],
+                plan["nodes"],
+                source["limits"],
+                selected=bores,
+            )
+            if abs(proof["final"]["required_pa"] - cap) > 1e-7:
+                raise ValueError("Fan pressure replay changed at " + key)
+            pressures[key] = proof
+            ducts.update(runs)
+        candidate = dict(
+            unit=unit,
+            circuits=keys,
+            selected=name,
+            control_basis=fan["basis"],
+            curve_basis=fan["options"][name]["basis"],
+            q_m3h=q,
+            reserve_pa=reserve,
+            initial_clean_pa=initial,
+            added_filter_pa=increment,
+            candidates=trials,
+            field_verified=False,
+            **choice,
         )
-        if abs(proof["final"]["required_pa"] - cap) > 1e-7:
-            raise ValueError("Fan pressure replay changed at " + key)
-        plan["pressure"][key] = proof
-        plan["ducts"].update(runs)
-    return dict(
-        unit=unit,
-        circuits=keys,
-        selected=name,
-        control_basis=fan["basis"],
-        curve_basis=fan["options"][name]["basis"],
-        q_m3h=q,
-        reserve_pa=reserve,
-        initial_clean_pa=initial,
-        added_filter_pa=increment,
-        candidates=trials,
-        field_verified=False,
-        **choice,
-    )
+        if "minimum_retained_fraction" in fan:
+            trial = dict(plan, pressure=pressures, ducts=ducts)
+            try:
+                result = routed_response.check(source, trial, tag, candidate)
+            except ValueError as error:
+                choice["rejected"] = str(error)
+                continue
+            choice["retained_fraction"] = min(result["retained"].values())
+            candidate["minimum_retained_fraction"] = fan["minimum_retained_fraction"]
+        plan["pressure"].update(pressures)
+        plan["ducts"].update(ducts)
+        return candidate
+    raise FanSelectionError("under filter loading", tag, trials)
 
 
 def apply(source, plan, frontiers):

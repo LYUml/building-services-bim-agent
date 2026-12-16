@@ -41,7 +41,14 @@ def same(mark, left, right):
 def observed(layout, inventory, key, axes, source, spec, saved):
     row = layout[key]
     mark = row["unit"]
-    selection = inventory[mark]["comment"]
+    selection = source["nodes"][mark]["selection"]
+    if "fan" in row:
+        require(saved["fan"] == row["fan"], "Revised fan snapshot " + key)
+    else:
+        require(
+            selection == inventory[mark]["comment"] and "fan" not in saved,
+            "Cabinet comment " + key,
+        )
     (product,) = [v for v in spec["units"] if v["selection"] == selection]
     required = row["load_w"] * (1 + spec["reserve_fraction"])
     minimum = max(
@@ -135,10 +142,17 @@ def compare(
     old, new = designs
     require(
         all(
-            {k: v for k, v in src.items() if k not in {"nodes", "circuits", "source"}}
-            == {
-                k: v for k, v in old.items() if k not in {"nodes", "circuits", "source"}
+            {
+                k: v
+                for k, v in src.items()
+                if k not in {"nodes", "circuits", "source", "fans"}
             }
+            == {
+                k: v
+                for k, v in old.items()
+                if k not in {"nodes", "circuits", "source", "fans"}
+            }
+            and src.get("fans", {}).keys() == old.get("fans", {}).keys()
             for src in designs
         ),
         "Unexpected change outside assemblies",
@@ -169,14 +183,22 @@ def compare(
             == circuits,
             "Changed circuit identity",
         )
+        if "fan" in initial:
+            tag = initial["fan"]["mark"]
+            require(
+                after["fan"]["mark"] == tag
+                and (key in requested or old["fans"][tag] == new["fans"][tag]),
+                "Reassigned room fan " + key,
+            )
         if key not in requested:
             require(
                 initial.keys() == after.keys()
                 and initial.get("thermal") == after.get("thermal")
+                and initial.get("fan") == after.get("fan")
                 and all(
                     abs(after[k] - v) < 1e-5
                     for k, v in initial.items()
-                    if k not in {"unit", "thermal"}
+                    if k not in {"unit", "thermal", "fan"}
                 ),
                 "Protected room change " + key,
             )
@@ -220,6 +242,19 @@ def compare(
                 info[stage],
             )
             results.append(v)
+            if fan := reports[i]["layout"][key].get("fan"):
+                printed(
+                    [
+                        number,
+                        label,
+                        fan["mark"],
+                        fan["selected"],
+                        f"{fan['clean_pa']:.2f}",
+                        f"{fan['loaded_pa']:.2f}",
+                        f"{fan['loaded_w']:.2f}",
+                        f"{fan['retained_fraction']:.3%}",
+                    ]
+                )
             printed(
                 [
                     number,

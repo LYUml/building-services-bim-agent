@@ -113,9 +113,26 @@ class Book:
 
 def filter_rows(book, plan):
     rows, checks = [], []
+    limits = []
     for tag, trial in plan["filter_response"].items():
         steady = trial.get("unchanged_speed")
         reset = trial["reset"]
+        group = plan["fans"][tag]
+        if "minimum_retained_fraction" in group:
+            end = min(sorted(trial["retained"]), key=trial["retained"].get)
+            fraction = trial["retained"][end]
+            required = group["minimum_retained_fraction"]
+            limits.append(
+                [
+                    tag,
+                    group["unit"],
+                    group["selected"],
+                    end,
+                    f"{required:.3%}",
+                    f"{fraction:.3%}",
+                    f"{100 * (fraction - required):+.3f}",
+                ]
+            )
         if not steady:
             status = trial["reason"]
         elif trial["input_over_limit"]:
@@ -155,6 +172,14 @@ def filter_rows(book, plan):
         ["Fan", "Boundary", "Clean", "Reset", "Pa", "Input W", "Check"],
         checks,
     )
+    if limits:
+        book.rows(
+            "Minimum terminal delivery under filter loading",
+            "Lowest predicted fraction before a speed reset. Margin in percentage points. Small margins require additional testing and control verification.",
+            [43, 129, 211, 397, 498, 591, 694],
+            ["Fan", "Unit", "Option", "End", "Required", "Predicted", "Margin"],
+            limits,
+        )
     book.rows(
         "Predicted branch response",
         "Volumes in m3/h. Quadratic allowances, fixed balancing and filter resistance. Verify reset and simultaneous delivery by measurement.",
@@ -168,6 +193,7 @@ def reselection_rows(book, plan, comparison):
     duties = []
     reasons = []
     pipes = []
+    drives = []
     for key, row in sorted(comparison["room_changes"].items()):
         number = plan["room_numbers"][key]
         short = row["previous_shortfall"]
@@ -182,6 +208,19 @@ def reselection_rows(book, plan, comparison):
         )
         for label, stage in [("Prior", "before"), ("Issued", "after")]:
             v = row[stage]
+            if fan := v.get("fan"):
+                drives.append(
+                    [
+                        number,
+                        label,
+                        fan["mark"],
+                        fan["selected"],
+                        f"{fan['clean_pa']:.2f}",
+                        f"{fan['loaded_pa']:.2f}",
+                        f"{fan['loaded_w']:.2f}",
+                        f"{fan['retained_fraction']:.3%}",
+                    ]
+                )
             duties.append(
                 [
                     number,
@@ -212,6 +251,23 @@ def reselection_rows(book, plan, comparison):
         ["Room", "Unit", "Capacity gap W", "Unit gap m3/h", "Terminal gap m3/h"],
         reasons,
     )
+    if drives:
+        book.rows(
+            "Recirculation fan change",
+            "Sum of inlet and outlet path losses. Loaded head and electrical input use reset speed. Retained flow is the lowest fraction before reset.",
+            [43, 111, 188, 254, 428, 519, 617, 708],
+            [
+                "Room",
+                "Stage",
+                "Fan",
+                "Option",
+                "Clean Pa",
+                "Loaded Pa",
+                "Loaded W",
+                "Retained",
+            ],
+            drives,
+        )
     book.rows(
         "Equipment and air distribution",
         f"{comparison['unchanged_terminals']} terminals outside the released rooms checked. Each pair has one supply and one return.",

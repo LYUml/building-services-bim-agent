@@ -191,11 +191,31 @@ def _response(source, plan, tag, fan):
     )
 
 
+def check(source, plan, tag, fan):
+    """Enforce requested delivery before reset on all connected branches."""
+    response = _response(source, plan, tag, fan)
+    limit = source["fans"][tag].get("minimum_retained_fraction")
+    if limit is not None:
+        if response["status"] == "pending":
+            raise ValueError(
+                "Unverified filter response at " + tag + " / " + response["reason"]
+            )
+        if response["input_over_limit"]:
+            raise ValueError("Electrical limit before speed reset at " + tag)
+        retained = response["retained"]
+        end = min(retained, key=retained.get)
+        if retained[end] < limit - 1e-9:
+            raise ValueError(
+                f"Filter retention at {tag} / {end} {retained[end]:.4%} below {limit:.4%}"
+            )
+    return response
+
+
 def evaluate(source, plan):
     """Run once on issued sections after coordination and any resizing."""
     if "fans" in plan:
         plan["filter_response"] = {
-            tag: _response(source, plan, tag, fan)
+            tag: check(source, plan, tag, fan)
             for tag, fan in sorted(plan["fans"].items())
         }
     return plan
