@@ -284,7 +284,7 @@ def coordinate(groups, air, *, check_services=None):
     )
 
 
-def coordinated_services(model, b, scene, air):
+def coordinated_services(model, b, scene, air, *, route_choices=None):
     """Use the same service and access checks for layout and resizing."""
     services = None
     if "condensate" in air or "heat_rejection" in air or "separate_exhaust" in air:
@@ -293,7 +293,11 @@ def coordinated_services(model, b, scene, air):
         obstacles = bank_drain.architecture(model)
         site = bank_dx.site(model, air) if "heat_rejection" in air else None
         separate = (
-            bank_exhaust_route.prepare(model, scene, air)
+            (
+                route_choices
+                if route_choices is not None
+                else bank_exhaust_route.prepare(model, scene, air)
+            )
             if "separate_exhaust" in air
             else None
         )

@@ -131,6 +131,7 @@ def compare(
     review_contact=True,
     review_register=True,
     review_prestart=True,
+    review_intake=True,
 ):
     attempts = {}
     candidates = {}
@@ -394,6 +395,14 @@ def compare(
         )
         if study:
             response["prestart_study"] = study
+    if selected and review_intake and not legacy:
+        from . import bank_intake
+
+        selected, study = bank_intake.compare(
+            m, b, selected, candidates, accepted, attempts, test, folder
+        )
+        if study:
+            response["intake_study"] = study
     status = "selected" if selected else "hold"
     record = dict(
         **response,
@@ -433,6 +442,11 @@ def compare(
             " Test one first-hour bypass control on a coincident cooling and trim peak."
             " Retain the parent unless the peak falls by at least 1% and 0.1 kW"
             " without more annual electricity or worse occupied service."
+        )
+    if "intake_study" in response:
+        record["stop"] += (
+            " Check one equal-duty make-up relocation. Preserve the parent on a"
+            " worse source alignment, receiver hold or changed service."
         )
     if review is None:
         for path, pair in snapshots.items():

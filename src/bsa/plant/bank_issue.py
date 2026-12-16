@@ -319,7 +319,11 @@ def run(
             bank_exhaust.reconcile(live)
         bank_drain.compare_annual(live, b)
         live["comparison"] = record
+        from . import bank_weather
+
+        live["weather_review"] = bank_weather.calculate(m, b, live, d / "annual")
         details = dict(
+            weather_review=bank_weather.summary(live["weather_review"]),
             comparison=str(study / "comparison.json"),
             selected=record["selected"],
             annual_status=simulation["status"],
@@ -414,6 +418,7 @@ def run(
         construction_approved=False,
         measured_airflow=False,
         measurement_plan=bank_field.summary(test_plan),
+        **({"weather_review": details["weather_review"]} if simulated else {}),
         **(
             dict(
                 annual_proof=digest(d / "annual/proof.json"),

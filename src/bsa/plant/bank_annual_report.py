@@ -205,6 +205,12 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         from .bank_prestart import report as prestart_report
 
         prestart_report(record, annual, page, text, row, checks)
+    if "weather_review" in live:
+        from .bank_weather import report as weather_report
+
+        weather_report(
+            live["weather_review"], record.get("intake_study"), page, text, row, checks
+        )
     if trial := record["attempts"].get("seasonal"):
         selected = (
             record.get("pressure_study", {}).get(

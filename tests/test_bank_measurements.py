@@ -49,6 +49,36 @@ def system():
     return m, v, r, h, plan
 
 
+def test_duct_speed_note_keeps_clear_of_title_and_panel(system):
+    model, live, _, _, plan = deepcopy(system)
+    live["measurement_plan"] = plan
+    live["weather_review"] = dict(
+        openings={
+            row["weather"]["mark"]: dict(duct_ms=1.2)
+            for unit in plan["units"].values()
+            for row in unit["sides"].values()
+        }
+    )
+    sheet = bank_schematic.sheets(live)["M-201"](model, None, live)
+    drawing_document.validate(sheet)
+    cad, _ = drawing_document.author(sheet)
+    labels = [v.dxf for v in cad.modelspace().query("TEXT") if v.dxf.layer == "H-NOTE"]
+    assert sum(x.text == "Duct 1.20 m/s" for x in labels) == 2
+    rows = sorted(
+        (x.insert.y, x.height)
+        for x in labels
+        if x.text.startswith(
+            ("Field checks", "Use the native marks", "Duct speeds use")
+        )
+    )
+    assert len(rows) == 3
+    cursor = 49
+    for y, h in rows:
+        assert y >= cursor + 4
+        cursor = y + h
+    assert cursor <= 102 - 4
+
+
 def test_measurement_plan_and_native_labels(system, tmp_path):
     model, v, r, h, plan = deepcopy(system)
     assert bank_field.summary(plan) == dict(

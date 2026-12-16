@@ -79,7 +79,7 @@ def branch(page, rooms, marks, side, x, cy, row):
         )
 
 
-def panel(page, plan, part, cy):
+def panel(page, plan, part, cy, exposure=None):
     ah, start, count = part
     unit = plan["units"][ah]
     sides = unit["sides"]
@@ -122,6 +122,9 @@ def panel(page, plan, part, cy):
         page.text(16, y + 6, weather["mark"], 4, True)
         page.text(16, y - 12, "D%.0f" % weather["diameter_mm"], 3.7)
         page.text(16, y - 22, "%.1f L/s" % weather["target_lps"], 3.7)
+        if exposure:
+            duct = exposure["openings"][weather["mark"]]
+            page.text(16, y - 29, "Duct %.2f m/s" % duct["duct_ms"], 3.5)
         page.text(
             84,
             cy + (43 if d == 1 else -32),
@@ -181,22 +184,32 @@ def plate(m, level, live, *, index):
         3.6,
     )
     for i, part in enumerate(list(panels(live))[index : index + 2]):
-        panel(page, plan, part, 422 - i * 222)
+        panel(page, plan, part, 422 - i * 222, live.get("weather_review"))
     page.line(6, 311, 830, 311)
     page.line(6, 102, 830, 102)
-    page.text(16, 84, "Field checks", 5, True)
+    # Keep the two or three rows inside the band above the title at y=49.
+    weather = "weather_review" in live
+    heading, instruction = (87, 73) if weather else (84, 64)
+    page.text(16, heading, "Field checks", 5, True)
     page.text(
         111,
-        84,
+        heading,
         "Read each terminal and both fan streams at a stable duty. Measure intake and relief independently. Verify the mixed air fraction.",
         3.8,
     )
     page.text(
         16,
-        64,
+        instruction,
         "Use the native marks and measurement plan for test locations. Confirm each pressure basis with the fan supplier. Room codes correspond to M-101.",
         3.8,
     )
+    if weather:
+        page.text(
+            16,
+            59,
+            "Duct speeds use the round connections. Confirm grille free areas, wind and exhaust re-entry separately. See the station weather review.",
+            3.8,
+        )
     return page.doc
 
 

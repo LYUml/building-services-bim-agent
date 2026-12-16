@@ -150,6 +150,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             bounded_margins="search_pa" in prior_record.get("pressure_study", {}),
             review_contact="wet_hold_h" in prior_record,
             review_prestart="prestart_study" in prior_record,
+            review_intake="intake_study" in prior_record,
             review_register="control_register"
             in prior_record.get("revision_trials", {}),
             basis=anchor,
@@ -226,6 +227,12 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             + sum(v["status"] != "infeasible" for v in record["attempts"].values()),
             annual=bank_feedback.decision(plan, result),
         )
+        if "weather_review" in issue:
+            from . import bank_weather
+
+            live["weather_review"] = bank_weather.calculate(m, b, live, d / "annual")
+            details["weather_review"] = bank_weather.summary(live["weather_review"])
+            same(issue["weather_review"], details["weather_review"], "station exposure")
     from . import bank_exhaust
 
     same(

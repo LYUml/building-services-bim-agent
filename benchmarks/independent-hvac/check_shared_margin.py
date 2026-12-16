@@ -302,13 +302,14 @@ def proposed_power(plan, air, captured):
     return result
 
 
-def issued_design(rec, name, expected, final, brief):
+def issued_design(rec, name, expected, final, brief, *, control=None):
     """A later prestart choice may add only the scheduled control on active units."""
+    control = control or rec["selected"]
     next_step = rec.get("prestart_study")
     if next_step:
         require(next_step["parent"] == name, "wrong control parent")
     if not next_step or next_step["status"] == "retained":
-        require(rec["selected"] == name and expected == final, "fixed duty decision")
+        require(control == name and expected == final, "fixed duty decision")
         return
     air = brief["shared_alternative"]["shared_air"]
     rule = dict(
@@ -321,7 +322,7 @@ def issued_design(rec, name, expected, final, brief):
         and not next_step["holds"]
         and next_step["rule"] == rule
         and next_step["dispatch"]
-        and rec["selected"] == "prestart"
+        and control == "prestart"
         and rec["attempts"]["prestart"]["parent"] == name,
         "prestart selection",
     )
@@ -404,12 +405,16 @@ def audit(root, data, sources, brief, watts, text, energy_check):
     require(
         study["status"] == ("selected" if safe else "retained"), "fixed duty selection"
     )
+    from check_bank_weather import handoff
+
+    control, design = handoff(root, rec)
     issued_design(
         rec,
         "resize" if safe else parent,
         plans[int(safe)],
-        read(root / "plan.json"),
+        design,
         brief,
+        control=control,
     )
     if gaps := stats.get("optional_gap_pa"):
         require(

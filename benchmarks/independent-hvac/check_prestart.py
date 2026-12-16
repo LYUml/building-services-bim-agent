@@ -12,6 +12,7 @@ from check_program import read, require, sha
 from check_shared_annual import calculate, close
 import check_shared_dx
 import check_service_revision
+import check_bank_weather
 
 
 def energy(root, plan, watts):
@@ -193,13 +194,15 @@ def audit(ifc, brief, root, capture, digest, *, room_capture=None):
     log = read(study / "comparison.json")
     info = log["prestart_study"]
     issue = read(root / "issue.json")
+    control, design = check_bank_weather.handoff(root, log)
     require(
         sha(study / "comparison.json") == issue["comparison_sha256"]
         and log == live["comparison"]
         and info["rule"] == rule
         and not info["holds"]
         and info["status"] == "selected"
-        and log["selected"] == issue["selected"] == "prestart",
+        and log["selected"] == issue["selected"]
+        and control == "prestart",
         "selection",
     )
     parent = info["parent"]
@@ -213,7 +216,7 @@ def audit(ifc, brief, root, capture, digest, *, room_capture=None):
         require(sha(path) == log["attempts"][name]["proposal"], "proposal " + name)
         designs.append(read(path))
     first, last = designs
-    require(last == read(root / "plan.json"), "issued source")
+    require(last == design, "issued source")
     watts = live["separate_exhaust"]["clean_w"]
     require(close(watts, dx["separate_fans_w"], 1e-5), "additional fans")
     data = [
@@ -238,6 +241,18 @@ def audit(ifc, brief, root, capture, digest, *, room_capture=None):
         " ".join(t.extract_text().split())
         for t in PdfReader(root / "Performance.pdf").pages
     )
+    exposure = {}
+    if "intake_study" in log or "weather_review" in live:
+        exposure = check_bank_weather.audit(root, capture, task, live, actual, text)
+        result, _, coil_test, _ = energy(
+            study / "intake", read(root / "plan.json"), watts
+        )
+        require(
+            result == new
+            and coil_test.keys() == test.keys()
+            and all(np.array_equal(test[k], coil_test[k]) for k in test),
+            "changed coil history after make-up relocation",
+        )
     require(
         "Preconditioning and peak electricity" in text
         and f"Reopened model / {reopened['peak_kw']:.4f} kW peak hourly mean / {reopened['kwh']:.3f} kWh HVAC electricity"
@@ -309,6 +324,7 @@ def audit(ifc, brief, root, capture, digest, *, room_capture=None):
     )
     return dict(
         manifest=digest,
+        **({"weather_review": exposure} if exposure else {}),
         coils=units,
         room_controls=len(expected),
         ports=dx["ports"],
