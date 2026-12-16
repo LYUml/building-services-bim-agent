@@ -22,7 +22,8 @@ def change(path, edit):
 
 
 def test_registered():
-    assert "bsa.roomair.delivery.run" in OPERATIONS
+    assert "bsa.plant.routed_delivery.run" in OPERATIONS
+    assert "bsa.roomair.delivery.run" not in OPERATIONS
     assert any(
         row["cli"] == "bsa coordination deliver-hvac"
         and row["mcp"] == "bsa_deliver_hvac"

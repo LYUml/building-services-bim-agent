@@ -23,7 +23,9 @@ DIRECT_TOOLS = {
 async def audit():
     source=Path(mcp_server.__file__)
     tree=ast.parse(source.read_text(encoding='utf-8'))
-    routes={};all_operations=set()
+    routes = {}
+    resources = {}
+    all_operations = set()
     for node in ast.walk(tree):
         if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):continue
         decorators=[d.func.attr for d in node.decorator_list
@@ -31,9 +33,17 @@ async def audit():
         operations=sorted({call.args[0].value for call in ast.walk(node)
             if isinstance(call,ast.Call) and isinstance(call.func,ast.Name)
             and call.func.id=='invoke' and call.args and isinstance(call.args[0],ast.Constant)})
-        all_operations.update(operations)
+        if 'tool' in decorators or 'resource' in decorators:
+            all_operations.update(operations)
+        if 'resource' in decorators:
+            resources[node.name] = operations
         if 'tool' in decorators:routes[node.name]=operations
-    if all_operations!=OPERATIONS:raise ValueError('MCP routes and fixed worker whitelist differ')
+    if all_operations != OPERATIONS:
+        raise ValueError(
+            f'MCP routes and fixed worker whitelist differ. '
+            f'Unregistered routes {sorted(all_operations - OPERATIONS)}. '
+            f'Unused workers {sorted(OPERATIONS - all_operations)}'
+        )
     direct = {name for name, operations in routes.items() if not operations}
     if direct != DIRECT_TOOLS.keys():
         raise ValueError(f'Direct MCP tools differ from the reviewed set: {sorted(direct ^ DIRECT_TOOLS.keys())}')
@@ -64,6 +74,7 @@ async def audit():
     return dict(schema='bsa.mcp-contract-audit/1',source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
         python=sys.version.split()[0],sdk_version=mcp_server.SDK_VERSION,
         tools=rows,tool_count=len(rows),worker_operation_count=len(OPERATIONS),
+        resource_worker_operations=resources,
         exact_route_coverage=True,unknown_fields_rejected=True,host_runtime_fields_excluded=True,
         direct_read_only_catalogues=sorted(name for name in direct if DIRECT_TOOLS[name]),
         direct_operation='bsa_save_json: fresh declarative JSON only; downstream validation required',
