@@ -119,22 +119,11 @@ def fan_limits(plan, brief, performance):
     return result
 
 
-class Balance:
-    """Accumulate worst simultaneous residuals without filling a missing timestamp."""
+class Residuals:
+    """Track out-of-tolerance counts and the time of the largest discrepancy."""
 
-    def __init__(self, plan, curves, state="clean"):
-        self.plan = plan
-        self.pressure_key = "loaded_pa" if state == "loaded" else "required_pa"
-        if state not in ("clean", "loaded") or any(
-            self.pressure_key not in s
-            for unit in plan["units"].values()
-            for s in unit["sides"].values()
-        ):
-            raise ValueError("Unsupported filter state for this issue")
-        self.curves = curves
-        self.out_of_range = {}
+    def __init__(self):
         self.results = {}
-        self.criteria = plan["criteria"]
 
     def check(self, stamp, key, observed, expected, tolerance, *, minimum=False):
         difference = expected - observed if minimum else abs(observed - expected)
@@ -150,6 +139,24 @@ class Balance:
                 deviation=difference,
                 minimum=minimum,
             )
+
+
+class Balance(Residuals):
+    """Accumulate worst simultaneous residuals without filling a missing timestamp."""
+
+    def __init__(self, plan, curves, state="clean"):
+        self.plan = plan
+        self.pressure_key = "loaded_pa" if state == "loaded" else "required_pa"
+        if state not in ("clean", "loaded") or any(
+            self.pressure_key not in s
+            for unit in plan["units"].values()
+            for s in unit["sides"].values()
+        ):
+            raise ValueError("Unsupported filter state for this issue")
+        self.curves = curves
+        self.out_of_range = {}
+        super().__init__()
+        self.criteria = plan["criteria"]
 
     def sample(self, stamp, row):
         c = self.criteria
@@ -328,6 +335,40 @@ class Balance:
                     )
 
 
+def coverage(expected, spec, summary):
+    """Data quality checks shared by field logs using the same unit map."""
+    channels = summary["channels"]
+    missing = sorted(expected.keys() - channels.keys())
+    pending = []
+    if missing:
+        pending.append("Unmapped stations")
+    if summary["gaps"]:
+        pending.append("Sampling gaps")
+    if any(c["missing"] for c in channels.values()):
+        pending.append("Missing samples")
+    if not isinstance(spec.get("instruments"), str) or not spec["instruments"].strip():
+        pending.append("Instrument IDs")
+    if spec.get("conditions_confirmed") is not True:
+        pending.append("Confirm design conditions and test locations")
+    first, last = (date.fromisoformat(summary[k][:10]) for k in ("first", "last"))
+    if (
+        first != last
+        or first > date.today()
+        or not spec.get("calibration_due")
+        or date.fromisoformat(spec["calibration_due"]) < last
+    ):
+        pending.append("Single valid test day with calibration")
+    for name, stats in channels.items():
+        if stats["samples"] == 0:
+            continue
+        if stats["unit"] == "degC":
+            field.number(stats["minimum"], 0, 60)
+            field.number(stats["maximum"], 0, 60)
+        if stats["unit"] == "m/s":
+            field.number(stats["maximum"], 0, 20)
+    return missing, pending
+
+
 def review(plan, fingerprint, record, spec, curves):
     if spec.get("template_sha256") != fingerprint:
         raise ValueError("Channel map belongs to another issue")
@@ -351,27 +392,8 @@ def review(plan, fingerprint, record, spec, curves):
     screen = Balance(plan, curves, state)
     service = {"rooms": {k: {"air": r} for k, r in plan["rooms"].items()}}
     summary = air_log.reduce_log(record, spec, service=service, observer=screen.sample)
-    channels = summary["channels"]
-    missing = sorted(expected.keys() - channels.keys())
-    pending = ["Outside fan curve " + name for name in screen.out_of_range]
-    if missing:
-        pending.append("Unmapped stations")
-    if summary["gaps"]:
-        pending.append("Sampling gaps")
-    if any(c["missing"] for c in channels.values()):
-        pending.append("Missing samples")
-    if not isinstance(spec.get("instruments"), str) or not spec["instruments"].strip():
-        pending.append("Instrument IDs")
-    if spec.get("conditions_confirmed") is not True:
-        pending.append("Confirm design conditions and test locations")
-    first, last = (date.fromisoformat(summary[k][:10]) for k in ("first", "last"))
-    if (
-        first != last
-        or first > date.today()
-        or not spec.get("calibration_due")
-        or date.fromisoformat(spec["calibration_due"]) < last
-    ):
-        pending.append("Single valid test day with calibration")
+    missing, pending = coverage(expected, spec, summary)
+    pending.extend("Outside fan curve " + name for name in screen.out_of_range)
     flags = {name: r for name, r in screen.results.items() if r["outside"]}
     traverse = summary["simultaneous"]["cooling"]
     for k, room in plan["rooms"].items():
@@ -380,14 +402,7 @@ def review(plan, fingerprint, record, spec, curves):
             pending.append("Cooling traverse " + k)
         if stats and stats["below_limit"]:
             flags[k + "/cooling_distribution"] = stats
-    for name, stats in channels.items():
-        if stats["samples"] == 0:
-            continue
-        if stats["unit"] == "degC":
-            field.number(stats["minimum"], 0, 60)
-            field.number(stats["maximum"], 0, 60)
-        if stats["unit"] == "m/s":
-            field.number(stats["maximum"], 0, 20)
+
     if any(r["samples"] != summary["timestamps"] for r in screen.results.values()):
         pending.append("Incomplete simultaneous balance")
     return dict(

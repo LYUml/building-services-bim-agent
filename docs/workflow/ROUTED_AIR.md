@@ -194,6 +194,21 @@ The bounded search checks complete pipe arrangements in routing order. A shorter
 * Check every extract and outdoor unit against every intake using plan circles enclosing the equipment. Test the smallest edge gap. For 8,760 station hours with simultaneous operation, count moving winds which carry a source downwind towards the intake within the sum of both plan radii. Apply bearing shifts of −10°, −5°, 0°, +5° and +10° and compare the maximum per pair against the brief. Elevation difference is reported separately. Calm hours contribute no direction. This sensitivity cannot establish local pressure, plume concentration, actual run hours, measured airflow or re-entry.
 * The issue checks the selected position again from Revit and prints station identity, weather digest, receiver contributions, alternative copper lengths and hours in the performance report. The independent checker rebuilds prismatic filled openings from the raw IFC, reprojects alternative outdoor positions from the two pipe axes and checks the report against a separate wind sector calculation. Confirm equipment support, airflow evidence and site conditions before design approval.
 
+### Plan a cooling test and review simultaneous readings
+
+The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.
+
+Use `bsa_check_routed_measurements` with the issued folder, its separately retained `receipt_sha256` and a fresh `out`. Omit `record` and `mapping` to generate the channel map. For an earlier room layout without a field plan, the reader can reconstruct it from the authenticated issue. Keep each log, map and review separate from the issued files.
+
+```powershell
+bsa coordination check-routed-measurements First --receipt-sha256 $receipt --out Stations
+bsa coordination check-routed-measurements First --receipt-sha256 $receipt --record Cooling.csv --mapping CleanMap.json --out CoolingCheck
+```
+
+Complete a copy of `channel-map.json`. Keep the two fingerprints, target names and station IDs. Map the CSV column names and units. Include the ISO timestamp column, sampling interval and tolerance in seconds, instrument IDs, calibration due date, test conditions confirmation, source and evidence type (`instrument_export` or `synthetic`). Use a single test day. Use separate logs for `filter_state` values `clean` and `loaded` at their respective design reset speeds. Measure total pressure rise, including the velocity pressure difference where applicable. A single static pressure is insufficient.
+
+The project screen compares simultaneous terminal and hood flows, end sums against unit readings, both sides of series fans and each room's supply against combined return and extract. Flow and balance tolerances are 10% of target. The total pressure rise tolerance of 5 Pa is a study choice. The cooling traverse reuses the split system project screen at four plan locations and 0.1, 0.6 and 1.1 m above finished floor. It applies the stored draft temperature and air speed criteria at each timestamp. Read `review.json` for the worst times and stations, missing channels and pending evidence. A missing reading is never zero. A synthetic run can detect failures but cannot close a field hold. With a log the CLI exits 2 for pending or failed checks. No screen authorises construction or automatic alteration of an installed system.
+
 ### Re-select the room system after a load change
 
 For a changed use or internal gain, first establish the revised room load and recirculation requirement. Retain the first issue and receipt. Use a `bsa.routed-load-change/1` order **only when the room's whole local arrangement can be replaced**. Provide the new absolute load inputs for each affected room. Omit all positions, equipment choices and unaffected rooms. This example adds 210 W to room B in the preceding brief.

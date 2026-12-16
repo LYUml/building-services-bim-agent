@@ -60,6 +60,8 @@ def catalogue():
                  'timestamped CSV, channel map and optional issued model','same-time supply and return, timing gaps and cooling traverse excursions'))
     rows.append(('split commissioning','bsa coordination check-split-measurements','bsa_check_split_measurements',
                  'issued model and linked field evidence','field sheets, point readings, supply and return balance, static, drainage and window checks'))
+    rows.append(('routed air commissioning','bsa coordination check-routed-measurements','bsa_check_routed_measurements',
+                 'room layout issue and retained receipt with optional CSV and channel map','native stations, simultaneous fan and room balance, cooling traverse and missing evidence'))
     rows.append(('shared air commissioning','bsa coordination check-shared-measurements','bsa_check_shared_measurements',
                  'sealed shared issue, retained digest and optional CSV and map at one filter condition','station map, simultaneous fan and branch balance, room outdoor estimates and cooling traverses'))
     rows.append(('room installation review','bsa coordination review-room-air','bsa_review_room_air',
@@ -158,6 +160,12 @@ def configure(sub):
     shared.add_argument('--out',type=Path,required=True)
     shared.add_argument('--record',type=Path)
     shared.add_argument('--mapping',type=Path)
+    test=commands.add_parser('check-routed-measurements',help='Prepare a station map or check a simultaneous cooling log against an issued room layout')
+    test.add_argument('issued',type=Path)
+    test.add_argument('--receipt-sha256',required=True)
+    test.add_argument('--out',type=Path,required=True)
+    test.add_argument('--record',type=Path)
+    test.add_argument('--mapping',type=Path)
     wind=commands.add_parser('optimize-outdoor-wind',help='Compare wind exposure at alternative condenser positions')
     for key in ('model','brief','issued'):wind.add_argument(key,type=Path)
     wind.add_argument('--out',required=True,type=Path)
@@ -337,6 +345,9 @@ def dispatch(args):
     elif args.operation=='check-split-measurements':
         from .split_system.field import run
         result=run(args.model,args.brief,args.issued,args.measurements,args.out,record=args.record,mapping=args.mapping)
+    elif args.operation=='check-routed-measurements':
+        from .plant.routed_measurements import run
+        result=run(args.issued,args.receipt_sha256,args.out,record=args.record,mapping=args.mapping)
     elif args.operation=='check-shared-measurements':
         from .plant.bank_measurements import run
         result=run(args.issued,args.manifest_sha256,args.out,record=args.record,mapping=args.mapping)
@@ -479,6 +490,6 @@ def dispatch(args):
         return 2
     if args.operation=='review-air-design':
         return 0 if result['status']=='pass' else 2
-    if args.operation=='check-shared-measurements' and args.record:
+    if args.operation in ('check-shared-measurements','check-routed-measurements') and args.record:
         return 0 if result['status']=='within_screen' else 2
     return 2 if args.operation in ('rooms','module') and result['execution']['status']!='completed' else 0

@@ -53,6 +53,11 @@ def bind(folder, out, ifc_sha256, order):
         room_reselection.check_order(order)
     else:
         _check_terminal_order(order)
+    return sealed(folder, out, order["previous_sha256"], ifc_sha256)
+
+
+def sealed(folder, out, receipt_sha256, ifc_sha256=None):
+    """Bind the issued source, model and separate review without a design change."""
     folder = Path(folder).resolve()
     if not workspace.allowed(folder) or out.is_relative_to(folder):
         raise ValueError("Use a separate project directory for the revised issue")
@@ -67,7 +72,9 @@ def bind(folder, out, ifc_sha256, order):
             raise ValueError("Missing or changed previous " + name)
         return p
 
-    issue = read_json(check("routed-issue.json", order["previous_sha256"]))
+    issue = read_json(check("routed-issue.json", receipt_sha256))
+    if ifc_sha256 is None:
+        ifc_sha256 = issue["ifc_sha256"]
     if (
         issue["schema"] != "bsa.routed-air-issue/1"
         or issue["status"] != "issued_for_review"
@@ -95,6 +102,8 @@ def bind(folder, out, ifc_sha256, order):
             raise ValueError("Changed room layout brief")
     if "report" in issue:
         check("Air performance.pdf", issue["report"]["sha256"])
+    if "measurement_plan" in issue:
+        check("air-test.json", issue["measurement_plan"]["sha256"])
     for sheet, row in issue["drawings"].items():
         if not re.fullmatch(r"M-[0-9]+", sheet):
             raise ValueError("Unknown prior drawing " + sheet)

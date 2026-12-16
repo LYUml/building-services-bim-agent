@@ -380,6 +380,16 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                     plan, receipt, name, target / "reopened/source-export.dxf"
                 )
         stage = "report"
+        measurement = None
+        if study is not None:
+            from . import routed_measurements
+
+            stations = routed_measurements.stations(plan, receipt, proof)
+            save(out / routed_measurements.FILE, stations)
+            measurement = dict(
+                routed_measurements.summary(stations),
+                sha256=digest(out / routed_measurements.FILE),
+            )
         report_draft = out / "host/Review.pdf"
         pages = routed_report.publish(
             report_draft, plan, receipt, proof, docs, comparison if revision else None
@@ -426,6 +436,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
             ),
             **(dict(revision=revision) if revision else {}),
             plan_sha256=digest(out / "plan.json"),
+            **(dict(measurement_plan=measurement) if measurement else {}),
             revit_exit_code=status,
             native_review=proof,
             report=dict(
@@ -485,7 +496,15 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
         (out / "host/Unissued.rvt").rename(final)
         try:
             report_draft.rename(pdf)
-            if issue_audit.certificate(out) != proof or digest(pdf) != report_hash:
+            if (
+                issue_audit.certificate(out) != proof
+                or digest(pdf) != report_hash
+                or measurement
+                and (
+                    digest(out / routed_measurements.FILE) != measurement["sha256"]
+                    or read_json(out / routed_measurements.FILE) != stations
+                )
+            ):
                 raise ValueError("Native evidence changed at promotion")
             save(out / "routed-issue.json", result)
         except Exception:

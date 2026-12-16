@@ -228,10 +228,11 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
     for key, choice in survey["issued"].items():
         unit = choice["unit"]
         number = plan["room_numbers"][key]
+        # The plotted IFC number can differ from the stable native room key.
         (room,) = [
             r
             for r in native["enclosures"]
-            if r["kind"] == "Room" and r["number"] == number
+            if r["kind"] == "Room" and r["number"] == key
         ]
         (loop,) = room["loops"]
         p = sh.Polygon([v[:2] for edge in loop for v in edge[:-1]])

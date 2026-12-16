@@ -610,6 +610,16 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         report["exterior"] = check_routed_exterior.verify(
             model, source, folder, issue, elements, fields, weather
         )
+    if "measurement_plan" in issue or (folder / "air-test.json").exists():
+        import check_routed_measurements
+
+        require(
+            "report" in issue and "measurement_plan" in issue,
+            "Station schedule missing",
+        )
+        report["measurement_plan"] = check_routed_measurements.verify(
+            folder, issue, source, native, fields
+        )
     if "layout_sha256" in issue or (folder / "layout.json").exists():
         import check_room_layout
 

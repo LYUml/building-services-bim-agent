@@ -650,6 +650,68 @@ def exterior_rows(book, r):
         )
 
 
+def station_rows(book, z):
+    book.rows(
+        "Cooling test locations",
+        "No field data. Use air-test.json for coordinates and station IDs. Confirm access and instrument calibration. Hold incomplete layouts for a site plan.",
+        [42, 153, 283, 416, 558, 679],
+        [
+            "Room",
+            "Revit room ID",
+            "Supply ends",
+            "Return / extract",
+            "Each side L/s",
+            "Traverse",
+        ],
+        [
+            [
+                key,
+                str(r["id"]),
+                str(len(r["supply"])),
+                str(len(r["extract"])),
+                f"{r['target_lps']:.2f}",
+                "12 points" if len(r["traverse"]) == 12 else "Site review",
+            ]
+            for key, r in z["rooms"].items()
+        ],
+    )
+    book.rows(
+        "Simultaneous flow measurements",
+        "Read the unit and all terminal or weather stations together. Check each end and each balance within 10% of design. Record missing channels.",
+        [42, 186, 342, 474, 607],
+        ["Circuit", "Unit", "Air path", "End count", "Design L/s"],
+        [
+            [k, r["unit"], r["system"], str(len(r["ends"])), f"{r['target_lps']:.2f}"]
+            for k, r in z["circuits"].items()
+        ],
+    )
+    if z["fans"]:
+        book.rows(
+            "Fan test settings",
+            "Use separate clean and loaded logs at reset speed. Check total pressure rise within 5 Pa as a project screen. Verify the measurement planes.",
+            [42, 175, 296, 412, 538, 683],
+            [
+                "Fan group",
+                "Unit",
+                "Clean Pa",
+                "Speed ratio",
+                "Loaded Pa",
+                "Speed ratio",
+            ],
+            [
+                [
+                    k,
+                    r["unit"],
+                    f"{r['clean_pa']:.2f}",
+                    f"{r['clean_speed']:.4f}",
+                    f"{r['loaded_pa']:.2f}",
+                    f"{r['loaded_speed']:.4f}",
+                ]
+                for k, r in z["fans"].items()
+            ],
+        )
+
+
 def publish(path, plan, receipt, proof, drawings, comparison):
     book = Book(path, plan)
     pressure = plan["pressure"]
@@ -1442,4 +1504,8 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             )
     if "exterior" in plan:
         exterior_rows(book, plan["exterior"])
+    if "room_layout" in plan:
+        from . import routed_measurements
+
+        station_rows(book, routed_measurements.stations(plan, receipt, proof))
     return book.finish()

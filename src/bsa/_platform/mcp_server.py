@@ -159,6 +159,11 @@ def create_server(*,execute_options=None,pdftoppm=None,report_font=None,fds_rele
         return invoke("bsa.split_system.field.run",local(model),local(brief),local(issued),local(measurements),local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
 
     @server.tool(annotations=write)
+    def bsa_check_routed_measurements(issued:str,receipt_sha256:str,out:str,record:str|None=None,mapping:str|None=None)->dict[str,Any]:
+        """Read a routed room layout and retained receipt. Omit both optional arguments for a cooling traverse and channel map. Otherwise provide the original CSV record and completed mapping. Identify evidence as synthetic or instrument_export with source and clean or loaded filter_state at reset speed. Compare readings at the same timestamp. Use a new output outside the issue."""
+        return invoke("bsa.plant.routed_measurements.run",local(issued),receipt_sha256,local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
+
+    @server.tool(annotations=write)
     def bsa_check_shared_measurements(issued:str,manifest_sha256:str,out:str,record:str|None=None,mapping:str|None=None)->dict[str,Any]:
         """Prepare a shared-air channel map or check timed CSV readings against the sealed transfer. Use separate logs and maps for clean filters and an explicitly modelled loaded state. Set filter_state in the map. Keep the review outside the issue."""
         return invoke("bsa.plant.bank_measurements.run",local(issued),manifest_sha256,local(out),record=local(record) if record else None,mapping=local(mapping) if mapping else None)
