@@ -3,7 +3,7 @@
 from copy import deepcopy
 import math
 
-from . import room_layout, routed_air
+from . import room_layout, room_outdoor, routed_air
 
 
 CHANGE = "bsa.routed-load-change/1"
@@ -33,10 +33,23 @@ def revised_brief(prior, order):
     return spec
 
 
-def members(source, unit):
+def members(source, unit, issued=None):
     circuits = {k: r for k, r in source["circuits"].items() if r["unit"] == unit}
     if len(circuits) != 2 or {c["system"] for c in circuits.values()} != {"S", "E"}:
         raise ValueError("Expected two independent room circuits at " + unit)
+    if issued and "ventilation" in issued:
+        for kind, systems in (("intake", {"OA", "S"}), ("extract", {"X", "EA"})):
+            side = issued["ventilation"][kind]
+            extra = {
+                k: r for k, r in source["circuits"].items() if r["unit"] == side["unit"]
+            }
+            if (
+                sorted(extra) != side["circuits"]
+                or len(extra) != 2
+                or {v["system"] for v in extra.values()} != systems
+            ):
+                raise ValueError("Changed outdoor service identity " + unit)
+            circuits.update(extra)
     ducts = {k: r for c in circuits.values() for k, r in c["ducts"].items()}
     nodes = {n for d in ducts.values() for n in (d["a"], d["b"])}
     return set(circuits), set(ducts), nodes
@@ -59,7 +72,7 @@ def reselect(data, previous, order, study):
         if key not in order["loads"]:
             continue
         tag = old["issued"][key]["unit"]
-        names, ducts, nodes = members(source, tag)
+        names, ducts, nodes = members(source, tag, old["issued"][key])
         if any(observed["items"][mark]["pinned"] for mark in ducts | nodes):
             raise ValueError("Pinned component on released circuit " + tag)
         room = rooms[key]
@@ -69,14 +82,21 @@ def reselect(data, previous, order, study):
                 depth_m=room["z"] + room["h"] - limit["underside_m"]
             )
         record = study["rooms"][key] = {}
-        fresh = room_layout.local(spec, room, index, levels[room["floor"]], record)
+        fresh = room_layout.local(
+            spec,
+            room,
+            index,
+            levels[room["floor"]],
+            record,
+            room_outdoor.hoods(source, nodes),
+        )
         if set(fresh["circuits"]) != names or record["initial"]["unit"] != tag:
             raise ValueError("Room circuit identity changed " + key)
         if "fans" in fresh:
-            (fan,) = fresh["fans"]
-            if set(source["fans"][fan]["circuits"]) != names:
-                raise ValueError("Room fan identity changed " + key)
-            source["fans"][fan] = fresh["fans"][fan]
+            for fan, group in fresh["fans"].items():
+                if set(source["fans"][fan]["circuits"]) != set(group["circuits"]):
+                    raise ValueError("Room fan identity changed " + key)
+                source["fans"][fan] = group
         for field, marks in [("nodes", nodes), ("circuits", names)]:
             for mark in marks:
                 del source[field][mark]
@@ -161,6 +181,7 @@ def snapshot(plan, observed, key):
         straight_m=sum(v["m"] for v in ducts.values()),
         worst_pa=result["worst_pa"],
         **(dict(fan=result["fan"]) if "fan" in result else {}),
+        **(dict(ventilation=result["ventilation"]) if "ventilation" in result else {}),
         ducts=ducts,
         devices=devices,
     )
@@ -177,19 +198,20 @@ def compare(previous, source, plan, receipt, order):
     deltas = {}
     for key, earlier in old["issued"].items():
         unit = earlier["unit"]
-        circuits, ducts, nodes = members(original, unit)
+        circuits, ducts, nodes = members(original, unit, earlier)
         if key not in order["loads"]:
             untouched.update(circuits)
-            if "fan" in earlier:
-                group = earlier["fan"]["mark"]
+            for group, cfg in original.get("fans", {}).items():
+                if not circuits.intersection(cfg["circuits"]):
+                    continue
                 if (
                     original["fans"][group] != source["fans"][group]
                     or prior["filter_response"][group] != plan["filter_response"][group]
                 ):
                     raise ValueError("Protected fan changed " + key)
-            qty += 2 * earlier["pairs"]
+            qty += 2 * earlier["pairs"] + (2 if "ventilation" in earlier else 0)
             if (
-                members(source, unit) != (circuits, ducts, nodes)
+                members(source, unit, new["issued"][key]) != (circuits, ducts, nodes)
                 or new["issued"][key] != earlier
                 or any(
                     original["circuits"][k] != source["circuits"][k]

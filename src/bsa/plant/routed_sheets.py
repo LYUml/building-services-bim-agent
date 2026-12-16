@@ -204,7 +204,9 @@ def floor(plan, receipt, index, name):
         page.text(
             14,
             538,
-            "H-ACCESS    /    End panel access. Keep clear. Local recirculation only. Coordinate ventilation separately.",
+            "H-ACCESS    /    Keep end panels clear. Proposed balanced ventilation in selected rooms. Check exhaust re-entry."
+            if "ventilation" in plan["room_layout"]["brief"]
+            else "H-ACCESS    /    End panel access. Keep clear. Local recirculation only. Coordinate ventilation separately.",
             3.4,
         )
     if any(k.startswith("SE-") for k in lv["objects"]):

@@ -11,7 +11,7 @@ Use project-relative paths under the selected project. Setup supplies the host p
 
 ## Start with room loads
 
-When the design basis calls for **separate room recirculation**, use the same author with a `bsa.routed-layout/1` brief. It takes surveyed rooms and design conditions. Omit device coordinates, marks, circuits and duct sizes for individual runs. For a central air system, outside air or a detailed fan and pipe study, use the appropriate workflow above or [specify the actual circuits](#prepare-the-design).
+When the design basis calls for **separate room recirculation**, use the same author with a `bsa.routed-layout/1` brief. It takes surveyed rooms and design conditions. Omit device coordinates, marks, circuits and duct sizes for individual runs. You can also [route balanced ventilation](#route-balanced-ventilation-from-the-room-brief) for selected rooms. For a central air system or a detailed fan and pipe study, use the appropriate workflow above or [specify the actual circuits](#prepare-the-design).
 
 ```powershell
 bsa coordination survey-ifc-air building.ifc --out Survey
@@ -112,6 +112,37 @@ Each separate cabinet has one controlled fan between its return and supply circu
 The minimum is a project requirement on every terminal at clean speed with the added filter resistance. Provide a positive fraction through 1. For a fully specified circuit design the same field is optional per fan. A pending response, insufficient flow or excessive electrical input excludes that option if the minimum was specified. The solver tries alternatives in input-power order on each feasible pressure frontier. Review rejected options in `plan.json` under `fans` and layout holds under `room_layout.rooms`. Between room patterns with the same terminal count and cabinet capacity, lower loaded electrical input at reset precedes joint count and length. An infeasible room stops issue. No controls or limiting fraction are inferred for legacy room briefs.
 
 The change order can select another cabinet, wheel, duct network and reset speed in a released room. Inspect the before and after rows and pre-reset margin. A larger duct resistance can reduce the *relative* loss of flow while increasing electricity and space use. Check both, especially when the computed margin is close to zero. The fan test excludes control transients, room pressure coupling and measurements. Fan electricity does not modify these steady room heat gains.
+
+### Route balanced ventilation from the room brief
+
+For selected rooms with confirmed exterior contacts add `ventilation` to a [thermal](#size-from-ifc-perimeter-evidence) layout with [fan control](#select-a-fan-with-the-room-layout) and set `service` to `local_with_balanced_ventilation`. Keep `local_recirculation_only` when separate outdoor paths are outside the job. The following fields are an illustrative fragment. Use the selected room keys, project clearances and supported simultaneous equipment data. Supply all dimensions in metres, with size ordered along the wall, normal to the wall and vertical.
+
+```json
+{
+  "rooms": ["A", "B"],
+  "source": "Illustrative products and projected clearances for development only",
+  "step_m": 0.14, "hood_clear_m": 1.75, "opening_clear_m": 0.09,
+  "hood": {"selection":"Study louvre","size":[0.28,0.22,0.20],"min_m3h":15,"max_m3h":120,"loss_pa":8},
+  "terminal": {"selection":"Study grille","size":[0.24,0.24,0.20],"min_m3h":15,"max_m3h":120,"loss_pa":8},
+  "intake": {
+    "selection":"Study neutral supply","size":[0.36,0.33,0.21],"access_m":0.20,
+    "min_m3h":15,"max_m3h":120,"fixed_pa":4,"available_pa":40,"reserve_pa":5,
+    "sensible_w":400,"latent_w":400,"cooling_w":750,"heating_w":1100,
+    "fan_options":{"Small":{"basis":"assumption","source":"Illustrative small wheel","curve":[[0,210],[0.0125,58],[0.015625,0]],"efficiency":0.46,"minimum_speed_ratio":0.20,"input_limit_w":25}}
+  },
+  "extract": {
+    "selection":"Study extract","size":[0.36,0.33,0.21],"access_m":0.20,
+    "min_m3h":15,"max_m3h":120,"fixed_pa":4,"available_pa":40,"reserve_pa":5,
+    "fan_options":{"Small":{"basis":"assumption","source":"Illustrative small wheel","curve":[[0,210],[0.0125,58],[0.015625,0]],"efficiency":0.46,"minimum_speed_ratio":0.20,"input_limit_w":25}}
+  }
+}
+```
+
+Include enough `fan_options` to cover the design range. The example curve only illustrates a low duty point. The selected supply and extract units each serve one straight path through a [normal wall crossing](#coordinate-a-duct-normal-to-a-rotated-wall). BSA rounds outdoor flow up to 0.1 m³/h per side, recomputes treatment at that flow and adds the loaded supply fan input to sensible cooling. No heat recovery or winter fan heat credit. The required capacities include `reserve_fraction`.
+
+The room search samples each confirmed exterior contact at intervals up to `step_m`. It checks both directions, headroom, collars, both access zones, the local system, setbacks and pressure. `hood_clear_m` separates the projected outlines of opposing hoods across all selected rooms. `opening_clear_m` separates the proposed hood and crossing from surveyed door and window openings on the storey. `min_separation_m` also protects opposed room terminals. These plan checks do not establish acceptable re-entry, discharge class, regulatory compliance or actual outdoor delivery. Check other openings, contaminants, wind, external obstructions and manufacturer requirements separately.
+
+Inspect `room_layout.rooms.<key>.facade_search` and `room_layout.issued.<key>.ventilation` in plan.json. Earlier rooms constrain later ones. The bounded search can reject an otherwise feasible design. Rooms outside the specified set remain without dedicated paths. The [load change](#re-select-the-room-system-after-a-load-change) releases the affected room's recirculation, intake and exhaust together. Inspect both duct systems, M-401, the fan schedule and the outdoor air tables in the report. Issue and reopen all DWGs in sheet order, including additional M-600 sheets.
 
 ### Re-select the room system after a load change
 

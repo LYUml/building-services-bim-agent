@@ -366,7 +366,9 @@ def verify(shell, spec, key, room, p, record, cut, unit, equipment, printed):
             unit,
             f"{outdoor:.2f}",
             *[f"{v:.1f}" for k, v in separate.items() if k != "lps"],
-            "Not routed",
+            "Proposed"
+            if key in spec.get("ventilation", {}).get("rooms", [])
+            else "Not routed",
         ]
     )
     return dict(

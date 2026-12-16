@@ -16,6 +16,7 @@ from bsa.split_system import ifc_cells
 from . import room_trees, routed_air, routed_context, room_thermal, routed_fans
 from .routed_air import fields
 from .wenta import number
+from . import room_outdoor
 
 SCHEMA = "bsa.routed-layout/1"
 SCOPE = "local_recirculation_only"
@@ -26,17 +27,17 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
-        "thermal fan_control",
+        "thermal fan_control ventilation",
     )
     if (
         spec["schema"] != SCHEMA
         or spec["ifc_sha256"] != sha
-        or spec["service"] != SCOPE
+        or spec["service"] != (room_outdoor.SERVICE if "ventilation" in spec else SCOPE)
         or not isinstance(spec["source"], str)
         or not spec["source"].strip()
     ):
         raise ValueError(
-            "Specify the IFC, layout assumptions and local recirculation scope"
+            "Specify the IFC, layout assumptions and local recirculation scope with any separate ventilation"
         )
     if (
         not isinstance(spec["rooms"], dict)
@@ -47,6 +48,8 @@ def validate(spec, sha):
         raise ValueError("One explicit room load basis per selected room required")
     if "thermal" in spec:
         room_thermal.validate(spec["thermal"], spec)
+    if "ventilation" in spec:
+        room_outdoor.validate(spec)
     for key, load in spec["loads"].items():
         routed_air.identity(key)
         if "thermal" in spec:
@@ -303,7 +306,7 @@ def check(spec, room, plan, unit, unit_mark, members, scene, demand):
     )
 
 
-def local(spec, room, index, scene, record):
+def local(spec, room, index, scene, record, protected=()):
     demand = requirement(spec, room)
     device = spec["terminal"]
     policy = spec["clearance"]
@@ -312,6 +315,9 @@ def local(spec, room, index, scene, record):
     choices = []
     trials = 0
     record.update(demand, holds=rejects, options=[])
+    outdoor = None
+    if room["key"] in room_outdoor.outdoor_rooms(spec):
+        outdoor = room_outdoor.pool(spec, room, index, scene, demand, record, protected)
     capacity = max(unit["sensible_w"] for unit in spec["units"])
     flow = max(
         (
@@ -430,6 +436,10 @@ def local(spec, room, index, scene, record):
                         trials,
                     )
                     choices.append((score, partial, result))
+        if choices and outdoor:
+            choices = room_outdoor.select(spec, choices, outdoor, record)
+            if not choices:
+                rejects["No paired ventilation route clear of the local system"] += 1
         if choices:
             break
     record.update(trials=trials)
@@ -471,13 +481,17 @@ def develop(data, spec, sha, study):
             if "thermal" in spec
             else "Applied room sensible loads. "
         )
-        + "Recirculation only. No outdoor air, throw, acoustics or annual performance verified.",
+        + (
+            "Selected rooms with proposed separate ventilation only. Verify delivery, re-entry, treatment, throw, acoustics and annual performance."
+            if "ventilation" in spec
+            else "Recirculation only. No outdoor air, throw, acoustics or annual performance verified."
+        ),
     )
     for index, key in enumerate(sorted(rooms), 1):
         record = study["rooms"][key] = {}
         room = rooms[key]
         scene = levels[room["floor"]]
-        local_plan = local(spec, room, index, scene, record)
+        local_plan = local(spec, room, index, scene, record, room_outdoor.hoods(source))
         for part, entries in local_plan.items():
             source.setdefault(part, {}).update(entries)
     return source
@@ -515,8 +529,10 @@ def audit(data, study, plan):
             levels[room["floor"]],
             demand,
         )
+    if "ventilation" in spec:
+        room_outdoor.audit(spec, rooms, levels, plan, current)
     study["issued"] = current
-    for item in current.values():
+    for _, item in room_outdoor.equipment(current):
         mark = item["unit"]
         node = plan["nodes"][mark]
         idx = node["floor"]
@@ -540,7 +556,7 @@ def verify_bays(plan, observed):
     """Check the surveyed maintenance volumes in a fresh Revit process."""
     from .soffit_edge import check_solid
 
-    expected = plan["room_layout"]["issued"]
+    expected = dict(room_outdoor.equipment(plan["room_layout"]["issued"]))
     by_mark = {row["mark"]: row for row in observed}
     if len(observed) != len(expected) or set(by_mark) != {
         r["access"]["mark"] for r in expected.values()

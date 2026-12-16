@@ -146,7 +146,9 @@ def evaluate(spec, room):
             central_outdoor=True,
         )
         result["program"]["ventilation_system"] = (
-            "Independent neutral outdoor air required. Network excluded."
+            "Check proposed balanced paths separately. No field evidence."
+            if key in spec.get("ventilation", {}).get("rooms", [])
+            else "Independent neutral outdoor air required. Network excluded."
         )
         answers[case] = dict(
             facade_m=length, glass_m2=glass, openings=sorted(openings), **result

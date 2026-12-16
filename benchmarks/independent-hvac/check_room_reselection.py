@@ -41,6 +41,10 @@ def same(mark, left, right):
 def observed(layout, inventory, key, axes, source, spec, saved):
     row = layout[key]
     mark = row["unit"]
+    require(
+        saved.get("ventilation") == row.get("ventilation"),
+        "Outdoor air snapshot " + key,
+    )
     selection = source["nodes"][mark]["selection"]
     if "fan" in row:
         require(saved["fan"] == row["fan"], "Revised fan snapshot " + key)
@@ -176,10 +180,21 @@ def compare(
     for key, initial in reports[0]["layout"].items():
         after = reports[1]["layout"][key]
         root = initial["unit"]
-        circuits = {k for k, r in old["circuits"].items() if r["unit"] == root}
+        units = {root}
+        for kind in ("intake", "extract") if "ventilation" in initial else ():
+            side = initial["ventilation"][kind]
+            tag = side["fan"]
+            units.add(side["unit"])
+            require(
+                after["ventilation"][kind]["unit"] == side["unit"]
+                and after["ventilation"][kind]["fan"] == tag
+                and (key in requested or old["fans"][tag] == new["fans"][tag]),
+                "Changed outdoor assignment " + key,
+            )
+        circuits = {k for k, r in old["circuits"].items() if r["unit"] in units}
         require(
             after["unit"] == root
-            and {k for k, r in new["circuits"].items() if r["unit"] == root}
+            and {k for k, r in new["circuits"].items() if r["unit"] in units}
             == circuits,
             "Changed circuit identity",
         )
@@ -195,14 +210,15 @@ def compare(
                 initial.keys() == after.keys()
                 and initial.get("thermal") == after.get("thermal")
                 and initial.get("fan") == after.get("fan")
+                and initial.get("ventilation") == after.get("ventilation")
                 and all(
                     abs(after[k] - v) < 1e-5
                     for k, v in initial.items()
-                    if k not in {"unit", "thermal", "fan"}
+                    if k not in {"unit", "thermal", "fan", "ventilation"}
                 ),
                 "Protected room change " + key,
             )
-            unchanged += 2 * initial["pairs"]
+            unchanged += 2 * initial["pairs"] + (2 if "ventilation" in initial else 0)
             for c in circuits:
                 require(
                     old["circuits"][c] == new["circuits"][c]

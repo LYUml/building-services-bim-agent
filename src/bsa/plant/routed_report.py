@@ -293,6 +293,92 @@ def reselection_rows(book, plan, comparison):
     )
 
 
+def ventilation_tables(book, plan, study):
+    equipment = study["brief"]["ventilation"]["intake"]
+    duties, paths, ratings = [], [], []
+    for key, r in study["issued"].items():
+        if "ventilation" not in r:
+            continue
+        item = r["ventilation"]
+        number = plan["room_numbers"][key]
+        a, b = [item[k] for k in ("intake", "extract")]
+        duties.append(
+            [
+                number,
+                a["unit"],
+                b["unit"],
+                f"{item['required_lps']:.2f}",
+                f"{a['q_m3h']:.1f}",
+                f"{b['q_m3h']:.1f}",
+                f"{item['hood_clear_m']:.3f}",
+                f"{item['terminal_separation_m']:.3f}",
+            ]
+        )
+        ratings.append(
+            [
+                number,
+                a["unit"],
+                f"{item['supply_fan_w']:.2f}",
+                *[f"{v:.1f} / {equipment[k]:.1f}" for k, v in item["required"].items()],
+            ]
+        )
+        for side in (a, b):
+            setback = side["opening_clear_m"]
+            paths.append(
+                [
+                    number,
+                    side["unit"],
+                    side["fan"],
+                    side["hood"],
+                    side["wall"],
+                    side["terminal"],
+                    f"{side['loaded_w']:.2f}",
+                    f"{side['access']['depth_m']:.3f}",
+                    "Check" if setback is None else f"{setback:.3f}",
+                ]
+            )
+    book.rows(
+        "Balanced outdoor air    /    Proposed paths",
+        "Dedicated paths in the listed rooms only. Plan distances between hood edges and terminal centres. Check plume return, treatment and field delivery.",
+        [42, 113, 190, 268, 361, 466, 573, 674],
+        [
+            "Room",
+            "Intake",
+            "Extract",
+            "Need L/s",
+            "Supply m3/h",
+            "Extract m3/h",
+            "Hood gap m",
+            "Terminal gap m",
+        ],
+        duties,
+    )
+    book.rows(
+        "Outdoor air equipment and access",
+        "Loaded filter input at design flow. Projected separation from modelled openings on the storey. Check all levels and other contaminants on site.",
+        [42, 117, 183, 253, 337, 419, 515, 595, 679],
+        [
+            "Room",
+            "Unit",
+            "Fan",
+            "Hood",
+            "Wall",
+            "Terminal",
+            "Input W",
+            "Bay m",
+            "Opening m",
+        ],
+        paths,
+    )
+    book.rows(
+        "Neutral outdoor supply    /    Capacity check",
+        "At scheduled flow. Full loaded supply fan input added to cooling only. Required with reserve / assumed capacity in W. Confirm with manufacturer.",
+        [42, 115, 191, 276, 398, 515, 649],
+        ["Room", "Unit", "Fan W", "Sensible", "Latent", "Total cooling", "Heating"],
+        ratings,
+    )
+
+
 def thermal_tables(book, plan, study):
     sampling = []
     ratings = []
@@ -357,7 +443,7 @@ def thermal_tables(book, plan, study):
                 f"{duty['sensible_w']:.1f}",
                 f"{duty['latent_w']:.1f}",
                 f"{duty['heating_w']:.1f}",
-                "Not routed",
+                "Proposed" if "ventilation" in issue else "Not routed",
             ]
         )
     book.rows(
@@ -1145,7 +1231,7 @@ def publish(path, plan, receipt, proof, drawings, comparison):
         )
         book.rows(
             "Room layout checks",
-            "Options at initial sizing. Distances are in plan. Verify throw, noise, access and delivery separately. No outdoor air is included.",
+            "Recirculation only. Options at initial sizing and distances in plan. Verify throw, noise, access and delivery separately.",
             [42, 113, 174, 247, 322, 393, 489, 595, 702],
             [
                 "Room",
@@ -1162,4 +1248,6 @@ def publish(path, plan, receipt, proof, drawings, comparison):
         )
         if "thermal" in study["brief"]:
             thermal_tables(book, plan, study)
+        if "ventilation" in study["brief"]:
+            ventilation_tables(book, plan, study)
     return book.finish()

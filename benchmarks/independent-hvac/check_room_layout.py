@@ -135,12 +135,22 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
     spec = read(file)
     plan = read(folder / "plan.json")
     survey = plan["room_layout"]
+    vent = spec.get("ventilation", {}).get("rooms", [])
+    count_units = len(spec["rooms"]) + 2 * len(vent)
+    require(
+        ("ventilation" in spec) == bool(vent)
+        and len(vent) == len(set(vent))
+        and set(vent) <= spec["rooms"].keys(),
+        "Ventilation scope",
+    )
     require(
         sha(file) == issue["layout_sha256"] == survey["brief_sha256"]
         and sha(folder / "plan.json") == issue["plan_sha256"]
         and survey["brief"] == spec
         and spec["schema"] == "bsa.routed-layout/1"
-        and spec["service"] == issue["layout_service"] == "local_recirculation_only"
+        and spec["service"]
+        == issue["layout_service"]
+        == ("local_with_balanced_ventilation" if vent else "local_recirculation_only")
         and all(
             source[k] == spec[k]
             for k in ["rooms", "source", "ifc_sha256", "clearance", "limits"]
@@ -157,7 +167,7 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
     )
     records = {x["mark"]: x for x in native["access_zones"]}
     require(
-        len(records) == len(native["access_zones"]) == len(spec["rooms"]),
+        len(records) == len(native["access_zones"]) == count_units,
         "Access inventory",
     )
     elements = {v["mark"]: v for v in native["elements"]}
@@ -190,16 +200,24 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
 
         require(model and sha(model) == spec["ifc_sha256"], "Missing thermal reference")
         shell = check_room_thermal.Shell(model)
+    units = {r["unit"] for r in survey["issued"].values()}
+    for key, chosen in survey["issued"].items():
+        require(("ventilation" in chosen) == (key in vent), "Wrong outdoor room " + key)
+        if key in vent:
+            units.update(
+                chosen["ventilation"][k]["unit"] for k in ("intake", "extract")
+            )
+    bays, hoods = {}, {}
     require(
-        {k for k, n in devices.items() if n["kind"] == "AHU"}
-        == {r["unit"] for r in survey["issued"].values()}
-        and len(source["circuits"]) == 2 * len(spec["rooms"]),
+        {k for k, n in devices.items() if n["kind"] == "AHU"} == units
+        and len(units) == count_units
+        and len(source["circuits"]) == 2 * count_units,
         "Room equipment mapping",
     )
     controlled = "fan_control" in spec
     require(
         ("fans" in source) == controlled
-        and (not controlled or len(source["fans"]) == len(spec["rooms"])),
+        and (not controlled or len(source["fans"]) == count_units),
         "Room fan inventory",
     )
     for key, choice in survey["issued"].items():
@@ -311,6 +329,7 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
             choice["access"],
             zones[devices[unit]["floor"]],
         )
+        bays[unit] = bay
         totals = {}
         terminals = {}
         length = 0.0
@@ -429,8 +448,44 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
                 f"{equipment['access_m']:.3f}",
             ]
         )
+        if key in vent:
+            import check_room_outdoor
+
+            exposed = {
+                f["mark"]: f["wall"]
+                for f in row["thermal"]["envelope"]["faces"]
+                if f["role"] == "exposed" and f["opposite"] == "EXTERNAL"
+            }
+            profile = dict(
+                outline=p, height=plan["levels"][plan["nodes"][unit]["floor"]]["h"]
+            )
+            extra["ventilation"] = check_room_outdoor.inspect(
+                spec,
+                key,
+                source,
+                issue,
+                shell,
+                records,
+                zones,
+                elements,
+                losses,
+                printed,
+                room,
+                profile,
+                choice,
+                unit,
+                thermal,
+                terminals,
+                exposed,
+                bays,
+                hoods,
+            )
         results[key] = dict(
             unit=unit, load_w=load, access_m=equipment["access_m"], **facts, **extra
         )
     require(not records and not any(zones.values()), "Extra access areas")
+    if vent:
+        import check_room_outdoor
+
+        check_room_outdoor.clear(spec, source, elements, bays, hoods)
     return results

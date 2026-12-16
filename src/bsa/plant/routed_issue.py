@@ -403,7 +403,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             **(
                 dict(
                     layout_sha256=study["brief_sha256"],
-                    layout_service=room_layout.SCOPE,
+                    layout_service=study["brief"]["service"],
                 )
                 if study is not None
                 else {}
