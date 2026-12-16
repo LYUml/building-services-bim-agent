@@ -78,6 +78,21 @@ def comfort(v, key, cfg, month, awake, reported):
     )
     if heat + cool > cfg["unmet_h_limit"]:
         failures.append("heating" if heat > cool else "cooling")
+    if "humidity" in cfg:
+        h = cfg["humidity"]
+        n = int(np.count_nonzero(rh > h["maximum_rh"]))
+        require(
+            reported["humidity"]
+            == dict(
+                limit=h["maximum_rh"],
+                allowance_h=h["allowance_h"],
+                hours=n,
+                exceeded=n > h["allowance_h"],
+            ),
+            "Excess humidity " + key,
+        )
+        if n > h["allowance_h"]:
+            failures.append("humidity")
     require(sorted(failures) == sorted(reported["issues"]), "Thermal flags " + key)
 
 
@@ -218,6 +233,8 @@ def run(root, entry, spec, issued, targets, fans, elements, fields):
                 plant(row, ref, zone + " " + stream, cfg, fans, elements, v, on, peaks)
                 / 1000
             )
+        if "dry_rh" in t:
+            local += v["EMS", zone + " LocalReheat"] / 1000
         power += local
         outdoor = values.get("Outside", {}).get("m3h", 0)
         mass = (values["Local"]["m3h"] + outdoor) * spec["limits"]["rho"] / 3600
@@ -228,6 +245,36 @@ def run(root, entry, spec, issued, targets, fans, elements, fields):
             and close(z["peak_kw"], local.max()),
             "Unit electricity or delivered mass " + k,
         )
+        key = zone + " LocalReheat"
+        dev = values["Local"]
+        if "dry_rh" in t:
+            heater = cfg["humidity"]["integrated_w"][r["selection"]]
+            trace = v["EMS", key]
+            require(
+                heater == dev["reheat_w"]
+                and heater > 0
+                and 0 < t["dry_rh"] < cfg["humidity"]["maximum_rh"]
+                and close(peaks[key], dev["peak"]["reheat_w"])
+                and 0
+                <= trace.min()
+                <= trace.max()
+                <= peaks[key] + 1e-5
+                <= heater + 2e-5
+                and not np.any(trace[~on])
+                and close(trace.sum() / 1000, dev["reheat_kwh"])
+                and not np.any((trace > 0) & (v["EMS", zone + " LocalCooling"] <= 0))
+                and f"SET TrimLimit = {heater:.8f}" in code
+                and f"SET GoalW = @WFnTdbRhPb SetT {t['dry_rh'] / 100:.8f} WeatherP"
+                in code,
+                "Integrated heater " + k,
+            )
+        else:
+            require(
+                ("EMS", key) not in v
+                and "reheat_kwh" not in dev
+                and "SET TrimLimit" not in code,
+                "Unrated heat source " + k,
+            )
         comfort(v, zone, cfg, month, awake, z)
         if fields:
             ordered = [k, r["unit"], f"{t['summer']:.2f}", f"{t['winter']:.2f}"]
@@ -309,6 +356,13 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
             f"{t['winter']:.2f}",
             cfg["filter"],
         ]
+        watts = cfg.get("humidity", {}).get("integrated_w", {}).get(r["selection"])
+        if "humidity" in cfg:
+            expected.extend(
+                [f"{t['dry_rh']:.1f}", f"{watts:.1f}"]
+                if "dry_rh" in t
+                else ["Off", "-"]
+            )
         require(rows[key] == expected, "Reopened seasonal schedule " + tag)
         thermal = plan["room_layout"]["rooms"][key]["thermal"]
         for case in ("declared", "outdoors"):
@@ -319,6 +373,27 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
                 and close(final["required_outdoor_lps"], thermal["outdoor"]["lps"]),
                 "Annual programme " + key,
             )
+            if "humidity" in cfg:
+                dev = final["units"]["Local"]
+                printed = [
+                    key,
+                    tag,
+                    expected[-2],
+                    str(before["humidity"]["hours"]),
+                    str(final["humidity"]["hours"]),
+                    f"{final['occupied_rh'][1]:.2f}",
+                    expected[-1],
+                    f"{dev['peak'].get('reheat_w', 0):.2f}",
+                    f"{dev.get('reheat_kwh', 0):.2f}",
+                ]
+                require(
+                    any(
+                        fields[j : j + len(printed)] == printed
+                        for j, x in enumerate(fields)
+                        if x == key
+                    ),
+                    "Printed humidity and heater " + key,
+                )
             counts = [key, tag]
             for n in ("comfort", "sensitivity"):
                 counts.extend(
@@ -346,9 +421,11 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
             )
         eligible = []
         for i, trial in enumerate(trials):
+            option = dict(cfg["targets"][i])
+            if watts is None:
+                option.pop("dry_rh", None)
             require(
-                trial["controls"][tag]
-                == (t if key in study["protected"] else cfg["targets"][i]),
+                trial["controls"][tag] == (t if key in study["protected"] else option),
                 "Trial settings " + tag,
             )
             v = [

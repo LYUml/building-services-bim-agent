@@ -25,7 +25,7 @@ def point(curve, volume, duty):
     return head, speed
 
 
-def verify(source, elements, losses, selected, cells, fields):
+def verify(source, elements, losses, selected, cells, fields, *, humidity=None):
     result = {}
     covered = set()
     require(
@@ -129,6 +129,10 @@ def verify(source, elements, losses, selected, cells, fields):
         if unit in source.get("controls", {}):
             t = source["controls"][unit]
             note += f" | Summer {t['summer']:.2f} Winter {t['winter']:.2f} C"
+            if "dry_rh" in t:
+                require(humidity is not None, "Undeclared cabinet reheat")
+                w = humidity["integrated_w"][source["nodes"][unit]["selection"]]
+                note += f" | Dry {t['dry_rh']:.1f}% RH Electric {w:.1f} W"
         require(
             elements[unit].get("comment") == note,
             "Reopened equipment control settings " + unit,

@@ -245,6 +245,31 @@ For a second engine run use the same reviewed EnergyPlus build from the reviewer
 python "$checkout/benchmarks/independent-hvac/replay_room_series.py" First $firstReceipt study.epw $energyPlus FirstReplay
 ```
 
+#### Check humidity and integral electric reheat
+
+To compare latent control, add `humidity` inside `simulation` and supplement the targets. The following values are deliberately hypothetical. Obtain the allowable hours, equipment options and setpoints from the project. Never infer an integral heater from available compressor capacity.
+
+```json
+{
+  "humidity": {
+    "basis": "assumption",
+    "source": "Exercise only. Verify humidity limit, integral coil rating and electrical supply.",
+    "maximum_rh": 70, "allowance_h": 0,
+    "integrated_w": {"Study L": 300}
+  },
+  "targets": [
+    {"summer": 23.5, "winter": 23.5},
+    {"summer": 23.95, "winter": 23.5},
+    {"summer": 23.95, "winter": 23.5, "dry_rh": 61},
+    {"summer": 23.95, "winter": 23.5, "dry_rh": 69}
+  ]
+}
+```
+
+Every room must meet the humidity test. It counts occupied hourly mean RH above `maximum_rh`, including hours outside the comfort model. Retain the starting sensible-only settings first. Each `dry_rh` target uses percent RH, below the project limit. Only selections listed in `integrated_w` are eligible. For other selections the same seasonal targets use sensible control alone. An empty map permits checking humidity without a drying trial.
+
+The controller calculates the required humidity ratio using occupancy, infiltration and the separately routed supply. It can lower the leaving temperature for a wet coil subject to the original capacity and temperature limits. Only the stated integral resistance option may restore heat after cooling. The maximum temperature drop accounts for its W rating. The annual electrical estimate includes reheat at unity and any extra compressor work. Inspect M-901, the native unit comments, and the report's moisture tables. Check physical fit, actual performance, condensate collection, drainage capacity, controls and electrical service separately. This scope cannot establish site humidity or compliance.
+
 ### Plan a cooling test and review simultaneous readings
 
 The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.

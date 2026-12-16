@@ -6,6 +6,7 @@ import numpy as np
 
 from bsa.roomair import annual, program
 from .routed_envelope import RATINGS
+from . import routed_moisture
 
 
 def peak(con, key, series, limit):
@@ -45,6 +46,17 @@ def system(con, r, b, val, on, awake):
             loads["Sensible"] + loads["Latent"],
             prefix + " total cooling",
         )
+        if name == "Local" and "dry_rh" in r["targets"]:
+            heat = val("EMS", prefix + "Reheat", "W")
+            if (
+                np.any(heat < 0)
+                or np.any(heat[~on] > 0)
+                or np.any((heat > 0) & (loads["Cooling"] <= 0))
+            ):
+                raise ValueError("Invalid integrated heater dispatch " + k)
+            peaks["reheat_w"] = peak(con, prefix + "Reheat", heat, dev["reheat_w"])
+            rec.update(reheat_kwh=float(heat.sum() / 1000))
+            total += heat
         ratio = val("EMS", prefix + "Limited", "")
         if np.any(ratio < 0) or np.any(ratio > on + 1e-7):
             raise ValueError("Annual limit hours " + prefix)
@@ -101,6 +113,11 @@ def zone(con, r, b, val, month, on, awake):
         if result["status"] != "pass":
             issues.append(name)
         comfort[name] = result
+    moisture = {}
+    if "humidity" in s:
+        moisture["humidity"] = routed_moisture.summary(s, rh, awake)
+        if moisture["humidity"]["exceeded"]:
+            issues.append("humidity")
     pending = []
     if oa + 1e-5 < gains["outdoor_lps"]:
         pending.append("outdoor path")
@@ -127,6 +144,7 @@ def zone(con, r, b, val, month, on, awake):
         peak_kw=float(hvac.max()),
         issues=issues,
         pending=pending,
+        **moisture,
         **comfort,
     ), hvac
 

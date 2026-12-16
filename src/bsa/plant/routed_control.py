@@ -1,16 +1,16 @@
 """Capacity-limited room and outside air streams for EnergyPlus 25.2 EMS.
 
-Full-contact cooling with condensate at saturation, no fictitious resistance
-reheat. Modulate coil temperature, then add the selected fan input to the
+Full-contact cooling at saturation. Electric reheat requires a declared
+integral coil. Modulate coil temperature and add the selected fan input to the
 supply. Keep the two dry-air streams separate until the zone inlet.
 """
 
 from bsa.roomair import energy
-from . import bank_control
+from . import bank_control, routed_moisture
 from .routed_envelope import RATINGS
 
 
-def coil(device, s, outdoor):
+def coil(device, s, outdoor, *, drying=()):
     """Limit dry and wet operation. Solve monotone coil duty at fixed flow."""
     return [
         f"SET FanHeat = {device['fan_w']:.10f}",
@@ -26,6 +26,7 @@ def coil(device, s, outdoor):
             if outdoor
             else []
         ),
+        *drying,
         "SET Heating = 0",
         "SET Latent = 0",
         "SET Sensible = 0",
@@ -70,6 +71,7 @@ def coil(device, s, outdoor):
         "SET Limited = 1",
         "ENDIF",
         "SET Cout = 1006 + (1860 * Wout)",
+        *(routed_moisture.restore() if drying else []),
         "SET Tout = Tout + (FanHeat / (Mass * Cout))",
     ]
 
@@ -129,7 +131,17 @@ def program(put, r, b):
                     "SET Demand = SetT + ((Target - Added) / (Mass * (1006 + (1860 * Win))))",
                 ]
             )
-        code.extend(coil(dev, s, name == "Outside"))
+        drying = name == "Local" and "dry_rh" in r["targets"]
+        code.extend(
+            coil(
+                dev,
+                s,
+                name == "Outside",
+                drying=routed_moisture.request(r, b) if drying else (),
+            )
+        )
+        if drying:
+            meter("LocalReheat", "Reheat", "W", True)
         for q in RATINGS:
             meter(name + q, q, "W", True)
         meter(name + "Limited", "Limited", "")

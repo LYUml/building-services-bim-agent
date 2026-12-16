@@ -8,7 +8,12 @@ import numpy as np
 from bsa import workspace
 from bsa.module_contract import read_json
 from bsa.roomair import energy
-from . import routed_envelope as envelope, routed_control, routed_balance
+from . import (
+    routed_envelope as envelope,
+    routed_control,
+    routed_balance,
+    routed_moisture,
+)
 from .issue import digest, save
 
 FILES = (
@@ -95,13 +100,17 @@ def prepare(out, data, plan, weather, prior, released):
         room_air=True
     )[0]
     units = {r["id"]: r["machines"]["Local"]["tag"] for r in rooms}
+    devices = {r["id"]: r["machines"]["Local"] for r in rooms}
     locked = {k: v for k, v in units.items() if k not in released}
     if any(prior.get(tag) not in cfg["targets"] for tag in locked.values()):
         raise ValueError("Missing prior room control")
     trials = []
     for i, target in enumerate(cfg["targets"]):
         controls = {
-            tag: prior[tag] if k in locked else target for k, tag in units.items()
+            tag: prior[tag]
+            if k in locked
+            else routed_moisture.control(target, devices[k])
+            for k, tag in units.items()
         }
         record = dict(
             controls=controls,
@@ -142,6 +151,12 @@ def apply(plan, source, study):
         plan["nodes"][tag]["selection"] += (
             f" | Summer {t['summer']:.2f} Winter {t['winter']:.2f} C"
         )
+        if "dry_rh" in t:
+            s = plan["room_layout"]["brief"]["simulation"]
+            rating = s["humidity"]["integrated_w"][source["nodes"][tag]["selection"]]
+            plan["nodes"][tag]["selection"] += (
+                f" | Dry {t['dry_rh']:.1f}% RH Electric {rating:.1f} W"
+            )
     source["controls"] = deepcopy(targets)
     plan["controls"] = deepcopy(targets)
 

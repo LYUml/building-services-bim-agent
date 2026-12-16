@@ -225,7 +225,8 @@ def test_joint_selection_and_replay_are_different_checks():
 @pytest.mark.skipif(
     not os.environ.get("BSA_TEST_ENERGYPLUS"), reason="EnergyPlus required"
 )
-def test_capped_coils_in_real_weather(tmp_path):
+@pytest.mark.parametrize("wet", [False, True])
+def test_capped_coils_in_real_weather(tmp_path, wet):
     src = (
         Path(__file__).resolve().parents[1]
         / "examples/annual-energy/USA_IL_Chicago-OHare.Intl.AP.725300_TMY3.epw.gz"
@@ -274,6 +275,19 @@ def test_capped_coils_in_real_weather(tmp_path):
             for a, b in zip(ring, ring[1:] + ring[:1])
         ],
     )
+    if wet:
+        cfg["humidity"] = dict(
+            basis="assumption",
+            source="Test",
+            maximum_rh=70,
+            allowance_h=0,
+            integrated_w={"Cell": 150},
+        )
+        b["loads"]["latent_heat"] = 2500000
+        local.update(
+            reheat_w=150, sensible_w=2600, cooling_w=3400, latent_w=800, heating_w=2800
+        )
+        cfg["targets"][0]["dry_rh"] = 52
     target = tmp_path / "capacity"
     result = study.run_case(
         target,
@@ -284,7 +298,8 @@ def test_capped_coils_in_real_weather(tmp_path):
         dict(U=cfg["targets"][0]),
     )["result"]
     z = result["rooms"][r["id"]]
-    assert z["unmet_h"] > cfg["unmet_h_limit"] and result["failed"] == ["Cell 1"]
+    if not wet:
+        assert z["unmet_h"] > cfg["unmet_h_limit"] and result["failed"] == ["Cell 1"]
     assert result["missing_paths"] == result["missing_plant"] == ["Cell 1"]
     assert z["modelled_outdoor_lps"] == 0 and z[
         "required_outdoor_lps"
@@ -296,3 +311,57 @@ def test_capped_coils_in_real_weather(tmp_path):
     for field, peak in unit["peak"].items():
         assert peak <= local[field] + 1e-5
     assert len((target / "hvac.csv").read_text().splitlines()) == 8761
+    if wet:
+        assert 0 < unit["peak"]["reheat_w"] <= 150.0001 and unit["reheat_kwh"] > 0
+        heat = unit["thermal_kwh"]
+        assert z["hvac_kwh"] == pytest.approx(
+            unit["fan_kwh"]
+            + unit["reheat_kwh"]
+            + heat["Cooling"] / 3
+            + heat["Heating"] / 2.75
+        )
+    else:
+        assert "reheat_kwh" not in unit
+
+
+def test_integral_heat_requires_permission_and_keeps_baseline():
+    from bsa.plant import routed_moisture as m
+
+    params = config()
+    params["targets"][1]["dry_rh"] = 61
+    spec = {"simulation": params, "units": [dict(selection="Cabinet")]}
+    with pytest.raises(ValueError, match="heater ratings"):
+        m.validate(spec)
+    h = params["humidity"] = dict(
+        basis="assumption",
+        source="Study",
+        maximum_rh=70,
+        allowance_h=0,
+        integrated_w={"Cabinet": 300},
+    )
+    m.validate(spec)
+    for delta in (
+        dict(integrated_w={}),
+        dict(integrated_w={"Other": 300}),
+        dict(integrated_w={"Cabinet": -2}),
+        dict(maximum_rh=61),
+        dict(source=""),
+        dict(allowance_h=5000),
+    ):
+        with pytest.raises(ValueError):
+            m.validate(dict(spec, simulation=dict(params, humidity=h | delta)))
+    z = params["targets"][1]
+    assert "dry_rh" not in m.control(z, {})
+    assert m.control(z, dict(reheat_w=300)) == z
+    with pytest.raises(ValueError, match="baseline"):
+        m.validate(dict(spec, simulation=dict(params, targets=[z])))
+
+
+def test_occupied_moisture_retains_high_rh_samples():
+    import numpy as np
+    from bsa.plant import routed_moisture as m
+
+    s = dict(humidity=dict(maximum_rh=70, allowance_h=1))
+    hours = np.array([100.0, 70.0, 89.0, 99.0])
+    response = m.summary(s, hours, np.array([False, True, True, True]))
+    assert response["exceeded"] and response["hours"] == 2

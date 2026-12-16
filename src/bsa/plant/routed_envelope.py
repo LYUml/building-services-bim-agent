@@ -25,6 +25,7 @@ def validate(spec):
     fields(
         s,
         "station notes epw_sha256 zone_timesteps_per_hour shgc light_w_m2 equipment_w_m2 gain_fraction_off awake_hours operating_hours met summer_clo winter_clo vr_ms sensitivity_ms pmv_limit ppd_limit comfort_fraction unmet_h_limit base_heating_cop base_cooling_cop min_coil_c max_coil_c outdoor_w filter targets",
+        "humidity",
     )
     if not {"thermal", "fan_control"} <= spec.keys():
         raise ValueError("Annual design requires room exposure and fan selections")
@@ -38,6 +39,9 @@ def validate(spec):
         raise ValueError("Identify one station, fan condition and control assumptions")
     program.validate_hours(s)
     check_targets(s["targets"], spec["thermal"])
+    from . import routed_moisture
+
+    routed_moisture.validate(spec)
     for k in set(s) - {
         "notes",
         "station",
@@ -46,6 +50,7 @@ def validate(spec):
         "operating_hours",
         "filter",
         "targets",
+        "humidity",
     }:
         number(
             s[k],
@@ -96,12 +101,12 @@ def check_targets(targets, cfg):
     if not isinstance(targets, list) or not 1 <= len(targets) <= 6:
         raise ValueError("Specify one to six seasonal target pairs")
     for i, t in enumerate(targets):
-        fields(t, "summer winter")
+        fields(t, "summer winter", "dry_rh")
         if t in targets[:i] or any(
             type(v) not in (int, float)
             or not cfg["heat_c"] < v < cfg["cool_c"]
             or round(v, 2) != v
-            for v in t.values()
+            for v in (t["summer"], t["winter"])
         ):
             raise ValueError(
                 "Distinct target pairs strictly inside the thermostat band required"
@@ -287,6 +292,9 @@ def inputs(data, plan, items, case):
         row = study["issued"][k]
         (unit,) = [v for v in spec["units"] if v["selection"] == row["selection"]]
         machines = {"Local": machine(row, unit, plan, items, s["filter"])}
+        ratings = s.get("humidity", {}).get("integrated_w", {})
+        if unit["selection"] in ratings:
+            machines["Local"]["reheat_w"] = ratings[unit["selection"]]
         if "plant" in row:
             for field, limit in row["plant"]["ratings"].items():
                 machines["Local"][field] = min(machines["Local"][field], limit)

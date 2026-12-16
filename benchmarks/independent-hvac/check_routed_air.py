@@ -422,7 +422,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         for line in texts.values():
             values = [v for _, v in sorted(line)]
             if name.startswith("M-9"):
-                if len(values) == 8 and values[:2] != ["Room", "Unit"]:
+                if len(values) in (8, 10) and values[:2] != ["Room", "Unit"]:
                     require(values[0] not in controls, "Duplicate control row")
                     controls[values[0]] = values
                 continue
@@ -694,7 +694,15 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
 
         require("report" in issue, "Missing fan performance report")
         report["fans"] = check_routed_fans.verify(
-            source, elements, losses, issue["fan_selections"], fans, fields
+            source,
+            elements,
+            losses,
+            issue["fan_selections"],
+            fans,
+            fields,
+            humidity=read(folder / "layout.json")["simulation"].get("humidity")
+            if "annual" in issue
+            else None,
         )
         plan = folder / "plan.json"
         require(sha(plan) == issue["plan_sha256"], "Plan receipt")

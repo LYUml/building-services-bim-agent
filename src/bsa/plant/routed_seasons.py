@@ -12,6 +12,7 @@ def drawings(plan, receipt, header):
     header["units"] = (
         "Room targets in deg C    /    Airflow in m3/h    /    Local standard time"
     )
+    humidity = cfg.get("humidity")
     rows = []
     for k, r in sorted(t["issued"].items()):
         tag = r["unit"]
@@ -28,6 +29,16 @@ def drawings(plan, receipt, header):
                 f"{z['summer']:.2f}",
                 f"{z['winter']:.2f}",
                 cfg["filter"],
+                *(
+                    [
+                        f"{z['dry_rh']:.1f}",
+                        f"{humidity['integrated_w'][r['selection']]:.1f}",
+                    ]
+                    if "dry_rh" in z
+                    else ["Off", "-"]
+                    if humidity
+                    else []
+                ),
             ]
         )
     for start in range(0, len(rows), 24):
@@ -57,7 +68,9 @@ def drawings(plan, receipt, header):
             14,
             468,
             808,
-            [0, 103, 187, 277, 388, 500, 607, 700],
+            [0, 80, 155, 215, 318, 407, 496, 578, 655, 731]
+            if humidity
+            else [0, 103, 187, 277, 388, 500, 607, 700],
             [
                 "Room",
                 "Unit",
@@ -67,6 +80,7 @@ def drawings(plan, receipt, header):
                 "May-Sep",
                 "Oct-Apr",
                 "Filter",
+                *(["Dry RH %", "Heat W"] if humidity else []),
             ],
             rows[start : start + 24],
             14,
@@ -74,7 +88,9 @@ def drawings(plan, receipt, header):
         page.text(
             15,
             75,
-            "Zero outside air indicates an unresolved ventilation path. Check moisture, distribution and final room settings in service.",
+            "Dry RH is the room target. Heat W is rated integral electric reheat. Zero outside air requires ventilation design."
+            if humidity
+            else "Zero outside air indicates an unresolved ventilation path. Check moisture, distribution and final room settings in service.",
             3.4,
         )
         yield name, page.doc
@@ -94,14 +110,14 @@ def pages(book, plan, annual):
         "EPW SHA-256 " + cfg["epw_sha256"],
         f"Daily air {times['air']}    /    Occupancy {times['people']}    /    Station local time    /    {cfg['zone_timesteps_per_hour']} steps per hour",
         f"Cooling COP {cfg['base_cooling_cop']:g}    /    Heating COP {cfg['base_heating_cop']:g}    /    {cfg['filter'].title()} filters    /    Fixed flow and fan input",
-        "Electrical estimate includes coils at constant COP and supply and extract fans. Excludes other services and distribution losses.",
+        "Electricity covers coils at constant COP, fans and any integral electric reheat at unity. Verify actual plant and distribution losses.",
         "Coil output capped by thermal ratings. Full wet contact and fan heat after coil. Separate outside air only where routed.",
         "Zero outside air or absent rejection plant indicates incomplete service. No infiltration credit. Check humidity and condensate separately.",
         "Exposed caps face ambient air. Equivalent centred glazing per wall. Other faces adiabatic. Model Y treated as north.",
         "Declared uses indicated external faces. Outdoors also exposes all unresolved walls. Neither case verifies the actual building.",
         f"PMV within +/-{cfg['pmv_limit']:g} and PPD at most {cfg['ppd_limit']:g}% for {cfg['comfort_fraction']:.1%} of occupied hours at both assumed speeds.",
         f"Occupied unmet limit {cfg['unmet_h_limit']:g} h per room. An unavailable hour keeps the assessment open. Air speeds are sensitivities.",
-        "Seasonal targets remain inside the same heating and cooling limits. No suitable setting retains the original for further review.",
+        "Seasonal targets stay inside the heating and cooling limits. If all trials fail, the original settings remain for review.",
         "Trace    annual.json    /    hourly balances, simulator inputs and SQL under annual    /    operation schedule M-901",
     ]
     for i, line in enumerate(lines):
@@ -240,3 +256,40 @@ def pages(book, plan, annual):
             ],
             energy,
         )
+        if "humidity" in cfg:
+            h = cfg["humidity"]
+            rows = []
+            for key, x in a["rooms"].items():
+                prev = annual["trials"][0]["cases"][case]["result"]["rooms"][key]
+                dev = x["units"]["Local"]
+                z = x["targets"]
+                rows.append(
+                    [
+                        key,
+                        dev["tag"],
+                        f"{z['dry_rh']:.1f}" if "dry_rh" in z else "Off",
+                        str(prev["humidity"]["hours"]),
+                        str(x["humidity"]["hours"]),
+                        f"{x['occupied_rh'][1]:.2f}",
+                        f"{dev['reheat_w']:.1f}" if "dry_rh" in z else "-",
+                        f"{dev['peak'].get('reheat_w', 0):.2f}",
+                        f"{dev.get('reheat_kwh', 0):.2f}",
+                    ]
+                )
+            book.rows(
+                case.title() + "    /    Moisture and integral reheat",
+                f"Occupied hours above {h['maximum_rh']:g}% RH. Allowance {h['allowance_h']:g} h. Heater inputs in W. Verify controls, available power and drainage. Basis {h['basis']}.",
+                [42, 102, 171, 255, 352, 441, 539, 625, 722],
+                [
+                    "Room",
+                    "Unit",
+                    "RH set %",
+                    "Initial h",
+                    "Final h",
+                    "Peak RH %",
+                    "Rated W",
+                    "Peak W",
+                    "kWh",
+                ],
+                rows,
+            )
