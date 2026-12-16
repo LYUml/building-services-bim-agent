@@ -464,7 +464,7 @@ def verify(
         )
     fields = [
         " ".join(row.split())
-        for page in PdfReader(changed / "Air performance.pdf").pages
+        for page in PdfReader(check_routed_air.report_path(changed)).pages
         for row in page.extract_text().splitlines()
     ]
     require(

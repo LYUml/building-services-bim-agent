@@ -110,7 +110,20 @@ def sealed(folder, out, receipt_sha256, ifc_sha256=None):
 
         routed_annual.sealed(folder, issue["annual"], plan)
     if "report" in issue:
-        check("Air performance.pdf", issue["report"]["sha256"])
+        report = "Air performance.pdf"
+        if (folder / "transmittal.json").is_file():
+            ref = folder / "transmittal.json"
+            if ref.resolve() != ref or ref.stat().st_nlink != 1:
+                raise ValueError("Unexpected routed manifest location")
+            manifest = read_json(ref)
+            if (
+                manifest.get("system") != "routed"
+                or manifest.get("report") != "Performance.pdf"
+                or (folder / report).exists()
+            ):
+                raise ValueError("Ambiguous routed report")
+            report = "Performance.pdf"
+        check(report, issue["report"]["sha256"])
     if "measurement_plan" in issue:
         check("air-test.json", issue["measurement_plan"]["sha256"])
     for sheet, row in issue["drawings"].items():

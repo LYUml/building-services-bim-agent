@@ -55,7 +55,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'pressure_ledger_access':'run inspect list_gaps read_outlet',
     'drawing_access':'run inspect inspect_revision_readback',
     'revit_services':'run',
-    'plant.reconcile':'run','plant.connect':'run','plant.routed_issue':'run',
+    'plant.reconcile':'run','plant.connect':'run','plant.routed_issue':'run','plant.routed_delivery':'run',
     'revit_connectivity':'run',
     'revit_automation_reopen':'verify',
     'revit_request':'prepare',

@@ -73,7 +73,7 @@ def catalogue():
     rows.append(('author routed air circuits','bsa coordination author-air-network','bsa_author_air_network',
                  'original IFC and local recirculation load brief bsa.routed-layout/1, bsa.routed-air/1 circuits or a change against a prior issue','sized round air circuits, optional fan selection with loaded filters and predicted branch flows before and after a speed reset, external DX pairs and gravity drains, reviewed native RVT, plans, registers, linked changes and source holds'))
     rows.append(('room HVAC delivery','bsa coordination deliver-hvac','bsa_deliver_hvac',
-                 'IFC or surveyed rooms, room-air brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
+                 'IFC or surveyed rooms, room-air or bsa.routed-layout/1 simulation brief, EPW and optional previous package with receipt','native design and simulation, local issue, fresh RVT and DWG comparison and outstanding reviews'))
     rows.append(('partitioned room issue','bsa coordination issue-room-air','bsa_issue_room_air',
                  'IFC or surveyed rooms, product brief, EPW and optional proposal','native room circuits, DWGs, hourly checks and performance report'))
     rows.append(('shared air design','bsa coordination design-plant','bsa_design_plant',
@@ -408,7 +408,7 @@ def dispatch(args):
             from .plant.routed_issue import run
             result=run(args.model,args.design,args.out,revise_from=args.revise_from,weather=args.weather,**hosts)
         elif args.operation=='deliver-hvac':
-            from .roomair.delivery import run
+            from .plant.routed_delivery import run
             result=run(args.model,args.brief,args.out,weather=args.weather,work=args.work,
                        revise_from=args.revise_from,previous_sha256=args.previous_sha256,siting_seed=args.siting_seed,**hosts)
         elif args.operation=='issue-residential':

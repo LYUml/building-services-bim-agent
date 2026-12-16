@@ -510,6 +510,8 @@ design review linked to their own requirements and evidence.
 
 ### Issue native room HVAC for review
 
+Use `bsa_deliver_hvac` also for [routed IFC room layouts](../../../docs/workflow/ROUTED_AIR.md#deliver-a-simulated-layout) with thermal loads, fan control and annual simulation. Supply the issue digest in a change order and the manifest digest to the tool. For explicit circuits or layouts without simulation use `bsa_author_air_network` and a separate native readback.
+
 For supported split and shared fallback designs, prefer [`bsa_deliver_hvac`](../../../docs/workflow/COORDINATION_TOOLS.md#deliver-a-room-hvac-design) from the original room inputs through native handoff and fresh readback. Preserve the previous package and its separate manifest digest for revisions. Review every hold before relying on a result.
 
 For a named IFC floor use the supported [room issue workflow](../../../docs/workflow/COORDINATION_TOOLS.md#issue-from-architecture). If the project permits a shared-air alternative, keep the same room scope and loads in one brief. Use `bsa_issue_room_air` with the original IFC, project brief and EPW. A shared issue identifies `bsa_review_plant` as its reviewer. For changes, set `revise_from` to the unchanged prior issue and issue into a new directory. Use the built-in author and readback before considering project code.

@@ -25,6 +25,8 @@ $second | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 "$project\change
 
 For MCP supply `model`, `brief`, `weather`, `out` and optional `work` relative to the selected project. On changes add both `revise_from` pointing to the previous delivery and `previous_sha256` from its separate receipt. The previous files are verified before design and again before handoff. Keep them for rollback.
 
+Use the same command for [routed room layouts with annual simulation](ROUTED_AIR.md#deliver-a-simulated-layout). A routed change also carries the earlier issue digest inside the order. Keep the two digests separate. Check the revised ventilation and equipment limits alongside room comfort.
+
 The working directory contains the full issue, recalculation history and a separate readback of the transfer. Revit reads the saved RVT again, with element and connector IDs governing comparisons. The check covers the captured inventory, physical paths, warnings and schedule values. AutoCAD opens each transferred DWG and the checker compares editable entities, dimensions and layer properties with the drawing source. A host fault, changed input, coverage gap or readback mismatch leaves the proposed handoff unpublished. Inspect `hold.json` in the working directory and any partial evidence. Use a fresh name for the corrected attempt.
 
 `delivered_for_review` establishes a reproducible copy with matching native readback. Check `review_items`, inspect all plots and read the simulation assumptions. Outstanding ratings, site evidence and commissioning remain open. The [separate package commands](#local-hvac-review-package) support issues already on disk.

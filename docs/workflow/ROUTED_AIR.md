@@ -9,6 +9,29 @@ bsa coordination author-air-network building.ifc changed.json --out Changed
 
 Use project-relative paths under the selected project. Setup supplies the host paths. The MCP equivalent is `bsa_author_air_network(model, design, out)`. Start the server with the licensed Revit, runner and AutoCAD paths. The destination must be new. Preserve the initial source, issue and the returned `receipt_sha256`. For a [linked terminal change](#change-a-terminal) keep this digest separately. Each issue is compiled afresh. Compare stable project marks and room identities across issues. Revit instance IDs are local to each issue.
 
+## Deliver a simulated layout
+
+For rooms identified from the original IFC, start with the [room load brief](#start-with-room-loads) and add [thermal, fan and simulation inputs](#run-annual-simulations-and-write-the-selected-controls-to-the-model). The [usual delivery command](COORDINATION_TOOLS.md#deliver-a-room-hvac-design) selects this workflow from `bsa.routed-layout/1`. Use the selected project as the working directory in this example. Keep each command's JSON response separately. The tool also accepts explicit work directories.
+
+```powershell
+$first = bsa coordination deliver-hvac building.ifc layout.json --weather study.epw --out First | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $first.status -ne 'delivered_for_review') { throw 'Check First-work' }
+$first | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 first-receipt.json
+```
+
+Inspect `First-work/check` and `First-work/readback.json`. Revit and AutoCAD reopen the staged RVT and every DWG before transfer. Read all plots and `Performance.pdf` in the delivery. The working issue names this same report `Air performance.pdf`. Check `review_items` for omitted outdoor paths or plant, occupied hours at capacity limits, warnings and failed thermal tests on each boundary. Keep the original IFC, weather and source of the design assumptions. The package remains subject to engineering and field review.
+
+To change the loads, put **`$first.receipt_sha256`** in the [order](#re-select-the-room-system-after-a-load-change) as `previous_sha256`. Pass **`$first.manifest_sha256`** to the command as proof of the entire prior package. The MCP tool `bsa_deliver_hvac` uses the same distinction. Supply the order as `brief`, the delivery as `revise_from` and the manifest digest as the tool's `previous_sha256`.
+
+```powershell
+$second = bsa coordination deliver-hvac building.ifc change.json --weather study.epw --out Revised --revise-from First --previous-sha256 $first.manifest_sha256 | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $second.status -ne 'delivered_for_review') { throw 'Check Revised-work' }
+$second | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 revised-receipt.json
+python "$checkout/benchmarks/independent-hvac/check_routed_package.py" building.ifc layout.json study.epw First First-work/check $first.manifest_sha256 --order change.json --changed Revised --last-capture Revised-work/check --last-token $second.manifest_sha256
+```
+
+For independent review set `$checkout` to the reviewer checkout and use its benchmark environment. Omit the four named options to check the first package alone. [Replay each simulation](#run-annual-simulations-and-write-the-selected-controls-to-the-model) using the corresponding issue digest. Preserve any failed work folder and the last verified delivery for rollback. For a design without annual simulation use the author and readback commands below.
+
 ## Start with room loads
 
 When the design basis calls for **separate room recirculation**, use the same author with a `bsa.routed-layout/1` brief. It takes surveyed rooms and design conditions. Omit device coordinates, marks, circuits and duct sizes for individual runs. You can also [route balanced ventilation](#route-balanced-ventilation-from-the-room-brief) for selected rooms. For a central air system or a detailed fan and pipe study, use the appropriate workflow above or [specify the actual circuits](#prepare-the-design).

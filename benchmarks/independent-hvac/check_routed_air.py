@@ -336,6 +336,16 @@ def terminal_table(texts, source, rows, elements):
     return result
 
 
+def report_path(folder):
+    if (folder / "transmittal.json").is_file():
+        require(
+            not (folder / "Air performance.pdf").exists(),
+            "Ambiguous performance report",
+        )
+        return folder / "Performance.pdf"
+    return folder / "Air performance.pdf"
+
+
 def verify(model, design, folder, capture, *, clearances=None, weather=None):
     source = read(design)
     issue = read(folder / "routed-issue.json")
@@ -518,7 +528,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
     if "report" in issue:
         from pypdf import PdfReader
 
-        doc = folder / "Air performance.pdf"
+        doc = report_path(folder)
         require(sha(doc) == issue["report"]["sha256"], "Unbound review report")
         pages = PdfReader(doc).pages
         require(
