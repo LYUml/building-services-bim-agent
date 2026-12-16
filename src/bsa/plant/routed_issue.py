@@ -150,6 +150,25 @@ def build(model, source, sha, *, survey=None, weather=None):
     return routed_response.evaluate(source, a)
 
 
+def fit_layout(model, source, sha, survey, study, weather, released, history):
+    """Reroute only named rooms and never alter a submitted set of explicit endpoints."""
+    from . import room_layout, room_siting
+
+    def compile_network(candidate):
+        return build(model, candidate, sha, survey=survey, weather=weather)
+
+    try:
+        plan = compile_network(source)
+    except routed_exterior.ExposureConflict as conflict:
+        if not released:
+            raise
+        return room_siting.refit(
+            survey, source, study, weather, released, conflict, compile_network, history
+        )
+    room_layout.audit(survey, study, plan)
+    return source, study, plan
+
+
 def verify(plan, receipt, *, weather=None):
     rooms = [r for level in plan["levels"] for r in level["boundaries"]]
     verify_air(plan, rooms, receipt, shared=True)
@@ -276,15 +295,22 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
         if study is not None:
             prior = source.pop("controls", {}) if revise_from is not None else {}
             station = None if yearly and "exterior" not in source else weather
-            plan = build(model, source, hashes[0], survey=survey, weather=station)
-            room_layout.audit(survey, study, plan)
+            released = study["rooms"]
+            if revise_from is not None:
+                released = order["loads"] if reselect else ()
+            history = {}
+            try:
+                source, study, plan = fit_layout(
+                    model, source, hashes[0], survey, study, station, released, history
+                )
+            except Exception:
+                if history:
+                    save(out / "facade-hold.json", history)
+                raise
             if yearly:
                 from . import routed_annual
 
                 stage = "seasonal controls"
-                released = study["rooms"]
-                if revise_from is not None:
-                    released = order["loads"] if reselect else ()
                 save(out / "initial-design.json", source)
                 exe, annual = routed_annual.prepare(
                     out, survey, plan, weather, prior, released

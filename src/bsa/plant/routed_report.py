@@ -1508,6 +1508,31 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
             )
     if "exterior" in plan:
         exterior_rows(book, plan["exterior"])
+        if recovered := plan.get("facade_recovery"):
+            before = recovered["before"]
+            current = plan["exterior"]
+            selected = recovered["trials"][-1]
+            book.rows(
+                "Facade relocation",
+                "Calculated on the same station record. Confirm local dispersion, noise and actual airflow. The initial arrangement failed the project screen.",
+                [42, 145, 252, 369, 489, 596, 702],
+                ["Stage", "Hood", "X m", "Y m", "Copper m", "Peak dBA", "Max h"],
+                [
+                    [
+                        label,
+                        mark,
+                        *[f"{v:.3f}" for v in case["sources"][mark]["xyz"][:2]],
+                        f"{2 * sum(runs.values()):.3f}",
+                        f"{case['peak_dba']:.3f}",
+                        str(case["maximum_h"]),
+                    ]
+                    for mark in sorted(selected["moved"])
+                    for label, case, runs in (
+                        ("Rejected", before, before["runs_m"]),
+                        ("Issued", current, current["options"][-1]["runs_m"]),
+                    )
+                ],
+            )
     if "room_layout" in plan:
         from . import routed_measurements
 

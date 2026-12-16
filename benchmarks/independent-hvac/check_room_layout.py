@@ -56,6 +56,10 @@ def check_bay(block, node, equipment, plan, room, record, zones):
         )
         local = affinity.rotate(poly, -angle, origin=(x, y), use_radians=True)
         sign = 1 if local.centroid.x > x else -1
+        require(
+            sign == record["side"] and sign in equipment.get("access_sides", (1, -1)),
+            "Unapproved access end",
+        )
         edge = x + sign * width / 2
         check = sh.box(edge, y - depth / 2, edge + sign * h, y + depth / 2)
         require(local.symmetric_difference(check).area < 1e-6, "Access on wrong end")

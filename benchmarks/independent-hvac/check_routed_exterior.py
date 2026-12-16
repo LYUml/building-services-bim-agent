@@ -164,12 +164,137 @@ def downwind(a, b, bearings, shift):
     return length - width, z, hours
 
 
-def alternatives(source, items, sources, rec, bearings, study, printed):
-    """Translate the reopened outdoor casing along both measured pipe axes."""
+def check_route(source, items, sources, rec, bearings, study, trial):
     cfg = source["exterior"]
     groups = {
         e["dx"]["target"]: e["dx"] for e in source["services"].values() if "dx" in e
     }
+    runs = trial["runs_m"]
+    require(runs.keys() == groups.keys(), "Option plant inventory")
+    changed = dict(sources)
+    for name, g in groups.items():
+        length = runs[name]
+        require(
+            any(close(length, m) for m in g["runs_m"])
+            and g["minimum_m"] - 1e-6 <= length <= g["maximum_m"] + 1e-6,
+            "Unexpected run length",
+        )
+        centres = []
+        for code in ("L", "G"):
+            a, b = items[g[code]["mark"]]["axis_m"]
+            actual = math.dist(a, b)
+            if trial["selected"]:
+                require(close(actual, length), "Option differs from issued pipe")
+            centres.append(
+                [
+                    p + (v - u) * (length / actual - 1)
+                    for p, u, v in zip(sources[name]["xyz"], a, b, strict=True)
+                ]
+            )
+        require(math.dist(*centres) < 1e-5, "Inconsistent alternative position")
+        changed[name] = dict(sources[name], xyz=centres[0])
+    levels = {
+        w: 10
+        * math.log10(math.fsum(energy_at(geom, v, cfg)[1] for v in changed.values()))
+        for w, geom in rec.items()
+    }
+    align = [
+        downwind(a, b, bearings, study["shifts_deg"])
+        for a in changed.values()
+        if a["role"] != "OA"
+        for b in changed.values()
+        if b["role"] == "OA"
+    ]
+    peak = max(levels.values())
+    gap = min(a[0] for a in align)
+    maximum = max(max(a[2]) for a in align)
+    ok = (
+        peak <= cfg["limit_dba"] - cfg["reserve_db"] + 1e-7
+        and gap >= cfg["intake_gap_m"] - 1e-7
+        and maximum <= cfg["max_aligned_h"]
+    )
+    require(
+        close(peak, trial["peak_dba"])
+        and close(peak, levels[trial["critical"]])
+        and close(gap, trial["minimum_gap_m"])
+        and maximum == trial["maximum_h"]
+        and ok is trial["selected"],
+        "Incorrect alternative",
+    )
+    return changed, peak, gap, maximum, ok
+
+
+def relocation(source, items, sources, rec, bearings, plan, printed):
+    record = plan["facade_recovery"]
+    original = record["before"]
+    results = record["trials"]
+    require(
+        results
+        and results[-1].get("selected") is True
+        and all(t.get("reason") and not t.get("selected") for t in results[:-1]),
+        "Incomplete relocation log",
+    )
+    row = results[-1]
+    room = row["room"]
+    allowed = plan["room_layout"]["issued"][room]["ventilation"]
+    moved = row["moved"]
+    require(
+        moved
+        and moved.keys() <= {allowed[k]["hood"] for k in ("intake", "extract")}
+        and original["selected"] is False
+        and original["reason"]
+        and original["sources"].keys() == sources.keys(),
+        "Unbound facade change",
+    )
+    issued = plan["exterior"]
+    initial = dict(sources)
+    for mark, xyz in moved.items():
+        old = original["sources"][mark]["xyz"]
+        require(
+            math.dist(xyz, sources[mark]["xyz"]) < 1e-5
+            and math.dist(xyz, old) > 1e-5
+            and close(xyz[2], old[2]),
+            "Hood coordinate " + mark,
+        )
+        initial[mark] = dict(initial[mark], xyz=old)
+    revised, peak, gap, maximum, ok = check_route(
+        source, items, initial, rec, bearings, issued, original
+    )
+    require(not ok, "Accepted position recorded as a hold")
+    for name, obj in revised.items():
+        earlier = original["sources"][name]
+        require(
+            dict(obj, xyz=earlier["xyz"]) == earlier
+            and math.dist(earlier["xyz"], obj["xyz"]) < 1e-5,
+            "Original geometry or sound power changed " + name,
+        )
+    printed(["Facade relocation"])
+    for mark in sorted(moved):
+        for label, case, runs in (
+            ("Rejected", original, original["runs_m"]),
+            ("Issued", issued, issued["options"][-1]["runs_m"]),
+        ):
+            printed(
+                [
+                    label,
+                    mark,
+                    *[f"{v:.3f}" for v in case["sources"][mark]["xyz"][:2]],
+                    f"{2 * sum(runs.values()):.3f}",
+                    f"{case['peak_dba']:.3f}",
+                    str(case["maximum_h"]),
+                ]
+            )
+    return dict(
+        room=room,
+        moved=sorted(moved),
+        rejected_dba=peak,
+        rejected_h=maximum,
+        minimum_gap_m=gap,
+    )
+
+
+def alternatives(source, items, sources, rec, bearings, study, printed):
+    """Translate the reopened outdoor casing along both measured pipe axes."""
     options = study["options"]
     require(
         options
@@ -181,61 +306,11 @@ def alternatives(source, items, sources, rec, bearings, study, printed):
     seen = set()
     for i, trial in enumerate(options, 1):
         runs = trial["runs_m"]
-        require(runs.keys() == groups.keys(), "Option plant inventory")
         key = tuple(sorted(runs.items()))
         require(key not in seen, "Repeated option")
         seen.add(key)
-        changed = dict(sources)
-        for name, g in groups.items():
-            length = runs[name]
-            require(
-                any(close(length, m) for m in g["runs_m"])
-                and g["minimum_m"] - 1e-6 <= length <= g["maximum_m"] + 1e-6,
-                "Unexpected run length",
-            )
-            centres = []
-            for code in ("L", "G"):
-                a, b = items[g[code]["mark"]]["axis_m"]
-                actual = math.dist(a, b)
-                if trial["selected"]:
-                    require(close(actual, length), "Option differs from issued pipe")
-                centres.append(
-                    [
-                        p + (v - u) * (length / actual - 1)
-                        for p, u, v in zip(sources[name]["xyz"], a, b, strict=True)
-                    ]
-                )
-            require(math.dist(*centres) < 1e-5, "Inconsistent alternative position")
-            changed[name] = dict(sources[name], xyz=centres[0])
-        levels = {
-            w: 10
-            * math.log10(
-                math.fsum(energy_at(geom, v, cfg)[1] for v in changed.values())
-            )
-            for w, geom in rec.items()
-        }
-        align = [
-            downwind(a, b, bearings, study["shifts_deg"])
-            for a in changed.values()
-            if a["role"] != "OA"
-            for b in changed.values()
-            if b["role"] == "OA"
-        ]
-        peak = max(levels.values())
-        gap = min(a[0] for a in align)
-        maximum = max(max(a[2]) for a in align)
-        ok = (
-            peak <= cfg["limit_dba"] - cfg["reserve_db"] + 1e-7
-            and gap >= cfg["intake_gap_m"] - 1e-7
-            and maximum <= cfg["max_aligned_h"]
-        )
-        require(
-            close(peak, trial["peak_dba"])
-            and close(peak, levels[trial["critical"]])
-            and close(gap, trial["minimum_gap_m"])
-            and maximum == trial["maximum_h"]
-            and ok is trial["selected"],
-            "Incorrect alternative",
+        _, peak, gap, maximum, ok = check_route(
+            source, items, sources, rec, bearings, study, trial
         )
         copper = 2 * sum(runs.values())
         printed(
@@ -438,6 +513,15 @@ def verify(model, source, folder, issue, items, fields, epw):
     )
     return dict(
         options=alternatives(source, items, sources, rec, bearings, r, printed),
+        **(
+            dict(
+                relocation=relocation(
+                    source, items, sources, rec, bearings, plan, printed
+                )
+            )
+            if "facade_recovery" in plan
+            else {}
+        ),
         windows=len(rec),
         sources=len(sources),
         critical=critical,

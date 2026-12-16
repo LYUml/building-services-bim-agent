@@ -69,7 +69,7 @@ def collapse(flows, root):
     return edges
 
 
-def placements(p, n, unit, spec):
+def placements(p, n, unit, spec, *, end_feed=False):
     """Search both long and short axes, multiple spacings and trunk locations."""
     _, _, u, v = spaces.frame(p)
     theta = math.atan2(v, u) % math.pi
@@ -121,6 +121,22 @@ def placements(p, n, unit, spec):
                         offset=offset,
                         radius=radius,
                     )
+                    # Keep every outlet fixed. Rebuild both flow trees when
+                    # moving the cabinet to an end station to clear services.
+                    if end_feed and n > 1:
+                        for shift in (xs[0], xs[-1]):
+                            yield dict(
+                                angle=angle,
+                                centre=(
+                                    ca * (cx + shift) - sa * cy,
+                                    sa * (cx + shift) + ca * cy,
+                                ),
+                                stations=[v - shift for v in xs],
+                                bands=bands,
+                                offset=offset,
+                                radius=radius,
+                                shift_m=shift,
+                            )
 
 
 def make(room, index, spec, unit, place, tree, z):

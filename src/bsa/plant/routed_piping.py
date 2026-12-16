@@ -178,6 +178,10 @@ def candidate(tag, n, kind, g, keys, run):
     return unit, ports, pipes
 
 
+class NoRoute(ValueError):
+    """All permitted lengths failed. Budget exhaustion is a separate condition."""
+
+
 def route(plan, spec, check):
     if not isinstance(spec, dict) or not spec:
         raise ValueError("Expected service attachments keyed by air handler")
@@ -243,7 +247,7 @@ def route(plan, spec, check):
                 v["target"] + " / " + v["reason"] for v in attempts if "reason" in v
             )
         )
-        raise ValueError("No feasible direct pipe layout. " + " | ".join(reasons[:10]))
+        raise NoRoute("No feasible direct pipe layout. " + " | ".join(reasons[:10]))
     plan["services"] = found
     plan["service_design"] = dict(groups=spec, selected=selected, attempts=attempts)
     plan["source_pending"].append(

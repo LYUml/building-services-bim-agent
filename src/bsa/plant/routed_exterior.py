@@ -230,7 +230,15 @@ def evaluate(cfg, windows, station, sources, *, option=None):
     )
 
 
-def prepare(plan, source, floors, data):
+class ExposureConflict(ValueError):
+    """Complete geometric routes existed but none passed the exterior screen."""
+
+    def __init__(self, rejected):
+        self.rejected = rejected
+        super().__init__("No feasible direct pipe layout. " + rejected[0]["reason"])
+
+
+def prepare(plan, source, floors, data, *, rejected=None):
     windows = sound.survey_windows(
         floors, None, dict(all_storeys=True, whole_window=True)
     )
@@ -261,14 +269,26 @@ def prepare(plan, source, floors, data):
             }:
                 raise ValueError("Incomplete liquid line evidence")
             option = dict(runs_m=runs)
+            key = tuple(sorted(runs.items()))
             try:
                 review = evaluate(
                     cfg, windows, data["exposure_weather"], sources, option=option
                 )
+            except ValueError as error:
+                # Only a complete, quantified failure permits automatic siting.
+                # Never reinterpret missing inputs as a site selection problem.
+                if (
+                    rejected is not None
+                    and "selected" in option
+                    and key not in trials
+                    and len(rejected) < 32
+                ):
+                    rejected.append(dict(option, reason=str(error), sources=sources))
+                raise
             finally:
                 # Changing only a drain must not create another acoustic alternative.
                 if "selected" in option:
-                    trials[tuple(sorted(runs.items()))] = option
+                    trials[key] = option
             plan["exterior"] = dict(
                 review, options=list(trials.values()), station=data["exposure_station"]
             )

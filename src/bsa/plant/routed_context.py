@@ -293,8 +293,9 @@ def context(plan, data, source):
         scene.extend(held)
         scene.extend(dict(r, category="area", id=key) for key, r in rooms.items())
         allowed = {}
+        rejected = []
         exterior = (
-            routed_exterior.prepare(plan, source, floors, data)
+            routed_exterior.prepare(plan, source, floors, data, rejected=rejected)
             if "exterior" in source
             else None
         )
@@ -323,11 +324,12 @@ def context(plan, data, source):
             if exterior:
                 exterior(equipment, pipes)
 
-        plan["pipe_checks"] = routed_piping.route(
-            plan,
-            source["services"],
-            check,
-        )
+        try:
+            plan["pipe_checks"] = routed_piping.route(plan, source["services"], check)
+        except routed_piping.NoRoute as exc:
+            if rejected:
+                raise routed_exterior.ExposureConflict(rejected) from exc
+            raise
         if exterior:
             plan["source_pending"].append(
                 dict(

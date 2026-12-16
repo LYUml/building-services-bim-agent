@@ -117,7 +117,17 @@ def validate(spec, sha):
             "size selection sensible_w max_m3h fixed_pa available_pa reserve_pa access_m"
             + (" heating_w cooling_w latent_w" if "thermal" in spec else "")
             + (" fan_options" if "fan_control" in spec else ""),
+            "access_sides",
         )
+        if "access_sides" in u:
+            sides = u["access_sides"]
+            if (
+                not isinstance(sides, list)
+                or not sides
+                or any(type(v) is not int or v not in (-1, 1) for v in sides)
+                or len(set(sides)) != len(sides)
+            ):
+                raise ValueError("Specify distinct service sides as +1 or -1")
         if "fan_control" in spec:
             routed_fans.validate(
                 dict(spec["fan_control"], circuits=[], options=u["fan_options"]),
@@ -197,11 +207,13 @@ def requirement(spec, room):
     )
 
 
-def access(cabinet, unit, outline, rows, gap):
+def access(cabinet, unit, outline, rows, gap, *, side=None):
     """Clear the full local end panel on either side orthogonal to the runs."""
     x, y, z = cabinet["xyz"]
     width, depth, h = unit["size"]
-    for sign in (1, -1):
+    for sign in unit.get("access_sides", (1, -1)):
+        if side is not None and side != sign:
+            continue
         a = x + sign * width / 2
         bay = affinity.rotate(
             sh.box(a, y - depth / 2, a + sign * unit["access_m"], y + depth / 2),
@@ -214,7 +226,9 @@ def access(cabinet, unit, outline, rows, gap):
     raise ValueError("No clear end panel at unit")
 
 
-def check(spec, room, plan, unit, unit_mark, members, scene, demand):
+def check(
+    spec, room, plan, unit, unit_mark, members, scene, demand, *, side=None, panels=None
+):
     """Use the same service and duty tests on the first layout and later edits."""
     gap = spec["clearance"]["clearance_m"]
     rows = routed_context.parts(plan, gap)
@@ -239,15 +253,29 @@ def check(spec, room, plan, unit, unit_mark, members, scene, demand):
     if routed_context.obstacles(plan, scene, parts, spec["clearance"]):
         raise ValueError("Local layout would cut a wall")
     u = plan["nodes"][unit_mark]
-    bay = access(u, unit, usable, [p for k, p, _, _ in parts if k != unit_mark], gap)
     z = u["xyz"][2]
     h = u["size"][2]
-    routed_context.obstacles(
-        plan,
-        scene,
-        [("access", sh.from_wkt(bay["wkt"]), z - h / 2, z + h / 2)],
-        spec["clearance"],
-    )
+    blocked = [p for k, p, _, _ in parts if k != unit_mark]
+    clear = []
+    for sign in [side] if side is not None else unit.get("access_sides", (1, -1)):
+        try:
+            candidate = access(u, unit, usable, blocked, gap, side=sign)
+            routed_context.obstacles(
+                plan,
+                scene,
+                [("access", sh.from_wkt(candidate["wkt"]), z - h / 2, z + h / 2)],
+                spec["clearance"],
+            )
+        except ValueError:
+            continue
+        clear.append(candidate)
+        if panels is None:
+            break
+    if not clear:
+        raise ValueError("No clear end panel at unit " + unit_mark)
+    bay = clear[0]
+    if panels is not None:
+        panels.extend(clear)
     ends = {"S": [], "E": []}
     for tag in members & plan["nodes"].keys():
         node = plan["nodes"][tag]
@@ -391,7 +419,8 @@ def local(spec, room, index, scene, record, protected=()):
             if top - floor < max_h - 1e-7:
                 rejects["No vertical space for " + unit["selection"]] += 1
                 continue
-            for pos in room_trees.placements(room["p"], n, unit, spec):
+            plant = room["key"] in spec.get("plant", {})
+            for pos in room_trees.placements(room["p"], n, unit, spec, end_feed=plant):
                 for tree in room_trees.trees(
                     pos["stations"], pos["bands"], pos["offset"], duty
                 ):
@@ -417,6 +446,7 @@ def local(spec, room, index, scene, record, protected=()):
                         ):
                             raise ValueError("Route and pressure tree duties disagree")
                         members = set(plan["nodes"]) | set(plan["ducts"])
+                        alternatives = []
                         result = check(
                             spec,
                             room,
@@ -426,6 +456,7 @@ def local(spec, room, index, scene, record, protected=()):
                             members,
                             scene,
                             demand,
+                            panels=alternatives if plant or outdoor else None,
                         )
                     except ValueError as exc:
                         rejects[str(exc)] += 1
@@ -440,8 +471,11 @@ def local(spec, room, index, scene, record, protected=()):
                         candidate=trials, angle=pos["angle"], offset_m=pos["offset"]
                     )
                     record["options"].append(metrics)
+                    if "shift_m" in pos:
+                        metrics["shift_m"] = pos["shift_m"]
                     score = (
                         unit["sensible_w"],
+                        int("shift_m" in pos),
                         round(result.get("fan", {}).get("loaded_w", 0), 5),
                         result["joints"],
                         round(result["straight_m"], 5),
@@ -450,6 +484,11 @@ def local(spec, room, index, scene, record, protected=()):
                         trials,
                     )
                     choices.append((score, partial, result))
+                    if outdoor or room["key"] in spec.get("plant", {}):
+                        for panel in alternatives[1:]:
+                            choices.append(
+                                (score, deepcopy(partial), dict(result, access=panel))
+                            )
         if choices and room["key"] in spec.get("plant", {}):
             choices = room_plant.select(
                 spec, room, index, scene, choices, outdoor, record
@@ -550,6 +589,7 @@ def audit(data, study, plan):
             members,
             levels[room["floor"]],
             demand,
+            side=chosen["access"]["side"],
         )
     if "ventilation" in spec:
         room_outdoor.audit(spec, rooms, levels, plan, current)
