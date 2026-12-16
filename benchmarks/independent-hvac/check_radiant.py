@@ -11,15 +11,15 @@ import numpy as np
 from pypdf import PdfReader
 
 from check_program import read, require, sha
-from check_schedule import hourly, match, replay
+from check_hourly import collect
+from check_schedule import match, replay
 from check_coil_steps import verify_steps
 
 
 def water(db, room, policy, option, expected):
     k = room["key"]
 
-    def meter(name, signal):
-        return hourly(db, name, signal)[2]
+    meter = collect(db)
 
     energy = meter(k + " EMITTER", "Baseboard Hot Water Energy")
     rad = meter(k + " EMITTER", "Baseboard Radiant Heating Energy")
@@ -75,6 +75,75 @@ def water(db, room, policy, option, expected):
     )
 
 
+def paired(root, study, body):
+    group = study["radiant"]
+    if "refinement" not in group:
+        return [], {}
+    data = group["refinement"]
+    original = group["trials"]
+    trials = data["trials"]
+    old = data["original_steps"]
+    base = study["selected"]
+    reference = data["reference"]
+    coarse = read(root / "Control" / str(base) / "annual.json")
+    require(
+        old
+        == coarse["base"]["zone_timesteps_per_hour"]
+        == coarse["near_rating"]["zone_timesteps_per_hour"],
+        "Original resolution",
+    )
+    expected = [
+        t["index"]
+        for t in original
+        if any(q["failed_h"] for q in t["results"].values())
+    ]
+    require(data["failed"] == expected, "Incorrect retry cause")
+    if old == 60 or not expected:
+        require(reference is None and not trials, "Unnecessary finer comparison")
+        return [], {}
+    require(
+        isinstance(reference, int)
+        and reference > max(t["index"] for t in original)
+        and study["attempts"][reference]["minute_reference"] == base
+        and [t["original"] for t in trials] == expected,
+        "Missing or repeated paired trial",
+    )
+    for t in trials:
+        slot = t["index"]
+        prev = t["original"]
+        require(
+            slot > reference
+            and study["attempts"][prev]["radiant"] == study["attempts"][slot]["radiant"]
+            and f"Repeat of Control/{prev} with Control/{reference} as reference."
+            in body,
+            "Retry equipment or report",
+        )
+    output = {}
+    for mode in ("base", "near_rating"):
+        for i, j in [(base, reference), *((t["original"], t["index"]) for t in trials)]:
+            data1, data2 = [root / "Control" / str(tag) for tag in (i, j)]
+            one, two = [read(x / "annual.json")[mode] for x in (data1, data2)]
+            require(
+                two["zone_timesteps_per_hour"] == 60
+                and one["zone_timesteps_per_hour"] == old
+                and sha(data1 / mode / "climate.epw")
+                == sha(data2 / mode / "climate.epw"),
+                "Changed resolution or weather",
+            )
+            for file in ("in.idf", "model.idf"):
+                x, y = [
+                    (case / mode / file).read_text(encoding="ascii")
+                    for case in (data1, data2)
+                ]
+                require(
+                    x.count(f"Timestep,{old};") == 1
+                    and x.replace(f"Timestep,{old};", "Timestep,60;") == y,
+                    "Change outside zone timestep",
+                )
+        output[mode] = replay(root, mode, reference)
+    return trials, output
+
+
 def verify(root):
     info = read(root / "issue.json")
     require(sha(root / "plan.json") == info["sha256"]["Proposal"], "Plan identity")
@@ -110,9 +179,18 @@ def verify(root):
         expected == [(t["zone"], t["option"]) for t in data["trials"]],
         "Candidate population",
     )
-    require(body.count("No emitter is installed.") == len(expected), "Water disclosure")
+    extra, refined = paired(root, study, body)
+    all_trials = data["trials"] + extra
+    require(
+        body.count("No emitter is installed.") == len(all_trials), "Water disclosure"
+    )
+    require(
+        [t["index"] for t in all_trials]
+        == [i for i, v in enumerate(study["attempts"]) if "radiant" in v],
+        "Missing water decision",
+    )
     checks = {}
-    for trial in data["trials"]:
+    for trial in all_trials:
         i = trial["index"]
         key = trial["zone"]
         slot = study["attempts"][i]
@@ -123,7 +201,7 @@ def verify(root):
             "Installation hold",
         )
         for mode, tag in zip(modes, ["Primary", "Rating"], strict=True):
-            before = installed[mode]
+            before = refined[mode] if "original" in trial else installed[mode]
             result = replay(root, mode, i)
             wr = trial["results"][mode]
             path = root / "Control" / str(i) / mode
@@ -155,6 +233,26 @@ def verify(root):
             )
             if q["failed_h"] or q["simultaneous"] or result["failed"]:
                 require(not trial["comparison_pass"], "Invalid water result accepted")
+            for zone, z in result["rooms"].items():
+                prior = before["rooms"][zone]
+                for field, prev, now in zip(
+                    ("comfort", "sensitivity"),
+                    prior["inside_h"],
+                    z["inside_h"],
+                    strict=True,
+                ):
+                    if now < prev:
+                        require(
+                            not trial["comparison_pass"]
+                            and f"{mode} {zone} {field}" in slot["reasons"],
+                            "Comfort loss omitted",
+                        )
+                if z["unmet_h"] > prior["unmet_h"] + 1e-6:
+                    require(
+                        not trial["comparison_pass"]
+                        and f"{mode} {zone} unmet hours" in slot["reasons"],
+                        "Extra unmet time omitted",
+                    )
             if q["failed_h"]:
                 require(
                     f"{mode} {key} Surface radiation balance" in slot["reasons"],

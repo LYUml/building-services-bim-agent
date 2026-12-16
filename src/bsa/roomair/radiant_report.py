@@ -11,7 +11,11 @@ MODES = (("base", "Primary"), ("near_rating", "Rating"))
 def air_trials(study):
     if "radiant" not in study:
         return study
-    trials = [v for v in study["attempts"] if "radiant" not in v]
+    trials = [
+        v
+        for v in study["attempts"]
+        if "radiant" not in v and "minute_reference" not in v
+    ]
     if trials != study["attempts"][: len(trials)] or study["selected"] >= len(trials):
         raise ValueError("A water trial cannot replace the installed system")
     return dict(study, attempts=trials)
@@ -79,15 +83,29 @@ def content(study, trial):
     return label, plant, loads, balance, flags
 
 
+def comparisons(cfg):
+    return cfg.get("trials", []) + cfg.get("refinement", {}).get("trials", [])
+
+
+def caption(cfg, trial):
+    retry = cfg.get("refinement")
+    if retry is None:
+        return None
+    if "original" in trial:
+        return f"Repeat of Control/{trial['original']} with Control/{retry['reference']} as reference. Both at one minute. Separate sensitivity only."
+    return f"Reference Control/{cfg['baseline']}. Both at {retry['original_steps']} zone steps per hour. Comfort counts at both air speeds. Provisional changes only."
+
+
 def pages(study, page, row, txt, ink, rust):
     cfg = study.get("radiant")
     if not cfg:
         return
-    for trial in cfg["trials"]:
+    for trial in comparisons(cfg):
         label, plant, loads, balance, flags = content(study, trial)
         page(
             TITLE,
-            "Separate trial against the selected air system. Comfort counts for both occupied speeds. All energy and peak changes are provisional.",
+            caption(cfg, trial)
+            or "Separate trial against the selected air system. Comfort counts for both occupied speeds. All energy and peak changes are provisional.",
         )
         txt(37, 109, label, 12, ink, True)
         txt(37, 130, plant, 10)
@@ -144,6 +162,8 @@ def pages(study, page, row, txt, ink, rust):
         )
         for j, line in enumerate(flags):
             txt(37, 373 + j * 22, line, 10, ink, True)
+        if "refinement" in cfg:
+            txt(37, 416, outcome(trial), 10, rust, True)
         txt(37, 435, cfg["policy"]["source"], 10)
         txt(37, 464, NOTE, 10)
         txt(
@@ -155,10 +175,20 @@ def pages(study, page, row, txt, ink, rust):
         txt(37, 521, HOLD, 10, rust, True)
 
 
+def outcome(trial):
+    if any(case["failed_h"] for case in trial["results"].values()):
+        return "Rejected. Receiver energy did not reconcile. Discard the projected savings and comfort changes."
+    if not trial["comparison_pass"]:
+        return "Rejected after whole-system review. Keep the installed controls."
+    return (
+        "Numerical checks passed for this comparison only. Hold for engineering design."
+    )
+
+
 def verify(text, study):
     air_trials(study)
     cfg = study.get("radiant", {})
-    trials = cfg.get("trials", [])
+    trials = comparisons(cfg)
     if cfg and (cfg["installed"] is not False or cfg["baseline"] != study["selected"]):
         raise ValueError("Unexpected radiant installation")
     body = " ".join(text.split())
@@ -178,6 +208,8 @@ def verify(text, study):
             *flags,
             *[" ".join(row) for row in loads + balance],
         ]
+        if "refinement" in cfg:
+            expected.extend((caption(cfg, trial), outcome(trial)))
         for line, count in Counter(" ".join(line.split()) for line in expected).items():
             if segment.count(line) != count:
                 raise ValueError(

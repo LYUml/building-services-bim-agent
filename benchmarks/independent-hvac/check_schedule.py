@@ -10,7 +10,7 @@ import sys
 
 import numpy as np
 
-from check_controls import hourly
+from check_hourly import collect
 from check_program import read, require, sha
 from measurements import annual
 from pythermalcomfort.models import pmv_ppd_iso
@@ -132,6 +132,17 @@ def replay(root, mode, trial=None):
     if study:
         index = study["selected"] if trial is None else trial
         option = study["attempts"][index].get("radiant")
+        minute = study["attempts"][index].get("minute_reference")
+        if minute is not None:
+            require(
+                minute == study["selected"]
+                and trial is not None
+                and trial > minute
+                and study["radiant"]["refinement"]["reference"] == trial
+                and option is None,
+                "Mismatched air-only sensitivity",
+            )
+            index = minute
         if option:
             require(
                 trial is not None
@@ -168,8 +179,7 @@ def replay(root, mode, trial=None):
         awake = (hours > 8) & (hours <= 17)
         on = (hours > 5) & (hours <= 18)
 
-        def values(key, name):
-            return hourly(db, key, name)[2]
+        values = collect(db)
 
         match(values("OCCUPIED", "Schedule Value"), awake, "People clock")
         match(values("RUNNING", "Schedule Value"), on, "Air clock")
@@ -395,7 +405,9 @@ def verify(root):
             [
                 a["heating_c"]
                 for a in study["attempts"][1:]
-                if "fan_pa" not in a and "radiant" not in a
+                if "fan_pa" not in a
+                and "radiant" not in a
+                and "minute_reference" not in a
             ]
             == permitted(cfg["preheat"]),
             "Missing startup alternative",
@@ -408,9 +420,20 @@ def verify(root):
             continue
         case = {m: replay(root, m, i) for m in modes}
         rows.append(case)
+        if "minute_reference" in attempt:
+            require(
+                i != selected and attempt["reasons"], "Minute case must stay separate"
+            )
+            continue
+        initial_index = 0
+        if "radiant" in attempt:
+            initial_index = study["radiant"]["baseline"]
+            refinement = study["radiant"].get("refinement", {})
+            if any(t["index"] == i for t in refinement.get("trials", [])):
+                initial_index = refinement["reference"]
         for m in modes:
             for k, start in case[m]["startup"].items():
-                was = rows[0][m]["startup"][k]
+                was = rows[initial_index][m]["startup"][k]
                 if (
                     start["mixed_h"] > was["mixed_h"]
                     or start["year_mixed_h"] > was["year_mixed_h"]

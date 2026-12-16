@@ -159,7 +159,7 @@ def compare(baseline, report, cfg, zone):
     return rows, reasons
 
 
-def study(root, rooms, selected, b, decision, results, run):
+def study(root, rooms, selected, b, decision, results, run, *, paired=True):
     """Each option targets one missing duty. Never combine isolated improvements."""
     from . import controls
 
@@ -178,37 +178,46 @@ def study(root, rooms, selected, b, decision, results, run):
         raise ValueError("Radiant trial could not recover selected system. " + problem)
     rows, settings = parallel.thermal(rooms, equipment, b)
     by_key = {r["key"]: r for r in rooms}
+
+    def trial(key, opt, source, reference, inputs):
+        n = len(decision["attempts"])
+        proposal = radiant_model.proposal(by_key[key], spec, opt)
+        report, digest = simulate(
+            root / str(n),
+            root / str(source),
+            root,
+            reference,
+            rooms,
+            rows,
+            inputs,
+            proposal,
+            run["exe"] if run else None,
+        )
+        observed, reasons = compare(reference, report, cfg, key)
+        decision["attempts"].append(
+            dict(
+                radiant=proposal,
+                annual_sha256=digest,
+                cases=controls.compact(report),
+                reasons=[*reasons, HOLD],
+            )
+        )
+        return dict(
+            index=n,
+            zone=key,
+            option=opt,
+            results=observed,
+            comparison_pass=not reasons,
+            hold=HOLD,
+        )
+
     for key in targets:
         for opt in spec["options"]:
-            n = len(decision["attempts"])
-            proposal = radiant_model.proposal(by_key[key], spec, opt)
-            report, digest = simulate(
-                root / str(n),
-                root / str(index),
-                root,
-                baseline,
-                rooms,
-                rows,
-                settings,
-                proposal,
-                run["exe"] if run else None,
-            )
-            observed, reasons = compare(baseline, report, cfg, key)
-            trial = dict(
-                index=n,
-                zone=key,
-                option=opt,
-                results=observed,
-                comparison_pass=not reasons,
-                hold=HOLD,
-            )
-            decision["attempts"].append(
-                dict(
-                    radiant=proposal,
-                    annual_sha256=digest,
-                    cases=controls.compact(report),
-                    reasons=[*reasons, HOLD],
-                )
-            )
-            study["trials"].append(trial)
+            study["trials"].append(trial(key, opt, index, baseline, settings))
+    if paired:
+        from . import radiant_refinement
+
+        radiant_refinement.repeat(
+            root, rooms, rows, settings, decision, baseline, study, run, trial
+        )
     return study

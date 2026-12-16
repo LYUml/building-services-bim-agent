@@ -407,8 +407,17 @@ def study(root, m, b, plan, rooms, *, run=None):
     if "radiant" in cfg:
         from . import radiant_study
 
+        # Sealed studies before the paired retry have only the original trials.
+        saved = plan.get("control_study", {}).get("radiant", {})
         decision["radiant"] = radiant_study.study(
-            root, rooms, selected, effective, decision, results, run
+            root,
+            rooms,
+            selected,
+            effective,
+            decision,
+            results,
+            run,
+            paired=bool(run) or "refinement" in saved,
         )
     if not run and (
         plan.get("control_study") != decision

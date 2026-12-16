@@ -174,6 +174,12 @@ Check each receiver against its assigned radiation each hour. The sum of absolut
 
 These independent equipment trials cannot change the issued air design. Any numerical pass still needs matching equipment curves, plant and routing space, pump selection, pipe sizing and losses, controls, access, noise, electrical service, coordinated native installation and a fresh whole-system study. Use `python benchmarks/independent-hvac/check_radiant.py <delivery-folder>` for the retired floor with the fixed comparison brief.
 
+### When the surface energy does not balance
+
+If either coil case fails the hourly radiation check, BSA repeats the affected option at one minute. It first reruns the same selected air system at one minute. The weather, capacity points and every model input except the timestep must match. It then tests both coil cases for each affected option. This happens once per option. A project already running at one minute keeps the unresolved finding.
+
+Check `control_study.radiant.refinement` in `plan.json`. The reference index points to the minute air case. Each repeat points back to its own failed trial. The PDF identifies each reference and flags rejected numbers. A finer step may change comfort or cycling in other zones. Repeat the complete whole-floor review even if the emitter heat now balances. Neither the minute reference nor its equipment trials can replace the selected design. Previous issues without a retry record retain their original review scope.
+
 ## Set clean outdoor fan pressure from the installed paths
 
 For a split control study with `split.balanced_ventilation`, add `ventilation_pressure` under `control_study` when the brief permits variable pressure at constant airflow. Give the approved range and adjustment resolution. This example is a development assumption only.

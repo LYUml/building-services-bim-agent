@@ -182,8 +182,20 @@ def verify(root):
                         q["separate_steps_h"],
                         q["same_step_count"],
                     ]
-                    if ix:
-                        was = study["attempts"][0]["cases"][m]["coil_steps"][k]
+                    if "minute_reference" in slot:
+                        require(
+                            ix != study["selected"] and slot["reasons"],
+                            "Minute reference selection",
+                        )
+                    elif ix:
+                        reference = 0
+                        if "radiant" in slot:
+                            water = study["radiant"]
+                            reference = water["baseline"]
+                            paired = water.get("refinement", {})
+                            if any(t["index"] == ix for t in paired.get("trials", [])):
+                                reference = paired["reference"]
+                        was = study["attempts"][reference]["cases"][m]["coil_steps"][k]
                         if any(
                             q[t] > was[t] + 1e-8
                             for t in (
