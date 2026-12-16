@@ -100,11 +100,43 @@ def tasks(path):
     yield "office-change-order.json", json.dumps(b, indent=2)
 
 
+def level_task(path, storey):
+    """Development stress case with WC extract, door transfers and loaded filters."""
+    require(storey in (1, 2), "KIT office level")
+    b = json.loads(next(tasks(path))[1])
+    scope = read(ROOT / "shared-air.json")["ifc"]["scope"]
+    scope["storey"] = f"{storey}. Obergeschoss"
+    scope["exclude"].update(
+        Flur="Unconditioned. Separate make-up only where a physical transfer is proposed.",
+        WC="Unconditioned. Separate sanitary extract with door transfers.",
+    )
+    b["ifc"]["scope"] = scope
+    b["scope"] = (
+        "Study all offices on the named level. Recirculate only inside each office group. "
+        "Include separate WC extract and its corridor makeup. Remaining corridors retain existing services."
+    )
+    air = b["shared_alternative"]["shared_air"]
+    air.update(
+        return_air=dict(
+            source="Development permission for recirculation inside each general office group only.",
+            basis="assumption",
+            eligible_uses=["OFFICE"],
+            minimum_fraction=0.15,
+        ),
+        filter_loading=b["split"]["balanced_ventilation"]["filter_loading"],
+        separate_exhaust=read(ROOT / "separate-exhaust.json"),
+    )
+    air["heat_rejection"]["outdoor_sound"] = read(ROOT / "outdoor-sound.json")
+    return f"air-{storey}-all.json", json.dumps(b, indent=2)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ifc", type=Path)
+    parser.add_argument("--level", type=int, choices=(1, 2))
     args = parser.parse_args()
-    for task, raw in tasks(args.ifc):
+    jobs = [level_task(args.ifc, args.level)] if args.level else tasks(args.ifc)
+    for task, raw in jobs:
         output = args.ifc.parent / task
         with output.open("x", encoding="utf-8", newline="\r\n") as f:
             f.write(raw)

@@ -196,16 +196,26 @@ def test_loaded_filter_reader_requires_matching_duty_and_report(monkeypatch):
     )
     args = bank, "S", {"t": {"airflow": 223.2}}, {"t": 10}, {"t": 15}, 19
     text = "AHA/S t 62.0 10.00 5.00 15.00 19.00 -1.00 4.00 1.0 1.5 1"
-    assert filter_duty(*args, text) == 4
+    air = dict(
+        fan_eff=0.62,
+        fan_reserve_pa=30,
+        filter_loading=dict(control="constant_volume", added_pa={"S": 5, "E": 5}),
+    )
+    assert filter_duty(*args, text, air) == 4
+    air["filter_loading"]["added_pa"]["E"] = 20
+    with pytest.raises(ValueError, match="filter duty"):
+        filter_duty(*args, text, air)
+    loaded["added_fan_w"] = 2.5
+    assert filter_duty(*args, text, air) == 4
     with pytest.raises(ValueError, match="filter report"):
-        filter_duty(*args, text.replace("4.00", "3.90"))
+        filter_duty(*args, text.replace("4.00", "3.90"), air)
     side["terminal_lps"]["t"] = 55
     with pytest.raises(ValueError, match="branch readings"):
-        filter_duty(*args, text)
+        filter_duty(*args, text, air)
     side["terminal_lps"]["t"] = 62
     side["margin_pa"] = 9
     with pytest.raises(ValueError, match="filter duty"):
-        filter_duty(*args, text)
+        filter_duty(*args, text, air)
 
 
 def test_read_dwg_in_sealed_order_and_reject_substitutions(monkeypatch, tmp_path):

@@ -75,16 +75,35 @@ def traverse(points, bounds, key):
     )
 
 
-def filter_duty(bank, side, terms, pa, before, allowed, text):
-    """Reconcile both fan states in the 5 Pa development experiment."""
+def losses(air):
+    policy = air["filter_loading"]
+    values = policy["added_pa"]
+    require(
+        policy["control"] == "constant_volume"
+        and values.keys() == {"S", "E"}
+        and all(
+            type(v) in (int, float) and math.isfinite(v) and v >= 0
+            for v in values.values()
+        )
+        and air["fan_eff"] == 0.62
+        and air["fan_reserve_pa"] == 30,
+        "KIT filter study conditions",
+    )
+    return values
+
+
+def filter_duty(bank, side, terms, pa, before, allowed, text, air):
+    """Reconcile both fan states with the project filter increments."""
+    both = losses(air)
+    load = both[side]
     perf = bank["performance"]
     test = perf["loaded"]
     row = test["sides"][side]
     name = "AH" + bank["tag"] + "/" + side
     q = sum(terms[k]["airflow"] for k in pa) / 3600
     critical = max(pa.values())
-    old = allowed - max(before.values()) - 5
-    margin = allowed - critical - 5
+    old = allowed - max(before.values()) - load
+    margin = allowed - critical - load
     index = row["critical"]
     first = bank["revision"]["initial_loaded_margin_pa"][side]
     i = int(side == "E")
@@ -94,21 +113,22 @@ def filter_duty(bank, side, terms, pa, before, allowed, text):
         test["field_verified"] is False
         and test["reserve_pa"] == 30
         and test["control"] == "constant_volume"
-        and row["added_pa"] == 5
+        and row["added_pa"] == load
         and margin >= 0
         and abs(row["margin_pa"] - margin) < 0.001
         and abs(first - old) < 0.001
-        and abs(test["plant"]["static_pa"][i] - critical - 5) < 0.001
-        and abs(row["required_pa"] - critical - 5) < 0.001
+        and abs(test["plant"]["static_pa"][i] - critical - load) < 0.001
+        and abs(row["required_pa"] - critical - load) < 0.001
         and abs(pa[index] - critical) < 0.001
-        and abs(w - (critical + 5) * q / 0.62) < 0.01
-        and abs(test["added_fan_w"] - 10 * q / 0.62) < 0.01,
+        and abs(power - critical * q / 0.62) < 0.01
+        and abs(w - (critical + load) * q / 0.62) < 0.01
+        and abs(test["added_fan_w"] - sum(both.values()) * q / 0.62) < 0.01,
         "loaded filter duty " + name,
     )
     require(
         row["terminal_lps"].keys() == row["path_pa"].keys() == pa.keys()
         and all(
-            abs(row["path_pa"][k] - p - 5) < 0.001
+            abs(row["path_pa"][k] - p - load) < 0.001
             and abs(row["terminal_lps"][k] - terms[k]["airflow"] / 3.6) < 0.001
             for k, p in pa.items()
         ),
@@ -119,7 +139,7 @@ def filter_duty(bank, side, terms, pa, before, allowed, text):
         index,
         "%.1f" % (perf["sides"][side]["q_m3h"] / 3.6),
         "%.2f" % perf["sides"][side]["required_pa"],
-        "5.00",
+        "%.2f" % load,
         "%.2f" % row["required_pa"],
         "%.2f" % perf["limits_pa"][side],
         "%.2f" % first,
@@ -135,6 +155,11 @@ def filter_duty(bank, side, terms, pa, before, allowed, text):
 def audit(root, capture, exports, text, sources, *, separate=frozenset()):
     issue = read(root / "issue.json")
     hashes = issue["sha256"]
+    task = root / "inputs/brief.json"
+    require(sha(task) == hashes["Brief"], "filter brief")
+    brief = read(task)
+    air = brief.get("shared_alternative", brief)["shared_air"]
+    increments = losses(air) if "filter_loading" in air else {}
     template = root / "air-test.json"
     require(sha(template) == hashes["AirTest"], "test plan identity")
     plan = read(template)
@@ -246,10 +271,15 @@ def audit(root, capture, exports, text, sources, *, separate=frozenset()):
             "branch order " + k,
         )
         fan = plan["units"][ah]["sides"][side]
+        require(
+            ("loaded_pa" in fan) == bool(increments),
+            "missing or unexpected loaded pressure " + k,
+        )
         if "loaded_pa" in fan:
             require(
-                fan["filter_pa"] == 5
-                and abs(fan["loaded_pa"] - fan["required_pa"] - 5) < 0.001
+                fan["filter_pa"] == increments[side]
+                and abs(fan["loaded_pa"] - fan["required_pa"] - increments[side])
+                < 0.001
                 and row[84, cy + (30 if supply else -45)]
                 == "%.1f / %.1f / %.1f"
                 % (fan["required_pa"], fan["loaded_pa"], fan["available_pa"]),

@@ -51,7 +51,9 @@ def required_sheets(air, units):
     return labels
 
 
-def drawing(d, hashes, labels, verify=None, *, paired=False):
+def drawing(d, hashes, labels, verify=None, *, paired=False, published_sha256=None):
+    if published_sha256 is not None:
+        require(verify is not None, "Missing delivery host read")
     if verify is None:
         verify = d.with_name(d.name + "-verify")
     else:
@@ -64,6 +66,7 @@ def drawing(d, hashes, labels, verify=None, *, paired=False):
             issued_order(d)
             if paired or (d / "transmittal.json").exists()
             else sorted(d.glob("M-*/Drawing.dwg")),
+            published_sha256=published_sha256,
         )
         require(physical_read["status"] == "pass", "independent port and drawing check")
     copy = read(verify / "reopen.json")
@@ -279,7 +282,7 @@ def energy_check(root, data, sources, simulation, *, paired=False, ventilation_w
     return dict(failed=[], hvac_kwh=round(math.fsum(summed), 3)), summed
 
 
-def audit(ifc, d, *, capture_dir=None):
+def audit(ifc, d, *, capture_dir=None, published_sha256=None):
     issue = read(d / "issue.json")
     hashes = issue["sha256"]
     require(
@@ -330,7 +333,9 @@ def audit(ifc, d, *, capture_dir=None):
             and issue["heat_rejection"]["refrigerant_pairs"] == issue["units"],
             "paired scope",
         )
-    check, exports = drawing(d, hashes, labels, capture_dir, paired=paired)
+    check, exports = drawing(
+        d, hashes, labels, capture_dir, paired=paired, published_sha256=published_sha256
+    )
     sources = occupants(ifc, brief, text)
     aux = dict(terminals=set(), marks=set(), watts=None)
     if "separate_exhaust" in air:

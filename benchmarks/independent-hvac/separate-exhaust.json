@@ -1,0 +1,35 @@
+{
+  "policy": {
+    "basis": "assumption",
+    "source": "Exercise only. Confirm fixtures, doors, air quantities and fire strategy.",
+    "extract_labels": ["WC"],
+    "makeup_priority": ["Flur"],
+    "protected_guids": [],
+    "per_fixture_lps": 10,
+    "per_compartment_lps": 10,
+    "max_free_height_m": 0.16,
+    "transfer_ms": 1.5
+  },
+  "system": {
+    "basis": "assumption",
+    "source": "Development exercise. Check fan curves, transfer resistance, loss, frost and weather protection.",
+    "control": "constant_volume",
+    "operation": "shared_schedule",
+    "makeup_condition": "unconditioned",
+    "fan_offsets_m": [4.5, 6.5],
+    "hood_offset_m": 2,
+    "room_offset_m": 1,
+    "centre_m": 2.4,
+    "access_m": 0.42,
+    "terminal_size_m": 0.28,
+    "grille_pa": 8,
+    "hood_pa": 8,
+    "transfer_pa": 4,
+    "filter_pa": 16,
+    "duct_mm": [80, 100, 125, 160],
+    "fans": [
+      {"id": "F1", "size_m": 0.32, "efficiency": 0.39, "curve": [[0, 85], [0.02, 45]], "casing_lwa": 54, "hood_lwa": 53},
+      {"id": "F2", "size_m": 0.44, "efficiency": 0.43, "curve": [[0, 130], [0.04, 80]], "casing_lwa": 57, "hood_lwa": 56}
+    ]
+  }
+}

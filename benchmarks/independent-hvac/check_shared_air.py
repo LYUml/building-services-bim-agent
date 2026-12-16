@@ -200,7 +200,6 @@ def check_services(
     if "filter_loading" in config:
         require(
             config["filter_loading"]["control"] == "constant_volume"
-            and config["filter_loading"]["added_pa"] == {"S": 5, "E": 5}
             and config["fan_reserve_pa"] == 30
             and "Filter loading at constant volume" in text,
             "KIT filter study conditions",
@@ -375,7 +374,7 @@ def check_services(
                 from check_shared_balance import filter_duty
 
                 loaded_margins.append(
-                    filter_duty(bank, side, terms, pa, before, allowed, text)
+                    filter_duty(bank, side, terms, pa, before, allowed, text, config)
                 )
             require(
                 margins[-1] >= 0 and q <= points["limits_m3h"] + 0.001,
