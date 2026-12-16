@@ -7,6 +7,7 @@ import ezdxf
 import shapely as sh
 
 from bsa.field.spaces import polygon
+from bsa.roomair import duct_outlines
 from bsa.roomair.sheet import source_note
 from . import labels, sheet_sets
 
@@ -281,7 +282,8 @@ def drawing(m, overview, keys, scale, bounds, name, spec, items):
             put("line", layer, start=xy(pipe["start"]), end=xy(pipe["end"]))
         for prefix in "SR":
             duct = items["B" + prefix + j]
-            p, q = (xy(t["xyz"]) for t in duct["ports"])
+            # Connector enumeration can change across otherwise identical reopens.
+            p, q = sorted(xy(t["xyz"]) for t in duct["ports"])
             ux, uy = (q[0] - p[0]) / math.dist(p, q), (q[1] - p[1]) / math.dist(p, q)
             w = duct["mm"] / 2
             put(
@@ -406,6 +408,7 @@ def verify(ms, sheet, entry, items):
         ]:
             raise ValueError("Detail schedule " + label)
     verify_dimensions(ms, keys, items)
+    duct_outlines.verify(ms, keys, items, sheet["number"])
     outlines = [
         (e.dxf.layer, sh.Polygon(e.get_points("xy")))
         for e in ms.query("LWPOLYLINE")

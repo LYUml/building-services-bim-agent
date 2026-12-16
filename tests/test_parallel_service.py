@@ -244,6 +244,29 @@ def test_reopen_duty_cells_tied_to_native_equipment_and_parent(tmp_path):
     path = tmp_path / "reopened.dxf"
     doc = ezdxf.new()
     cells = {}
+    items = dict(U020=dict(selection="ABC / DEF", xyz=[0, 2, 2.45]))
+    for sign, tag, layer in ((1, "S020", "H-SUPPLY"), (-1, "R020", "H-RETURN")):
+        doc.layers.add(layer)
+        items[tag] = dict(xyz=[sign, 2, 2.45], airflow=522)
+        items["B" + tag] = dict(
+            mm=254,
+            m=0.3,
+            ports=[dict(mm=254, xyz=[sign * x, 2, 2.45]) for x in (0.45, 0.75)],
+        )
+        for left, right, half in ((750, 1250, 250), (450, 750, 127)):
+            outline = doc.modelspace().add_lwpolyline(
+                [
+                    (sign * x, 2000 + y)
+                    for x, y in (
+                        (left, half),
+                        (right, half),
+                        (right, -half),
+                        (left, -half),
+                    )
+                ],
+                close=True,
+                dxfattribs=dict(layer=layer),
+            )
     for y, xs, values in (
         (
             508,
@@ -278,11 +301,7 @@ def test_reopen_duty_cells_tied_to_native_equipment_and_parent(tmp_path):
                     coverage=0.982,
                 )
             ],
-            dict(
-                S020=dict(xyz=[1, 2, 2], airflow=522),
-                U020=dict(selection="ABC / DEF", xyz=[0, 0, 2.45]),
-                BS020=dict(mm=254),
-            ),
+            items,
             dict(base=dict(zones={"Z003": dict(comfort=dict(fraction=0.932))})),
         )
 
@@ -293,6 +312,9 @@ def test_reopen_duty_cells_tied_to_native_equipment_and_parent(tmp_path):
         with pytest.raises(ValueError, match="M-009"):
             check()
         cells[col].dxf.text = before
+    outline.translate(1, 0, 0)
+    with pytest.raises(ValueError, match="M-009 BR020"):
+        check()
 
 
 def test_replay_compares_each_alternative_and_meter_delta(monkeypatch):

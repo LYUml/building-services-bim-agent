@@ -4,11 +4,13 @@ import math
 import shapely as sh
 
 
-def objects(page):
+def objects(page, *, services_only=False):
     def xy(p):
         return page.world(p[0] / 1000, p[1] / 1000)
 
     for e in page.doc["entities"]:
+        if services_only and e["layer"].startswith("A-"):
+            continue
         if e["kind"] == "polyline":
             pts = list(map(xy, e["points"]))
             yield sh.Polygon(pts) if e["closed"] else sh.LineString(pts)
@@ -28,8 +30,9 @@ def poses(anchor, width, offset):
                 yield (x + dx, y + dy)
 
 
-def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
-    """Reserve space for bold capitals, require a unique nearest symbol and try alternate sides."""
+def _tag_options(
+    page, anchors, limits, blocked, *, offsets=None, captions=None, expand=False
+):
     frame = sh.box(*limits)
     obstacles = sh.STRtree([*objects(page), *blocked])
     options = {}
@@ -49,7 +52,19 @@ def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
         extra = 5.2 * (len(lines) - 1)
         candidates = []
         offset = offsets[k] if offsets else 5.2
-        for a, b in poses((x, y), width, offset + extra / 2):
+        choices = list(poses((x, y), width, offset + extra / 2))
+        if expand:
+            from bsa.textalloc.candidates import generate_candidates
+
+            # Use the close candidates first. Keep a unique nearest symbol.
+            more = generate_candidates(width, 3, x, y, 3, 3, 22, 16, 144, 0, None)
+            choices.extend(
+                sorted(
+                    {(float(u), float(v)) for u, v, _, _ in more} - set(choices),
+                    key=lambda t: (math.hypot(t[0] + width / 2 - x, t[1] + 1.5 - y), t),
+                )
+            )
+        for a, b in choices:
             box = sh.box(
                 a - 0.75, b - 1.5 - extra / 2, a + width + 0.75, b + 4.3 + extra / 2
             )
@@ -68,6 +83,14 @@ def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
         if not candidates:
             raise ValueError("No clear label beside " + k)
         options[k] = candidates
+    return options
+
+
+def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
+    """Reserve space for bold capitals, require a unique nearest symbol and try alternate sides."""
+    options = _tag_options(
+        page, anchors, limits, blocked, offsets=offsets, captions=captions
+    )
     order = sorted(anchors, key=lambda k: len(options[k]))
     trials = 0
 
@@ -98,36 +121,42 @@ def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
     return [value[2] for value in result.values()]
 
 
+def _dimension_options(scale, start, end, *, oblique=False):
+    a, b = sorted([start, end])
+    vertical = abs(a[0] - b[0]) < 1e-6
+    if not oblique and not vertical and abs(a[1] - b[1]) > 1e-6:
+        raise ValueError("Use axis-aligned runs for fan dimensions")
+    span = math.dist(a, b)
+    if not span > 1e-6:
+        raise ValueError("Dimension needs two distinct ends")
+    dx, dy = [(end - start) / span for start, end in zip(a, b)]
+    for distance in (12, -12, 8, -8, 16, -16, 21, -21, 26, -26, 32, -32):
+        gap = distance if vertical else -distance
+        delta = (-dy * gap, dx * gap)
+        c, d = [(x + delta[0], y + delta[1]) for x, y in (a, b)]
+        x, y = (c[0] + d[0]) / 2, (c[1] + d[1]) / 2
+        width = max(8, 1.5 * len(f"{span * scale:.2f}")) if oblique else 8
+        label = sh.Polygon(
+            [
+                (x + u * dx - v * dy, y + u * dy + v * dx)
+                for u, v in ((-width, -1), (width, -1), (width, 6), (-width, 6))
+            ]
+        )
+        path = sh.LineString([a, c, d, b])
+        yield (*a, *b, gap), label, path, sh.LineString([c, d])
+
+
 def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
     """Order extensions by drawing axis, independently of flow direction."""
     frame = sh.box(*limits)
     ink = [*objects(page), *blocked]
     printed = []
     for start, end in paths:
-        a, b = sorted([start, end])
-        vertical = abs(a[0] - b[0]) < 1e-6
-        if not oblique and not vertical and abs(a[1] - b[1]) > 1e-6:
-            raise ValueError("Use axis-aligned runs for fan dimensions")
-        span = math.dist(a, b)
-        if not span > 1e-6:
-            raise ValueError("Dimension needs two distinct ends")
-        dx, dy = [(end - start) / span for start, end in zip(a, b)]
-        for distance in (12, -12, 8, -8, 16, -16, 21, -21, 26, -26, 32, -32):
-            gap = distance if vertical else -distance
-            delta = (-dy * gap, dx * gap)
-            c, d = [(x + delta[0], y + delta[1]) for x, y in (a, b)]
-            x, y = (c[0] + d[0]) / 2, (c[1] + d[1]) / 2
-            width = max(8, 1.5 * len(f"{span * page.scale:.2f}")) if oblique else 8
-            label = sh.Polygon(
-                [
-                    (x + u * dx - v * dy, y + u * dy + v * dx)
-                    for u, v in ((-width, -1), (width, -1), (width, 6), (-width, 6))
-                ]
-            )
-            path = sh.LineString([a, c, d, b])
+        for spec, label, path, line in _dimension_options(
+            page.scale, start, end, oblique=oblique
+        ):
             if oblique and (
-                not frame.covers(path)
-                or any(sh.LineString([c, d]).distance(p) < 0.65 for p in ink)
+                not frame.covers(path) or any(line.distance(p) < 0.65 for p in ink)
             ):
                 continue
             # Oblique details already supply buffered envelopes. The branch
@@ -143,12 +172,79 @@ def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
                 continue
             if any(path.intersects(p) for p in printed):
                 continue
-            page.dim(*a, *b, gap)
+            page.dim(*spec)
             printed.extend([label, path.buffer(0.65)])
             break
         else:
             raise ValueError("No clear aligned dimension location")
     return printed
+
+
+def _choose(groups, *, budget=4096):
+    """Choose one nonintersecting geometry per group, tightest remaining first."""
+    shapes = []
+    choices = {}
+    for key, group in groups.items():
+        choices[key] = list(range(len(shapes), len(shapes) + len(group)))
+        shapes.extend(box for _, box in group)
+    index = sh.STRtree(shapes)
+    blocked = {}
+
+    def search(remaining):
+        nonlocal budget
+        if not remaining:
+            return {}
+        key = min(remaining, key=lambda k: len(remaining[k]))
+        for i in remaining[key]:
+            if budget <= 0:
+                raise ValueError("Branch annotation search limit reached")
+            budget -= 1
+            if i not in blocked:
+                blocked[i] = set(index.query(shapes[i], predicate="intersects"))
+            rest = {
+                k: [j for j in ids if j not in blocked[i]]
+                for k, ids in remaining.items()
+                if k != key
+            }
+            if all(rest.values()):
+                solution = search(rest)
+                if solution is not None:
+                    solution[key] = groups[key][choices[key].index(i)][0]
+                    return solution
+        return None
+
+    return search(choices)
+
+
+def _joint(page, anchors, paths, limits):
+    """Allow a dimension and any nearby tags to move together before writing."""
+    frame = sh.box(*limits)
+    obstacles = sh.STRtree(list(objects(page)))
+    # Wall-to-hood dimensions terminate at the wall centre plane. Their line
+    # can run into the wall, while all text must clear the architecture.
+    services = sh.STRtree(list(objects(page, services_only=True)))
+    options = {}
+    for i, (start, end) in enumerate(paths):
+        group = []
+        for spec, label, path, line in _dimension_options(page.scale, start, end):
+            area = label.union(path.buffer(0.65))
+            if (
+                frame.covers(area)
+                and not len(obstacles.query(label, predicate="intersects"))
+                and not len(services.query(line.buffer(0.65), predicate="intersects"))
+            ):
+                group.append((spec, area))
+        options[i] = group
+    tags = _tag_options(page, anchors, limits, (), expand=True)
+    for key, group in tags.items():
+        options[key] = [((x, y), box) for x, y, box in group]
+    solution = _choose(options)
+    if solution is None:
+        raise ValueError("No clear aligned dimension and label layout")
+    for i in range(len(paths)):
+        page.dim(*solution[i])
+    for key in anchors:
+        page.text(*solution[key], key, 3, True)
 
 
 def branch_annotations(page, anchors, paths, limits):
@@ -165,7 +261,7 @@ def branch_annotations(page, anchors, paths, limits):
         boxes = tags(page, anchors, limits, [])
         dimensions(page, paths, limits, reserved=boxes)
         return
-    except ValueError as exc:
+    except ValueError:
         del entities[start:]
         # A crowded branch may need its labels before its dimension, while
         # a neighbouring branch needs the opposite order. Preserve both.
@@ -177,4 +273,8 @@ def branch_annotations(page, anchors, paths, limits):
                 return
             except ValueError:
                 del entities[start:]
-        raise exc
+    try:
+        _joint(page, anchors, paths, limits)
+    except ValueError as exc:
+        del entities[start:]
+        raise ValueError(f"{page.doc['sheet']['number']} / {exc}") from exc

@@ -12,6 +12,84 @@ from pypdf import PdfReader
 from check_program import read, require, sha
 
 
+def check_air(ms, keys, items, name):
+    """Measure opposite end edges on exported loops without the authoring code."""
+    sizes = {}
+    for code, layer in (("S", "H-SUPPLY"), ("R", "H-RETURN")):
+        table = ms.doc.layers
+        require(layer in table, name + " " + layer)
+        state = table.get(layer)
+        require(
+            state.is_on() and not state.is_frozen() and state.dxf.plot,
+            name + " hidden " + layer,
+        )
+        faces = []
+        for e in ms.query("LWPOLYLINE"):
+            if e.dxf.layer.upper() != layer:
+                continue
+            p = list(e.vertices_in_wcs())
+            require(
+                e.closed
+                and not (e.dxf.invisible or e.has_width or e.has_arc)
+                and len(p) == 4
+                and all(abs(t.z) < 0.2 for t in p),
+                name + " straight closed " + layer,
+            )
+            points = [t.vec2 for t in p]
+            edges = [b - a for a, b in zip(points, points[1:] + points[:1])]
+            turns = [u.det(v) for u, v in zip(edges, edges[1:] + edges[:1])]
+            require(min(turns) > 0 or max(turns) < 0, name + " convex " + layer)
+            faces.append([(a + v / 2, v) for a, v in zip(points, edges)])
+        require(len(faces) == 2 * len(keys), name + " count " + layer)
+        for key in keys:
+            tag = code + key[1:]
+            mark = "B" + tag
+            duct = items[mark]
+            require(len(duct["ports"]) == 2, name + " " + mark + " connector count")
+            p, q = [tuple(1000 * t for t in port["xyz"]) for port in duct["ports"]]
+            span = math.dist(p[:2], q[:2])
+            require(
+                abs(p[2] - q[2]) < 0.2
+                and span > 0
+                and abs(span - duct["m"] * 1000) < 0.2
+                and duct["mm"] > 0
+                and all(abs(port["mm"] - duct["mm"]) < 0.2 for port in duct["ports"]),
+                name + " physical " + mark,
+            )
+            matches = [
+                (i, j)
+                for i, face in enumerate(faces)
+                for j in range(4)
+                if math.dist(face[j][0], p[:2]) < 0.2
+                and math.dist(face[j - 2][0], q[:2]) < 0.2
+            ]
+            require(len(matches) == 1, name + " endpoints " + mark)
+            i, j = matches[0]
+            face = faces.pop(i)
+            axis = (face[j - 2][0] - face[j][0]).normalize()
+            require(
+                all(
+                    abs(face[t][1].magnitude - duct["mm"]) < 0.2
+                    and abs(face[t][1].dot(axis)) < 0.2
+                    for t in (j, j - 2)
+                )
+                and all(abs(face[t][1].magnitude - span) < 0.2 for t in (j - 1, j - 3)),
+                name + " size " + mark,
+            )
+            sizes[mark] = round(face[j][1].magnitude, 4)
+        for key in keys:
+            tag = code + key[1:]
+            center = [1000 * t for t in items[tag]["xyz"][:2]]
+            hits = [
+                i
+                for i, f in enumerate(faces)
+                if math.dist((f[0][0] + f[2][0]) / 2, center) < 0.2
+            ]
+            require(len(hits) == 1, name + " terminal " + tag)
+            faces.pop(hits[0])
+    return sizes
+
+
 def review_detail(d, sheet, entry, items):
     name = sheet["sheet"]
     paper = read(d / (name + ".json"))["sheet"]
@@ -115,6 +193,7 @@ def review_detail(d, sheet, entry, items):
         sheet=name,
         scale=scale,
         supply_return_mm=lengths,
+        branch_mm=check_air(ms, keys, items, name),
         marks=len(tags),
         editable=len(ms),
         dwg_sha256=sha(folder / "Drawing.dwg"),
@@ -213,6 +292,10 @@ def check(d):
     require(sha(pdf) == info["report_sha256"], "report")
     body = " ".join(" ".join(p.extract_text() for p in PdfReader(pdf).pages).split())
     details = []
+    plans = {}
+    for entry in index.values():
+        plans.setdefault(entry["parent"], []).extend(entry["keys"])
+    overviews = {}
     for t in info["sheets"]:
         name = t["sheet"]
         folder = d / name
@@ -234,7 +317,15 @@ def check(d):
                 "report index",
             )
             details.append(review_detail(d, t, entry, items))
+        if name in plans:
+            path = folder / "reopened/source-export.dxf"
+            receipt = read(folder / "drawing-result.json")
+            require(sha(path) == receipt["native_export_sha256"], name + " readback")
+            overviews[name] = check_air(
+                ezdxf.readfile(path).modelspace(), plans[name], items, name
+            )
     require(len(details) == len(index), "sheet count")
+    require(overviews.keys() == plans.keys(), "overview count")
     if "system_schematics" in info:
         related_sheets(d, info, items, index)
     return dict(
@@ -242,6 +333,7 @@ def check(d):
         circuits=len(keys),
         sheets=len(info["sheets"]),
         detail=details,
+        overview_branch_mm=overviews,
         revit_exit=info["revit_exit"],
         revit_sha256=info["sha256"]["Revit"],
         report_sha256=info["report_sha256"],

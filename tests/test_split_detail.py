@@ -37,7 +37,9 @@ def system(centres):
             ] = dict(size=[length, width, 0.4])
         for prefix, side in (("BS", sign), ("BR", -sign)):
             items[prefix + j] = dict(
-                mm=254, ports=[dict(xyz=[x + side * d, 4, 2.4]) for d in (0.45, 0.60)]
+                mm=254,
+                m=0.15,
+                ports=[dict(mm=254, xyz=[x + side * d, 4, 2.4]) for d in (0.45, 0.60)],
             )
         for prefix, dx, y, od in (
             ("L", 0.23, 6.86, 6.35),
@@ -52,9 +54,15 @@ def system(centres):
     return dict(rooms=levels), items, specs
 
 
-@pytest.fixture
-def installation():
+def make_installation(width=254, reverse=False):
     level, items, spec = system([0, 5])
+    for tag in ("BS001", "BR001"):
+        items[tag]["mm"] = width
+        ports = items[tag]["ports"]
+        for port in ports:
+            port["mm"] = width
+        if reverse:
+            ports.reverse()
     layers = (
         set(detail.LAYERS.values())
         | set(detail.LINES.values())
@@ -89,21 +97,39 @@ def installation():
     return doc, index[name], items
 
 
+@pytest.fixture
+def installation():
+    return make_installation()
+
+
 def test_fractional_diameter_survives_at_both_terminals(installation):
-    doc, entry, items = installation
-    items["BS001"]["mm"] = items["BR001"]["mm"] = 355.6
+    doc, entry, _ = installation
+    fresh, _, items = make_installation(width=355.6)
     native, _ = drawing_document.author(doc)
     space = native.modelspace()
     text = next(e for e in space.query("TEXT") if "D254" in e.dxf.text)
     with pytest.raises(ValueError, match="Detail schedule"):
         detail.verify(space, doc["sheet"], entry, items)
     text.dxf.text = text.dxf.text.replace("D254", "D355.6")
-    detail.verify(space, doc["sheet"], entry, items)
+    with pytest.raises(ValueError, match="M-101 BS001"):
+        detail.verify(space, doc["sheet"], entry, items)
+    native, _ = drawing_document.author(fresh)
+    space = native.modelspace()
+    detail.verify(space, fresh["sheet"], entry, items)
+    text = next(e for e in space.query("TEXT") if "D355.6" in e.dxf.text)
     for count in (1, 2):
         text.dxf.text = text.dxf.text.replace("D355.6", "D356", count)
         with pytest.raises(ValueError, match="Detail schedule"):
             detail.verify(space, doc["sheet"], entry, items)
         text.dxf.text = text.dxf.text.replace("D356", "D355.6")
+
+
+def test_port_order_does_not_change_installation_drawing():
+    original, entry, _ = make_installation(width=355.6)
+    reverse, _, items = make_installation(width=355.6, reverse=True)
+    assert original == reverse
+    native, _ = drawing_document.author(original)
+    detail.verify(native.modelspace(), original["sheet"], entry, items)
 
 
 def test_multiple_clusters_respect_floor_and_table_size():

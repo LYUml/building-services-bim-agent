@@ -357,6 +357,20 @@ Count recirculation once per indoor unit. Count dedicated outdoor air and exhaus
 
 The performance report lists the same paths under **Connected room systems**. `issue.json` maps circuit marks to drawings in `system_schematics`. The normal room review rebuilds the register from reopened physical connections and duties, checks the plan and section references and verifies the plotted DWG evidence. The development [independent reader](../../benchmarks/independent-hvac/check_split_schematic.py) also compares the native port graph with the arrows, paths, labels and report for the direct ducted IFC study.
 
+### Check changed air branches and outdoor equipment
+
+On room plans and enlarged installation plans, check each straight horizontal supply and return duct against its two reopened ports. The model and drawing use metres and millimetres respectively. Both drawn widths and both lengths must agree within 0.2 mm at model scale. A correct schedule alone cannot establish the size. Open, hidden, curved, missing or duplicated outlines stop the issue. This check assumes one straight branch and one terminal outline on each service layer per circuit. Routed trunk systems use their own checks.
+
+For a crowded ventilation plan BSA first keeps a clear existing layout. If ordering dimensions before or after the labels fails, it tries positions for both together. Labels must remain nearest to their intended symbols. The fallback can move an annotation but cannot move equipment or suppress a dimension. An unresolved sheet stays on hold.
+
+For a development pair with dedicated air, parallel split circuits, installation details, schematics and a near-rating case, run the independent check on the two issued folders.
+
+```text
+python -B benchmarks/independent-hvac/check_split_change.py FIRST CHANGED
+```
+
+The check recomputes room loads from the saved survey and brief, follows the second Revit capture, reads the actual DWG exports, and compares occupied gains and outdoor air in both annual simulations. It measures wall-to-hood dimensions from surveyed wall intersections and checks the label bounds. Review the plots at issue size and examine the comfort and energy results separately. A consistent change can still fail the design requirements.
+
 ## Diagnose occupied failures and test startup
 
 With scheduled operation, `comfort_hours` records each room's cold, warm and unavailable occupied hours under each air speed. A missed hour with a valid negative PMV counts as cold even when the failure is due to PPD. Each count retains the same denominator. The performance report shows the worst valid failed hour, hours with both heating and cooling, low humidity and cold hours with radiant temperature below air temperature. These are diagnostic observations. They cannot identify a physical cause on their own.

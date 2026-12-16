@@ -3,6 +3,7 @@
 import math
 import shapely as sh
 from bsa.field.spaces import polygon
+from . import duct_outlines
 from .operation import governing
 
 
@@ -51,14 +52,15 @@ def verify_ifc_text(export, sheet, model, level, services):
 
 
 def verify_duty(export, sheet, level, rows, items, annual):
-    """Check plotted cells against the physically reopened terminal and coil duties."""
+    """Check plotted duties and branch geometry against the reopened equipment."""
     import ezdxf
 
     x0, y0 = sheet["window"][:2]
     scale = sheet["scale"]
+    ms = ezdxf.readfile(export).modelspace()
     cells = [
         ((t.dxf.insert.x - x0) / scale, (t.dxf.insert.y - y0) / scale, t.dxf.text)
-        for t in ezdxf.readfile(export).modelspace().query("TEXT")
+        for t in ms.query("TEXT")
     ]
     by = {t["key"]: t for t in rows}
     step = min(14, 145 / len(level["rooms"]))
@@ -116,6 +118,7 @@ def verify_duty(export, sheet, level, rows, items, annual):
                     raise ValueError(
                         f"Reopened schedule {sheet['number']} at {k} column {u}"
                     )
+    duct_outlines.verify(ms, [r["key"] for r in level["rooms"]], items, sheet["number"])
 
 
 def verify_diffusers(export, sheet, level, items, services):
