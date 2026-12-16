@@ -35,6 +35,53 @@ def inspect_wall(pieces, chord, width, z):
     return footprint
 
 
+def portals(ref):
+    result = {}
+    if ref is None:
+        return result
+    before = ref["room"]
+    for step in ref.get("via", []):
+        result[step["wall_guid"]] = dict(room=before, next_room=step["room"])
+        before = step["room"]
+    result[ref["wall_guid"]] = dict(room=before)
+    require(len(result) == 1 + len(ref.get("via", [])), "Repeated passage reference")
+    return result
+
+
+def continuity(mark, ref, found, axis, native, limits, numbers):
+    """Measure the pipe stations in the reopened rooms independently."""
+    chain = portals(ref)
+    actual = sorted(found, key=lambda v: axis.project(sh.Point(v["centre_m"][:2])))
+    require([v["wall"] for v in actual] == list(chain), "Pipe wall crossing " + mark)
+    if len(actual) < 2:
+        return
+    start = 0.0
+    for cut in actual:
+        key = cut["room"]
+        matches = [
+            room
+            for room in native["enclosures"]
+            if room["kind"] == "Room" and room["number"] == numbers[key]
+        ]
+        require(
+            len(matches) == 1 and len(matches[0]["loops"]) == 1, "Transit room " + key
+        )
+        poly = sh.Polygon(
+            [pt[:2] for edge in matches[0]["loops"][0] for pt in edge[:-1]]
+        )
+        mid = axis.project(sh.Point(cut["centre_m"][:2]))
+        end = mid - cut["depth_m"] / 2
+        require(end > start, "Incomplete segment " + mark)
+        chord = sh.LineString([axis.interpolate(start), axis.interpolate(end)])
+        width = cut["diameter_mm"] / 2000 + limits["clearance_m"]
+        require(
+            abs(poly.intersection(axis).length - chord.length) < 1e-5
+            and chord.buffer(width, cap_style="flat").difference(poly).area < 1e-6,
+            "Reopened corridor " + key + " / " + mark,
+        )
+        start = mid + cut["depth_m"] / 2
+
+
 def survey(path, source, native, plan):
     model = ifcopenshell.open(str(path))
     north = {
@@ -105,7 +152,7 @@ def survey(path, source, native, plan):
                 require(
                     valid
                     and (
-                        passage is not None and passage["wall_guid"] == wall.GlobalId
+                        wall.GlobalId in portals(passage)
                         if mark in pipes
                         else abs(z - b[2]) < 1e-6
                     )
@@ -139,12 +186,22 @@ def survey(path, source, native, plan):
                     depth_m=chord.length,
                     diameter_mm=diameter,
                     shape=profile,
-                    **(dict(pipe=code, room=passage["room"]) if mark in pipes else {}),
+                    **(
+                        dict(pipe=code, **portals(passage)[wall.GlobalId])
+                        if mark in pipes
+                        else {}
+                    ),
                 )
     for mark, (_, _, ref) in pipes.items():
-        require(
-            sum(1 for k, _ in openings if k == mark) == int(ref is not None),
-            "Pipe wall crossing " + mark,
+        a, b = inventory[mark]["axis_m"]
+        continuity(
+            mark,
+            ref,
+            [v for (k, _), v in openings.items() if k == mark],
+            sh.LineString([a[:2], b[:2]]),
+            native,
+            limits,
+            plan["room_numbers"],
         )
     claimed = [
         (i, c) for i, level in enumerate(plan["levels"]) for c in level["air_openings"]
@@ -162,6 +219,7 @@ def survey(path, source, native, plan):
             and (
                 "pipe" not in v
                 or c["room"] == v["room"]
+                and c.get("next_room") == v.get("next_room")
                 and abs(c["envelope_mm"] - v["diameter_mm"]) < 1e-6
             )
             and c["probe"] == c["duct"] + "@" + c["wall"]

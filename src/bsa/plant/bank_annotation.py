@@ -272,6 +272,45 @@ def leaders(
                 if len(group) + len(choices) >= (100 if refine else 6):
                     return
 
+            # Aim at the nearest visible corner of the label.
+            # A narrow path between service runs can reach the margin
+            # before it opens up enough for the full caption.
+            if refine and len(group) + len(choices) < 60:
+                for degrees in range(360):
+                    angle = math.radians(degrees)
+                    dx, dy = math.cos(angle), math.sin(angle)
+                    w, h = width + 1.5, 5.8 + extra
+                    for d in (
+                        15,
+                        20,
+                        25,
+                        30,
+                        35,
+                        40,
+                        50,
+                        60,
+                        70,
+                        80,
+                        90,
+                        105,
+                        120,
+                        135,
+                        150,
+                        165,
+                        180,
+                    ):
+                        x = (
+                            xy[0]
+                            + d * dx
+                            - (w / 2 if abs(dx) < 1e-8 else w if dx < 0 else 0)
+                        )
+                        y = (
+                            xy[1]
+                            + d * dy
+                            - (h / 2 if abs(dy) < 1e-8 else h if dy < 0 else 0)
+                        )
+                        yield x, y, x + w, y + h
+
         def stations():
             yield xy
             # A shorter parallel service can enclose the middle of this
@@ -347,7 +386,17 @@ def leaders(
         group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:count])
         if not group:
             raise ValueError("No clear leader or local duty label beside " + key)
-    selected = _choose(groups, prune=spread)
+    # A dense plan may already fit after choosing the most constrained
+    # labels first. Avoid building all pairwise exclusions in that case.
+    if refine and spread:
+        try:
+            selected = _choose(groups)
+        except ValueError:
+            selected = None
+        if selected is None:
+            selected = _choose(groups, prune=True)
+    else:
+        selected = _choose(groups, prune=spread)
     if selected is None:
         raise ValueError("No collision-free routed air caption layout")
     protected = []

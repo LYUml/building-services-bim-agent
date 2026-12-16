@@ -1,3 +1,38 @@
+## Route insulated services through verified interior partitions
+
+Checked [MahmoudAllamAEC/ClashAutoFix](https://github.com/MahmoudAllamAEC/ClashAutoFix/blob/dcfe59216a9b8f8725cf40bbc0bc6c10cd211860/Revit/Detection/IntersectionDetector.cs) for detection of penetrations in Revit. It works from solids after placement. A README badge could not establish the source grant for this snapshot. [josephrewald/pipe-route-solver](https://github.com/josephrewald/pipe-route-solver/blob/56cac14929397025ae694a172e190d07f7591fa5/pipe_route_solver/solver.py) and [ngaymai/MEP-auto-routing](https://github.com/ngaymai/MEP-auto-routing/blob/5ae01a53db41922d242103bec32e8e6cd73e56ed/src/pathfinding.py) search grids for pipe or joist routes. Neither provided a verified source licence in the trees inspected. [red1oon/mep_engineering](https://github.com/red1oon/mep_engineering/blob/29d41928538904f22f40730a7b108a466bb15589/tool.py) carries GPL-3.0-or-later code for Blender / Bonsai. Conduit waypoints there do not address these normal taps and swept gravity sections. No code was run or copied from these four projects.
+
+Kept the attributed [RevitAirflowDesigner port](../src/bsa/plant/route_options.json) and [textalloc candidates](../src/bsa/_cad/textalloc/upstream.json). Added [BSA source](../src/bsa/plant/service_passage.py) for cabinet normals, reciprocal partitions, full-width room strips, access protection and trial movements in the design search. Reused [opening sizing](../src/bsa/plant/routed_sleeves.py), [whole-floor selection](../src/bsa/plant/routed_context.py) and [outdoor checks](../src/bsa/plant/routed_exterior.py). One [section](../src/bsa/plant/routed_sections.py) per drain now shows all wall stations. The [report](../src/bsa/plant/routed_report.py) follows individual pipes. The independent readers measure the [IFC and native rooms](../benchmarks/independent-hvac/check_air_openings.py), [drain panels](../benchmarks/independent-hvac/check_routed_sections.py) and [passage rows](../benchmarks/independent-hvac/check_room_plant.py). See the [brief fields](workflow/ROUTED_AIR.md#run-room-services-across-a-partition) and [regressions](../tests/test_service_passage.py).
+
+Retested the same [SUM4Re dwelling](https://doi.org/10.5281/zenodo.23808860) by Balado Frías, CC BY 4.0. Used the `bsa_deliver_hvac` MCP entry with the IFC, development brief `f04034c39dd83c75ea471d4cc9f65347080c53a026749aac84a2b6faaa0c4941` and Affoltern weather. The change in initial conditions relative to the area study was confined to plant. Added assumed outdoor and water options at D with mirrored tap offsets, permission to consider B and additional short drains in B. The survey, air criteria, weather, loads and room identities remained fixed.
+
+The first layouts hit U02 and R02A. An exploratory layout reached 378 wind alignment hours against a 300 hour study limit. In the automated search two moves failed before a 442.3 mm shift of U02 cleared the passage without relocating its ventilation hoods. The screening solution for U04 had two lines of 5.8 m. With all sources active the issued lines were each 6.5 m. The selected exterior scenario produced 286 h of directional alignment and 48.887 dBA at the governing receiver under the study assumptions. These are estimates of risk and noise. Neither quantifies actual recirculation. The first leader search also failed on S02A. Added narrower bearing intervals and more distances in [bank_annotation](../src/bsa/plant/bank_annotation.py) while preserving the duties, arrow clearances and 3 mm paper text.
+
+M-303, M-401/402, M-505 and the first report on page 23 agree on the gravity route. Independent readback found CU04 through s650 then s254 with a 5,200 mm plan run, 65 mm drop, 5,200.41 mm developed length, 120 and 121 mm openings at +2.2133 m and +2.1711 m. Across all pipes and air ducts there were 22 wall openings. The other two proposed passages through both walls are the gas and liquid lines.
+
+Revised D with `bsa_deliver_hvac` and order `f683d827731cbb1af4dd2100bd393b3f1ed1c721b86a1e1a9b9c7a397904ca96` against the sealed issue. Only S04 and R04 were released. Compared both captures with `check_routed_package.py`. The 18 protected terminals and the complete pipe and equipment geometry stayed fixed. Each Revit capture found 180 ports, 90 physical pairs, 20 routes, 50 airflow cells and zero unexpected open ports, assigned zero volumes, cell faults or warnings. Each issue included 20 AutoCAD DWGs after adding the operating schedule. Reviewed changed plots and matched other render digests. Inspected the revised fan, equipment and transit report tables on pages 13, 14 and 24. There were 41 then 42 pages. PDF PageMode notices persisted.
+
+| D and the same six-cell study | First | Revised |
+|---|---:|---:|
+| Local supply and return each, m³/h | 61 | 94 |
+| Reopened supply and return schedule, L/s | 16.9 | 26.1 |
+| Assumed outlet curve | Quiet | Long |
+| Duct diameter, mm | 125 | 125 |
+| Higher path loss, Pa | 17.49 | 13.07 |
+| Loaded speed, % | 56.9 | 64.8 |
+| Loaded input, W | 1.23 | 1.65 |
+| Study electricity on the more exposed boundary, kWh | 3,902.334 | 3,970.285 |
+| Study peak on that boundary, kW | 2.606 | 2.634 |
+
+No site observation. Still 22 holds, missing dedicated outside air at C through F and missing outdoor units and wet-coil drains in C, E and F. This is a repeat development building. An additional four-person test in the transit room itself conflicted with CU04. Keep that failure for the next branch study.
+
+An isolated checkout of `49a4bd5c` plus this change passed 2,327 tests across 121 suites. All three dedicated Revit tests then passed. All 16 initial and 12 revised EnergyPlus runs replayed at 8,760 hours per output with 143 to 147 outputs per run.
+
+| Issue | Manifest SHA256 | Independent read SHA256 | Replay SHA256 |
+|---|---|---|---|
+| Initial | `74ee3ab82fbae44b32b8e0c3914415a216a5c1d23f233801286342327a6bf75a` | `22bb50e263349e36d74f19d8c2d33ebe411c29b0d5b53b6232ffb3c8f68d7f8d` | `f122d60da2a48758135487ac2c737747c580158ebf8b3666fb9cdabbdd2b7b9e` |
+| Change | `060ccdbd1794b45063b0c0767ddea683985a4d1e9082561698c8de2c6675b92b` | `56ad7ef8b8027c51121a6c51293de5f316d64cc727113ce011bc879b88152d7e` | `400487365b96759fb13eec3c2a1dc5be4be4a991f4dd610ec73e7751e1a2ebe7` |
+
 ## Check assigned supply area and wall setbacks on the reopened floor
 
 Ported [CirclePolygonIntersection.h](https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/CirclePolygonIntersection.h) by chilli and Takanori MAEHARA to [circular_area.py](../src/bsa/plant/circular_area.py). The header specifies CC0. Checked the [earlier author's dedication](https://github.com/spaghetti-source/algorithm/blob/c577f7b76fa729f940177a6b9a9540d63621dcb8/README.md). See [attribution, revisions, digests and changes](../src/bsa/plant/circular_area.json). The existing visible-grid tests in split_system and roomair serve other purposes. For these visible cells integrate the circular sectors and triangles, give each point to the nearest supply and do not count throw through the neighbour's cell. Independent review uses dense polygon clipping against the native room outlines.

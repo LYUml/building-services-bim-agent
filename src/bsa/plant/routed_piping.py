@@ -33,10 +33,9 @@ def validate(tag, kind, group):
     )
     if "passage" in group:
         ref = group["passage"]
-        fields(ref, "room wall_guid")
-        identity(ref["room"])
-        if not isinstance(ref["wall_guid"], str) or not ref["wall_guid"].strip():
-            raise ValueError("Identify the surveyed exterior wall at " + tag)
+        from . import service_passage
+
+        service_passage.validate(ref)
     for k in ("source", "selection"):
         value = group[k]
         if not (

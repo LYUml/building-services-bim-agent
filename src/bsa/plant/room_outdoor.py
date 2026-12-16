@@ -467,6 +467,11 @@ def select(spec, choices, sides, record):
                 if chosen is None or rank < chosen[0]:
                     chosen = rank, i, o
         if chosen:
+            if any("transit" in g for g in spec.get("plant", {}).values()):
+                result["ventilation"] = {
+                    k: side["result"]
+                    for k, side in zip(("intake", "extract"), chosen[1:], strict=True)
+                }
             for side in chosen[1:]:
                 if "tap" in side:
                     record["intake_tap"] = side["tap"]

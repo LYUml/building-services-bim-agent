@@ -90,6 +90,38 @@ def verify(
         ),
         "Outdoor unit limits " + tag,
     )
+    last = key
+    transit = {}
+    if "via" in record:
+        route = record["via"]
+        require(route and "transit" in group, "Unpermitted service passage")
+        right = group["transit"]
+        transit = dict(via=route, source=right["source"])
+        used = {key}
+        for step in route:
+            room_key = step["room"]
+            require(
+                room_key in right["rooms"] and room_key not in used,
+                "Unexpected transit room",
+            )
+            used.add(room_key)
+            faces = plan["room_layout"]["rooms"][room_key]["thermal"]["envelope"][
+                "faces"
+            ]
+            require(
+                all(
+                    any(
+                        face["role"] == "partition"
+                        and face["opposite"] == "INTERNAL"
+                        and face["wall"] == step["wall_guid"]
+                        for face in sides
+                    )
+                    for sides in (exposure, faces)
+                ),
+                "Non-partition on plant route",
+            )
+            exposure = faces
+            last = room_key
     matches = [
         entry
         for entry in exposure
@@ -129,7 +161,7 @@ def verify(
             remove.add("cooling_kw_th")
         require(
             record["targets"][kind] == target
-            and g["passage"] == dict(room=key, wall_guid=matches[0]["wall"])
+            and g["passage"] == dict(room=key, wall_guid=matches[0]["wall"], **transit)
             and {k: v for k, v in g.items() if k not in remove}
             == {k: v for k, v in group[kind].items() if k not in keys},
             "Pipe design basis " + target,
@@ -181,12 +213,51 @@ def verify(
                 "Wrong connection location or size " + mark,
             )
             ends.append(b)
+            if transit:
+                from hashlib import sha256
+
+                basis = sha256(right["source"].encode("utf-8")).hexdigest()[:12]
+                start = key
+                order = [(step["wall_guid"], step["room"]) for step in route]
+                for guid, following in [*order, (matches[0]["wall"], None)]:
+                    cuts = [
+                        cut
+                        for level in plan["levels"]
+                        for cut in level["air_openings"]
+                        if cut.get("pipe") == code
+                        and cut["duct"] == mark
+                        and cut["guid"] == guid
+                    ]
+                    require(
+                        len(cuts) == 1
+                        and cuts[0]["room"] == start
+                        and cuts[0].get("next_room") == following,
+                        "Passage report " + mark,
+                    )
+                    cut = cuts[0]
+                    station = math.dist(cut["centre_m"][:2], a[:2])
+                    height = round(a[2] + (b[2] - a[2]) * station / run, 9)
+                    printed(
+                        [
+                            tag,
+                            mark,
+                            plan["room_numbers"][start],
+                            cut["wall"],
+                            plan["room_numbers"][following]
+                            if following
+                            else "Outdoors",
+                            f"{1000 * cut['opening_m']:.1f}",
+                            f"{height:+.4f}",
+                            basis,
+                        ]
+                    )
+                    start = following
             require(
                 any(
                     c.get("pipe") == code
                     and c["wall"] == record["wall"]
                     and c["duct"] == mark
-                    and c["room"] == key
+                    and c["room"] == last
                     for level in plan["levels"]
                     for c in level["air_openings"]
                 ),

@@ -304,7 +304,9 @@ def context(plan, data, source):
             if not allowed:
                 allowed.update(routed_sleeves.permissions(source["services"], rooms))
                 if allowed:
-                    selected = {r["key"]: r for r, _ in allowed.values()}
+                    selected = {
+                        r["key"]: r for path in allowed.values() for r, _ in path
+                    }
                     if any(
                         "cell" not in source["rooms"][k]
                         or "soffit_edge" in r
@@ -330,6 +332,12 @@ def context(plan, data, source):
             if rejected:
                 raise routed_exterior.ExposureConflict(rejected) from exc
             raise
+        if any("next_room" in c for c in service_cuts):
+            plan["source_pending"].append(
+                dict(
+                    reason="Proposed transit through other rooms. Verify buildability, structural approval, fire stopping, acoustic treatment and access at each crossing."
+                )
+            )
         if exterior:
             plan["source_pending"].append(
                 dict(

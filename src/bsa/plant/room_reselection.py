@@ -68,7 +68,9 @@ def reselect(data, previous, order, study):
     study.update(deepcopy(old))
     study["brief"] = spec
     del study["issued"], study["brief_sha256"]
-    for index, key in enumerate(sorted(rooms), 1):
+    from . import service_passage
+
+    for index, key in service_passage.order(spec, rooms):
         if key not in order["loads"]:
             continue
         tag = old["issued"][key]["unit"]
@@ -97,6 +99,7 @@ def reselect(data, previous, order, study):
             levels[room["floor"]],
             record,
             room_outdoor.hoods(source, nodes),
+            context=service_passage.context(spec, key, rooms, source, study),
         )
         if set(fresh["circuits"]) != names or record["initial"]["unit"] != tag:
             raise ValueError("Room circuit identity changed " + key)

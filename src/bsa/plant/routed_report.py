@@ -17,6 +17,88 @@ ALERT = "#98401C"
 MUTED = "#53707A"
 
 
+def passage_rows(book, plan, study):
+    """Trace each pipe by the room it leaves and by wall station."""
+    from hashlib import sha256
+
+    crossings = []
+    for key, group in study["brief"]["plant"].items():
+        row = study["issued"][key]["plant"]
+        if "via" not in row:
+            continue
+        unit = row["unit"]
+        basis = sha256(group["transit"]["source"].encode("utf-8")).hexdigest()[:12]
+        lines = plan["services"]["pipes"]
+        for tag, pipe in sorted(lines.items()):
+            if pipe["a"] != unit:
+                continue
+            cuts = [
+                c
+                for level in plan["levels"]
+                for c in level["air_openings"]
+                if c["duct"] == tag
+            ]
+            for cut in sorted(
+                cuts, key=lambda c: math.dist(pipe["start"], c["centre_m"])
+            ):
+                crossings.append(
+                    [
+                        unit,
+                        tag,
+                        plan["room_numbers"][cut["room"]],
+                        cut["wall"],
+                        plan["room_numbers"][cut["next_room"]]
+                        if "next_room" in cut
+                        else "Outdoors",
+                        f"{cut['opening_m'] * 1000:.1f}",
+                        f"{round(cut['centre_m'][2], 9):+.4f}",
+                        basis,
+                    ]
+                )
+    if crossings:
+        book.rows(
+            "Proposed service passages",
+            "Basis identifies the transit note in the brief by SHA256. Confirm permission, structure, fire stopping, acoustic seals and access before drilling.",
+            [42, 118, 206, 298, 368, 468, 578, 688],
+            ["Unit", "Pipe", "From", "Wall", "To", "Square mm", "Centre m", "Basis"],
+            crossings,
+        )
+    moves = []
+    for trial in study.get("passage_trials", []):
+        if "after_xyz" not in trial:
+            continue
+        attempt = trial["attempts"][-1]
+        moves.append(
+            [
+                plan["room_numbers"][trial["room"]],
+                plan["room_numbers"][attempt["neighbour"]],
+                trial["unit"],
+                str(len(trial["attempts"])),
+                *[
+                    f"{p[0]:.3f} / {p[1]:.3f}"
+                    for p in (trial["before_xyz"], trial["after_xyz"])
+                ],
+                f"{1000 * math.dist(trial['before_xyz'], trial['after_xyz']):.1f}",
+            ]
+        )
+    if moves:
+        book.rows(
+            "Initial cabinet relocation",
+            "Original design search in survey coordinates. Earlier attempts did not fit. Refer to the current plan for the issued layout.",
+            [42, 130, 234, 300, 380, 524, 682],
+            [
+                "Served",
+                "Transit",
+                "Unit",
+                "Trials",
+                "First X / Y m",
+                "Fitted X / Y m",
+                "Move mm",
+            ],
+            moves,
+        )
+
+
 class Book:
     def __init__(self, path, plan):
         self.path = path
@@ -1537,6 +1619,7 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
                 ],
                 pairs,
             )
+            passage_rows(book, plan, study)
     if "exterior" in plan:
         exterior_rows(book, plan["exterior"])
         if recovered := plan.get("facade_recovery"):

@@ -356,7 +356,9 @@ def check(
     )
 
 
-def local(spec, room, index, scene, record, protected=()):
+def local(spec, room, index, scene, record, protected=(), *, context=None, move=None):
+    from . import service_passage
+
     demand = requirement(spec, room)
     device = spec["terminal"]
     policy = spec["clearance"]
@@ -368,6 +370,16 @@ def local(spec, room, index, scene, record, protected=()):
     outdoor = None
     if room["key"] in room_outdoor.outdoor_rooms(spec):
         outdoor = room_outdoor.pool(spec, room, index, scene, demand, record, protected)
+        if move is not None:
+            anchors = move[2]
+            for kind, variants in outdoor.items():
+                hood = room_outdoor.marks(index, kind)["H"]
+                outdoor[kind] = [
+                    row
+                    for row in variants
+                    if math.dist(row["network"]["nodes"][hood]["xyz"], anchors[hood])
+                    <= 1e-6
+                ]
     capacity = max(unit["sensible_w"] for unit in spec["units"])
     flow = max(
         (
@@ -437,7 +449,15 @@ def local(spec, room, index, scene, record, protected=()):
             if outlet is not None:
                 rule = spec["supply_outlets"]
                 throw = room_outlets.duty(rule["options"][outlet], duty)["t50_m"]
-            for pos in room_trees.placements(room["p"], n, unit, spec, end_feed=plant):
+            for pos in service_passage.displaced(
+                room["p"],
+                n,
+                unit,
+                spec,
+                plant,
+                move,
+                "transit" in spec.get("plant", {}).get(room["key"], {}),
+            ):
                 # Every station on this local tree has the same scheduled
                 # flow. A clean shortfall cannot be repaired by resizing
                 # ducts for that same layout and controlled volume.
@@ -498,6 +518,8 @@ def local(spec, room, index, scene, record, protected=()):
                     metrics.update(
                         candidate=trials, angle=pos["angle"], offset_m=pos["offset"]
                     )
+                    if "translate_m" in pos:
+                        metrics["translate_m"] = pos["translate_m"]
                     record["options"].append(metrics)
                     if "shift_m" in pos:
                         metrics["shift_m"] = pos["shift_m"]
@@ -521,7 +543,7 @@ def local(spec, room, index, scene, record, protected=()):
                             )
         if choices and room["key"] in spec.get("plant", {}):
             choices = room_plant.select(
-                spec, room, index, scene, choices, outdoor, record
+                spec, room, index, scene, choices, outdoor, record, context
             )
             if not choices:
                 rejects["No room layout with exterior plant and gravity route"] += 1
@@ -578,11 +600,10 @@ def develop(data, spec, sha, study):
             else "Recirculation only. No outdoor air, throw, acoustics or annual performance verified."
         ),
     )
-    for index, key in enumerate(sorted(rooms), 1):
-        record = study["rooms"][key] = {}
-        room = rooms[key]
-        scene = levels[room["floor"]]
-        local_plan = local(spec, room, index, scene, record, room_outdoor.hoods(source))
+    from . import service_passage
+
+    for _, key in service_passage.order(spec, rooms):
+        local_plan = service_passage.initial(spec, key, rooms, levels, source, study)
         for part, entries in local_plan.items():
             source.setdefault(part, {}).update(entries)
     return source

@@ -7,6 +7,7 @@ import shapely as sh
 
 from . import routed_air, routed_context, routed_piping, routed_sleeves, room_outdoor
 from .wenta import number
+from . import service_passage
 
 
 def validate(spec):
@@ -20,8 +21,10 @@ def validate(spec):
         raise ValueError("Choose room plant with thermal loads and controlled fans")
     for key, group in groups.items():
         routed_air.fields(
-            group, "dx drain cooling_w heating_w compatible", "reselection"
+            group, "dx drain cooling_w heating_w compatible", "reselection transit"
         )
+        if "transit" in group:
+            service_passage.permitted(group["transit"], key, spec["rooms"])
         for field in ("cooling_w", "heating_w"):
             number(group[field], field, positive=True)
         if "reselection" in group:
@@ -72,6 +75,8 @@ def connections_at_wall(group, room, tag, node, cabinet, face, wall):
         g.update(
             target=label + tag, passage=dict(room=room["key"], wall_guid=wall["guid"])
         )
+        if "via" in wall:
+            g["passage"].update(via=deepcopy(wall["via"]), source=wall["basis"])
         if kind == "drain":
             g["cooling_kw_th"] = cabinet["cooling_w"] / 1000
         for code in ("C",) if kind == "drain" else ("L", "G"):
@@ -91,8 +96,10 @@ def connections_at_wall(group, room, tag, node, cabinet, face, wall):
     return result
 
 
-def sides(room, node, scene):
+def sides(room, node, scene, rooms=None, transit=None):
     """Consider every surveyed outside contact reached by a cabinet normal."""
+    if transit:
+        yield from service_passage.shortlist(room, node, scene, rooms, transit)
     angle = node["angle"]
     x, y, _ = node["xyz"]
     for wall, segment, _, _ in room_outdoor.contacts(room, scene):
@@ -114,7 +121,7 @@ def access(plan, records):
         yield k, sh.from_wkt(r["access"]["wkt"]), z - half, z + half
 
 
-def choose(spec, room, index, scene, partial, metrics, record):
+def choose(spec, room, index, scene, partial, metrics, record, context=None):
     key = room["key"]
     group = spec["plant"][key]
     tag = metrics["unit"]
@@ -136,16 +143,36 @@ def choose(spec, room, index, scene, partial, metrics, record):
             for k in room_outdoor.PARTS
         }
     bays = list(access(local, {key: check}))
-    trial_scene = [*scene, dict(room, id=key, category="area")]
+    rooms = {key: room}
+    nearby = {}
+    if "transit" in group:
+        rooms, other, known, nearby = context
+        for part in ("nodes", "ducts"):
+            local[part].update(other[part])
+        bays.extend(access(local, known))
+        cuts = routed_context.obstacles(
+            local, scene, routed_context.parts(local, policy["clearance_m"]), policy
+        )
+    trial_scene = [
+        *scene,
+        *(
+            dict(r, id=k, category="area")
+            for k, r in rooms.items()
+            if r["floor"] == room["floor"]
+        ),
+    ]
     options = []
     holds = record.setdefault("plant_holds", {})
-    for face, wall in sides(room, local["nodes"][tag], scene):
+    for face, wall in sides(
+        room, local["nodes"][tag], scene, rooms, group.get("transit")
+    ):
         try:
             pair = connections(
                 spec, room, tag, local["nodes"][tag], cabinet, face, wall
             )
             payload = {**partial.get("services", {}), tag: pair}
-            allowed = routed_sleeves.permissions(payload, {key: room})
+            combined = {**nearby, **payload}
+            allowed = routed_sleeves.permissions(combined, rooms)
             trial = deepcopy(local)
             trial["source_pending"] = []
 
@@ -161,13 +188,19 @@ def choose(spec, room, index, scene, partial, metrics, record):
                     access=bays,
                 )
 
-            routed_piping.route(trial, payload, clearance)
+            if nearby:
+                routed_piping.route(deepcopy(trial), payload, clearance)
+            routed_piping.route(trial, combined, clearance)
         except ValueError as exc:
             message = str(exc)[:360]
             holds[message] = holds.get(message, 0) + 1
             continue
         pipes = trial["services"]["pipes"]
-        cost = sum(math.dist(row["start"], row["end"]) for row in pipes.values())
+        cost = sum(
+            math.dist(row["start"], row["end"])
+            for row in pipes.values()
+            if row["a"] in payload
+        )
         options.append(
             (
                 cost,
@@ -178,6 +211,7 @@ def choose(spec, room, index, scene, partial, metrics, record):
                     sign=face[1],
                     wall=wall["id"],
                     wall_guid=wall["guid"],
+                    **(dict(via=wall["via"]) if "via" in wall else {}),
                     total_m=cost,
                 ),
             )
@@ -189,7 +223,7 @@ def choose(spec, room, index, scene, partial, metrics, record):
     partial["services"] = services
 
 
-def select(spec, room, index, scene, choices, outdoor, record):
+def select(spec, room, index, scene, choices, outdoor, record, context=None):
     for trial in sorted(choices, key=lambda r: r[0]):
         if outdoor:
             selected = room_outdoor.select(spec, [trial], outdoor, record)
@@ -197,7 +231,7 @@ def select(spec, room, index, scene, choices, outdoor, record):
                 continue
         _, network, metrics = trial
         try:
-            choose(spec, room, index, scene, network, metrics, record)
+            choose(spec, room, index, scene, network, metrics, record, context)
         except ValueError as exc:
             holds = record.setdefault("plant_holds", {})
             holds[str(exc)] = holds.get(str(exc), 0) + 1
@@ -226,8 +260,16 @@ def audit(spec, study, rooms, levels, current, plan):
         cabinet = next(u for u in spec["units"] if u["selection"] == local["selection"])
         matches = [
             (face, w)
-            for face, w in sides(room, plan["nodes"][tag], levels[room["floor"]])
+            for face, w in sides(
+                room,
+                plan["nodes"][tag],
+                levels[room["floor"]],
+                rooms,
+                group.get("transit"),
+            )
             if w["guid"] == proof["wall_guid"]
+            and w.get("via") == proof.get("via")
+            and w["id"] == proof["wall"]
             and face == (proof["axis"], proof["sign"])
         ]
         if (
@@ -245,6 +287,7 @@ def audit(spec, study, rooms, levels, current, plan):
         local["plant"] = dict(
             unit=tag,
             wall=proof["wall"],
+            **(dict(via=proof["via"]) if "via" in proof else {}),
             total_m=sum(
                 math.dist(p["start"], p["end"])
                 for p in plan["services"]["pipes"].values()

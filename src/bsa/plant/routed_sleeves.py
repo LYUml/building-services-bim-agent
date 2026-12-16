@@ -4,7 +4,7 @@ import math
 
 import shapely as sh
 
-from . import bank_space, routed_context
+from . import bank_space, routed_context, service_passage
 
 
 def section(line):
@@ -26,6 +26,25 @@ def sleeve(tag, line, room, wall, policy):
         or not room["p"].covers(sh.Point(a[:2]))
     ):
         raise ValueError("Expected a through pipe run from " + room["key"])
+    c = opening(tag, line, room, wall, policy, axis, core)
+    width = c["envelope_mm"]
+    gap = policy["clearance_m"]
+    radius = width / 2000
+    # Allow no other wall, return or unaccounted space along the room segment.
+    near = sh.LineString([a[:2], core.coords[0]])
+    far = sh.LineString([core.coords[-1], b[:2]])
+    if not (
+        room["p"].buffer(1e-5).covers(near.buffer(radius + gap, cap_style="flat"))
+        and room["p"].disjoint(far.buffer(radius, cap_style="flat"))
+        and min(a[2], b[2]) - radius >= room["z"] + policy["free_m"] - 1e-6
+        and max(a[2], b[2]) + radius + gap <= room["z"] + room["h"] + 1e-6
+    ):
+        raise ValueError("Check interior pipe clearance or headroom at " + tag)
+    return c
+
+
+def opening(tag, line, room, wall, policy, axis, core):
+    a, b = line["start"], line["end"]
     fall = (a[2] - b[2]) / axis.length
     if fall < 0 or (line["service"] != "C" and fall > 1e-6):
         raise ValueError("Invalid service fall at " + tag)
@@ -49,18 +68,6 @@ def sleeve(tag, line, room, wall, policy):
         probe=tag + "@" + wall["id"],
         room=room["key"],
     )
-    gap = policy["clearance_m"]
-    radius = width / 2000
-    # Allow no other wall, return or unaccounted space along the room segment.
-    near = sh.LineString([a[:2], core.coords[0]])
-    far = sh.LineString([core.coords[-1], b[:2]])
-    if not (
-        room["p"].buffer(1e-5).covers(near.buffer(radius + gap, cap_style="flat"))
-        and room["p"].disjoint(far.buffer(radius, cap_style="flat"))
-        and min(a[2], b[2]) - radius >= room["z"] + policy["free_m"] - 1e-6
-        and max(a[2], b[2]) + radius + gap <= room["z"] + room["h"] + 1e-6
-    ):
-        raise ValueError("Check interior pipe clearance or headroom at " + tag)
     return c
 
 
@@ -88,7 +95,7 @@ def permissions(groups, rooms):
             if ref["room"] not in rooms:
                 raise ValueError("Missing passage room at " + tag)
             for name in ("C",) if kind == "drain" else ("L", "G"):
-                permitted[g[name]["mark"]] = (rooms[ref["room"]], ref["wall_guid"])
+                permitted[g[name]["mark"]] = service_passage.path(ref, rooms)
     return permitted
 
 
@@ -124,36 +131,46 @@ def review(plan, equipment, pipes, scene, policy, allowed, *, air_cuts=(), acces
     cuts = []
     for row in extra:
         tag, p, low, high = row
-        room = None
+        through = set()
         outside = scene
         if tag in allowed:
-            room, guid = allowed[tag]
-            hosts = [
-                w
+            path = allowed[tag]
+            through = {r["key"] for r, _ in path}
+            if len(path) > 1:
+                group = service_passage.review(tag, pipes[tag], path, scene, policy)
+            else:
+                ((room, guid),) = path
+                hosts = [
+                    w
+                    for w in scene
+                    if w.get("guid") == guid
+                    and w["kind"] == "WALL"
+                    and w["floor"] == room["floor"]
+                ]
+                if len(hosts) != 1:
+                    raise ValueError("Missing or repeated service wall at " + tag)
+                group = [sleeve(tag, pipes[tag], room, hosts[0], policy)]
+            hosts = {
+                w["guid"]: w
                 for w in scene
-                if w.get("guid") == guid
-                and w["kind"] == "WALL"
-                and w["floor"] == room["floor"]
-            ]
-            if len(hosts) != 1:
-                raise ValueError("Missing or repeated service wall at " + tag)
-            wall = hosts[0]
-            c = sleeve(tag, pipes[tag], room, wall, policy)
-            outside = [s for s in scene if s is not wall]
-            half = c["opening_m"] / 2
-            z = c["centre_m"][2]
-            routed_context.obstacles(
-                plan,
-                outside,
-                [(tag, bank_space.cut_outline(c), z - half, z + half)],
-                policy,
-            )
-            cuts.append(c)
+                if w.get("kind") == "WALL"
+                and w["floor"] == path[0][0]["floor"]
+                and w.get("guid") in {c["guid"] for c in group}
+            }
+            for c in group:
+                half = c["opening_m"] / 2
+                z = c["centre_m"][2]
+                routed_context.obstacles(
+                    plan,
+                    [s for s in scene if s is not hosts[c["guid"]]],
+                    [(tag, bank_space.cut_outline(c), z - half, z + half)],
+                    policy,
+                )
+            cuts.extend(group)
+            outside = [s for s in scene if all(s is not w for w in hosts.values())]
         routed_context.obstacles(plan, outside, [row], policy)
         for area in scene:
-            if area["category"] != "area" or area.get("id") == (
-                room["key"] if room else None
-            ):
+            if area["category"] != "area" or area.get("id") in through:
                 continue
             if min(high, area["z"] + area["h"]) > max(low, area["z"]) and area[
                 "p"

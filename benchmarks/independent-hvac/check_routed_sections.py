@@ -9,12 +9,11 @@ def close(a, b):
 
 
 def verify(docs, source, native, cuts, numbers):
-    spans = {
-        tag: (wall, row)
-        for ref, row in cuts.items()
-        if row.get("pipe") == "C"
-        for tag, wall in [ref.split("@")]
-    }
+    spans = {}
+    for ref, row in cuts.items():
+        if row.get("pipe") == "C":
+            tag, wall = ref.split("@")
+            spans.setdefault(tag, []).append((wall, row))
     elements = {n["mark"]: n for n in native["elements"]}
     rooms = {
         n["number"]: n["level_m"] for n in native["enclosures"] if n["kind"] == "Room"
@@ -52,7 +51,18 @@ def verify(docs, source, native, cuts, numbers):
             top = 512 - 226 * i
             tag = get(578, top - 12).removeprefix("GRAVITY LINE / ")
             require(tag in spans and tag not in checked, "Unexpected drain " + tag)
-            wall, cut = spans[tag]
+            start = elements[tag]["axis_m"][0]
+            spans[tag].sort(
+                key=lambda pair: math.dist(start[:2], pair[1]["centre_m"][:2])
+            )
+            wall, cut = spans[tag][-1]
+            label = f"Wall {wall} / Room {cut['room']}"
+            if len(spans[tag]) > 1:
+                label = (
+                    "Passage / "
+                    + " / ".join(r["room"] + " to " + w for w, r in spans[tag])
+                    + " / Exit wall scheduled"
+                )
             matches = [
                 (k, g["drain"])
                 for k, g in source["services"].items()
@@ -64,8 +74,7 @@ def verify(docs, source, native, cuts, numbers):
             sheet = "M-" + str(501 + sorted(source["services"]).index(unit))
             require(
                 get(16, top - 12) == f"{tag} / {unit} to {dest}"
-                and get(16, top - 24)
-                == f"Plan {cut['plan']} / {sheet} / Wall {wall} / Room {cut['room']}",
+                and get(16, top - 24) == f"Plan {cut['plan']} / {sheet} / {label}",
                 "Section reference " + tag,
             )
             src = source["nodes"][unit]
@@ -143,13 +152,14 @@ def verify(docs, source, native, cuts, numbers):
             )
             h = 500 * cfg["size"][2]
             bounds("H-UNIT", q.x, q.y - h, q.x + cfg["size"][axis] * 1000, q.y + h)
-            mid = cut["centre_m"]
-            cx = p.x + 1000 * math.dist(a[:2], mid[:2])
-            cy = p.y + 1000 * (mid[2] - a[2])
-            depth = cut["depth_m"] * 500
-            half = cut["opening_m"] * 500
-            bounds("A-WALL", cx - depth, (top - 174) * scale, cx + depth, cy - half)
-            bounds("A-WALL", cx - depth, cy + half, cx + depth, (top - 40) * scale)
+            for _, entry in spans[tag]:
+                mid = entry["centre_m"]
+                cx = p.x + 1000 * math.dist(a[:2], mid[:2])
+                cy = p.y + 1000 * (mid[2] - a[2])
+                depth = entry["depth_m"] * 500
+                half = entry["opening_m"] * 500
+                bounds("A-WALL", cx - depth, (top - 174) * scale, cx + depth, cy - half)
+                bounds("A-WALL", cx - depth, cy + half, cx + depth, (top - 40) * scale)
             level = rooms[numbers[cut["room"]]]
             targets = [
                 ("Room level", f"{round(level, 9):+.3f} m"),
@@ -176,6 +186,7 @@ def verify(docs, source, native, cuts, numbers):
             checked[tag] = dict(
                 sheet=name,
                 wall=wall,
+                crossings=[w for w, _ in spans[tag]],
                 run_m=run,
                 drop_mm=1000 * drop,
                 pipe_m=el["length_m"],

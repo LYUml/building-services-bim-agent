@@ -247,6 +247,23 @@ The selected face sets the pipe direction. Measure `offset_m` from its centre al
 
 For an explicit `bsa.routed-air/1` network, supply `passage` with `room` and `wall_guid` on each applicable group under `services.<unit>` to designate the single permitted crossing. Inspect M-101, M-401, M-501 onward, pipe schedules and the local pairing table after reopen. Wall reservations are proposals. Confirm structural and fire requirements, mounting, pipe selection, refrigerant charge, trap and downstream discharge separately. This route does not design offsets, risers or multiple indoor units on one refrigerant circuit.
 
+#### Run room services across a partition
+
+In the [room plant entry](#connect-a-room-unit-to-outdoor-plant-and-a-proposed-air-break) for the **origin**, add a list of **permitted** transit rooms. Give the actual project basis for this study. For example, to consider a path through either of two selected wall cells, add the following field to that cabinet's plant specification.
+
+```json
+"transit": {
+  "rooms": ["Corridor", "Lobby"],
+  "source": "Option study only. Access and wall penetrations require approval."
+}
+```
+
+Omission keeps the direct external wall constraint. Every crossed room must have a verified section on the same level and both sides must identify the same partition. The final face must be exposed. The solver considers straight normal lines only. It checks the two insulated refrigerant lines and the falling drain separately through every room. Keep the exact cabinet port offsets, permissible lengths, grade and access requirements in the product data. List only routes that the project allows BSA to consider. Survey and permission to drill are separate decisions.
+
+For a new design, an obstructed run can trigger a bounded search of single-pair cabinet positions next door. This preserves the ventilation hood coordinates, rechecks the local duties and tests supporting services and access. Inspect `room_layout.passage_trials` for rejected attempts and the accepted movement. A load revision only releases the named rooms. Verify the **issued** pipe lengths after the whole-floor wind and sound checks. The initial choices are screening results. No feasible sample ends the attempt with a hold. This does not establish that every possible layout is infeasible.
+
+For an explicit network set `passage.room` to the source room and `passage.wall_guid` to the final exterior wall. For an indirect route also supply `passage.source` and an ordered `passage.via` array. Each step has the entered `room` and its entry partition's `wall_guid`. Check M-101, M-300 drain sections, M-400 openings, M-500 connections and the report's passage table. Reopen the rooms and pipe axes and compare each crossing with the original IFC, including wall depth, elevation, clear width and the order along the pipe. The table identifies the brief note by its first twelve SHA256 digits. Confirm access rights, seals, fire and acoustic separation, structural approval and downstream discharge independently.
+
 ### Screen outdoor sound and intake exposure during routing
 
 For direct DX plant with separate outdoor intake and discharge, add `exterior` to the layout brief or routed network. Supply the EPW explicitly as `weather` to `bsa_author_air_network` or `--weather station.epw` to `bsa coordination author-air-network`. Pass it again for a revision and to both [independent](../../benchmarks/independent-hvac/check_routed_air.py) [audits](../../benchmarks/independent-hvac/check_routed_change.py). Keep the original digest in the brief. Missing weather, an incomplete non-leap year, missing directions, unknown powers and unresolved window coverage hold the study.

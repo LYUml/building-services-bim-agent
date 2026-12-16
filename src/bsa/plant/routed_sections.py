@@ -89,7 +89,20 @@ def rows(plan, receipt):
 
 
 def sheets(plan, receipt):
-    batch = list(rows(plan, receipt))
+    groups = {}
+    for cut in rows(plan, receipt):
+        groups.setdefault(cut["tag"], []).append(cut)
+    batch = []
+    for cuts in groups.values():
+        cuts.sort(key=lambda r: r["station"])
+        row = dict(cuts[-1])
+        if len(cuts) > 1:
+            row.update(
+                crossings=cuts,
+                lower=min(c["lower"] for c in cuts),
+                upper=max(c["upper"] for c in cuts),
+            )
+        batch.append(row)
     for i in range(0, len(batch), 2):
         if i >= 198:
             raise ValueError("Split the drain sections by storey")
@@ -133,26 +146,38 @@ def panel(page, row, top, plan):
 
     y0, y1 = z(row["inlet"]), z(row["outlet"])
     cut = row["section"]
-    width = cut["depth_m"] * s
-    xw = x0 + row["station"] * s
-    yc = z(cut["centre_m"][2])
-    gap = cut["opening_m"] * s / 2
+    crossings = row.get("crossings", [row])
+    label = f"Wall {row['wall']}    /    Room {row['room']}"
+    if len(crossings) > 1:
+        label = (
+            "Passage    /    "
+            + "    /    ".join(c["room"] + " to " + c["wall"] for c in crossings)
+            + "    /    Exit wall scheduled"
+        )
+        if len(label) > 150:
+            raise ValueError("Split the drain profile at " + tag)
     page.text(16, top - 12, tag + "    /    " + sender + " to " + receiver, 4.2, True)
     page.text(
         16,
         top - 24,
-        f"Plan M-{101 + row['index']}    /    {row['sheet']}    /    Wall {row['wall']}    /    Room {row['room']}",
+        f"Plan M-{101 + row['index']}    /    {row['sheet']}    /    {label}",
         3.5,
     )
     page.text(578, top - 12, "GRAVITY LINE    /    " + tag, 4.2, True)
     page.line(562, top, 562, top - 218)
-    left = xw - width / 2
-    right = xw + width / 2
-    for a, b in ((top - 174, yc - gap), (yc + gap, top - 40)):
-        box(left, a, right, b, "A-WALL")
-        for y in (a + 3, b - 3):
-            if b - a > 13:
-                page.line(left, y - 2, right, y + 2, "A-WALL")
+    for crossing in crossings:
+        section = crossing["section"]
+        width = section["depth_m"] * s
+        xw = x0 + crossing["station"] * s
+        yc = z(section["centre_m"][2])
+        gap = section["opening_m"] * s / 2
+        left = xw - width / 2
+        right = xw + width / 2
+        for a, b in ((top - 174, yc - gap), (yc + gap, top - 40)):
+            box(left, a, right, b, "A-WALL")
+            for y in (a + 3, b - 3):
+                if b - a > 13:
+                    page.line(left, y - 2, right, y + 2, "A-WALL")
     box(
         x0 - unit,
         z(row["z"] - row["height"] / 2),
