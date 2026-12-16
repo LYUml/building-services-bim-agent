@@ -219,11 +219,22 @@ def plan(m, b, hashes, previous):
     from bsa.roomair import survey
 
     zones = survey.flatten(survey.prepare(before, brief))
+    previous_air = None
+    if "balanced_ventilation" in b["split"] and "balanced_ventilation" in previous.get(
+        "service", {}
+    ):
+        from . import outdoor_retention
+
+        previous_air = outdoor_retention.reference(
+            outdoor_change.snapshot(
+                previous["service"], previous["annual"], previous["native"]
+            )
+        )
     if "parallel_service" in b["split"]:
         from . import parallel
 
         prior = parallel.previous(zones, choices, rows, routes, brief, b)
-        result = layout.plan(m, b, hashes, prior=prior)
+        result = layout.plan(m, b, hashes, prior=prior, ventilation=previous_air)
         result["revision"] = parallel.changes(prior, result, previous["digest"])
         check_manifest(previous)
         return result
@@ -233,7 +244,7 @@ def plan(m, b, hashes, previous):
         z["id"]: dict(choice=q, zone=z, slot=routes[z["key"]]["slot"], row=r)
         for z, q, r in zip(zones, choices, rows, strict=True)
     }
-    result = layout.plan(m, b, hashes, prior=prior)
+    result = layout.plan(m, b, hashes, prior=prior, ventilation=previous_air)
     changes = {}
     for choice, row in zip(result["choices"], result["rooms"], strict=True):
         old = prior[row["room"]]
@@ -508,7 +519,9 @@ def compare(previous, proposal, native, service, annual, brief):
         previous_issue_sha256=previous["digest"],
         rooms=rooms,
         **operation_change.compare(previous, annual, brief, native),
-        **outdoor_change.compare(previous, service, annual, native, findings),
+        **outdoor_change.compare(
+            previous, service, annual, native, findings, proposal=proposal
+        ),
         **(dict(circuits=circuits) if circuits is not None else {}),
         review=findings,
         **(
@@ -549,6 +562,10 @@ def verify_current(change, info, plan, annual, brief, native, text):
     """Check the current issue independently of access to its predecessor."""
     if change["previous_issue_sha256"] != plan["revision"]["previous_issue_sha256"]:
         raise ValueError("Revision refers to a different proposal")
+    if "ventilation" in change:
+        from . import outdoor_retention
+
+        outdoor_retention.verify(change["ventilation"], plan)
     if "operation" in change:
         state = operation_change.snapshot(annual, brief, native)
         if state != change["operation"]["current"]:

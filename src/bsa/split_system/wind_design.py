@@ -228,10 +228,12 @@ def search(m, b, plan, profiles):
         groups.append(group)
     chosen, summary = select(groups, b)
     if "balanced_ventilation" in plan and summary["status"] == "moved":
-        from . import hood_allowance, outdoor_fit
+        from . import hood_allowance, outdoor_fit, outdoor_retention
 
         try:
-            revised = outdoor_fit.check(m, b, chosen)
+            revised = outdoor_fit.check(
+                m, b, chosen, prior=outdoor_retention.history(plan)
+            )
             if (
                 revised["noise"]["worst_dba"]
                 > plan["balanced_ventilation"]["noise"]["worst_dba"] + 1e-6
@@ -307,10 +309,10 @@ def study(m, b, plan, folder, report):
             regions, rows, b, network=reach.use_network(b)
         )
         if "balanced_ventilation" in b["split"]:
-            from . import outdoor_air
+            from . import outdoor_air, outdoor_retention
 
             update["balanced_ventilation"] = outdoor_air.plan(
-                m, b, regions, rows, routes
+                m, b, regions, rows, routes, prior=outdoor_retention.history(plan)
             )
     return update, result
 

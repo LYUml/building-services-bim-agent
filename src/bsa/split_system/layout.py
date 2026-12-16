@@ -811,7 +811,7 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
     )
 
 
-def plan(m, b, hashes, *, prior=None):
+def plan(m, b, hashes, *, prior=None, ventilation=None):
     choices, rows, routes, outcomes = resolve(m, b, prior=prior)
     review = {}
     regions = m["zones"]
@@ -823,7 +823,9 @@ def plan(m, b, hashes, *, prior=None):
     if "balanced_ventilation" in b["split"]:
         from . import outdoor_air
 
-        review["balanced_ventilation"] = outdoor_air.plan(m, b, regions, rows, routes)
+        review["balanced_ventilation"] = outdoor_air.plan(
+            m, b, regions, rows, routes, prior=ventilation
+        )
     if "ifc_scope" in m or any(
         c.get("terminal") in ("TMS24", "OMNI24") for c in choices
     ):

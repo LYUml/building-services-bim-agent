@@ -187,8 +187,9 @@ def test_reflow_preserves_tags_and_dimensions_or_restores_sheet():
 
 
 @pytest.mark.parametrize("bound", [None, 51, 49])
+@pytest.mark.parametrize("revised", [False, True])
 def test_lower_wind_exposure_still_needs_a_feasible_and_quiet_air_route(
-    monkeypatch, bound
+    monkeypatch, bound, revised
 ):
     from bsa.split_system import wind_design as wind
 
@@ -206,11 +207,16 @@ def test_lower_wind_exposure_still_needs_a_feasible_and_quiet_air_route(
     plan = dict(
         choices=[a["choice"]], balanced_ventilation=dict(noise=dict(worst_dba=50))
     )
+    expected = {"VS011": {"guid": "office"}} if revised else None
+    if revised:
+        plan["revision"] = dict(previous_issue_sha256="a" * 64)
+        plan["balanced_ventilation"]["retention"] = dict(prior=expected)
     monkeypatch.setattr(wind.spaces, "parse", lambda m: {"ground": []})
     monkeypatch.setattr(wind.facade, "Survey", lambda *a: None)
     monkeypatch.setattr(wind, "option_group", lambda *args: ([a, b], {}))
 
-    def verify(m, settings, chosen):
+    def verify(m, settings, chosen, *, prior):
+        assert prior == expected
         assert chosen[0] is b
         if bound is None:
             raise vent.NoPair("Z011", "Conflicts with exhaust")

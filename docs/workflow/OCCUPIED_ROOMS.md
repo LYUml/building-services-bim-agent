@@ -56,6 +56,14 @@ python benchmarks/independent-hvac/check_sanitary.py issued-wet model.ifc
 
 Omit both revision options for a first issue. The independent command covers the fixed IFC4 development study with no typed sanitary fixtures. It requires the separate review environment. The ventilation plans start at M-301. Match each WX terminal to its fan and discharge, check the TG free area and the IP duct opening against the internal wall elevation, then check the reopened measurements and report. A proposed transfer is a clear wall aperture with a grille duty. It has no duct connector or approved product. The Revit wall survey is a reference solid. Recheck doors, lintels and site conditions separately. A hold retains the prior issue for comparison and rollback.
 
+## Check the effect on existing ventilation
+
+On `--revise-from`, BSA reads the preceding verified room branches. When the first feasible result changes an installation, it samples the finer wall positions across all ventilation rooms. A branch must satisfy current fan, pressure, access, room and opening checks. The joint comparison limits spacing, section conflicts and coincident window power, including any hood travel. It keeps the first feasible sound and total length as upper bounds. It minimises same-flow edits, then total edits and changes to the outdoor cuts. Within ties it penalises normalised duct length and surface area equally, with a small preference for lower peak sound. The minimum applies to the sampled straight branches at fixed cooling installation and transfer assignment.
+
+Review `ventilation.retention` in `revision.json` and the report page on retained openings. A matching cut means the same parent space and wall, position, depth, axis and size. The fan, weather hood and airflow direction may change. Verify each reassigned opening and its support. Keep all prior and rejected records, including the longer option if it was considered.
+
+For the fixed development case, retain the original package, the independently issued first feasible solution from commit `3a947e06` and the revised package. Both new issues must be revisions of the same original. Run `python benchmarks/independent-hvac/check_ventilation_revision.py prior first-feasible issued-wet`. This compares native equipment coordinates, directional port paths, flows, runs and wall measurements with DWG rows and the issued report. Review the rejected option separately in the design record.
+
 ## Several matched pairs in one room
 
 If one pair cannot carry the load or cover the space at reduced speed, allow the designer to try more outlets. Set the following fields inside `split` for a scoped IFC brief with measured windows, permitted stations and the supported fan curves. The example uses a 20 mm installation allowance. Replace this value and the operating assumption with the project conditions.

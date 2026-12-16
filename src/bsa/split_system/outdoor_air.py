@@ -344,13 +344,19 @@ class ReservedSpace:
         return bank_dx.blocked(parts, others, gap, None)
 
 
-def design(m, b, a):
+def design(m, b, a, *, prior=None):
     # Keep previously feasible wall cuts. Expand only a blocked room and
     # always recheck all rooms together under the original constraints.
     refined = set()
     while True:
         try:
             result = place(m, b, a, refined)
+            if prior:
+                from . import outdoor_retention
+
+                if outdoor_retention.changes(prior, result["circuits"]):
+                    refined = {z["key"] for z in m["zones"]}
+                    result = place(m, b, a, refined, revisit=(prior, result))
             if refined:
                 result["refined_wall_bands"] = sorted(refined)
             return result
@@ -360,7 +366,18 @@ def design(m, b, a):
             refined.add(exc.zone)
 
 
-def place(m, b, a, refined):
+def variants(m, entry, scene, air, spec, index, lookup, *, refine):
+    from . import sanitary_route
+
+    solve = (
+        partial(sanitary_route.variants, study=m["sanitary"])
+        if entry.get("sanitary")
+        else route.variants
+    )
+    return solve(entry, m["ifc_scope"], scene, air, spec, index, lookup, refine=refine)
+
+
+def place(m, b, a, refined, *, revisit=None):
     air, spec = parameters(b)
     cfg = b["split"]
     scope = m["ifc_scope"]
@@ -400,16 +417,9 @@ def place(m, b, a, refined):
         ):
             raise ValueError("Missing parent space for " + key)
         try:
-            from . import sanitary_route
-
-            solve = (
-                partial(sanitary_route.variants, study=m["sanitary"])
-                if entry.get("sanitary")
-                else route.variants
-            )
-            variants = solve(
+            options = variants(
+                m,
                 entry,
-                scope,
                 scene,
                 air,
                 spec,
@@ -423,7 +433,7 @@ def place(m, b, a, refined):
             raise NoPair(entry["zone"], str(exc)) from exc
         eligible = []
         rejects = Counter()
-        for c, parts in variants:
+        for c, parts in options:
             try:
                 duty_and_clearance(c, fans, air, nearest, cfg)
             except ValueError as exc:
@@ -467,7 +477,7 @@ def place(m, b, a, refined):
             )
         choices[key] = eligible
         inventory[key] = dict(
-            candidates=len(variants), eligible=len(eligible), rejected=dict(rejects)
+            candidates=len(options), eligible=len(eligible), rejected=dict(rejects)
         )
 
         if entry["code"] == "X" and not entry.get("sanitary"):
@@ -487,8 +497,18 @@ def place(m, b, a, refined):
     def finish(circuits):
         return dict(circuits=circuits, noise=acoustic(plant, windows, cfg, circuits))
 
+    if revisit:
+        from . import outdoor_retention
+
+        prior, initial = revisit
+        result = outdoor_retention.solve(
+            choices, prior, initial, air, plant, nearest, cfg, finish
+        )
+        result.update({k: initial[k] for k in ("attempts", "examined", "conflicts")})
+    else:
+        result = search(choices, air, finish)
     return dict(
-        search(choices, air, finish),
+        result,
         **({"sanitary": m["sanitary"]} if "sanitary" in m else {}),
         inventory=inventory,
         source=air["source"],
@@ -498,12 +518,12 @@ def place(m, b, a, refined):
     )
 
 
-def plan(m, b, regions, rows, routes):
+def plan(m, b, regions, rows, routes, *, prior=None):
     from bsa.roomair import native, survey
 
     a = native.system(m, survey.prepare(m, b), rows, b, service_rooms=regions)
     installation.compile_job(a, regions, rows, routes, b)
-    return design(m, b, a)
+    return design(m, b, a, prior=prior)
 
 
 def openings(c):
@@ -515,7 +535,9 @@ def openings(c):
 
 
 def install(m, b, a, proposal):
-    selected = design(m, b, a)
+    from . import outdoor_retention
+
+    selected = design(m, b, a, prior=outdoor_retention.history(proposal))
     if selected != proposal.get("balanced_ventilation"):
         raise ValueError("Stale direct ventilation selection")
     a["balanced_ventilation"] = selected

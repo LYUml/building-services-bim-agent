@@ -25,8 +25,8 @@ def pool(m, b, zone):
         if entry["zone"] != zone:
             continue
         group = []
-        for c, parts in outdoor.route.variants(
-            entry, m["ifc_scope"], scene, air, spec, index, lookup, refine=True
+        for c, parts in outdoor.variants(
+            m, entry, scene, air, spec, index, lookup, refine=True
         ):
             try:
                 outdoor.duty_and_clearance(c, fans, air, nearest, cfg)
@@ -37,12 +37,11 @@ def pool(m, b, zone):
                 for loc in (outdoor.point(c, "fan"), outdoor.point(c, "hood"))
             ):
                 continue
+            cuts = [outdoor.opening(cut)[2] for cut in outdoor.openings(c)]
             group.append(
                 (
                     c,
-                    sh.union_all(
-                        [s[1] for s in parts] + [outdoor.opening(c["cut"])[2]]
-                    ),
+                    sh.union_all([s[1] for s in parts] + cuts),
                 )
             )
         if not group:
@@ -50,7 +49,7 @@ def pool(m, b, zone):
                 "No alternative wall location with adequate pressure and receiver distance for "
                 + entry["terminal"]
             )
-        groups[entry["code"]] = group
+        groups[entry["terminal"] if entry.get("sanitary") else entry["code"]] = group
     return air, groups
 
 
@@ -85,13 +84,25 @@ def compatible(item, entries, air):
         if not viable[code]:
             return False
     return any(
-        outdoor.separate(s, x, air) and not sh.dwithin(left, right, gap)
+        outdoor.separate(s, x, air)
+        and not sh.dwithin(left, right, gap)
+        and all(
+            any(
+                outdoor.separate(s, w, air)
+                and outdoor.separate(x, w, air)
+                and not sh.dwithin(left, shape, gap)
+                and not sh.dwithin(right, shape, gap)
+                for w, shape in values
+            )
+            for k, values in viable.items()
+            if k not in ("S", "X")
+        )
         for s, left in viable["S"]
         for x, right in viable["X"]
     )
 
 
-def check(m, b, chosen):
+def check(m, b, chosen, *, prior=None):
     regions = m["zones"]
     if "parallel_service" in b["split"]:
         from . import parallel
@@ -102,7 +113,7 @@ def check(m, b, chosen):
         ]
     rows = [v["row"] for v in chosen]
     routes = {v["row"]["key"]: v["route"] for v in chosen}
-    return outdoor.plan(m, b, regions, rows, routes)
+    return outdoor.plan(m, b, regions, rows, routes, prior=prior)
 
 
 def choose(m, b, groups, *, preserve):

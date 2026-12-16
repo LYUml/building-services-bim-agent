@@ -94,13 +94,19 @@ def snapshot(service, annual, native):
     return dict(circuits=result, **summary)
 
 
-def compare(previous, service, annual, native, findings):
+def compare(previous, service, annual, native, findings, *, proposal=None):
+    from . import outdoor_retention
+
     old = snapshot(previous["service"], previous["annual"], previous["native"])
     new = snapshot(service, annual, native)
     if old is None and new is None:
         return {}
     data = dict(previous=old, current=new)
     delta = differences(data)
+    if proposal and outdoor_retention.history(proposal):
+        data["retention"] = outdoor_retention.verify(
+            dict(data, changed=delta), proposal, bind=True
+        )
     if delta["removed"]:
         findings.append(
             "Previous ventilation removed. Verify the replacement air paths."
@@ -270,8 +276,17 @@ def pages(data, page, row, txt, ink, rust):
             rust,
         )
 
+    if "retention" in data:
+        from . import outdoor_retention
+
+        outdoor_retention.pages(data["retention"], page, row, txt, ink, rust)
+
 
 def verify_report(body, data):
+    if "retention" in data:
+        from . import outdoor_retention
+
+        outdoor_retention.verify_report(body, data["retention"])
     if TITLE not in body or " ".join(totals(data).split()) not in body:
         raise ValueError("Missing ventilation change summary")
     table = list(rows(data))
