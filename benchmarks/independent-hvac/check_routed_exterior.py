@@ -277,6 +277,20 @@ def relocation(source, items, sources, rec, bearings, plan, printed):
     require(not ok, "Accepted position recorded as a hold")
     for name, obj in revised.items():
         earlier = original["sources"][name]
+        if obj["selection"] != earlier["selection"]:
+            layout = plan["room_layout"]
+            require(
+                any(
+                    "reselection" in group
+                    and layout["issued"][key]["plant"]["targets"]["dx"] == name
+                    and group["dx"]["selection"] == earlier["selection"]
+                    and layout["rooms"][key]["plant_choice"].get("upgrade")
+                    == obj["selection"]
+                    for key, group in layout["brief"]["plant"].items()
+                ),
+                "Unexpected product substitution on facade " + name,
+            )
+            obj = dict(obj, selection=earlier["selection"])
         require(
             dict(obj, xyz=earlier["xyz"]) == earlier
             and math.dist(earlier["xyz"], obj["xyz"]) < 1e-5,

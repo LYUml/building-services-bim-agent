@@ -349,6 +349,54 @@ def pages(book, plan, annual):
                 ],
                 rows,
             )
+        pairs = []
+        study = plan["room_layout"]
+        for key, group in sorted(study["brief"].get("plant", {}).items()):
+            if "reselection" not in group:
+                continue
+            match = group["reselection"]
+            tag = study["issued"][key]["unit"]
+            dx = plan["service_design"]["groups"][tag]["dx"]
+            equipment = dx["target"]
+            stages = [
+                (trial["products"][key], trial["cases"][case]["result"]["rooms"][key])
+                for trial in annual["capacity_trials"]
+            ] + [(dx["selection"], a["rooms"][key])]
+            for i, (name, room) in enumerate(stages):
+                local = room["units"]["Local"]
+                pairs.append(
+                    [
+                        key,
+                        equipment,
+                        str(i + 1),
+                        name,
+                        f"{local['cooling_w']:.0f} / {local['heating_w']:.0f}",
+                        f"{60 * local['occupied_limited_h']:.3f}",
+                        f"{60 * match['allowance_h']:.3f}",
+                        f"{room['unmet_h']:.3f}",
+                        f"{room['hvac_kwh']:.3f}",
+                        "Issued" if i == len(stages) - 1 else "Trial",
+                    ]
+                )
+        if pairs:
+            book.rows(
+                case.title() + "    /    Paired capacity at fixed controls",
+                "Net pair limits in W. Occupied supply miss and allowance in minutes, zone unmet time in h. Same COP and sound assumed. Verify ratings.",
+                [42, 91, 148, 188, 348, 435, 499, 564, 622, 703],
+                [
+                    "Room",
+                    "Unit",
+                    "Step",
+                    "Outdoor selection",
+                    "Cool / Heat",
+                    "Miss min",
+                    "Limit min",
+                    "Zone h",
+                    "Room kWh",
+                    "Status",
+                ],
+                pairs,
+            )
         water = []
         for key, room in a["rooms"].items():
             for unit in room["units"].values():

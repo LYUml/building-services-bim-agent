@@ -1501,7 +1501,7 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
             ventilation_tables(book, plan, study)
         if "plant" in study["brief"]:
             pairs = []
-            for key, group in study["brief"]["plant"].items():
+            for key in study["brief"]["plant"]:
                 record = study["issued"][key]["plant"]
                 req = study["rooms"][key]["thermal"]["required"]
                 pairs.append(
@@ -1512,7 +1512,7 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
                         record["targets"]["drain"],
                         record["wall"],
                         *[
-                            f"{req[k]:.1f} / {group[k]:.1f}"
+                            f"{req[k]:.1f} / {record['ratings'][k]:.1f}"
                             for k in ("cooling_w", "heating_w")
                         ],
                     ]

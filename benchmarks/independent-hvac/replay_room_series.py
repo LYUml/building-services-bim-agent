@@ -67,6 +67,8 @@ def replay(folder, receipt, weather, engine, out):
     out.mkdir(parents=True)
     records = {}
     runs = {str(i): r["cases"] for i, r in enumerate(ledger["trials"])}
+    for i, r in enumerate(ledger.get("capacity_trials", [])):
+        runs[f"capacity-{i}"] = r["cases"]
     runs.update(combined=ledger["combined"], issued=ledger["issued"])
     require(len(runs) * 2 == issue["annual"]["runs"], "Run count")
     for step, run in runs.items():

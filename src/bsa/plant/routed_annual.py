@@ -196,7 +196,15 @@ def replay(out, data, plan, receipt, weather, exe, study):
     save(out / INDEX, study)
     return dict(
         sha256=digest(out / INDEX),
-        runs=(len(study["trials"]) + 2) * len(envelope.CASES),
+        **(
+            dict(
+                outdoor_changes=[trial["changes"] for trial in study["capacity_trials"]]
+            )
+            if "capacity_trials" in study
+            else {}
+        ),
+        runs=(len(study["trials"]) + len(study.get("capacity_trials", [])) + 2)
+        * len(envelope.CASES),
         changed=sorted(k for k, v in study["decisions"].items() if v["trial"]),
         cases={
             case: {
@@ -254,8 +262,15 @@ def sealed(folder, proof, plan):
     ):
         raise ValueError("Unbound annual settings")
     cases_by_run = {str(i): t["cases"] for i, t in enumerate(s["trials"])}
+    for i, t in enumerate(s.get("capacity_trials", [])):
+        cases_by_run[f"capacity-{i}"] = t["cases"]
     cases_by_run["combined"] = s["combined"]
     cases_by_run["issued"] = s["issued"]
+    if "capacity_trials" in s and (
+        proof.get("outdoor_changes") != [t["changes"] for t in s["capacity_trials"]]
+        or proof["runs"] != len(cases_by_run) * len(envelope.CASES)
+    ):
+        raise ValueError("Unbound outdoor capacity trials")
     check_combined(s["combined"], s["issued"])
     for run, cases in cases_by_run.items():
         for case in envelope.CASES:

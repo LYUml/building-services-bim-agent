@@ -315,6 +315,26 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 exe, annual = routed_annual.prepare(
                     out, survey, plan, weather, prior, released
                 )
+                from . import routed_capacity
+
+                def rebuild(candidate, layout):
+                    return fit_layout(
+                        model, candidate, hashes[0], survey, layout, station, (), {}
+                    )[2]
+
+                def simulate(candidate):
+                    return routed_annual.cases(
+                        out / "annual" / "combined",
+                        routed_annual.options(survey, candidate, None),
+                        weather,
+                        exe,
+                        annual["controls"],
+                    )
+
+                stage = "outdoor capacity"
+                source, study, plan = routed_capacity.recover(
+                    out, source, study, plan, annual, rebuild, simulate
+                )
                 routed_annual.apply(plan, source, annual)
         else:
             plan = build(model, source, hashes[0], weather=weather)

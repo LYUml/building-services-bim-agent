@@ -55,6 +55,8 @@ def collect(root, receipt_sha256, out, model_sha256):
         take("revision.json", record["revision"]["comparison_sha256"])
     annual = read_json(root / "annual.json")
     jobs = {str(i): r["cases"] for i, r in enumerate(annual["trials"])}
+    for i, t in enumerate(annual.get("capacity_trials", [])):
+        jobs[f"capacity-{i}"] = t["cases"]
     jobs.update(combined=annual["combined"], issued=annual["issued"])
     for run, cases in jobs.items():
         for case in ("declared", "outdoors"):

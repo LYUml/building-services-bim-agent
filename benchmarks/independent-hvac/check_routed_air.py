@@ -474,6 +474,21 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         service_marks, drains = check_routed_lines.verify(
             source, elements, native, check, pipes
         )
+        if layout_basis:
+            from check_routed_capacity import local_dx, match
+
+            for key, group in layout_basis.get("plant", {}).items():
+                if "reselection" not in group:
+                    continue
+                dx_record = local_dx(source, key)
+                name = dx_record["selection"]
+                selected = match(group, name)
+                fragment = f" / {name} / Net cooling {selected['cooling_w']:g} W / Heating {selected['heating_w']:g} W / "
+                require(
+                    all(fragment in pipes[dx_record[k]["mark"]][1] for k in ("L", "G"))
+                    and elements[dx_record["target"]]["comment"] == name,
+                    "Reopened capacity note " + key,
+                )
     require(
         elements.keys() == rows.keys() | source["nodes"].keys() | service_marks,
         "Service graph inventory",

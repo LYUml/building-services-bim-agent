@@ -71,6 +71,14 @@ def verify(
     group = spec["plant"][key]
     record = choice["plant"]
     tag = choice["unit"]
+    if "reselection" in group:
+        from check_routed_capacity import match
+
+        product = source["services"][tag]["dx"]["selection"]
+        original = group["dx"]["selection"]
+        ref = plan["room_layout"]["rooms"][key]["plant_choice"]
+        require(ref.get("upgrade", original) == product, "Outdoor choice " + tag)
+        group = match(group, product)
     node = source["nodes"][tag]
     require(
         record["unit"] == tag

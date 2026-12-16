@@ -237,6 +237,13 @@ def drawings(plan, receipt):
                 note += f"Grade {100 * p['grade']:.2f}%    /    Full latent duty {p['duty_lph']:.1f} L/h    /    Half-full capacity {p['half_full_lph']:.1f} L/h"
             else:
                 note += f"Each line {spec['minimum_m']:g} to {spec['maximum_m']:g} m    /    Combined copper length {checks[k]['total_m']:.3f} m"
+                for key, rec in plan.get("room_layout", {}).get("issued", {}).items():
+                    if tag != rec["unit"] or "reselection" not in plan["room_layout"][
+                        "brief"
+                    ].get("plant", {}).get(key, {}):
+                        continue
+                    ratings = rec["plant"]["ratings"]
+                    note += f"    /    {spec['selection']}    /    Net cooling {ratings['cooling_w']:g} W    /    Heating {ratings['heating_w']:g} W"
             page.text(
                 14,
                 76 - 13 * i,

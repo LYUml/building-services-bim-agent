@@ -19,9 +19,15 @@ def validate(spec):
     ):
         raise ValueError("Choose room plant with thermal loads and controlled fans")
     for key, group in groups.items():
-        routed_air.fields(group, "dx drain cooling_w heating_w compatible")
+        routed_air.fields(
+            group, "dx drain cooling_w heating_w compatible", "reselection"
+        )
         for field in ("cooling_w", "heating_w"):
             number(group[field], field, positive=True)
+        if "reselection" in group:
+            from . import routed_capacity
+
+            routed_capacity.validate(spec, key, group)
         options = group["compatible"]
         if (
             not isinstance(options, list)
@@ -210,6 +216,10 @@ def audit(spec, study, rooms, levels, current, plan):
     for key, group in spec.get("plant", {}).items():
         task = study["rooms"][key]
         proof = task["plant_choice"]
+        if "upgrade" in proof:
+            from . import routed_capacity
+
+            group = routed_capacity.product(group, proof["upgrade"])
         local = current[key]
         tag = local["unit"]
         room = rooms[key]
@@ -229,8 +239,8 @@ def audit(spec, study, rooms, levels, current, plan):
             )
         ):
             raise ValueError("Recheck plant match and exposed wall " + tag)
-        expected[tag] = connections(
-            spec, room, tag, plan["nodes"][tag], cabinet, *matches[0]
+        expected[tag] = connections_at_wall(
+            group, room, tag, plan["nodes"][tag], cabinet, *matches[0]
         )
         local["plant"] = dict(
             unit=tag,

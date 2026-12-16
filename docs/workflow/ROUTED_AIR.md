@@ -378,6 +378,31 @@ Include `ventilation.intake_drain` and supply `ventilation.intake_dx` keyed by t
 * Check the intake pairing table, the M-401 openings, the service drawings from M-501 onwards and the selected intake coil on M-901. The delivery lists `missing_intake_dx` separately from missing local plant. A room with only an air break retains its incomplete split finding. The independent review expects both refrigerant lines at the same designated outdoor unit and a third, directional gravity branch to its own air break. Check actual support geometry, electrical provision, discharge consent, ratings, site air paths and commissioning separately.
 * On a congested narrow floor the author can move the register to the right of the plan and try a larger drawing scale. It checks the same clearances at the plotted size, including leaders. Inspect the plotted sheets after reopening.
 
+#### Replace a limiting outdoor unit after annual simulation
+
+For an interchangeable product set add `reselection` inside each eligible local `plant` group. This example assumes an initial unit rated at 2,600 W for both modes. State the outdoor sound power for each option in `exterior.powers_dba.outdoor`. All values here are hypothetical.
+
+```json
+{
+  "reselection": {
+    "source": "Study net outputs after piping effects across the permitted lengths and design conditions. Confirm matched product data.",
+    "basis": "assumption",
+    "same_installation": true,
+    "net_at_runs": true,
+    "allowance_h": 0,
+    "options": [
+      {"selection": "Study DX-2700", "cooling_w": 2600, "heating_w": 2700},
+      {"selection": "Study DX-2800", "cooling_w": 2600, "heating_w": 2800}
+    ]
+  }
+}
+```
+
+* Confirm common cabinet, indoor compatibility, COP, connections, line constraints, access and acoustic power before permitting a change. Give one to three increasing options in preference order. Include their assumptions or brief references. The search cannot infer manufacturer approval.
+* After choosing seasonal controls and intake coils, the author compares the occupied local supply limitation with `allowance_h` on each envelope. This is simulated time away from the requested coil leaving temperature. Zone setpoint unmet time is a separate quantity. A saturated annual peak with available indoor capacity permits a trial. It cannot alone establish causation.
+* Keep the first design, rebuild only from the permitted inputs and simulate the complete system at unchanged controls. Each step must improve the affected room's worst supply limitation. Stop on new thermal failures, increased occupied supply limitation or increased zone unmet time in either case, including protected rooms. A protected product stays fixed. A failed search leaves diagnostics in `capacity-hold.json` under the issue directory. Inspect `initial-design.json` and the earlier issue to recover.
+* Check `annual.outdoor_changes` in the receipt and `capacity_trials` in `annual.json`. The M-500 series identifies the outdoor product and its net thermal ratings. The performance tables also show paired capacities, limited minutes, room unmet hours and room HVAC electricity at each step. Available paired power is capped by the indoor and outdoor limits. Review peak electrical demand, noise, operating conditions and commissioning separately.
+
 ### Plan a cooling test and review simultaneous readings
 
 The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.

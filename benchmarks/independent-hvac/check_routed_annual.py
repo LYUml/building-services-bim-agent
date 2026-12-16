@@ -233,6 +233,14 @@ def run(root, entry, spec, issued, targets, fans, elements, fields, source, drai
             for name in ("heating_w", "cooling_w"):
                 rating[name] = min(rating[name], spec["plant"][k][name])
         machines = {"Local": (r["unit"], r["fan"]["mark"], rating)}
+        program = code.split(f"SET Tin = T{zone},")[-1]
+        require(
+            program != code
+            and f"SET Heating = @Min Need {rating['heating_w']:.8f}," in program
+            and f"IF (Dry > {rating['sensible_w']:.8f}) || (Wet > {rating['latent_w']:.8f}) || (Total > {rating['cooling_w']:.8f})"
+            in program,
+            "Local pair limits in EnergyPlus " + k,
+        )
         if k in spec.get("ventilation", {}).get("rooms", []):
             for stream, name in (("Outside", "intake"), ("Exhaust", "extract")):
                 item = r["ventilation"][name]
@@ -378,17 +386,22 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather, drains)
         "intake_coils" not in cfg or cfg["intake_coils"]["same_assembly"] is True,
         "Different intake assembly",
     )
+    import check_routed_capacity
+
     count = len(candidates) * len(cfg["targets"])
+    baseline, capacities, updated = check_routed_capacity.record(
+        spec, read(folder / "initial-design.json"), issued, source, study, fields
+    )
     require(
         weather is not None
         and sha(weather) == study["epw_sha256"] == cfg["epw_sha256"]
         and sha(folder / "annual.json") == proof["sha256"]
         and sha(folder / "initial-design.json") == proof["initial_sha256"]
-        and read(folder / "initial-design.json")
-        == {k: v for k, v in source.items() if k != "controls"}
         and source["controls"] == plan["controls"] == study["controls"]
         and len(study["trials"]) == count
-        and proof["runs"] == 2 * (2 + count)
+        and proof["runs"] == 2 * (2 + count + len(capacities))
+        and proof.get("outdoor_changes", [])
+        == [t["changes"] for t in study.get("capacity_trials", [])]
         and rows.keys() == issued.keys() == study["decisions"].keys()
         and {v["unit"] for v in issued.values()} == study["controls"].keys()
         and not study["field_verified"]
@@ -537,6 +550,10 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather, drains)
     if "revision" not in issue:
         require(not study["protected"], "False control locks")
     runs = {str(i): trial for i, trial in enumerate(trials)}
+    for i, trial in enumerate(study.get("capacity_trials", [])):
+        runs["capacity-" + str(i)] = dict(
+            cases=trial["cases"], controls=study["controls"]
+        )
     for key in ("combined", "issued"):
         runs[key] = dict(cases=study[key], controls=study["controls"])
     for key, trial in runs.items():
@@ -558,7 +575,9 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather, drains)
             run(
                 root,
                 entry,
-                spec,
+                updated
+                if key in ("issued", "combined")
+                else capacities.get(key, baseline),
                 issued,
                 trial["controls"],
                 fans,
