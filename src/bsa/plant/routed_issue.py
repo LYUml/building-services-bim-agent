@@ -225,20 +225,36 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
             stage = "revision"
             order = source
             previous = routed_revision.bind(revise_from, out, hashes[0], order)
-            if "room_layout" in previous[1]:
-                study = deepcopy(previous[1]["room_layout"])
+            from . import room_reselection
+
+            reselect = order["schema"] == room_reselection.CHANGE
+            if reselect:
+                stage = "room reselection"
                 survey = ifc_survey.survey(model, hashes[0])
-                with (out / "layout.json").open("xb") as archived:
-                    archived.write((Path(revise_from) / "layout.json").read_bytes())
-            source, automatic = routed_revision.amend(
-                previous[0],
-                previous[1],
-                order["terminals"],
-                fixed_joints=order.get("fixed_joints", []),
-                fixed_returns=order.get("fixed_returns", []),
-                ceiling_reserves=order.get("ceiling_reserves"),
-            )
-            source, lowering = routed_levels.adjust(source, previous, order)
+                study = {}
+                try:
+                    source = room_reselection.reselect(survey, previous, order, study)
+                except Exception:
+                    save(out / "layout-hold.json", study)
+                    raise
+                save(out / "layout.json", study["brief"])
+                study["brief_sha256"] = digest(out / "layout.json")
+                lowering = {}
+            else:
+                if "room_layout" in previous[1]:
+                    study = deepcopy(previous[1]["room_layout"])
+                    survey = ifc_survey.survey(model, hashes[0])
+                    with (out / "layout.json").open("xb") as archived:
+                        archived.write((Path(revise_from) / "layout.json").read_bytes())
+                source, automatic = routed_revision.amend(
+                    previous[0],
+                    previous[1],
+                    order["terminals"],
+                    fixed_joints=order.get("fixed_joints", []),
+                    fixed_returns=order.get("fixed_returns", []),
+                    ceiling_reserves=order.get("ceiling_reserves"),
+                )
+                source, lowering = routed_levels.adjust(source, previous, order)
             save(out / "design.json", source)
         design_hash = digest(out / "design.json")
         stage = "design"
@@ -270,26 +286,35 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
         revision = {}
         if revise_from is not None:
             stage = "comparison"
-            comparison = routed_revision.compare(
-                previous, read_json(out / "plan.json"), receipt, order, automatic
-            )
+            issued = read_json(out / "plan.json")
+            if reselect:
+                comparison = room_reselection.compare(
+                    previous, source, issued, receipt, order
+                )
+                revision.update(reselected_rooms=sorted(order["loads"]))
+            else:
+                comparison = routed_revision.compare(
+                    previous, issued, receipt, order, automatic
+                )
+                revision.update(
+                    **(dict(lowering=lowering) if lowering else {}),
+                    **(
+                        dict(fan_changes=comparison["fan_changes"])
+                        if "fan_changes" in comparison
+                        else {}
+                    ),
+                    automatic_returns=automatic,
+                    ceiling_changes=comparison.get("ceiling_changes", {}),
+                    fixed_returns=comparison["fixed_returns"],
+                    return_method=comparison["return_method"],
+                    moved_joints=comparison["moved_joints"],
+                )
             save(out / "revision.json", comparison)
-            revision = dict(
+            revision.update(
                 previous_sha256=order["previous_sha256"],
                 order_sha256=hashes[1],
                 comparison_sha256=digest(out / "revision.json"),
-                **(dict(lowering=lowering) if lowering else {}),
                 affected_circuits=comparison["affected_circuits"],
-                **(
-                    dict(fan_changes=comparison["fan_changes"])
-                    if "fan_changes" in comparison
-                    else {}
-                ),
-                automatic_returns=automatic,
-                ceiling_changes=comparison.get("ceiling_changes", {}),
-                fixed_returns=comparison["fixed_returns"],
-                return_method=comparison["return_method"],
-                moved_joints=comparison["moved_joints"],
                 unchanged_terminals=comparison["unchanged_terminals"],
             )
         stage = "drawings"

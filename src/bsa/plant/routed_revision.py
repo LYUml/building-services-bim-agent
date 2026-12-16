@@ -22,8 +22,7 @@ from . import (
 from .issue import digest
 
 
-def bind(folder, out, ifc_sha256, order):
-    """The receipt hash must have been retained outside the prior issue."""
+def _check_terminal_order(order):
     routed_air.fields(
         order,
         "schema previous_sha256 source terminals preserve_room_balance",
@@ -44,6 +43,16 @@ def bind(folder, out, ifc_sha256, order):
         raise ValueError(
             "Specify the reason, changed terminals or ceiling reserves and preservation of room balance"
         )
+
+
+def bind(folder, out, ifc_sha256, order):
+    """The receipt hash must have been retained outside the prior issue."""
+    from . import room_reselection
+
+    if order.get("schema") == room_reselection.CHANGE:
+        room_reselection.check_order(order)
+    else:
+        _check_terminal_order(order)
     folder = Path(folder).resolve()
     if not workspace.allowed(folder) or out.is_relative_to(folder):
         raise ValueError("Use a separate project directory for the revised issue")

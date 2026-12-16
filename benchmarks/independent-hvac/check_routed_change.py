@@ -418,25 +418,27 @@ def compare_values(
 
 def verify(model, order, previous, first_capture, changed, last_capture):
     ref = read(order)
-    require(
-        read(previous / "routed-issue.json").get("layout_sha256")
-        == read(changed / "routed-issue.json").get("layout_sha256"),
-        "Layout constraints changed",
-    )
+    reselected = ref["schema"] == "bsa.routed-load-change/1"
     token = sha(previous / "routed-issue.json")
     link = read(changed / "routed-issue.json")["revision"]
     detail = read(changed / "revision.json")
-    require(
-        link["automatic_returns"] == detail["automatic_returns"]
-        and link.get("lowering", {})
-        == detail.get("lowering", {})
-        == read(changed / "plan.json").get("lowering", {})
-        and link.get("ceiling_changes", {}) == detail.get("ceiling_changes", {})
-        and link.get("fixed_returns", []) == ref.get("fixed_returns", [])
-        and link.get("return_method") == detail.get("return_method")
-        and link.get("return_method") in (None, "bounded_proportional"),
-        "Return allocation receipt",
-    )
+    if not reselected:
+        require(
+            read(previous / "routed-issue.json").get("layout_sha256")
+            == read(changed / "routed-issue.json").get("layout_sha256"),
+            "Layout constraints changed",
+        )
+        require(
+            link["automatic_returns"] == detail["automatic_returns"]
+            and link.get("lowering", {})
+            == detail.get("lowering", {})
+            == read(changed / "plan.json").get("lowering", {})
+            and link.get("ceiling_changes", {}) == detail.get("ceiling_changes", {})
+            and link.get("fixed_returns", []) == ref.get("fixed_returns", [])
+            and link.get("return_method") == detail.get("return_method")
+            and link.get("return_method") in (None, "bounded_proportional"),
+            "Return allocation receipt",
+        )
     require(
         ref["previous_sha256"] == token == link["previous_sha256"]
         and sha(order) == sha(changed / "change.json") == link["order_sha256"]
@@ -472,16 +474,35 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         == reports[1].get("wall_openings", {}).get("leaves"),
         "Paired wall openings changed",
     )
-    result = compare_values(
-        *designs,
-        ref,
-        read(changed / "revision.json"),
-        inventory,
-        fields,
-        read(changed / "plan.json")["room_numbers"],
-        reports[0].get("ceiling_surfaces"),
-        clearances,
-    )
+    if reselected:
+        import check_room_reselection
+
+        axes = [
+            spools(src, native) for src, native in zip(designs, inventory, strict=True)
+        ]
+        result = check_room_reselection.compare(
+            ref,
+            previous,
+            changed,
+            link,
+            detail,
+            designs,
+            inventory,
+            reports,
+            axes,
+            fields,
+        )
+    else:
+        result = compare_values(
+            *designs,
+            ref,
+            read(changed / "revision.json"),
+            inventory,
+            fields,
+            read(changed / "plan.json")["room_numbers"],
+            reports[0].get("ceiling_surfaces"),
+            clearances,
+        )
     return dict(
         **result,
         **(

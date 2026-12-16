@@ -239,7 +239,32 @@ def local(spec, room, index, scene, record):
     choices = []
     trials = 0
     record.update(demand, holds=rejects, options=[])
+    capacity = max(unit["sensible_w"] for unit in spec["units"])
+    flow = max(
+        (
+            unit["max_m3h"]
+            for unit in spec["units"]
+            if unit["sensible_w"] >= demand["required_w"]
+        ),
+        default=0,
+    )
+    record.update(
+        maximum_capacity_w=capacity,
+        maximum_eligible_m3h=flow,
+        maximum_terminal_m3h=MAX_PAIRS * device["max_m3h"],
+    )
+    if capacity < demand["required_w"]:
+        raise ValueError(
+            f"{room['key']} requires {demand['required_w']:.2f} W sensible with reserve. Largest offered unit provides {capacity:g} W"
+        )
     start = max(1, math.ceil(demand["required_m3h"] / device["max_m3h"]))
+    if (
+        start > MAX_PAIRS
+        or max(demand["required_m3h"], start * device["min_m3h"]) > flow + 1e-8
+    ):
+        raise ValueError(
+            f"{room['key']} requires {demand['required_m3h']:.3f} m3/h before rounding. Check the eligible unit limit of {flow:g} m3/h and {MAX_PAIRS} pairs at {device['max_m3h']:g} m3/h per terminal"
+        )
     for n in range(start, MAX_PAIRS + 1):
         duty = (
             math.ceil(10 * max(demand["required_m3h"] / n, device["min_m3h"]) - 1e-9)

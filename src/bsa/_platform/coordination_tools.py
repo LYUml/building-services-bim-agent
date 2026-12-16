@@ -177,7 +177,7 @@ def configure(sub):
     reconcile.add_argument('--autocad',type=Path,help='Issue native registers for ventilation pressure and condensate drainage')
     reconcile.add_argument('--stage-presets',action='store_true',help='Set all terminal presets on a working copy only, including incomplete systems. Always returns review.')
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
-    routed=commands.add_parser('author-air-network',help='Design local recirculation from bsa.routed-layout/1 or compile bsa.routed-air/1 circuits with optional DX pairs and drains, reopen the sized network and DWGs for review')
+    routed=commands.add_parser('author-air-network',help='Design local recirculation from bsa.routed-layout/1 or its bsa.routed-load-change/1 revision, or compile bsa.routed-air/1 circuits with optional DX pairs and drains, reopen the sized network and DWGs for review')
     for key in ('model','design'):routed.add_argument(key,type=Path)
     routed.add_argument('--revise-from',type=Path,help='Prior routed issue. Supply a bsa.routed-air-change/1 order as the design.')
     for key in ('out','revit','runner','autocad'):routed.add_argument('--'+key,type=Path,required=key=='out')

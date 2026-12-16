@@ -52,6 +52,31 @@ Pass every DWG in sheet order if the issue has more sheets. Use the original IFC
 * `access_m` reserves the full end panel on one side of each cabinet, perpendicular to the connecting runs. Inspect the MA- solids in Revit and H-ACCESS on the plan. Confirm the actual access side, removal path and installation allowances before use. Where the short ducts cannot take a legible dimension, the drawing can show the distance between the two terminal connection faces. See the table for the individual duct lengths.
 * Keep the original `layout.json`, generated `design.json` and receipt. Use a [linked order](#change-a-terminal) for a terminal change. The whole layout must still meet the selected equipment, room loads, separation, clearance and distance limits. An infeasible revision leaves the prior issue intact.
 
+### Re-select the room system after a load change
+
+For a changed use or internal gain, first establish the revised room load and recirculation requirement. Retain the first issue and receipt. Use a `bsa.routed-load-change/1` order **only when the room's whole local arrangement can be replaced**. Provide the new absolute load inputs for each affected room. Omit all positions, equipment choices and unaffected rooms. This example adds 210 W to room B in the preceding brief.
+
+```json
+{
+  "schema": "bsa.routed-load-change/1",
+  "previous_sha256": "replace with the retained issue digest",
+  "source": "Example temporary increase in sensible load. Re-select the whole local assembly in room B.",
+  "loads": {"B": {"sensible_w_m2": 32, "fixed_sensible_w": 242, "min_m3h": 55}}
+}
+```
+
+```powershell
+bsa coordination author-air-network building.ifc load.json --revise-from First --out Changed
+bsa coordination reopen-hvac Changed/Air.rvt --revit $revit --runner $runner --autocad $autocad --out ChangedCheck --dwg Changed/M-101/Drawing.dwg --dwg Changed/M-601/Drawing.dwg
+python "$checkout/benchmarks/independent-hvac/check_routed_change.py" building.ifc load.json First FirstCheck Changed ChangedCheck
+```
+
+Use the actual set of DWGs for each capture. An added branch can require more register sheets. With MCP, pass the order as `design` and the previous directory as `revise_from` to `bsa_author_air_network`.
+
+The author reuses the original survey identities, ceiling limits, product options and pressure criteria. It may replace a prior terminal arrangement in the named rooms. It checks protected circuits and their displayed duties after reopening. A pinned item, unavailable capacity, failed layout or difference on an unaffected system stops issue. Examine `hold.json` and any `layout-hold.json`. To withdraw a change, send a new order against the latest successful receipt with the original load values. Keep all earlier directories intact.
+
+Inspect `revision.json` for the prior capacity shortfall at the new design load, unit and terminal flow limits, updated air paths and device positions. The report compares selections, flows, straight lengths, fittings and calculated losses. This shortfall compares the prior envelope with the revised duty. Revisit product performance, ventilation, humidity, acoustic and annual conditions separately.
+
 ## Prepare the design
 
 Obtain the original IFC digest, floor identifiers, storey names and room GUIDs with [survey-ifc-air](IFC_ROOM_AIR.md). Keep the IFC unchanged. Use the survey coordinate system in metres with X east, Y north and Z up. Use the project brief or calculated demand and keep its provenance in `source`. Put the object below in the project, replacing the example data. The example shows the field structure only. A real source needs matching room positions, sizes, system duties and pressure limits. The small example recirculates air and provides no outdoor air.

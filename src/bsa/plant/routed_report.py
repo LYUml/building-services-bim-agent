@@ -164,6 +164,79 @@ def filter_rows(book, plan):
     )
 
 
+def reselection_rows(book, plan, comparison):
+    duties = []
+    reasons = []
+    pipes = []
+    for key, row in sorted(comparison["room_changes"].items()):
+        number = plan["room_numbers"][key]
+        short = row["previous_shortfall"]
+        reasons.append(
+            [
+                number,
+                row["unit"],
+                f"{short['sensible_w']:.1f}",
+                f"{short['unit_m3h']:.1f}",
+                f"{short['ends_m3h']:.1f}",
+            ]
+        )
+        for label, stage in [("Prior", "before"), ("Issued", "after")]:
+            v = row[stage]
+            duties.append(
+                [
+                    number,
+                    label,
+                    row["unit"],
+                    v["selection"],
+                    f"{v['load_w']:.1f}",
+                    f"{v['sensible_w']:.1f}",
+                    str(v["pairs"]),
+                    f"{v['scheduled_m3h']:.1f}",
+                ]
+            )
+            pipes.append(
+                [
+                    number,
+                    label,
+                    row["unit"],
+                    str(len(v["ducts"])),
+                    f"{v['straight_m']:.3f}",
+                    str(v["joints"]),
+                    f"{v['worst_pa']:.2f}",
+                ]
+            )
+    book.rows(
+        "Capacity check against the revised load",
+        "Shortfalls on the prior selection. Thermal duty includes reserve. Air limits use the required room flow before rounding.",
+        [42, 169, 298, 457, 607],
+        ["Room", "Unit", "Capacity gap W", "Unit gap m3/h", "Terminal gap m3/h"],
+        reasons,
+    )
+    book.rows(
+        "Equipment and air distribution",
+        f"{comparison['unchanged_terminals']} terminals outside the released rooms checked. Each pair has one supply and one return.",
+        [42, 114, 178, 243, 461, 541, 617, 690],
+        [
+            "Room",
+            "Stage",
+            "Unit",
+            "Selection",
+            "Load W",
+            "Unit W",
+            "Pairs",
+            "Flow m3/h",
+        ],
+        duties,
+    )
+    book.rows(
+        "Impact on the routed network",
+        "Straight lengths from both reopened issues. Pressure is the larger calculated inlet or outlet path loss at design duty.",
+        [42, 142, 240, 334, 445, 566, 668],
+        ["Room", "Stage", "Unit", "Runs", "Duct m", "Joints", "Worst Pa"],
+        pipes,
+    )
+
+
 def publish(path, plan, receipt, proof, drawings, comparison):
     book = Book(path, plan)
     pressure = plan["pressure"]
@@ -517,7 +590,9 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ],
             rows,
         )
-    if comparison:
+    if comparison and "room_changes" in comparison:
+        reselection_rows(book, plan, comparison)
+    elif comparison:
         if comparison.get("end_losses"):
             book.rows(
                 "Terminal losses after duty changes",
