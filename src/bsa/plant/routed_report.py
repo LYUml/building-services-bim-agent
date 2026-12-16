@@ -7,7 +7,7 @@ from pypdf import PdfReader
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen.canvas import Canvas
 
-from . import air_tables, routed_piping
+from . import air_tables, ceiling_reserve, routed_piping
 
 
 NAVY = "#123647"
@@ -635,7 +635,9 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             )
         book.rows(
             "Overhead exclusions by room",
-            "RVT solid elevations in survey metres. Depth and design gap in mm. Confirm the soffit, supports and insulation before installation.",
+            "IFC ceiling surfaces restrict service height. Depth is the excluded space in mm. Check actual thickness, supports and access."
+            if ceiling_reserve.surveyed(plan)
+            else "RVT solid elevations in survey metres. Depth and design gap in mm. Confirm the soffit, supports and insulation before installation.",
             [43, 110, 198, 276, 356, 430, 495, 738],
             [
                 "Room",

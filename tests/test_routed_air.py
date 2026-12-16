@@ -1703,6 +1703,88 @@ def test_assumed_cell_never_becomes_source_space(design, monkeypatch):
     assert plan["levels"][0]["boundaries"][0]["key"] == "101"
 
 
+def ceiling_cell(design):
+    data = cell_survey(design)
+    data["vertical_review"].update(ceiling_surfaces=[dict(guid="A", z_m=3.1)])
+    row = data["enclosure_review"]["Floor"]["cells"][0]["vertical"]
+    row.update(
+        status="limited",
+        reasons=[],
+        below_ceiling_m=3.1,
+        overhead_bodies=[dict(low_m=3.12)],
+        ceiling_limit=dict(
+            complete=True, z_m=3.1, uncovered_m2=0, sources=[dict(guid="A")]
+        ),
+    )
+    return data
+
+
+def test_inferred_reserve_survives_change_and_cannot_be_relaxed(design, monkeypatch):
+    from bsa.split_system import ifc_cells
+
+    data = ceiling_cell(design)
+    assert ifc_cells.screen(data) == 1
+    c = data["enclosure_review"]["Floor"]["cells"][0]["coordination"]
+    assert c["ceiling_reserve"]["depth_m"] == pytest.approx(0.1)
+    monkeypatch.setattr(issue.ifc_survey, "survey", lambda *args: data)
+    before = issue.build(None, design, design["ifc_sha256"])
+    row = before["ceiling_reserves"]["101"]
+    assert "ceiling_reserves" not in design
+    assert row["basis"] == "survey" and row["underside_m"] == 3.1
+    assert row["mark"] == "AT Floor 1 CZ-101" and row["clearance_m"] == pytest.approx(
+        0.25
+    )
+    new = dict(c["ceiling_reserve"], basis="brief", source="Change", depth_m=0.25)
+    order = dict(
+        previous_sha256="a" * 64,
+        source="Lower",
+        terminals={},
+        ceiling_reserves={"101": new},
+    )
+    changed, auto = revision.amend(
+        design, before, {}, ceiling_reserves=order["ceiling_reserves"]
+    )
+    after = issue.build(None, changed, design["ifc_sha256"])
+    comparison = revision.compare(
+        (design, before, mock_reopened(before)),
+        after,
+        mock_reopened(after),
+        order,
+        auto,
+    )
+    assert comparison["ceiling_changes"]["101"]["before"] == row
+    assert after["ceiling_reserves"]["101"]["clearance_m"] == pytest.approx(0.1)
+    for offset, depth in [(0, 0.05), (-0.05, 0.15), (0, 0.39)]:
+        updated = dict(
+            design,
+            ceiling_reserves={"101": dict(new, soffit_m=3.2 + offset, depth_m=depth)},
+        )
+        with pytest.raises(ValueError, match="[Cc]eiling"):
+            issue.build(None, updated, design["ifc_sha256"])
+
+
+@pytest.mark.parametrize(
+    "fault", ["id", "height", "status", "cover", "below", "overlap"]
+)
+def test_refuse_unproven_ceiling_limit(design, fault):
+    data = ceiling_cell(design)
+    v = data["enclosure_review"]["Floor"]["cells"][0]["vertical"]
+    if fault == "id":
+        data["vertical_review"]["ceiling_surfaces"] = []
+    if fault == "height":
+        data["vertical_review"]["ceiling_surfaces"][0]["z_m"] -= 0.002
+    if fault == "status":
+        v["status"] = "bounded"
+    if fault == "cover":
+        v["ceiling_limit"]["uncovered_m2"] = 0.1
+    if fault == "below":
+        v["below_ceiling_m"] += 0.1
+    if fault == "overlap":
+        v["overhead_bodies"][0]["low_m"] = 2.99
+    with pytest.raises(ValueError, match="ceiling surface"):
+        site.context(net.compile_network(design), data, design)
+
+
 @pytest.mark.parametrize(
     "fault",
     [

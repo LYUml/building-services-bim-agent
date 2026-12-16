@@ -52,6 +52,8 @@ def resolve(data, selected):
         )
         if clear := rooms[key].pop("separated_openings", None):
             evidence[key]["separated_openings"] = clear
+        if reserve := rooms[key].pop("ceiling_reserve", None):
+            evidence[key]["ceiling_reserve"] = reserve
     return rooms, evidence, sorted(cells.keys() - ids)
 
 
@@ -152,6 +154,40 @@ def check_openings(data, section, cell, room):
             raise ValueError("Review unresolved wall or opening at " + key)
 
 
+def ceiling_exclusion(data, info, cut, ref):
+    """Keep the entire interval from the survey sheet up to the structural face."""
+    plane = info.get("ceiling_limit", {})
+    z = plane.get("z_m", float("nan"))
+    faces = data["vertical_review"].get("ceiling_surfaces", [])
+    surfaces = {v["guid"]: v for v in faces}
+    refs = sorted(v["guid"] for v in plane.get("sources", []))
+    depth = info["soffit"]["z_m"] - z
+    if not (
+        info["status"] == "limited"
+        and plane.get("complete")
+        and plane["uncovered_m2"] == 0
+        and depth >= 0.003
+        and z > cut
+        and refs
+        and len(set(refs)) == len(refs)
+        and len(surfaces) == len(faces)
+        and all(g in surfaces and abs(surfaces[g]["z_m"] - z) <= 1e-6 for g in refs)
+        and not info["reasons"]
+        and not info.get("possible_intrusions")
+        and all(r["low_m"] >= z for r in info["overhead_bodies"])
+        and abs(info["below_ceiling_m"] + depth - info["height_m"]) <= 1e-6
+    ):
+        raise ValueError("Check ceiling surface evidence at " + ref)
+    return dict(
+        soffit_m=info["soffit"]["z_m"],
+        depth_m=depth,
+        basis="survey",
+        source="IFC ceiling surface "
+        + ", ".join(refs)
+        + ". Confirm thickness, supports and service clearance.",
+    )
+
+
 def profile(data, floor, section, cell):
     ref = cell["id"]
     info = cell.get("vertical", {})
@@ -159,7 +195,7 @@ def profile(data, floor, section, cell):
         not cell["doors"]
         or not cell["walls"]
         or cell["holes"]
-        or info.get("status") != "bounded"
+        or info.get("status") not in ("bounded", "limited")
     ):
         raise ValueError(
             "Need door contact, a simple outline, floor and soffit at " + ref
@@ -188,6 +224,8 @@ def profile(data, floor, section, cell):
     if Counter(r["guid"] for r in links) != Counter(cell["doors"]):
         raise ValueError("Unresolved door evidence at " + ref)
     room = dict(id=ref, floor=floor, wkt=cell["wkt"], z=z, h=high - z, p=p)
+    if info["status"] == "limited" or "ceiling_limit" in info:
+        room["ceiling_reserve"] = ceiling_exclusion(data, info, section["cut_m"], ref)
     check_openings(data, section, cell, room)
     return room
 
@@ -213,5 +251,7 @@ def screen(data):
                     cell["coordination"]["separated_openings"] = room[
                         "separated_openings"
                     ]
+                if "ceiling_reserve" in room:
+                    cell["coordination"]["ceiling_reserve"] = room["ceiling_reserve"]
                 candidates += 1
     return candidates

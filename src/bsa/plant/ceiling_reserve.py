@@ -9,16 +9,36 @@ from . import routed_air
 from .interference import SectionConflict
 
 
+def surveyed(plan):
+    return {
+        key: r["ceiling_reserve"]
+        for key, r in plan.get("room_cells", {}).items()
+        if "ceiling_reserve" in r
+    }
+
+
 def apply(plan, source, rooms, bodies):
-    if "ceiling_reserves" not in source:
-        return
-    spec = source["ceiling_reserves"]
-    if not isinstance(spec, dict) or not spec or spec.keys() - rooms.keys():
+    limits = surveyed(plan)
+    spec = source.get("ceiling_reserves", {})
+    if (
+        not isinstance(spec, dict)
+        or ("ceiling_reserves" in source and not spec)
+        or spec.keys() - rooms.keys()
+    ):
         raise ValueError("Expected ceiling reserves by selected room key")
+    if not limits and not spec:
+        return
+    if limits:
+        plan["source_pending"].append(
+            dict(
+                reason="Check ceiling thickness, supports and service access. The overhead reserve is a coordination restriction.",
+                rooms=sorted(limits),
+            )
+        )
     policy = source["clearance"]
     gap = policy["clearance_m"]
     records = {}
-    for key, instruction in sorted(spec.items()):
+    for key, instruction in sorted((limits | spec).items()):
         routed_air.fields(instruction, "soffit_m depth_m basis source")
         soffit = instruction["soffit_m"]
         depth = instruction["depth_m"]
@@ -37,6 +57,13 @@ def apply(plan, source, rooms, bodies):
             )
         room = rooms[key]
         base = soffit - depth
+        if key in limits:
+            limit = limits[key]
+            if (
+                abs(soffit - limit["soffit_m"]) > 1e-6
+                or base > limit["soffit_m"] - limit["depth_m"] + 1e-6
+            ):
+                raise ValueError("Cannot relax surveyed ceiling limit at " + key)
         floor = room["z"]
         if base < floor + policy["free_m"] or soffit > floor + room["h"] + 1e-6:
             raise ValueError("Ceiling reserve outside usable room height " + key)

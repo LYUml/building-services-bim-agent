@@ -397,6 +397,11 @@ def store(d, data, building, report):
             plates.update(bounded_cells=review["bounded"], height_holds=review["unresolved"],
                           cells_awaiting_use=review["needs_use"],
                           surface_holds=len(review["pending"]))
+            if "ceiling_surfaces" in review:
+                plates.update(
+                    ceiling_limited_cells=review["limited"],
+                    ceiling_surfaces=len(review["ceiling_surfaces"]),
+                )
         if find_spec("reportlab"):
             from . import enclosure_plate
             plates.update(enclosure_plate.generate(data,d/"Enclosures.pdf"))

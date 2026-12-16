@@ -136,8 +136,13 @@ def generate(data, destination):
             text(1116, y, val, 11, True)
         if "vertical_review" in data:
             bounded = sum(c["vertical"]["status"] == "bounded" for c, _ in shapes)
-            text(940, 554, "Floor and soffit found", 11)
-            text(1116, 554, bounded, 11, True)
+            limited = sum(c["vertical"]["status"] == "limited" for c, _ in shapes)
+            if limited:
+                text(940, 554, "Bounded / ceiling limited", 11)
+                text(1116, 554, f"{bounded} / {limited}", 11, True)
+            else:
+                text(940, 554, "Floor and soffit found", 11)
+                text(1116, 554, bounded, 11, True)
         line(940, 539, 1149, 539)
         for idx, (shade, label) in enumerate(
             [
@@ -168,6 +173,9 @@ def generate(data, destination):
             square(940, y, shade)
             text(962, y + 2, label)
         text(940, 314, "Before assigning a use", 13, True, teal)
+        if any(c.get("vertical", {}).get("status") == "limited" for c, _ in shapes):
+            text(940, 115, "Ceiling surfaces restrict service height.", 10, True, gold)
+            text(940, 99, "Confirm thickness and supports.", 10, False, secondary)
         for idx, s in enumerate(
             [
                 "Check the plans and vertical sections.",

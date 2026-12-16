@@ -9,7 +9,15 @@ import re
 
 from bsa import workspace
 from bsa.module_contract import read_json
-from . import air_tables, issue_audit, return_balance, routed_air, routed_motion, wenta
+from . import (
+    air_tables,
+    ceiling_reserve,
+    issue_audit,
+    return_balance,
+    routed_air,
+    routed_motion,
+    wenta,
+)
 from .issue import digest
 
 
@@ -90,7 +98,10 @@ def amend(
             raise ValueError("Expected room-specific ceiling instructions")
         prior = updated.setdefault("ceiling_reserves", {})
         for room, record in ceiling_reserves.items():
-            if room not in updated["rooms"] or prior.get(room) == record:
+            if (
+                room not in updated["rooms"]
+                or prior.get(room, ceiling_reserve.surveyed(plan).get(room)) == record
+            ):
                 raise ValueError("Unknown room or unchanged ceiling reserve " + room)
             prior[room] = deepcopy(record)
     nodes = updated["nodes"]
@@ -183,7 +194,10 @@ def compare(previous, plan, receipt, order, automatic):
     }
     ceilings = {}
     prescribed = order.get("ceiling_reserves", {})
-    requested = previous[0].get("ceiling_reserves", {}) | prescribed
+    implied = ceiling_reserve.surveyed(old)
+    if implied != ceiling_reserve.surveyed(plan):
+        raise ValueError("Surveyed ceiling evidence changed")
+    requested = implied | previous[0].get("ceiling_reserves", {}) | prescribed
     if plan.get("ceiling_reserves", {}).keys() != requested.keys():
         raise ValueError("Ceiling scope changed")
     for room, instruction in requested.items():

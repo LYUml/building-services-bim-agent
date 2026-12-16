@@ -1,6 +1,7 @@
 """Intersect architectural sections with floor and soffit faces in world metres."""
 
 from collections import defaultdict
+from itertools import combinations
 from math import isfinite
 
 import numpy as np
@@ -24,6 +25,42 @@ def _polygon(triangles, rotation):
     polygons = sh.polygons(triangles[:, :, :2])
     projected = sh.union_all(polygons[sh.area(polygons) > MIN_AREA], grid_size=GRID)
     return sh.set_precision(affinity.rotate(projected, rotation, origin=(0, 0)), GRID)
+
+
+def ceiling_plane(mesh, guid, rotation):
+    """A planar ceiling sheet restricts headroom. It cannot supply a slab face."""
+    low, high = map(float, mesh.bounds[:, 2])
+    if (
+        high - low > GRID
+        or not mesh.is_winding_consistent
+        or not np.all(np.abs(mesh.face_normals[:, 2]) > 0.999999)
+    ):
+        raise ValueError("Check non-horizontal or inconsistent ceiling surface")
+    faces = sh.polygons(mesh.triangles[:, :, :2])
+    area = sh.area(faces)
+    if (
+        np.any(area <= MIN_AREA)
+        or not np.isfinite(area).all()
+        or abs(float(area.sum()) - sh.union_all(faces).area) > MIN_AREA
+    ):
+        raise ValueError("Check overlapping or degenerate ceiling surface")
+    p = _polygon(mesh.triangles, rotation)
+    if p.is_empty or not p.is_valid or p.area <= MIN_AREA:
+        raise ValueError("No usable ceiling surface")
+    return dict(guid=guid, kind="CEILING", role="limit", p=p, z=low)
+
+
+def sheet_representation(e):
+    reps = [
+        r
+        for r in e.Representation.Representations
+        if r.RepresentationIdentifier == "Body"
+    ]
+    return (
+        len(reps) == 1
+        and reps[0].RepresentationType == "SurfaceModel"
+        and all(item.is_a("IfcFaceBasedSurfaceModel") for item in reps[0].Items)
+    )
 
 
 def surfaces(mesh, guid, kind, rotation):
@@ -113,6 +150,30 @@ def interval(area, base, cut, above, records):
         r["kind"] == "FLOORING" for r in floor["sources"]
     ):
         reasons.append("floor does not match storey datum")
+    sheets = [(row, part) for row, part in visible["limit"] if bottom < row["z"] < top]
+    if sheets:
+        plane = _plane(sheets, area, "limit")
+        result["ceiling_limit"] = plane
+        if not plane["complete"] or plane["uncovered_m2"] > 0:
+            reasons.append("partial ceiling surface")
+        # Intersections are on the survey grid. The unsnapped area of an
+        # oblique room can differ even with a single fully covering sheet.
+        sections = [
+            part for row, part in sheets if abs(row["z"] - plane["z_m"]) <= GRID
+        ]
+        if any(
+            sh.intersection(a, b, grid_size=GRID).area > MIN_AREA
+            for a, b in combinations(sections, 2)
+        ):
+            reasons.append("overlapping ceiling surfaces")
+        if plane["z_m"] <= cut or top - plane["z_m"] < 0.003:
+            reasons.append("check ceiling surface elevation")
+        if len(plane["sources"]) != len({r["guid"] for r in plane["sources"]}):
+            reasons.append("ambiguous ceiling identity")
+        if not reasons:
+            # Require both structural faces independently. Keep the full
+            # overhead interval unavailable, including every clash above it.
+            top = plane["z_m"]
     overlaps = [
         dict(
             guid=row["guid"],
@@ -122,13 +183,23 @@ def interval(area, base, cut, above, records):
             high_m=row["high"],
         )
         for row, part in visible["body"]
-        if min(top, row["high"]) - max(bottom, row["low"]) > GRID
+        if min(upper["z_m"], row["high"]) - max(bottom, row["low"]) > GRID
     ]
+    if top < upper["z_m"]:
+        result["overhead_bodies"] = sorted(
+            [item for item in overlaps if item["low_m"] >= top],
+            key=lambda item: item["guid"],
+        )
+        overlaps = [item for item in overlaps if item["low_m"] < top]
     if overlaps:
         result["possible_intrusions"] = sorted(overlaps, key=lambda item: item["guid"])
         reasons.append("intervening or stepped body envelope")
     if not reasons:
-        result.update(status="bounded", height_m=top - bottom)
+        result.update(
+            status="limited" if sheets else "bounded", height_m=upper["z_m"] - bottom
+        )
+        if sheets:
+            result["below_ceiling_m"] = top - bottom
     return result
 
 
@@ -139,7 +210,7 @@ def review(model, sections, levels, rotation):
     settings = geom.settings()
     settings.set("use-world-coords", True)
     settings.set("disable-opening-subtractions", False)
-    records, holds = [], []
+    records, holds, planes = [], [], []
     for cls in (
         "IfcSlab",
         "IfcRoof",
@@ -156,6 +227,18 @@ def review(model, sections, levels, rotation):
                 continue
             try:
                 mesh = ifc_section.geometry(settings, e)
+                if kind == "CEILING" and sheet_representation(e) and not mesh.is_volume:
+                    plane = ceiling_plane(mesh, e.GlobalId, rotation)
+                    records.append(plane)
+                    planes.append(
+                        dict(
+                            guid=e.GlobalId,
+                            step=e.id(),
+                            z_m=plane["z"],
+                            area_m2=plane["p"].area,
+                        )
+                    )
+                    continue
                 records.extend(surfaces(mesh, e.GlobalId, kind, rotation))
             except (ValueError, RuntimeError, sh.errors.GEOSException) as exc:
                 holds.append(dict(guid=e.GlobalId, kind=kind, reason=str(exc)))
@@ -178,6 +261,12 @@ def review(model, sections, levels, rotation):
             rows = [records[i] for i in index.query(p, predicate="intersects")]
             try:
                 info = interval(p, base, section["cut_m"], above, rows)
+                if info["status"] != "review" and any(
+                    h["kind"] == "CEILING" for h in holds
+                ):
+                    info.update(
+                        status="review", reasons=["unresolved ceiling geometry"]
+                    )
             except sh.errors.GEOSException as exc:
                 info = dict(
                     status="review", reasons=["Vertical overlay failed. " + str(exc)]
@@ -188,6 +277,7 @@ def review(model, sections, levels, rotation):
         scope=SCOPE,
         level_tolerance_m=LEVEL_TOL,
         pending=holds,
+        **(dict(ceiling_surfaces=planes, limited=counts["limited"]) if planes else {}),
         bounded=counts["bounded"],
         unresolved=counts["review"],
     )

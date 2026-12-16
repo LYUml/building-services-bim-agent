@@ -52,6 +52,10 @@ In `plan.json`, `section_recovery` records rejected sections, obstacle marks, ch
 
 ### Reserve overhead space in a room
 
+For a selected [ceiling-limited section](IFC_ROOM_AIR.md), BSA automatically excludes the interval from the surveyed ceiling surface up to the soffit. See `room_cells` in plan.json for the IFC source and `ceiling_reserves` for the actual clearance by room. The depth in M-801 and the report describes this exclusion. Verify the real ceiling construction, hangers, insulation and maintenance space separately. Revit stores the exclusion as a coordination solid.
+
+A change may increase that depth while preserving the soffit. Use the original survey elevation and full precision from plan.json. For example, to reserve an extra 150 mm, add 0.150 to the previous depth in metres. A different soffit or relaxation of the source limit stops the issue. The [independent replay](#replay-the-native-files) checks the surface against the original IFC, the room outline and the reopened solid, schedule and report.
+
 Add `ceiling_reserves` to the routed design or [linked order](#change-a-terminal). Use the design room key. The following example sets aside 150 mm below an assumed horizontal soffit at survey elevation +5.700 m. The lower limit for the exclusion is +5.550 m. With a project clearance of 20 mm the top of the air service must stay at or below +5.530 m.
 
 ```json

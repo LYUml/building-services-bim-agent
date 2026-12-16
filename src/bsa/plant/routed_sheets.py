@@ -4,7 +4,7 @@ import math
 import ezdxf
 import shapely as sh
 
-from . import bank_annotation, bank_sheet
+from . import bank_annotation, bank_sheet, ceiling_reserve
 from .air_tables import terminal_branches
 from .bank_schematic import arrow
 from .routed_context import bodies
@@ -441,6 +441,10 @@ def ceiling_schedules(plan):
             units="Level elevations in m    /    Depth and clearance in mm",
             note="Keep the full room footprint clear between the lower limit and the declared soffit. Check supports and insulation separately.",
         )
+        if ceiling_reserve.surveyed(plan):
+            header["note"] = (
+                "IFC ceiling surfaces restrict service height. Depth denotes excluded space. Confirm thickness, supports and insulation."
+            )
         page = bank_sheet.Page(
             header,
             name,

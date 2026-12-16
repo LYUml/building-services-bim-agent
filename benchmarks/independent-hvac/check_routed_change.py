@@ -165,7 +165,9 @@ def check_returns(old, new, devices, requests, fixed, automatic, fields, numbers
             )
 
 
-def compare_values(old, new, order, comparison, inventory, fields, numbers=None):
+def compare_values(
+    old, new, order, comparison, inventory, fields, numbers=None, surveyed=None
+):
     ceilings = order.get("ceiling_reserves", {})
     expected = dict(old)
     if ceilings:
@@ -174,11 +176,19 @@ def compare_values(old, new, order, comparison, inventory, fields, numbers=None)
     require(ceilings.keys() == changes.keys(), "Ceiling record")
     for room, entry in ceilings.items():
         baseline = old.get("ceiling_reserves", {}).get(room)
+        inferred = baseline is None and room in (surveyed or {})
+        if inferred:
+            baseline = {k: surveyed[room][k] for k in ("soffit_m", "depth_m", "basis")}
         before = changes[room]["before"]
         require(
             entry != baseline
             and (baseline is None) == (before is None)
-            and all(before[k] == x for k, x in (baseline or {}).items())
+            and all(
+                abs(before[k] - x) < 1e-6
+                if inferred and k in ("soffit_m", "depth_m")
+                else before[k] == x
+                for k, x in (baseline or {}).items()
+            )
             and all(changes[room]["after"][k] == x for k, x in entry.items()),
             "Ceiling instruction " + room,
         )
@@ -340,6 +350,10 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         for page in PdfReader(changed / "Air performance.pdf").pages
         for row in page.extract_text().splitlines()
     ]
+    require(
+        reports[0].get("ceiling_surfaces") == reports[1].get("ceiling_surfaces"),
+        "IFC ceiling changed",
+    )
     result = compare_values(
         *designs,
         ref,
@@ -347,6 +361,7 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         inventory,
         fields,
         read(changed / "plan.json")["room_numbers"],
+        reports[0].get("ceiling_surfaces"),
     )
     return dict(
         **result,

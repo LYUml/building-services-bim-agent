@@ -464,14 +464,34 @@ def verify(model, design, folder, capture):
         report = dict(
             report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
         )
-    if ceilings or "ceiling_reserves" in source or native.get("ceiling_reserves"):
+    automatic = {}
+    if any("cell" in r for r in source["rooms"].values()):
+        import check_ceiling_surfaces
+
+        plan = folder / "plan.json"
+        require(sha(plan) == issue["plan_sha256"], "Survey plan digest")
+        automatic = check_ceiling_surfaces.recover(model, source, native, read(plan))
+        if automatic:
+            report["ceiling_surfaces"] = automatic
+    if (
+        automatic
+        or ceilings
+        or "ceiling_reserves" in source
+        or native.get("ceiling_reserves")
+    ):
         plan = folder / "plan.json"
         require(
             "report" in issue and sha(plan) == issue["plan_sha256"],
             "Ceiling report and plan",
         )
         report["ceiling_reserves"] = ceiling_check(
-            source, native, read(plan)["room_numbers"], ceilings, fields
+            dict(
+                source, ceiling_reserves=automatic | source.get("ceiling_reserves", {})
+            ),
+            native,
+            read(plan)["room_numbers"],
+            ceilings,
+            fields,
         )
     if "fans" in source:
         import check_routed_fans
