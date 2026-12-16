@@ -84,7 +84,9 @@ def horizontal_faces(edges):
     return cells
 
 
-def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
+def idf(
+    rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None, ground=None
+):
     config = b["simulation"]
     params = b["loads"]
     lines = []
@@ -140,6 +142,8 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
             for key in ("Running", "Occupied"):
                 put("Output:Variable", key, "Schedule Value", "Hourly")
     exposed = {key for key in ("base", "roof") if any(r[key] for r in rooms)}
+    if ground is not None:
+        exposed.discard("base")
     if any(e["out"] for r in rooms for e in r["edges"]):
         exposed.add("wall")
     for name in ["wall", "base", "roof"]:
@@ -219,15 +223,21 @@ def idf(rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None):
         top = z + r["h"]
         put("Zone", k)
         faces = horizontal_faces(r["edges"])
+        coupled = ground is not None and r["base"]
+        if coupled:
+            from . import slab
+
+            slab.floor(put, r, ground)
         for n, ring in enumerate(faces):
             part = str(n) if len(faces) > 1 else ""
-            surface(
-                k,
-                k + "F" + part,
-                "Floor",
-                r["base"],
-                [[*pt, z] for pt in reversed(ring)],
-            )
+            if not coupled:
+                surface(
+                    k,
+                    k + "F" + part,
+                    "Floor",
+                    r["base"],
+                    [[*pt, z] for pt in reversed(ring)],
+                )
             surface(k, k + "C" + part, "Roof", r["roof"], [[*pt, top] for pt in ring])
         for i, e in enumerate(r["edges"]):
             a, c = e["a"], e["b"]

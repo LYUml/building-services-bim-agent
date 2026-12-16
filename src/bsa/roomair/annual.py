@@ -333,13 +333,22 @@ def reviewed_warnings(path):
     return warnings
 
 
-def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
+def replay_base(
+    root, rooms, rows, b, report, *, mode="base", cooling=None, ground=None
+):
     """Rebuild one scenario from its brief and reconcile its original hourly database."""
     from bsa import workspace
 
     base = report[mode]
     s = b["simulation"]
-    if mode not in ("base", "alternative", "reference", "initial", "near_rating"):
+    if mode not in (
+        "base",
+        "alternative",
+        "reference",
+        "initial",
+        "near_rating",
+        "ground",
+    ) or (mode == "ground") != (ground is not None):
         raise ValueError("Unknown annual replay case")
     if mode == "reference":
         b = dict(
@@ -382,6 +391,10 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
     if [sha(v) for v in files] != expected:
         raise ValueError("Changed annual replay evidence")
     extra = {"cooling": cooling} if cooling is not None else {}
+    if ground is not None:
+        if base["solar_targets"] != report["base"]["solar_targets"]:
+            raise ValueError("Changed ground glazing")
+        extra["ground"] = ground
     if "zone_timesteps_per_hour" in base:
         if base["zone_timesteps_per_hour"] != zone_steps(b):
             raise ValueError("Changed zone timestep")
@@ -408,6 +421,12 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
         if "coil_steps" in base:
             args["detailed"] = True
         actual = summary(con, rooms, rows, b, **args)
+        if ground is not None:
+            from . import slab
+
+            actual["floor_readings"] = slab.readings(con, ground, b)
+            if reviewed_warnings(folder / "eplusout.err") != base["warnings"]:
+                raise ValueError("Changed ground warnings")
     if "comfort_hours" not in base and "preheat" not in b.get("control_study", {}):
         # Earlier scheduled packages kept comfort counts without the hourly breakdown.
         actual.pop("comfort_hours", None)
@@ -441,7 +460,7 @@ def replay_comparisons(root, rooms, rows, b, report):
         raise ValueError("Stale electrical comparison")
 
 
-def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
+def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False, ground=None):
     from .refinement import compare
     from bsa.split_system import rating
 
@@ -463,10 +482,12 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
     ]
     if screen:
         scenarios = [s for s in scenarios if s[0] in ("base", "near_rating")]
+    elif ground is not None:
+        scenarios.append(("ground", s["shgc"]))
 
     def simulate(scenario):
         name, shgc = scenario
-        controls = list(targets) if name in ("base", "near_rating") else []
+        controls = list(targets) if name in ("base", "near_rating", "ground") else []
         cooling = report["cooling_basis"]["rooms"] if name == "near_rating" else None
         settings = (
             dict(
@@ -479,7 +500,10 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
             else b
         )
         out = root / name
-        text = idf(rooms, rows, settings, site, shgc, controls, cooling=cooling)
+        kwargs = {"ground": ground} if name == "ground" else {}
+        text = idf(
+            rooms, rows, settings, site, shgc, controls, cooling=cooling, **kwargs
+        )
         detailed = coil_steps.enabled(settings, name)
         if detailed:
             text += coil_steps.requests(rooms)
@@ -493,6 +517,10 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
             result = summary(
                 c, rooms, rows, settings, rating_points=cooling, detailed=detailed
             )
+            if name == "ground":
+                from . import slab
+
+                result["floor_readings"] = slab.readings(c, ground, b)
             windows = c.execute(
                 "SELECT s.SurfaceName,c.Name FROM Surfaces s JOIN Constructions c USING(ConstructionIndex) WHERE s.ClassName='Window'"
             ).fetchall()

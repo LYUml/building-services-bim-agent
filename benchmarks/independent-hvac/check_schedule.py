@@ -231,10 +231,18 @@ def replay(root, mode, trial=None):
                 starts[k] = startup_days(*duties, startup["hours_ending"])
                 stated = result["startup"][k]
                 case = study["attempts"][study["selected"] if trial is None else trial]
-                require(
-                    case["cases"][mode]["startup"] == result["startup"],
-                    "Coil decision evidence",
-                )
+                if mode == "ground":
+                    require(
+                        trial is None
+                        and mode not in case["cases"]
+                        and "ground_study" in brief["ifc"],
+                        "Ground sensitivity must follow selection",
+                    )
+                else:
+                    require(
+                        case["cases"][mode]["startup"] == result["startup"],
+                        "Coil decision evidence",
+                    )
                 for field, v in starts[k].items():
                     if field.endswith("_kwh"):
                         match(stated[field], v, "Coil energy")

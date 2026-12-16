@@ -325,9 +325,27 @@ def inspect(model, out, brief):
     building = report = None
     if brief:
         data["brief_sha256"] = before[1]
-        building, report = schedule(
-            data, json.loads(paths[1].read_text(encoding="utf-8-sig"))
-        )
+        source = json.loads(paths[1].read_text(encoding="utf-8-sig"))
+        building, report = schedule(data, source)
+        if building and any(r.get("base") for r in building["zones"]):
+            from . import ifc_ground
+
+            data["ground_screen"] = ifc_ground.screen(
+                paths[0], building, data["metres_per_input_unit"]
+            )
+        if building and "ground_study" in source["ifc"]:
+            from bsa.roomair import slab
+
+            building["ground_screen"] = data.get(
+                "ground_screen",
+                dict(
+                    ifc_sha256=building["ifc_sha256"],
+                    site=building["site"],
+                    field_verified=False,
+                    rooms={},
+                ),
+            )
+            slab.prepare(building, source, building["zones"])
     if before != list(map(digest, paths)):
         raise ValueError("Changed IFC or brief during survey")
     return d, data, building, report

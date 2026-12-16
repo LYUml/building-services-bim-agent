@@ -49,6 +49,34 @@ To test a conservative alternative, specify the following object as `split.winte
 
 This study takes the minimum wet bulb among **exact** dry bulb matches. It requires a complete dew point and station pressure for every matching hour. The report shows how many matches fall inside the operating period. Keep weather assumptions separate from project design data, manufacturer corrections and site measurements.
 
+## Check a possible slab on grade
+
+Run `bsa coordination survey-ifc-air` with a split brief. For a selected base room, inspect `ground_screen` in `survey.json`. It compares the whole room footprint with a closed slab's horizontal top and underside, the IFC site surface and the material layer depths. A modelled gap can indicate an unresolved bedding layer or void. Verify grade and the assembly separately. No site measurement is inferred.
+
+For a scheduled split study, add an `ifc.ground_study` object to the brief if a separate coupled-floor sensitivity is authorised. This example uses an assumed equivalent core and edge. Replace the insulation name with a material in the project and record the source of the assumptions.
+
+```json
+{
+  "basis": "assumption",
+  "source": "Terrain-grade slab. Assume outer insulation, equivalent core and edge, Kiva default soil.",
+  "max_gap_m": 0.02,
+  "insulation_names": [
+    "Example outer insulation"
+  ],
+  "core_w_mk": 1.4,
+  "core_kg_m3": 2100,
+  "core_j_kgk": 880,
+  "insulation_kg_m3": 23,
+  "insulation_j_kgk": 1200
+}
+```
+
+The gap limit is an absolute modelling allowance in metres, capped at 0.05 for this study. It grants no construction tolerance. The represented solid must account for the layer thicknesses. The run groups contiguous insulation layers on one side, ignores zero-thickness membranes in the resistance calculation and assumes insulation below the equivalent core. It derives the insulation conductivity from the same nominal resistance as the exposed case, after deducting 0.17 m² K/W for films and the core resistance. This value is a model input, never a product rating. Kiva uses the exposed lengths from the surveyed room edges, one foundation per thermal room and its default soil properties. The assumed edge has the same construction as the equivalent core. The comparison changes floor mass and exposure together. It cannot isolate a soil effect.
+
+`deliver-hvac` checks this additional case after equipment and controls have been selected. It keeps the original sizing basis, operating hours and outdoor conditions. Review the two-speed comfort counts, unmet time, minimum occupied floor temperature and electricity on the ground comparison page. Inspect `ground_review` in `issue.json` and `energy/ground` for the simulation files. Missing evidence holds the comparison across all affected rooms. The BCF identifies unresolved or adverse results on the installed circuits. Review all assumptions even when the sensitivity meets both comfort tests. The result cannot justify an energy saving or override a failed primary run.
+
+Use `review-room-air` with the original IFC for source replay. For the fixed AccesS development task use `python benchmarks/independent-hvac/check_ground.py <delivery-folder> <original.ifc>` with the independent review dependencies. The reader checks the IFC triangles, construction, weather, unaffected inputs, SQL, report and Revit identifiers in the BCF. Its occupant rules apply to the tested room uses and hours only.
+
 ## What to review before changing the layout
 
 If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.json`. Compare the margin-adjusted thermal watts with each available pair. The minimum count assumes identical units. It does not establish that the units fit or that every fan setting covers the room.

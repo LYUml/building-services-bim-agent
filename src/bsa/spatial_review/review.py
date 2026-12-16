@@ -407,6 +407,23 @@ def evaluate(m, levels, a, receipt, rows, annual):
                     "Check reduced or alternate speed operation.",
                     flow_lps=speeds,
                 )
+            if "ground_review" in annual:
+                ground = annual["ground_review"]
+                zone = r.get("zone_key", key)
+                check = ground["rooms"].get(zone)
+                if (
+                    ground.get("reason")
+                    or check
+                    and check["coupled"]["status"] != "pass"
+                ):
+                    issue(
+                        "ground_contact",
+                        ground.get(
+                            "reason",
+                            "Comfort or unmet time under ground coupling requires review. Confirm the slab and soil.",
+                        ),
+                        ground=check,
+                    )
             extra = annual["base"].get("comfort_hours", {}).get(r.get("zone_key", key))
             note = ""
             if extra:
@@ -535,6 +552,7 @@ def run(model, brief, issued, out):
     siting = p.get("control_study", {}).get("siting")
     cfg = b.get("split") or {}
     opening_study = cfg.get("window_head_study") or cfg.get("adjacent_service")
+    content = ""
     if (
         "ifc_scope" in m
         or "outlet_review" in p
@@ -637,6 +655,27 @@ def run(model, brief, issued, out):
         from bsa.split_system import wind
 
         replay_base(d / "energy", thermal_rooms, equipment, settings, annual)
+        from bsa.roomair import slab
+
+        ground = slab.prepare(m, b, thermal_rooms)
+        if slab.active(ground):
+            replay_base(
+                d / "energy",
+                thermal_rooms,
+                equipment,
+                settings,
+                annual,
+                mode="ground",
+                ground=ground,
+            )
+        evidence = slab.summary(ground, annual)
+        if info.get("ground_review") != evidence or (
+            evidence is None and slab.TITLE in content
+        ):
+            raise ValueError("Ground review differs from source and simulation")
+        if evidence is not None:
+            annual["ground_review"] = evidence
+            slab.verify(content, evidence)
         if "sheets" in info or "reference" in annual:
             from bsa.roomair.annual import replay_comparisons
 

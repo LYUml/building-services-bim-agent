@@ -84,7 +84,7 @@ def split_year(root, folder, files):
     if path not in files:
         raise ValueError("Annual receipt missing from issue")
     report = read(path)
-    for name in ("base", "near_rating", "reference", "alternative"):
+    for name in ("base", "near_rating", "reference", "alternative", "ground"):
         if name not in report or not report[name]:
             continue
         scenario = report[name]
@@ -210,6 +210,16 @@ def review_items(info, *, system=None):
         )
         if info.get(k) and info[k] != "pass"
     }
+    if ground := info.get("ground_review"):
+        items["ground_review"] = {
+            "status": ground["status"],
+            "reason": ground.get("reason"),
+            "check": sorted(
+                k
+                for k, q in ground["rooms"].items()
+                if q.get("coupled", {}).get("status") != "pass"
+            ),
+        }
     if info.get("revision"):
         items["revision"] = {
             k: v
