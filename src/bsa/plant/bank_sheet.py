@@ -540,6 +540,8 @@ def verify(doc, path):
 
 
 def controls(m, level, measured):
+    from .bank_prestart import legend
+
     """Electrical allowances, air settings and simulated evidence in the native set."""
     page = Page(m, "M-601", "01    Room controls and terminal heat", 1, (0, 0))
     annual = measured["annual"]
@@ -689,7 +691,7 @@ def controls(m, level, measured):
         )
     for i, s in enumerate(
         [
-            "Each unit uses a common discharge temperature and fixed room volumes.",
+            legend(measured["banks"]),
             "Close coil bypass on dew point risk. Recheck capacity and trim heat."
             if wet
             else "Local heat modulates within the room setpoint band. The AHU reheats separately.",

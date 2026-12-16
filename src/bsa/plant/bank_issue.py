@@ -6,8 +6,12 @@ from . import system_choice, bank_drain, bank_dx, bank_dx_sheet, bank_exhaust
 
 def physical_model(model, level, plan, brief):
     from .bank_season import registers
+    from .bank_prestart import note
 
     targets = registers(plan["banks"], brief["loads"])
+    prestart = {
+        k: note(u) for u in plan["banks"] if "prestart" in u for k in u["rooms"]
+    }
     contact = {
         k: "AH" + u["tag"]
         for u in plan["banks"]
@@ -67,6 +71,8 @@ def physical_model(model, level, plan, brief):
                     ),
                 )
             )
+        if rule := prestart.get(room["key"]):
+            room["control"] = " / ".join(filter(None, (room.get("control"), rule)))
         row = rows[room["key"]]
         p = row["duty"]["program"]
         room["program"] = (

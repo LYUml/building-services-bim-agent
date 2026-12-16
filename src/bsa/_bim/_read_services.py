@@ -203,6 +203,7 @@ def spatial_record(e):
     try:
         result.update(
             number=e.Number,
+            remarks=text(e, BIP.ALL_MODEL_INSTANCE_COMMENTS) or "",
             area_m2=e.Area * 0.3048**2,
             kind=e.GetType().Name,
         )

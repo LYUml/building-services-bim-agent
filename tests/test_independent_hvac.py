@@ -899,3 +899,70 @@ def test_takeoff_and_hourly_data_validation():
     for bad in ([0] * 8759, [0] * 8759 + [float("nan")], [True] * 8760):
         with pytest.raises(ValueError):
             measurements.vector(bad)
+
+
+def test_prestart_reader_rejects_out_of_window_or_failed_operation(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH))
+    import check_prestart
+    import numpy as np
+
+    active = np.zeros(8760)
+    active[5] = 0.75
+    data = {
+        "AH Prestart": active,
+        "AH PrestartFault": np.zeros(8760),
+        "AH Limited": np.ones(8760),
+        "AH Humidity": np.full(8760, 0.009),
+    }
+    rule = dict(hour_end=6, limit_w=0.0095)
+    saved = dict(
+        **rule,
+        duration_h=0.75,
+        hours_touched=1,
+        fault_h=0,
+        start_max_w=0.009,
+        occupied_max_w=0.009,
+    )
+    assert check_prestart.trace("AH", data, rule, saved) == saved
+    active[5], active[6] = 0, 0.75
+    with pytest.raises(ValueError, match="bypass hour"):
+        check_prestart.trace("AH", data, rule, saved)
+    active[5], active[6] = 0.75, 0
+    data["AH PrestartFault"][5] = 0.01
+    with pytest.raises(ValueError, match="control error"):
+        check_prestart.trace("AH", data, rule, saved)
+
+
+def test_revision_reader_requires_both_transfer_digests(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(BENCH))
+    import check_service_revision as review
+
+    a, b = tmp_path / "a", tmp_path / "b"
+    x, y = (review.sha(put(p / "transmittal.json", p.name)) for p in (a, b))
+    for published, captures in (
+        ([x, y], None),
+        ([x, x], (a, b)),
+        ([y, x], (a, b)),
+        ([x], (a, b)),
+    ):
+        with pytest.raises(ValueError, match="paired delivery identities"):
+            review.compare(None, a, b, captures=captures, published=published)
+
+
+def test_prestart_reader_checks_the_other_native_capture(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH))
+    import check_prestart
+
+    suffix = "Control AH09E 05-06 wet bypass with reheat"
+    control = "Heat trim / " + suffix
+    r = dict(kind="Room", number="Z2", remarks="People 3 || " + control)
+    args = {"Z2": control}, {"Z2": suffix}
+    check_prestart.remarks([r], *args)
+    for rooms in (
+        [r, r],
+        [dict(r, remarks=suffix)],
+        [dict(r, remarks="People 3")],
+        [r, dict(r, number="Z3")],
+    ):
+        with pytest.raises(ValueError):
+            check_prestart.remarks(rooms, *args)

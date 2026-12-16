@@ -222,6 +222,40 @@ On the previously seen KIT 1. Obergeschoss, the scope covered 17 offices with fi
 
 The MCP design and direct issue regenerated the same proposal. The reopened year confirmed the selected result. The independent read found 344 physical ports, 38 terminal paths, 124 schedule flow values and no open ports, zero-duty assignments, straight overlaps or warnings. The review reconstructed 34 opening references, three AutoCAD sheets, 868 drawing texts and 21 report pages. All plots and the two system comparison pages were inspected visually. The PDF parser flagged duplicate PageMode metadata. This development check covers air distribution with illustrative central plant. No refrigerant or drain connection was certified.
 
+## Reduce a coincident cooling and reheat peak
+
+After a simulated overload has led to an unoccupied capacity limit, the normal shared-air design and issue commands can try one additional control. This requires a paired heat-rejection design, explicit permission for coil bypass, an uninterrupted recovery hour before occupancy and a qualifying annual simulation. The sum of hourly cooling electricity, heating electricity, central and local resistance heat, fans and auxiliary ventilation must peak in the first operating hour. Only handlers with both cooling and central reheat in that hour are candidates.
+
+At each step during the first unoccupied hour, calculate how much air must still cross the coil to meet the requested discharge temperature and keep the supply moisture at or below the design room humidity ratio. Include the fan heat and the change in moist air heat capacity. Keep the original operation when the new request exceeds installed reheat. Other hours retain the original control. The model assumes ideal face and bypass modulation. Confirm stable coil operation, casing losses, condensation, recovery and controller response with the supplier.
+
+Read `prestart_study` in `study/comparison.json`. The study preserves the preceding design by name, the trial, the two coincident peaks, every room's largest absolute occupied temperature and humidity difference and any holds. Keep the previous option unless the new peak falls by at least 0.1 kW and 1%, with no increase in annual electricity or peak condensate load on any branch. Check the heating and cooling shortfalls separately and require no lost comfort hours at either speed in any room. The search also limits the absolute occupied differences to 0.01 K and 0.01 percentage points RH. These are internal comparison settings. Equipment limits and the original project checks still apply.
+
+On a selected design, check the RVT room comments, M-601 and the performance page **Preconditioning and peak electricity**. M-502 shows the resulting drain peaks and annual water quantities. Distinguish the number of hours touched from the sum of active time. Inspect the proposed operating hour in local simulation time. The percentage reduction between control options gives no evidence of a change in the actual utility bill or measured site demand.
+
+### Reproduce the full office and desk change exercise
+
+Use the same source IFC and weather as the four-office study below in a new project directory. Use the independent reader environment with pythermalcomfort 4.8.1. The extra desks go in the same office on the first office floor. The other office groups and separate sanitary ventilation stay in scope.
+
+```powershell
+$suite = (Resolve-Path benchmarks/independent-hvac).Path
+$env:BSA_PROJECT_ROOT = $project
+$ifc = "$project/institute.ifc"
+$epw = "$project/station.epw"
+& $python "$suite/coil_brief.py" $ifc --level 1
+& $python "$suite/coil_brief.py" $ifc --level 1 --desks
+$a = "$project/air-1-all.json"
+$b = "$project/air-1-desks.json"
+$first = & $bsa coordination deliver-hvac $ifc $a --weather $epw --out "$project/Office" | ConvertFrom-Json
+& $bsa coordination review-plant $ifc $a "$project/Office"
+& $python "$suite/check_prestart.py" $ifc $a "$project/Office" "$project/Office-work/check" $first.manifest_sha256
+$next = & $bsa coordination deliver-hvac $ifc $b --weather $epw --out "$project/Desks" --revise-from "$project/Office" --previous-sha256 $first.manifest_sha256 | ConvertFrom-Json
+& $bsa coordination review-plant $ifc $b "$project/Desks" --revise-from "$project/Office"
+& $python "$suite/check_prestart.py" $ifc $b "$project/Desks" "$project/Desks-work/check" $next.manifest_sha256
+& $python "$suite/check_service_revision.py" $ifc "$project/Office" "$project/Desks" --captures "$project/Office-work/check" "$project/Desks-work/check" --published $first.manifest_sha256 $next.manifest_sha256
+```
+
+Review both sets of native plots. The development reader expects this task and a selected control. For an earlier capture without room remarks, use a new `bsa_reopen_hvac` read of the same sealed RVT and pass its output folder as `--room-capture`. A missing read cannot verify these settings.
+
 ## Recover a cooling coil mixing fault
 
 When the project allows coil bypass, set `shared_air.coil_bypass` to `true`. After an annual saturation failure BSA tests one additional control sequence, following any start-up trial. During dehumidification the trial requests full coil contact if the predicted bypass mixture falls below the dew point at the target humidity ratio and that dew point remains within the available pre-fan temperature. It recomputes trim heat and coil duty. Supersaturation at the inlet or outlet, excessive capacity demand or other unresolved service failures can still block issue.

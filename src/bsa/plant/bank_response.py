@@ -405,6 +405,8 @@ def report(recovery, record, live, page, text, row, checks, numbers):
         state = (
             "Selected"
             if name == record["selected"]
+            else "Basis"
+            if name == record.get("prestart_study", {}).get("parent")
             else "Eligible"
             if name in recovery["eligible"]
             else "Hold"

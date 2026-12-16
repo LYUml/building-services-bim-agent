@@ -237,6 +237,7 @@ def details(model, live):
                 unit_type=bank["unit"],
                 control=dict(
                     **(dict(startup=bank["startup"]) if "startup" in bank else {}),
+                    **(dict(prestart=bank["prestart"]) if "prestart" in bank else {}),
                     **(
                         dict(coil_contact=bank["coil_contact"])
                         if "coil_contact" in bank

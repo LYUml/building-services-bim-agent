@@ -522,7 +522,17 @@ def audit(ifc, d, *, capture_dir=None, published_sha256=None):
     )
 
 
-def compare(ifc, first, second, *, captures=None, change_exhaust=False):
+def compare(ifc, first, second, *, captures=None, change_exhaust=False, published=None):
+    if published is not None:
+        require(
+            captures is not None
+            and len(published) == 2
+            and all(
+                sha(d / "transmittal.json") == token
+                for d, token in zip((first, second), published, strict=True)
+            ),
+            "paired delivery identities",
+        )
     briefs = [read(p / "inputs/brief.json") for p in (first, second)]
     if change_exhaust:
         for task, q in zip(briefs, (10, 20), strict=True):
@@ -544,8 +554,13 @@ def compare(ifc, first, second, *, captures=None, change_exhaust=False):
         "paired brief",
     )
     a, b = [
-        audit(ifc, d, capture_dir=capture)
-        for d, capture in zip((first, second), captures or (None, None), strict=True)
+        audit(ifc, d, capture_dir=capture, published_sha256=token)
+        for d, capture, token in zip(
+            (first, second),
+            captures or (None, None),
+            published or (None, None),
+            strict=True,
+        )
     ]
     require(
         read(second / "issue.json")["revision"]["previous_issue_sha256"]
@@ -601,6 +616,9 @@ def compare(ifc, first, second, *, captures=None, change_exhaust=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--change-exhaust", action="store_true")
+    parser.add_argument(
+        "--published", nargs=2, metavar=("FIRST_SHA256", "SECOND_SHA256")
+    )
     for name in ("ifc", "first", "second"):
         parser.add_argument(name, type=Path)
     parser.add_argument(
@@ -613,5 +631,6 @@ if __name__ == "__main__":
         args.second,
         captures=args.captures,
         change_exhaust=args.change_exhaust,
+        published=args.published,
     )
     print(json.dumps(result, indent=2, allow_nan=False))

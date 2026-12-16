@@ -243,6 +243,12 @@ def summary(con, rooms, banks, b, *, hourly=None):
             issues.append("capacity")
         if q["StateHold"].max() > 0:
             issues.append("saturation")
+        if "prestart" in bank:
+            from . import bank_prestart
+
+            wet["prestart"] = bank_prestart.measure(bank, b, key, q, val, hour)
+            if wet["prestart"]["fault_h"] > 0:
+                issues.append("prestart")
         peaks = {}
         if "heat_rejection" in b["shared_air"]:
             from . import bank_startup

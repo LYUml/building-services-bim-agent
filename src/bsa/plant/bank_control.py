@@ -223,6 +223,11 @@ def conditioner(bank, b):
             "ENDIF",
         ]
     dispatch = []
+    prestart = None
+    if "prestart" in bank:
+        from . import bank_prestart
+
+        prestart = bank_prestart.validate(bank, b)
     if "startup" in bank:
         from . import bank_startup
 
@@ -234,7 +239,9 @@ def conditioner(bank, b):
         ):
             raise ValueError("Unapproved startup response")
         unit = next(u for u in air["units"] if u["id"] == bank["unit"])
-        dispatch = bank_startup.limit(unit, t["fan_electric_kw"][0] * 1000)
+        dispatch = bank_startup.limit(
+            unit, t["fan_electric_kw"][0] * 1000, prestart=prestart
+        )
     return [
         f"SET FractionOA = {f:.10f}",
         "SET Wmix = (RetW * (1 - FractionOA)) + (WeatherW * FractionOA)",
@@ -345,6 +352,9 @@ def controls(put, banks, b, rooms):
             quantities["WetGap"] = ("WetDrop", "K")
         if "startup" in bank:
             quantities["Limited"] = ("Reduced", "")
+        if "prestart" in bank:
+            quantities["Prestart"] = ("PeakClip", "")
+            quantities["PrestartFault"] = ("PeakFault", "")
         for k, g in mass.items():
             equipment(put, k)
             code.extend(

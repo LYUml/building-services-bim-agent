@@ -135,6 +135,7 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
             "minimum",
             "fraction",
             "resize",
+            "prestart",
         )
     ]
     for i, (name, v) in enumerate(first):
@@ -200,9 +201,16 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         from .bank_relief import report as pressure_report
 
         pressure_report(record, page, row, text, checks)
+    if "prestart_study" in record:
+        from .bank_prestart import report as prestart_report
+
+        prestart_report(record, annual, page, text, row, checks)
     if trial := record["attempts"].get("seasonal"):
         selected = (
-            record.get("pressure_study", {}).get("parent", record["selected"])
+            record.get("pressure_study", {}).get(
+                "parent",
+                record.get("prestart_study", {}).get("parent", record["selected"]),
+            )
             == "seasonal"
         )
         effect = trial["effect"]

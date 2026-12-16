@@ -100,7 +100,7 @@ def tasks(path):
     yield "office-change-order.json", json.dumps(b, indent=2)
 
 
-def level_task(path, storey):
+def level_task(path, storey, *, desks=False):
     """Development stress case with WC extract, door transfers and loaded filters."""
     require(storey in (1, 2), "KIT office level")
     b = json.loads(next(tasks(path))[1])
@@ -127,6 +127,11 @@ def level_task(path, storey):
         separate_exhaust=read(ROOT / "separate-exhaust.json"),
     )
     air["heat_rejection"]["outdoor_sound"] = read(ROOT / "outdoor-sound.json")
+    if desks:
+        require(storey == 1, "The desk change is defined for the first office floor")
+        edit = json.loads(dict(tasks(path))["office-change-order.json"])
+        b["room_program"]["rooms"] = edit["room_program"]["rooms"]
+        return "air-1-desks.json", json.dumps(b, indent=2)
     return f"air-{storey}-all.json", json.dumps(b, indent=2)
 
 
@@ -134,8 +139,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ifc", type=Path)
     parser.add_argument("--level", type=int, choices=(1, 2))
+    parser.add_argument("--desks", action="store_true")
     args = parser.parse_args()
-    jobs = [level_task(args.ifc, args.level)] if args.level else tasks(args.ifc)
+    if args.desks and args.level != 1:
+        parser.error("--desks requires --level 1")
+    jobs = (
+        [level_task(args.ifc, args.level, desks=args.desks)]
+        if args.level
+        else tasks(args.ifc)
+    )
     for task, raw in jobs:
         output = args.ifc.parent / task
         with output.open("x", encoding="utf-8", newline="\r\n") as f:

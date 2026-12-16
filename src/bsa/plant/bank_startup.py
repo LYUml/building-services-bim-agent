@@ -17,14 +17,18 @@ RATINGS = {
 }
 
 
-def limit(unit, fan_w):
+def limit(unit, fan_w, *, prestart=None):
+    from . import bank_prestart
+
     cool, heat, trim = (unit[k] * 1000 for k in RATINGS.values())
     return [
         "SET Reduced = 0",
+        *(["SET PeakClip = 0", "SET PeakFault = 0"] if prestart else []),
         "IF (PeopleOn == 0) && (RunSignal > 0)",
         f"SET MaxCold = {cool:.5f} / FlowTotal",
         f"SET MaxHot = {heat:.5f} / FlowTotal",
         f"SET MaxTrim = {trim:.5f} / FlowTotal",
+        *(bank_prestart.sequence(prestart) if prestart else []),
         "IF (Cold > MaxCold) || (Hot > MaxHot) || (Trim > MaxTrim)",
         "SET Reduced = 1",
         "IF Cold > MaxCold",
@@ -41,6 +45,7 @@ def limit(unit, fan_w):
         "SET NeedTrim = (CpSup * (Ts - CoilTarget)) - FanRise",
         "SET Trim = @Max 0 (@Min NeedTrim MaxTrim)",
         "SET Ts = CoilTarget + ((Trim + FanRise) / CpSup)",
+        *(bank_prestart.verify_step(prestart) if prestart else []),
         "ENDIF",
         "ENDIF",
     ]

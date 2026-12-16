@@ -36,6 +36,7 @@ def describe(p):
                 else {}
             ),
             reset=unit.get("reset", "centre"),
+            **(dict(prestart=unit["prestart"]) if "prestart" in unit else {}),
             **(
                 dict(coil_contact=unit["coil_contact"])
                 if "coil_contact" in unit
@@ -128,6 +129,7 @@ def compare(
     review_margins=True,
     review_contact=True,
     review_register=True,
+    review_prestart=True,
 ):
     attempts = {}
     candidates = {}
@@ -375,6 +377,14 @@ def compare(
         selected, response["pressure_study"] = bank_relief.compare(
             m, b, selected, candidates, accepted, attempts, test, basis
         )
+    if selected and startup and review_prestart and not legacy:
+        from . import bank_prestart
+
+        selected, study = bank_prestart.compare(
+            m, b, selected, candidates, accepted, attempts, test, basis, folder
+        )
+        if study:
+            response["prestart_study"] = study
     status = "selected" if selected else "hold"
     record = dict(
         **response,
@@ -409,6 +419,12 @@ def compare(
             " Test one fixed-duty bore alternative for a small loaded margin."
             " Keep the qualified parent on any room, clearance, service, peak or energy hold."
         )
+    if "prestart_study" in response:
+        record["stop"] += (
+            " Test one first-hour bypass control on a coincident cooling and trim peak."
+            " Retain the parent unless the peak falls by at least 1% and 0.1 kW"
+            " without more annual electricity or worse occupied service."
+        )
     if review is None:
         for path, pair in snapshots.items():
             check_trial(path, *pair)
@@ -435,9 +451,10 @@ def replay(path, rooms, plan, live, b, weather, exe, record):
 
 def check_rooms(selected, actual):
     """A lost hour in a non-controlling zone can leave every minimum unchanged."""
-    from . import bank_contact
+    from . import bank_contact, bank_prestart
 
     bank_contact.check(selected, actual)
+    bank_prestart.check(selected, actual)
     old, new = selected["zones"], actual["zones"]
     if old.keys() != new.keys():
         raise ValueError("Room scope changed after native reopening")

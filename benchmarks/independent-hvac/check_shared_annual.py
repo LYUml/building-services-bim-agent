@@ -49,7 +49,15 @@ def profiles(path):
         return {columns[k]: q for k, q in data.items()}, np.array(periods).T
 
 
-def calculate(out, plan, *, hourly=None, resistance_reheat=False, ventilation_w=None):
+def calculate(
+    out,
+    plan,
+    *,
+    hourly=None,
+    resistance_reheat=False,
+    ventilation_w=None,
+    dispatch=None,
+):
     from pythermalcomfort.models import pmv_ppd_iso
 
     proof = read(out / "proof.json")
@@ -82,6 +90,8 @@ def calculate(out, plan, *, hourly=None, resistance_reheat=False, ventilation_w=
     )
     report = read(out / "balance.json")
     v, (_, _, month, _, hour) = profiles(out / "eplusout.sql")
+    if dispatch is not None:
+        dispatch.update({name: data for (key, name), data in v.items() if key == "EMS"})
     use = (hour >= 9) & (hour <= 17)
     on = (hour >= 6) & (hour <= 18)
     clo = np.where((month >= 5) & (month <= 9), 0.6, 1.0)

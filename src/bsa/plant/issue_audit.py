@@ -71,7 +71,40 @@ def duty(mark, actual, target):
         raise ValueError(f"{mark} / model {actual} m3/h, design {target} m3/h")
 
 
-def verify(plan, capture, graph):
+def room_settings(plan, capture):
+    """Read the whole native room field, including the programme and controls."""
+    rooms = [r for level in plan.get("levels", []) for r in level.get("boundaries", [])]
+    if not any(r.get("program") or r.get("control") for r in rooms):
+        return {}
+    expected = {
+        r["key"]: " || ".join(
+            r[k] for k in ("target", "program", "control") if r.get(k)
+        )
+        for r in rooms
+    }
+    actual = {}
+    for row in capture.get("enclosures", []):
+        if row.get("kind") != "Room":
+            continue
+        k = row["number"]
+        if k in actual or "unavailable" in row:
+            raise ValueError("Ambiguous native room " + k)
+        actual[k] = row.get("remarks")
+    if len(rooms) != len(expected) or expected.keys() != actual.keys():
+        raise ValueError("Changed room setting inventory")
+    for k, value in expected.items():
+        if value != actual[k]:
+            raise ValueError("Reopened room remarks differ at " + k)
+    return dict(
+        room_remarks=dict(
+            rooms=len(rooms),
+            programmes=sum(bool(r.get("program")) for r in rooms),
+            controls=sum(bool(r.get("control")) for r in rooms),
+        )
+    )
+
+
+def verify(plan, capture, graph, *, legacy_remarks=False):
     """Require bijective face coverage, with no unrequested branches or owners."""
     expected = intended(plan["nodes"], plan["ducts"])
     services = plan.get("services", {})
@@ -206,7 +239,7 @@ def verify(plan, capture, graph):
         from . import routed_piping
 
         routed_piping.schedule(plan, tags, capture["pipe_tables"])
-    spatial = {}
+    spatial = {} if legacy_remarks else room_settings(plan, capture)
     if "room_areas_m2" in plan:
         from bsa.roomair import frame
         from . import ceiling_reserve
@@ -314,6 +347,7 @@ def certificate(folder, *, files=None, staged=False):
                 raise ValueError("Conflicting native issue identity at " + p.name)
     return dict(
         review_sha256=receipt_hash,
+        **(dict(room_remarks=proof["room_remarks"]) if "room_remarks" in proof else {}),
         **(
             dict(ceiling_reserves=proof["ceiling_reserves"])
             if "ceiling_reserves" in proof

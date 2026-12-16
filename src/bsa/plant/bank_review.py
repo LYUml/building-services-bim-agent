@@ -148,6 +148,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             refine=policy == "shared-revision/3",
             review_margins="pressure_study" in prior_record,
             review_contact="wet_hold_h" in prior_record,
+            review_prestart="prestart_study" in prior_record,
             review_register="control_register"
             in prior_record.get("revision_trials", {}),
             basis=anchor,
@@ -173,6 +174,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             a,
             json.loads(safe(d / "NativeReview/services.json").read_bytes()),
             json.loads(safe(d / "NativeReview/physical-paths.json").read_bytes()),
+            legacy_remarks="room_remarks" not in proof,
         )
         note = json.loads(safe(d / "NativeReview/check.json").read_bytes())
         for field, value in observed.items():
