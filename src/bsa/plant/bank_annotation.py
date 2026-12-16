@@ -228,7 +228,7 @@ def leaders(
         extra = 5.2 * (len(captions[key]) - 1)
         choices = []
 
-        def slots():
+        def slots(xy):
             # On a narrow plan, the free strips at either side of a bank
             # can take several stacked duties. Offer several bearings per
             # strip before the normal radial search. All clearance, wing
@@ -272,53 +272,77 @@ def leaders(
                 if len(group) + len(choices) >= (100 if refine else 6):
                     return
 
-        for x, y, u, v in slots():
-            box = sh.box(x, y, u, v)
-            if not frame.covers(box) or len(
-                obstacles.query(box, predicate="intersects")
-            ):
-                continue
-            end = sh.shortest_line(point, box).coords[-1]
-            toward = sh.LineString([end, xy])
-            if toward.length < 5:
-                continue
+        def stations():
+            yield xy
+            # A shorter parallel service can enclose the middle of this
+            # pipe while leaving its distal end accessible. Slide the
+            # arrow tip along this same line, clear of both connectors.
             if linear:
-                # End on the indicated pipe. A grazing leader can look like
-                # an extension of the run or put a wing across its centreline.
-                if symbol.distance(toward.interpolate(-3)) < 1.5:
+                for fraction in (
+                    0.75,
+                    0.25,
+                    0.875,
+                    0.125,
+                    0.625,
+                    0.375,
+                    0.9375,
+                    0.0625,
+                ):
+                    spot = target.interpolate(fraction, normalized=True)
+                    if spot.distance(target.boundary) >= 3:
+                        yield spot.coords[0]
+
+        for station in stations():
+            point = sh.Point(station)
+            for x, y, u, v in slots(station):
+                box = sh.box(x, y, u, v)
+                if not frame.covers(box) or len(
+                    obstacles.query(box, predicate="intersects")
+                ):
                     continue
-                line = toward
-            else:
-                line = toward.difference(symbol)
-            if line.geom_type != "LineString" or line.length < 5:
-                continue
-            # Two short wings outside the outline at the target.
-            a, b = line.coords[0], line.coords[-1]
-            dx, dy = ((u - v) / line.length for u, v in zip(a, b))
-            edges = [(a, b)] + [
-                (
-                    b,
+                end = sh.shortest_line(point, box).coords[-1]
+                toward = sh.LineString([end, station])
+                if toward.length < 5:
+                    continue
+                if linear:
+                    # End on the indicated pipe. A grazing leader can look like
+                    # an extension of the run or put a wing across its centreline.
+                    if symbol.distance(toward.interpolate(-3)) < 1.5:
+                        continue
+                    line = toward
+                else:
+                    line = toward.difference(symbol)
+                if line.geom_type != "LineString" or line.length < 5:
+                    continue
+                # Two short wings outside the outline at the target.
+                a, b = line.coords[0], line.coords[-1]
+                dx, dy = ((u - v) / line.length for u, v in zip(a, b))
+                edges = [(a, b)] + [
                     (
-                        b[0] + dx * 2.8 + sign * dy * 0.85,
-                        b[1] + dy * 2.8 - sign * dx * 0.85,
-                    ),
-                )
-                for sign in (-1, 1)
-            ]
-            travel = sh.MultiLineString(edges).buffer(0.65)
-            if not frame.covers(travel) or len(
-                collision.query(travel, predicate="intersects")
-            ):
-                continue
-            choices.append(
-                (
-                    line.length,
+                        b,
+                        (
+                            b[0] + dx * 2.8 + sign * dy * 0.85,
+                            b[1] + dy * 2.8 - sign * dx * 0.85,
+                        ),
+                    )
+                    for sign in (-1, 1)
+                ]
+                travel = sh.MultiLineString(edges).buffer(0.65)
+                if not frame.covers(travel) or len(
+                    collision.query(travel, predicate="intersects")
+                ):
+                    continue
+                choices.append(
                     (
-                        (float(x + 0.75), float(y + 1.5 + extra / 2), edges),
-                        travel.union(box),
-                    ),
+                        line.length,
+                        (
+                            (float(x + 0.75), float(y + 1.5 + extra / 2), edges),
+                            travel.union(box),
+                        ),
+                    )
                 )
-            )
+            if choices or group:
+                break
         count = 280 if refine else (120 if spread else 24)
         group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:count])
         if not group:

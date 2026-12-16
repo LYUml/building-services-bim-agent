@@ -1,3 +1,37 @@
+## Check assigned supply area and wall setbacks on the reopened floor
+
+Ported [CirclePolygonIntersection.h](https://github.com/kth-competitive-programming/kactl/blob/a699a7a26a2e61d0fdac07fc3f062c7661420009/content/geometry/CirclePolygonIntersection.h) by chilli and Takanori MAEHARA to [circular_area.py](../src/bsa/plant/circular_area.py). The header specifies CC0. Checked the [earlier author's dedication](https://github.com/spaghetti-source/algorithm/blob/c577f7b76fa729f940177a6b9a9540d63621dcb8/README.md). See [attribution, revisions, digests and changes](../src/bsa/plant/circular_area.json). The existing visible-grid tests in split_system and roomair serve other purposes. For these visible cells integrate the circular sectors and triangles, give each point to the nearest supply and do not count throw through the neighbour's cell. Independent review uses dense polygon clipping against the native room outlines.
+
+Rechecked the [RevitAirflowDesigner tree code](https://github.com/RevitAirflowDesigner/RevitAirflowDesigner/blob/b0505195723ea8583849375b0f8cfe829a2d6c05/python/RevitAirflowDesigner.py) and reused its [MIT port](../src/bsa/plant/route_options.json). [Room trees](../src/bsa/plant/room_trees.py) can move an inner station onto the cabinet axis while retaining the number of outlets. Reject a clean-duty shortfall before solving for duct sizes. [M-800 plans](../src/bsa/plant/outlet_plan.py) are in survey coordinates. The [independent reader](../benchmarks/independent-hvac/check_outlet_plan.py) checks assignments, hatch extents, marks, columns, area, duty, report rows and symbol positions. See the [workflow](workflow/ROUTED_AIR.md#check-assigned-area-and-wall-setback) and [regressions](../tests/test_outlet_plan.py).
+
+Ran `bsa_deliver_hvac` on the same [SUM4Re dwelling](https://doi.org/10.5281/zenodo.23808860) by Balado Frías, CC BY 4.0. Retained the three assumed outlet curves and weather. Applied project study limits of 300 mm to the wall, 82% plan coverage and NC 25 at the device. Brief `397951a70b7c25abf8e33d88d5d32a857e538ee9b8a59533d2f830b7ee6f95ce`. Changed B from one to four people with order `42983e0e806d227c6f6365df5f75386550c8baa4d10827098cc9d6686f5dc99a`. First minimum wall distance 398 mm and minimum loaded coverage 91.41%.
+
+The change initially stopped on a gas pipe tag in M-504. Kept that failure. Reused the [textalloc source](../src/bsa/_cad/textalloc/upstream.json) and added alternate stations to the [leader solver](../src/bsa/plant/bank_annotation.py). Check the same centreline, both connector clearances, other services, leader wings and drawing frame. The [direction cases](../tests/test_routed_captions.py) exercise a pipe with shorter parallels on both sides. GU02 took an arrow at 75% of the same run. The automated retry produced identical design and plan digests `33d505a6` and `da024870` before drawing.
+
+| B after the same occupancy change | Prior outlet workflow | With assigned areas |
+|---|---:|---:|
+| Local air and separate outdoor air, m³/h | 252.8 and 83.8 | 252.8 and 83.8 |
+| Minimum supply centre to wall, mm | 202.0 | 465.5 |
+| Clean coverage | 83.85% | 89.91% |
+| Loaded before reset | 81.60% | 87.58% |
+| Gap before reset, m² | 2.002 | 1.352 |
+| Minimum T50 to far distance | 78.36% | 78.11% |
+| Local joints and straight run, m | 6 and 3.436 | 4 and 1.791 |
+| Critical loss, Pa | 21.289 | 21.015 |
+| Loaded reset input, W | 6.627 | 6.547 |
+| Whole study adverse HVAC electricity, kWh | 4,417.470 | 4,417.076 |
+
+Both prior wall distance and loaded area fail the additional limits. Compared the earlier plan separately with 8,192 segments per quadrant. Note the slight loss of minimum radial reach and the small annual energy difference. The new minimum distance to the assigned cell boundary in B is 323 mm, distinct from the wall clearance. No occupied velocity or combined sound measurement. Development regression only.
+
+Ran the two issues via the ordinary MCP entry, with 17 DWGs per RVT. Checked the changed sheet plots and matched unchanged render digests. Compared both M-801s against report pages 18 and 19 respectively. Re-read the M-504 dimension and the three arrow segments in the AutoCAD export. Confirmed 3,000 mm and a common tip at 0.75 along the gas line. The independent review found 168 then 192 ports, 84 then 96 pairs, 20 then 22 routes and 50 then 58 displayed airflow cells. No reported unexpected open ports, assigned zero volumes, cell faults or Revit warnings. The report grew from 39 to 40 pages on change. PDF PageMode notices persisted. Each issue has 21 source holds and continues to lack separate ventilation and plant with drains in C through F.
+
+In an isolated checkout of `af62c081` plus the changes, 120 suites gave 2,277 passes. Three additional dedicated Revit tests passed. The change rebuilt six circuits and protected sixteen terminals. Independently replayed both weather boundaries. Each of the 28 comparisons covered 8,760 hours, with 143 outputs for four runs and 147 for the other 24.
+
+| Issue | Manifest SHA256 | Independent read SHA256 | EnergyPlus replay SHA256 |
+|---|---|---|---|
+| Initial | `c7327832f42f1a7d1f438b81016b5ea20683cc973cb27283d9ebd4129b434c15` | `a0a128459b1aabb5c1b0980b12d73fd01e8e141484b19f69ba13d8553b60e3e0` | `ec8517b16fffacb4d7e39033eb6ae6c4a8d43595e02e0acb0355cb3cd5063ea4` |
+| Change | `379da451221d385c75da841a24a9e228ef5ab0ff2491b422f965a70949abbc0e` | `ddc02b8587190e99638bef749d4bfcce4ff2ab7b2cd39b4cee8c75830167a2dc` | `6e1316788723bcca972a6f054657b3c30ac0852279ac98d9d61120bbde6262f2` |
+
 ## Select radial supply assemblies at three filter duties and recover congested labels
 
 Rechecked [Wenta Fan.cs](https://github.com/ModelTok/wenta/blob/3e2e2577d6b042c53883f2fe3b8214dddae78ac9/csharp/Wenta.Core/Fan.cs) against the [existing MIT port](../src/bsa/plant/wenta.json). Reuse the bounded interpolation on separate project **total** loss and throw curves. The pressure basis stays with the project. The [K-Select reader](../src/bsa/_air/kselect/upstream.json) covers a different task, reading a GRD selection at a duty point. Consulted [Titus engineering guidelines](https://www.titus-hvac.com/file/7561/grd_eng_guidelines2018.pdf#page=5) on throw. No catalogue tables redistributed. For editable plan labels rechecked [textalloc candidates](https://github.com/ckjellson/textalloc/blob/5ab4319e9798e76e07d05eb105b555855061e05f/src/textalloc/candidates.py) against the [pinned MIT modules](../src/bsa/_cad/textalloc/upstream.json). No new external runtime.

@@ -171,6 +171,23 @@ For the fan-controlled room workflow add `supply_outlets` to the layout brief. T
 * The solver tries layouts and products at the required rounded duty. If none fit, optional `extra_m3h_per_outlet` lists up to six increasing positive allowances in steps of 0.1 m³/h. The solver tries each increment above the original duty before adding another supply and return pair. It rechecks both air paths, equipment, pressure, fan and spatial fit. An omitted list permits no additional supply from this option. Keep the original duty and review the energy cost of any increase.
 * Read `room_layout.rooms` for rejected candidates and `room_layout.issued` for selected states in `plan.json`. Compare the reopened Revit comments and port volumes with the outlet register after the fan schedules in the M-700 series and the performance report. Controlled rows cover clean and reset duty. Loaded rows use each branch's computed flow at the clean speed. The independent review reconstructs the coverage areas from reopened native room boundaries and checks both schedules against the selection and hydraulic evidence. See the delivery receipt's `outlet_screen` for the scope and worst values. A `no_ratings` result leaves throw and acoustic screening outstanding. Without `supply_outlets` the ordinary placement checks give geometry and duty only.
 
+### Check assigned area and wall setback
+
+To apply a minimum **area** fraction as well as the throw-to-distance ratio, include the following optional object inside `supply_outlets`. These values are example study limits. Use the project basis.
+
+```json
+{
+  "plan_limits": {
+    "min_wall_m": 0.30,
+    "min_coverage": 0.82
+  }
+}
+```
+
+The solver checks every local supply centre against the actual room boundary. The nearest cell edge can be between supplies, so read the wall setback separately. For each cell BSA calculates the area inside the outlet's T50 circle. Coverage is the sum of those areas divided by the whole room area. Each part of the room can count once. Throw into another outlet's cell receives no credit. The room must meet the limit at clean design flow, with the loaded filter before reset and again with the speed reset. The solver can align an inner pair with the cabinet on an even row to shorten the duct tree. It rechecks both air paths, spacing, fan and outlet performance.
+
+Read `minimum_wall_m` and `minimum_room_coverage` in the receipt's `outlet_screen`. Compare the M-700 supply register with the M-800 coverage plans and performance report. The plans use model coordinates in millimetres. Each cross marks a local supply, the thin line separates assignments and diagonal hatching shows the gaps at **unchanged fan speed**. The schedule gives square metres, wall distance in metres and coverage before and after loading. Check the actual mounting, velocities, temperature and noise in service. Radial isothermal reach alone cannot verify occupied comfort.
+
 ### Route balanced ventilation from the room brief
 
 For selected rooms with confirmed exterior contacts add `ventilation` to a [thermal](#size-from-ifc-perimeter-evidence) layout with [fan control](#select-a-fan-with-the-room-layout) and set `service` to `local_with_balanced_ventilation`. Keep `local_recirculation_only` when separate outdoor paths are outside the job. The following fields are an illustrative fragment. Use the selected room keys, project clearances and supported simultaneous equipment data. Supply all dimensions in metres, with size ordered along the wall, normal to the wall and vertical.

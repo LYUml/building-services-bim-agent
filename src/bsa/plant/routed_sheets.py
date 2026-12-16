@@ -684,6 +684,9 @@ def drawings(plan, receipt):
             )
     if plan.get("ceiling_reserves"):
         yield from ceiling_schedules(plan)
+    from . import outlet_plan
+
+    yield from outlet_plan.drawings(plan, cover(plan))
     if "controls" in plan:
         from . import routed_seasons
 

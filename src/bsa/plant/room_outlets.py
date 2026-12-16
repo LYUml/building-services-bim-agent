@@ -18,8 +18,14 @@ def validate(spec):
     routed_air.fields(
         rule,
         "source min_reach_fraction max_overrun_m max_nc options",
-        "extra_m3h_per_outlet",
+        "extra_m3h_per_outlet plan_limits",
     )
+    if "plan_limits" in rule:
+        limits = rule["plan_limits"]
+        routed_air.fields(limits, "min_wall_m min_coverage")
+        wenta.number(limits["min_wall_m"], "supply outlet setback")
+        if wenta.number(limits["min_coverage"], "plan coverage", positive=True) > 1:
+            raise ValueError("Plan coverage must be a fraction")
     if "fan_control" not in spec:
         raise ValueError("Supply outlet screening requires a fan and filter duty")
     for key in ("min_reach_fraction", "max_overrun_m", "max_nc"):
@@ -174,6 +180,15 @@ def assess(spec, room, plan, fan, marks):
         ):
             raise ValueError("Unmatched supply outlet at " + tag)
         shape = sector(point, cell)
+        if "plan_limits" in rule:
+            from . import circular_area
+
+            shape.update(
+                wall_m=room["p"].boundary.distance(sh.Point(point)),
+                assigned_m2=cell.area,
+            )
+            if shape["wall_m"] < rule["plan_limits"]["min_wall_m"] - 1e-7:
+                raise ValueError("Supply centre setback / " + tag)
         states = {}
         for phase in ("clean", "unchanged_speed", "reset"):
             rating = duty(product, response[phase]["terminal_m3h"][tag])
@@ -187,6 +202,10 @@ def assess(spec, room, plan, fan, marks):
                 if fail:
                     raise ValueError(f"{reason} / {tag} / {name} / {phase}")
             states[phase] = dict(rating, reach_fraction=reach, overrun_m=excess)
+            if "plan_limits" in rule:
+                states[phase]["covered_m2"] = circular_area.covered(
+                    cell, point, rating["t50_m"]
+                )
         results[tag] = dict(
             shape,
             selection=name,
@@ -195,7 +214,27 @@ def assess(spec, room, plan, fan, marks):
             states=states,
             field_verified=False,
         )
+    if "plan_limits" in rule:
+        if (
+            abs(math.fsum(r["assigned_m2"] for r in results.values()) - room["p"].area)
+            > 1e-6
+        ):
+            raise ValueError("Outlet areas disagree with room " + room["key"])
+        for stage, fraction in coverage(results).items():
+            if fraction < rule["plan_limits"]["min_coverage"] - 1e-8:
+                raise ValueError(
+                    "Insufficient supply area / " + room["key"] + " / " + stage
+                )
     return results
+
+
+def coverage(results):
+    assigned = math.fsum(r["assigned_m2"] for r in results.values())
+    return {
+        stage: math.fsum(r["states"][stage]["covered_m2"] for r in results.values())
+        / assigned
+        for stage in ("clean", "unchanged_speed", "reset")
+    }
 
 
 def summary(study):
@@ -207,6 +246,14 @@ def summary(study):
     if not all_ends:
         return dict(scope="local_supply", status="no_ratings", field_verified=False)
     states = [s for end in all_ends.values() for s in end["states"].values()]
+    detail = {}
+    if "plan_limits" in study["brief"]["supply_outlets"]:
+        detail = dict(
+            minimum_wall_m=min(end["wall_m"] for end in all_ends.values()),
+            minimum_room_coverage=min(
+                min(coverage(s["outlets"]).values()) for s in study["issued"].values()
+            ),
+        )
     return dict(
         scope="local_supply",
         status="isothermal_screen_only",
@@ -217,4 +264,5 @@ def summary(study):
         minimum_reach_fraction=min(v["reach_fraction"] for v in states),
         maximum_overrun_m=max(v["overrun_m"] for v in states),
         nearest_edge_m=min(v["near_m"] for v in all_ends.values()),
+        **detail,
     )

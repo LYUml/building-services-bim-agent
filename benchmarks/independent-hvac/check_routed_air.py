@@ -407,6 +407,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
     diagrams, graphed, index_paths = {}, set(), {}
     sections = {}
     outlet_rows = {}
+    maps = {}
     for i, path in enumerate(files, 1):
         name = path.parent.name
         entry = issue["drawings"][name]
@@ -416,6 +417,13 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             "Drawing hash " + name,
         )
         drawing = ezdxf.readfile(capture / f"sheet-{i:02}/source-export.dxf")
+        if "coverage_edges" in entry or "H-ZONE" in drawing.layers:
+            require(
+                name.startswith("M-8") and entry.get("coverage_edges", 0) > 0,
+                "Missing coverage drawing evidence",
+            )
+            maps[name] = drawing
+            continue
         if name.startswith("M-3"):
             sections[name] = drawing
             continue
@@ -725,7 +733,9 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             fields,
             model=model,
             outlet_rows=outlet_rows,
+            maps=maps,
         )
+    require(not maps, "Unmatched coverage sheets")
     require(not outlet_rows, "Unmatched outlet schedule entries")
     automatic = {}
     if any("cell" in r for r in source["rooms"].values()):

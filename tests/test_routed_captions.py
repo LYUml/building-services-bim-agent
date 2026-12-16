@@ -82,3 +82,35 @@ def test_last_pass_refines_the_original_duty_only(monkeypatch):
     assert seen[0]["captions"] == args[-2]
     assert seen[1]["captions"] == seen[-1]["captions"] == args[-1]
     assert seen[2]["captions"]["S22A"] == ["SA S22A", "D125 126.4"]
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+def test_pipe_leader_can_land_beyond_two_shorter_parallel_runs(reverse):
+    page = layout()[0]
+    # Keep the first page symbol out of the frame used for the three services.
+    pair = [(140, 120), (300, 120)]
+    if reverse:
+        pair.reverse()
+    page.line(*pair[0], *pair[1], "H-PIPE-G")
+    for layer, y in (("L", 116), ("C", 124)):
+        page.line(140, y, 250, y, "H-PIPE-" + layer)
+    count = len(page.doc["entities"])
+    (box,) = bank_annotation.leaders(
+        page,
+        {"G": (220, 120)},
+        (125, 65, 335, 170),
+        [],
+        [],
+        offsets={"G": 3.5},
+        captions={"G": ["G"]},
+        line_targets={"G": pair},
+    )
+    additions = page.doc["entities"][count:]
+    assert [e["kind"] for e in additions] == ["line"] * 3 + ["text"]
+    tip = additions[0]["end"]
+    assert len([e for e in additions[1:3] if e["start"] == tip]) == 2
+    pt = sh.Point(tip[0] / 50, tip[1] / 50)
+    assert sh.LineString(pair).distance(pt) < 1e-6 and 250 < pt.x < 297
+    assert box.covers(pt)
+    assert all(box.disjoint(sh.LineString([(140, y), (250, y)])) for y in (116, 124))
+    assert additions[-1]["text"] == "G" and additions[-1]["height"] == 150

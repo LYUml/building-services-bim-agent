@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/kth-competitive-programming/kactl",
+  "revision": "a699a7a26a2e61d0fdac07fc3f062c7661420009",
+  "author": "chilli, Takanori MAEHARA",
+  "license": "CC0",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sha256": {
+    "content/geometry/CirclePolygonIntersection.h": "62fe2b919962f66e62fd82c0053542d8ea0bfcb3bd38125d407d5747db267d06",
+    "README.md": "40d693cca6c03c2afac5065d9f7ee1cccefec8307676341a685a562b49af7244"
+  },
+  "prior_source": {
+    "repository": "https://github.com/spaghetti-source/algorithm",
+    "revision": "c577f7b76fa729f940177a6b9a9540d63621dcb8",
+    "license": "Public domain per the author's README",
+    "README.md": "3ad0efc2ec53fb3770a7696256caed80c9dfaedf7bd0d887869a622ccb315a1e"
+  },
+  "changes": "Port circlePoly and tri to circular_area.py. Work with metres, closed exterior rings in either orientation and finite radii. Use perpendicular distance for the discriminant, skip repeated points, sum accurately and guard the available area. No C++ library or external room data."
+}

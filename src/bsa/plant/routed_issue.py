@@ -436,6 +436,12 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 spans = {k[5:]: v for k, v in dims.items() if k.startswith("span/")}
                 if spans:
                     docs[name]["terminal_spans_mm"] = spans
+            elif "H-GAP" in doc["layers"]:
+                docs[name]["coverage_edges"] = routed_sheets.check_marks(
+                    doc,
+                    target / "reopened/source-export.dxf",
+                    layers={"H-GAP", "H-ZONE", "A-WALL", "H-HATCH", "H-SUPPLY"},
+                )
             elif name.startswith("M-2"):
                 docs[name]["schematic_edges"] = routed_sheets.check_marks(
                     doc,

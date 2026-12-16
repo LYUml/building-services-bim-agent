@@ -434,7 +434,19 @@ def local(spec, room, index, scene, record, protected=()):
                 rejects["No vertical space for " + unit["selection"]] += 1
                 continue
             plant = room["key"] in spec.get("plant", {})
+            if outlet is not None:
+                rule = spec["supply_outlets"]
+                throw = room_outlets.duty(rule["options"][outlet], duty)["t50_m"]
             for pos in room_trees.placements(room["p"], n, unit, spec, end_feed=plant):
+                # Every station on this local tree has the same scheduled
+                # flow. A clean shortfall cannot be repaired by resizing
+                # ducts for that same layout and controlled volume.
+                if (
+                    outlet is not None
+                    and throw / pos["radius"] < rule["min_reach_fraction"] - 1e-8
+                ):
+                    rejects["Short throw / " + outlet + " / clean layout"] += 1
+                    continue
                 for tree in room_trees.trees(
                     pos["stations"], pos["bands"], pos["offset"], duty
                 ):
@@ -489,6 +501,8 @@ def local(spec, room, index, scene, record, protected=()):
                     record["options"].append(metrics)
                     if "shift_m" in pos:
                         metrics["shift_m"] = pos["shift_m"]
+                    if pos.get("aligned"):
+                        metrics["aligned"] = True
                     score = (
                         unit["sensible_w"],
                         int("shift_m" in pos),

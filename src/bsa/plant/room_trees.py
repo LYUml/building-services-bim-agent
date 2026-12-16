@@ -74,6 +74,21 @@ def collapse(flows, root):
     return edges
 
 
+def centred_branches(xs, spacing):
+    """Align one inner station with a fixed cabinet while retaining every outlet.
+
+    Odd counts already include a station at the origin. In even rows either
+    inner station can replace a turn with a takeoff on the centre trunk.
+    """
+    if len(xs) % 2:
+        return
+    for i in (len(xs) // 2 - 1, len(xs) // 2):
+        shifted = list(xs)
+        shifted[i] = 0.0
+        if min(b - a for a, b in zip(shifted, shifted[1:])) >= spacing - 1e-7:
+            yield shifted
+
+
 def placements(p, n, unit, spec, *, end_feed=False):
     """Search both long and short axes, multiple spacings and trunk locations."""
     _, _, u, v = spaces.frame(p)
@@ -114,10 +129,26 @@ def placements(p, n, unit, spec, *, end_feed=False):
                     xs = [(2 * i + 1 - n) * factor * span / (2 * n) for i in range(n)]
                     if n > 1 and xs[1] - xs[0] < neck[0] + gap:
                         continue
+                    ca, sa = math.cos(angle), math.sin(angle)
+                    if "supply_outlets" in spec:
+                        pitch = max(neck[0] + gap, joint[0] + spool)
+                        for stations in centred_branches(xs, pitch):
+                            radius = reach(
+                                shape, [(cx + s, cy + offset) for s in stations]
+                            )
+                            if radius <= spec["max_plan_distance_m"] + 1e-8:
+                                yield dict(
+                                    angle=angle,
+                                    centre=(ca * cx - sa * cy, sa * cx + ca * cy),
+                                    stations=stations,
+                                    bands=bands,
+                                    offset=offset,
+                                    radius=radius,
+                                    aligned=True,
+                                )
                     radius = reach(shape, [(cx + s, cy + offset) for s in xs])
                     if radius > spec["max_plan_distance_m"] + 1e-8:
                         continue
-                    ca, sa = math.cos(angle), math.sin(angle)
                     yield dict(
                         angle=angle,
                         centre=(ca * cx - sa * cy, sa * cx + ca * cy),

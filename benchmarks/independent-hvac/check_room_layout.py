@@ -149,6 +149,7 @@ def verify(
     *,
     model=None,
     outlet_rows=None,
+    maps=None,
 ):
     file = folder / "layout.json"
     spec = read(file)
@@ -214,6 +215,7 @@ def verify(
         )
 
     results = {}
+    footprints = {}
     devices = source["nodes"]
     if "thermal" in spec:
         import check_room_thermal
@@ -457,6 +459,20 @@ def verify(
                 outlet_rows,
                 printed,
             )
+            if "plan_limits" in spec["supply_outlets"]:
+                import check_outlet_plan
+
+                footprints[key] = check_outlet_plan.check(
+                    spec["supply_outlets"]["plan_limits"],
+                    key,
+                    p,
+                    regions,
+                    choice["outlets"],
+                    elements,
+                    printed,
+                    number,
+                )
+                extra["coverage"] = footprints[key]["row"]
         gap = min(math.dist(a, b) for a in terminals["S"] for b in terminals["E"])
         require(
             len(terminals["E"]) == count
@@ -580,11 +596,29 @@ def verify(
             unit=unit, load_w=load, access_m=equipment["access_m"], **facts, **extra
         )
     require(not records and not any(zones.values()), "Extra access areas")
+    if footprints or maps:
+        import check_outlet_plan
+
+        require(maps, "No independent coverage map")
+        check_outlet_plan.verify(maps, footprints, elements)
+        maps.clear()
     if "supply_outlets" in spec:
         screens = {
             tag: r for z in survey["issued"].values() for tag, r in z["outlets"].items()
         }
         states = [v for r in screens.values() for v in r["states"].values()]
+        detail = {}
+        if footprints:
+            groups = [list(c["outlets"].values()) for c in survey["issued"].values()]
+            detail = dict(
+                minimum_wall_m=min(r["wall_m"] for r in screens.values()),
+                minimum_room_coverage=min(
+                    math.fsum(r["states"][phase]["covered_m2"] for r in group)
+                    / math.fsum(r["assigned_m2"] for r in group)
+                    for group in groups
+                    for phase in ("clean", "unchanged_speed", "reset")
+                ),
+            )
         require(
             issue["outlet_screen"]
             == dict(
@@ -599,6 +633,7 @@ def verify(
                 max_nc_bound=max(v["nc_bound"] for v in states),
                 nearest_edge_m=min(r["near_m"] for r in screens.values()),
                 maximum_overrun_m=max(v["overrun_m"] for v in states),
+                **detail,
             ),
             "Outlet evidence rollup",
         )
