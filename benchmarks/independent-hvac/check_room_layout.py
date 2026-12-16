@@ -201,6 +201,11 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
         require(model and sha(model) == spec["ifc_sha256"], "Missing thermal reference")
         shell = check_room_thermal.Shell(model)
     units = {r["unit"] for r in survey["issued"].values()}
+    plant = spec.get("plant", {})
+    require(
+        set(source.get("services", {})) == {survey["issued"][k]["unit"] for k in plant},
+        "Unexpected plant attachments",
+    )
     for key, chosen in survey["issued"].items():
         require(("ventilation" in chosen) == (key in vent), "Wrong outdoor room " + key)
         if key in vent:
@@ -479,6 +484,23 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
                 exposed,
                 bays,
                 hoods,
+            )
+        require(("plant" in choice) == (key in plant), "Plant registration " + key)
+        if key in plant:
+            import check_room_plant
+
+            extra["plant"] = check_room_plant.verify(
+                spec,
+                key,
+                room,
+                p,
+                row["thermal"]["envelope"]["faces"],
+                thermal,
+                choice,
+                source,
+                plan,
+                elements,
+                printed,
             )
         results[key] = dict(
             unit=unit, load_w=load, access_m=equipment["access_m"], **facts, **extra

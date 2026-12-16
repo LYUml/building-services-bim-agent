@@ -148,14 +148,24 @@ def drawings(plan, receipt):
             k: 2.5 + 500 * max(units[k]["size"][:2]) / scale if k in units else 3.5
             for k in anchors
         }
-        tags = bank_annotation.tags(
-            page,
-            anchors,
-            frame,
-            inside + outlines,
-            offsets=offsets,
-            captions={k: [k] for k in anchors},
-        )
+        labels = {k: [k] for k in anchors}
+        outlined = False
+        try:
+            tags = bank_annotation.tags(
+                page,
+                anchors,
+                frame,
+                inside + outlines,
+                offsets=offsets,
+                captions=labels,
+            )
+        except ValueError:
+            for p in shapes.values():
+                routed_sheets.envelope(page, p, "H-UNIT")
+            tags = bank_annotation.leaders(
+                page, anchors, frame, outlines, [], offsets=offsets, captions=labels
+            )
+            outlined = True
         reserved = []
         for a, b in sorted(pairs.values(), key=lambda p: -math.dist(*p)):
             if math.dist(a, b) < 20:
@@ -174,8 +184,9 @@ def drawings(plan, receipt):
                 continue
         if not reserved:
             raise ValueError("Check service dimension clearance at " + tag)
-        for p in shapes.values():
-            routed_sheets.envelope(page, p, "H-UNIT")
+        if not outlined:
+            for p in shapes.values():
+                routed_sheets.envelope(page, p, "H-UNIT")
         for p in clearance.values():
             routed_sheets.envelope(page, p, "A-OPEN")
         page.text(

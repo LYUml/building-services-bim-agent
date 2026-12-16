@@ -75,6 +75,13 @@ def reselect(data, previous, order, study):
         names, ducts, nodes = members(source, tag, old["issued"][key])
         if any(observed["items"][mark]["pinned"] for mark in ducts | nodes):
             raise ValueError("Pinned component on released circuit " + tag)
+        if tag in original.get("services", {}):
+            targets = {row["target"] for row in original["services"][tag].values()}
+            targets.update(
+                k for k, r in plan["services"]["pipes"].items() if r["a"] == tag
+            )
+            if any(observed["services"]["items"][k].get("pinned") for k in targets):
+                raise ValueError("Pinned plant component on released circuit " + tag)
         room = rooms[key]
         limit = plan.get("ceiling_reserves", {}).get(key)
         if limit is not None:
@@ -92,6 +99,10 @@ def reselect(data, previous, order, study):
         )
         if set(fresh["circuits"]) != names or record["initial"]["unit"] != tag:
             raise ValueError("Room circuit identity changed " + key)
+        if "services" in fresh:
+            if set(fresh["services"]) != {tag} or tag not in source["services"]:
+                raise ValueError("Plant identity changed " + key)
+            source["services"][tag] = fresh["services"][tag]
         if "fans" in fresh:
             for fan, group in fresh["fans"].items():
                 if set(source["fans"][fan]["circuits"]) != set(group["circuits"]):
@@ -182,6 +193,7 @@ def snapshot(plan, observed, key):
         worst_pa=result["worst_pa"],
         **(dict(fan=result["fan"]) if "fan" in result else {}),
         **(dict(ventilation=result["ventilation"]) if "ventilation" in result else {}),
+        **(dict(plant=result["plant"]) if "plant" in result else {}),
         ducts=ducts,
         devices=devices,
     )
@@ -224,6 +236,22 @@ def compare(previous, source, plan, receipt, order):
                 raise ValueError("Protected room changed " + key)
             for mark in sorted(ducts | nodes):
                 stable(mark, before["items"][mark], receipt["items"][mark])
+            if unit in original.get("services", {}):
+                if original["services"][unit] != source["services"][unit]:
+                    raise ValueError("Protected plant specification " + unit)
+                for field, tag, record in (
+                    ("pipes", "a", unit),
+                    ("equipment", "target", unit),
+                ):
+                    for name, v in prior["services"][field].items():
+                        attached = (
+                            v[tag] == record
+                            if field == "pipes"
+                            else prior["service_design"]["selected"][name]["unit"]
+                            == record
+                        )
+                        if attached and v != plan["services"][field].get(name):
+                            raise ValueError("Protected service changed " + name)
             continue
         affected.update(circuits)
         a = snapshot(prior, before, key)

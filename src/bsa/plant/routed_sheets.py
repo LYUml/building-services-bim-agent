@@ -178,6 +178,16 @@ def floor(plan, receipt, index, name):
     lv = plan["levels"][index]
     nodes, ducts = floor_parts(plan, index)
     shapes = {tag: p for tag, p, _, _ in bodies(plan) if tag in nodes or tag in ducts}
+    pipes = {}
+    if any("pipe" in c for c in lv.get("air_openings", [])):
+        pipes = {
+            k: r for k, r in plan["services"]["pipes"].items() if r["floor"] == index
+        }
+        equipment = {
+            r["b"]: plan["services"]["equipment"][r["b"]] for r in pipes.values()
+        }
+        nodes = {**nodes, **equipment}
+        shapes.update({k: p for k, p, _, _ in bodies(dict(nodes=equipment, ducts={}))})
     outlines = [sh.Polygon(r["ring"]) for r in lv["boundaries"]]
     x, y, u, v = sh.total_bounds([*outlines, *shapes.values()])
     scale = next(
@@ -253,6 +263,22 @@ def floor(plan, receipt, index, name):
             page.line(*page.world(*points[i]), *page.world(*points[i + 2]), "H-CUT")
     branches = terminal_branches(plan)
     anchors = {}
+    if pipes:
+        from .routed_details import INK
+
+        page.text(
+            466,
+            538,
+            "L liquid    /    G gas    /    C condensate. See M-501 onwards.",
+            3.4,
+            True,
+        )
+        for k, (color, weight) in INK.items():
+            page.doc["layers"]["H-PIPE-" + k] = dict(color=color, lineweight=weight)
+        for mark, r in pipes.items():
+            live = receipt["services"]["items"][mark]
+            a, b = [page.world(*live[k][:2]) for k in ("start", "end")]
+            page.line(*a, *b, "H-PIPE-" + r["service"])
     for tag, r in ducts.items():
         ink = "H-SUPPLY" if r["system"] in ("S", "OA") else "H-EXTRACT"
         envelope(page, shapes[tag], ink)

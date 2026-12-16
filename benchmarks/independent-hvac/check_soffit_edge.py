@@ -56,16 +56,28 @@ def recover(room, records, north, clearance):
     return gap, keep, z, top, length, width
 
 
-def extents(native):
+def extents(native, source):
+    access = {}
+    diameters = {}
+    for groups in source.get("services", {}).values():
+        for kind, g in groups.items():
+            access[g["target"]] = g["access_m"]
+            for k in ("C",) if kind == "drain" else ("L", "G"):
+                dim = g[k]
+                diameters[dim["mark"]] = max(
+                    48.0, dim["od_mm"] + 2 * dim["insulation_mm"]
+                )
     for item in native["elements"]:
         if "service_body" in item:
             pts = item["service_body"]["vertices_m"]
             poly = sh.MultiPoint([q[:2] for q in pts]).convex_hull
+            if item["mark"] in access:
+                poly = poly.buffer(access[item["mark"]], join_style="mitre")
             lo = min(v[2] for v in pts)
             hi = max(v[2] for v in pts)
         else:
             a, b = [p["origin_m"] for p in item["connectors"]]
-            r = item["diameter_mm"] / 2000
+            r = max(item["diameter_mm"], diameters.get(item["mark"], 0)) / 2000
             dx, dy = b[0] - a[0], b[1] - a[1]
             span = math.hypot(dx, dy)
             if span > 1e-6:
@@ -126,7 +138,7 @@ def verify(model, source, native, plan, capture, issue, fields):
                 )
             )
     result = {}
-    parts = list(extents(native))
+    parts = list(extents(native, source))
     for key in sorted(keys):
         number = plan["room_numbers"][key]
         (room,) = [

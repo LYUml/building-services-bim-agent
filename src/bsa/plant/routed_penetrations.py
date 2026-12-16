@@ -13,7 +13,7 @@ def groups(plan):
     for i, lv in enumerate(plan["levels"]):
         for cut in lv.get("air_openings", []):
             tag = cut["duct"]
-            size = plan["ducts"][tag]["mm"]
+            size = cut["envelope_mm"] if "pipe" in cut else plan["ducts"][tag]["mm"]
             key = tuple(
                 round(v, 5)
                 for v in (size, 1000 * cut["opening_m"], 1000 * cut["depth_m"])
@@ -49,7 +49,7 @@ def detail(page, row, code, dimensions):
     page.text(
         15,
         y + 56,
-        f"{code}    /    D{diameter:g}     +     {(width - diameter) / 2:g} mm radial clearance",
+        f"{code}    /    D{diameter:g}     +     {(width - diameter) / 2:g} mm per side at centre",
         4.3,
         True,
     )
@@ -134,10 +134,18 @@ def drawings(plan, cover):
             477,
             511,
             [0, 39, 81, 179, 222, 282, 342, 400, 457],
-            ["Detail", "Plan", "Duct", "Wall", "X", "Y", "Z", "Square", "Depth"],
+            ["Detail", "Plan", "Run", "Wall", "X", "Y", "Z", "Square", "Depth"],
             rows,
             14,
         )
+        if any("pipe" in cut for _, items in batch for _, cut in items):
+            page.text(
+                304,
+                93,
+                "D for pipes is the reserved diameter including insulation or collar. Allow for drain fall. See M-501 onwards.",
+                3.3,
+                True,
+            )
         page.text(
             304,
             78,

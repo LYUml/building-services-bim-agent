@@ -144,6 +144,34 @@ The room search samples each confirmed exterior contact at intervals up to `step
 
 Inspect `room_layout.rooms.<key>.facade_search` and `room_layout.issued.<key>.ventilation` in plan.json. Earlier rooms constrain later ones. The bounded search can reject an otherwise feasible design. Rooms outside the specified set remain without dedicated paths. The [load change](#re-select-the-room-system-after-a-load-change) releases the affected room's recirculation, intake and exhaust together. Inspect both duct systems, M-401, the fan schedule and the outdoor air tables in the report. Issue and reopen all DWGs in sheet order, including additional M-600 sheets.
 
+### Connect a room unit to outdoor plant and a proposed air break
+
+In a `bsa.routed-layout/1` brief with `thermal` and `fan_control`, add a `plant` map for rooms with a confirmed exposed wall and full soffit. Each entry covers the recirculating cabinet. Separate outside air equipment still needs its own design. This example uses assumed products and dimensions for development. Replace the ratings, compatible indoor selections, pipe data, acceptable lengths, slope and service spaces with evidence for the actual operating conditions.
+
+```json
+{
+  "B": {
+    "cooling_w":2600, "heating_w":2600, "compatible":["Study M","Study H"],
+    "dx": {
+      "basis":"assumption", "source":"Illustrative pair and port offsets", "selection":"Study outdoor",
+      "size":[0.34,0.62,0.58], "access_m":0.28, "runs_m":[0.65,2.1,2.7,3.6], "minimum_m":2, "maximum_m":4.5,
+      "L":{"offset_m":-0.21, "nominal_mm":9.52, "bore_mm":7.92, "od_mm":9.52, "insulation_mm":10},
+      "G":{"offset_m":-0.04, "nominal_mm":15.88, "bore_mm":14.28, "od_mm":15.88, "insulation_mm":15}
+    },
+    "drain": {
+      "basis":"assumption", "source":"Illustrative gravity outlet after trap", "selection":"Proposed air break",
+      "size":[0.14,0.14,0.2], "access_m":0.09, "runs_m":[0.65,1.52,1.8], "grade":0.0125,
+      "boundary":"trapped_outlet_to_proposed_air_break", "manning_n":0.011, "density_kg_m3":1000, "latent_j_kg":2450000,
+      "C":{"offset_m":0.21, "nominal_mm":25, "bore_mm":24, "od_mm":32, "insulation_mm":6}
+    }
+  }
+}
+```
+
+The selected face sets the pipe direction. Measure `offset_m` from its centre along the other positive local horizontal axis and optional `height_offset_m` vertically upwards. The search evaluates direct horizontal refrigerant lines and a gravity run on that same face. It checks each room option against the wall, other services and maintenance spaces before issue. The condensate upper estimate uses the selected indoor cooling rating as latent duty. A larger unit can move all three connectors and both external endpoints. A load revision rechecks the match and resizes the estimate.
+
+For an explicit `bsa.routed-air/1` network, supply `passage` with `room` and `wall_guid` on each applicable group under `services.<unit>` to designate the single permitted crossing. Inspect M-101, M-401, M-501 onward, pipe schedules and the local pairing table after reopen. Wall reservations are proposals. Confirm structural and fire requirements, mounting, pipe selection, refrigerant charge, trap and downstream discharge separately. This route does not design offsets, risers or multiple indoor units on one refrigerant circuit.
+
 ### Re-select the room system after a load change
 
 For a changed use or internal gain, first establish the revised room load and recirculation requirement. Retain the first issue and receipt. Use a `bsa.routed-load-change/1` order **only when the room's whole local arrangement can be replaced**. Provide the new absolute load inputs for each affected room. Omit all positions, equipment choices and unaffected rooms. This example adds 210 W to room B in the preceding brief.
@@ -235,7 +263,7 @@ For an air coordination study only, the room entry may explicitly reserve the st
 {"cell":"F28-P004","use":"Coordination","basis":"Example only. Verify room use and slab edge on site.","soffit":"reserve_edge"}
 ```
 
-The missing strip must touch the perimeter along its length and fit entirely inside the project setback. The author then adds the specified clearance **beyond** the strip. A 1 mm gap and a 20 mm clearance reserve 21 mm along a straight wall. A partial floor, interior hole, multiple soffits, intervening structure, additional ceiling, unresolved vertical geometry, larger gap or proposed pipe service prevents this use. A normal cell without the option still needs full floor and soffit evidence.
+The missing strip must touch the perimeter along its length and fit entirely inside the project setback. The author then adds the specified clearance **beyond** the strip. A 1 mm gap and a 20 mm clearance reserve 21 mm along a straight wall. A partial floor, interior hole, multiple soffits, intervening structure, additional ceiling, unresolved vertical geometry or larger gap prevents this use. A cell with a reserved soffit edge cannot host the indoor pipe crossing. Direct routes in other rooms must clear this reserve in design and after reopen. A normal cell without the option still needs full floor and soffit evidence.
 
 Inspect SE- solids in Revit, H-EDGE on the plan, `soffit_edges` in the reopening evidence and the gap table in the report. Distances are measured in plan from the uncovered strip to the nearest modelled service or access zone at overlapping elevations. No allowance for unmodelled supports or installation deviations is implied. Use the same [native replay](#replay-the-native-files) to recover the strip independently from the IFC and the new Revit room boundaries.
 

@@ -61,7 +61,13 @@ def survey(path, source, native, plan):
     inventory = {e["mark"]: e for e in native["elements"]}
     limits = source["clearance"]
     openings = {}
-    for circuit in source["circuits"].values():
+    pipes = {}
+    for groups in source.get("services", {}).values():
+        for kind, group in groups.items():
+            for code in ("C",) if kind == "drain" else ("L", "G"):
+                dim = group[code]
+                pipes[dim["mark"]] = (code, dim, group.get("passage"))
+    for circuit in [*source["circuits"].values(), dict(ducts=pipes)]:
         for mark in circuit["ducts"]:
             element = inventory[mark]
             a, b = element["axis_m"]
@@ -69,18 +75,40 @@ def survey(path, source, native, plan):
             if axis.length < 1e-6:
                 continue
             diameter = element["diameter_mm"]
-            side = diameter / 1000 + 2 * limits["opening_margin_m"]
+            if mark in pipes:
+                code, dims, passage = pipes[mark]
+                diameter = max(48.0, dims["od_mm"] + 2 * dims["insulation_mm"])
             for j in index.query(axis, predicate="intersects"):
                 boundary, lo, hi, wall, valid = layers[j]
                 chord = axis.intersection(boundary)
                 if not isinstance(chord, sh.LineString) or chord.length <= 1e-6:
                     continue
+                side = diameter / 1000 + 2 * limits["opening_margin_m"]
                 z = a[2]
+                if mark in pipes:
+                    grade = (a[2] - b[2]) / axis.length
+                    ends = [
+                        a[2] - axis.project(sh.Point(p)) * grade for p in chord.coords
+                    ]
+                    z = sum(ends) / 2
+                    side = (
+                        math.ceil(
+                            1000
+                            * (abs(ends[0] - ends[-1]) + 2 * limits["opening_margin_m"])
+                            + diameter / math.cos(math.atan(grade))
+                            - 1e-6
+                        )
+                        / 1000
+                    )
                 if min(hi, z + side / 2) <= max(lo, z - side / 2):
                     continue
                 require(
                     valid
-                    and abs(z - b[2]) < 1e-6
+                    and (
+                        passage is not None and passage["wall_guid"] == wall.GlobalId
+                        if mark in pipes
+                        else abs(z - b[2]) < 1e-6
+                    )
                     and z - side / 2 >= lo + 0.01 - 1e-6
                     and z + side / 2 + max(0.01, limits["opening_head_m"]) <= hi + 1e-6
                     and all(
@@ -111,7 +139,13 @@ def survey(path, source, native, plan):
                     depth_m=chord.length,
                     diameter_mm=diameter,
                     shape=profile,
+                    **(dict(pipe=code, room=passage["room"]) if mark in pipes else {}),
                 )
+    for mark, (_, _, ref) in pipes.items():
+        require(
+            sum(1 for k, _ in openings if k == mark) == int(ref is not None),
+            "Pipe wall crossing " + mark,
+        )
     claimed = [
         (i, c) for i, level in enumerate(plan["levels"]) for c in level["air_openings"]
     ]
@@ -124,6 +158,12 @@ def survey(path, source, native, plan):
         v = openings[c["duct"], c["wall"]]
         require(
             c["approval"] == "required"
+            and c.get("pipe") == v.get("pipe")
+            and (
+                "pipe" not in v
+                or c["room"] == v["room"]
+                and abs(c["envelope_mm"] - v["diameter_mm"]) < 1e-6
+            )
             and c["probe"] == c["duct"] + "@" + c["wall"]
             and c["guid"] == v["wall"]
             and math.dist(c["centre_m"], v["centre_m"]) < 1e-5
@@ -202,6 +242,29 @@ def verify(model, source, native, plan, files, capture, fields):
                 require(len(matches) == 1, "Displaced air penetration")
                 paths.pop(matches[0])
             require(not paths, "Missing opening on " + name)
+            pipe_ids = {
+                k: v["pipe"]
+                for (k, _), v in openings.items()
+                if v["plan"] == name and "pipe" in v
+            }
+            if pipe_ids:
+                lines = list(cad.modelspace().query("LINE"))
+                for item in native["elements"]:
+                    tag = item["mark"]
+                    if tag not in pipe_ids:
+                        continue
+                    a, b = [tuple(c * 1000 for c in pt[:2]) for pt in item["axis_m"]]
+                    require(
+                        sum(
+                            1
+                            for line in lines
+                            if line.dxf.layer == "H-PIPE-" + pipe_ids[tag]
+                            and math.dist(line.dxf.start.vec2, a) < 0.01
+                            and math.dist(line.dxf.end.vec2, b) < 0.01
+                        )
+                        == 1,
+                        "Pipe plan centreline " + tag,
+                    )
             continue
         lines = defaultdict(list)
         for t in cad.modelspace().query('TEXT[layer=="H-NOTE"]'):

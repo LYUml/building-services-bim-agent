@@ -1090,7 +1090,9 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                     [
                         cut["duct"],
                         cut["wall"],
-                        f"{receipt['items'][cut['duct']]['mm']:g}",
+                        f"{cut['envelope_mm']:g}"
+                        if "pipe" in cut
+                        else f"{receipt['items'][cut['duct']]['mm']:g}",
                         f"{cut['opening_m'] * 1000:.2f}",
                         f"{width * 1000:.2f}",
                         f"{height * 1000:.2f}",
@@ -1098,14 +1100,23 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                         f"{cut['centre_m'][2] * 1000:.2f}",
                     ]
                 )
+        mixed = any(
+            "pipe" in c
+            for level in plan["levels"]
+            for c in level.get("air_openings", [])
+        )
         book.rows(
-            "Duct crossings in the reopened model",
-            "All dimensions in mm. Confirm the wall structure, sleeves, insulation and fire stopping. See M-401 onwards for surveyed coordinates.",
+            "Service crossings in the reopened model"
+            if mixed
+            else "Duct crossings in the reopened model",
+            "All in mm. D is duct bore or reserved pipe diameter including insulation or collar. Allow for drain fall. Check structure and fire stopping."
+            if mixed
+            else "All dimensions in mm. Confirm the wall structure, sleeves, insulation and fire stopping. See M-401 onwards for surveyed coordinates.",
             [42, 186, 259, 326, 410, 504, 600, 698],
             [
-                "Duct",
+                "Run" if mixed else "Duct",
                 "Wall",
-                "Bore",
+                "D" if mixed else "Bore",
                 "Proposed",
                 "Width",
                 "Height",
@@ -1250,4 +1261,37 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             thermal_tables(book, plan, study)
         if "ventilation" in study["brief"]:
             ventilation_tables(book, plan, study)
+        if "plant" in study["brief"]:
+            pairs = []
+            for key, group in study["brief"]["plant"].items():
+                record = study["issued"][key]["plant"]
+                req = study["rooms"][key]["thermal"]["required"]
+                pairs.append(
+                    [
+                        plan["room_numbers"][key],
+                        record["unit"],
+                        record["targets"]["dx"],
+                        record["targets"]["drain"],
+                        record["wall"],
+                        *[
+                            f"{req[k]:.1f} / {group[k]:.1f}"
+                            for k in ("cooling_w", "heating_w")
+                        ],
+                    ]
+                )
+            book.rows(
+                "Local plant pairing",
+                "Room demand with reserve / proposed outdoor capacity in W. Check compatibility, access, wind, sound and supports. Verify drainage downstream.",
+                [42, 124, 204, 301, 394, 480, 646],
+                [
+                    "Room",
+                    "Indoor",
+                    "Outdoor",
+                    "Air break",
+                    "Wall",
+                    "Total cooling",
+                    "Heating",
+                ],
+                pairs,
+            )
     return book.finish()

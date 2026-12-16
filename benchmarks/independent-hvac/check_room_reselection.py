@@ -41,6 +41,7 @@ def same(mark, left, right):
 def observed(layout, inventory, key, axes, source, spec, saved):
     row = layout[key]
     mark = row["unit"]
+    require(saved.get("plant") == row.get("plant"), "Plant change snapshot " + key)
     require(
         saved.get("ventilation") == row.get("ventilation"),
         "Outdoor air snapshot " + key,
@@ -149,12 +150,12 @@ def compare(
             {
                 k: v
                 for k, v in src.items()
-                if k not in {"nodes", "circuits", "source", "fans"}
+                if k not in {"nodes", "circuits", "source", "fans", "services"}
             }
             == {
                 k: v
                 for k, v in old.items()
-                if k not in {"nodes", "circuits", "source", "fans"}
+                if k not in {"nodes", "circuits", "source", "fans", "services"}
             }
             and src.get("fans", {}).keys() == old.get("fans", {}).keys()
             for src in designs
@@ -208,17 +209,29 @@ def compare(
         if key not in requested:
             require(
                 initial.keys() == after.keys()
+                and initial.get("plant") == after.get("plant")
+                and old.get("services", {}).get(root)
+                == new.get("services", {}).get(root)
                 and initial.get("thermal") == after.get("thermal")
                 and initial.get("fan") == after.get("fan")
                 and initial.get("ventilation") == after.get("ventilation")
                 and all(
                     abs(after[k] - v) < 1e-5
                     for k, v in initial.items()
-                    if k not in {"unit", "thermal", "fan", "ventilation"}
+                    if k not in {"unit", "thermal", "fan", "ventilation", "plant"}
                 ),
                 "Protected room change " + key,
             )
             unchanged += 2 * initial["pairs"] + (2 if "ventilation" in initial else 0)
+            for kind, g in old.get("services", {}).get(root, {}).items():
+                for name in [
+                    g["target"],
+                    *[
+                        g[k]["mark"]
+                        for k in (("C",) if kind == "drain" else ("L", "G"))
+                    ],
+                ]:
+                    same(name, inventory[0][name], inventory[1][name])
             for c in circuits:
                 require(
                     old["circuits"][c] == new["circuits"][c]

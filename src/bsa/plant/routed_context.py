@@ -285,20 +285,47 @@ def context(plan, data, source):
     if assigned != rooms.keys():
         raise ValueError("Unserved rooms " + str(sorted(rooms.keys() - assigned)))
     ceiling_reserve.apply(plan, source, rooms, rows)
+    service_cuts = []
     if "services" in source:
-        from . import routed_piping
+        from . import routed_piping, routed_sleeves, room_thermal
 
         scene = [obj for values in floors.values() for obj in values]
         scene.extend(held)
         scene.extend(dict(r, category="area", id=key) for key, r in rooms.items())
+        allowed = {}
+
+        def check(equipment, pipes):
+            if not allowed:
+                allowed.update(routed_sleeves.permissions(source["services"], rooms))
+                if allowed:
+                    selected = {r["key"]: r for r, _ in allowed.values()}
+                    if any(
+                        "cell" not in source["rooms"][k]
+                        or "soffit_edge" in r
+                        or k in plan.get("ceiling_reserves", {})
+                        for k, r in selected.items()
+                    ):
+                        raise ValueError(
+                            "Use a verified wall cell and clear soffit for interior service pipes"
+                        )
+                    room_thermal.conditions(data, selected)
+            if not allowed:
+                return pipe_space(plan, equipment, pipes, scene, policy)
+            service_cuts[:] = routed_sleeves.review(
+                plan, equipment, pipes, scene, policy, allowed
+            )
+
         plan["pipe_checks"] = routed_piping.route(
             plan,
             source["services"],
-            lambda equipment, pipes: pipe_space(plan, equipment, pipes, scene, policy),
+            check,
         )
     plan["levels"] = []
     for floor in ordered:
         cuts = obstacles(plan, floors[floor], rows, policy)
+        if service_cuts:
+            cuts.extend(c for c in service_cuts if rooms[c["room"]]["floor"] == floor)
+            routed_sleeves.clearance(cuts)
         scene, probes = routed_openings.context(data, plan, floor)
         level = bank_space.context(scene, levels[floor], {"banks": [{"cuts": cuts}]})
         if probes:
@@ -331,6 +358,8 @@ def context(plan, data, source):
     if any("soffit_edge" in r for r in plan.get("room_cells", {}).values()):
         from . import soffit_edge
 
+        if "services" in plan:
+            rows.extend(routed_sleeves.extents(**plan["services"]))
         soffit_edge.embed(plan, rows)
     for level in plan["levels"]:
         for r in level["boundaries"]:

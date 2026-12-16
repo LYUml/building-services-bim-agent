@@ -12,8 +12,6 @@ def embed(plan, rows):
         if "soffit_edge" not in evidence:
             continue
         edge = dict(evidence["soffit_edge"])
-        if "services" in plan:
-            raise ValueError("Resolve the partial soffit before routing pipes")
         level = plan["storeys"].index(evidence["storey"])
         mark = "SE-" + key
         keep = sh.from_wkt(edge["wkt"])
@@ -66,18 +64,27 @@ def check_solid(zone, rec, label):
     return p
 
 
-def service_extents(items, bays):
+def service_extents(items, bays, services=None):
+    from .routed_sleeves import section
+
+    services = services or {}
     for tag, row in items.items():
         if row["native_class"] == "FamilyInstance":
             pts = row["service_body"]["vertices_m"]
             if not pts:
                 raise ValueError("Missing reopened body " + tag)
             footprint = sh.MultiPoint([v[:2] for v in pts]).convex_hull
+            if tag in services.get("equipment", {}):
+                footprint = footprint.buffer(
+                    services["equipment"][tag]["access_m"], join_style="mitre"
+                )
             z = [v[2] for v in pts]
             yield tag, footprint, min(z), max(z)
         else:
             a, b = row["axis_m"]
             r = row["diameter_mm"] / 2000
+            if tag in services.get("pipes", {}):
+                r = max(r, section(services["pipes"][tag]) / 2000)
             axis = sh.LineString([a[:2], b[:2]])
             yield (
                 tag,
@@ -104,7 +111,9 @@ def verify(plan, capture, items):
         v["mark"] for v in targets.values()
     }:
         raise ValueError("Missing or repeated soffit edge")
-    parts = list(service_extents(items, capture.get("access_zones", [])))
+    parts = list(
+        service_extents(items, capture.get("access_zones", []), plan.get("services"))
+    )
     checks = {}
     for key, edge in targets.items():
         record = by_mark[edge["mark"]]

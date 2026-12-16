@@ -16,7 +16,7 @@ from bsa.split_system import ifc_cells
 from . import room_trees, routed_air, routed_context, room_thermal, routed_fans
 from .routed_air import fields
 from .wenta import number
-from . import room_outdoor
+from . import room_outdoor, room_plant
 
 SCHEMA = "bsa.routed-layout/1"
 SCOPE = "local_recirculation_only"
@@ -27,7 +27,7 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
-        "thermal fan_control ventilation",
+        "thermal fan_control ventilation plant",
     )
     if (
         spec["schema"] != SCHEMA
@@ -50,6 +50,8 @@ def validate(spec, sha):
         room_thermal.validate(spec["thermal"], spec)
     if "ventilation" in spec:
         room_outdoor.validate(spec)
+    if "plant" in spec:
+        room_plant.validate(spec)
     for key, load in spec["loads"].items():
         routed_air.identity(key)
         if "thermal" in spec:
@@ -436,7 +438,13 @@ def local(spec, room, index, scene, record, protected=()):
                         trials,
                     )
                     choices.append((score, partial, result))
-        if choices and outdoor:
+        if choices and room["key"] in spec.get("plant", {}):
+            choices = room_plant.select(
+                spec, room, index, scene, choices, outdoor, record
+            )
+            if not choices:
+                rejects["No room layout with exterior plant and gravity route"] += 1
+        elif choices and outdoor:
             choices = room_outdoor.select(spec, choices, outdoor, record)
             if not choices:
                 rejects["No paired ventilation route clear of the local system"] += 1
@@ -531,6 +539,8 @@ def audit(data, study, plan):
         )
     if "ventilation" in spec:
         room_outdoor.audit(spec, rooms, levels, plan, current)
+    if "plant" in spec:
+        room_plant.audit(spec, study, rooms, levels, current, plan)
     study["issued"] = current
     for _, item in room_outdoor.equipment(current):
         mark = item["unit"]

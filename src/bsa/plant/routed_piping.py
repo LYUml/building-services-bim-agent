@@ -29,8 +29,14 @@ def validate(tag, kind, group):
             if kind == "drain"
             else "L G minimum_m maximum_m"
         ),
-        "coil" if kind == "drain" else "",
+        "coil passage" if kind == "drain" else "passage",
     )
+    if "passage" in group:
+        ref = group["passage"]
+        fields(ref, "room wall_guid")
+        identity(ref["room"])
+        if not isinstance(ref["wall_guid"], str) or not ref["wall_guid"].strip():
+            raise ValueError("Identify the surveyed exterior wall at " + tag)
     for k in ("source", "selection"):
         value = group[k]
         if not (
