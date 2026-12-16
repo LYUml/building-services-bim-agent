@@ -147,6 +147,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             protect_routes=policy in {"shared-revision/2", "shared-revision/3"},
             refine=policy == "shared-revision/3",
             review_margins="pressure_study" in prior_record,
+            bounded_margins="search_pa" in prior_record.get("pressure_study", {}),
             review_contact="wet_hold_h" in prior_record,
             review_prestart="prestart_study" in prior_record,
             review_register="control_register"

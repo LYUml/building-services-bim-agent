@@ -182,8 +182,8 @@ def solve(net, air, side):
     return result
 
 
-def larger_bores(ducts, air, paths, loads, *, main_limit=400):
-    """Minimum extra barrel area to relieve the given terminal deficits."""
+def bore_options(ducts, air, main_limit):
+    """Offer the same discrete sizes for required and optional pressure relief."""
     offers = {}
     for k, d in ducts.items():
         offers[k] = []
@@ -197,6 +197,12 @@ def larger_bores(ducts, air, paths, loads, *, main_limit=400):
                     offers[k].append(
                         (relief, math.pi * d["m"] * (mm - d["mm"]) / 1000, mm)
                     )
+    return offers
+
+
+def larger_bores(ducts, air, paths, loads, *, main_limit=400):
+    """Minimum extra barrel area to relieve the given terminal deficits."""
+    offers = bore_options(ducts, air, main_limit)
     changes = []
     for k, mm in pressure.minimum_surface(paths, loads, offers).items():
         changes.append(dict(duct=k, before_mm=ducts[k]["mm"], after_mm=mm))

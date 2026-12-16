@@ -127,6 +127,7 @@ def compare(
     protect_routes=True,
     refine=True,
     review_margins=True,
+    bounded_margins=True,
     review_contact=True,
     review_register=True,
     review_prestart=True,
@@ -375,7 +376,15 @@ def compare(
         from . import bank_relief
 
         selected, response["pressure_study"] = bank_relief.compare(
-            m, b, selected, candidates, accepted, attempts, test, basis
+            m,
+            b,
+            selected,
+            candidates,
+            accepted,
+            attempts,
+            test,
+            basis,
+            bounded=bounded_margins,
         )
     if selected and startup and review_prestart and not legacy:
         from . import bank_prestart

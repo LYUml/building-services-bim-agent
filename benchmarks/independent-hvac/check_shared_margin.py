@@ -1,5 +1,6 @@
-"""Compare parent and fixed-flow duct trials independently on the KIT study."""
+"""Check fixed-flow duct trials and their handoff to the final control study."""
 
+from copy import deepcopy
 import math
 import re
 from collections import Counter
@@ -14,13 +15,15 @@ def close(a, b):
     return abs(a - b) < 0.001
 
 
-def check_bank(air, unit):
+def check_bank(air, unit, bounds=None):
     """Rebuild flow paths from endpoints. Use the independent Colebrook iteration."""
     net = unit["network"]
     ducts = net["ducts"]
     graph = nx.Graph()
     area = 0.0
     losses = {}
+    minimum = {}
+    cap = max(d["mm"] for d in ducts.values() if d["role"] == "main")
     for key, d in ducts.items():
         length = math.dist(d["start"], d["end"])
         require(
@@ -32,6 +35,13 @@ def check_bank(air, unit):
         _, gradient, local = reference["loss"](air, d["q"], d["mm"])
         losses[key] = length * gradient + local
         require(close(losses[key], d["pa"]), "section loss " + key)
+        if bounds is not None:
+            minimum[key] = losses[key]
+            if d["role"] in {"weather", "main"}:
+                for mm in air["duct_mm"]:
+                    if d["mm"] < mm <= (cap if d["role"] == "main" else 400):
+                        _, g, k = reference["loss"](air, d["q"], mm)
+                        minimum[key] = min(minimum[key], length * g + k)
     require(nx.is_tree(graph), "ambiguous duct tree")
     config = next(u for u in air["units"] if u["id"] == unit["unit"])
     power = 0.0
@@ -40,6 +50,7 @@ def check_bank(air, unit):
     require(net["roles"].keys() == net["end_losses"].keys(), "terminal coverage")
     for i, (code, prefix) in enumerate((("S", "OA"), ("E", "EA"))):
         pa = {}
+        floor = {}
         served = Counter()
         for mark, loss in net["end_losses"].items():
             if mark[0] != code:
@@ -62,6 +73,10 @@ def check_bank(air, unit):
                 "index route " + mark,
             )
             pa[mark] = air["unit_pa"][i] + loss + math.fsum(losses[k] for k in path)
+            if bounds is not None:
+                floor[mark] = (
+                    air["unit_pa"][i] + loss + math.fsum(minimum[k] for k in path)
+                )
         require(
             served == {k: r["count"] for k, r in unit["rooms"].items()},
             "room count " + code,
@@ -84,7 +99,12 @@ def check_bank(air, unit):
         clean = max(pa.values())
         inc = air["filter_loading"]["added_pa"][code]
         power += clean * q / air["fan_eff"]
-        sides["AH" + unit["tag"] + "/" + code] = (
+        name = "AH" + unit["tag"] + "/" + code
+        if bounds is not None:
+            # The least-loss sizes are simultaneous on a fixed-flow tree.
+            # The index terminal can change after an increase upstream.
+            bounds[name] = min(inc, max(0.0, limit - inc - max(floor.values())))
+        sides[name] = (
             pa,
             clean,
             inc,
@@ -125,6 +145,9 @@ def compare_geometry(old, new, air, study):
                     "heat_supply_c",
                     "heights",
                     "winter_limit",
+                    "startup",
+                    "coil_contact",
+                    "prestart",
                 )
             ),
             "rooms or controls changed",
@@ -183,8 +206,10 @@ def compare_geometry(old, new, air, study):
         "bore change inventory",
     )
     totals = []
+    bounds = {} if "search_pa" in study else None
+    shortfall = {}
     for i, (key, plan) in enumerate((("before", old), ("after", new))):
-        results = [check_bank(air, u) for u in plan["banks"]]
+        results = [check_bank(air, u, None if i else bounds) for u in plan["banks"]]
         area = sum(v[0] for v in results)
         power = sum(v[1] for v in results)
         sides = {k: r for _, _, group in results for k, r in group.items()}
@@ -194,6 +219,12 @@ def compare_geometry(old, new, air, study):
             and close(power, study["fan_w"][i]),
             "area or fan input " + key,
         )
+        if bounds is not None:
+            require(
+                study["search_pa"].keys() == bounds.keys() == sides.keys()
+                and all(close(study["search_pa"][k], v) for k, v in bounds.items()),
+                "independent bore limits",
+            )
         for mark, (pa, clean, inc, reserve, spare) in sides.items():
             row = study[key][mark]
             require(
@@ -205,7 +236,10 @@ def compare_geometry(old, new, air, study):
                 and close(spare, row["margin_pa"]),
                 "pressure evidence " + mark,
             )
-            require(spare + 0.001 >= (inc if i else 0), "loaded headroom " + mark)
+            goal = bounds[mark] if bounds is not None else inc
+            require(spare + 0.001 >= (goal if i else 0), "loaded headroom " + mark)
+            if i and inc > spare + 1e-7:
+                shortfall[mark] = inc - spare
         totals.append((area, power, min(v[-1] for v in sides.values())))
     (a, p, spare), (b, q, now) = totals
     require(b > a and q < p and now + 0.001 >= spare, "duct trade-off")
@@ -214,6 +248,7 @@ def compare_geometry(old, new, air, study):
         extra_m2=round(b - a, 4),
         saved_w=round(p - q, 4),
         margin_pa=[round(x, 4) for x in (spare, now)],
+        **({"optional_gap_pa": shortfall} if shortfall else {}),
     )
 
 
@@ -265,6 +300,42 @@ def proposed_power(plan, air, captured):
         "ventilation fan readback",
     )
     return result
+
+
+def issued_design(rec, name, expected, final, brief):
+    """A later prestart choice may add only the scheduled control on active units."""
+    next_step = rec.get("prestart_study")
+    if next_step:
+        require(next_step["parent"] == name, "wrong control parent")
+    if not next_step or next_step["status"] == "retained":
+        require(rec["selected"] == name and expected == final, "fixed duty decision")
+        return
+    air = brief["shared_alternative"]["shared_air"]
+    rule = dict(
+        policy="first_hour_wet_bypass",
+        hour_end=min(brief["simulation"]["operating_hours"]),
+        limit_w=air["room_w"],
+    )
+    require(
+        next_step["status"] == "selected"
+        and not next_step["holds"]
+        and next_step["rule"] == rule
+        and next_step["dispatch"]
+        and rec["selected"] == "prestart"
+        and rec["attempts"]["prestart"]["parent"] == name,
+        "prestart selection",
+    )
+    proposal = deepcopy(expected)
+    active = set()
+    for bank in proposal["banks"]:
+        key = "AH" + bank["tag"]
+        require("prestart" not in bank, "control already applied")
+        if key in next_step["dispatch"]:
+            active.add(key)
+            bank["prestart"] = rule
+    require(
+        active == next_step["dispatch"].keys() and proposal == final, "control handoff"
+    )
 
 
 def audit(root, data, sources, brief, watts, text, energy_check):
@@ -331,11 +402,21 @@ def audit(root, data, sources, brief, watts, text, energy_check):
             )
         )
     require(
-        study["status"] == ("selected" if safe else "retained")
-        and rec["selected"] == ("resize" if safe else parent)
-        and read(root / "plan.json") == plans[int(safe)],
-        "fixed duty decision",
+        study["status"] == ("selected" if safe else "retained"), "fixed duty selection"
     )
+    issued_design(
+        rec,
+        "resize" if safe else parent,
+        plans[int(safe)],
+        read(root / "plan.json"),
+        brief,
+    )
+    if gaps := stats.get("optional_gap_pa"):
+        require(
+            f"{len(gaps)} fans below the optional target" in text
+            and f"Largest gap {max(gaps.values()):.3f} Pa" in text,
+            "optional pressure shortfall",
+        )
     require(
         close(delta, study["effect"]["delta_kwh"])
         and close(peak, study["effect"]["delta_peak_kw"])

@@ -4,7 +4,7 @@ from copy import deepcopy
 import math
 
 from bsa.field import spaces
-from . import bank_filter, bank_graph, bank_rooms, bank_space, banks
+from . import bank_filter, bank_graph, bank_rooms, bank_space, banks, pressure
 
 NAME = "resize"
 
@@ -25,13 +25,44 @@ def duties(plan):
     return result
 
 
-def size(bank, air, rooms, scene):
+def search_targets(plan, air):
+    """Cap only the optional second increment at each fan's fixed-route limit.
+
+    All allowed increases can coexist hydraulically. Re-evaluate the index
+    across every terminal, including those off the original critical path.
+    Space, duty and annual acceptance remain separate checks.
+    """
+    targets = {}
+    loads = bank_filter.loading(air)
+    for bank in plan["banks"]:
+        perf = bank["performance"]
+        ducts = bank["network"]["ducts"]
+        cap = max(d["mm"] for d in ducts.values() if d["role"] == "main")
+        offers = bank_graph.bore_options(ducts, air, cap)
+        for side, row in perf["loaded"]["sides"].items():
+            if row["margin_pa"] < -1e-7:
+                raise ValueError(
+                    "Insufficient project fan reserve " + bank["tag"] + "/" + side
+                )
+            best, _, _ = pressure.surface_frontier(
+                perf["sides"][side]["paths"], row["path_pa"], offers
+            )[0]
+            targets["AH" + bank["tag"] + "/" + side] = min(
+                loads[side], max(0.0, perf["limits_pa"][side] - best)
+            )
+    return targets
+
+
+def size(bank, air, rooms, scene, targets=None):
     """Keep runouts, headroom, equipment, axis locations and occupied duties."""
     perf = bank["performance"]
     net = bank["network"]
     paths = {}
     deficits = {}
-    for side, load in bank_filter.loading(air).items():
+    goals = bank_filter.loading(air)
+    if targets is not None:
+        goals = {s: targets["AH" + bank["tag"] + "/" + s] for s in goals}
+    for side, load in goals.items():
         if load == 0:
             continue
         paths.update(perf["sides"][side]["paths"])
@@ -50,7 +81,7 @@ def size(bank, air, rooms, scene):
     )
     for side, row in updated["loaded"]["sides"].items():
         if (
-            row["margin_pa"] + 1e-7 < row["added_pa"]
+            row["margin_pa"] + 1e-7 < goals[side]
             or updated["sides"][side]["paths"] != perf["sides"][side]["paths"]
             or row["terminal_lps"] != perf["loaded"]["sides"][side]["terminal_lps"]
         ):
@@ -78,7 +109,7 @@ def size(bank, air, rooms, scene):
     return changes
 
 
-def alternative(model, b, original):
+def alternative(model, b, original, targets=None):
     """Rebuild all openings and recheck coordinated services on a separate proposal."""
     option = deepcopy(original)
     air = bank_rooms.conditions(b)
@@ -87,7 +118,7 @@ def alternative(model, b, original):
     rooms = {r["key"]: r for r in zones}
     changes = []
     for bank in option["banks"]:
-        changes.extend(size(bank, air, rooms, scene))
+        changes.extend(size(bank, air, rooms, scene, targets))
     if not changes:
         return None, []
     # A wider duct cannot silently trigger relocation of other services.
@@ -142,15 +173,22 @@ def review(base, trial):
     return dict(delta_kwh=delta, delta_peak_kw=peak, holds=holds)
 
 
-def compare(m, b, parent, candidates, results, attempts, test, basis):
+def compare(m, b, parent, candidates, results, attempts, test, basis, *, bounded=True):
     """Use one more project filter increment as a search target only."""
     source = candidates[parent]
     old = duties(source)
     record = dict(parent=parent, before=old, status="retained")
     if all(r["margin_pa"] + 1e-7 >= r["extra_pa"] for r in old.values()):
         return parent, dict(record, reason="Existing margins cover the search target")
+    targets = None
+    if bounded:
+        targets = record["search_pa"] = search_targets(source, bank_rooms.conditions(b))
+        if all(r["margin_pa"] + 1e-7 >= targets[k] for k, r in old.items()):
+            return parent, dict(
+                record, reason="Fixed routes already reach the available bore limits"
+            )
     try:
-        option, changes = alternative(m, b, source)
+        option, changes = alternative(m, b, source, targets)
     except ValueError as exc:
         return parent, dict(record, reason=str(exc), status="infeasible")
     if option is None:
@@ -270,6 +308,14 @@ def report(record, page, row, text, checks):
                 else "Both comfort checks, occupied shortfall and service checks retained."
             )
             text(36, 407, textwrap.shorten(outcome, width=117, placeholder=" ..."))
+            gaps = [before[k]["extra_pa"] - r["margin_pa"] for k, r in after.items()]
+            if max(gaps) > 1e-7:
+                text(
+                    36,
+                    427,
+                    "At the available bore limit    /    %d fans below the optional target    /    Largest gap    %.3f Pa"
+                    % (sum(v > 1e-7 for v in gaps), max(gaps)),
+                )
         else:
             for i, line in enumerate(textwrap.wrap(study["reason"], width=112)[:3]):
                 text(36, 365 + 18 * i, line)

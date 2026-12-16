@@ -87,9 +87,28 @@ Sizing keeps `fan_reserve_pa` available at the higher loss, revises main or weat
 
 For a reviewed shared-air design with a filter increment, `bsa_deliver_hvac` now tests one more option before native issue. The aim is to retain as much spare pressure on each loaded side as one further increment on that side. This is a search target. It changes neither the specified dirty filter nor the project reserve. An increment of zero requests no extra margin on that side. A plant without controlled volume and the declared loss has no such comparison.
 
+If the permitted bores cannot meet the extra target, the design now calculates an attainable limit for each fan. It evaluates the whole tree at the specified flows, including branches that might become critical. The requested extra pressure stays visible next to the calculated margin. `pressure_study.search_pa` records the smaller of that request and the hydraulic limit. The design then minimises added barrel area to reach those values. The search cannot trade away any of the original reserve. An unchanged maximum on one fan no longer stops work on the others.
+
 The trial holds occupied flows, runouts, fan selection, controller, centres and the largest allowed main diameter in each group. It selects catalogue sizes on the common tree to minimise added straight surface. It rebuilds openings and checks the service clearances, internal crossings, separate ventilation, exterior units, refrigerant and drainage. A conflict or lack of sizes retains the reviewed parent with a reason in `study/comparison.json` under `pressure_study`. A valid trial has a separate proposal hash and annual run in `study/resize`. Automatic selection requires all service gates, a reduction exceeding 0.1 kWh at the clean duty, no increase in peak hourly demand, no room with more occupied unmet hours and no reduction in comfortable hours at either assumed air speed in any room.
 
 Read **Fan margin and duct material** in the performance report alongside the indexed paths, fan duties and annual balance. Compare the straight duct surface separately from electricity. The area excludes fittings and insulation and does not establish cost. No filter replacement schedule, measured air movement or measured savings can be inferred from this comparison. Reopening reruns the selected duty. Review of a sealed package reproduces the selection policy recorded with that issue, including prior issues with no margin study.
+
+### Full-floor pressure and control replay
+
+Use project-relative paths in MCP arguments. For CLI use from another directory, set `BSA_PROJECT_ROOT` to the external project and pass absolute paths for the IFC, brief, EPW, prior issue and outputs. CLI paths otherwise resolve from the shell's working directory.
+
+Use the two briefs and the [KIT floor procedure](#reduce-a-coincident-cooling-and-reheat-peak) below with separate new outputs. Supply the new first manifest and its folder to the change. Retain both original input digests and an immutable copy of each readback. The following two simulations use the same operating hours, loads and weather for each parent and trial. They measure the effect of the bores separately from the subsequent preconditioning control.
+
+| Brief | Parent | Parent area m² | Proposed area m² | Clean fans before and after W | Lower annual electricity kWh | Lower peak kW |
+|---|---|---:|---:|---:|---:|---:|
+| Original | selective | 127.43 | 142.07 | 1,616.02 to 1,540.91 | 322.72 | 0.0524 |
+| Two desks added | lower | 127.86 | 142.73 | 1,626.53 to 1,549.58 | 331.46 | 0.0542 |
+
+Each trial increased 26 diameters and took the minimum spare pressure after the mandatory 20 Pa filter allowance and 30 Pa reserve from 0.099 to 19.093 Pa. AH02W/E and AH03E/E were 0.907 and 0.060 Pa short of the optional 20 Pa respectively. The pressure calculation uses the stated common resistance. The larger discharge ducts on both branches carried 0.546 m/s at their outside air quantities. Confirm hood free area, installed pressure loss, wind and exhaust re-entry separately. Duct velocity by itself cannot predict the discharge jet.
+
+Both complete transfers were reopened. The first and changed issues contained nine DWGs each, 2,941 and 2,942 editable entities, 424 Revit ports and 136 displayed air quantities. The 17 conditioned offices and the separate ventilation were retained. The new programme raised room 207 from four people to six. Its two pairs changed from OMNI8 to OMNI10 and from 230 to 240 L/s in total. Occupied unmet hours fell from 31.17 to zero. Comfortable hours at the two assumed air speeds changed from 3,137 to 3,126 and from 2,807 to 3,000. Coverage fell from 99.55% to 98.09%. The unchanged-room check protected the other 16 offices.
+
+After preconditioning and native replay the two annual estimates were **19,527.677 and 19,671.353 kWh**. Peaks were 18.9617 and 19.0903 kW. Against the preceding BSA issues with the same briefs and preconditioning, the savings were 322.707 and 331.445 kWh. No office lost a comfortable hour at either speed for the same brief. The difference from the table includes the subsequent control and host replay. Fabrication cost, net benefit after installation and field performance remain open.
 
 ## Local condensate connections
 

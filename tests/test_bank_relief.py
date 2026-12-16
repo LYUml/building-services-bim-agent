@@ -36,7 +36,7 @@ def annual():
     )
 
 
-def choose(m, b, parent, result):
+def choose(m, b, parent, result, *, bounded=True):
     base = annual()
     seen = []
 
@@ -55,6 +55,7 @@ def choose(m, b, parent, result):
         {"reset": dict(reset="warmest", trim_target={}, flow_floors={})},
         test,
         None,
+        bounded=bounded,
     )
     assert before == parent and base == annual()
     return name, proof, seen
@@ -99,8 +100,8 @@ def test_independent_pressure_area_and_openings(monkeypatch, load):
         compare_geometry(parent, wrong, air, proof)
 
 
-def test_rollback_when_no_bores_remain_or_access_is_lost(monkeypatch):
-    name, proof, seen = choose(*example(15), annual())
+def test_keep_legacy_replay_and_rollback_when_access_is_lost(monkeypatch):
+    name, proof, seen = choose(*example(15), annual(), bounded=False)
     assert name == "reset" and not seen and "No remaining bore" in proof["reason"]
     m, b, parent = example()
 
@@ -115,6 +116,76 @@ def test_rollback_when_no_bores_remain_or_access_is_lost(monkeypatch):
     )
     name, proof, seen = choose(m, b, parent, annual())
     assert name == "reset" and proof["status"] == "infeasible" and not seen
+
+
+def test_fixed_route_limit_does_not_cancel_another_fan_or_relax_the_brief(monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks/independent-hvac")
+    )
+    from check_shared_margin import compare_geometry
+
+    m, b, plan = example(15)
+    name, proof, [option] = choose(m, b, plan, dict(annual(), hvac_kwh=1190))
+    assert name == "resize"
+    air = dict(b["shared_air"], rho=b["loads"]["rho"])
+    checked = compare_geometry(plan, option, air, proof)
+    assert checked["saved_w"] > 0 and checked["extra_m2"] > 0
+    assert len(checked["optional_gap_pa"]) == 1
+    (mark,) = checked["optional_gap_pa"]
+    assert mark.endswith("/E") and 0 < proof["search_pa"][mark] < 15
+    for tag, row in proof["after"].items():
+        assert row["extra_pa"] == 15
+        assert row["reserve_pa"] == air["fan_reserve_pa"]
+        assert row["margin_pa"] + 1e-7 >= proof["search_pa"][tag]
+        if tag != mark:
+            assert proof["search_pa"][tag] == 15
+    wrong = deepcopy(proof)
+    wrong["search_pa"][mark] -= 1
+    with pytest.raises(ValueError, match="bore limits"):
+        compare_geometry(plan, option, air, wrong)
+    wrong.pop("search_pa")
+    with pytest.raises(ValueError, match="loaded headroom"):
+        compare_geometry(plan, option, air, wrong)
+    name, proof, seen = choose(m, b, option, annual())
+    assert name == "reset" and not seen and "bore limits" in proof["reason"]
+    name, proof, [_] = choose(m, b, plan, annual())
+    assert name == "reset" and proof["effect"]["holds"] == ["electricity"]
+    plan["banks"][0]["performance"]["loaded"]["sides"]["E"]["margin_pa"] = -0.1
+    with pytest.raises(ValueError, match="project fan reserve"):
+        choose(m, b, plan, annual())
+
+
+def test_only_following_approved_prestart_may_change_fixed_duty_plan(monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks/independent-hvac")
+    )
+    from check_shared_margin import issued_design
+
+    parent = {"banks": [dict(tag="G", size=100), dict(tag="H", size=150)]}
+    brief = dict(
+        shared_alternative=dict(shared_air=dict(room_w=0.0098)),
+        simulation=dict(operating_hours=[6, 7]),
+    )
+    rule = dict(policy="first_hour_wet_bypass", hour_end=6, limit_w=0.0098)
+    study = dict(
+        parent="resize", status="selected", holds=[], dispatch={"AHG": {}}, rule=rule
+    )
+    rec = dict(
+        selected="prestart",
+        prestart_study=study,
+        attempts={"prestart": {"parent": "resize"}},
+    )
+    final = deepcopy(parent)
+    final["banks"][0]["prestart"] = rule
+    issued_design(rec, "resize", parent, final, brief)
+    assert "prestart" not in parent["banks"][0]
+    with pytest.raises(ValueError, match="control parent"):
+        issued_design(rec, "reset", parent, final, brief)
+    for field, value in (("prestart", rule), ("size", 175)):
+        wrong = deepcopy(final)
+        wrong["banks"][1][field] = value
+        with pytest.raises(ValueError, match="control handoff"):
+            issued_design(rec, "resize", parent, wrong, brief)
 
 
 def test_no_repeat_if_loaded_margin_is_sufficient():
