@@ -78,16 +78,80 @@ def sheets(root, issue, files):
     return names
 
 
+def split_cases(report):
+    """Stop publication if a new simulation has no supported evidence layout."""
+    known = (
+        "base",
+        "near_rating",
+        "reference",
+        "alternative",
+        "initial",
+        "ground",
+        "partition",
+    )
+    for name, record in report.items():
+        if (
+            isinstance(record, dict)
+            and {"idf_sha256", "sql_sha256"}.intersection(record)
+            and name not in known
+        ):
+            raise ValueError("Unsupported annual case in split issue")
+    for name in known:
+        if not report.get(name):
+            if name == "base":
+                raise ValueError("Missing base simulation")
+            continue
+        record = report[name]
+        if (
+            not isinstance(record, dict)
+            or not {"idf_sha256", "sql_sha256"} <= record.keys()
+        ):
+            raise ValueError("Incomplete annual case " + name)
+        yield name, record
+
+
+def check_split_cases(entries, checked_hashes):
+    """Reconcile the verified copy with its annual receipts before accepting it."""
+    if "energy/annual.json" not in entries:
+        raise ValueError("Missing annual receipt in split issue")
+    for path, file in entries.items():
+        if path != "energy/annual.json" and not re.fullmatch(
+            r"Control/[0-9]+/annual\.json", path
+        ):
+            continue
+        annual = read(file)
+        for name, record in split_cases(annual):
+            prefix = path.removesuffix("annual.json") + name + "/"
+            required = (
+                "in.idf",
+                "model.idf",
+                "climate.epw",
+                "eplusout.sql",
+                "completion.json",
+                "engine.log",
+                "eplusout.end",
+                "eplusout.err",
+            )
+            if any(prefix + key not in entries for key in required):
+                raise ValueError("Missing published simulation evidence for " + name)
+            for key, expected in (
+                ("model.idf", record["idf_sha256"]),
+                ("eplusout.sql", record["sql_sha256"]),
+                ("climate.epw", annual["weather_sha256"]),
+            ):
+                if checked_hashes[prefix + key] != expected:
+                    raise ValueError(
+                        "Published simulation differs from annual receipt " + name
+                    )
+
+
 def split_year(root, folder, files):
     """Use recorded cases only. Never glob a work directory into the issue."""
     path = folder / "annual.json"
     if path not in files:
         raise ValueError("Annual receipt missing from issue")
     report = read(path)
-    for name in ("base", "near_rating", "reference", "alternative", "ground"):
-        if name not in report or not report[name]:
-            continue
-        scenario = report[name]
+    for name, scenario in split_cases(report):
         job = folder / name
         retain(files, root, job / "in.idf")
         retain(files, root, job / "model.idf", scenario["idf_sha256"])
@@ -210,6 +274,18 @@ def review_items(info, *, system=None):
         )
         if info.get(k) and info[k] != "pass"
     }
+    if study := info.get("partition_review"):
+        items["partition_review"] = {
+            "status": study["status"],
+            "unresolved_faces": sorted(
+                k for k, f in study["faces"].items() if "reason" in f
+            ),
+            "check": sorted(
+                k
+                for k, q in study.get("rooms", {}).items()
+                if q["study"]["status"] != "pass"
+            ),
+        }
     if ground := info.get("ground_review"):
         items["ground_review"] = {
             "status": ground["status"],
@@ -303,6 +379,8 @@ def verify(package, manifest_sha256):
         sha(p) != expected[k] for k, p in entries.items()
     ):
         raise ValueError("Changed or incomplete package contents")
+    if manifest.get("system") == "split":
+        check_split_cases(entries, expected)
     native = {"Air.rvt", "Performance.pdf"}
     for label in manifest["sheets"]:
         native.update({label + "/Drawing.dwg", label + "/Drawing.pdf"})

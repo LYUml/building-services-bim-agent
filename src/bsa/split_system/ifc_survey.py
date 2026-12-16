@@ -346,6 +346,14 @@ def inspect(model, out, brief):
                 ),
             )
             slab.prepare(building, source, building["zones"])
+        if building and "partition_study" in source["ifc"]:
+            from . import ifc_partition
+            from bsa.roomair import partition
+
+            building["partition_screen"] = data["partition_screen"] = (
+                ifc_partition.screen(paths[0], building, data["metres_per_input_unit"])
+            )
+            partition.prepare(building, source, building["zones"])
         if building and "sanitary_exhaust" in (source.get("split") or {}):
             from . import sanitary
 

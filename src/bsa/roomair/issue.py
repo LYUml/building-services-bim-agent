@@ -137,9 +137,10 @@ def run(
         raw = json.dumps(p, allow_nan=False).encode("utf8")
     levels = survey.prepare(m, b)
     rooms = survey.flatten(levels)
-    from . import slab
+    from . import slab, partition, partition_report
 
     ground = slab.prepare(m, b, rooms)
+    partitions = partition.prepare(m, b, rooms)
     if "control_study" in p:
         raise ValueError(
             "Recompute controls from the initial proposal and original task"
@@ -211,6 +212,8 @@ def run(
 
     equipment, settings = parallel.thermal(rooms, measured, b)
     extra = {"ground": ground} if slab.active(ground) else {}
+    if partition.active(partitions):
+        extra["partitions"] = partitions
     data = annual.annual(
         d / "energy", rooms, equipment, settings, weather, exe, targets, **extra
     )
@@ -242,6 +245,10 @@ def run(
     from bsa.spatial_review import review
 
     air_summary = {}
+    if partitions is not None:
+        air_summary["partition_review"] = data["partition_review"] = partition.summary(
+            partitions, data
+        )
     if ground is not None:
         air_summary["ground_review"] = data["ground_review"] = slab.summary(
             ground, data
@@ -482,6 +489,8 @@ def run(
         winter_weather.verify_report(text, data["winter_weather"])
         if ground is not None:
             slab.verify(text, data["ground_review"])
+        if partitions is not None:
+            partition_report.verify(text, data["partition_review"])
         if "room_program" in b:
             program.verify_report(text, data["base"]["zones"])
         if controlled:

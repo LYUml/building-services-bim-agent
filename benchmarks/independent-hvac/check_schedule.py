@@ -231,12 +231,12 @@ def replay(root, mode, trial=None):
                 starts[k] = startup_days(*duties, startup["hours_ending"])
                 stated = result["startup"][k]
                 case = study["attempts"][study["selected"] if trial is None else trial]
-                if mode == "ground":
+                if mode in ("ground", "partition"):
                     require(
                         trial is None
                         and mode not in case["cases"]
-                        and "ground_study" in brief["ifc"],
-                        "Ground sensitivity must follow selection",
+                        and mode + "_study" in brief["ifc"],
+                        mode + " sensitivity must follow selection",
                     )
                 else:
                     require(

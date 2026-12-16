@@ -30,10 +30,29 @@ def setup(tmp_path, monkeypatch):
         "M-101/Drawing.dwg",
         "M-101/Drawing.pdf",
         "inputs/brief.json",
-        "annual/eplusout.sql",
+        "energy/base/eplusout.sql",
+        "energy/base/model.idf",
+        "energy/base/in.idf",
+        "energy/base/climate.epw",
+        "energy/base/completion.json",
+        "energy/base/engine.log",
+        "energy/base/eplusout.err",
+        "energy/base/eplusout.end",
     ):
         p = write(root / name, name)
         files[p] = tr.sha(p)
+    base = root / "energy/base"
+    receipt = write(
+        root / "energy/annual.json",
+        dict(
+            base=dict(
+                idf_sha256=files[base / "model.idf"],
+                sql_sha256=files[base / "eplusout.sql"],
+            ),
+            weather_sha256=files[base / "climate.epw"],
+        ),
+    )
+    files[receipt] = tr.sha(receipt)
     for name in (
         "host/runner.py",
         "NativeReview/submitted.rvt",
@@ -103,7 +122,7 @@ def test_changed_package_never_verifies(setup, action):
     if action == "rename":
         d.rename(out / "other.rvt")
     if action == "edit":
-        write(out / "annual/eplusout.sql", "changed")
+        write(out / "energy/base/eplusout.sql", "changed")
     if action == "receipt":
         write(out / "transmittal.json", {})
     if action == "link":

@@ -141,6 +141,28 @@ The gap limit is an absolute modelling allowance in metres, capped at 0.05 for t
 
 Use `review-room-air` with the original IFC for source replay. For the fixed AccesS development task use `python benchmarks/independent-hvac/check_ground.py <delivery-folder> <original.ifc>` with the independent review dependencies. The reader checks the IFC triangles, construction, weather, unaffected inputs, SQL, report and Revit identifiers in the BCF. Its occupant rules apply to the tested room uses and hours only.
 
+## How sensitive is occupied comfort to the interior walls?
+
+Use `ifc.partition_study` in a scheduled split brief for an additional annual run of the selected design. Match each material name in the IFC exactly. The following numbers are development assumptions for the AccesS example. Use project evidence for other buildings.
+
+```json
+{
+  "basis": "assumption",
+  "source": "Opaque wall at doors. Verify board grades, conductivity and heat capacity.",
+  "properties": {
+    "Finishing Coating": {"w_mk": 0.24, "j_kgk": 840, "source": "Assume board conductivity for the thin gypsum finish. SAP 10.0 p137 for heat capacity."},
+    "FIBRAN gyps SUPER": {"w_mk": 0.24, "j_kgk": 840, "source": "Gyproc FireLine board proxy and SAP 10.0 p137."},
+    "FIBRAN GEO B-570": {"w_mk": 0.033, "j_kgk": 1450, "source": "B-570 declared at 10 C and SAP 10.0 p137 mineral wool assumption."}
+  }
+}
+```
+
+`survey-ifc-air` uses physical internal space boundaries, the wall's transverse layer usage and typed material density in kg/m³. A wall must cover the full room height and all contacts along the thermal face must have the same symmetric thermal assembly. The calculation uses gross host area across openings. It omits thermal bridges and stud paths. In a symmetric stack of at least four layers, an outer finish below 3 mm is combined with the adjoining layer on both sides. This approximation preserves resistance, mass and heat capacity per square metre. Other thin layers, uncertain units, gaps, overlaps, asymmetric or mixed constructions keep the default mass on that face. No eligible face holds the study.
+
+`deliver-hvac` changes only eligible interior wall constructions in `energy/partition`. Adiabatic exposure, ceilings, floors, controls, weather and equipment stay fixed. A simultaneous ground study runs separately against the same primary design. Results cannot be added together. The report shows both speed tests and identifies the wall numbers retaining default mass. Look up full face tags, wall GUIDs and unresolved reasons in `issue.json` under `partition_review`. See `inputs/building.json` under `partition_screen` for the original usage, material, layer and density STEP IDs. The BCF selects affected circuits for incomplete faces and failed comfort or unmet time tests. These comparisons cannot approve a design or establish savings.
+
+Use `review-room-air` with the original IFC. For the fixed development task also run `python benchmarks/independent-hvac/check_partitions.py <delivery-folder> <original.ifc>` in the independent review environment. It checks gross wall coverage from the original geometry, the thermal balance of the layers, hourly results, reported values and BCF selections.
+
 ## What to review before changing the layout
 
 If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.json`. Compare the margin-adjusted thermal watts with each available pair. The minimum count assumes identical units. It does not establish that the units fit or that every fan setting covers the room.

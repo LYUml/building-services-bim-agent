@@ -74,7 +74,7 @@ def coverage(archive, site, zone, q, angle, config):
     return top, bottom, z
 
 
-def topics(root, failed):
+def topics(root, failed, rule="ground_contact"):
     zones = read(root / "plan.json")["service_zones"]
     native = read(root / "reopened.json")["items"]
     wanted = {
@@ -88,7 +88,7 @@ def topics(root, failed):
             if not name.endswith("markup.bcf"):
                 continue
             doc = ET.fromstring(z.read(name))
-            if (doc.findtext("Topic/Title") or "").startswith("ground_contact /"):
+            if (doc.findtext("Topic/Title") or "").startswith(rule + " /"):
                 relpath = doc.findtext(".//ViewPoint/Viewpoint")
                 path = name.rsplit("/", 1)[0] + "/" + relpath
                 tree = ET.fromstring(z.read(path))

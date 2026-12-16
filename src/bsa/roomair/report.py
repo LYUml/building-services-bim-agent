@@ -608,6 +608,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     low_fan_reach="Check L fan flow and diffuser reach",
                     air_speed_sensitivity="Measure local air velocity",
                     ground_contact="Verify ground contact and comfort",
+                    partition_mass="Check interior walls and comfort",
                     comfort="Review controls and weather",
                     floor_unclaimed="Confirm area classification",
                     zones_overlap="Check room partitions",
@@ -707,6 +708,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         from . import slab
 
         slab.pages(perf["ground_review"], page, row, txt, ink, rust)
+    if "partition_review" in perf:
+        from . import partition_report
+
+        partition_report.pages(perf["partition_review"], page, row, txt, ink, rust)
     if "winter_weather" in perf:
         from bsa.split_system import winter_weather
 

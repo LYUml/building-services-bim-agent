@@ -431,6 +431,23 @@ def evaluate(m, levels, a, receipt, rows, annual):
                         ),
                         ground=check,
                     )
+            if "partition_review" in annual:
+                walls = annual["partition_review"]
+                zone = r.get("zone_key", key)
+                check = walls.get("rooms", {}).get(zone)
+                fallback = {
+                    tag: f["reason"]
+                    for tag, f in walls["faces"].items()
+                    if f["zone"] == zone and "reason" in f
+                }
+                if fallback or (check and check["study"]["status"] != "pass"):
+                    issue(
+                        "partition_mass",
+                        "Check interior wall coverage and thermal properties against occupied comfort.",
+                        comparison=check,
+                        unresolved_faces=fallback,
+                        field_verified=False,
+                    )
             extra = annual["base"].get("comfort_hours", {}).get(r.get("zone_key", key))
             note = ""
             if extra:
@@ -662,7 +679,27 @@ def run(model, brief, issued, out):
         from bsa.split_system import wind
 
         replay_base(d / "energy", thermal_rooms, equipment, settings, annual)
-        from bsa.roomair import slab
+        from bsa.roomair import slab, partition, partition_report
+
+        partitions = partition.prepare(m, b, thermal_rooms)
+        if partition.active(partitions):
+            replay_base(
+                d / "energy",
+                thermal_rooms,
+                equipment,
+                settings,
+                annual,
+                mode="partition",
+                partitions=partitions,
+            )
+        evidence = partition.summary(partitions, annual)
+        if info.get("partition_review") != evidence or (
+            evidence is None and partition_report.TITLE in content
+        ):
+            raise ValueError("Partition review differs from source and simulation")
+        if evidence is not None:
+            annual["partition_review"] = evidence
+            partition_report.verify(content, evidence)
 
         ground = slab.prepare(m, b, thermal_rooms)
         if slab.active(ground):

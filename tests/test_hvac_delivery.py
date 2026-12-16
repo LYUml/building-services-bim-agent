@@ -48,6 +48,30 @@ def setup(tmp_path, monkeypatch):
     def issue(model, brief, out, **options):
         put(out / "Air.rvt", "model")
         put(out / "Performance.pdf", "report")
+        annual = out / "energy"
+        folder = annual / "base"
+        hashes = {
+            name: put(folder / name, name)
+            for name in (
+                "in.idf",
+                "model.idf",
+                "climate.epw",
+                "eplusout.sql",
+                "completion.json",
+                "engine.log",
+                "eplusout.end",
+                "eplusout.err",
+            )
+        }
+        put(
+            annual / "annual.json",
+            dict(
+                base=dict(
+                    idf_sha256=hashes["model.idf"], sql_sha256=hashes["eplusout.sql"]
+                ),
+                weather_sha256=hashes["climate.epw"],
+            ),
+        )
         put(out / "M-101/Drawing.dwg", "dwg")
         put(out / "M-101/Drawing.dxf", "expected")
         put(out / "M-101/Drawing.pdf", "plot")

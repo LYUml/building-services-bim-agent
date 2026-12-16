@@ -8,7 +8,7 @@ import json
 import numpy as np
 from .energy import execute, weather, idf, sha, zone_steps
 from .comfort import pmv_ppd
-from . import operation, electricity, coil_steps
+from . import operation, electricity, coil_steps, partition
 
 METERS = [
     "Electricity:Facility",
@@ -334,7 +334,16 @@ def reviewed_warnings(path):
 
 
 def replay_base(
-    root, rooms, rows, b, report, *, mode="base", cooling=None, ground=None
+    root,
+    rooms,
+    rows,
+    b,
+    report,
+    *,
+    mode="base",
+    cooling=None,
+    ground=None,
+    partitions=None,
 ):
     """Rebuild one scenario from its brief and reconcile its original hourly database."""
     from bsa import workspace
@@ -348,8 +357,11 @@ def replay_base(
         "initial",
         "near_rating",
         "ground",
+        "partition",
     ) or (mode == "ground") != (ground is not None):
         raise ValueError("Unknown annual replay case")
+    if (mode == "partition") != (partitions is not None):
+        raise ValueError("Check partition replay inputs")
     if mode == "reference":
         b = dict(
             b,
@@ -410,6 +422,8 @@ def replay_base(
         base["solar_targets"],
         **extra,
     )
+    if partitions is not None:
+        design = partition.apply(design, partitions)
     if "coil_steps" in base:
         if not coil_steps.enabled(b, mode):
             raise ValueError("Unexpected detailed HVAC run")
@@ -421,6 +435,10 @@ def replay_base(
         if "coil_steps" in base:
             args["detailed"] = True
         actual = summary(con, rooms, rows, b, **args)
+        if partitions is not None:
+            partition.verify_sql(con, partitions)
+            if reviewed_warnings(folder / "eplusout.err") != base["warnings"]:
+                raise ValueError("Changed partition warnings")
         if ground is not None:
             from . import slab
 
@@ -460,7 +478,19 @@ def replay_comparisons(root, rooms, rows, b, report):
         raise ValueError("Stale electrical comparison")
 
 
-def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False, ground=None):
+def annual(
+    root,
+    rooms,
+    rows,
+    b,
+    epw,
+    exe,
+    targets=(),
+    *,
+    screen=False,
+    ground=None,
+    partitions=None,
+):
     from .refinement import compare
     from bsa.split_system import rating
 
@@ -484,10 +514,16 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False, ground=N
         scenarios = [s for s in scenarios if s[0] in ("base", "near_rating")]
     elif ground is not None:
         scenarios.append(("ground", s["shgc"]))
+    if not screen and partitions is not None:
+        scenarios.append(("partition", s["shgc"]))
 
     def simulate(scenario):
         name, shgc = scenario
-        controls = list(targets) if name in ("base", "near_rating", "ground") else []
+        controls = (
+            list(targets)
+            if name in ("base", "near_rating", "ground", "partition")
+            else []
+        )
         cooling = report["cooling_basis"]["rooms"] if name == "near_rating" else None
         settings = (
             dict(
@@ -504,6 +540,8 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False, ground=N
         text = idf(
             rooms, rows, settings, site, shgc, controls, cooling=cooling, **kwargs
         )
+        if name == "partition":
+            text = partition.apply(text, partitions)
         detailed = coil_steps.enabled(settings, name)
         if detailed:
             text += coil_steps.requests(rooms)
@@ -517,6 +555,8 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False, ground=N
             result = summary(
                 c, rooms, rows, settings, rating_points=cooling, detailed=detailed
             )
+            if name == "partition":
+                partition.verify_sql(c, partitions)
             if name == "ground":
                 from . import slab
 
