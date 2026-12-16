@@ -141,7 +141,7 @@ def pages(study, page, row, txt, ink, rust):
         txt(
             37,
             488,
-            "Hourly energy cannot confirm simultaneous operation, short cycling or avoidable losses. Inspect the controls at shorter intervals.",
+            "Read the time-step comparison for overlap. Confirm compressor cycling and control sequences on site.",
             10,
             rust,
             True,
@@ -153,8 +153,15 @@ def pages(study, page, row, txt, ink, rust):
             10,
         )
 
+    from . import coil_steps
+
+    coil_steps.pages(study, page, row, txt, ink, rust)
+
 
 def verify(body, study):
+    from . import coil_steps
+
+    coil_steps.verify(body, study)
     lines = list(entries(study))
     if (
         body.count(TITLE) != (len(lines) + 11) // 12

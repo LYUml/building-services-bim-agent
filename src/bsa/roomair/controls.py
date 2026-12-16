@@ -116,6 +116,16 @@ def assess(first, result, cfg):
                 if any(set(r.get("startup", {})) != set(r["zones"]) for r in (a, q)):
                     raise ValueError("Incomplete preheat coil evidence")
                 reasons.extend(startup.check(a["startup"], q["startup"], mode))
+                if "coil_steps" in a or "coil_steps" in q:
+                    from . import coil_steps
+
+                    if any(
+                        set(r.get("coil_steps", {})) != set(r["zones"]) for r in (a, q)
+                    ):
+                        raise ValueError("Incomplete HVAC time-step evidence")
+                    reasons.extend(
+                        coil_steps.check(a["coil_steps"], q["coil_steps"], mode)
+                    )
             peak = q["hvac_peak_hour_kw"]
             if (
                 not math.isfinite(peak)
@@ -141,6 +151,7 @@ def compact(report):
             ),
             warnings=len(q["warnings"]),
             **(dict(startup=q["startup"]) if "startup" in q else {}),
+            **(dict(coil_steps=q["coil_steps"]) if "coil_steps" in q else {}),
             rooms={
                 k: dict(
                     heat_c=z["heat_c"],

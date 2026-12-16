@@ -8,7 +8,7 @@ import json
 import numpy as np
 from .energy import execute, weather, idf, sha, zone_steps
 from .comfort import pmv_ppd
-from . import operation, electricity
+from . import operation, electricity, coil_steps
 
 METERS = [
     "Electricity:Facility",
@@ -50,8 +50,16 @@ def series(con):
         if tag in columns:
             raise ValueError("Duplicate meter")
         columns[tag] = index
+    skip_steps = (
+        " WHERE ReportDataDictionaryIndex NOT IN (SELECT ReportDataDictionaryIndex "
+        "FROM ReportDataDictionary WHERE ReportingFrequency='HVAC System Timestep')"
+        if any(key[2] == coil_steps.DETAIL for key in columns)
+        else ""
+    )
     for i, t, v in con.execute(
-        "SELECT ReportDataDictionaryIndex,TimeIndex,Value FROM ReportData ORDER BY TimeIndex"
+        "SELECT ReportDataDictionaryIndex,TimeIndex,Value FROM ReportData"
+        + skip_steps
+        + " ORDER BY TimeIndex"
     ):
         data[i].append((t, v))
     ids, _, month, _, hours = calendar(con)
@@ -120,7 +128,7 @@ def comfort(t, mrt, rh, month, awake, s, speed, *, audit=None):
     )
 
 
-def summary(con, rooms, rows, b, *, rating_points=None):
+def summary(con, rooms, rows, b, *, rating_points=None, detailed=False):
     month, hour, val = series(con)
     s = b["simulation"]
     awake = np.isin(hour, s["awake_hours"])
@@ -279,6 +287,12 @@ def summary(con, rooms, rows, b, *, rating_points=None):
                 )
     equal(fans, hourly[3], "fan energy")
     equal(cooling, hourly[2], "coil cooling energy")
+    steps = {}
+    if detailed:
+        clock = coil_steps.clock(con, calendar(con)[0])
+        steps = coil_steps.trace(con, result, clock, val)
+        if any(q["year_mixed_h"] != len(steps[k]["hours"]) for k, q in start.items()):
+            raise ValueError("Detailed HVAC activity differs from startup evidence")
     basis = {}
     if fixed:
         hourly, meters, basis = electricity.estimate(
@@ -288,6 +302,7 @@ def summary(con, rooms, rows, b, *, rating_points=None):
         meters=meters,
         **basis,
         **(dict(startup=start) if start else {}),
+        **(dict(coil_steps=steps) if detailed else {}),
         **(
             {
                 "operation": operation.record(s, awake, on, hourly),
@@ -382,10 +397,16 @@ def replay_base(root, rooms, rows, b, report, *, mode="base", cooling=None):
         base["solar_targets"],
         **extra,
     )
+    if "coil_steps" in base:
+        if not coil_steps.enabled(b, mode):
+            raise ValueError("Unexpected detailed HVAC run")
+        design += coil_steps.requests(rooms)
     if template.read_text(encoding="ascii") != design:
         raise ValueError("Primary simulation input disagrees with installation")
     with closing(sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)) as con:
         args = {"rating_points": cooling} if cooling is not None else {}
+        if "coil_steps" in base:
+            args["detailed"] = True
         actual = summary(con, rooms, rows, b, **args)
     if "comfort_hours" not in base and "preheat" not in b.get("control_study", {}):
         # Earlier scheduled packages kept comfort counts without the hourly breakdown.
@@ -458,19 +479,20 @@ def annual(root, rooms, rows, b, epw, exe, targets=(), *, screen=False):
             else b
         )
         out = root / name
-        done = execute(
-            out,
-            epw,
-            exe,
-            idf(rooms, rows, settings, site, shgc, controls, cooling=cooling),
-        )
+        text = idf(rooms, rows, settings, site, shgc, controls, cooling=cooling)
+        detailed = coil_steps.enabled(settings, name)
+        if detailed:
+            text += coil_steps.requests(rooms)
+        done = execute(out, epw, exe, text)
         sql = out / "eplusout.sql"
         if sha(out / "climate.epw") != s["epw_sha256"]:
             raise ValueError("Changed weather")
         with closing(
             sqlite3.connect(sql.resolve().as_uri() + "?mode=ro", uri=True)
         ) as c:
-            result = summary(c, rooms, rows, settings, rating_points=cooling)
+            result = summary(
+                c, rooms, rows, settings, rating_points=cooling, detailed=detailed
+            )
             windows = c.execute(
                 "SELECT s.SurfaceName,c.Name FROM Surfaces s JOIN Constructions c USING(ConstructionIndex) WHERE s.ClassName='Window'"
             ).fetchall()
