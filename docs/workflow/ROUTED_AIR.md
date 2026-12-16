@@ -52,6 +52,35 @@ Pass every DWG in sheet order if the issue has more sheets. Use the original IFC
 * `access_m` reserves the full end panel on one side of each cabinet, perpendicular to the connecting runs. Inspect the MA- solids in Revit and H-ACCESS on the plan. Confirm the actual access side, removal path and installation allowances before use. Where the short ducts cannot take a legible dimension, the drawing can show the distance between the two terminal connection faces. See the table for the individual duct lengths.
 * Keep the original `layout.json`, generated `design.json` and receipt. Use a [linked order](#change-a-terminal) for a terminal change. The whole layout must still meet the selected equipment, room loads, separation, clearance and distance limits. An infeasible revision leaves the prior issue intact.
 
+### Size from IFC perimeter evidence
+
+If the building has no IfcSpace objects, check `enclosure_review` for each surveyed section. Use `cell`, `use` and `basis` for every room as described above. This optional study needs full-height prismatic contacts, a floor and a supported overhead limit. It preserves incomplete soffit status. Resolve missing, duplicate or partial room perimeter evidence before sizing. Inspect the void identities, `unassigned_openings` and every disputed wall. A cavity can communicate with the exterior at the cut even if it is inside the thermal envelope.
+
+Add a `thermal` object to the brief and supply every use. For each load include `base_fraction` and `roof_fraction` between zero and one for exposure to the design temperature difference. Set `sensible_w_m2` and `fixed_sensible_w` to **non-occupant internal** gains only. Each unit also needs available `latent_w`, `cooling_w` (total) and `heating_w` at the design conditions. These are thermal capacities. Use consistent product limits and a traceable basis in `source`. The following fragment gives hypothetical inputs for a software check.
+
+```json
+{
+  "thermal": {
+    "source": "Illustrative conditions only. Verify the wall build-ups, occupancy, outdoor supply and design weather.",
+    "hot_c": 33, "cool_c": 24, "cold_c": -7, "heat_c": 23,
+    "wall": 0.55, "glass": 1.6, "base": 0.38, "roof": 0.32,
+    "solar_glass_w_m2": 86, "ach": 0.7, "latent_heat": 2500000, "delta_w": 0.004,
+    "window_fraction": 0.8, "door_fraction": 0.2,
+    "uses": {
+      "Study": {"m2_person": 20, "sensible_w_person": 70, "latent_w_person": 45, "lps_person": 5, "lps_m2": 0.3}
+    }
+  },
+  "loads": {
+    "B": {"sensible_w_m2": 11, "fixed_sensible_w": 0, "min_m3h": 55, "base_fraction": 1, "roof_fraction": 0}
+  }
+}
+```
+
+* Use W/(m² K) for the four U-values. The model applies wall U to opaque door and window area. Glass is a specified fraction of the gross rectangular void area at an exposed wall opening to the unbounded side. Provide a design solar gain per m² of glass. No orientation or shading simulation is implied.
+* A includes exposed and declared external contacts. B also exposes all unresolved contacts. Other walls are adiabatic. These cases are sensitivity checks. Neither establishes the actual thermal boundary. Check disputed surfaces and any omitted fills before relying on the design.
+* Infiltration uses `ach` in h⁻¹, `latent_heat` in J/kg and `delta_w` in kg water/kg dry air. Heating omits incidental gains. Population rounds up from area divided by `m2_person` unless a positive integer `people` overrides it in a room load. Outdoor air uses the sum of its area and person components. The report shows its treatment separately. The layout assumes room-neutral ventilation supplied independently and leaves ventilation delivery unverified.
+* BSA uses the higher duty in each category and adds the requested equipment reserve. Recirculation follows the unreserved sensible cooling duty and room minimum. Confirm part-load control, heating airflow, coil performance and noise separately. For a change to four design occupants add `"people":4` to the **complete** B load in the change order below. Use `check_routed_change.py` to compare both native issues. The independent thermal verifier currently supports convex prismatic walls and rectangular openings.
+
 ### Re-select the room system after a load change
 
 For a changed use or internal gain, first establish the revised room load and recirculation requirement. Retain the first issue and receipt. Use a `bsa.routed-load-change/1` order **only when the room's whole local arrangement can be replaced**. Provide the new absolute load inputs for each affected room. Omit all positions, equipment choices and unaffected rooms. This example adds 210 W to room B in the preceding brief.

@@ -173,20 +173,28 @@ def leaders(page, anchors, limits, walls, reserved, *, offsets, captions):
             for i, line in enumerate(captions[key])
         )
         extra = 5.2 * (len(captions[key]) - 1)
-        slots = generate_candidates(
-            width + 1.5,
-            5.8 + extra,
-            *xy,
-            offsets[key],
-            offsets[key],
-            70,
-            54,
-            360,
-            0,
-            None,
-        )
         choices = []
-        for x, y, u, v in slots:
+
+        def slots():
+            # A narrow free strip between two services can fall between
+            # the first polar samples. Refine only targets with few options.
+            for radius_x, radius_y, count in [(70, 54, 360), (105, 105, 1800)]:
+                yield from generate_candidates(
+                    width + 1.5,
+                    5.8 + extra,
+                    *xy,
+                    offsets[key],
+                    offsets[key],
+                    radius_x,
+                    radius_y,
+                    count,
+                    0,
+                    None,
+                )
+                if len(group) + len(choices) >= 6:
+                    return
+
+        for x, y, u, v in slots():
             box = sh.box(x, y, u, v)
             if not frame.covers(box) or len(
                 obstacles.query(box, predicate="intersects")

@@ -237,6 +237,131 @@ def reselection_rows(book, plan, comparison):
     )
 
 
+def thermal_tables(book, plan, study):
+    sampling = []
+    ratings = []
+    fresh = []
+    contacts = []
+    spec = study["brief"]
+    products = {u["selection"]: u for u in spec["units"]}
+    for key, issue in study["issued"].items():
+        room = plan["room_numbers"][key]
+        result = study["rooms"][key]["thermal"]
+        shell = result["envelope"]
+        low, high = (result["cases"][name] for name in ("declared", "outdoors"))
+        sampling.append(
+            [
+                room,
+                str(result["people"]),
+                str(len(shell["unresolved_walls"])),
+                str(len(shell["unassigned_openings"])),
+                f"{low['facade_m']:.3f}",
+                f"{high['facade_m']:.3f}",
+                f"{low['glass_m2']:.3f}",
+                f"{high['glass_m2']:.3f}",
+                f"{low['sensible_w']:.1f}",
+                f"{high['sensible_w']:.1f}",
+            ]
+        )
+        for face in shell["faces"]:
+            if face["role"] == "unresolved":
+                state = {True: "External", False: "Internal", None: "Missing"}[
+                    face["declared_external"]
+                ]
+                contacts.append(
+                    [
+                        room,
+                        face["mark"],
+                        face["wall"],
+                        f"{face['contact_m']:.3f}",
+                        state,
+                        face["opposite"],
+                        "Both" if face["declared_external"] else "B only",
+                    ]
+                )
+        limits = products[issue["selection"]]
+        required = result["required"]
+        ratings.append(
+            [
+                room,
+                issue["unit"],
+                *[
+                    f"{required[k]:.1f} / {limits[k]:.1f}"
+                    for k in ("sensible_w", "latent_w", "cooling_w", "heating_w")
+                ],
+                f"{limits['max_m3h']:.1f}",
+            ]
+        )
+        duty = result["outdoor"]
+        fresh.append(
+            [
+                room,
+                issue["unit"],
+                f"{duty['lps']:.2f}",
+                f"{duty['sensible_w']:.1f}",
+                f"{duty['latent_w']:.1f}",
+                f"{duty['heating_w']:.1f}",
+                "Not routed",
+            ]
+        )
+    book.rows(
+        "Perimeter uncertainty and room sensible duty",
+        "A uses external faces and external declarations. B also exposes disputed faces. Voids are unassigned fills across the level. Verify on site.",
+        [42, 111, 167, 233, 285, 369, 453, 542, 631, 715],
+        [
+            "Room",
+            "People",
+            "Disputes",
+            "Voids",
+            "A wall m",
+            "B wall m",
+            "A glass m2",
+            "B glass m2",
+            "A load W",
+            "B load W",
+        ],
+        sampling,
+    )
+    book.rows(
+        "Local equipment limits",
+        "Required with reserve / offered capacity in W. Each duty uses the higher of A and B. Obtain certified simultaneous capacities and operating points.",
+        [42, 114, 180, 312, 426, 558, 697],
+        ["Room", "Unit", "Sensible", "Latent", "Total cooling", "Heating", "Max m3/h"],
+        ratings,
+    )
+    book.rows(
+        "Separate outdoor air treatment",
+        "Assumed neutral supply to the room. No heat recovery or fan allowance. Verify intake, delivery and extract independently of recirculation.",
+        [42, 141, 235, 336, 450, 553, 671],
+        [
+            "Room",
+            "Local unit",
+            "Flow L/s",
+            "Sensible W",
+            "Latent W",
+            "Heating W",
+            "Ventilation",
+        ],
+        fresh,
+    )
+    if contacts:
+        book.rows(
+            "Wall contacts requiring review",
+            "The opposite side at the IFC cut can reach the open exterior through a cavity. Confirm the thermal boundary and check unassigned openings in the survey.",
+            [42, 119, 182, 396, 475, 587, 710],
+            [
+                "Room",
+                "Mark",
+                "IFC wall",
+                "Length m",
+                "Declared",
+                "Opposite",
+                "Exposed in",
+            ],
+            contacts,
+        )
+
+
 def publish(path, plan, receipt, proof, drawings, comparison):
     book = Book(path, plan)
     pressure = plan["pressure"]
@@ -910,7 +1035,9 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             )
         book.rows(
             "Local recirculation duty",
-            "Sensible duty and equipment limits from the input assumptions. Ventilation, latent load, fan curves and power require separate checks.",
+            "Sensible duty under assumed perimeter and use conditions. See separate thermal checks. Verify equipment ratings, fan curves and power."
+            if "thermal" in study["brief"]
+            else "Sensible duty and equipment limits from the input assumptions. Ventilation, latent load, fan curves and power require separate checks.",
             [42, 117, 183, 253, 337, 428, 511, 577, 689],
             [
                 "Room",
@@ -942,4 +1069,6 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ],
             clearance,
         )
+        if "thermal" in study["brief"]:
+            thermal_tables(book, plan, study)
     return book.finish()

@@ -590,7 +590,7 @@ def verify(model, design, folder, capture, *, clearances=None):
 
         require("report" in issue, "Missing layout report")
         report["layout"] = check_room_layout.verify(
-            folder, capture, issue, source, native, losses, fields
+            folder, capture, issue, source, native, losses, fields, model=model
         )
     automatic = {}
     if any("cell" in r for r in source["rooms"].values()):

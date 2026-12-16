@@ -13,7 +13,7 @@ from shapely import affinity
 
 from bsa.field import spaces
 from bsa.split_system import ifc_cells
-from . import room_trees, routed_air, routed_context
+from . import room_trees, routed_air, routed_context, room_thermal
 from .routed_air import fields
 from .wenta import number
 
@@ -26,6 +26,7 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
+        "thermal",
     )
     if (
         spec["schema"] != SCHEMA
@@ -44,9 +45,24 @@ def validate(spec, sha):
         or spec["rooms"].keys() != spec["loads"].keys()
     ):
         raise ValueError("One explicit room load basis per selected room required")
+    if "thermal" in spec:
+        room_thermal.validate(spec["thermal"], spec)
     for key, load in spec["loads"].items():
         routed_air.identity(key)
-        fields(load, "sensible_w_m2 fixed_sensible_w min_m3h")
+        if "thermal" in spec:
+            fields(
+                load,
+                "sensible_w_m2 fixed_sensible_w min_m3h base_fraction roof_fraction",
+                "people",
+            )
+            for name in ("base_fraction", "roof_fraction"):
+                room_thermal.fraction(load[name], name)
+            if "people" in load and (
+                type(load["people"]) is not int or load["people"] < 1
+            ):
+                raise ValueError("Specify a positive room count")
+        else:
+            fields(load, "sensible_w_m2 fixed_sensible_w min_m3h")
         for k, v in load.items():
             number(v, k)
     for k in (
@@ -76,12 +92,18 @@ def validate(spec, sha):
     for u in spec["units"]:
         fields(
             u,
-            "size selection sensible_w max_m3h fixed_pa available_pa reserve_pa access_m",
+            "size selection sensible_w max_m3h fixed_pa available_pa reserve_pa access_m"
+            + (" heating_w cooling_w latent_w" if "thermal" in spec else ""),
         )
         for k in ("fixed_pa", "reserve_pa"):
             number(u[k], k)
         for k in ("sensible_w", "max_m3h", "available_pa", "access_m"):
             number(u[k], k, positive=True)
+        if "thermal" in spec:
+            for f in ("cooling_w", "heating_w", "latent_w"):
+                number(u[f], f, positive=True)
+            if max(u["sensible_w"], u["latent_w"]) > u["cooling_w"]:
+                raise ValueError("Check total and component cooling capacities")
         if u["selection"] in names:
             raise ValueError("Ambiguous unit choice")
         names.add(u["selection"])
@@ -118,6 +140,8 @@ def profiles(data, spec):
             if r["guid"] not in by_guid:
                 raise ValueError("Unknown room " + k)
             rooms[k] = by_guid[r["guid"]]
+    if "thermal" in spec:
+        room_thermal.conditions(data, rooms)
     return {k: dict(r, key=k) for k, r in rooms.items()}, levels
 
 
@@ -125,13 +149,23 @@ def requirement(spec, room):
     area = room["p"].area
     task = spec["loads"][room["key"]]
     w = area * task["sensible_w_m2"] + task["fixed_sensible_w"]
+    thermal = {}
+    if "thermal" in spec:
+        thermal = room_thermal.evaluate(spec, room)
+        w = thermal["design"]["sensible_w"]
     capacity = w * (1 + spec["reserve_fraction"])
     flow = 3600 * w / (spec["limits"]["rho"] * spec["cp_j_kgk"] * spec["delta_k"])
     # The additional capacity is held in reserve, not scheduled as airflow.
     q = max(flow, task["min_m3h"])
     if not math.isfinite(q + capacity) or q <= 0:
         raise ValueError("No positive room duty at " + room["key"])
-    return dict(area_m2=area, load_w=w, required_w=capacity, required_m3h=q)
+    return dict(
+        area_m2=area,
+        load_w=w,
+        required_w=capacity,
+        required_m3h=q,
+        **(dict(thermal=thermal) if thermal else {}),
+    )
 
 
 def access(cabinet, unit, outline, rows, gap):
@@ -203,7 +237,7 @@ def check(spec, room, plan, unit, unit_mark, members, scene, demand):
         abs(q - plan["unit_m3h"][unit_mark]["E"]) > 0.01
         or q < demand["required_m3h"] - 1e-7
         or q > unit["max_m3h"] + 1e-7
-        or unit["sensible_w"] < demand["required_w"]
+        or not room_thermal.adequate(unit, demand)
     ):
         raise ValueError("Air duty or capacity at " + unit_mark)
     distance = room_trees.reach(room["p"], sorted(ends["S"]))
@@ -248,7 +282,7 @@ def local(spec, room, index, scene, record):
         (
             unit["max_m3h"]
             for unit in spec["units"]
-            if unit["sensible_w"] >= demand["required_w"]
+            if room_thermal.adequate(unit, demand)
         ),
         default=0,
     )
@@ -260,6 +294,11 @@ def local(spec, room, index, scene, record):
     if capacity < demand["required_w"]:
         raise ValueError(
             f"{room['key']} requires {demand['required_w']:.2f} W sensible with reserve. Largest offered unit provides {capacity:g} W"
+        )
+    if flow == 0:
+        raise ValueError(
+            "No single candidate meets the simultaneous sensible, latent, total cooling and heating duties at "
+            + room["key"]
         )
     start = max(1, math.ceil(demand["required_m3h"] / device["max_m3h"]))
     if (
@@ -278,7 +317,7 @@ def local(spec, room, index, scene, record):
             spec["units"], key=lambda r: (r["sensible_w"], r["selection"])
         ):
             if (
-                unit["sensible_w"] < demand["required_w"]
+                not room_thermal.adequate(unit, demand)
                 or n * duty > unit["max_m3h"] + 1e-8
             ):
                 rejects["Undersized " + unit["selection"]] += 1
@@ -369,7 +408,12 @@ def develop(data, spec, sha, study):
         schema="bsa.room-layout-study/1",
         brief=spec,
         rooms={},
-        screening="Applied room sensible loads. Recirculation only. No outdoor air, throw, acoustics or annual performance verified.",
+        screening=(
+            "Two assumed perimeter cases. Verify wall exposure, openings, occupancy, equipment ratings and separate outdoor air treatment. "
+            if "thermal" in spec
+            else "Applied room sensible loads. "
+        )
+        + "Recirculation only. No outdoor air, throw, acoustics or annual performance verified.",
     )
     for index, key in enumerate(sorted(rooms), 1):
         record = study["rooms"][key] = {}
@@ -385,6 +429,8 @@ def audit(data, study, plan):
     """Recheck the complete model, including unaffected rooms, after every change."""
     spec = study["brief"]
     rooms, levels = profiles(data, spec)
+    if rooms.keys() != study["rooms"].keys():
+        raise ValueError("Room inventory changed during review")
     current = {}
     for key, r in study["rooms"].items():
         room = rooms[key]
@@ -398,6 +444,9 @@ def audit(data, study, plan):
             if run["circuit"] in circuits
             for v in (name, run["a"], run["b"])
         }
+        demand = requirement(spec, room)
+        if demand.get("thermal") != r.get("thermal"):
+            raise ValueError("Thermal evidence changed at " + key)
         current[key] = check(
             spec,
             room,
@@ -406,7 +455,7 @@ def audit(data, study, plan):
             tag,
             members,
             levels[room["floor"]],
-            requirement(spec, room),
+            demand,
         )
     study["issued"] = current
     for item in current.values():

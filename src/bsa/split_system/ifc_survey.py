@@ -166,11 +166,12 @@ def survey(path, fingerprint):
     closed = {}
     levels = storey_choice.levels(model, scale)
     if not rooms:
-        from . import ifc_enclosures
+        from . import ifc_enclosures, ifc_exposure
 
         # Align face overlays in a single IFC grid. Rounding after rotation can
         # create false floor gaps and lose a wall contact at a split jamb.
         closed, vertical = ifc_enclosures.survey(model, settings, rows, findings, levels, rotation)
+        ifc_exposure.annotate(model, settings, closed, rows, external, constant)
         reject(buildings[0], "Wall cells alone do not confirm rooms, occupancies or heights")
     data = dict(
         schema="bsa.ifc-room-survey/1",

@@ -130,7 +130,7 @@ def check_dimensions(cad, drawing, level, source, elements):
     require(seen == claimed.keys(), "Missing room dimensions")
 
 
-def verify(folder, capture, issue, source, native, losses, fields):
+def verify(folder, capture, issue, source, native, losses, fields, *, model=None):
     file = folder / "layout.json"
     spec = read(file)
     plan = read(folder / "plan.json")
@@ -185,6 +185,11 @@ def verify(folder, capture, issue, source, native, losses, fields):
 
     results = {}
     devices = source["nodes"]
+    if "thermal" in spec:
+        import check_room_thermal
+
+        require(model and sha(model) == spec["ifc_sha256"], "Missing thermal reference")
+        shell = check_room_thermal.Shell(model)
     require(
         {k for k, n in devices.items() if n["kind"] == "AHU"}
         == {r["unit"] for r in survey["issued"].values()}
@@ -203,15 +208,36 @@ def verify(folder, capture, issue, source, native, losses, fields):
         p = sh.Polygon([v[:2] for edge in loop for v in edge[:-1]])
         task = spec["loads"][key]
         load = task["fixed_sensible_w"] + p.area * task["sensible_w_m2"]
+        row = survey["rooms"][key]
+        (equipment,) = [
+            u for u in spec["units"] if u["selection"] == devices[unit]["selection"]
+        ]
+        require(
+            choice["selection"] == equipment["selection"]
+            and choice["sensible_w"] == equipment["sensible_w"],
+            "Selected equipment " + key,
+        )
+        extra = {}
+        if "thermal" in spec:
+            thermal = check_room_thermal.verify(
+                shell,
+                spec,
+                key,
+                room,
+                p,
+                row["thermal"],
+                plan["room_cells"][key]["cut_m"],
+                unit,
+                equipment,
+                printed,
+            )
+            load = thermal["design"]["sensible_w"]
+            extra["thermal"] = thermal
         minimum = max(
             task["min_m3h"],
             3600 * load / (spec["cp_j_kgk"] * spec["delta_k"] * spec["limits"]["rho"]),
         )
         size = load * (1 + spec["reserve_fraction"])
-        row = survey["rooms"][key]
-        (equipment,) = [
-            u for u in spec["units"] if u["selection"] == devices[unit]["selection"]
-        ]
         require(
             equipment["size"] == devices[unit]["size"]
             and equipment["sensible_w"] >= size - 1e-4
@@ -359,7 +385,7 @@ def verify(folder, capture, issue, source, native, losses, fields):
             ]
         )
         results[key] = dict(
-            unit=unit, load_w=load, access_m=equipment["access_m"], **facts
+            unit=unit, load_w=load, access_m=equipment["access_m"], **facts, **extra
         )
     require(not records and not any(zones.values()), "Extra access areas")
     return results

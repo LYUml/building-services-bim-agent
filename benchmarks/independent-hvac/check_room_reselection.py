@@ -171,8 +171,12 @@ def compare(
         )
         if key not in requested:
             require(
-                all(
-                    abs(after[k] - v) < 1e-5 for k, v in initial.items() if k != "unit"
+                initial.keys() == after.keys()
+                and initial.get("thermal") == after.get("thermal")
+                and all(
+                    abs(after[k] - v) < 1e-5
+                    for k, v in initial.items()
+                    if k not in {"unit", "thermal"}
                 ),
                 "Protected room change " + key,
             )
