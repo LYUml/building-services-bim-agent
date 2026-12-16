@@ -6,6 +6,7 @@ from contextlib import closing
 
 import pytest
 
+from bsa import energy_completion
 from bsa.roomair import annual, program
 from bsa.spatial_review import review
 from bsa.split_system import wind
@@ -21,7 +22,25 @@ def study(tmp_path, monkeypatch):
     with closing(sqlite3.connect(d / "eplusout.sql")) as con:
         con.execute("CREATE TABLE results (hours INTEGER)")
         con.execute("INSERT INTO results VALUES(8760)")
+        con.execute(
+            "CREATE TABLE Simulations(EnergyPlusVersion,Completed,CompletedSuccessfully)"
+        )
+        con.execute(
+            "INSERT INTO Simulations VALUES(?, ?, ?)",
+            (energy_completion.KNOWN_BUILD, "FALSE", "FALSE"),
+        )
         con.commit()
+
+    (d / "engine.log").write_text("EnergyPlus Completed Successfully.\n")
+    (d / "eplusout.err").write_text("** Warning ** Check fixture\n")
+    (d / "eplusout.end").write_text(
+        "EnergyPlus Completed Successfully-- 1 Warning; 0 Severe Errors;\n"
+    )
+    proof = energy_completion.inspect(
+        d, 0, energy_completion.KNOWN_BUILD, energy_completion.KNOWN_EXE_SHA256
+    )
+    assert proof["completion_verified"]
+    (d / "completion.json").write_text(json.dumps(proof))
 
     def summary(con, *args):
         with pytest.raises(sqlite3.OperationalError):
@@ -35,6 +54,8 @@ def study(tmp_path, monkeypatch):
         weather_sha256=annual.sha(d / "climate.epw"),
         base=dict(
             solar_targets=[],
+            warnings=["** Warning ** Check fixture"],
+            completion=proof["status"],
             hours=8760,
             idf_sha256=annual.sha(d / "model.idf"),
             sql_sha256=annual.sha(d / "eplusout.sql"),
@@ -58,6 +79,71 @@ def test_hourly_replay(tmp_path, study, bad):
         (tmp_path / "base" / bad).write_bytes(b"tamper")
     with pytest.raises(ValueError, match="annual replay|simulation"):
         run()
+
+
+@pytest.mark.parametrize(
+    ("file", "content"),
+    [
+        ("engine.log", "EnergyPlus Completed Successfully.\nEnergyPlus Terminated"),
+        (
+            "eplusout.end",
+            "EnergyPlus Completed Successfully-- 1 Warning; 1 Severe Errors;",
+        ),
+        (
+            "eplusout.err",
+            "** Warning ** Check fixture\n ** Severe ** Invalid coil sizing",
+        ),
+        ("eplusout.err", "** Warning ** Check fixture\n ** Fatal ** Unexpected"),
+        ("eplusout.err", "** Warning ** Another component"),
+        ("eplusout.end", None),
+        ("completion.json", None),
+    ],
+)
+def test_failures_survive_receipt_rehash(tmp_path, study, file, content):
+    folder = tmp_path / "base"
+    log = folder / file
+    receipt = folder / "completion.json"
+    if content is None:
+        log.unlink()
+    else:
+        log.write_text(content)
+        proof = json.loads(receipt.read_text())
+        proof["artifacts"][file] = annual.sha(log)
+        receipt.write_text(json.dumps(proof))
+    with pytest.raises(ValueError, match="EnergyPlus"):
+        annual.replay_base(tmp_path, [], [], {"simulation": {"shgc": 0.5}}, study)
+
+
+@pytest.mark.parametrize(
+    "bad", ["binary", "version", "sql", "completion", "warnings", "engine changed"]
+)
+def test_rebuild_diagnostics_for_control_trials(tmp_path, study, bad, monkeypatch):
+    folder = tmp_path / "base"
+    receipt = folder / "completion.json"
+    proof = json.loads(receipt.read_text())
+    case = study["base"]
+    if bad == "binary":
+        proof["engine_sha256"] = "0" * 64
+    elif bad == "version":
+        proof["engine_version"] = "25.2.0-other"
+    elif bad == "sql":
+        sql = folder / "eplusout.sql"
+        with closing(sqlite3.connect(sql)) as con:
+            con.execute("UPDATE Simulations SET Completed='TRUE'")
+            con.commit()
+        proof["artifacts"][sql.name] = case["sql_sha256"] = annual.sha(sql)
+    elif bad == "engine changed":
+
+        def changed(*args):
+            (folder / "engine.log").write_text("changed after completion check")
+            return dict(hours=8760)
+
+        monkeypatch.setattr(annual, "summary", changed)
+    else:
+        case.pop(bad)
+    receipt.write_text(json.dumps(proof))
+    with pytest.raises(ValueError, match="EnergyPlus|Annual evidence"):
+        annual.replay_base(tmp_path, [], [], {"simulation": {"shgc": 0.5}}, study)
 
 
 def test_replay_uses_actual_wind_result_and_room_program(tmp_path, monkeypatch):

@@ -8,7 +8,7 @@ import json
 import numpy as np
 from .energy import execute, weather, idf, sha, zone_steps
 from .comfort import pmv_ppd
-from . import operation, electricity, coil_steps, partition
+from . import operation, electricity, coil_steps, partition, completion
 
 METERS = [
     "Electricity:Facility",
@@ -402,6 +402,7 @@ def replay_base(
     ]
     if [sha(v) for v in files] != expected:
         raise ValueError("Changed annual replay evidence")
+    diagnostics = completion.replay(folder, base, reviewed_warnings)
     extra = {"cooling": cooling} if cooling is not None else {}
     if ground is not None:
         if base["solar_targets"] != report["base"]["solar_targets"]:
@@ -437,14 +438,10 @@ def replay_base(
         actual = summary(con, rooms, rows, b, **args)
         if partitions is not None:
             partition.verify_sql(con, partitions)
-            if reviewed_warnings(folder / "eplusout.err") != base["warnings"]:
-                raise ValueError("Changed partition warnings")
         if ground is not None:
             from . import slab
 
             actual["floor_readings"] = slab.readings(con, ground, b)
-            if reviewed_warnings(folder / "eplusout.err") != base["warnings"]:
-                raise ValueError("Changed ground warnings")
     if "comfort_hours" not in base and "preheat" not in b.get("control_study", {}):
         # Earlier scheduled packages kept comfort counts without the hourly breakdown.
         actual.pop("comfort_hours", None)
@@ -455,7 +452,9 @@ def replay_base(
         actual.pop("startup", None)
     if any(base.get(k) != v for k, v in actual.items()):
         raise ValueError("Primary simulation summary disagrees with SQL")
-    if [sha(v) for v in files] != expected:
+    if [sha(v) for v in files] != expected or any(
+        sha(path) != original for path, original in diagnostics.items()
+    ):
         raise ValueError("Annual evidence changed during review")
 
 
