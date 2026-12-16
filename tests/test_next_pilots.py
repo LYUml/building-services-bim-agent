@@ -42,6 +42,9 @@ def criteria(tmp_path, monkeypatch):
             status="unused" if site != "F" else "prior", evidence="Mock"
         )
     monkeypatch.setattr(sample, "POOL", pool)
+    monkeypatch.setattr(
+        sample, "PREVIOUS", {seals.digest(pilots.signature(exchange("F")))}
+    )
     v = dict(
         id="33",
         is_published=True,
@@ -99,6 +102,39 @@ def test_use_and_exclusion(criteria):
         sample.select(catalog, "3")
 
 
+def test_previous_fingerprints_cover_both_sealed_draws():
+    first = seals.read(HERE / "trial-lock.json")
+    last = seals.read(HERE / "repeat-lock.json")
+    rows = [*first["files"].values(), *last["identities"]["cases"].values()]
+    assert sample.PREVIOUS == {r["identity"] for r in rows}
+    assert len(sample.PREVIOUS) == 6
+    assert sample.RETIRED == {
+        sample.POOL[name][3] for name in last["reservation"]["files"].values()
+    }
+
+
+def test_unretiring_a_site_in_the_operator_notes_cannot_restore_it(
+    criteria, monkeypatch
+):
+    monkeypatch.setattr(sample, "RETIRED", {"B"})
+    with pytest.raises(ValueError, match="Previously drawn"):
+        sample.provenance(criteria)
+
+
+@pytest.mark.parametrize("error", ["replace", "strip"])
+def test_keep_original_guid_sets_and_model_hashes_before_reservation(criteria, error):
+    path = criteria / "prior.json"
+    previous = seals.read(path)
+    if error == "replace":
+        previous["unique"][0] = pilots.signature(exchange("Z"))
+    else:
+        previous["unique"][0]["roots"] = []
+    path.write_bytes(seals.encode(previous))
+    with pytest.raises(ValueError, match="earlier draw"):
+        frozen_case(criteria)
+    assert not (criteria.parent / "study/sites.json").exists()
+
+
 @pytest.mark.parametrize("change", ["restricted", "revoked", "replaced", "embargo"])
 def test_metadata_hold(criteria, change):
     path = criteria / "records/33.json"
@@ -143,7 +179,10 @@ def test_draw_locks_sites_and_integrity(criteria):
 def test_stop_on_reexport_before_station_allocation(criteria):
     sig = pilots.signature(exchange("A"))
     sig["sha256"] = "c" * 64
-    (criteria / "prior.json").write_bytes(seals.encode(dict(files=1, unique=[sig])))
+    prior = seals.read(criteria / "prior.json")
+    prior["unique"].append(sig)
+    prior["files"] += 1
+    (criteria / "prior.json").write_bytes(seals.encode(prior))
     root, freeze, token, folder = frozen_case(criteria)
     with pytest.raises(ValueError, match="conflict"):
         sample.register(root, freeze, token, folder)

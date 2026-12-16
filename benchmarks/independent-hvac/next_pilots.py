@@ -45,6 +45,32 @@ POOL = {
         "certh-nzeb",
         "research-testbed",
     ),
+    "craslabbim.ifc": (
+        "7948116",
+        67553572,
+        "e20658f0d2d9e13c62363169b7fa3193",
+        "cras-feup",
+        "robotics-laboratory",
+    ),
+    "Rame_Tower.ifc": (
+        "10937432",
+        19540457,
+        "8ca3c34bf7fde9f8379b07210fad96ff",
+        "rame",
+        "heritage-tower",
+    ),
+}
+# Keep the public mapping for historical draw replay. New reservations must
+# also exclude regenerated identifiers and retain the original fingerprints.
+RETIRED = {"anoeta", "longyearbyen", "certh-nzeb"}
+PREVIOUS = {
+    # trial-lock.json, then repeat-lock.json. Each commits bytes, roots and members.
+    "9ef07e92e7bc47008c60cd9f44b5d3bad356f65b8d82d363ea9c03fc714eba41",
+    "c592a02f8319a457fd97705219510bbf3187c88ab244d244fa56f66c368d550f",
+    "65ddba2b5653085344c431df50b12dcf2c4c14a3d85d8d17a09a14f10532c089",
+    "994944e0029deeb857eb79eba01aa23c9dafaa6b9c0ed334d901f3e2bb29a183",
+    "023218b9ed2ffe268c1f7ae1665cb77fd3944e6e56d8111a4f41afda88f6ad50",
+    "05c8c40d00542572098ac3c15bb1cda38b2eead1362d00e83363e0a37d31e414",
 }
 REVIEW = (
     "seals.py",
@@ -101,6 +127,7 @@ def provenance(rules):
             "Missing provenance review for " + site,
         )
         if row["status"] == "unused":
+            require(site not in RETIRED, "Previously drawn site marked unused " + site)
             active[name] = dict(site=site, use=use, record=key, size=size, md5=checksum)
     return active
 
@@ -143,6 +170,10 @@ def proposal(root, anchor):
             for s in seen
         ),
         "Invalid exclusion register",
+    )
+    require(
+        PREVIOUS <= {seals.digest(row) for row in seen},
+        "Missing or altered identity from an earlier draw",
     )
     catalog = provenance(rules)
     names = select(catalog, anchor)
