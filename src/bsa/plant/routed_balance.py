@@ -6,16 +6,16 @@ import numpy as np
 
 from bsa.roomair import annual, program
 from .routed_envelope import RATINGS
-from . import routed_moisture
+from . import routed_moisture, routed_condensate
 
 
-def peak(con, key, series, limit):
+def peak(con, key, series, limit, units="W"):
     rows = con.execute(
         """SELECT x.MaxValue FROM ReportExtendedData x
         JOIN ReportData r USING(ReportDataIndex)
         JOIN ReportDataDictionary d USING(ReportDataDictionaryIndex)
-        WHERE d.KeyValue='EMS' AND d.Name=? AND d.Units='W' AND d.ReportingFrequency='Run Period'""",
-        (key,),
+        WHERE d.KeyValue='EMS' AND d.Name=? AND d.Units=? AND d.ReportingFrequency='Run Period'""",
+        (key, units),
     ).fetchall()
     if len(rows) != 1 or not series.max() - 1e-5 <= rows[0][0] <= limit + 1e-5:
         raise ValueError("Annual equipment limit " + key)
@@ -58,6 +58,17 @@ def system(con, r, b, val, on, awake):
             rec.update(reheat_kwh=float(heat.sum() / 1000))
             total += heat
         ratio = val("EMS", prefix + "Limited", "")
+        water = val("EMS", prefix + "Water", "kg/s")
+        maximum = peak(con, prefix + "Water", water, dev["latent_w"] / 2501000, "kg/s")
+        rec["condensate"] = routed_condensate.summary(
+            dev,
+            water,
+            on,
+            maximum,
+            loads["Latent"],
+            val("EMS", prefix + "VaporCorrection", "W"),
+            s["min_coil_c"],
+        )
         if np.any(ratio < 0) or np.any(ratio > on + 1e-7):
             raise ValueError("Annual limit hours " + prefix)
         total += (
@@ -206,6 +217,13 @@ def summary(con, rooms, b):
         monthly_hvac_kwh=np.bincount(month, weights=system_kw)[1:].tolist(),
         rooms=results,
         failed=sorted(k for k, v in results.items() if v["issues"]),
+        wet_without_drain=sorted(
+            unit["tag"]
+            for room in results.values()
+            for unit in room["units"].values()
+            if unit.get("condensate", {}).get("peak_kg_h", 0) > 0
+            and "drain" not in unit
+        ),
         missing_paths=sorted(
             k for k, v in results.items() if "outdoor path" in v["pending"]
         ),

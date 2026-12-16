@@ -349,3 +349,53 @@ def pages(book, plan, annual):
                 ],
                 rows,
             )
+        water = []
+        for key, room in a["rooms"].items():
+            for unit in room["units"].values():
+                if "condensate" not in unit:
+                    continue
+                wet = unit["condensate"]
+                line = unit.get("drain")
+                water.append(
+                    [
+                        key,
+                        unit["tag"],
+                        f"{wet['kg']:.3f}",
+                        f"{wet['peak_kg_h']:.4f}",
+                        *(
+                            [
+                                line["mark"],
+                                line["target"],
+                                f"{wet['peak_lph']:.4f}",
+                                f"{line['duty_lph']:.3f}",
+                                f"{line['half_full_lph']:.2f}",
+                            ]
+                            if line
+                            else [
+                                "Missing" if wet["peak_kg_h"] else "Review",
+                                "-",
+                                "-",
+                                "-",
+                                "-",
+                            ]
+                        ),
+                    ]
+                )
+        if water:
+            book.rows(
+                case.title() + "    /    Condensate and gravity branches",
+                "Simulated coil removal. Assumes immediate runoff. L/h for modelled branches. Verify trap, pan, air break and downstream drain on site.",
+                [42, 112, 186, 268, 362, 434, 522, 611, 700],
+                [
+                    "Room",
+                    "Unit",
+                    "kg/year",
+                    "Peak kg/h",
+                    "Line",
+                    "To",
+                    "Peak L/h",
+                    "Design L/h",
+                    "Half-full L/h",
+                ],
+                water,
+            )

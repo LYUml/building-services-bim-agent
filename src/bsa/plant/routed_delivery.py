@@ -84,6 +84,7 @@ def review(record, annual):
         thermal={case: v["failed"] for case, v in cases.items()},
         missing_outdoor_paths=cases["declared"]["missing_paths"],
         missing_plant=cases["declared"]["missing_plant"],
+        wet_without_drain={case: v["wet_without_drain"] for case, v in cases.items()},
         warnings={case: v["warnings"] for case, v in cases.items()},
         occupied_limits_h={
             case: {

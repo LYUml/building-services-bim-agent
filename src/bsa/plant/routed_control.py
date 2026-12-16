@@ -71,6 +71,8 @@ def coil(device, s, outdoor, *, drying=()):
         "SET Limited = 1",
         "ENDIF",
         "SET Cout = 1006 + (1860 * Wout)",
+        "SET WaterMass = Mass * (Win - Wout)",
+        "SET VaporCorrection = WaterMass * 1860 * Tout",
         *(routed_moisture.restore() if drying else []),
         "SET Tout = Tout + (FanHeat / (Mass * Cout))",
     ]
@@ -145,6 +147,8 @@ def program(put, r, b):
         for q in RATINGS:
             meter(name + q, q, "W", True)
         meter(name + "Limited", "Limited", "")
+        meter(name + "Water", "WaterMass", "kg/s", True)
+        meter(name + "VaporCorrection", "VaporCorrection", "W")
         if name == "Outside":
             code.extend(
                 [

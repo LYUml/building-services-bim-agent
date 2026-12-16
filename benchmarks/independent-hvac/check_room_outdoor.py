@@ -23,6 +23,23 @@ def bodies(elements):
             )
 
 
+def check_outlet(points, port, angle, grade):
+    """The 48 mm square drain collar tips with the pipe. Check both leading corners."""
+    x, y, z = port["origin_m"]
+    c, s = math.cos(angle), math.sin(angle)
+    slope = math.atan(grade)
+    lip = 0.024 * math.sin(slope)
+    rise = 0.024 * math.cos(slope)
+    normal = (s * math.cos(slope), -c * math.cos(slope), -math.sin(slope))
+    require(math.dist(port["normal"], normal) < 1e-5, "Intake drain direction")
+    tips = [
+        (x + s * lip + c * t, y - c * lip + s * t, z + rise) for t in (-0.024, 0.024)
+    ]
+    for tip in tips:
+        require(min(math.dist(tip, p) for p in points) < 1e-5, "Intake drain collar")
+    return tips
+
+
 def inspect(
     spec,
     key,
@@ -96,6 +113,10 @@ def inspect(
             (term, "terminal", cfg["terminal"]),
         ):
             node = devices[tag]
+            connectors = elements[tag]["connectors"]
+            air = [p for p in connectors if p["domain"] == "DomainHvac"]
+            drains = [p for p in connectors if p["domain"] == "DomainPiping"]
+            needs_drain = tag == unit and kind == "intake" and "intake_drain" in cfg
             require(
                 node["kind"] == family
                 and node["floor"] == devices[local]["floor"]
@@ -103,10 +124,10 @@ def inspect(
                 and node["selection"] == obj["selection"]
                 and obj["min_m3h"] <= q <= obj["max_m3h"]
                 and (family == "AHU" or node["loss_pa"] == obj["loss_pa"])
-                and len(elements[tag]["connectors"]) == (2 if family == "AHU" else 1)
-                and all(
-                    abs(p["flow_m3h"] - q) < 0.01 for p in elements[tag]["connectors"]
-                ),
+                and len(air) == (2 if family == "AHU" else 1)
+                and len(drains) == int(needs_drain)
+                and len(connectors) == len(air) + len(drains)
+                and all(abs(p["flow_m3h"] - q) < 0.01 for p in air),
                 "Outdoor physical duty " + tag,
             )
             sx, sy, sz = obj["size"]
@@ -121,9 +142,27 @@ def inspect(
             # The coordination family places its solid case 12 mm inside
             # the envelope. Only the connector collars reach the end faces.
             panel = expected.buffer(-0.012, join_style="mitre")
+            casing = expected
+            allowed = expected.buffer(1e-5)
+            if needs_drain:
+                tips = check_outlet(
+                    points, drains[0], node["angle"], cfg["intake_drain"]["grade"]
+                )
+                require(
+                    all(
+                        allowed.covers(sh.Point(v[:2]))
+                        or min(math.dist(t, v) for t in tips) < 1e-5
+                        for v in points
+                    ),
+                    "Unexpected intake projection",
+                )
+                expected = expected.union(
+                    sh.MultiPoint([t[:2] for t in tips])
+                ).convex_hull
+                allowed = expected.buffer(1e-5)
             require(
                 not panel.is_empty
-                and expected.buffer(1e-5).covers(shapes[tag])
+                and allowed.covers(shapes[tag])
                 and all(abs(v[2] - z) < sz / 2 + 1e-5 for v in points)
                 and all(
                     min(math.dist((i, j, k), v) for v in points) < 1e-5
@@ -132,7 +171,7 @@ def inspect(
                 ),
                 "Outdoor body " + tag,
             )
-            for port in elements[tag]["connectors"]:
+            for port in air:
                 pos = port["origin_m"]
                 require(
                     math.dist(
@@ -144,7 +183,7 @@ def inspect(
                         ],
                     )
                     < 1e-5
-                    and expected.boundary.distance(sh.Point(pos[:2])) < 1e-5
+                    and casing.boundary.distance(sh.Point(pos[:2])) < 1e-5
                     and shapes[tag].distance(sh.Point(pos[:2])) < 1e-5,
                     "Outdoor collar " + tag,
                 )

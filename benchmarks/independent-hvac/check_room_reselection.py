@@ -224,20 +224,36 @@ def compare(
             require(
                 initial.keys() == after.keys()
                 and initial.get("plant") == after.get("plant")
-                and old.get("services", {}).get(root)
-                == new.get("services", {}).get(root)
+                and initial.get("intake_drain") == after.get("intake_drain")
+                and all(
+                    old.get("services", {}).get(unit)
+                    == new.get("services", {}).get(unit)
+                    for unit in units
+                )
                 and initial.get("thermal") == after.get("thermal")
                 and initial.get("fan") == after.get("fan")
                 and initial.get("ventilation") == after.get("ventilation")
                 and all(
                     abs(after[k] - v) < 1e-5
                     for k, v in initial.items()
-                    if k not in {"unit", "thermal", "fan", "ventilation", "plant"}
+                    if k
+                    not in {
+                        "unit",
+                        "thermal",
+                        "fan",
+                        "ventilation",
+                        "plant",
+                        "intake_drain",
+                    }
                 ),
                 "Protected room change " + key,
             )
             unchanged += 2 * initial["pairs"] + (2 if "ventilation" in initial else 0)
-            for kind, g in old.get("services", {}).get(root, {}).items():
+            for kind, g in (
+                pair
+                for unit in units
+                for pair in old.get("services", {}).get(unit, {}).items()
+            ):
                 for name in [
                     g["target"],
                     *[

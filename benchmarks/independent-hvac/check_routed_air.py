@@ -364,9 +364,18 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         {f.parent.name for f in files} == issue["drawings"].keys(), "Drawing inventory"
     )
     check = ports.verify(capture, folder / "Air.rvt", files)
+    from check_routed_condensate import service_scope
+
+    layout_basis = {}
+    if "layout_sha256" in issue:
+        require(
+            sha(folder / "layout.json") == issue["layout_sha256"],
+            "Changed layout for service scope",
+        )
+        layout_basis = read(folder / "layout.json")
+    scope = service_scope(layout_basis, source, check)
     require(
-        check["status"] == "pass"
-        and check["model_sha256"] == issue["native_review"]["sha256"],
+        check["model_sha256"] == issue["native_review"]["sha256"],
         "Reopened service graph",
     )
     native = read(capture / "services.json")
@@ -743,10 +752,19 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             "Missing seasonal evidence",
         )
         report["annual"] = check_routed_annual.verify(
-            folder, issue, source, controls, report["fans"], elements, fields, weather
+            folder,
+            issue,
+            source,
+            controls,
+            report["fans"],
+            elements,
+            fields,
+            weather,
+            drains,
         )
     return dict(
         **report,
+        **scope,
         ports=check["ports"],
         pairs=check["connections"],
         routes=len(check["paths"]),

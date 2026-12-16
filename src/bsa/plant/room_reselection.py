@@ -75,13 +75,14 @@ def reselect(data, previous, order, study):
         names, ducts, nodes = members(source, tag, old["issued"][key])
         if any(observed["items"][mark]["pinned"] for mark in ducts | nodes):
             raise ValueError("Pinned component on released circuit " + tag)
-        if tag in original.get("services", {}):
-            targets = {row["target"] for row in original["services"][tag].values()}
+        services = nodes & original.get("services", {}).keys()
+        for unit in services:
+            targets = {row["target"] for row in original["services"][unit].values()}
             targets.update(
-                k for k, r in plan["services"]["pipes"].items() if r["a"] == tag
+                k for k, r in plan["services"]["pipes"].items() if r["a"] == unit
             )
             if any(observed["services"]["items"][k].get("pinned") for k in targets):
-                raise ValueError("Pinned plant component on released circuit " + tag)
+                raise ValueError("Pinned plant component on released circuit " + unit)
         room = rooms[key]
         limit = plan.get("ceiling_reserves", {}).get(key)
         if limit is not None:
@@ -99,10 +100,10 @@ def reselect(data, previous, order, study):
         )
         if set(fresh["circuits"]) != names or record["initial"]["unit"] != tag:
             raise ValueError("Room circuit identity changed " + key)
-        if "services" in fresh:
-            if set(fresh["services"]) != {tag} or tag not in source["services"]:
-                raise ValueError("Plant identity changed " + key)
-            source["services"][tag] = fresh["services"][tag]
+        if set(fresh.get("services", {})) != services:
+            raise ValueError("Plant identity changed " + key)
+        for unit in services:
+            source["services"][unit] = fresh["services"][unit]
         if "fans" in fresh:
             for fan, group in fresh["fans"].items():
                 if set(source["fans"][fan]["circuits"]) != set(group["circuits"]):
@@ -236,12 +237,12 @@ def compare(previous, source, plan, receipt, order):
                 raise ValueError("Protected room changed " + key)
             for mark in sorted(ducts | nodes):
                 stable(mark, before["items"][mark], receipt["items"][mark])
-            if unit in original.get("services", {}):
-                if original["services"][unit] != source["services"][unit]:
-                    raise ValueError("Protected plant specification " + unit)
+            for owner in nodes & original.get("services", {}).keys():
+                if original["services"][owner] != source["services"][owner]:
+                    raise ValueError("Protected plant specification " + owner)
                 for field, tag, record in (
-                    ("pipes", "a", unit),
-                    ("equipment", "target", unit),
+                    ("pipes", "a", owner),
+                    ("equipment", "target", owner),
                 ):
                     for name, v in prior["services"][field].items():
                         attached = (

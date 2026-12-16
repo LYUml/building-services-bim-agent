@@ -317,6 +317,29 @@ BSA crosses the seasonal targets with each option. The occupied limit sums the f
 
 Inspect `design.json` under `controls`, the reopened intake comment, M-901, `annual.json` and the intake selection tables in the report for initial and selected coils, hours and peak duties. A linked load change keeps unreleased rooms at their earlier selection. Recheck the whole floor after a change.
 
+#### Drain each intake independently
+
+For a trapped outlet that can discharge through the intake's own confirmed exterior wall to an air break, add `intake_drain` under `ventilation`. Use a separate line for each intake. This exercise uses an assumed 720 mm casing width and authorised ports for geometry testing. Replace the values with the actual connection drawing, permitted runs and project drainage conditions. This workflow requires a clear room soffit.
+
+```json
+{
+  "intake_drain": {
+    "source":"Trial outlets only. Confirm pan, trap, access, air break and final drain.",
+    "basis":"assumption",
+    "selection":"Proposed air break", "size":[0.14,0.14,0.20], "access_m":0.09,
+    "boundary":"trapped_outlet_to_proposed_air_break",
+    "grade":0.0125, "manning_n":0.011, "density_kg_m3":1000, "latent_j_kg":2450000,
+    "runs_m":[0.65,1.52,1.8],
+    "C":{"nominal_mm":25,"bore_mm":24,"od_mm":32,"insulation_mm":6,
+         "offsets_m":[0.14,0.29,-0.29]}
+  }
+}
+```
+
+Specify one to eight authorised offsets in order of preference. Measure along local X on the cabinet face towards the outdoor hood. Optional `height_offset_m` is relative to the cabinet centre. The layout checks the slope, opening, external receptor, access space and clashes for permitted runs. Inspect `intake_tap` in the room study for the chosen offset and rejected taps. The line must carry the full latent equivalent of the largest authorised intake cooling rating, including the annual coil options. Verify each device and air break on the service sheets and the saved pipe schedule.
+
+Annual simulations meter dry-air mass flow times the humidity ratio reduction separately for each cooling device. The report compares the short-step peak with the proposed line's design and half-full flows. Review `wet_without_drain` on both boundaries. An indoor unit connection cannot serve as evidence for an intake. A dry weather run gives no drainage approval. The calculation assumes immediate runoff and omits pan storage, re-evaporation, pump behaviour, trap verification and downstream pipework.
+
 ### Plan a cooling test and review simultaneous readings
 
 The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.

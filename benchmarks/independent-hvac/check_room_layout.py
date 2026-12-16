@@ -203,8 +203,13 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
         shell = check_room_thermal.Shell(model)
     units = {r["unit"] for r in survey["issued"].values()}
     plant = spec.get("plant", {})
+    expected_services = {survey["issued"][k]["unit"] for k in plant}
+    if "intake_drain" in spec.get("ventilation", {}):
+        expected_services.update(
+            survey["issued"][k]["ventilation"]["intake"]["unit"] for k in vent
+        )
     require(
-        set(source.get("services", {})) == {survey["issued"][k]["unit"] for k in plant},
+        set(source.get("services", {})) == expected_services,
         "Unexpected plant attachments",
     )
     for key, chosen in survey["issued"].items():
@@ -486,6 +491,12 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
                 exposed,
                 bays,
                 hoods,
+            )
+        if key in vent and "intake_drain" in spec["ventilation"]:
+            import check_routed_condensate
+
+            extra["intake_drain"] = check_routed_condensate.tap(
+                spec, key, source, plan, elements
             )
         require(("plant" in choice) == (key in plant), "Plant registration " + key)
         if key in plant:

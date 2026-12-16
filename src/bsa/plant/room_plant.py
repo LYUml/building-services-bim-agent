@@ -46,11 +46,18 @@ def validate(spec):
 
 
 def connections(spec, room, tag, node, cabinet, face, wall):
-    group = spec["plant"][room["key"]]
+    return connections_at_wall(
+        spec["plant"][room["key"]], room, tag, node, cabinet, face, wall
+    )
+
+
+def connections_at_wall(group, room, tag, node, cabinet, face, wall):
     c, s = math.cos(node["angle"]), math.sin(node["angle"])
     axis, sign = face
     result = {}
     for kind, label in (("dx", "OD"), ("drain", "AB")):
+        if kind not in group:
+            continue
         g = deepcopy(group[kind])
         g.update(
             target=label + tag, passage=dict(room=room["key"], wall_guid=wall["guid"])
@@ -127,7 +134,7 @@ def choose(spec, room, index, scene, partial, metrics, record):
             pair = connections(
                 spec, room, tag, local["nodes"][tag], cabinet, face, wall
             )
-            payload = {tag: pair}
+            payload = {**partial.get("services", {}), tag: pair}
             allowed = routed_sleeves.permissions(payload, {key: room})
             trial = deepcopy(local)
             trial["source_pending"] = []
@@ -192,7 +199,11 @@ def select(spec, room, index, scene, choices, outdoor, record):
 def audit(spec, study, rooms, levels, current, plan):
     groups = plan["service_design"]["groups"]
     expected = {}
-    for key, group in spec["plant"].items():
+    if "intake_drain" in spec.get("ventilation", {}):
+        from . import room_intake_drain
+
+        room_intake_drain.audit(spec, study, rooms, levels, current, plan, expected)
+    for key, group in spec.get("plant", {}).items():
         task = study["rooms"][key]
         proof = task["plant_choice"]
         local = current[key]

@@ -518,6 +518,11 @@ def verify(
         ),
         flows=[r["flows"] for r in reports],
         **(
+            dict(full_split_review=[r.get("full_split_review") for r in reports])
+            if any("full_split_review" in r for r in reports)
+            else {}
+        ),
+        **(
             dict(annual=[r["annual"] for r in reports])
             if "annual" in reports[0]
             else {}

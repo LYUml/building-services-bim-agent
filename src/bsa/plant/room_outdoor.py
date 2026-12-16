@@ -10,7 +10,7 @@ import math
 import shapely as sh
 from shapely.geometry.polygon import orient
 
-from . import routed_air, routed_context, routed_fans
+from . import room_intake_drain, routed_air, routed_context, routed_fans
 from .routed_air import fields
 from .wenta import number
 
@@ -23,7 +23,10 @@ def validate(spec):
     fields(
         cfg,
         "rooms source hood terminal intake extract hood_clear_m opening_clear_m step_m",
+        "intake_drain",
     )
+    if "intake_drain" in cfg:
+        room_intake_drain.validate(cfg)
     selected = cfg["rooms"]
     if (
         not isinstance(selected, list)
@@ -406,6 +409,10 @@ def pool(spec, room, index, scene, demand, record, protected):
                     row = path(spec, room, index, kind, scene, plan)
                     if kind == "intake":
                         treatment(spec, task, row["result"]["loaded_w"])
+                        if "intake_drain" in cfg:
+                            network["services"] = room_intake_drain.place(
+                                spec, room, scene, w, plan, row, audit
+                            )
                     peer = "extract" if kind == "intake" else "intake"
                     for other in protected:
                         if (
@@ -451,8 +458,10 @@ def select(spec, choices, sides, record):
                     chosen = rank, i, o
         if chosen:
             for side in chosen[1:]:
+                if "tap" in side:
+                    record["intake_tap"] = side["tap"]
                 for k, v in side["network"].items():
-                    partial[k].update(v)
+                    partial.setdefault(k, {}).update(v)
             return [(score, partial, result)]
         record["facade_search"]["skipped_layouts"] += 1
     return []

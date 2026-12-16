@@ -79,6 +79,8 @@ def inspect(model, folder, capture, token, previous=None):
             and holds["warnings"][name] == e["result"]["warnings"]
             and holds["missing_outdoor_paths"] == e["result"]["missing_paths"]
             and holds["missing_plant"] == e["result"]["missing_plant"]
+            and holds.get("wet_without_drain", {}).get(name)
+            == e["result"].get("wet_without_drain")
             and holds["occupied_limits_h"][name]
             == {
                 device["tag"]: device["occupied_limited_h"]

@@ -256,7 +256,7 @@ def machine(chosen, unit, plan, items, condition):
 
 
 def inputs(data, plan, items, case):
-    from . import room_layout
+    from . import room_layout, routed_condensate
 
     study = plan["room_layout"]
     spec = study["brief"]
@@ -315,6 +315,9 @@ def inputs(data, plan, items, case):
                 or q + 1e-5 < thermal["outdoor"]["lps"] * 3.6
             ):
                 raise ValueError("Annual outdoor imbalance " + k)
+        for label in ("Local", "Outside"):
+            if label in machines:
+                routed_condensate.bind(machines[label], plan)
         rooms.append(
             dict(
                 id=k,

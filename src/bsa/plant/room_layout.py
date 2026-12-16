@@ -553,7 +553,7 @@ def audit(data, study, plan):
         )
     if "ventilation" in spec:
         room_outdoor.audit(spec, rooms, levels, plan, current)
-    if "plant" in spec:
+    if "plant" in spec or "intake_drain" in spec.get("ventilation", {}):
         room_plant.audit(spec, study, rooms, levels, current, plan)
     study["issued"] = current
     for _, item in room_outdoor.equipment(current):

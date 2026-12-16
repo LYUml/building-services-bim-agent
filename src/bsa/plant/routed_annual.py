@@ -207,6 +207,7 @@ def replay(out, data, plan, receipt, weather, exe, study):
                     "failed",
                     "missing_paths",
                     "missing_plant",
+                    "wet_without_drain",
                     "warnings",
                 )
             }

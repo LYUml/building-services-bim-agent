@@ -157,7 +157,9 @@ def plant(row, ref, case, cfg, fans, devices, v, on, peaks):
     )
 
 
-def run(root, entry, spec, issued, targets, fans, elements, fields):
+def run(root, entry, spec, issued, targets, fans, elements, fields, source, drains):
+    import check_routed_condensate
+
     cfg = spec["simulation"]
     for name in (
         "model.idf",
@@ -203,6 +205,7 @@ def run(root, entry, spec, issued, targets, fans, elements, fields):
     with closing(
         sqlite3.connect((root / "eplusout.sql").as_uri() + "?mode=ro", uri=True)
     ) as con:
+        check_routed_condensate.verify(res, con, v, on, model, source, drains, fields)
         peaks = dict(
             con.execute("""SELECT d.Name,x.MaxValue FROM ReportExtendedData x JOIN ReportData r USING(ReportDataIndex)
            JOIN ReportDataDictionary d USING(ReportDataDictionaryIndex)
@@ -361,7 +364,7 @@ def run(root, entry, spec, issued, targets, fans, elements, fields):
         )
 
 
-def verify(folder, issue, source, rows, fans, elements, fields, weather):
+def verify(folder, issue, source, rows, fans, elements, fields, weather, drains):
     plan = read(folder / "plan.json")
     spec = read(folder / "layout.json")
     cfg = spec["simulation"]
@@ -561,6 +564,8 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
                 fans,
                 elements,
                 fields if final else None,
+                source,
+                drains,
             )
             if final:
                 require(

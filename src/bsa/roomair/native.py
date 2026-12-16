@@ -88,6 +88,45 @@ def loops(p):
     return [sh.get_coordinates(r).tolist() for r in (q.exterior, *q.interiors)]
 
 
+def _wall_columns(outline, z, top, cuts):
+    """Resolve close elevations locally without discarding a whole wall band.
+
+    Each fragment carries only the vertical voids that actually cover it.
+    Overlapping footprints may have several openings above one another.
+    """
+    parts = [(outline, ())]
+    for cut in cuts:
+        lo, hi = max(z, cut["z"]), min(top, cut["z"] + cut["h"])
+        if hi <= lo:
+            continue
+        frame = cut["p"].buffer(0.002, join_style="mitre")
+        updated = []
+        for polygon, voids in parts:
+            overlap = polygon.intersection(frame)
+            if overlap.area < 1e-10:
+                updated.append((polygon, voids))
+                continue
+            for shape, spans in (
+                (polygon.difference(frame), voids),
+                (overlap, (*voids, (lo, hi))),
+            ):
+                for p in sh.get_parts(shape):
+                    if p.geom_type == "Polygon" and p.area > 1e-10:
+                        updated.append((p, spans))
+        parts = updated
+    for p, voids in parts:
+        bottom = z
+        for low, high in sorted(voids) + [(top, top)]:
+            if low > bottom + 1e-8:
+                if low - bottom < 0.002:
+                    raise ValueError("Review thin wall material between openings")
+                rings = loops(p)
+                if sh.Polygon(rings[0], rings[1:]).symmetric_difference(p).area > 1e-7:
+                    raise ValueError("Review narrow edges at adjacent wall openings")
+                yield dict(z=bottom, h=low - bottom, rings=rings)
+            bottom = max(bottom, high)
+
+
 def context(level, els):
     bounds = []
     for r in level["rooms"]:
@@ -114,17 +153,13 @@ def context(level, els):
             {
                 z,
                 top,
-                *[
-                    h
-                    for o in cuts
-                    for h in (o["z"], o["z"] + o["h"])
-                    if z + 0.002 < h < top - 0.002
-                ],
+                *[h for o in cuts for h in (o["z"], o["z"] + o["h"]) if z < h < top],
             }
         )
+        if cuts and any(high - low < 0.002 for low, high in zip(zs, zs[1:])):
+            objects[name].extend(_wall_columns(e["p"], z, top, cuts))
+            continue
         for low, high in zip(zs, zs[1:]):
-            if high - low < 0.002:
-                continue
             shape = e["p"]
             for o in cuts:
                 if o["z"] <= (low + high) * 0.5 <= o["z"] + o["h"]:
