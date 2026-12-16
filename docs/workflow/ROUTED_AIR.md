@@ -179,6 +179,21 @@ If a selected diameter blocks an opening or clashes with another run, the author
 
 In `plan.json`, `section_recovery` records rejected sections, obstacle marks, changed diameters and surface area. When a reserve is specified, `no_reserve_comparison` repeats the calculation on the same project without the protected margin and records the reference pressure and area or explains why it was unavailable. Surface area excludes fittings and insulation. This comparison alone cannot establish installed cost or energy use.
 
+### Coordinate a duct normal to a rotated wall
+
+Use a level duct across the full wall thickness, normal to the surveyed faces. Both ends must extend more than 20 mm clear of the host. The proposed square side is the duct diameter plus twice `opening_margin_m`. The author retains at least 10 mm of solid material at both jambs, sill and head for geometric checks. A larger `opening_head_m` governs. These are modelling limits. Obtain the project requirements for the structure, sleeve, fire protection, insulation, weather seal and access separately. The IFC stays unchanged.
+
+Check the H-PASS outlines in M-101 onwards against the new M-401 series. Each section reference applies on its own detail sheet. Use the duct and survey wall IDs, centre coordinates and depth in the register. The report compares the proposed opening size with dimensions from the reopened RVT. Look for `approval` set to `required` in the level's `air_openings`.
+
+For example, to replay one floor with four openings, two duct schedules and one fan schedule, include all five sheets in order. Replace the filenames with those from your actual issue.
+
+```powershell
+bsa coordination reopen-hvac First/Air.rvt --revit $revit --runner $runner --autocad $autocad --out Fresh --dwg First/M-101/Drawing.dwg --dwg First/M-401/Drawing.dwg --dwg First/M-601/Drawing.dwg --dwg First/M-602/Drawing.dwg --dwg First/M-701/Drawing.dwg
+python "$checkout/benchmarks/independent-hvac/check_routed_air.py" building.ifc circuits.json First Fresh
+```
+
+Inspect the actual plots. The independent check reconstructs crossings at convex prismatic IFC walls and checks the reopened solids, native dimensions, opening register and report. Resolve unsupported shapes or missing wall evidence before proceeding.
+
 ### Keep an unverified soffit edge clear
 
 If an IFC wall section has no room register and the lowest structural soffit stops just short of the room wall, check `enclosure_review` in survey.json. A `vertical.soffit_edge` entry records one uncovered rectangular strip in unrotated IFC metres. The room stays under review. Keep the original room area. Resolve the junction before relying on enclosure, fire or thermal performance.

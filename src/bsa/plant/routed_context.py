@@ -93,8 +93,21 @@ def cut(tag, r, wall, policy):
     """Accept a complete normal crossing with jambs, never a grazing duct."""
     a, b = r["start"], r["end"]
     axis = 0 if abs(b[0] - a[0]) > abs(b[1] - a[1]) else 1
-    if abs(a[2] - b[2]) > 1e-7 or abs(a[1 - axis] - b[1 - axis]) > 1e-7:
+    span = math.dist(a[:2], b[:2])
+    if abs(a[2] - b[2]) > 1e-7 or span < 1e-6:
         raise SectionConflict("Inspect oblique or vertical wall clash " + tag, tag)
+    # A normal crossing need not line up with the survey axes. Use the
+    # duct's own frame for the same full-depth jamb and end checks.
+    if abs(a[1 - axis] - b[1 - axis]) > 1e-7:
+        u, v = ((j - i) / span for i, j in zip(a[:2], b[:2]))
+        angle = math.atan2(v, u)
+        local = affinity.rotate(wall["p"], -angle, origin=a[:2], use_radians=True)
+        level_run = dict(r, end=[a[0] + span, a[1], a[2]])
+        result = cut(tag, level_run, dict(wall, p=local), policy)
+        d = result["centre_m"][0] - a[0]
+        del result["axis"]
+        result.update(centre_m=[a[0] + d * u, a[1] + d * v, a[2]], along=[-v, u])
+        return result
     x, y, z = a
     half = r["mm"] / 2000 + policy["opening_margin_m"]
     limits = wall["p"].bounds
@@ -111,8 +124,9 @@ def cut(tag, r, wall, policy):
     if not (
         start + 0.02 < left < right < end - 0.02
         and wall["p"].buffer(1e-5).covers(box)
-        and wall["z"] < z - half
-        and z + half + policy["opening_head_m"] <= wall["z"] + wall["h"] + 1e-6
+        and wall["z"] + 0.01 <= z - half + 1e-6
+        and z + half + max(0.01, policy["opening_head_m"])
+        <= wall["z"] + wall["h"] + 1e-6
     ):
         raise SectionConflict("Check opening extent " + tag + " / " + wall["id"], tag)
     return dict(

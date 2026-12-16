@@ -993,6 +993,41 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                     for data in [proof["ceiling_reserves"][room]["model"]]
                 ],
             )
+    if any(level.get("air_openings") for level in plan.get("levels", [])):
+        rows = []
+        for level in plan["levels"]:
+            for cut in level.get("air_openings", []):
+                width, height, centre, depth = receipt["survey"]["air_openings"][
+                    cut["probe"]
+                ]
+                rows.append(
+                    [
+                        cut["duct"],
+                        cut["wall"],
+                        f"{receipt['items'][cut['duct']]['mm']:g}",
+                        f"{cut['opening_m'] * 1000:.2f}",
+                        f"{width * 1000:.2f}",
+                        f"{height * 1000:.2f}",
+                        f"{depth * 1000:.2f}",
+                        f"{cut['centre_m'][2] * 1000:.2f}",
+                    ]
+                )
+        book.rows(
+            "Duct crossings in the reopened model",
+            "All dimensions in mm. Confirm the wall structure, sleeves, insulation and fire stopping. See M-401 onwards for surveyed coordinates.",
+            [42, 186, 259, 326, 410, 504, 600, 698],
+            [
+                "Duct",
+                "Wall",
+                "Bore",
+                "Proposed",
+                "Width",
+                "Height",
+                "Depth",
+                "Centre Z",
+            ],
+            rows,
+        )
     if pairs := plan.get("reserved_openings"):
         readings = receipt["survey"]["service_openings"]
         probes = {

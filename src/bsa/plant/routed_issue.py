@@ -351,6 +351,12 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 spans = {k[5:]: v for k, v in dims.items() if k.startswith("span/")}
                 if spans:
                     docs[name]["terminal_spans_mm"] = spans
+            elif name.startswith("M-4"):
+                from . import routed_penetrations
+
+                docs[name]["opening_dimensions"] = routed_penetrations.verify(
+                    doc, target / "reopened/source-export.dxf"
+                )
             elif "services" in plan and name.startswith("M-5"):
                 from . import routed_details
 

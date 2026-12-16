@@ -585,6 +585,20 @@ def verify(model, design, folder, capture, *, clearances=None):
         report.update(
             report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
         )
+    # Reconstruct from the IFC and physical routes even when every
+    # crossing and its corresponding sheet was omitted from the issue.
+    if "report" in issue or (folder / "plan.json").is_file():
+        import check_air_openings
+
+        require(
+            "report" in issue and sha(folder / "plan.json") == issue["plan_sha256"],
+            "Opening evidence binding",
+        )
+        cuts = check_air_openings.verify(
+            model, source, native, read(folder / "plan.json"), files, capture, fields
+        )
+        if cuts:
+            report["duct_openings"] = cuts
     if "layout_sha256" in issue or (folder / "layout.json").exists():
         import check_room_layout
 

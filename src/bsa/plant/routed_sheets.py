@@ -61,7 +61,7 @@ def check_marks(doc, path):
     """Check native leader lines and the crossed opening reserves at full scale."""
     from collections import Counter
 
-    layers = {"H-NOTE", "H-CUT", "H-ACCESS", "H-EDGE"}
+    layers = {"H-NOTE", "H-CUT", "H-ACCESS", "H-EDGE", "H-PASS"}
 
     def point(p):
         return (round(p[0], 5), round(p[1], 5))
@@ -232,6 +232,15 @@ def floor(plan, receipt, index, name):
                     else "A-OPEN",
                 )
             )
+    if lv.get("air_openings"):
+        from .bank_space import cut_outline
+
+        page.doc["layers"]["H-PASS"] = dict(color=1, lineweight=40)
+        page.text(
+            466, 529, "H-PASS    /    Proposed openings. See M-401 onwards.", 3.4, True
+        )
+        for cut in lv["air_openings"]:
+            background.append((cut_outline(cut), "H-PASS"))
     for pair in plan.get("reserved_openings", []):
         if pair["floor"] != plan["storeys"][index]:
             continue
@@ -434,9 +443,12 @@ def register_pages(rows, summary):
 
 
 def drawings(plan, receipt):
+    from . import routed_penetrations
+
     for i in range(len(plan["levels"])):
         name = "M-" + str(101 + i)
         yield name, floor(plan, receipt, i, name)
+    yield from routed_penetrations.drawings(plan, cover(plan))
     if "services" in plan:
         from . import routed_details
 

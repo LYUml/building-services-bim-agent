@@ -181,16 +181,33 @@ def additional_rooms(m, plan):
     return result
 
 
+def cut_outline(cut, trim=0):
+    """World footprint of the proposed square wall opening in metres."""
+    x, y, _ = cut["centre_m"]
+    half = cut["opening_m"] / 2 - trim
+    t = cut["depth_m"] / 2
+    if half <= 0 or t <= 0:
+        raise ValueError("Opening is smaller than the context allowance")
+    if "along" in cut:
+        u, v = cut["along"]
+        return sh.Polygon(
+            [
+                (x + a * v + b * u, y - a * u + b * v)
+                for a, b in ((-t, -half), (t, -half), (t, half), (-t, half))
+            ]
+        )
+    if cut.get("axis", 0) == 1:
+        return sh.box(x - half, y - t, x + half, y + t)
+    return sh.box(x - t, y - half, x + t, y + half)
+
+
 def context(m, level, plan):
     scene = spaces.parse(m)[level["id"]].copy()
     for cut in openings(plan):
-        x, y, z = cut["centre_m"]
+        z = cut["centre_m"][2]
         half = cut["opening_m"] / 2
-        t = cut["depth_m"] / 2
         # context() expands its architectural opening cutter by 2 mm in plan.
-        poly = sh.box(x - t, y - half + 0.002, x + t, y + half - 0.002)
-        if cut.get("axis", 0) == 1:
-            poly = sh.box(x - half + 0.002, y - t, x + half - 0.002, y + t)
+        poly = cut_outline(cut, 0.002)
         scene.append(
             dict(category="opening", kind="SERVICE", z=z - half, h=2 * half, p=poly)
         )
