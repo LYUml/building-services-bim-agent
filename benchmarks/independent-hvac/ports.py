@@ -475,14 +475,33 @@ def drawings(out, sheets, originals):
     return result
 
 
-def verify(out, model, sheets):
+def published_read(out, model, token):
+    """Verify a retained issue after the duplicate RVT has been retired."""
+    path = model.parent / "transmittal.json"
+    seal = read(out.parent / "readback.json")
+    if (
+        digest(path) != token
+        or seal["manifest_sha256"] != token
+        or seal["reopen_sha256"] != digest(out / "reopen.json")
+        or read(path)["sha256"][model.name] != digest(model)
+    ):
+        raise ValueError("Unmatched published model or host receipt")
+
+
+def verify(out, model, sheets, *, published_sha256=None):
+    if published_sha256 is not None:
+        published_read(out, model, published_sha256)
     evidence = read(out / "reopen.json")
     m = evidence["model"]
+    duplicate = out / "submitted.rvt"
     if (
         evidence["schema"] != "bsa.hvac-reopen/1"
         or m["revit_exit_code"] != 0
         or digest(model) != m["sha256"]
-        or digest(out / "submitted.rvt") != m["sha256"]
+        or (
+            (published_sha256 is None or duplicate.exists() or duplicate.is_symlink())
+            and digest(duplicate) != m["sha256"]
+        )
         or digest(out / "services.json") != m["capture_sha256"]
     ):
         raise ValueError("Unmatched Revit submission or capture")
@@ -520,6 +539,8 @@ def verify(out, model, sheets):
     r["scope"] = (
         f"Physical continuity of balanced air trees and {route} split lines, editable CAD census. Inspect drawings, report, loads and field evidence separately."
     )
+    if published_sha256 is not None:
+        published_read(out, model, published_sha256)
     return r
 
 

@@ -330,8 +330,8 @@ def exterior(
     )
 
 
-def audit(ifc, brief, folder, capture, token):
-    result = drains.audit(folder, capture, token, paired=True)
+def audit(ifc, brief, folder, capture, token, *, published=False):
+    result = drains.audit(folder, capture, token, paired=True, published=published)
     manifest = read(folder / "transmittal.json")
     issue = read(folder / "issue.json")
     require(
@@ -344,9 +344,12 @@ def audit(ifc, brief, folder, capture, token):
     cfg = air["heat_rejection"]
     perf = read(folder / "performance.json")
     dx = perf["heat_rejection"]
-    lines = ports.verify(capture, folder / "Air.rvt", drains.issued_order(folder))[
-        "lines"
-    ]
+    lines = ports.verify(
+        capture,
+        folder / "Air.rvt",
+        drains.issued_order(folder),
+        published_sha256=token if published else None,
+    )["lines"]
     parts = {o["mark"]: o for o in read(capture / "services.json")["elements"]}
     rows = drawing_rows(capture)
     text = " ".join(

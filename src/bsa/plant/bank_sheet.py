@@ -646,6 +646,7 @@ def controls(m, level, measured):
         page.text(14, 197, "No local electric heaters proposed.", 4)
     page.line(425, 49, 425, 241)
     page.text(440, 220, "03    Operating targets", 6, True)
+    wet = any("coil_contact" in bank for bank in measured["banks"])
     message = (
         "Refer to the controls report for the simulated sequence and annual demand."
     )
@@ -689,7 +690,9 @@ def controls(m, level, measured):
     for i, s in enumerate(
         [
             "Each unit uses a common discharge temperature and fixed room volumes.",
-            "Local heat modulates within the room setpoint band. The AHU reheats separately.",
+            "Close coil bypass on dew point risk. Recheck capacity and trim heat."
+            if wet
+            else "Local heat modulates within the room setpoint band. The AHU reheats separately.",
             message,
             "Check electrical feeds, flow interlocks, temperature limits, access and fire provisions.",
             "Confirm straight lengths, heater loss and duct supports with the selected supplier.",

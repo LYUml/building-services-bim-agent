@@ -157,7 +157,7 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
             cells.append(
                 "No compliant service route. See the retained rejection record."
             )
-        row(161 + 21 * i, cols[: len(cells)], cells)
+        row(161 + min(21, 148 / max(1, len(first) - 1)) * i, cols[: len(cells)], cells)
     before = record["attempts"]["original"]
     text(36, 333, "Selected trial    /    " + record["selected"], 15, True, teal)
     text(
@@ -459,3 +459,7 @@ def pages(page, text, row, metric, checks, m, b, live, teal, warning):
         True,
         warning,
     )
+    if "wet_hold_h" in record:
+        from . import bank_contact
+
+        bank_contact.pages(record, annual, page, text, row, checks)

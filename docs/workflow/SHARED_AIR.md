@@ -201,7 +201,9 @@ project["shared_alternative"] = {
 }
 ```
 
-Replace the illustrative permission with the project basis. A shared alternative needs at least one selected room without a direct installation axis and no other design holds. Drawing capacity is informational. Larger scopes use [paired sheets](IFC_ROOM_AIR.md#more-than-six-installations-on-a-level). The alternative retains that note in its screening history. Unresolved scope, geometry or paired equipment capacity stays on review. This screening covers the supported straight facade route. It does not prove that remote condensers, risers or multi-split systems are infeasible.
+Replace the illustrative permission with the project basis. A shared alternative needs a physical reason to switch. A selected room can lack a direct installation axis. Where every room has a route, BSA also checks whether the underside of every listed indoor unit would sit too low on the proposed axis. Unresolved scope, geometry or paired equipment capacity stays on review. Drawing capacity is informational. Larger scopes use [paired sheets](IFC_ROOM_AIR.md#more-than-six-installations-on-a-level).
+
+The mounting test applies to the four supported FDXM-F9 sizes. It takes the lower of the air axis and the room ceiling less the 200 mm casing. A result below the 2,500 mm minimum in the [installer guide](https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/fdxm-f3/FDXM-F3.FDXM-F9_Installer%20reference%20guide_4PEN550955-1D_English.pdf#page=21) rules out that position. Check the room GUID, height and deficit in `scope.system_choice.height_failures` and the report. A nonnegative result still requires installation checks. A mounting conflict with a separate ground, partition, ceiling, sanitary exhaust or controls study requires reconciliation before switching. Keep remote condensers, risers and other installation methods open for separate evaluation.
 
 Run `bsa_survey_ifc_air` to inspect the primary split screen. To try both through the normal workflow, use `bsa_design_room_air` with the project EPW in `weather`, or go directly to `bsa_issue_room_air` with the same inputs. The corresponding CLI commands are
 
@@ -219,6 +221,34 @@ See `plan.json` under `scope.system_choice` and the report pages titled *System 
 On the previously seen KIT 1. Obergeschoss, the scope covered 17 offices with five non-office spaces excluded explicitly. Thirteen offices had no direct candidate. A proposed shared service retained all 17, with four AHUs and 19 supply and return pairs. The first simulation had 1,712.42 occupied unmet hours in the worst room. Reset and increased flow alone did not resolve the shortfall. Local heat reduced this to 31.17 hours but the minimum check-speed comfort fraction remained 56.38%. Selective control achieved 91.29% at 0.10 m/s and 81.55% at 0.20 m/s at the worst rooms. These are study inputs. Neither speed was measured. The first estimate of 17,487.41 kWh rose to 18,503.56 kWh to satisfy the service requirements.
 
 The MCP design and direct issue regenerated the same proposal. The reopened year confirmed the selected result. The independent read found 344 physical ports, 38 terminal paths, 124 schedule flow values and no open ports, zero-duty assignments, straight overlaps or warnings. The review reconstructed 34 opening references, three AutoCAD sheets, 868 drawing texts and 21 report pages. All plots and the two system comparison pages were inspected visually. The PDF parser flagged duplicate PageMode metadata. This development check covers air distribution with illustrative central plant. No refrigerant or drain connection was certified.
+
+## Recover a cooling coil mixing fault
+
+When the project allows coil bypass, set `shared_air.coil_bypass` to `true`. After an annual saturation failure BSA tests one additional control sequence, following any start-up trial. During dehumidification the trial requests full coil contact if the predicted bypass mixture falls below the dew point at the target humidity ratio and that dew point remains within the available pre-fan temperature. It recomputes trim heat and coil duty. Supersaturation at the inlet or outlet, excessive capacity demand or other unresolved service failures can still block issue.
+
+Inspect the rejected and revised control sequences under `study`. The report gives the original and final hours on hold, the duration of requests before start-up limits and the number of hourly samples affected. The request can occur before a hold would be counted. The room remarks in Revit and the operating notes on M-601 identify the proposed action. Confirm bypass control, cooling capability, fan heat and leaving conditions with the supplier.
+
+### Reproduce the KIT development change
+
+Use a fresh project folder with the [KIT example IFC](https://www.ifcwiki.org/images/9/98/AC20-Institute-Var-2.ifc) named `institute.ifc` and the weather file identified in [annual-settings.json](../../benchmarks/independent-hvac/annual-settings.json) named `station.epw`. Credit the Institute for Automation and Applied Informatics, Karlsruhe Institute of Technology. The exercise covers four end offices, with other spaces explicitly excluded. The second task adds two occupants in the largest office. The task builder only writes the two input files. For the read-only checks use the [independent review environment](../../benchmarks/independent-hvac/README.md).
+
+```powershell
+$suite = "benchmarks/independent-hvac"
+$ifc = "$project/institute.ifc"
+$epw = "$project/station.epw"
+$a = "$project/office-four.json"
+$b = "$project/office-change-order.json"
+$env:BSA_PROJECT_ROOT = $project
+& $python "$suite/coil_brief.py" $ifc
+$first = & $bsa coordination deliver-hvac $ifc $a --weather $epw --out "$project/Initial" | ConvertFrom-Json
+& $bsa coordination review-plant $ifc $a "$project/Initial"
+& $python "$suite/check_coil_contact.py" $ifc $a "$project/Initial" "$project/Initial-work/check" $first.manifest_sha256
+$next = & $bsa coordination deliver-hvac $ifc $b --weather $epw --out "$project/Changed" --revise-from "$project/Initial" --previous-sha256 $first.manifest_sha256 | ConvertFrom-Json
+& $bsa coordination review-plant $ifc $b "$project/Changed" --revise-from "$project/Initial"
+& $python "$suite/check_coil_contact.py" $ifc $b "$project/Changed" "$project/Changed-work/check" $next.manifest_sha256 --previous "$project/Initial" --previous-sha256 $first.manifest_sha256
+```
+
+The corresponding MCP tools are `bsa_deliver_hvac` and `bsa_review_plant`. Preserve each delivery digest before running the next step. Inspect each AutoCAD plot separately. The study check requires the rejected bypass case, the intermediate contact trial, the additional comfort correction and the final replay using reopened duct lengths. The two air speeds are sensitivity inputs. The example gives no field or construction approval.
 
 ## Protect other rooms after a service boundary moves
 

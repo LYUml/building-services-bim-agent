@@ -7,7 +7,6 @@ import math
 import sqlite3
 
 import numpy as np
-from pythermalcomfort.models import pmv_ppd_iso
 
 from check_program import read, require, sha
 
@@ -51,6 +50,8 @@ def profiles(path):
 
 
 def calculate(out, plan, *, hourly=None, resistance_reheat=False, ventilation_w=None):
+    from pythermalcomfort.models import pmv_ppd_iso
+
     proof = read(out / "proof.json")
     for name in [
         "balance.json",

@@ -354,6 +354,22 @@ def evaluate(
     return selected, record
 
 
+def fixed_controls(unit, numbers):
+    """List year-round requests from the same settings used by the EMS."""
+    from .bank_control import upper_fraction
+
+    name = "AH" + unit["tag"]
+    if "winter_limit" not in unit:
+        mode = {
+            "centre": "Weighted room midpoint requests",
+            "warmest": f"Upper request    All year {upper_fraction(unit):.1%}",
+        }[unit.get("reset", "centre")]
+        yield f"{name}    {mode}"
+    for key, value in sorted(unit.get("trim_target", {}).items()):
+        if key not in unit.get("seasonal_trim", {}):
+            yield f"Room {numbers[key]}    Heat trim    All year {value:.1%}"
+
+
 def report(recovery, record, live, page, text, row, checks, numbers):
     title = "Protection of unchanged rooms"
     page(
@@ -432,8 +448,12 @@ def report(recovery, record, live, page, text, row, checks, numbers):
     )
     selected = []
     for unit in live["banks"]:
+        if "control_register" in recovery:
+            selected.extend(fixed_controls(unit, numbers))
         if "winter_limit" in unit:
-            summer = 1 if 1 in unit.get("trim_target", {}).values() else 0.9
+            from .bank_control import upper_fraction
+
+            summer = upper_fraction(unit)
             selected.append(
                 f"AH{unit['tag']}    Upper request    Oct-Apr {unit['winter_limit']:.1%}    May-Sep {summer:.1%}"
             )
@@ -446,7 +466,9 @@ def report(recovery, record, live, page, text, row, checks, numbers):
         if i == 7 or i > 7 and (i - 7) % 20 == 0:
             page(
                 "Selected controls",
-                "Continued seasonal register. Confirm that each controller supports the specified resolution.",
+                "Continued control register. Confirm that each controller supports the specified resolution."
+                if "control_register" in recovery
+                else "Continued seasonal register. Confirm that each controller supports the specified resolution.",
             )
         text(36, 417 + i * 18 if i < 7 else 138 + (i - 7) % 20 * 18, setting, 10)
         checks.append(setting)

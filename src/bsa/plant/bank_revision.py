@@ -237,6 +237,11 @@ def details(model, live):
                 unit_type=bank["unit"],
                 control=dict(
                     **(dict(startup=bank["startup"]) if "startup" in bank else {}),
+                    **(
+                        dict(coil_contact=bank["coil_contact"])
+                        if "coil_contact" in bank
+                        else {}
+                    ),
                     reset=bank.get("reset", "centre"),
                     winter_limit=bank.get("winter_limit"),
                     trim=bank.get("trim_target", {}).get(key),

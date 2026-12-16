@@ -277,6 +277,10 @@ def evaluate(model, brief, report):
         report["next_review"] = (
             "Evaluate a shared system or an alternative permitted service path. Keep every selected room in scope."
         )
+    elif not failures and "shared_alternative" in brief:
+        from bsa.plant import system_choice
+
+        system_choice.screen_height(model, brief, report)
     return report
 
 

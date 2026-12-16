@@ -24,6 +24,26 @@ def _mm(metres):
     return round(metres * 1000, 4)
 
 
+def maximum_base(axis_mm, height_mm):
+    return min(axis_mm, height_mm - BODY_MM)
+
+
+def limit(room_height):
+    """Necessary condition for every supported FDXM on the current indoor axis."""
+    axis = _mm(room_height - 0.22)
+    bound = maximum_base(axis, _mm(room_height))
+    return dict(
+        room_height_mm=_mm(room_height),
+        axis_mm=axis,
+        upper_bound_mm=bound,
+        minimum_base_mm=BASE_MM,
+        margin_mm=round(bound - BASE_MM, 4),
+        source_sha256=performance.DATA["sources"]["da1"]["sha256"],
+        page=21,
+        field_verified=False,
+    )
+
+
 def _alternative(m, spec, room, screen):
     if spec is None:
         return dict(reason="No overhead study")
@@ -101,7 +121,7 @@ def study(m, b, rooms, rows, *, system=None, receipt=None):
         if name in PRODUCTS:
             # The axis is a generous upper bound on the bottom of a centred coil.
             # Even placing the casing against the ceiling consumes its full depth.
-            bound = min(circuit["axis_mm"], circuit["room_height_mm"] - BODY_MM)
+            bound = maximum_base(circuit["axis_mm"], circuit["room_height_mm"])
             circuit.update(
                 centred_base_mm=round(circuit["axis_mm"] - BODY_MM / 2, 4),
                 upper_bound_mm=bound,
@@ -247,6 +267,88 @@ def pages(study, page, row, txt, ink, rust):
         txt(38, 486, SENSITIVITY, 9.5)
         txt(38, 506, SCOPE, 9.5)
         txt(38, 531, NOTE, 10, rust, True)
+
+
+def explain(heights, rooms, page, text, row, checks):
+    order = sorted(heights, key=lambda guid: heights[guid]["key"])
+    title = "Why the indoor units could not fit"
+    cols = [40, 120, 218, 318, 408, 513, 622, 724]
+    checks.append(title)
+    for first in range(0, len(order), 12):
+        page(title, GUIDE)
+        text(
+            36,
+            125,
+            "The proposed air axis is an upper bound on the unit underside. Every listed FDXM requires at least 2500 mm above the floor.",
+            10,
+        )
+        row(
+            155,
+            cols,
+            [
+                "ZONE",
+                "SOURCE",
+                "AXES",
+                "ROOM mm",
+                "AXIS mm",
+                "LIMIT mm",
+                "NEED mm",
+                "GAP mm",
+            ],
+            True,
+        )
+        for i, guid in enumerate(order[first : first + 12]):
+            q = heights[guid]
+            record = rooms[guid]
+            row(
+                177 + i * 20,
+                cols,
+                [
+                    q["key"],
+                    record["id"],
+                    str(record["axes"]),
+                    *[
+                        f"{q[k]:.1f}"
+                        for k in (
+                            "room_height_mm",
+                            "axis_mm",
+                            "upper_bound_mm",
+                            "minimum_base_mm",
+                            "margin_mm",
+                        )
+                    ],
+                ],
+            )
+        text(
+            36,
+            438,
+            "The margin uses the most favourable base elevation, limited by a 200 mm casing under the room ceiling.",
+            9.5,
+        )
+        text(
+            36,
+            459,
+            "A negative value rules out this mounting even if a facade route is available. No space inside the overhead slab was assumed.",
+            9.5,
+        )
+        text(
+            36,
+            480,
+            "The replacement uses the same room programme. The shared unit capacities, installation and site approvals require separate checks.",
+            9.5,
+        )
+        text(
+            36,
+            503,
+            "Indoor options    /    " + ", ".join(heights[order[first]]["products"]),
+            9.5,
+        )
+        text(
+            36,
+            524,
+            "Guide SHA-256    /    " + heights[order[first]]["source_sha256"],
+            9,
+        )
 
 
 def verify_report(text, study):

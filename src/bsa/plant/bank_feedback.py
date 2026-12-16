@@ -36,6 +36,11 @@ def describe(p):
                 else {}
             ),
             reset=unit.get("reset", "centre"),
+            **(
+                dict(coil_contact=unit["coil_contact"])
+                if "coil_contact" in unit
+                else {}
+            ),
         )
         for unit in p["banks"]
         for k, r in unit["rooms"].items()
@@ -121,12 +126,15 @@ def compare(
     protect_routes=True,
     refine=True,
     review_margins=True,
+    review_contact=True,
+    review_register=True,
 ):
     attempts = {}
     candidates = {}
     accepted = {}
     snapshots = {}
     startup = {}
+    contact = {}
     if legacy and review is None:
         raise ValueError("Historic search replay only")
     if review is None:
@@ -166,6 +174,11 @@ def compare(
             for unit in choice["banks"]:
                 unit["startup"] = bank_startup.POLICY
             record["startup"] = bank_startup.POLICY
+        if contact:
+            from . import bank_contact
+
+            choice = bank_contact.activate(choice)
+            record["coil_contact"] = bank_contact.POLICY
         path = folder / (name + ".json")
         if review is None:
             save(path, choice)
@@ -209,6 +222,19 @@ def compare(
             first_result = test(
                 "startup",
                 "Limit preconditioning to the installed coils and recompute delivered air",
+                initial=base,
+                reset="prior" if regrouped else "centre",
+            )
+    if review_contact and not legacy:
+        from . import bank_contact
+
+        contact = bank_contact.trigger(b, first_result)
+        if contact:
+            attempts[first]["wet_hold_h"] = contact
+            first = "contact"
+            first_result = test(
+                first,
+                "Test full coil contact where bypass mixing would fall below dew point",
                 initial=base,
                 reset="prior" if regrouped else "centre",
             )
@@ -340,6 +366,8 @@ def compare(
     if recovery:
         if protect_routes:
             recovery["policy"] = "shared-revision/3" if refine else "shared-revision/2"
+        if review_register and not legacy and selected:
+            recovery["control_register"] = "discharge-and-trim/1"
         response["revision_trials"] = recovery
     if selected and review_margins and "filter_loading" in b["shared_air"]:
         from . import bank_relief
@@ -350,6 +378,7 @@ def compare(
     status = "selected" if selected else "hold"
     record = dict(
         **response,
+        **(dict(wet_hold_h=contact) if contact else {}),
         **({} if legacy else dict(search_policy=bank_season.POLICY)),
         status=status,
         selected=selected,
@@ -406,6 +435,9 @@ def replay(path, rooms, plan, live, b, weather, exe, record):
 
 def check_rooms(selected, actual):
     """A lost hour in a non-controlling zone can leave every minimum unchanged."""
+    from . import bank_contact
+
+    bank_contact.check(selected, actual)
     old, new = selected["zones"], actual["zones"]
     if old.keys() != new.keys():
         raise ValueError("Room scope changed after native reopening")

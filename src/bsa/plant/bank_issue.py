@@ -8,6 +8,12 @@ def physical_model(model, level, plan, brief):
     from .bank_season import registers
 
     targets = registers(plan["banks"], brief["loads"])
+    contact = {
+        k: "AH" + u["tag"]
+        for u in plan["banks"]
+        if "coil_contact" in u
+        for k in u["rooms"]
+    }
     winter = {
         k: (u["tag"], u["winter_limit"])
         for u in plan["banks"]
@@ -49,6 +55,16 @@ def physical_model(model, level, plan, brief):
                         room.get("control"),
                         f"Control AH{tag} Oct-Apr upper request {limit:.1%} of band",
                     ],
+                )
+            )
+        if tag := contact.get(room["key"]):
+            room["control"] = " / ".join(
+                filter(
+                    None,
+                    (
+                        room.get("control"),
+                        f"Control {tag} close bypass on dew point risk",
+                    ),
                 )
             )
         row = rows[room["key"]]

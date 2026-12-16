@@ -49,7 +49,7 @@ def issued_order(folder):
     return [paths[key] for key in ordered]
 
 
-def audit(folder, capture, token, *, paired=False):
+def audit(folder, capture, token, *, paired=False, published=False):
     manifest = folder / "transmittal.json"
     require(sha(manifest) == token, "transfer identity")
     hashes = read(manifest)["sha256"]
@@ -68,7 +68,12 @@ def audit(folder, capture, token, *, paired=False):
             path.is_relative_to(folder.resolve()) and sha(path) == h,
             "transfer file " + rel,
         )
-    trace = ports.verify(capture, folder / "Air.rvt", issued_order(folder))
+    trace = ports.verify(
+        capture,
+        folder / "Air.rvt",
+        issued_order(folder),
+        published_sha256=token if published else None,
+    )
     brief = read(folder / "inputs/brief.json")
     system = brief.get("shared_alternative", brief)["shared_air"]
     units = {u["id"]: u for u in system["units"]}

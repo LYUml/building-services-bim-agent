@@ -186,6 +186,11 @@ def summary(con, rooms, banks, b, *, hourly=None):
         }
         if "startup" in bank:
             q["Limited"] = val("EMS", key + " Limited", "")
+        wet = {}
+        if "coil_contact" in bank:
+            from . import bank_contact
+
+            wet["coil_contact"] = bank_contact.measure(bank, b, val, key, on)
         if any(
             np.any(np.abs(v[~on]) > 1e-5) or (n != "Delta" and v.min() < -1e-5)
             for n, v in q.items()
@@ -250,6 +255,7 @@ def summary(con, rooms, banks, b, *, hourly=None):
             ):
                 issues.append("capacity")
         systems[key] = dict(
+            **wet,
             **peaks,
             reset=bank.get("reset", "centre"),
             model=bank["unit"],

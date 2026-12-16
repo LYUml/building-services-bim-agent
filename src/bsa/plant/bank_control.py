@@ -82,9 +82,13 @@ def equipment(put, k):
         put("Output:Variable", k + "Inlet", "System Node " + name, "Hourly")
 
 
+def upper_fraction(bank):
+    return 1 if 1 in bank.get("trim_target", {}).values() else 0.9
+
+
 def upper_request(bank, room, heat, cool):
     """Modulate the common request within the room band, leaving local heat independent."""
-    standard = 1 if 1 in bank.get("trim_target", {}).values() else 0.9
+    standard = upper_fraction(bank)
 
     def limit(fraction):
         delta = (cool - heat) * fraction
@@ -199,8 +203,14 @@ def conditioner(bank, b):
     # If explicitly available, mix untreated air with the dehumidified
     # stream. Bound the contact fraction by the design apparatus dew point.
     bypass = []
+    mode = []
+    if "coil_contact" in bank:
+        from . import bank_contact
+
+        mode = bank_contact.sequence(bank, b)
     if b["shared_air"].get("coil_bypass") is True:
         bypass = [
+            *(["SET ContactRun = 0", "SET WetDrop = 0"] if mode else []),
             "IF Wmix > (Ws + 0.00000001)",
             f"SET MinW = {w:.10f}",
             "SET MinT = @TdpFnWPb MinW WeatherP",
@@ -209,6 +219,7 @@ def conditioner(bank, b):
             "SET Hdry = Hmix + (Contact * (Hwet - Hmix))",
             "SET Tdry = (Hdry - (2501000 * Ws)) / CpSup",
             "SET CoilTarget = @Min Tdry Tpre",
+            *mode,
             "ENDIF",
         ]
     dispatch = []
@@ -329,6 +340,9 @@ def controls(put, banks, b, rooms):
             ]
         )
         quantities = dict(QUANTITIES)
+        if "coil_contact" in bank:
+            quantities["WetMode"] = ("ContactRun", "")
+            quantities["WetGap"] = ("WetDrop", "K")
         if "startup" in bank:
             quantities["Limited"] = ("Reduced", "")
         for k, g in mass.items():

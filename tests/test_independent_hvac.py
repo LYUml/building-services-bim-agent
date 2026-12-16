@@ -27,6 +27,69 @@ def put(p, data="test"):
     return p
 
 
+@pytest.mark.parametrize("fault", ["token", "capture", "model", "receipt", "duplicate"])
+def test_retired_submission_requires_original_and_bound_receipt(
+    tmp_path, monkeypatch, fault
+):
+    monkeypatch.syspath_prepend(str(BENCH))
+    import ports
+
+    d = tmp_path / "issue"
+    host = tmp_path / "work/check"
+    model = put(d / "Air.rvt", "sealed")
+    manifest = put(
+        d / "transmittal.json", dict(sha256={model.name: ports.digest(model)})
+    )
+    token = ports.digest(manifest)
+    evidence = put(
+        host / "reopen.json",
+        dict(
+            schema="bsa.hvac-reopen/1",
+            model=dict(revit_exit_code=0, sha256=ports.digest(model)),
+        ),
+    )
+    receipt = put(
+        host.parent / "readback.json",
+        dict(manifest_sha256=token, reopen_sha256=ports.digest(evidence)),
+    )
+    ports.published_read(host, model, token)
+    with pytest.raises(FileNotFoundError, match="submitted.rvt"):
+        ports.verify(host, model, [])
+    if fault == "token":
+        token = "0" * 64
+    elif fault == "capture":
+        put(evidence, "other")
+    elif fault == "model":
+        put(model, "other")
+    elif fault == "duplicate":
+        put(host / "submitted.rvt", "other")
+    else:
+        put(receipt, dict(manifest_sha256="0" * 64))
+    with pytest.raises(ValueError, match="Unmatched"):
+        ports.verify(host, model, [], published_sha256=token)
+
+
+def test_retained_bank_separates_service_change_from_energy(monkeypatch):
+    monkeypatch.syspath_prepend(str(BENCH))
+    from check_coil_contact import unaffected
+
+    old = dict(trim_kwh=2, trim_w=500)
+    new = dict(old, trim_kwh=1.99)
+    bank = dict(electric_kwh=12)
+    reduced = dict(electric_kwh=11.9)
+    delta = unaffected("A", {}, {}, old, new, bank, reduced)
+    assert delta == pytest.approx(dict(trim_kwh=-0.01, bank_kwh=-0.1))
+    for a, b, x, y in (
+        (old, new, reduced, bank),
+        (new, old, bank, reduced),
+        (old, dict(new, trim_w=1500), bank, reduced),
+    ):
+        with pytest.raises(ValueError):
+            unaffected("A", {}, {}, a, b, x, y)
+    with pytest.raises(ValueError, match="installed"):
+        unaffected("A", {}, {"flow": 3}, old, new, bank, reduced)
+
+
 def test_shared_dwg_scope_follows_the_brief_and_unit_count(monkeypatch):
     monkeypatch.syspath_prepend(str(BENCH))
     from check_service_revision import required_sheets
