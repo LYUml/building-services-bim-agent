@@ -236,7 +236,6 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
             except Exception:
                 save(out / "layout-hold.json", study)
                 raise
-            save(out / "design.json", source)
         if revise_from is not None:
             stage = "revision"
             order = source
@@ -271,14 +270,31 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                     ceiling_reserves=order.get("ceiling_reserves"),
                 )
                 source, lowering = routed_levels.adjust(source, previous, order)
-            save(out / "design.json", source)
-        design_hash = digest(out / "design.json")
         stage = "design"
+        annual = None
+        yearly = study is not None and "simulation" in study["brief"]
         if study is not None:
-            plan = build(model, source, hashes[0], survey=survey, weather=weather)
+            prior = source.pop("controls", {}) if revise_from is not None else {}
+            station = None if yearly and "exterior" not in source else weather
+            plan = build(model, source, hashes[0], survey=survey, weather=station)
             room_layout.audit(survey, study, plan)
+            if yearly:
+                from . import routed_annual
+
+                stage = "seasonal controls"
+                released = study["rooms"]
+                if revise_from is not None:
+                    released = order["loads"] if reselect else ()
+                save(out / "initial-design.json", source)
+                exe, annual = routed_annual.prepare(
+                    out, survey, plan, weather, prior, released
+                )
+                routed_annual.apply(plan, source, annual)
         else:
             plan = build(model, source, hashes[0], weather=weather)
+        if study is not None or revise_from is not None:
+            save(out / "design.json", source)
+        design_hash = digest(out / "design.json")
         if revise_from is not None and lowering:
             plan["lowering"] = lowering
         plan["design_sha256"] = design_hash
@@ -299,6 +315,12 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
             raise ValueError("Check Revit author exit")
         checks = verify(plan, receipt, weather=weather)
         proof = issue_audit.certificate(out, staged=True)
+        if yearly:
+            stage = "annual native replay"
+            energy_proof = routed_annual.replay(
+                out, survey, plan, receipt, weather, exe, annual
+            )
+            energy_proof["initial_sha256"] = digest(out / "initial-design.json")
         revision = {}
         if revise_from is not None:
             stage = "comparison"
@@ -392,7 +414,13 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
             )
         report_draft = out / "host/Review.pdf"
         pages = routed_report.publish(
-            report_draft, plan, receipt, proof, docs, comparison if revision else None
+            report_draft,
+            plan,
+            receipt,
+            proof,
+            docs,
+            comparison if revision else None,
+            **(dict(annual=annual) if yearly else {}),
         )
         report_hash = digest(report_draft)
         stage = "check"
@@ -437,12 +465,13 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
             **(dict(revision=revision) if revision else {}),
             plan_sha256=digest(out / "plan.json"),
             **(dict(measurement_plan=measurement) if measurement else {}),
+            **(dict(annual=energy_proof) if yearly else {}),
             revit_exit_code=status,
             native_review=proof,
             report=dict(
                 sha256=report_hash,
                 pages=pages,
-                annual_simulation=False,
+                annual_simulation=yearly,
                 field_measurements=False,
             ),
             recovered_sections=len(plan.get("section_recovery", {}).get("changes", {})),
@@ -506,6 +535,8 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 )
             ):
                 raise ValueError("Native evidence changed at promotion")
+            if yearly:
+                routed_annual.sealed(out, energy_proof, plan)
             save(out / "routed-issue.json", result)
         except Exception:
             if not (out / "host/Unissued.rvt").exists() and final.is_file():

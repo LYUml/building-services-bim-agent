@@ -145,17 +145,31 @@ def compare(
         "Changed order or scope",
     )
     old, new = designs
+    if "controls" in old or "controls" in new:
+        prior = read(previous / "plan.json")["room_layout"]["issued"]
+        protected = prior.keys() - requested
+        require(
+            old["controls"].keys() == new["controls"].keys()
+            and reports[1]["annual"]["protected"] == sorted(protected)
+            and all(
+                old["controls"][prior[k]["unit"]] == new["controls"][prior[k]["unit"]]
+                for k in protected
+            ),
+            "Unreleased seasonal controls",
+        )
     require(
         all(
             {
                 k: v
                 for k, v in src.items()
-                if k not in {"nodes", "circuits", "source", "fans", "services"}
+                if k
+                not in {"nodes", "circuits", "source", "fans", "services", "controls"}
             }
             == {
                 k: v
                 for k, v in old.items()
-                if k not in {"nodes", "circuits", "source", "fans", "services"}
+                if k
+                not in {"nodes", "circuits", "source", "fans", "services", "controls"}
             }
             and src.get("fans", {}).keys() == old.get("fans", {}).keys()
             for src in designs

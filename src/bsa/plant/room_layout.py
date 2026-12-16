@@ -27,7 +27,7 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
-        "thermal fan_control ventilation plant exterior",
+        "thermal fan_control ventilation plant exterior simulation",
     )
     if (
         spec["schema"] != SCHEMA
@@ -60,6 +60,10 @@ def validate(spec, sha):
                 "Specify outdoor equipment and balanced paths for exterior review"
             )
         routed_exterior.validate(spec["exterior"])
+    if "simulation" in spec:
+        from . import routed_envelope
+
+        routed_envelope.validate(spec)
     for key, load in spec["loads"].items():
         routed_air.identity(key)
         if "thermal" in spec:

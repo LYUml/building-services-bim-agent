@@ -613,6 +613,10 @@ def drawings(plan, receipt):
         yield from fan_schedules(plan, receipt)
     if plan.get("ceiling_reserves"):
         yield from ceiling_schedules(plan)
+    if "controls" in plan:
+        from . import routed_seasons
+
+        yield from routed_seasons.drawings(plan, receipt, cover(plan, register=True))
 
 
 def ceiling_schedules(plan):

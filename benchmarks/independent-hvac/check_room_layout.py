@@ -162,7 +162,8 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
         "Layout basis or scope",
     )
     require(
-        "report" in issue and not issue["report"]["annual_simulation"],
+        "report" in issue
+        and issue["report"]["annual_simulation"] == ("simulation" in spec),
         "Study report scope",
     )
     records = {x["mark"]: x for x in native["access_zones"]}

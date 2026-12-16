@@ -377,6 +377,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
     schedule = {}
     heads = {}
     fans = {}
+    controls = {}
     ceilings = {}
     runs = {}
     for i, path in enumerate(files, 1):
@@ -420,6 +421,11 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             continue
         for line in texts.values():
             values = [v for _, v in sorted(line)]
+            if name.startswith("M-9"):
+                if len(values) == 8 and values[:2] != ["Room", "Unit"]:
+                    require(values[0] not in controls, "Duplicate control row")
+                    controls[values[0]] = values
+                continue
             if name.startswith("M-8"):
                 if len(values) == 10 and values[:2] != ["Room", "Level"]:
                     require(values[0] not in ceilings, "Duplicate ceiling row")
@@ -517,7 +523,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         pages = PdfReader(doc).pages
         require(
             len(pages) == issue["report"]["pages"]
-            and not issue["report"]["annual_simulation"]
+            and issue["report"]["annual_simulation"] == ("annual" in issue)
             and not issue["report"]["field_measurements"],
             "Report scope",
         )
@@ -600,7 +606,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         if cuts:
             report["duct_openings"] = cuts
     if (
-        weather is not None
+        (weather is not None and "annual" not in issue)
         or "exterior" in source
         or "exterior" in issue.get("checks", {})
     ):
@@ -706,6 +712,21 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             )
     else:
         require(not fans, "Unexpected fan settings")
+    if (
+        "annual" in issue
+        or controls
+        or "controls" in source
+        or (folder / "annual.json").exists()
+    ):
+        import check_routed_annual
+
+        require(
+            "report" in issue and "layout" in report and "annual" in issue and controls,
+            "Missing seasonal evidence",
+        )
+        report["annual"] = check_routed_annual.verify(
+            folder, issue, source, controls, report["fans"], elements, fields, weather
+        )
     return dict(
         **report,
         ports=check["ports"],

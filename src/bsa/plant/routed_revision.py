@@ -100,6 +100,15 @@ def sealed(folder, out, receipt_sha256, ifc_sha256=None):
             or read_json(check("layout.json", issue["layout_sha256"])) != study["brief"]
         ):
             raise ValueError("Changed room layout brief")
+    yearly = "simulation" in plan.get("room_layout", {}).get("brief", {})
+    if yearly != ("annual" in issue) or yearly != issue.get("report", {}).get(
+        "annual_simulation", False
+    ):
+        raise ValueError("Missing annual scope")
+    if yearly:
+        from . import routed_annual
+
+        routed_annual.sealed(folder, issue["annual"], plan)
     if "report" in issue:
         check("Air performance.pdf", issue["report"]["sha256"])
     if "measurement_plan" in issue:

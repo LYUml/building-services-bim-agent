@@ -712,7 +712,7 @@ def station_rows(book, z):
         )
 
 
-def publish(path, plan, receipt, proof, drawings, comparison):
+def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
     book = Book(path, plan)
     pressure = plan["pressure"]
     checks = plan.get("section_recovery", {})
@@ -792,12 +792,16 @@ def publish(path, plan, receipt, proof, drawings, comparison):
     book.text(
         36,
         449,
-        "This review covers the stated operating point. Check loads, sound, comfort, annual energy and site delivery separately.",
+        "See annual room performance for simulated limits. Verify plant, comfort, acoustics and site delivery separately."
+        if annual
+        else "This review covers the stated operating point. Check loads, sound, comfort, annual energy and site delivery separately.",
     )
     book.text(
         36,
         469,
-        "The schedule values are model duties. This issue contains no field measurements or annual simulation.",
+        "The schedule values are model duties. This issue contains no field measurements."
+        if annual
+        else "The schedule values are model duties. This issue contains no field measurements or annual simulation.",
     )
     if pairs := plan.get("reserved_openings"):
         book.text(
@@ -1508,4 +1512,8 @@ def publish(path, plan, receipt, proof, drawings, comparison):
         from . import routed_measurements
 
         station_rows(book, routed_measurements.stations(plan, receipt, proof))
+    if annual:
+        from . import routed_seasons
+
+        routed_seasons.pages(book, plan, annual)
     return book.finish()

@@ -1,0 +1,242 @@
+"""Seasonal reset schedule and performance pages from the same issue."""
+
+from . import bank_sheet
+
+
+def drawings(plan, receipt, header):
+    from bsa.roomair.program import periods
+
+    t = plan["room_layout"]
+    cfg = t["brief"]["simulation"]
+    times = periods(cfg)
+    header["units"] = (
+        "Room targets in deg C    /    Airflow in m3/h    /    Local standard time"
+    )
+    rows = []
+    for k, r in sorted(t["issued"].items()):
+        tag = r["unit"]
+        if receipt["items"][tag]["selection"] != plan["nodes"][tag]["selection"]:
+            raise ValueError("Unconfirmed native thermostat note " + tag)
+        z = plan["controls"][tag]
+        rows.append(
+            [
+                k,
+                tag,
+                r["fan"]["mark"],
+                f"{r['scheduled_m3h']:.1f}",
+                f"{r.get('ventilation', {}).get('scheduled_m3h', 0):.1f}",
+                f"{z['summer']:.2f}",
+                f"{z['winter']:.2f}",
+                cfg["filter"],
+            ]
+        )
+    for start in range(0, len(rows), 24):
+        name = f"M-{901 + start // 24}"
+        page = bank_sheet.Page(
+            header,
+            name,
+            "Air distribution    /    Operating targets",
+            1,
+            [0, 0],
+            register=True,
+        )
+        page.text(
+            15,
+            512,
+            "ROOM CONTROL    /    May to September and remaining months",
+            4.4,
+            True,
+        )
+        page.text(
+            15,
+            497,
+            f"Air systems {times['air']} daily. Occupants {times['people']}. Verify plant limits and controls before use.",
+            3.4,
+        )
+        page.table(
+            14,
+            468,
+            808,
+            [0, 103, 187, 277, 388, 500, 607, 700],
+            [
+                "Room",
+                "Unit",
+                "Fan",
+                "Recirculation",
+                "Outside air",
+                "May-Sep",
+                "Oct-Apr",
+                "Filter",
+            ],
+            rows[start : start + 24],
+            14,
+        )
+        page.text(
+            15,
+            75,
+            "Zero outside air indicates an unresolved ventilation path. Check moisture, distribution and final room settings in service.",
+            3.4,
+        )
+        yield name, page.doc
+
+
+def pages(book, plan, annual):
+    from bsa.roomair.program import periods
+
+    cfg = plan["room_layout"]["brief"]["simulation"]
+    times = periods(cfg)
+    book.page(
+        "Annual room performance",
+        "EnergyPlus 25.2    /    Calendar 2025    /    8,760 hours    /    Selected cells only    /    Design assumptions",
+    )
+    lines = [
+        "Climate    " + cfg["station"],
+        "EPW SHA-256 " + cfg["epw_sha256"],
+        f"Daily air {times['air']}    /    Occupancy {times['people']}    /    Station local time    /    {cfg['zone_timesteps_per_hour']} steps per hour",
+        f"Cooling COP {cfg['base_cooling_cop']:g}    /    Heating COP {cfg['base_heating_cop']:g}    /    {cfg['filter'].title()} filters    /    Fixed flow and fan input",
+        "Electrical estimate includes coils at constant COP and supply and extract fans. Excludes other services and distribution losses.",
+        "Coil output capped by thermal ratings. Full wet contact and fan heat after coil. Separate outside air only where routed.",
+        "Zero outside air or absent rejection plant indicates incomplete service. No infiltration credit. Check humidity and condensate separately.",
+        "Exposed caps face ambient air. Equivalent centred glazing per wall. Other faces adiabatic. Model Y treated as north.",
+        "Declared uses indicated external faces. Outdoors also exposes all unresolved walls. Neither case verifies the actual building.",
+        f"PMV within +/-{cfg['pmv_limit']:g} and PPD at most {cfg['ppd_limit']:g}% for {cfg['comfort_fraction']:.1%} of occupied hours at both assumed speeds.",
+        f"Occupied unmet limit {cfg['unmet_h_limit']:g} h per room. An unavailable hour keeps the assessment open. Air speeds are sensitivities.",
+        "Seasonal targets remain inside the same heating and cooling limits. No suitable setting retains the original for further review.",
+        "Trace    annual.json    /    hourly balances, simulator inputs and SQL under annual    /    operation schedule M-901",
+    ]
+    for i, line in enumerate(lines):
+        book.text(36, 132 + 21 * i, line, 10, i < 2)
+    heads = [
+        "Case",
+        "HVAC kWh",
+        "Peak kW",
+        "Peak hour",
+        "Thermal flags",
+        "OA gaps",
+        "Plant gaps",
+        "Warnings",
+    ]
+    rows = []
+    for case, v in annual["issued"].items():
+        a = v["result"]
+        rows.append(
+            [
+                case.title(),
+                f"{a['hvac_kwh']:.3f}",
+                f"{a['peak_kw']:.3f}",
+                str(a["peak_hour_ending"]),
+                str(len(a["failed"])),
+                str(len(a["missing_paths"])),
+                str(len(a["missing_plant"])),
+                str(len(a["warnings"])),
+            ]
+        )
+    book.grid(422, [42, 142, 242, 334, 431, 550, 630, 723], heads, rows)
+    book.bottom = 498
+    for case, v in annual["issued"].items():
+        a = v["result"]
+        thermal = []
+        comfort = []
+        energy = []
+
+        def span(bounds):
+            return " / ".join(f"{q:.1f}" for q in bounds)
+
+        for k, x in a["rooms"].items():
+            dev = x["units"]["Local"]["tag"]
+            z = x["targets"]
+            thermal.append(
+                [
+                    k,
+                    dev,
+                    f"{z['summer']:.2f}",
+                    f"{z['winter']:.2f}",
+                    span(x["occupied_c"]),
+                    span(x["radiant_c"]),
+                    span(x["occupied_rh"]),
+                    f"{x['heat_unmet_h']:.2f}",
+                    f"{x['cool_unmet_h']:.2f}",
+                ]
+            )
+            u = x["comfort"]
+            w = x["sensitivity"]
+            ref = annual["trials"][0]["cases"][case]["result"]["rooms"][k]
+            comfort.append(
+                [
+                    k,
+                    dev,
+                    str(ref["comfort"]["inside_hours"]),
+                    str(u["inside_hours"]),
+                    str(ref["sensitivity"]["inside_hours"]),
+                    str(w["inside_hours"]),
+                    str(max(u["unavailable_hours"], w["unavailable_hours"])),
+                    f"{x['hvac_kwh'] - ref['hvac_kwh']:+.2f}",
+                    "Review" if x["issues"] else "In range",
+                ]
+            )
+            for name, d in x["units"].items():
+                q = d.get("thermal_kwh", {})
+                energy.append(
+                    [
+                        k,
+                        d["tag"],
+                        name,
+                        f"{d['m3h']:.1f}",
+                        f"{d['fan_kwh']:.2f}",
+                        f"{q.get('Cooling', 0):.2f}",
+                        f"{q.get('Latent', 0):.2f}",
+                        f"{q.get('Heating', 0):.2f}",
+                        f"{d.get('occupied_limited_h', 0):.2f}",
+                    ]
+                )
+        book.rows(
+            case.title() + "    /    Occupied conditions",
+            "Targets and hourly air and radiant ranges in deg C. Relative humidity in percent. Unmet durations in hours.",
+            [42, 110, 178, 248, 315, 428, 539, 646, 728],
+            [
+                "Room",
+                "Unit",
+                "May-Sep",
+                "Oct-Apr",
+                "Air",
+                "Radiant",
+                "RH",
+                "Heat h",
+                "Cool h",
+            ],
+            thermal,
+        )
+        book.rows(
+            "Comfort and change in electricity",
+            f"Initial and issued hours of {a['occupied_h']} at {cfg['vr_ms']:g} and {cfg['sensitivity_ms']:g} m/s. Unknown hours stay in the denominator. Check missing plant separately.",
+            [42, 110, 178, 269, 342, 440, 512, 603, 704],
+            [
+                "Room",
+                "Unit",
+                "Initial A",
+                "Final A",
+                "Initial B",
+                "Final B",
+                "Unknown",
+                "Delta kWh",
+                "Thermal",
+            ],
+            comfort,
+        )
+        book.rows(
+            case.title() + "    /    Component duties",
+            "Fan electricity and thermal duties in kWh. Latent included in cooling. Limited hours count occupied periods at constrained coil output.",
+            [42, 118, 194, 286, 372, 451, 543, 634, 728],
+            [
+                "Room",
+                "Unit",
+                "Stream",
+                "m3/h",
+                "Fan",
+                "Cooling",
+                "Latent",
+                "Heating",
+                "Limit h",
+            ],
+            energy,
+        )

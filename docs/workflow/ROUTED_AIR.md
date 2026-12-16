@@ -194,6 +194,57 @@ The bounded search checks complete pipe arrangements in routing order. A shorter
 * Check every extract and outdoor unit against every intake using plan circles enclosing the equipment. Test the smallest edge gap. For 8,760 station hours with simultaneous operation, count moving winds which carry a source downwind towards the intake within the sum of both plan radii. Apply bearing shifts of −10°, −5°, 0°, +5° and +10° and compare the maximum per pair against the brief. Elevation difference is reported separately. Calm hours contribute no direction. This sensitivity cannot establish local pressure, plume concentration, actual run hours, measured airflow or re-entry.
 * The issue checks the selected position again from Revit and prints station identity, weather digest, receiver contributions, alternative copper lengths and hours in the performance report. The independent checker rebuilds prismatic filled openings from the raw IFC, reprojects alternative outdoor positions from the two pipe axes and checks the report against a separate wind sector calculation. Confirm equipment support, airflow evidence and site conditions before design approval.
 
+### Run annual simulations and write the selected controls to the model
+
+With `thermal` and `fan_control` on a `bsa.routed-layout/1` study, add a `simulation` object. The following exercise assumes a common comparison climate and synthetic operation. Supply the actual station file and its SHA-256. Use the same file as any `exterior` study. Keep source notes with the project.
+
+```json
+{
+  "station": "Zurich Affoltern comparison climate",
+  "notes": "Exercise only. Constant fan duties with loaded filters. Verify room use, weather, plant and control modes.",
+  "epw_sha256": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+  "zone_timesteps_per_hour": 12,
+  "shgc": 0.35, "light_w_m2": 4, "equipment_w_m2": 7, "gain_fraction_off": 0.30,
+  "awake_hours": [9,10,11,12,13,14,15,16,17],
+  "operating_hours": [6,7,8,9,10,11,12,13,14,15,16,17,18],
+  "met": 1.1, "summer_clo": 0.6, "winter_clo": 1.0,
+  "vr_ms": 0.1, "sensitivity_ms": 0.2,
+  "pmv_limit": 0.5, "ppd_limit": 10, "comfort_fraction": 0.80, "unmet_h_limit": 120,
+  "base_cooling_cop": 3, "base_heating_cop": 2.75, "filter": "loaded",
+  "min_coil_c": 12, "max_coil_c": 45, "outdoor_w": 0.010,
+  "targets": [
+    {"summer": 23.5, "winter": 23.5},
+    {"summer": 23.95, "winter": 23.5},
+    {"summer": 23.95, "winter": 23.8}
+  ]
+}
+```
+
+```powershell
+bsa coordination author-air-network building.ifc layout.json --weather study.epw --out First
+bsa coordination author-air-network building.ifc load.json --revise-from First --weather study.epw --out Changed
+```
+
+The same arguments are available on `bsa_author_air_network`. A load change releases the named rooms. Other settings remain fixed. A direct terminal or ceiling change keeps all thermostat targets fixed. Each issue reruns the whole selected set. Provide the original layout or a bound order for subsequent edits. The compiled `design.json` contains the selected operating targets.
+
+* Use whole exposed or adiabatic floor and roof caps. A floor exposed to air does not model ground conduction. Lighting and equipment must match the room area gain without fixed loads. The two wall cases retain surveyed orientation and equivalent centred glazing by wall. Confirm project north, shading, partitions and the seasonal assumptions separately.
+* Times are hour-ending local standard time for all 365 days. The example has 3,285 occupied hours. The first target pair defines the baseline. Supply up to six pairs strictly within the heating and cooling setpoints in increments of 0.01 °C. May through September uses the summer settings. The other months use winter.
+* EnergyPlus calculates zone demand. The controllers limit heating, sensible, latent and total cooling with the specified coil temperature bounds and paired outdoor capacity where provided. Full contact and saturation on wet cooling are assumptions. Fans run at their selected clean or loaded duty. Supply fan input warms the discharge. The separate intake, where present, aims for neutral air and dehumidifies towards `outdoor_w` in kg/kg dry air subject to temperature and capacity. The room unit takes the residual. Check the actual coil, defrost, cycling and condensate behaviour. Outdoor and local devices can run in different modes.
+* The choice minimises worst-case room HVAC electricity among complete thermal passes at both assumed air speeds on both envelopes. Every occupied hour stays in the denominator. A missing PMV keeps a trial open. If no pair qualifies the initial targets remain and the failures stay visible. This comparison cannot resolve missing ventilation or heat rejection, establish field performance or predict the actual tariff. Grant no fresh air credit for infiltration.
+* Inspect `initial-design.json`, `design.json`, `annual.json`, equipment comments, M-901 onwards and the annual report tables. `annual/` retains every candidate, the combined run before authoring and the replay after native reopen. Check `balance.json`, the hourly HVAC kWh in `hvac.csv`, the zone series in `eplusout.sql` and simulator warnings. Facility meters cover lighting and equipment. HVAC electricity is calculated separately from the coil energies, assumed COPs and fan input. The combined and replayed models, climate, hourly electricity and numerical results must match. A mismatch holds the draft.
+* Reopen both RVTs with all DWGs in separate captures. Use the independent review environment with pythermalcomfort and the original inputs. Inspect all actual plots as well.
+
+```powershell
+python "$checkout/benchmarks/independent-hvac/check_routed_air.py" building.ifc layout.json First Check --weather study.epw
+python "$checkout/benchmarks/independent-hvac/check_routed_change.py" building.ifc load.json First Check Changed RevisedCheck --weather study.epw
+```
+
+For a second engine run use the same reviewed EnergyPlus build from the reviewer installation and the receipt digest saved at issue. `replay_room_series.py` accepts only the self-contained room simulation object set. It writes to a fresh directory and compares every hourly SQL series for every trial and final case. Repeat with the second receipt and another directory.
+
+```powershell
+python "$checkout/benchmarks/independent-hvac/replay_room_series.py" First $firstReceipt study.epw $energyPlus FirstReplay
+```
+
 ### Plan a cooling test and review simultaneous readings
 
 The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.

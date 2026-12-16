@@ -126,6 +126,9 @@ def verify(source, elements, losses, selected, cells, fields):
         )
         result[name] = dict(selected=option, volume_m3h=q, spare_pa=spare, **points)
     for unit, note in notes.items():
+        if unit in source.get("controls", {}):
+            t = source["controls"][unit]
+            note += f" | Summer {t['summer']:.2f} Winter {t['winter']:.2f} C"
         require(
             elements[unit].get("comment") == note,
             "Reopened equipment control settings " + unit,

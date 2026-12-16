@@ -518,6 +518,11 @@ def verify(
         ),
         flows=[r["flows"] for r in reports],
         **(
+            dict(annual=[r["annual"] for r in reports])
+            if "annual" in reports[0]
+            else {}
+        ),
+        **(
             dict(exterior=[r["exterior"] for r in reports])
             if "exterior" in reports[0]
             else {}
