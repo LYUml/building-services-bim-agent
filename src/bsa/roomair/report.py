@@ -599,6 +599,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     ventilation_opening="Check wall, fire seal and weatherproofing",
                     filter_reach="Check loaded filter throw",
                     coil_rating="Check coil flow and rating conditions",
+                    winter_duty="Verify winter output at installed conditions",
                     operating_point="Measure terminal flow and noise",
                     reach="Check farthest occupied point",
                     speed_range="Verify alternate fan settings",
@@ -695,6 +696,10 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             ink,
             rust,
         )
+    if "winter_duty" in perf:
+        from bsa.split_system import winter
+
+        winter.pages(perf["winter_duty"], page, row, txt, ink, rust)
     if "air_paths" in perf:
         from bsa.split_system import schematic
 

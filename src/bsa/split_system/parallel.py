@@ -242,7 +242,7 @@ def select_count(room, index, total, prepared, els, survey, windows, b):
     key = room["key"]
     cfg = policy(b)
     maximum = cfg["max_units_per_room"]
-    size = capacity.diagnose(design.duty(room, b), b)
+    size = capacity.diagnose(design.duty(room, b), b, room)
     attempts = []
     best = None
     for count in range(size["minimum_pairs"], maximum + 1):

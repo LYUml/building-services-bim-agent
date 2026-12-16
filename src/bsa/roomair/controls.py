@@ -193,7 +193,7 @@ def prediction(rooms, rows, b):
             parallel.bind(scene, c["zone"], c, b)
             duty = scene["circuit_duty"]
             try:
-                product = design.choose(duty, b)
+                product = design.choose(duty, b, c["parent"])
             except ValueError:
                 return [], t["key"] + " insufficient capacity"
             if product[:2] != [t["indoor"], t["outdoor"]]:
@@ -208,7 +208,7 @@ def prediction(rooms, rows, b):
             raise ValueError("Control room order")
         duty = design.duty(r, b)
         try:
-            product = design.choose(duty, b)
+            product = design.choose(duty, b, r)
         except ValueError:
             return [], t["key"] + " insufficient capacity"
         if product[:2] != [t["indoor"], t["outdoor"]]:

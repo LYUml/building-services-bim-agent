@@ -33,7 +33,7 @@ def checked(rooms, rows, b, *, circuits=None):
                 raise ValueError("Circuit or room program mismatch " + r["key"])
         else:
             loads = design.duty(r, b)
-        row = design.choose(loads, b)
+        row = design.choose(loads, b, r)
         if (r["id"], row[0], row[1]) != (t["room"], t["indoor"], t["outdoor"]):
             raise ValueError("Equipment or source mismatch " + r["key"])
         coords = t["coords"]

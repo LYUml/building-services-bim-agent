@@ -25,6 +25,14 @@ Use `plan.json` to trace each circuit in `service_zones` to its real room. Check
 
 For revisions, use the preceding package with its separate manifest hash. Compare the room totals and individual circuits in `revision.json`. Retention requires unchanged equipment, both air paths and three pipe runs. A review package can include rejected changes, simulation warnings and pending site checks. Retain the previous package for rollback.
 
+## Winter selection and preheat
+
+The split route screens the four supported FDXM and RXM pairs when the UK selection digest matches. Each circuit must meet total, sensible and latent cooling duties and the factored heating load. The chart uses indoor entering dry bulb and outdoor wet bulb. The selection compares the heating requirement to the lower of the nominal duty and the interpolated net output. The annual heat pump model retains the nominal rating.
+
+Supply `split.winter_duty` when a coincident wet bulb is available. Use `basis` of `project` or `assumption`, a descriptive `source` and `wet_bulb_c` no higher than `loads.cold_c`. Use the design dry bulb only as an upper bound on wet bulb when the latter is unknown. A failure at that favourable condition can force a change. A surviving pair still requires review.
+
+The interpolation window covers indoor 20 to 25 °C and outdoor wet bulb −15 to 6 °C. The report flags missing or out-of-range data and keeps nominal selection provisional. Inspect `winter_duty.circuits` in `issue.json`, the winter output table in the report and the linked indoor and outdoor units in BCF. Confirm actual air volume, defrost and corrections for line length and lift. The reference chart assumes a 5 m line and no lift. To revise an earlier nominal issue, retain its transmittal and reissue from the same original IFC with `--revise-from`.
+
 ## What to review before changing the layout
 
 If a selected room fails `paired_capacity`, see its `capacity_gap` in `scope.json`. Compare the margin-adjusted thermal watts with each available pair. The minimum count assumes identical units. It does not establish that the units fit or that every fan setting covers the room.

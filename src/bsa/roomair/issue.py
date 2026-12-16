@@ -240,7 +240,7 @@ def run(
         from bsa.split_system import distribution, facade
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
-        from bsa.split_system import wind, low_speed, wind_design
+        from bsa.split_system import wind, low_speed, wind_design, winter
 
         service["wind"] = wind.evaluate(m, b, service, receipt, data, d / "energy")
         wind_design.verify(p, service, b, data, d / "energy")
@@ -252,6 +252,9 @@ def run(
         save(d / "logger-map.json", suggested(traverse, artifacts["Traverse"]))
         artifacts["Logger map"] = digest(d / "logger-map.json")
         data["services"] = service
+        data["winter_duty"] = air_summary["winter_duty"] = winter.study(
+            measured, service, b
+        )
         if "balanced_ventilation" in service:
             from bsa.split_system import outdoor_air, outdoor_sheets
 
@@ -457,6 +460,7 @@ def run(
         if index:
             detail.verify_report(text, index)
         schematic.verify_report(text, data["air_paths"])
+        winter.verify_report(text, data["winter_duty"])
         if "room_program" in b:
             program.verify_report(text, data["base"]["zones"])
         if controlled:

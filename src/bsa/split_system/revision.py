@@ -201,8 +201,14 @@ def plan(m, b, hashes, previous):
         brief = dict(
             brief, _room_heat_c=study["heat_c"], _preheat=preheat.choice(study)
         )
+    replay = brief
+    if "winter_duty" not in previous["info"]:
+        from . import winter
+
+        # Restore only the old selection rule for this sealed prior installation.
+        replay = {**brief, winter.PRIOR_NOMINAL: True}
     choices, rows, routes, _ = layout.resolve(
-        before, brief, previous["plan"]["choices"]
+        before, replay, previous["plan"]["choices"]
     )
     from bsa.roomair import survey
 

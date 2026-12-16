@@ -78,6 +78,24 @@ def installed(a, items, floor):
 def service_holds(add, key, items, system, annual):
     """Create viewpoints on the affected pipes and coil using actual Revit identities."""
     num = key[1:]
+    if winter := annual.get("winter_duty"):
+        record = winter["circuits"][key]
+        add(
+            "winter_duty",
+            ["U" + num, "O" + num],
+            items["U" + num]["xyz"],
+            record.get(
+                "reason",
+                "Check coincident wet bulb, piping corrections, airflow and defrost at design conditions.",
+            ),
+            ["HVAC", "Performance"],
+            ["Unit", "Coil"],
+            zone=key,
+            basis=winter["basis"],
+            outdoor_db_c=winter["outdoor_db_c"],
+            outdoor_wb_c=winter["outdoor_wb_c"],
+            circuit=record,
+        )
     sleeve = annual["services"]["rooms"][key].get("sleeve", {})
     if partition := annual["services"]["rooms"][key].get("partition"):
         add(
@@ -525,6 +543,7 @@ def run(model, brief, issued, out):
         or "distribution" in info
         or "operating_hours" in b.get("simulation", {})
         or "electricity_basis" in b.get("simulation", {})
+        or cfg
         or revised
     ):
         from pypdf import PdfReader
@@ -666,6 +685,15 @@ def run(model, brief, issued, out):
         ):
             raise ValueError("Stale service review")
         annual["services"] = service
+        if cfg:
+            from bsa.split_system import winter
+
+            annual["winter_duty"] = winter.study(measured, service, b)
+            if info.get("winter_duty") != annual["winter_duty"]:
+                raise ValueError(
+                    "Winter catalogue decision differs from reopened circuits"
+                )
+            winter.verify_report(content, annual["winter_duty"])
         if revised:
             from bsa.split_system import outdoor_change
 

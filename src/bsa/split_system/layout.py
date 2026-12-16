@@ -79,9 +79,14 @@ def _receiver_energy(xyz, prod, cfg, project):
 def select(zone, b, slot, choice, scene, windows, *, energy=None, sight=None):
     key = zone["key"]
     load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
-    device = design.choose(load, b)
+    device = design.choose(load, b, zone)
     prod = performance.DATA["devices"][device[0]]
     if (choice["indoor"], choice["outdoor"]) != tuple(device[:2]):
+        from . import winter
+
+        reason = winter.shortfall(b, zone, choice, load)
+        if reason:
+            raise ValueError(reason)
         raise ValueError("Equipment mismatch " + key)
     step, span, sense = choice["depth_m"], choice["span_m"], choice["sense"]
     cfg = b["split"]
@@ -310,7 +315,7 @@ def options(zone, slots, els, windows, b, *, survey=None, circuit=None):
 
         bind(scene, zone, circuit, b)
     load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
-    device = design.choose(load, b)
+    device = design.choose(load, b, zone)
     plans = {}
     errors = []
     for model in terminals.models(b):

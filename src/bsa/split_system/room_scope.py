@@ -230,9 +230,9 @@ def evaluate(model, brief, report):
         if not mounts:
             failures.append(dict(code="no_direct_split_axis", guid=guid, key=z["key"]))
         try:
-            product = design.choose(duty, brief)
+            product = design.choose(duty, brief, z)
         except ValueError as err:
-            row["capacity_gap"] = capacity.diagnose(duty, brief)
+            row["capacity_gap"] = capacity.diagnose(duty, brief, z)
             if (
                 multi
                 and row["capacity_gap"]["minimum_pairs"] <= multi["max_units_per_room"]

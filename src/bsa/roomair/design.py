@@ -63,8 +63,14 @@ def sizing_heat(room, b):
     return max(occupied, b.get("_preheat", {}).get(room.get("key"), occupied))
 
 
-def choose(load, b):
-    return capacity.select(capacity.targets(load, b["loads"]["margin"]), b["devices"])
+def choose(load, b, room=None):
+    from bsa.split_system import winter
+
+    return capacity.select(
+        capacity.targets(load, b["loads"]["margin"]),
+        b["devices"],
+        temperatures=winter.conditions(b, room),
+    )
 
 
 def diffuser(q_lps, mm, table):
@@ -266,7 +272,7 @@ def performance(r, b, device, coords, *, terminal="TMRA", sight=None, enclosure=
 
 def solve(r, b, obstacles=()):
     load = duty(r, b)
-    device = choose(load, b)
+    device = choose(load, b, r)
     p = spaces.polygon(r)
     # Ceiling-level columns or wall offsets can cut through a survey room.
     low = r["z"] + r["h"] - 0.44
@@ -321,10 +327,12 @@ def solve(r, b, obstacles=()):
 
 
 def validate(b):
+    from bsa.split_system import winter
     from .energy import zone_steps
     from .electricity import validate as validate_electricity
 
     zone_steps(b)
+    winter.validate(b)
     validate_electricity(b.get("simulation", {}))
     if "balanced_ventilation" in (b.get("split") or {}):
         from bsa.split_system import outdoor_air
