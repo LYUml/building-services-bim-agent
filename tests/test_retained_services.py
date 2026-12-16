@@ -30,7 +30,10 @@ def test_retained_branches_are_real_spools_in_rotated_rooms(angle, n):
     shape = rotate(sh.box(1, 2, 6, 6), angle, origin=(3.5, 4))
     anchor = dict(xyz=[3.5, 4, 2.6], angle=math.radians(angle))
     choices = list(room_trees.retained_pairs(shape, n, unit, spec, anchor))
-    assert {v["angle"] for v in choices} == {anchor["angle"], anchor["angle"] + math.pi}
+    assert {v["angle"] for v in choices} == {
+        anchor["angle"] % math.tau,
+        (anchor["angle"] + math.pi) % math.tau,
+    }
     for pos in [choices[0], choices[-1]]:
         assert pos["cross_feed"] == (n == 2)
         (tree,) = room_trees.trees(pos["stations"], pos["bands"], pos["offset"], 93)

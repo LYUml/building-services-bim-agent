@@ -374,7 +374,11 @@ def compare(
     return dict(
         room_changes=cases,
         **(
-            dict(annual_change=performance(previous, changed, requested))
+            dict(
+                annual_change=performance(
+                    previous, changed, requested, delta=delta, link=link, fields=fields
+                )
+            )
             if "controls" in old or "controls" in new
             else {}
         ),

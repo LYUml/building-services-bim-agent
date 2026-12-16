@@ -238,16 +238,16 @@ def pages(book, plan, annual):
             thermal,
         )
         book.rows(
-            "Comfort and change in electricity",
-            f"Initial and issued hours of {a['occupied_h']} at {cfg['vr_ms']:g} and {cfg['sensitivity_ms']:g} m/s. Unknown hours stay in the denominator. Check missing plant separately.",
+            case.title() + "    /    Control trials within this issue",
+            f"Issued minus first control trial. Comfort hours out of {a['occupied_h']} at {cfg['vr_ms']:g} and {cfg['sensitivity_ms']:g} m/s. Unknown hours stay in the total.",
             [42, 110, 178, 269, 342, 440, 512, 603, 704],
             [
                 "Room",
                 "Unit",
-                "Initial A",
-                "Final A",
-                "Initial B",
-                "Final B",
+                "Trial A",
+                "Issued A",
+                "Trial B",
+                "Issued B",
                 "Unknown",
                 "Delta kWh",
                 "Thermal",

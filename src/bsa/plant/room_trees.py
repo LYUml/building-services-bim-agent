@@ -193,7 +193,8 @@ def retained_pairs(shape, count, unit, spec, anchor):
     base = max((unit["size"][1] + other[1]) / 2 + spool, spec["min_separation_m"] / 2)
     start = (neck[0] + joint[0]) / 2 + spool
     pitch = spool / 2
-    for angle in (anchor["angle"], anchor["angle"] + math.pi):
+    # A later load order can undo a previous half turn.
+    for angle in (anchor["angle"] % math.tau, (anchor["angle"] + math.pi) % math.tau):
         c, s = math.cos(angle), math.sin(angle)
         for height in (base, base + pitch, base + 2 * pitch):
             for span in [start + i * pitch for i in range(5)] if count == 2 else [0]:

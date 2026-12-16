@@ -301,6 +301,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 source, lowering = routed_levels.adjust(source, previous, order)
         stage = "design"
         annual = None
+        effect = None
         yearly = study is not None and "simulation" in study["brief"]
         if study is not None:
             prior = source.pop("controls", {}) if revise_from is not None else {}
@@ -345,6 +346,11 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 source, study, plan = routed_capacity.recover(
                     out, source, study, plan, annual, rebuild, simulate
                 )
+                if revise_from is not None and reselect:
+                    from . import routed_impact
+
+                    stage = "annual change review"
+                    effect = routed_impact.evaluate(out, revise_from, order, annual)
                 routed_annual.apply(plan, source, annual)
         else:
             plan = build(model, source, hashes[0], weather=weather)
@@ -386,6 +392,12 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                     previous, source, issued, receipt, order
                 )
                 revision.update(reselected_rooms=sorted(order["loads"]))
+                if effect is not None:
+                    # Annual replay already required identical combined and native results.
+                    comparison["annual_change"] = effect
+                    revision["previous_annual_sha256"] = effect[
+                        "previous_annual_sha256"
+                    ]
             else:
                 comparison = routed_revision.compare(
                     previous, issued, receipt, order, automatic

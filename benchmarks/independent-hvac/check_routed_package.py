@@ -145,7 +145,17 @@ def verify(
     changed=None,
     last_capture=None,
     last_token=None,
+    reversal=None,
+    restored=None,
+    restored_capture=None,
+    restored_token=None,
 ):
+    repeat = (reversal, restored, restored_capture, restored_token)
+    if any(t is not None for t in repeat):
+        require(
+            all(t is not None for t in repeat) and order is not None,
+            "Missing reversal evidence",
+        )
     first = inspect(model, folder, capture, token)
     require(sha(brief) == sha(folder / "layout.json"), "Original layout brief changed")
     if any(t is not None for t in (order, changed, last_capture, last_token)):
@@ -157,6 +167,42 @@ def verify(
         result = check_routed_change.verify(
             model, order, folder, capture, changed, last_capture, weather=weather
         )
+        if reversal is not None:
+            from check_routed_restore import compare
+
+            require(
+                read(order)["schema"]
+                == read(reversal)["schema"]
+                == "bsa.routed-load-change/1",
+                "Restoration expects two load orders",
+            )
+            third = inspect(
+                model, restored, restored_capture, restored_token, last_token
+            )
+            undo = check_routed_change.verify(
+                model,
+                reversal,
+                changed,
+                last_capture,
+                restored,
+                restored_capture,
+                weather=weather,
+            )
+            require(
+                "previous_annual_sha256"
+                in read(restored / "routed-issue.json")["revision"],
+                "Missing comparison with the preceding issue",
+            )
+            result["restoration"] = compare(folder, capture, restored, restored_capture)
+            result["reversal"] = undo
+            result["restored"] = third
+            require(
+                third
+                == inspect(
+                    model, restored, restored_capture, restored_token, last_token
+                ),
+                "Restored transfer changed",
+            )
         require(
             last == inspect(model, changed, last_capture, last_token, token),
             "Second transfer changed",
@@ -173,7 +219,15 @@ if __name__ == "__main__":
     for name in ("model", "brief", "weather", "folder", "capture"):
         p.add_argument(name, type=Path)
     p.add_argument("token")
-    for name in ("order", "changed", "last-capture"):
+    for name in (
+        "order",
+        "changed",
+        "last-capture",
+        "reversal",
+        "restored",
+        "restored-capture",
+    ):
         p.add_argument("--" + name, type=Path)
     p.add_argument("--last-token")
+    p.add_argument("--restored-token")
     print(json.dumps(verify(**vars(p.parse_args())), indent=2, allow_nan=False))

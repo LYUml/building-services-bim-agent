@@ -62,7 +62,82 @@ def impact(before, after, changed):
     )
 
 
-def compare(previous, changed, released):
+def printed_change(first, last, observed, claimed, prior, fields):
+    """Validate every issued difference against the previously verified zone records."""
+    require(
+        claimed == dict(previous_annual_sha256=prior, cases=observed)
+        and fields.count("Effect of the room load order") == 1
+        and "Changes since the previous issue" in fields,
+        "Load change evidence or report headings",
+    )
+
+    def signed(v, d=3):
+        if abs(round(v, d)) == 0:
+            return format(0, f".{d}f")
+        return format(v, f"+.{d}f")
+
+    def once(row):
+        require(
+            sum(
+                fields[j : j + len(row)] == row
+                for j, cell in enumerate(fields)
+                if cell == row[0]
+            )
+            == 1,
+            "Printed annual change " + " / ".join(row[:3]),
+        )
+
+    for case, delta in observed.items():
+        a, b = [s["issued"][case]["result"] for s in (first, last)]
+        require(
+            not delta["protected_new_failures"]
+            and all(
+                set(b[k]) <= set(a[k])
+                for k in ("missing_paths", "missing_plant", "wet_without_drain")
+            ),
+            "New service or protected zone failure " + case,
+        )
+        require(
+            case.title() + " / Control trials within this issue" in fields,
+            "Missing control trial label " + case,
+        )
+        once(
+            [
+                case.title(),
+                f"{a['hvac_kwh']:.3f}",
+                f"{b['hvac_kwh']:.3f}",
+                signed(delta["delta_kwh"]),
+                f"{a['peak_kw']:.3f}",
+                f"{b['peak_kw']:.3f}",
+                signed(delta["delta_coincident_peak_kw"]),
+                signed(delta["protected_kwh_change"]),
+            ]
+        )
+        incomplete = (
+            set(b["missing_paths"]) | set(b["missing_plant"]) | set(b["failed"])
+        )
+        for key, x in delta["rooms"].items():
+            devices = b["rooms"][key]["units"]
+            wet = any(v["tag"] in b["wet_without_drain"] for v in devices.values())
+            once(
+                [
+                    case.title(),
+                    key,
+                    devices["Local"]["tag"],
+                    "Changed" if x["released"] else "Protected",
+                    signed(x["delta_kwh"]),
+                    signed(x["delta_room_peak_kw"]),
+                    signed(x["delta_unmet_h"], 2),
+                    *[
+                        signed(x["delta_compliant_h"][s], 0)
+                        for s in ("comfort", "sensitivity")
+                    ],
+                    "Review" if wet or key in incomplete else "Clear",
+                ]
+            )
+
+
+def compare(previous, changed, released, *, delta=None, link=None, fields=()):
     runs = []
     for folder in (previous, changed):
         path = folder / "annual.json"
@@ -81,4 +156,17 @@ def compare(previous, changed, released):
         b = last["issued"][case]
         require(a["engine"] == b["engine"], "Inconsistent simulation engine")
         result[case] = impact(a["result"], b["result"], set(released))
+    # The preceding issues predate this table. A new receipt, ledger or heading
+    # binds the other two so a partial deletion cannot bypass validation.
+    detail = (delta or {}).get("annual_change")
+    prior = (link or {}).get("previous_annual_sha256")
+    if (
+        detail is not None
+        or prior is not None
+        or "Effect of the room load order" in fields
+    ):
+        require(
+            prior == sha(previous / "annual.json"), "Prior annual comparison digest"
+        )
+        printed_change(first, last, result, detail, prior, fields)
     return result

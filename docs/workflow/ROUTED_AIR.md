@@ -522,6 +522,23 @@ For one or two supply and return pairs, the first trials keep the cabinet plan c
 
 Inspect `room_layout.retained_service_runs` and the affected room's `retention` in `plan.json`. Compare the report table *Retained services in revised rooms* with the model, schedules and sections. The independent package check measures the protected runs in both captures and checks each reported direct tee against physical neighbours, connector normals, spool axes and duties. In `annual_change`, changes are revised minus previous under each envelope assumption. Read the two comfort counts separately. The system peak comes from coincident hourly totals. Check for newly failed protected rooms even when total electricity falls. Existing missing ventilation, plant and drainage stay on the review list until resolved.
 
+#### Compare annual impacts and verify a reversal
+
+For a load order with annual simulation, the first comparison uses the prior issued annual ledger and the newly sized system after control and capacity selection. A new thermal failure in a protected room or a new gap in outdoor air, plant or wet-coil drainage stops the job before drawing. Inspect `impact-hold.json` in the working issue for the previous digest, both boundary cases, changes and affected rooms or equipment. Earlier gaps remain review items. Missing reference data, a different weather record, changed control targets outside the order or an incompatible simulation also stop comparison. Existing operating limits and failed tests in the affected rooms remain visible in the annual checks.
+
+After native replay, read *Effect of the room load order* in `Performance.pdf` and `annual_change` in `revision.json`. Positive changes in kWh, kW and unmet hours are increases. Positive comfort hour counts indicate more compliant occupied hours. Review protected and released rooms under both exposure assumptions. Keep the two assumed air speeds separate. The control trial tables later in the report use **the first trial of this same issue** as their reference. They answer a different question.
+
+To test a complete reversal, copy the original absolute load entries of the changed rooms into a second load order, `undo.json`. Use `$second.receipt_sha256` for its `previous_sha256` and supply a new source note. To compare all three sealed issues, use the independent review environment with PyMuPDF, the three original captures and the retained manifest digests.
+
+```powershell
+$restored = bsa coordination deliver-hvac building.ifc undo.json --weather study.epw --out Restored --revise-from Revised --previous-sha256 $second.manifest_sha256 | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $restored.status -ne 'delivered_for_review') { throw 'Check Restored-work' }
+$restored | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 restored-receipt.json
+python "$checkout/benchmarks/independent-hvac/check_routed_package.py" building.ifc layout.json study.epw First First-work/check $first.manifest_sha256 --order change.json --changed Revised --last-capture Revised-work/check --last-token $second.manifest_sha256 --reversal undo.json --restored Restored --restored-capture Restored-work/check --restored-token $restored.manifest_sha256
+```
+
+This optional restoration test is deliberately strict. Both orders need independent verification. The final design inputs except the accumulated source notes, physical system, displayed schedule values, issued annual inputs and outputs and rendered drawing pages must reproduce the first issue. New host IDs are expected. An alternative design can be feasible and still fail exact restoration. The reports retain their own histories. Keep the first accepted package available throughout.
+
 ## Prepare the design
 
 Obtain the original IFC digest, floor identifiers, storey names and room GUIDs with [survey-ifc-air](IFC_ROOM_AIR.md). Keep the IFC unchanged. Use the survey coordinate system in metres with X east, Y north and Z up. Use the project brief or calculated demand and keep its provenance in `source`. Put the object below in the project, replacing the example data. The example shows the field structure only. A real source needs matching room positions, sizes, system duties and pressure limits. The small example recirculates air and provides no outdoor air.

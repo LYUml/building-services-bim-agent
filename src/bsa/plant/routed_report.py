@@ -1680,5 +1680,10 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
     if annual:
         from . import routed_seasons
 
+        if comparison and "annual_change" in comparison:
+            from . import routed_impact
+
+            routed_impact.pages(book, plan, annual, comparison["annual_change"])
+
         routed_seasons.pages(book, plan, annual)
     return book.finish()
