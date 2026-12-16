@@ -416,7 +416,9 @@ def compare_values(
     )
 
 
-def verify(model, order, previous, first_capture, changed, last_capture):
+def verify(
+    model, order, previous, first_capture, changed, last_capture, *, weather=None
+):
     ref = read(order)
     reselected = ref["schema"] == "bsa.routed-load-change/1"
     token = sha(previous / "routed-issue.json")
@@ -453,7 +455,7 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         clearances = {}
         reports.append(
             check_routed_air.verify(
-                model, design, folder, capture, clearances=clearances
+                model, design, folder, capture, clearances=clearances, weather=weather
             )
         )
         designs.append(read(design))
@@ -473,6 +475,10 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         reports[0].get("wall_openings", {}).get("leaves")
         == reports[1].get("wall_openings", {}).get("leaves"),
         "Paired wall openings changed",
+    )
+    require(
+        designs[0].get("exterior") == designs[1].get("exterior"),
+        "Outdoor exposure assumptions changed",
     )
     if reselected:
         import check_room_reselection
@@ -512,6 +518,11 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         ),
         flows=[r["flows"] for r in reports],
         **(
+            dict(exterior=[r["exterior"] for r in reports])
+            if "exterior" in reports[0]
+            else {}
+        ),
+        **(
             dict(layouts=[r["layout"] for r in reports])
             if "layout" in reports[0]
             else {}
@@ -547,4 +558,5 @@ if __name__ == "__main__":
         "last_capture",
     ):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--weather", type=Path)
     print(json.dumps(verify(**vars(parser.parse_args())), indent=2, allow_nan=False))

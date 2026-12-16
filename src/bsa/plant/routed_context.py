@@ -287,12 +287,17 @@ def context(plan, data, source):
     ceiling_reserve.apply(plan, source, rooms, rows)
     service_cuts = []
     if "services" in source:
-        from . import routed_piping, routed_sleeves, room_thermal
+        from . import routed_piping, routed_sleeves, room_thermal, routed_exterior
 
         scene = [obj for values in floors.values() for obj in values]
         scene.extend(held)
         scene.extend(dict(r, category="area", id=key) for key, r in rooms.items())
         allowed = {}
+        exterior = (
+            routed_exterior.prepare(plan, source, floors, data)
+            if "exterior" in source
+            else None
+        )
 
         def check(equipment, pipes):
             if not allowed:
@@ -310,16 +315,25 @@ def context(plan, data, source):
                         )
                     room_thermal.conditions(data, selected)
             if not allowed:
-                return pipe_space(plan, equipment, pipes, scene, policy)
-            service_cuts[:] = routed_sleeves.review(
-                plan, equipment, pipes, scene, policy, allowed
-            )
+                pipe_space(plan, equipment, pipes, scene, policy)
+            else:
+                service_cuts[:] = routed_sleeves.review(
+                    plan, equipment, pipes, scene, policy, allowed
+                )
+            if exterior:
+                exterior(equipment, pipes)
 
         plan["pipe_checks"] = routed_piping.route(
             plan,
             source["services"],
             check,
         )
+        if exterior:
+            plan["source_pending"].append(
+                dict(
+                    reason="Exterior point-source and station alignment sensitivity only. Confirm acoustic data, receiving locations, local wind, dispersion, operation and outdoor delivery on site."
+                )
+            )
     plan["levels"] = []
     for floor in ordered:
         cuts = obstacles(plan, floors[floor], rows, policy)

@@ -253,7 +253,7 @@ def test_failed_plot_never_promotes_rvt(tmp_path, design, monkeypatch):
         raise ValueError("Failed plot")
 
     monkeypatch.setattr(native, "author", staged)
-    monkeypatch.setattr(issue, "verify", lambda *args: {})
+    monkeypatch.setattr(issue, "verify", lambda *args, weather=None: {})
     monkeypatch.setattr(
         issue.issue_audit, "certificate", lambda folder, staged: {"staged": staged}
     )

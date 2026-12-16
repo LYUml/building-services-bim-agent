@@ -158,12 +158,20 @@ def drawings(plan, receipt):
                 inside + outlines,
                 offsets=offsets,
                 captions=labels,
+                line_targets=pairs,
             )
         except ValueError:
             for p in shapes.values():
                 routed_sheets.envelope(page, p, "H-UNIT")
             tags = bank_annotation.leaders(
-                page, anchors, frame, outlines, [], offsets=offsets, captions=labels
+                page,
+                anchors,
+                frame,
+                outlines,
+                [],
+                offsets=offsets,
+                captions=labels,
+                line_targets=pairs,
             )
             outlined = True
         reserved = []

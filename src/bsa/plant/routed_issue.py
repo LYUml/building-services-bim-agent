@@ -17,6 +17,7 @@ from . import (
     native,
     routed_air,
     routed_context,
+    routed_exterior,
     routed_levels,
     routed_piping,
     routed_report,
@@ -94,11 +95,11 @@ def fit(initial, data, source):
     )
 
 
-def build(model, source, sha, *, survey=None):
+def build(model, source, sha, *, survey=None, weather=None):
     routed_air.fields(
         source,
         "schema ifc_sha256 source rooms limits clearance nodes circuits",
-        "services fans ceiling_reserves",
+        "services fans ceiling_reserves exterior",
     )
     if (
         source["schema"] != "bsa.routed-air/1"
@@ -109,6 +110,13 @@ def build(model, source, sha, *, survey=None):
         raise ValueError("Specify the routed design basis and original IFC digest")
     a = routed_air.size_network(source)
     data = ifc_survey.survey(model, sha) if survey is None else survey
+    station = routed_exterior.weather(source, weather)
+    if station is not None:
+        data = dict(
+            data,
+            exposure_weather=station,
+            exposure_station=routed_exterior.location(weather),
+        )
     a = fit(a, data, source)
     if any(row.get("reserve_pa", 0) for row in source["circuits"].values()):
         baseline = deepcopy(source)
@@ -142,7 +150,7 @@ def build(model, source, sha, *, survey=None):
     return routed_response.evaluate(source, a)
 
 
-def verify(plan, receipt):
+def verify(plan, receipt, *, weather=None):
     rooms = [r for level in plan["levels"] for r in level["boundaries"]]
     verify_air(plan, rooms, receipt, shared=True)
     if receipt["warnings"] or receipt["alerts"]:
@@ -176,24 +184,32 @@ def verify(plan, receipt):
         checks["wall_leaf_probes"] = len(survey["service_openings"])
     if "services" in plan:
         checks["services"] = routed_piping.verify(plan, receipt)
+    if "exterior" in plan:
+        checks["exterior"] = routed_exterior.verify(plan, receipt, weather)
     return checks
 
 
-def run(model, design, out, *, revit, runner, autocad, revise_from=None):
+def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather=None):
     model, design, out = (Path(q).resolve() for q in (model, design, out))
+    inputs = [model, design]
+    if weather is not None:
+        weather = Path(weather).resolve()
+        if weather.suffix.lower() != ".epw":
+            raise ValueError("Expected station EPW")
+        inputs.append(weather)
     if (
         model.suffix.lower() != ".ifc"
-        or not all(p.is_file() and workspace.allowed(p) for p in (model, design))
+        or not all(p.is_file() and workspace.allowed(p) for p in inputs)
         or out.exists()
         or not workspace.intake_output(out)
         or revise_from is not None
         and out.is_relative_to(Path(revise_from).resolve())
     ):
         raise ValueError("Original IFC, design and fresh project directory required")
-    hashes = [digest(p) for p in (model, design)]
+    hashes = [digest(p) for p in inputs]
 
     def unchanged():
-        if hashes != [digest(p) for p in (model, design)]:
+        if hashes != [digest(p) for p in inputs]:
             raise ValueError("Routed issue source changed")
 
     out.mkdir(parents=True)
@@ -259,10 +275,10 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
         design_hash = digest(out / "design.json")
         stage = "design"
         if study is not None:
-            plan = build(model, source, hashes[0], survey=survey)
+            plan = build(model, source, hashes[0], survey=survey, weather=weather)
             room_layout.audit(survey, study, plan)
         else:
-            plan = build(model, source, hashes[0])
+            plan = build(model, source, hashes[0], weather=weather)
         if revise_from is not None and lowering:
             plan["lowering"] = lowering
         plan["design_sha256"] = design_hash
@@ -281,7 +297,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
         )
         if status != 0:
             raise ValueError("Check Revit author exit")
-        checks = verify(plan, receipt)
+        checks = verify(plan, receipt, weather=weather)
         proof = issue_audit.certificate(out, staged=True)
         revision = {}
         if revise_from is not None:

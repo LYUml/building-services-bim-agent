@@ -43,6 +43,12 @@ def verify(
     )
     groups = source["services"][tag]
     require(groups.keys() == {"dx", "drain"}, "Room service categories")
+    if "total_m" in record:
+        length = sum(
+            math.dist(*items[groups[kind][code]["mark"]]["axis_m"])
+            for kind, code in (("dx", "L"), ("dx", "G"), ("drain", "C"))
+        )
+        require(close(record["total_m"], length), "Reopened pipe total " + tag)
     common = None
     fields = []
     for kind in ("dx", "drain"):

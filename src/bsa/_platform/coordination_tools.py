@@ -179,6 +179,7 @@ def configure(sub):
     reconcile.add_argument('--intent',type=Path,help='First install and independently verify joint corrections bound to the same input model')
     routed=commands.add_parser('author-air-network',help='Design local recirculation from bsa.routed-layout/1 or its bsa.routed-load-change/1 revision, or compile bsa.routed-air/1 circuits with optional DX pairs and drains, reopen the sized network and DWGs for review')
     for key in ('model','design'):routed.add_argument(key,type=Path)
+    routed.add_argument('--weather',type=Path,help='Referenced EPW for the optional exterior sound and intake exposure screen')
     routed.add_argument('--revise-from',type=Path,help='Prior routed issue. Supply a bsa.routed-air-change/1 order as the design.')
     for key in ('out','revit','runner','autocad'):routed.add_argument('--'+key,type=Path,required=key=='out')
     deliver=commands.add_parser('deliver-hvac',help='Design, simulate, issue and reopen a private HVAC review package using the hosts found by Setup')
@@ -394,7 +395,7 @@ def dispatch(args):
             hosts={k:v or config['floor_hosts'][k] for k,v in hosts.items()}
         if args.operation=='author-air-network':
             from .plant.routed_issue import run
-            result=run(args.model,args.design,args.out,revise_from=args.revise_from,**hosts)
+            result=run(args.model,args.design,args.out,revise_from=args.revise_from,weather=args.weather,**hosts)
         elif args.operation=='deliver-hvac':
             from .roomair.delivery import run
             result=run(args.model,args.brief,args.out,weather=args.weather,work=args.work,

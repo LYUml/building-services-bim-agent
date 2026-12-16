@@ -336,7 +336,7 @@ def terminal_table(texts, source, rows, elements):
     return result
 
 
-def verify(model, design, folder, capture, *, clearances=None):
+def verify(model, design, folder, capture, *, clearances=None, weather=None):
     source = read(design)
     issue = read(folder / "routed-issue.json")
     if source.get("schema") == "bsa.routed-layout/1":
@@ -599,10 +599,25 @@ def verify(model, design, folder, capture, *, clearances=None):
         )
         if cuts:
             report["duct_openings"] = cuts
+    if (
+        weather is not None
+        or "exterior" in source
+        or "exterior" in issue.get("checks", {})
+    ):
+        import check_routed_exterior
+
+        require("report" in issue and "exterior" in source, "Missing exterior review")
+        report["exterior"] = check_routed_exterior.verify(
+            model, source, folder, issue, elements, fields, weather
+        )
     if "layout_sha256" in issue or (folder / "layout.json").exists():
         import check_room_layout
 
         require("report" in issue, "Missing layout report")
+        require(
+            source.get("exterior") == read(folder / "layout.json").get("exterior"),
+            "Layout exterior basis",
+        )
         report["layout"] = check_room_layout.verify(
             folder, capture, issue, source, native, losses, fields, model=model
         )
@@ -700,5 +715,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["model", "design", "folder", "capture"]:
         parser.add_argument(name, type=Path)
+    parser.add_argument("--weather", type=Path)
     args = parser.parse_args()
     print(json.dumps(verify(**vars(args)), indent=2, allow_nan=False))

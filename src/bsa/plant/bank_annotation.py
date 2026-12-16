@@ -40,11 +40,21 @@ def _tag_options(
     captions=None,
     expand=False,
     permit_empty=False,
+    line_targets=None,
 ):
     frame = sh.box(*limits)
-    obstacles = sh.STRtree([*objects(page), *blocked])
+    ink = list(objects(page))
+    obstacles = sh.STRtree([*ink, *blocked])
     options = {}
     for k, (x, y) in anchors.items():
+        target = None
+        if k in (line_targets or {}):
+            target = sh.LineString(line_targets[k])
+            other_runs = [
+                p
+                for p in ink
+                if p.geom_type == "LineString" and not p.equals_exact(target, 1e-6)
+            ]
         lines = captions[k] if captions else [k]
         if captions:
             from ezdxf.fonts import fonts
@@ -81,6 +91,15 @@ def _tag_options(
             ):
                 continue
             centre = (a + width / 2, b + 1.5)
+            if target is not None:
+                # Parallel runs may have very different lengths. Midpoint
+                # proximity alone can put an unled tag beside the wrong pipe.
+                point = sh.Point(centre)
+                if any(
+                    line.distance(point) < target.distance(point) + 1
+                    for line in other_runs
+                ):
+                    continue
             if any(
                 math.dist(centre, v) < math.dist(centre, (x, y)) + 2
                 for key, v in anchors.items()
@@ -94,10 +113,18 @@ def _tag_options(
     return options
 
 
-def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
+def tags(
+    page, anchors, limits, blocked, *, offsets=None, captions=None, line_targets=None
+):
     """Reserve space for bold capitals, require a unique nearest symbol and try alternate sides."""
     options = _tag_options(
-        page, anchors, limits, blocked, offsets=offsets, captions=captions
+        page,
+        anchors,
+        limits,
+        blocked,
+        offsets=offsets,
+        captions=captions,
+        line_targets=line_targets,
     )
     order = sorted(anchors, key=lambda k: len(options[k]))
     trials = 0
@@ -129,7 +156,9 @@ def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
     return [value[2] for value in result.values()]
 
 
-def leaders(page, anchors, limits, walls, reserved, *, offsets, captions):
+def leaders(
+    page, anchors, limits, walls, reserved, *, offsets, captions, line_targets=None
+):
     """Keep full duties and relocate congested tags with an explicit leader.
 
     Leaders can cross architectural outlines. They must avoid other
@@ -147,6 +176,7 @@ def leaders(page, anchors, limits, walls, reserved, *, offsets, captions):
         captions=captions,
         expand=True,
         permit_empty=True,
+        line_targets=line_targets,
     )
     ink = list(objects(page))
     obstacles = sh.STRtree([*ink, *reserved, *walls])
@@ -155,7 +185,20 @@ def leaders(page, anchors, limits, walls, reserved, *, offsets, captions):
     for key, xy in anchors.items():
         group = groups[key] = [((x, y, None), box) for x, y, box in close[key]]
         point = sh.Point(xy)
-        own = [p for p in ink if p.geom_type == "Polygon" and p.contains(point)]
+        linear = key in (line_targets or {})
+        if linear:
+            target = sh.LineString(line_targets[key])
+            own = [
+                p
+                for p in ink
+                if p.geom_type == "LineString"
+                and p.equals_exact(target, 1e-6)
+                and p.distance(point) < 1e-6
+            ]
+            if len(own) != 1 or point.distance(target.boundary) < 1:
+                raise ValueError("Check leader centreline target " + key)
+        else:
+            own = [p for p in ink if p.geom_type == "Polygon" and p.contains(point)]
         if len(own) != 1:
             if group:
                 continue
@@ -204,7 +247,14 @@ def leaders(page, anchors, limits, walls, reserved, *, offsets, captions):
             toward = sh.LineString([end, xy])
             if toward.length < 5:
                 continue
-            line = toward.difference(symbol)
+            if linear:
+                # End on the indicated pipe. A grazing leader can look like
+                # an extension of the run or put a wing across its centreline.
+                if symbol.distance(toward.interpolate(-3)) < 1.5:
+                    continue
+                line = toward
+            else:
+                line = toward.difference(symbol)
             if line.geom_type != "LineString" or line.length < 5:
                 continue
             # Two short wings outside the outline at the target.

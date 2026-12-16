@@ -220,6 +220,11 @@ def audit(spec, study, rooms, levels, current, plan):
         local["plant"] = dict(
             unit=tag,
             wall=proof["wall"],
+            total_m=sum(
+                math.dist(p["start"], p["end"])
+                for p in plan["services"]["pipes"].values()
+                if p["a"] == tag
+            ),
             ratings={k: group[k] for k in ("cooling_w", "heating_w")},
             targets={k: v["target"] for k, v in expected[tag].items()},
         )

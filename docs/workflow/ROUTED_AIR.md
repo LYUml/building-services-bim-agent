@@ -172,6 +172,28 @@ The selected face sets the pipe direction. Measure `offset_m` from its centre al
 
 For an explicit `bsa.routed-air/1` network, supply `passage` with `room` and `wall_guid` on each applicable group under `services.<unit>` to designate the single permitted crossing. Inspect M-101, M-401, M-501 onward, pipe schedules and the local pairing table after reopen. Wall reservations are proposals. Confirm structural and fire requirements, mounting, pipe selection, refrigerant charge, trap and downstream discharge separately. This route does not design offsets, risers or multiple indoor units on one refrigerant circuit.
 
+### Screen outdoor sound and intake exposure during routing
+
+For direct DX plant with separate outdoor intake and discharge, add `exterior` to the layout brief or routed network. Supply the EPW explicitly as `weather` to `bsa_author_air_network` or `--weather station.epw` to `bsa coordination author-air-network`. Pass it again for a revision and to both [independent](../../benchmarks/independent-hvac/check_routed_air.py) [audits](../../benchmarks/independent-hvac/check_routed_change.py). Keep the original digest in the brief. Missing weather, an incomplete non-leap year, missing directions, unknown powers and unresolved window coverage hold the study.
+
+The following development inputs are hypothetical. Choose project limits and use the applicable sound **power** for each product at the simultaneous operating point. Enter a source and basis (`brief` or `assumption`). Use the actual station fingerprint.
+
+```json
+{
+  "basis":"assumption", "source":"Trial powers and criteria for sensitivity only",
+  "epw_sha256":"da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+  "limit_dba":51, "reserve_db":1, "near_m":0.3, "directivity":2,
+  "intake_gap_m":1, "max_aligned_h":300,
+  "powers_dba":{"OA":{"Study louvre":41},"EA":{"Study louvre":41},"outdoor":{"Study outdoor":60}}
+}
+```
+
+The bounded search checks complete pipe arrangements in routing order. A shorter arrangement can fail the combined sound budget or the intake checks. Inspect `service_design.attempts` for geometric conflicts and `exterior.options` for the resolved alternatives through the first feasible combination. The result is order dependent. The local face selection in `room_layout.rooms` precedes whole-network constraints. Read actual pipe totals from `room_layout.issued` and `pipe_checks`.
+
+* At every surveyed window on all storeys, project the centre of each hood and outdoor unit to its closest point on the opening prism. Add the individual broadband intensities with the specified directivity. The nearest points can differ. Compare the upper estimate against the project limit less reserve. Distances inside the near field require separate review. Confirm indoor breakout, neighbours, reflections, barriers, installation and actual running levels separately.
+* Check every extract and outdoor unit against every intake using plan circles enclosing the equipment. Test the smallest edge gap. For 8,760 station hours with simultaneous operation, count moving winds which carry a source downwind towards the intake within the sum of both plan radii. Apply bearing shifts of −10°, −5°, 0°, +5° and +10° and compare the maximum per pair against the brief. Elevation difference is reported separately. Calm hours contribute no direction. This sensitivity cannot establish local pressure, plume concentration, actual run hours, measured airflow or re-entry.
+* The issue checks the selected position again from Revit and prints station identity, weather digest, receiver contributions, alternative copper lengths and hours in the performance report. The independent checker rebuilds prismatic filled openings from the raw IFC, reprojects alternative outdoor positions from the two pipe axes and checks the report against a separate wind sector calculation. Confirm equipment support, airflow evidence and site conditions before design approval.
+
 ### Re-select the room system after a load change
 
 For a changed use or internal gain, first establish the revised room load and recirculation requirement. Retain the first issue and receipt. Use a `bsa.routed-load-change/1` order **only when the room's whole local arrangement can be replaced**. Provide the new absolute load inputs for each affected room. Omit all positions, equipment choices and unaffected rooms. This example adds 210 W to room B in the preceding brief.

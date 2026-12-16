@@ -27,7 +27,7 @@ def validate(spec, sha):
     fields(
         spec,
         "schema ifc_sha256 source service rooms loads clearance limits cp_j_kgk delta_k reserve_fraction max_plan_distance_m min_separation_m min_run_m run_k terminal joint units",
-        "thermal fan_control ventilation plant",
+        "thermal fan_control ventilation plant exterior",
     )
     if (
         spec["schema"] != SCHEMA
@@ -52,6 +52,14 @@ def validate(spec, sha):
         room_outdoor.validate(spec)
     if "plant" in spec:
         room_plant.validate(spec)
+    if "exterior" in spec:
+        from . import routed_exterior
+
+        if not {"plant", "ventilation"} <= spec.keys():
+            raise ValueError(
+                "Specify outdoor equipment and balanced paths for exterior review"
+            )
+        routed_exterior.validate(spec["exterior"])
     for key, load in spec["loads"].items():
         routed_air.identity(key)
         if "thermal" in spec:
@@ -480,6 +488,8 @@ def develop(data, spec, sha, study):
         for k in ("ifc_sha256", "source", "rooms", "clearance", "limits")
     }
     source.update(schema="bsa.routed-air/1", nodes={}, circuits={})
+    if "exterior" in spec:
+        source["exterior"] = deepcopy(spec["exterior"])
     study.update(
         schema="bsa.room-layout-study/1",
         brief=spec,

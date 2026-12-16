@@ -504,6 +504,152 @@ def thermal_tables(book, plan, study):
         )
 
 
+def exterior_rows(book, r):
+    c = r["criteria"]
+    critical = next(w for w in r["windows"] if w["id"] == r["critical"])
+    book.page(
+        "Exterior sound and intake exposure",
+        "Screening only. Verify sound power, mounting, wind, local obstructions and actual delivery. No allowance for shielding or reflection.",
+    )
+    book.text(
+        42,
+        131,
+        f"Window {r['critical']}    /    {r['peak_dba']:.3f} dBA    /    {r['headroom_db']:.3f} dB remaining",
+        15,
+        True,
+        NAVY,
+    )
+    book.text(
+        42,
+        154,
+        f"Examined {len(r['windows'])} window openings on all surveyed levels. Each source uses its own nearest point in the opening.",
+    )
+    book.text(
+        42,
+        173,
+        f"Project limit {c['limit_dba']:g} dBA    /    Reserve {c['reserve_db']:g} dB    /    Directivity {c['directivity']:g}    /    Near field below {c['near_m']:g} m    /    Basis {c['basis']}",
+    )
+    book.text(
+        42,
+        210,
+        f"Maximum alignment {r['maximum_h']} h    /    Project ceiling {c['max_aligned_h']} h per pair",
+        15,
+        True,
+        NAVY,
+    )
+    book.text(
+        42,
+        232,
+        "Station sensitivity for 8760 hours with all sources on. Count downwind overlap of plan envelopes, including bearing shifts.",
+    )
+    book.text(
+        42,
+        251,
+        f"Calm {r['calm_h']} h    /    Minimum plan gap {r['minimum_gap_m']:.3f} m    /    Requested {c['intake_gap_m']:g} m    /    No dispersion or re-entry prediction",
+    )
+    book.text(42, 270, "EPW SHA256 " + c["epw_sha256"], 9, False, MUTED)
+    book.bottom = 278
+    book.rows(
+        "Contributions at the critical opening",
+        "Simultaneous A-weighted sound powers. Broadband point approximation with the equipment and hood centres read back from the model.",
+        [42, 157, 270, 414, 540, 670],
+        ["Mark", "Type", "Power dBA", "Range m", "Level dBA", "Window"],
+        [
+            [
+                k,
+                t["role"],
+                f"{t['lwa']:g}",
+                f"{critical['distances_m'][k]:.3f}",
+                f"{critical['contributions_dba'][k]:.3f}",
+                critical["id"],
+            ]
+            for k, t in sorted(r["sources"].items())
+        ],
+    )
+    book.rows(
+        "Station wind alignment",
+        "Hours by shift in wind direction, clockwise from true north. The gap uses circumscribed plan circles. Elevation difference is intake minus source.",
+        [42, 148, 237, 312, 380, 456, 533, 608, 680, 754],
+        [
+            "Source",
+            "Intake",
+            "Gap m",
+            "Rise m",
+            "-10 deg",
+            "-5 deg",
+            "As read",
+            "+5 deg",
+            "+10 deg",
+            "Max h",
+        ],
+        [
+            [
+                p["source"],
+                p["intake"],
+                f"{p['gap_m']:.3f}",
+                f"{p['rise_m']:.3f}",
+                *map(str, p["hours"]),
+                str(p["worst_h"]),
+            ]
+            for p in r["paths"]
+        ],
+    )
+    if "options" in r:
+        station = r["station"]
+        ident = (
+            " ".join(
+                " ".join(station[k] for k in ("city", "country", "station_id")).split()
+            )
+            .encode("ascii", "replace")
+            .decode()[:60]
+            or "See EPW"
+        )
+        book.rows(
+            "Outdoor routes    /    " + ident,
+            "Complete options with resolved distances. Copper includes both lines. Rejected positions are calculated alternatives. Check site climate separately.",
+            [42, 126, 238, 355, 463, 558, 666],
+            ["Option", "Copper m", "Window", "Peak dBA", "Gap m", "Max h", "Decision"],
+            [
+                [
+                    str(i),
+                    f"{2 * sum(o['runs_m'].values()):.3f}",
+                    o["critical"],
+                    f"{o['peak_dba']:.3f}",
+                    f"{o['minimum_gap_m']:.3f}",
+                    str(o["maximum_h"]),
+                    "Selected" if o["selected"] else "Rejected",
+                ]
+                for i, o in enumerate(r["options"], 1)
+            ],
+        )
+    for level in sorted({w["level"] for w in r["windows"]}):
+        book.rows(
+            "Window exposure    /    " + level,
+            "Each row sums the upper contributions from all sources. Confirm the assessment locations and the near field separately.",
+            [42, 156, 285, 408, 538, 680],
+            [
+                "Opening",
+                "Nearest m",
+                "Largest source",
+                "Level dBA",
+                "Together dBA",
+                "Spare dB",
+            ],
+            [
+                [
+                    w["id"],
+                    f"{min(w['distances_m'].values()):.3f}",
+                    max(w["contributions_dba"], key=w["contributions_dba"].get),
+                    f"{max(w['contributions_dba'].values()):.3f}",
+                    f"{w['total_dba']:.3f}",
+                    f"{c['limit_dba'] - c['reserve_db'] - w['total_dba']:.3f}",
+                ]
+                for w in r["windows"]
+                if w["level"] == level
+            ],
+        )
+
+
 def publish(path, plan, receipt, proof, drawings, comparison):
     book = Book(path, plan)
     pressure = plan["pressure"]
@@ -1294,4 +1440,6 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                 ],
                 pairs,
             )
+    if "exterior" in plan:
+        exterior_rows(book, plan["exterior"])
     return book.finish()
