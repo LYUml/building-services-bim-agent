@@ -161,7 +161,8 @@ A split project can request a water emitter comparison through `control_study.ra
 {
   "source": "Development. Independent water emitter and ideal hot loop. Verify product output and plant before design.",
   "basis": "assumption",
-  "supply_c": 55,
+  "supply_c": 45,
+  "fallback_supply_c": [47, 55],
   "drop_k": 5,
   "source_w": 1800,
   "loop_l": 8,
@@ -178,6 +179,10 @@ A split project can request a water emitter comparison through `control_study.ra
 
 Specify one to four different rated outputs and radiation fractions. The study takes each room where cold hours could explain a shortfall or unmet heating dominates. Each trial adds a single hot water emitter in just that room. It runs before the split unit for heating. Cooling priority stays with the split. All air settings and the comparison weather remain fixed. Do not combine separate trial improvements into one forecast.
 
+Omit `fallback_supply_c` to allow only the original supply temperature. Otherwise give up to four higher values in increasing order, at most 80 °C. BSA tests each rating in order and stops at the first usable one. It rejects temperature crosses and unsupported flows before running the engine. If every point fails, the issued air system keeps its own review and the failed proposals stay in `control_study.radiant.sizing` in `plan.json`.
+
+In this example the engine rates a 1,000 W emitter at 18 °C entering air. The calculated rating air outlet reaches 47.53 °C. Both the 45 °C and 47 °C proposals have a temperature cross. With the authorized 55 °C setting the full-flow estimate at 23 °C entering air is about 851 W. A room with a 1,029 W design duty would still need about 178 W before reserve. This dry-air estimate only screens the proposal. The annual run retains the engine's air properties and controls.
+
 The EnergyPlus water baseboard represents a generic heat emitter. Rated mean water temperature is the supply setting less half the drop. Flow uses 4,180 J/(kg K) and 990 kg/m³. Input pump power uses design volume flow times pressure divided by overall efficiency. The model uses intermittent variable pumping with linear part-load input. Direct radiation to people is zero. The stated floor share applies to the radiant portion only. The rest is distributed to opaque wall area in proportion to net area. These assumed fractions require product and geometry checks. The model cannot establish local radiant asymmetry.
 
 The insulated loop uses an ideal thermal source. The assumed heat pump electricity is the hourly source heat divided by project heating COP. The pump and all air fans enter separately. The engine's electric meter includes pump input and excludes the heat production represented by district heat. The air-side heat response differs from water delivery during thermal storage. See `Control/<index>/annual.json` for these separate quantities, the 8,760 electrical values, unmet hours, comfort and coil steps. The report compares against the installed air settings. The proposal records all rejected cases and affected rooms.
@@ -185,6 +190,12 @@ The insulated loop uses an ideal thermal source. The assumed heat pump electrici
 Check each receiver against its assigned radiation each hour. The sum of absolute differences must stay within 0.001 J plus one part per million of radiant output. A mismatch blocks credit even if a full-year sum would cancel. The loop also checks whether output is consistent with source energy, pump input and at most the full change in stored water energy between the model's shutdown limits. The latter is a loose annual bound. Inspect any overlap of cooling and water output at HVAC step resolution. Use the same timestep for both designs when comparing annual results.
 
 These independent equipment trials cannot change the issued air design. Any numerical pass still needs matching equipment curves, plant and routing space, pump selection, pipe sizing and losses, controls, access, noise, electrical service, coordinated native installation and a fresh whole-system study. Use `python benchmarks/independent-hvac/check_radiant.py <delivery-folder>` for the retired floor with the fixed comparison brief.
+
+### Check the peak against the water loop
+
+Compare the two water tables in `Performance.pdf` with the sizing record and each trial's `results.<mode>.output`. The full-year peak, peak during occupancy and highest hourly average answer different questions. A cold start can exceed the rating. At each heating step BSA adds the reported convective and radiant rates and compares them with water mass flow times specific heat at the inlet times temperature drop. The engine converts volume flow at 60 °C using 983.2 kg/m³. This differs from the design estimate above.
+
+The SQL minute field rounds some short steps. Use joules divided by the direct heat rate for active seconds. Dividing joules by rounded minutes can overstate the peak. Missing readings, duplicate times, inconsistent hourly totals or an unexplained water balance prevent verification. Historical studies without the new readings retain their original scope.
 
 ### When the surface energy does not balance
 

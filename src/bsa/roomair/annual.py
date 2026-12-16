@@ -319,7 +319,7 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
     radiant = {}
     if emitter is not None:
         source, radiant["radiant"] = radiant_meter.measure(
-            con, emitter, val, hourly[6], on, sizes, clock, equal
+            con, emitter, val, hourly[6], on, sizes, clock, equal, occupied=awake
         )
         thermal_heat += source
     basis = {}

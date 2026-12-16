@@ -34,7 +34,7 @@ def distribution(val, p, radiation):
     )
 
 
-def measure(con, p, val, pump_kwh, on, sizes, clock, equal):
+def measure(con, p, val, pump_kwh, on, sizes, clock, equal, *, occupied=None):
     k = p["key"]
     name = k + " EMITTER"
     source = k + " WATERINPUT"
@@ -60,14 +60,21 @@ def measure(con, p, val, pump_kwh, on, sizes, clock, equal):
     ids, group = clock
     cooling = k + " PTHP COOLING COIL"
     cool = coil_steps.METERS[1][1]
+    water_j = coil_steps.values(con, name, model.HOT, ids)
     simultaneous = coil_steps.analyse(
         group,
-        coil_steps.values(con, name, model.HOT, ids),
+        water_j,
         coil_steps.values(con, cooling, cool, ids),
         water,
         val(cooling, cool),
     )
     balance = distribution(val, p, rad)
+    if "rating" in p:
+        from . import emitter_steps
+
+        balance["output"] = emitter_steps.observe(
+            con, p, name, clock, water_j, water, sizes, occupied
+        )
     # For an insulated ideal loop, source heat plus pump input brackets delivery
     # after allowing for any change in stored water energy over the annual period.
     store = p["loop_l"] * 0.001 * model.WATER_DENSITY * model.WATER_CP * (98 - 5)

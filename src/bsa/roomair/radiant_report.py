@@ -100,6 +100,9 @@ def pages(study, page, row, txt, ink, rust):
     cfg = study.get("radiant")
     if not cfg:
         return
+    from . import emitter_report
+
+    emitter_report.pages(cfg, page, row, txt, ink, rust)
     for trial in comparisons(cfg):
         label, plant, loads, balance, flags = content(study, trial)
         page(
@@ -192,6 +195,9 @@ def verify(text, study):
     if cfg and (cfg["installed"] is not False or cfg["baseline"] != study["selected"]):
         raise ValueError("Unexpected radiant installation")
     body = " ".join(text.split())
+    from . import emitter_report
+
+    emitter_report.verify(body, cfg)
     if body.count(TITLE) != len(trials):
         raise ValueError("Missing or extra water emitter comparison")
     if not trials:

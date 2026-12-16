@@ -165,11 +165,12 @@ def compare(baseline, report, cfg, zone):
             },
             mixed_h=len(overlap["hours"]),
             coincident_steps=overlap["same_step_count"],
+            **(dict(output=data["output"]) if "output" in data else {}),
         )
     return rows, reasons
 
 
-def study(root, rooms, selected, b, decision, results, run, *, paired=True):
+def study(root, rooms, selected, b, decision, results, run, *, paired=True, rated=True):
     """Each option targets one missing duty. Never combine isolated improvements."""
     from . import controls
 
@@ -188,10 +189,35 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True):
         raise ValueError("Radiant trial could not recover selected system. " + problem)
     rows, settings = parallel.thermal(rooms, equipment, b)
     by_key = {r["key"]: r for r in rooms}
+    chosen = {}
+    if rated:
+        from . import design, emitter
+
+        study["sizing"] = []
+        duty = {row["key"]: row["heating_w"] for row in rows}
+        for key in targets:
+            for i, opt in enumerate(spec["options"]):
+                proposed, points = emitter.select(
+                    by_key[key],
+                    spec,
+                    opt,
+                    design.heating(by_key[key], settings),
+                    duty[key],
+                )
+                chosen[key, i] = proposed
+                study["sizing"].append(
+                    dict(
+                        zone=key, option=i, points=points, eligible=proposed is not None
+                    )
+                )
 
     def trial(key, opt, source, reference, inputs):
         n = len(decision["attempts"])
-        proposal = radiant_model.proposal(by_key[key], spec, opt)
+        proposal = (
+            chosen[key, spec["options"].index(opt)]
+            if rated
+            else radiant_model.proposal(by_key[key], spec, opt)
+        )
         report, digest = simulate(
             root / str(n),
             root / str(source),
@@ -226,7 +252,9 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True):
         )
 
     for key in targets:
-        for opt in spec["options"]:
+        for i, opt in enumerate(spec["options"]):
+            if rated and chosen[key, i] is None:
+                continue
             study["trials"].append(trial(key, opt, index, baseline, settings))
     if paired:
         from . import radiant_refinement

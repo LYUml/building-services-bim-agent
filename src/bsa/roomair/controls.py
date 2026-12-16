@@ -432,6 +432,9 @@ def study(root, m, b, plan, rooms, *, run=None):
             results,
             run,
             paired=bool(run) or "refinement" in saved,
+            rated=bool(run)
+            or "sizing" in saved
+            or "fallback_supply_c" in cfg["radiant"],
         )
     if not run and (
         plan.get("control_study") != decision

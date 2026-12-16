@@ -35,7 +35,7 @@ def validate(b):
 
     if (
         not isinstance(spec, dict)
-        or set(spec) != fields | {"source", "basis", "options"}
+        or set(spec) - {"fallback_supply_c"} != fields | {"source", "basis", "options"}
         or spec["basis"] != "assumption"
         or not isinstance(spec["source"], str)
         or not spec["source"].isascii()
@@ -59,6 +59,16 @@ def validate(b):
     ):
         raise ValueError(
             "Check water temperatures, radiation shares and pump assumptions"
+        )
+    fallback = spec.get("fallback_supply_c", [])
+    if (
+        not isinstance(fallback, list)
+        or len(fallback) > 4
+        or any(not positive(t) or not spec["supply_c"] < t <= 80 for t in fallback)
+        or fallback != sorted(set(fallback))
+    ):
+        raise ValueError(
+            "Give up to four distinct higher fallback supply temperatures in order"
         )
     options = spec["options"]
     if (
@@ -165,6 +175,10 @@ PlantLoop,HeatingLoop,Water,,HeatRule,HeatOut,98,5,{q},0,{p["loop_l"] / 1000},He
     ):
         text += f"Output:Variable,*,{signal},Hourly;\n"
     text += f"Output:Variable,{k} Emitter,{HOT},Detailed;\n"
+    if "rating" in p:
+        from .emitter_steps import requests
+
+        text += requests(k)
     text += f"Output:Meter,{DISTRICT},Hourly;\n"
     for freq in ("Hourly", "Monthly", "RunPeriod"):
         text += f"Output:Meter,{PUMP},{freq};\n"

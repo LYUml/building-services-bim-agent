@@ -175,6 +175,16 @@ def verify(root):
             "Unapproved water heat",
         )
     expected = [(k, o) for k in data["targets"] for o in policy["options"]]
+    if "sizing" in data:
+        import check_emitter
+
+        expected = check_emitter.options(brief, zones, study, body)
+    elif data["targets"]:
+        require(
+            "fallback_supply_c" not in policy
+            and "Water emitter at the room condition" not in body,
+            "Missing water sizing",
+        )
     require(
         expected == [(t["zone"], t["option"]) for t in data["trials"]],
         "Candidate population",
@@ -211,6 +221,10 @@ def verify(root):
                 )
             ) as db:
                 q = water(db, zones[key], policy, trial["option"], wr)
+                if "sizing" in data:
+                    q["output"] = check_emitter.verify(
+                        db, slot["radiant"], wr["output"], body, i, tag
+                    )
             diff = result["metrics"]["hvac_kwh"] - before["metrics"]["hvac_kwh"]
             peak = result["metrics"]["peak_kw"] - before["metrics"]["peak_kw"]
             match(diff, wr["extra_kwh"], "Water electrical delta")

@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/NatLabRockies/EnergyPlus",
+  "revision": "cf7368216c73c43181e057fa33b479c4e0c86df0",
+  "release": "EnergyPlus version 25.2.0",
+  "license": "../plant/return_balance.LICENSE",
+  "attribution": "EnergyPlus, Copyright (c) 1996-2025, The Board of Trustees of the University of Illinois, The Regents of the University of California, through Lawrence Berkeley National Laboratory (subject to receipt of any required approvals from the U.S. Dept. of Energy), Oak Ridge National Laboratory, managed by UT-Battelle, Alliance for Sustainable Energy, LLC, and other contributors. All rights reserved.",
+  "sha256": {
+    "LICENSE.txt": "722f94f361ce8636a722472155d82ba6da84a435e0d527d70918a467b275f15d",
+    "src/EnergyPlus/HWBaseboardRadiator.cc": "6f9854d6bba5672c42ce03f966d75d0eaa1ada8aba11aeec17c512d9cf221158",
+    "src/EnergyPlus/FluidProperties.cc": "cc66ff8523173fce797271598157b2cdf057d284f41f238198bc2a05ef1988da",
+    "src/EnergyPlus/DataGlobalConstants.hh": "6ecbefc917efeba46dd88c044f586a0c79bb78279a3fa01d4f28f3f2d763f437"
+  },
+  "changes": {
+    "src/EnergyPlus/HWBaseboardRadiator.cc": "Adapted the rating, standard air mass flow and crossflow effectiveness calculations (887-889, 962-965, 1120-1153, 1274-1305) in emitter.py for one fixed-size hot water baseboard. Reject temperature crosses before simulation. Evaluate a dry reference at the project air temperature and use the limiting log mean for equal end differences. The annual simulation keeps control and moist air properties in the engine.",
+    "src/EnergyPlus/FluidProperties.cc": "Retained the pure water 0 to 100 C heat capacity points and the density for hot water initialization. Interpolate only inside the supported range.",
+    "src/EnergyPlus/DataGlobalConstants.hh": "Retained the standard 60 C hot water mass conversion temperature."
+  }
+}
