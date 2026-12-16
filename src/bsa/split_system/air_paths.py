@@ -80,26 +80,39 @@ def trace(items, start, end, via, lps):
 
 
 def outside(vent, annual, items):
+    from . import sanitary
+
+    sanitary.balance(vent)
     zones = defaultdict(dict)
     for mark, c in vent.get("circuits", {}).items():
         entry = c["entry"]
         k = entry["zone"]
         side = entry["code"]
-        if side not in ("S", "X") or mark != entry["terminal"] or side in zones[k]:
+        label = mark if entry.get("sanitary") else side
+        if side not in ("S", "X") or mark != entry["terminal"] or label in zones[k]:
             raise ValueError("Ambiguous room ventilation register " + k)
         q = c["read_lps"]
-        matching(q, annual["base"]["zones"][k]["program"]["min_on_lps"], mark, 0.001)
         start, end = (entry["hood"], mark) if side == "S" else (mark, entry["hood"])
-        zones[k][side] = dict(
+        zones[k][label] = dict(
             **trace(items, start, end, entry["fan"], q),
             clean_pa=c["duty"]["required_pa"],
             loaded_pa=c["duty"]["loaded_pa"],
         )
+        if entry.get("sanitary"):
+            zones[k][label].update(
+                transfer=entry["transfer"]["probe"], room=entry["room"]
+            )
     expected = set(annual["base"]["zones"]) if vent else set()
     if set(zones) != expected or any(
-        set(paths) != {"S", "X"} for paths in zones.values()
+        not {"S", "X"}.issubset(paths) for paths in zones.values()
     ):
         raise ValueError("Unpaired outdoor air paths")
+    for zone, paths in zones.items():
+        target = annual["base"]["zones"][zone]["program"]["min_on_lps"]
+        matching(paths["S"]["lps"], target, zone, 0.001)
+        matching(
+            fsum(v["lps"] for k, v in paths.items() if k != "S"), target, zone, 0.001
+        )
     return zones
 
 

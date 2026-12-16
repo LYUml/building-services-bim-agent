@@ -138,7 +138,9 @@ def evaluate(entry, network, air, fan):
     links = {
         k: (d["a"], d["b"]) if supply else (d["b"], d["a"]) for k, d in ducts.items()
     }
-    loss = spec["grille_pa"] + (0 if supply else spec["transfer_pa"])
+    loss = spec["grille_pa"]
+    if not supply:
+        loss += entry["transfer_pa"] if entry.get("sanitary") else spec["transfer_pa"]
     duty = wenta.solve(
         hood,
         links,

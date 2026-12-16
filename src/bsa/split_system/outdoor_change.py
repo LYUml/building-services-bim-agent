@@ -23,11 +23,13 @@ def snapshot(service, annual, native):
         zone = entry["zone"]
         fan, hood = entry["fan"], entry["hood"]
         cut = route["cut"]
-        cuts.append(cut)
+        cuts.extend(outdoor_air.openings(route))
+        sanitary = bool(entry.get("sanitary"))
         if (
             not zones[zone]["program"].get("dedicated_pair")
             or entry["terminal"] != key
-            or key != "V" + entry["code"] + zone[1:]
+            or (not sanitary and key != "V" + entry["code"] + zone[1:])
+            or (sanitary and (not key.startswith("WX") or entry["code"] != "X"))
             or fan != "F" + key
             or hood != ("OA" if entry["code"] == "S" else "EA") + key
             or cut["duct"] != "B" + key
@@ -60,7 +62,16 @@ def snapshot(service, annual, native):
         result[key] = dict(
             zone=zone,
             guid=entry["guid"],
-            layout=dict(nodes=nodes, ducts=ducts, cut=cut),
+            layout=dict(
+                nodes=nodes,
+                ducts=ducts,
+                cut=cut,
+                **(
+                    dict(transfer=entry["transfer"], partition=route.get("partition"))
+                    if sanitary
+                    else {}
+                ),
+            ),
             operating=dict(
                 lps=round(route["read_lps"], 5),
                 **{
@@ -141,7 +152,12 @@ def labels(change):
         record = data[side]
         if (
             record is not None
-            and Counter(c["zone"] for c in record["circuits"].values()) != pairs
+            and Counter(
+                c["zone"]
+                for k, c in record["circuits"].items()
+                if not k.startswith("WX")
+            )
+            != pairs
         ):
             raise ValueError("Incomplete ventilation change inventory")
     return dict(ventilation_changed=delta)
@@ -155,10 +171,12 @@ def verify_current(change, service, annual, native):
 
 def rows(data):
     old, new = (data[k] for k in ("previous", "current"))
-    marks = sorted((old or new)["circuits"])
+    marks = sorted(
+        set((old or {}).get("circuits", {})) | set((new or {}).get("circuits", {}))
+    )
     for key in marks:
         for label, record in (("Before", old), ("After", new)):
-            if record is None:
+            if record is None or key not in record["circuits"]:
                 continue
             v = record["circuits"][key]
             layout, duty = v["layout"], v["operating"]

@@ -100,7 +100,9 @@ def weather(p, zone, y):
             zone["zone"]
             + "    /    "
             + (
-                "One outdoor pair for the room"
+                "Shared outdoor air for the room"
+                if zone.get("transfers")
+                else "One outdoor pair for the room"
                 if zone["lead_has_air"]
                 else "Outdoor air outside this circuit"
             ),
@@ -113,6 +115,15 @@ def weather(p, zone, y):
             note = "Confirm the separate outdoor air provision and exhaust routes."
         p.text(574, y - 8, note, 3.7)
         return
+    transfers = [v for v in zone["ventilation"].values() if "transfer" in v]
+    if transfers:
+        p.text(
+            575,
+            y - 2,
+            f"WC transfer    {sum(v['lps'] for v in transfers):.2f} L/s    /    See M-301 onwards",
+            3.6,
+            True,
+        )
     for kind, dy, ink in (("S", 15, SUPPLY), ("X", -15, RETURN)):
         v = zone["ventilation"][kind]
         inlet = kind == "S"
@@ -183,7 +194,11 @@ def draw(m, tag, rows, ventilated):
     for i, q in enumerate(rows):
         y = 506 - pitch * (i + 0.5) + 2
         circuit(p, q, y)
-        weather(p, dict(q, lead_has_air=q["zone"] in ventilated), y)
+        weather(
+            p,
+            dict(q, lead_has_air=q["zone"] in ventilated, transfers="sanitary" in m),
+            y,
+        )
         p.line(6, 506 - pitch * (i + 1), 830, 506 - pitch * (i + 1))
     p.text(
         15,
@@ -269,7 +284,9 @@ def pages(rows, page, row, txt, ink, rust):
         txt(
             37,
             455,
-            "A dash indicates a shared duty shown on the first row or a separate ventilation scope. Check operating periods and the ventilation schedule.",
+            "Extract gives the direct duty only. Add the WC transfer on the sanitary schedule for each donor. A dash indicates a shared duty."
+            if any(len(q["ventilation"]) > 2 for q in rows)
+            else "A dash indicates a shared duty shown on the first row or a separate ventilation scope. Check operating periods and the ventilation schedule.",
             10,
         )
         txt(

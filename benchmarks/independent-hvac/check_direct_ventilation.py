@@ -102,6 +102,44 @@ def ducts(air, parts, q, tag, hood):
     return drop, mm
 
 
+def routes(root, brief, schedules):
+    """Debit each wet duty against its own donor before checking physical fan paths."""
+    model = read(root / "inputs/building.json")
+    policy = brief["split"].get("sanitary_exhaust")
+    result = {}
+    rooms = model.get("sanitary", {}).get("pairs", {})
+    require(bool(policy) == bool(rooms), "Missing or unexpected sanitary duty")
+    for zone, (gross, terms) in schedules.items():
+        direct = gross
+        extra = {}
+        for guid, r in rooms.items():
+            if r["zone"] == zone:
+                qty = len(r["fixtures"])
+                flow = (
+                    qty * policy["per_fixture_lps"]
+                    if qty
+                    else policy["per_compartment_lps"]
+                )
+                require(
+                    flow > 0
+                    and r["terminal"] not in extra
+                    and r["terminal"].startswith("WX"),
+                    "WC demand",
+                )
+                extra[r["terminal"]] = flow
+                direct -= flow
+        require(
+            direct > 0 and (not extra or direct >= policy["minimum_direct_lps"] - 1e-7),
+            "donor " + zone,
+        )
+        result[zone] = {"VS" + zone[1:]: gross, "VX" + zone[1:]: direct, **extra}
+    require(
+        sum(map(len, result.values())) == 2 * len(schedules) + len(rooms),
+        "unassigned WC duty",
+    )
+    return result
+
+
 def setout(root, parts, brief, schedules, paths, summary, text):
     """Rebuild sound power, receiver distances and pressure reserve from native marks."""
     project = brief["split"]
@@ -121,9 +159,9 @@ def setout(root, parts, brief, schedules, paths, summary, text):
             require(source["outdoor"] == item["comment"], "condenser type")
             sources[k] = (source["cooling_lwa"], 0)
             units.append(item["origin_m"][:2])
-    for zone, (q, terms) in schedules.items():
-        for prefix, side, group in (("VS", "OA", intake), ("VX", "EA", exhaust)):
-            tag = prefix + zone[1:]
+    for group_tags in routes(root, brief, schedules).values():
+        for tag in group_tags:
+            side, group = ("OA", intake) if tag.startswith("VS") else ("EA", exhaust)
             fan = "F" + tag
             hood = side + tag
             group.append(parts[hood]["origin_m"][:2])
@@ -249,17 +287,24 @@ def verify(root):
                 sha(root / tag / "Drawing.dwg") == info["sha256"][tag],
                 "Changed ventilation DWG",
             )
+            require(
+                sha(root / tag / "reopened/source-export.dxf")
+                == read(root / tag / "drawing-result.json")["native_export_sha256"],
+                "Changed ventilation export",
+            )
             drawings[tag] = ezdxf.readfile(
                 root / tag / "reopened/source-export.dxf"
             ).modelspace()
     duty = {}
     margins = []
     tags = set()
-    for k, (q, terms) in schedules.items():
+    groups = routes(root, b, schedules)
+    for k, (gross, terms) in schedules.items():
         pressure = terms["fan_pa"]
-        duty[k] = (q, q / 1000 * pressure / terms["fan_efficiency"])
-        for mode in ("S", "X"):
-            t = "V" + mode + k[1:]
+        duty[k] = (gross, gross / 1000 * pressure / terms["fan_efficiency"])
+        for t, q in groups[k].items():
+            mode = t[1]
+            require(t not in tags and q > 0, "duplicate or unserved branch")
             tags.add(t)
             fan = "F" + t
             hood = ("OA" if mode == "S" else "EA") + t
@@ -278,6 +323,16 @@ def verify(root):
             )
             loss, mm = ducts(air, parts, q, t, hood)
             loss += sum(cfg[f] for f in ("filter_pa", "grille_pa", "hood_pa"))
+            transfer = (
+                b["split"]["sanitary_exhaust"]["transfer_pa"]
+                if t.startswith("WX")
+                else 0
+            )
+            loss += transfer
+            require(
+                abs(actual[t]["duty"]["transfer_pa"] - transfer) < 1e-7,
+                "double or missing transfer loss",
+            )
             balance = pressure - loss
             loaded = (
                 pressure
@@ -358,7 +413,7 @@ def verify(root):
             ):
                 require(abs(float(value) - target) < 0.006, "DWG pressure or flow " + t)
     require(
-        tags == actual.keys() == {k for k in paths if k.startswith(("VS", "VX"))},
+        tags == actual.keys() == {k for k in paths if k.startswith(("VS", "VX", "WX"))},
         "extra ventilation services",
     )
     sql = root / "energy/base/eplusout.sql"

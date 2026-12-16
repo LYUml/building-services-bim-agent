@@ -161,7 +161,7 @@ def solids(circuit, spec, *, hood_travel=0):
         yield mark, p, z, h
 
 
-def screen(parts, entry, room, cut, scene, index, air):
+def screen(parts, entry, room, cut, scene, index, air, *, passing=()):
     gap = air["clearance_m"]
     for key, p, z, h in parts:
         if key == entry["terminal"]:
@@ -177,7 +177,9 @@ def screen(parts, entry, room, cut, scene, index, air):
             obj = scene[idx]
             if obj["guid"] == room["guid"] and key in (entry["terminal"], cut["duct"]):
                 continue
-            if obj["guid"] == cut["guid"] and key == cut["duct"]:
+            if key == cut["duct"] and (
+                obj["guid"] == cut["guid"] or obj["guid"] in passing
+            ):
                 continue
             if min(h, obj["h"] + obj["z"]) > max(z, obj["z"]) - gap:
                 raise ValueError("Obstruction " + obj["id"])

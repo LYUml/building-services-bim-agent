@@ -281,15 +281,22 @@ def evaluate(m, levels, a, receipt, rows, annual):
             outdoor_air.verify_cuts(cuts, receipt["survey"]["air_openings"])
             background = list(outdoor_air.wall_parts(background, cuts))
             for cut in cuts:
+                probe = cut.get("probe", cut["duct"])
+                note = "Proposed outdoor air opening. Check structure, fire stopping and weather protection."
+                if probe.startswith("TG"):
+                    note = "Proposed transfer grille. Confirm free area, airflow direction, structure, fire and acoustic separation."
+                elif probe.startswith("IP"):
+                    note = "Independent exhaust through a proposed partition cut. Check structure, compartmentation and fire stopping."
                 add(
                     "ventilation_opening",
                     [cut["duct"]],
                     cut["centre_m"],
-                    "Proposed outdoor air opening. Check structure, fire stopping and weather protection.",
+                    note,
                     ["HVAC", "Architecture"],
                     ["Duct", "Wall"],
                     wall=cut["guid"],
                     opening_m=cut["opening_m"],
+                    **({"probe": probe} if "probe" in cut else {}),
                 )
         shapes.extend(
             bimcraft.Prism(e["id"], e["kind"], e["p"], e["z"], e["z"] + e["h"], False)

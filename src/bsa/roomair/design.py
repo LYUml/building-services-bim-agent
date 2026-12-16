@@ -334,6 +334,10 @@ def validate(b):
     zone_steps(b)
     winter.validate(b)
     validate_electricity(b.get("simulation", {}))
+    if "sanitary_exhaust" in (b.get("split") or {}):
+        from bsa.split_system import sanitary
+
+        sanitary.validate(b)
     if "balanced_ventilation" in (b.get("split") or {}):
         from bsa.split_system import outdoor_air
 

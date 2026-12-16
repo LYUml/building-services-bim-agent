@@ -164,6 +164,17 @@ def branch_annotations(page, anchors, paths, limits):
     try:
         boxes = tags(page, anchors, limits, [])
         dimensions(page, paths, limits, reserved=boxes)
-    except ValueError:
+        return
+    except ValueError as exc:
         del entities[start:]
-        raise
+        # A crowded branch may need its labels before its dimension, while
+        # a neighbouring branch needs the opposite order. Preserve both.
+        for count in range(1, len(paths)):
+            try:
+                ink = dimensions(page, paths[:count], limits)
+                boxes = tags(page, anchors, limits, ink)
+                dimensions(page, paths[count:], limits, reserved=[*ink, *boxes])
+                return
+            except ValueError:
+                del entities[start:]
+        raise exc

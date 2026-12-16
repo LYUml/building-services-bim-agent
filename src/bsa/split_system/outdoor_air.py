@@ -6,6 +6,7 @@ engineering screens. The untempered air enters the room through its own grille.
 
 from collections import Counter
 from copy import deepcopy
+from functools import partial
 import math
 
 import shapely as sh
@@ -118,6 +119,9 @@ def entries(m, b):
             )
     if not result or len(result) != 2 * len(m["zones"]):
         raise ValueError("Invalid room ventilation inventory")
+    from . import sanitary
+
+    sanitary.allocate(m, b, result)
     return result
 
 
@@ -206,7 +210,9 @@ def acoustic(outdoor, windows, cfg, circuits):
         )
     result.update(
         source_count=len(items),
-        scope="All condensers at nominal cooling plus both fans and hoods in each room. All surveyed storeys. Check ambient levels, directivity and reflections.",
+        scope="All condensers at nominal cooling plus all ventilation fans and hoods including WC exhaust. All surveyed storeys. Check ambient levels, directivity and reflections."
+        if any(c["entry"].get("sanitary") for c in circuits.values())
+        else "All condensers at nominal cooling plus both fans and hoods in each room. All surveyed storeys. Check ambient levels, directivity and reflections.",
     )
     return result
 
@@ -247,7 +253,7 @@ def search(options, air, finish):
     attempts = 0
     nodes = 0
 
-    def choose(i, taken, parts):
+    def choose(i, taken, parts, available):
         nonlocal attempts, nodes
         if i == len(order):
             attempts += 1
@@ -257,7 +263,7 @@ def search(options, air, finish):
                 rejected[str(err)] += 1
                 return
         k = order[i]
-        for c, shapes in options[k]:
+        for c, shapes in available[k]:
             nodes += 1
             if nodes > 50000 or attempts >= 256:
                 raise ValueError(
@@ -271,11 +277,28 @@ def search(options, air, finish):
             ):
                 rejected[k + " clash"] += 1
                 continue
-            found = choose(i + 1, {**taken, k: c}, [*parts, *shapes])
+            remaining = available
+            if forward:
+                remaining = {}
+                for other in order[i + 1 :]:
+                    remaining[other] = [
+                        pair for pair in available[other] if separate(c, pair[0], air)
+                    ]
+                    if not remaining[other]:
+                        rejected[k + " prevents " + other] += 1
+                        break
+                if any(not group for group in remaining.values()):
+                    continue
+            found = choose(i + 1, {**taken, k: c}, [*parts, *shapes], remaining)
             if found:
                 return found
 
-    result = choose(0, {}, [])
+    forward = any(
+        c.get("entry", {}).get("sanitary")
+        for group in options.values()
+        for c, _ in group
+    )
+    result = choose(0, {}, [], options)
     if not result:
         raise ValueError(
             f"No coordinated direct ventilation layout / {rejected.most_common(4)}"
@@ -355,6 +378,18 @@ def place(m, b, a, refined):
     lookup = {s["guid"]: s for s in scene}
     plant = sources(a)
     space = ReservedSpace(occupied(a, b))
+    if "sanitary" in m:
+        reserved = []
+        for rec in m["sanitary"]["pairs"].values():
+            transfer = rec["transfer"]
+            z0, z1, part = opening(transfer)
+            shape = (transfer["duct"], part, z0, z1)
+            if space.conflict([shape], air["clearance_m"]) or ReservedSpace(
+                reserved
+            ).conflict([shape], air["clearance_m"]):
+                raise ValueError("Blocked sanitary transfer " + transfer["duct"])
+            reserved.append(shape)
+        space = ReservedSpace([*space.parts, *reserved])
     fans = {x["id"]: x for x in spec["fans"]}
     choices = {}
     inventory = {}
@@ -365,7 +400,14 @@ def place(m, b, a, refined):
         ):
             raise ValueError("Missing parent space for " + key)
         try:
-            variants = route.variants(
+            from . import sanitary_route
+
+            solve = (
+                partial(sanitary_route.variants, study=m["sanitary"])
+                if entry.get("sanitary")
+                else route.variants
+            )
+            variants = solve(
                 entry,
                 scope,
                 scene,
@@ -410,6 +452,9 @@ def place(m, b, a, refined):
                 continue
             z0, z1, cut = opening(c["cut"])
             parts = parts + [(key, cut, z0, z1)]
+            if "partition" in c:
+                z0, z1, cut = opening(c["partition"])
+                parts.append((c["partition"]["probe"], cut, z0, z1))
             hit = space.conflict(parts, air["clearance_m"])
             if hit:
                 rejects["Occupied by " + hit] += 1
@@ -425,7 +470,7 @@ def place(m, b, a, refined):
             candidates=len(variants), eligible=len(eligible), rejected=dict(rejects)
         )
 
-        if entry["code"] == "X":
+        if entry["code"] == "X" and not entry.get("sanitary"):
             supply = choices["VS" + entry["zone"][1:]]
             if not any(
                 separate(s, x, air)
@@ -444,6 +489,7 @@ def place(m, b, a, refined):
 
     return dict(
         search(choices, air, finish),
+        **({"sanitary": m["sanitary"]} if "sanitary" in m else {}),
         inventory=inventory,
         source=air["source"],
         basis=air["basis"],
@@ -460,6 +506,14 @@ def plan(m, b, regions, rows, routes):
     return design(m, b, a)
 
 
+def openings(c):
+    yield c["cut"]
+    if "partition" in c:
+        yield c["partition"]
+    if c["entry"].get("sanitary"):
+        yield c["entry"]["transfer"]
+
+
 def install(m, b, a, proposal):
     selected = design(m, b, a)
     if selected != proposal.get("balanced_ventilation"):
@@ -467,8 +521,7 @@ def install(m, b, a, proposal):
     a["balanced_ventilation"] = selected
     cuts = []
     for record in selected["circuits"].values():
-        cut = record["cut"]
-        cuts.append(dict(cut, height_m=cut["opening_m"]))
+        cuts.extend(dict(cut, height_m=cut["opening_m"]) for cut in openings(record))
         for field in ("nodes", "ducts"):
             extra = record["network"][field]
             if a[field].keys() & extra.keys():
@@ -480,12 +533,14 @@ def install(m, b, a, proposal):
 
 
 def verify_cuts(cuts, measured):
-    if {c["duct"] for c in cuts} != measured.keys() or len(cuts) != len(measured):
+    if {c.get("probe", c["duct"]) for c in cuts} != measured.keys() or len(cuts) != len(
+        measured
+    ):
         raise ValueError("Missing or repeated ventilation penetration")
     for c in cuts:
         w, d = c["opening_m"], c["depth_m"]
         expected = [w, w, 0, d, d, d, d, 0, 0, 0, 0]
-        r = measured[c["duct"]]
+        r = measured[c.get("probe", c["duct"])]
         if len(r) != 11 or not math.dist(r, expected) < 0.0002:
             raise ValueError("Ventilation opening probes " + c["duct"])
 
@@ -570,6 +625,7 @@ def replay(m, b, a, receipt):
         raise ValueError("Reopened outdoor air separation")
     return dict(
         circuits=installed,
+        **(dict(sanitary=m["sanitary"]) if "sanitary" in m else {}),
         noise=total,
         hood_spacing_m=spacing,
         discharge_spacing_m=discharge,
@@ -592,12 +648,15 @@ def annual(vent, data):
     for k, z in rooms.items():
         p = z["program"]
         runs = [c for c in vent["circuits"].values() if c["entry"]["zone"] == k]
-        if len(runs) != 2 or {c["entry"]["code"] for c in runs} != {"S", "X"}:
+        normal = [c for c in runs if not c["entry"].get("sanitary")]
+        if len(normal) != 2 or {c["entry"]["code"] for c in normal} != {"S", "X"}:
             raise ValueError("Missing direct ventilation pair " + k)
-        for c in runs:
+        for side in ("S", "X"):
+            paths = [c for c in runs if c["entry"]["code"] == side]
             if (
-                abs(c["read_lps"] - p["min_on_lps"]) > 0.001
-                or abs(c["duty"]["clean_w"] - p["fan_each_w"]) > 0.001
+                abs(math.fsum(c["read_lps"] for c in paths) - p["min_on_lps"]) > 0.001
+                or abs(math.fsum(c["duty"]["clean_w"] for c in paths) - p["fan_each_w"])
+                > 0.001
             ):
                 raise ValueError("Simulated outdoor flow or fan demand " + k)
         if not math.isclose(
@@ -606,8 +665,12 @@ def annual(vent, data):
             abs_tol=0.005,
         ):
             raise ValueError("Ventilation meter reconciliation " + k)
+    from . import sanitary
+
+    check = sanitary.balance(vent)
     return dict(
         pairs=len(rooms),
+        **(dict(sanitary=check) if check else {}),
         operating_h=hours,
         ventilation_kwh=math.fsum(
             z["program"]["vent_fans_kwh"] for z in rooms.values()

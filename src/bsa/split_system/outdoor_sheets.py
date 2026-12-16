@@ -3,6 +3,7 @@
 import shapely as sh
 from bsa.field import spaces
 from bsa.plant import bank_annotation, bank_exhaust_sheet, bank_sheet, bank_space
+from . import sanitary_sheets
 
 TITLE = "Dedicated outdoor supply and exhaust"
 
@@ -14,8 +15,14 @@ def groups(vent):
     )
     if len(values) > 594:
         raise ValueError("Ventilation register exceeds the available sheets")
-    for i in range(0, len(values), 6):
-        yield f"M-{301 + i // 6:03d}", values[i : i + 6]
+    page = 301
+    for wet in (False, True):
+        subset = [v for v in values if bool(v["entry"].get("sanitary")) == wet]
+        for i in range(0, len(subset), 6):
+            if page > 399:
+                raise ValueError("Ventilation plan overflow")
+            yield f"M-{page:03d}", subset[i : i + 6]
+            page += 1
 
 
 def fields(c):
@@ -103,7 +110,9 @@ def sheets(m, level, vent):
         page.text(
             14,
             538,
-            (
+            "VS    Outside air      VX    Direct exhaust      WX    WC exhaust      TG    Transfer grille      IP    Duct opening      See transfer schedule for room balance."
+            if "sanitary" in vent
+            else (
                 "VS    /    Outside air to room      VX    /    Room to atmosphere      "
                 + "Zones "
                 + ", ".join(sorted({c["entry"]["zone"] for c in subset}))
@@ -134,14 +143,24 @@ def sheets(m, level, vent):
             paths.append((page.world(*c["cut"]["centre_m"][:2]), anchors[e["hood"]]))
         limits = (10, 224, 568, 530)
         bank_annotation.branch_annotations(page, anchors, paths, limits)
-        page.text(586, 512, "02    All ventilation pairs", 5, True)
+        page.text(
+            586,
+            512,
+            "02    All ventilation paths"
+            if "sanitary" in vent
+            else "02    All ventilation pairs",
+            5,
+            True,
+        )
         for i, line in enumerate(notes(vent)):
             page.text(586, 488 - i * 17, line, 3.6, i == 0)
         page.text(586, 374, "03    Design conditions", 5, True)
         for i, line in enumerate(
             [
                 "Dedicated constant-volume fans. No heat recovery.",
-                "Outdoor air enters each room without pretreatment.",
+                "Outdoor air enters occupied rooms untreated."
+                if "sanitary" in vent
+                else "Outdoor air enters each room without pretreatment.",
                 "Clean pressure includes the scheduled balancing loss.",
                 *(
                     setout(vent)
@@ -209,6 +228,11 @@ def sheets(m, level, vent):
             16,
         )
         result[tag] = page.doc
+    result.update(sanitary_sheets.sheets(m, vent))
+    if "sanitary" in vent:
+        from . import sanitary_elevations
+
+        result.update(sanitary_elevations.sheets(m, vent, 301 + len(result)))
     return result
 
 
@@ -275,7 +299,9 @@ def pages(vent, summary, config, page, row, txt, ink, rust):
         txt(
             37,
             379,
-            "Direct intake and exhaust with equal fan duty. The annual model includes intake fan heat. Loaded power is a separate check.",
+            "Zone exhaust includes WC transfers. Intake fan heat enters the annual model. Loaded power is a separate check."
+            if "sanitary" in vent
+            else "Direct intake and exhaust with equal fan duty. The annual model includes intake fan heat. Loaded power is a separate check.",
             10,
         )
         txt(
@@ -311,9 +337,12 @@ def pages(vent, summary, config, page, row, txt, ink, rust):
             True,
         )
 
+    sanitary_sheets.pages(vent, page, row, txt, ink, rust)
+
 
 def verify_report(text, vent, summary):
     body = " ".join(text.split())
+    sanitary_sheets.verify_report(body, vent)
     for tag, subset in groups(vent):
         for line in [
             TITLE + " / " + tag,

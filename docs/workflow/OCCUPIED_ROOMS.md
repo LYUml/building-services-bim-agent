@@ -1,5 +1,61 @@
 # Occupancy and a separate balanced ventilation system
 
+## Separate sanitary exhaust with split systems
+
+For an IFC floor with `balanced_ventilation`, keep the WC names in the explicitly excluded thermal scope and add `sanitary_exhaust` under `split`. Each compartment receives its own mechanical extract. A proposed transfer opening draws from a bordering occupied room. A duct can leave through the WC facade or cross one named transit room in a straight line. Both sides must identify the same physical partition. Known rated, load-bearing and protected partitions cannot be used. Verify that the source has complete fire, structure, acoustic, service and ownership information before accepting any opening.
+
+The following values reproduce the AccesS development assumption. Replace the names, flow basis, restrictions, free area and pressure with sourced project data.
+
+```json
+{
+  "sanitary_exhaust": {
+    "source": "Study. Separate WC extracts and transfer grilles. Verify free area, pressure, acoustics and fire.",
+    "basis": "assumption",
+    "labels": [
+      "WC 1",
+      "WC 2",
+      "WC 3"
+    ],
+    "makeup_uses": [
+      "CONTROL",
+      "LIVING_ROOM"
+    ],
+    "through_labels": [
+      "Hall Ground floor",
+      "Control Room West",
+      "Control Room East",
+      "Living Room"
+    ],
+    "protected_guids": [],
+    "per_fixture_lps": 10,
+    "per_compartment_lps": 10,
+    "transfer_pa": 5,
+    "transfer_ms": 1,
+    "free_fraction": 0.4,
+    "opening_m": 0.2,
+    "centre_heights_m": [
+      0.4,
+      2.32
+    ],
+    "edge_margin_m": 0.1,
+    "minimum_direct_lps": 5,
+    "minimum_throw_m": 1
+  }
+}
+```
+
+The flow basis uses mapped toilet pans and urinals or a per-compartment fallback when none are identified. Check the IFC inventory against the architectural brief. No stair or door leakage allowance is assumed. Retain the donor intake and subtract all of its transfers from its direct exhaust. The daily fan schedule, clean pressure and efficiency apply to every branch. Include the transfer pressure once in the WC path. The annual zone model retains the total outside air, intake heat and electrical demand of the source room. It cannot establish actual transfer flow, odour control, pressure balance, WC loads or delivered comfort.
+
+```text
+bsa coordination survey-ifc-air model.ifc --brief wet.json --out scope-wet
+bsa coordination design-room-air model.ifc wet.json --weather station.epw --revise-from prior --out proposal-wet.json
+bsa coordination deliver-hvac model.ifc wet.json --weather station.epw --revise-from prior --previous-sha256 PRIOR_TRANSMITTAL_SHA256 --out issued-wet --revit REVIT --runner RUNNER --autocad ACCORECONSOLE
+bsa coordination review-room-air model.ifc wet.json issued-wet --out checked-wet
+python benchmarks/independent-hvac/check_sanitary.py issued-wet model.ifc
+```
+
+Omit both revision options for a first issue. The independent command covers the fixed IFC4 development study with no typed sanitary fixtures. It requires the separate review environment. The ventilation plans start at M-301. Match each WX terminal to its fan and discharge, check the TG free area and the IP duct opening against the internal wall elevation, then check the reopened measurements and report. A proposed transfer is a clear wall aperture with a grille duty. It has no duct connector or approved product. The Revit wall survey is a reference solid. Recheck doors, lintels and site conditions separately. A hold retains the prior issue for comparison and rollback.
+
 ## Several matched pairs in one room
 
 If one pair cannot carry the load or cover the space at reduced speed, allow the designer to try more outlets. Set the following fields inside `split` for a scoped IFC brief with measured windows, permitted stations and the supported fan curves. The example uses a 20 mm installation allowance. Replace this value and the operating assumption with the project conditions.

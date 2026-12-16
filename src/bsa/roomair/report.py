@@ -77,7 +77,9 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
 
     page(
         "Room performance and control choice",
-        "Dedicated ventilation and separate recirculation in the selected rooms. Wet areas need separate design."
+        "Selected occupied rooms with separate WC exhaust. WC thermal loads and field performance remain outside this simulation."
+        if "sanitary" in perf.get("balanced_ventilation", {})
+        else "Dedicated ventilation and separate recirculation in the selected rooms. Wet areas need separate design."
         if "balanced_ventilation" in perf
         else "Occupied rooms only. Existing ventilation and wet areas remain outside the proposed recirculation systems.",
     )

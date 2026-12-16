@@ -346,6 +346,19 @@ def inspect(model, out, brief):
                 ),
             )
             slab.prepare(building, source, building["zones"])
+        if building and "sanitary_exhaust" in (source.get("split") or {}):
+            from . import sanitary
+
+            try:
+                study = sanitary.survey(paths[0], data, building, source)
+            except ValueError as exc:
+                if not report:
+                    raise
+                report["issues"].append(dict(code="sanitary_exhaust", reason=str(exc)))
+                building = None
+            else:
+                building["sanitary"] = study
+                report["sanitary_exhaust"] = study
     if before != list(map(digest, paths)):
         raise ValueError("Changed IFC or brief during survey")
     return d, data, building, report
@@ -439,6 +452,15 @@ def run(model, out, brief=None):
             if digest(model) != data["ifc_sha256"] or digest(brief) != data["brief_sha256"]:
                 raise ValueError("IFC or brief changed during exhaust survey")
     result = store(d, data, building, report)
+    if report and "sanitary_exhaust" in report:
+        study = report["sanitary_exhaust"]
+        result["sanitary_exhaust"] = dict(
+            extract_lps=study["extract_lps"],
+            compartments=len(study["pairs"]),
+            donors=len(study["makeup_lps"]),
+            openings="proposed",
+            approval_required=True,
+        )
     if report and "separate_exhaust" in report:
         study = report["separate_exhaust"]
         result["separate_exhaust"] = dict(

@@ -204,10 +204,29 @@ def verify(root):
                     pointed(x, -15, "H-EXTRACT", -1)
         if pair:
             counts[zone] += 1
+            transferred = 0
+            for r in survey.get("sanitary", {}).get("pairs", {}).values():
+                if r["zone"] != zone:
+                    continue
+                key = r["terminal"]
+                chain = nx.shortest_path(air, key, "EA" + key)
+                require(
+                    chain == [key, "B" + key, "F" + key, "DEA" + key, "EA" + key]
+                    and not used.intersection(chain),
+                    "WC path " + key,
+                )
+                transferred += air[key][chain[1]]["lps"]
+                used.update(chain)
+            if transferred:
+                require(
+                    line[f"WC transfer {transferred:.2f} L/s / See M-301 onwards"] == 1,
+                    "transfer amount " + zone,
+                )
+            required = Counter(f"{v:.2f} L/s" for v in pair)
             require(
                 len(pair) == 2
-                and abs(pair[0] - pair[1]) < 0.001
-                and line[f"{pair[0]:.2f} L/s"] == 2,
+                and abs(pair[0] - pair[1] - transferred) < 0.001
+                and all(line[v] == n for v, n in required.items()),
                 "Outdoor pair " + zone,
             )
         vent = " ".join(f"{v:.2f}" for v in pair) if pair else "- -"
