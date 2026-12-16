@@ -19,7 +19,8 @@ def verify(root):
     first = tuning["baseline"]
     selected = study["selected"]
     modes = ["base", "near_rating"]
-    baseline = {m: replay(root, m, first) for m in modes}
+    traces = {m: {} for m in modes}
+    baseline = {m: replay(root, m, first, observed=traces[m]) for m in modes}
     installed = {m: replay(root, m) for m in modes}
     protected = set().union(*(s["failed"] for s in baseline.values()))
     pending = {
@@ -37,7 +38,8 @@ def verify(root):
         require(pending and pending == trial["fan_pa"], "Partial rollback")
         blocked = set()
         for m in modes:
-            actual = replay(root, m, n)
+            observed = {}
+            actual = replay(root, m, n, observed=observed)
             old = baseline[m]
             for key, v in actual["rooms"].items():
                 past = old["rooms"][key]
@@ -48,7 +50,22 @@ def verify(root):
                     )
                     or v["unmet_h"] > past["unmet_h"] + 1e-6
                 ):
-                    blocked.add(key)
+                    if key in pending:
+                        blocked.add(key)
+                    else:
+                        require(n != selected, "Protected room regressed")
+                if "occupied_sha256" in trial["cases"][m]:
+                    lost = any(
+                        a == "P" and b != "P"
+                        for test, q in observed[key].items()
+                        for a, b in zip(
+                            traces[m][key][test]["states"], q["states"], strict=True
+                        )
+                    )
+                    if lost:
+                        require(n != selected, "Fan trim lost an occupied hour")
+                        if key in pending:
+                            blocked.add(key)
             if n == selected:
                 require(actual["rooms"] == installed[m]["rooms"], "Applied trial")
                 require(set(actual["failed"]) <= set(old["failed"]), "New failure")

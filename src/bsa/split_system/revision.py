@@ -79,7 +79,7 @@ def snapshot(folder, destination):
     brief = load(source, "brief.json")
     files[model] = sha["Model"]
     files[brief] = sha["Brief"]
-    prev = dict(files=files, digest=manifest, info=info)
+    prev = dict(files=files, digest=manifest, info=info, root=root)
     check_manifest(prev)
     from bsa.plant.issue_audit import bind_previous
 
@@ -197,8 +197,12 @@ def plan(m, b, hashes, previous):
         "electricity_basis"
     ):
         raise ValueError("Use the same electricity basis or reissue both designs")
-    if previous["annual"]["base"].get("zone_timesteps_per_hour",4) != energy.zone_steps(b):
-        raise ValueError("Use the same EnergyPlus zone timestep or reissue both designs")
+    if previous["annual"]["base"].get(
+        "zone_timesteps_per_hour", 4
+    ) != energy.zone_steps(b):
+        raise ValueError(
+            "Use the same EnergyPlus zone timestep or reissue both designs"
+        )
     design.validate(b)
     if "control_study" in previous["plan"]:
         from bsa.roomair import preheat
@@ -517,9 +521,12 @@ def compare(previous, proposal, native, service, annual, brief):
             annual_kwh=a["base"]["total_kwh"],
         )
 
+    from bsa.roomair import comfort_shift
+
     return dict(
         previous_issue_sha256=previous["digest"],
         rooms=rooms,
+        **comfort_shift.revision(previous, annual, brief, rooms, findings),
         **operation_change.compare(previous, annual, brief, native),
         **outdoor_change.compare(
             previous, service, annual, native, findings, proposal=proposal
@@ -562,6 +569,9 @@ def disposition(change, failed, uncertain, alerts, service, coordination):
 
 def verify_current(change, info, plan, annual, brief, native, text):
     """Check the current issue independently of access to its predecessor."""
+    from bsa.roomair import comfort_shift
+
+    comfort_shift.verify_current(change, annual, brief.get("simulation", {}))
     if change["previous_issue_sha256"] != plan["revision"]["previous_issue_sha256"]:
         raise ValueError("Revision refers to a different proposal")
     if "ventilation" in change:
@@ -679,6 +689,10 @@ def pages(data, page, row, txt, ink, rust):
         operation_change.pages(data["operation"], page, row, txt, ink, rust)
     if "ventilation" in data:
         outdoor_change.pages(data["ventilation"], page, row, txt, ink, rust)
+    if "comfort_changes" in data:
+        from bsa.roomair import shift_report
+
+        shift_report.pages(data, page, row, txt, ink, rust)
 
 
 def verify_report(text, change):
@@ -695,3 +709,7 @@ def verify_report(text, change):
         operation_change.verify_report(body, change["operation"])
     if "ventilation" in change:
         outdoor_change.verify_report(body, change["ventilation"])
+    if "comfort_changes" in change:
+        from bsa.roomair import shift_report
+
+        shift_report.verify(body, change)

@@ -20,7 +20,7 @@ def match(actual, expected, label):
     require(np.allclose(actual, expected, rtol=1e-7, atol=1e-6), label)
 
 
-def events(inputs, declared, calendar, awake, duties):
+def events(inputs, declared, calendar, awake, duties, *, observed=None):
     month = np.array(calendar)[awake, 1]
     active_heat, active_cool = [q[awake] > 0 for q in duties]
     for test, speed in [("comfort", 0.10), ("sensitivity", 0.20)]:
@@ -38,6 +38,15 @@ def events(inputs, declared, calendar, awake, duties):
         ok = np.isfinite(result.pmv) & np.isfinite(result.ppd)
         misses = ok & ((abs(result.pmv) > 0.5) | (result.ppd > 10))
         cold = misses & (result.pmv < 0)
+        if observed is not None:
+            states = np.full(len(t), "P")
+            states[~ok] = "?"
+            states[misses] = "W"
+            states[cold] = "C"
+            observed[test] = dict(
+                states="".join(states.tolist()),
+                readings=np.column_stack((t, r, h, result.pmv, result.ppd)),
+            )
         expected = {
             "cold_h": cold.sum(),
             "warm_h": (misses & (result.pmv > 0)).sum(),
@@ -112,7 +121,7 @@ def startup_days(heating, cooling, slots):
     )
 
 
-def replay(root, mode, trial=None):
+def replay(root, mode, trial=None, *, observed=None):
     """Reconstruct the fixed comparison electricity basis from hourly thermal meters."""
     folder = root / "energy" if trial is None else root / "Control" / str(trial)
     sql = folder / mode / "eplusout.sql"
@@ -293,7 +302,26 @@ def replay(root, mode, trial=None):
                 ]
             }
             if "comfort_hours" in result:
-                events(columns[k], result["comfort_hours"][k], calendar, awake, duties)
+                trace = (
+                    {} if observed is not None or "occupied_states" in result else None
+                )
+                events(
+                    columns[k],
+                    result["comfort_hours"][k],
+                    calendar,
+                    awake,
+                    duties,
+                    observed=trace,
+                )
+                if "occupied_states" in result:
+                    require(
+                        result["occupied_states"].keys() == inputs.keys()
+                        and result["occupied_states"][k]
+                        == {t: q["states"] for t, q in trace.items()},
+                        "Hourly occupied states " + k,
+                    )
+                if observed is not None:
+                    observed[k] = trace
         match(fan, values(None, "Fans:Electricity"), "Fan meter")
         effective = (fan + compressors) / 3600000
         engine = (

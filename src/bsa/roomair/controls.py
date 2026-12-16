@@ -6,7 +6,7 @@ import math
 
 from bsa import workspace
 from bsa.split_system import layout, rating, wind_design
-from . import annual, design, energy, zoned_control, preheat, startup
+from . import annual, comfort_shift, design, energy, zoned_control, preheat, startup
 
 MODES = ("base", "near_rating")
 
@@ -160,6 +160,11 @@ def compact(report):
                 else {}
             ),
             warnings=len(q["warnings"]),
+            **(
+                dict(occupied_sha256=comfort_shift.signature(q))
+                if "occupied_states" in q
+                else {}
+            ),
             **(dict(startup=q["startup"]) if "startup" in q else {}),
             **(dict(coil_steps=q["coil_steps"]) if "coil_steps" in q else {}),
             rooms={
@@ -316,6 +321,15 @@ def study(root, m, b, plan, rooms, *, run=None):
             cases=compact(result),
             reasons=assess(results[0], result, cfg),
         )
+        if number:
+            # Compare a fan trim with its selected air controls, not a rejected thermostat.
+            source = chosen if "fan_pa" in trial else 0
+            trial.update(comfort_shift.trial(results[source], result, current, source))
+            if "hourly" in trial and "fan_pa" not in trial:
+                affected = set(heating) | set(glazing) | set(trial.get("preheat", {}))
+                trial["reasons"].extend(
+                    comfort_shift.protect(trial["hourly"], affected)
+                )
 
     evaluate(dict(heating_c=b["loads"]["heat_c"]), {})
     targets = target_keys(results[0])

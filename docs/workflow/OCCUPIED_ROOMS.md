@@ -113,6 +113,18 @@ To test a conservative alternative, specify the following object as `split.winte
 
 This study takes the minimum wet bulb among **exact** dry bulb matches. It requires a complete dew point and station pressure for every matching hour. The report shows how many matches fall inside the operating period. Keep weather assumptions separate from project design data, manufacturer corrections and site measurements.
 
+## Follow each occupied hour through a control decision and revision
+
+The annual total can hide a change in which hours pass. On a scheduled split study, run `deliver-hvac` with the prior folder and its receipt using `--revise-from` and `--previous-sha256`. Use the same source IFC and apply the programme change to the new brief. The review records the controls in `plan.json`, the issue comparison in `revision.json` and the hourly classifications in the relevant `annual.json` files.
+
+* Open **Occupied hours across the revision** in the performance report. Check gains and losses separately at both air speeds. Dates are local month-day and hour ending. Hour 1 ends at 01 on 1 January. Slab and wall cases are separate sensitivities.
+* Open **Occupied hours across control trials** to identify the reference and trial numbers. A fan change uses the selected thermostat. A finer water trial uses an air reference at the same time step. Stable means classifications were unchanged. Temperatures and loads can still change.
+* Under `occupied_states`, each room has one character per occupied hour in chronological order at each speed. P passes both PMV and PPD, C and W are cold and warm failures, and ? is unavailable. A PC transition at 4833 means a previously passing hour became cold on 21 July at hour ending 09. Invalid hours stay in the denominator. Reconstruct the conditions from hourly zone air temperature, mean radiant temperature and relative humidity in the referenced SQL.
+
+As a conservative control choice, BSA holds optional changes that lose passing hours outside the proposed work. It drops affected fan trims and simulates the remaining settings again. A loss in a retained room enters the revision findings. This does not establish causation or modify the project's acceptance limits. Different occupied schedules or thermal comfort criteria need a common basis before comparison.
+
+Use `bsa coordination review-room-air model.ifc changed.json issued-change --out check-change` for a fresh review. Keep the original folder for the two-issue replay. The separate reader for the fixed AccesS development assignment is `python benchmarks/independent-hvac/check_split_change.py PREVIOUS CURRENT`. It uses the review environment and both issue folders. Its occupancy, climate and product checks have a limited scope.
+
 ## Check a possible slab on grade
 
 Run `bsa coordination survey-ifc-air` with a split brief. For a selected base room, inspect `ground_screen` in `survey.json`. It compares the whole room footprint with a closed slab's horizontal top and underside, the IFC site surface and the material layer depths. A modelled gap can indicate an unresolved bedding layer or void. Verify grade and the assembly separately. No site measurement is inferred.

@@ -89,7 +89,7 @@ def series(con):
     return month, hours, values
 
 
-def comfort(t, mrt, rh, month, awake, s, speed, *, audit=None):
+def comfort(t, mrt, rh, month, awake, s, speed, *, audit=None, trace=None):
     warm = (month >= 5) & (month <= 9)
     pmv = np.full(len(t), np.nan)
     ppd = pmv.copy()
@@ -101,9 +101,14 @@ def comfort(t, mrt, rh, month, awake, s, speed, *, audit=None):
     if not denominator:
         raise ValueError("No occupied hours")
     valid = awake & np.isfinite(pmv) & np.isfinite(ppd)
-    passed = int(
-        (valid & (np.abs(pmv) <= s["pmv_limit"]) & (ppd <= s["ppd_limit"])).sum()
-    )
+    inside = valid & (np.abs(pmv) <= s["pmv_limit"]) & (ppd <= s["ppd_limit"])
+    passed = int(inside.sum())
+    if trace is not None:
+        output, name = trace
+        states = np.where(
+            ~valid, "?", np.where(inside, "P", np.where(pmv < 0, "C", "W"))
+        )
+        output[name] = "".join(states[awake].tolist())
     if audit is not None:
         from .comfort_hours import analyse
 
@@ -174,6 +179,7 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
         )
     result = {}
     observations = {}
+    traces = {}
     start = {}
     fans = 0
     cooling = 0
@@ -252,7 +258,17 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
             audit = None
             if on is not None:
                 audit = (observations.setdefault(k, {}), test, heating_j, cooling_j)
-            tests[test] = comfort(temp, mrt, rh, month, awake, s, s[speed], audit=audit)
+            tests[test] = comfort(
+                temp,
+                mrt,
+                rh,
+                month,
+                awake,
+                s,
+                s[speed],
+                audit=audit,
+                trace=(traces.setdefault(k, {}), test) if on is not None else None,
+            )
         result[k] = dict(
             **tests,
             heating_thermal_kwh=float(heating_j.sum() / 3600000),
@@ -321,6 +337,7 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
             {
                 "operation": operation.record(s, awake, on, hourly),
                 "comfort_hours": observations,
+                "occupied_states": traces,
             }
             if on is not None
             else {}
@@ -457,6 +474,8 @@ def replay_base(
             from . import slab
 
             actual["floor_readings"] = slab.readings(con, ground, b)
+    if "occupied_states" not in base:
+        actual.pop("occupied_states", None)
     if "comfort_hours" not in base and "preheat" not in b.get("control_study", {}):
         # Earlier scheduled packages kept comfort counts without the hourly breakdown.
         actual.pop("comfort_hours", None)

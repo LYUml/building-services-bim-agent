@@ -7,7 +7,15 @@ import sqlite3
 
 from bsa import workspace
 from bsa.split_system import parallel, rating
-from . import annual, coil_steps, completion, energy, preheat, radiant_model
+from . import (
+    annual,
+    coil_steps,
+    comfort_shift,
+    completion,
+    energy,
+    preheat,
+    radiant_model,
+)
 
 MODES = ("base", "near_rating")
 HOLD = "Confirm emitter, plant, routes and native connections"
@@ -79,6 +87,8 @@ def simulate(target, parent, root, baseline, rooms, rows, settings, proposal, ex
                 detailed=True,
                 emitter=proposal,
             )
+        if not exe and "occupied_states" not in case:
+            reading.pop("occupied_states", None)
         expected = {
             **hashes,
             sql: case["sql_sha256"],
@@ -194,9 +204,13 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True):
             run["exe"] if run else None,
         )
         observed, reasons = compare(reference, report, cfg, key)
+        shifts = comfort_shift.trial(reference, report, inputs, source)
+        if shifts:
+            reasons.extend(comfort_shift.protect(shifts["hourly"], {key}))
         decision["attempts"].append(
             dict(
                 radiant=proposal,
+                **shifts,
                 annual_sha256=digest,
                 cases=controls.compact(report),
                 reasons=[*reasons, HOLD],

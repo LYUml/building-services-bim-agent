@@ -100,10 +100,11 @@ def zone_fields(study, k):
 
 
 def pages(study, b, page, row, txt, ink, rust):
-    from . import pressure_report, radiant_report
+    from . import pressure_report, radiant_report, shift_report
 
     pressure_report.pages(study, page, row, txt, ink, rust)
     radiant_report.pages(study, page, row, txt, ink, rust)
+    shift_report.pages(study, page, row, txt, ink, rust)
     air = radiant_report.air_trials(study)
     initial = study["attempts"][0]["cases"]["base"]
     rooms = sorted(initial["rooms"])
@@ -210,10 +211,11 @@ def pages(study, b, page, row, txt, ink, rust):
 
 
 def verify_report(text, study):
-    from . import zoned_control, pressure_report, radiant_report
+    from . import zoned_control, pressure_report, radiant_report, shift_report
 
     pressure_report.verify(text, study)
     radiant_report.verify(text, study)
+    shift_report.verify(text, study)
     air = radiant_report.air_trials(study)
     zoned_control.verify_report(text, air)
     from . import preheat

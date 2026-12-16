@@ -162,6 +162,7 @@ def guard(before, after, targets):
 
 def study(b, vent, records, results, chosen, selection, evaluate):
     from bsa.roomair.controls import target_keys
+    from bsa.roomair import comfort_shift
 
     policy = b["control_study"]["ventilation_pressure"]
     before = results[chosen]
@@ -185,6 +186,13 @@ def study(b, vent, records, results, chosen, selection, evaluate):
         if results[-1] is None:
             raise ValueError("Pressure check changed equipment selection")
         blocked, overall = guard(before, results[-1], proposed)
+        if "hourly" in trial:
+            # At constant volume, keep individual passing hours as well as totals.
+            for mode, zones in trial["hourly"]["cases"].items():
+                for key in proposed:
+                    if comfort_shift.lost(zones[key]):
+                        blocked.setdefault(key, mode + " lost occupied hours")
+            overall.extend(comfort_shift.protect(trial["hourly"], proposed))
         # The original comfort gate remains visible even for unmodified rooms.
         if not blocked:
             for reason in trial["reasons"]:

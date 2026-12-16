@@ -282,7 +282,15 @@ def compare(previous, current):
         sha(previous / "issue.json") == change["previous_issue_sha256"], "Prior issue"
     )
     before, after = map(measure, (previous, current))
-    return dict(before=before, after=after, change=delta(before, after, change))
+    result = dict(before=before, after=after, change=delta(before, after, change))
+    if (
+        "comfort_changes" in change
+        or "occupied_states" in read(current / "energy/annual.json")["base"]
+    ):
+        import check_hour_change
+
+        result["hours"] = check_hour_change.verify(previous, current)
+    return result
 
 
 if __name__ == "__main__":

@@ -152,6 +152,46 @@ def pressure_test():
     return dict(attempts=trials, selected=selected, ventilation_pressure=result)
 
 
+@pytest.mark.parametrize("key", ["B", "C"])
+def test_trim_cannot_trade_passing_hours_at_equal_totals(key):
+    from bsa.roomair import comfort_shift
+
+    src = case()
+    s = dict(awake_hours=list(range(9, 18)), vr_ms=0.1, sensitivity_ms=0.2)
+    for model in src.values():
+        states = {}
+        for k, z in model["zones"].items():
+            for test, name in comfort_shift.TESTS.items():
+                z[test]["vr_ms"] = s[name]
+                states.setdefault(k, {})[test] = ("P" * z[test]["inside_hours"]).ljust(
+                    3285, "C"
+                )
+        model["occupied_states"] = states
+    src["weather_sha256"] = "fixed"
+    reports = [src]
+    records = [dict(heating_c=23, reasons=[], cases=controls.compact(src))]
+
+    def evaluate(trial, selection):
+        q = deepcopy(src)
+        for m in controls.MODES:
+            q[m]["hvac_kwh"] -= 2
+        if "C" in trial["fan_pa"]:
+            z = q["near_rating"]["occupied_states"][key]
+            z["sensitivity"] = z["sensitivity"][1:] + "P"
+        trial.update(comfort_shift.trial(src, q, dict(simulation=s), 0), reasons=[])
+        reports.append(q)
+        records.append(trial)
+
+    selected, result = reset.study(brief(), plan(), records, reports, 0, {}, evaluate)
+    first = result["trials"][0]
+    if key == "C":
+        assert first["blocked"] == {"C": "near_rating lost occupied hours"}
+        assert selected == 2 and result["selected_pa"] == {"A": 90}
+    else:
+        assert first["reasons"] == ["near_rating B lost occupied hours"]
+        assert selected == 0 and not result["selected_pa"]
+
+
 def test_rollback_only_the_room_that_slipped_and_resimulate():
     study = pressure_test()
     result = study["ventilation_pressure"]
