@@ -348,6 +348,36 @@ Specify one to eight authorised offsets in order of preference. Measure along lo
 
 Annual simulations meter dry-air mass flow times the humidity ratio reduction separately for each cooling device. The report compares the short-step peak with the proposed line's design and half-full flows. Review `wet_without_drain` on both boundaries. An indoor unit connection cannot serve as evidence for an intake. A dry weather run gives no drainage approval. The calculation assumes immediate runoff and omits pan storage, re-evaporation, pump behaviour, trap verification and downstream pipework.
 
+#### Connect each neutral air unit to a dedicated condenser
+
+Include `ventilation.intake_drain` and supply `ventilation.intake_dx` keyed by the ventilated rooms with approved direct connections. The example is a hypothetical case with a 720 mm wide unit, no shared refrigerant circuit and no lift. Obtain product-specific dimensions, rating corrections and line limits for the design conditions before adopting any inputs.
+
+```json
+{
+  "intake_dx": {
+    "Office": {
+      "compatible": "Study neutral supply",
+      "cooling_w": 1400, "heating_w": 1600, "net_at_runs": true,
+      "service_side": -1,
+      "dx": {
+        "basis": "assumption",
+        "source": "Illustrative net thermal output for both design conditions over all listed straight lengths. Verify ratings and charge.",
+        "selection": "Study ventilation DX",
+        "size": [0.34, 0.62, 0.58], "access_m": 0.28,
+        "minimum_m": 2.0, "maximum_m": 6.0, "runs_m": [5.0, 5.5, 6.0],
+        "L": {"nominal_mm": 9.52, "bore_mm": 7.92, "od_mm": 9.52, "insulation_mm": 10, "offset_m": 0.190},
+        "G": {"nominal_mm": 15.88, "bore_mm": 14.28, "od_mm": 15.88, "insulation_mm": 15, "offset_m": 0.335}
+      }
+    }
+  }
+}
+```
+
+* Match `compatible` exactly to the intake selection. Supply the minimum net thermal output across the permitted runs after applicable line corrections. Set `net_at_runs` to true only with this interpretation and record its basis in `dx.source`. It remains a declaration. BSA compares both capacities with the maxima across all eligible coils, including alternatives for annual reselection. It cannot infer charge, line losses or compressor performance from pipe length.
+* Set `service_side` to 1 or −1 along local X. The hood, gas and liquid connections and sloping drain use the face toward local negative Y. Measure offsets along X from the centre. Include this condenser in the outdoor sound power data when screening exterior exposure. The facade retry can translate a paired intake only while keeping its normal and its mounting depth relative to the hood. The final fit includes all systems.
+* Check the intake pairing table, the M-401 openings, the service drawings from M-501 onwards and the selected intake coil on M-901. The delivery lists `missing_intake_dx` separately from missing local plant. A room with only an air break retains its incomplete split finding. The independent review expects both refrigerant lines at the same designated outdoor unit and a third, directional gravity branch to its own air break. Check actual support geometry, electrical provision, discharge consent, ratings, site air paths and commissioning separately.
+* On a congested narrow floor the author can move the register to the right of the plan and try a larger drawing scale. It checks the same clearances at the plotted size, including leaders. Inspect the plotted sheets after reopening.
+
 ### Plan a cooling test and review simultaneous readings
 
 The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.

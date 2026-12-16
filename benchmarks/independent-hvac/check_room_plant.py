@@ -7,6 +7,62 @@ from shapely.affinity import rotate
 from parity import require
 
 
+def verify_intake(
+    spec, key, room, outline, exposure, duty, source, plan, items, printed
+):
+    """Read fresh-air design loads, allowed coils and reopened plant independently."""
+    cfg = spec["ventilation"]
+    row = duty["intake"]
+    tag = row["unit"]
+    data = cfg.get("intake_dx", {}).get(key)
+    require(("plant" in row) == (data is not None), "Intake pair registration " + key)
+    if data is None:
+        printed(
+            [
+                room["number"],
+                tag,
+                "Missing",
+                row.get("drain", {}).get("target", "Missing"),
+                row["wall"],
+                *[
+                    f"{duty['required'][k]:.1f} / Check"
+                    for k in ("cooling_w", "heating_w")
+                ],
+            ]
+        )
+        return None
+    options = [
+        cfg["intake"],
+        *spec.get("simulation", {}).get("intake_coils", {}).get("options", []),
+    ]
+    peak = {
+        field: max(c[field] for c in options) for field in ("cooling_w", "heating_w")
+    }
+    require(
+        data["net_at_runs"] is True
+        and data["compatible"] == cfg["intake"]["selection"]
+        and all(data[k] >= v for k, v in peak.items())
+        and type(data["service_side"]) is int
+        and data["service_side"] in (-1, 1)
+        and row["access"]["side"] == data["service_side"]
+        and row["plant"]["wall"] == row["wall"]
+        and "total_m" in row["plant"],
+        "Intake operating range or access " + tag,
+    )
+    line = cfg["intake_drain"]
+    outlet = dict(line["C"], offset_m=row["drain"]["offset_m"])
+    require(
+        outlet["offset_m"] in outlet.pop("offsets_m"), "Unapproved drainage position"
+    )
+    # The same three pipe axes, outdoor cabinet and air break are required
+    # on both the ventilation machine and a room recirculation unit.
+    group = dict(data, compatible=[data["compatible"]], drain=dict(line, C=outlet))
+    basis = dict(plant={key: group}, units=[dict(cfg["intake"], **peak)])
+    return verify(
+        basis, key, room, outline, exposure, duty, row, source, plan, items, printed
+    )
+
+
 def verify(
     spec, key, room, outline, exposure, thermal, choice, source, plan, items, printed
 ):
@@ -71,6 +127,7 @@ def verify(
             "Pipe design basis " + target,
         )
         ends = []
+        lengths = []
         for code in keys:
             request = group[kind][code]
             line = g[code]
@@ -78,6 +135,18 @@ def verify(
             a, b = items[mark]["axis_m"]
             dx, dy = b[0] - a[0], b[1] - a[1]
             run = math.hypot(dx, dy)
+            require(
+                run > 0
+                and any(close(run, v) for v in g["runs_m"])
+                and (
+                    kind == "drain"
+                    or g["minimum_m"] - 1e-6 <= run <= g["maximum_m"] + 1e-6
+                )
+                and close(a[2] - b[2], g.get("grade", 0) * run)
+                and (not lengths or close(run, lengths[0])),
+                "Unapproved reopened length or fall " + mark,
+            )
+            lengths.append(run)
             uv = [(dx * cosine + dy * sine) / run, (dy * cosine - dx * sine) / run]
             face = tuple(round(r) for r in uv)
             if common is None:

@@ -5,6 +5,18 @@ from copy import deepcopy
 from parity import require, read
 
 
+def same_room(before, after):
+    """Allow measurement noise only on scalar observations. Compare all nested
+    design records exactly, including any new service types.
+    """
+    return before.keys() == after.keys() and all(
+        abs(after[k] - v) < 1e-5
+        if type(v) in (float, int) and type(after[k]) in (float, int)
+        else type(v) is type(after[k]) and v == after[k]
+        for k, v in before.items()
+    )
+
+
 def same(mark, left, right):
     for field in ("comment", "native_class", "role", "pinned"):
         require(
@@ -222,29 +234,11 @@ def compare(
             )
         if key not in requested:
             require(
-                initial.keys() == after.keys()
-                and initial.get("plant") == after.get("plant")
-                and initial.get("intake_drain") == after.get("intake_drain")
+                same_room(initial, after)
                 and all(
                     old.get("services", {}).get(unit)
                     == new.get("services", {}).get(unit)
                     for unit in units
-                )
-                and initial.get("thermal") == after.get("thermal")
-                and initial.get("fan") == after.get("fan")
-                and initial.get("ventilation") == after.get("ventilation")
-                and all(
-                    abs(after[k] - v) < 1e-5
-                    for k, v in initial.items()
-                    if k
-                    not in {
-                        "unit",
-                        "thermal",
-                        "fan",
-                        "ventilation",
-                        "plant",
-                        "intake_drain",
-                    }
                 ),
                 "Protected room change " + key,
             )

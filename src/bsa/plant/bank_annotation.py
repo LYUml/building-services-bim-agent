@@ -157,7 +157,16 @@ def tags(
 
 
 def leaders(
-    page, anchors, limits, walls, reserved, *, offsets, captions, line_targets=None
+    page,
+    anchors,
+    limits,
+    walls,
+    reserved,
+    *,
+    offsets,
+    captions,
+    line_targets=None,
+    spread=False,
 ):
     """Keep full duties and relocate congested tags with an explicit leader.
 
@@ -219,6 +228,31 @@ def leaders(
         choices = []
 
         def slots():
+            # On a narrow plan, the free strips at either side of a bank
+            # can take several stacked duties. Offer several bearings per
+            # strip before the normal radial search. All clearance, wing
+            # and target checks below still apply.
+            if spread:
+                for sign in (-1, 1):
+                    for dist in (12, 24, 40, 65, 90, 120):
+                        a = xy[0] + dist if sign > 0 else xy[0] - dist - width - 1.5
+                        for dy in (
+                            0,
+                            -6,
+                            6,
+                            12,
+                            -12,
+                            18,
+                            -18,
+                            24,
+                            -24,
+                            36,
+                            -36,
+                            48,
+                            -48,
+                        ):
+                            b = xy[1] - 2.9 - extra / 2 + dy
+                            yield a, b, a + width + 1.5, b + 5.8 + extra
             # A narrow free strip between two services can fall between
             # the first polar samples. Refine only targets with few options.
             for radius_x, radius_y, count in [(70, 54, 360), (105, 105, 1800)]:
@@ -284,10 +318,11 @@ def leaders(
                     ),
                 )
             )
-        group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:24])
+        count = 120 if spread else 24
+        group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:count])
         if not group:
             raise ValueError("No clear leader or local duty label beside " + key)
-    selected = _choose(groups)
+    selected = _choose(groups, prune=spread)
     if selected is None:
         raise ValueError("No collision-free routed air caption layout")
     protected = []
@@ -364,7 +399,7 @@ def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
     return printed
 
 
-def _choose(groups, *, budget=4096):
+def _choose(groups, *, budget=4096, prune=False):
     """Choose one nonintersecting geometry per group, tightest remaining first."""
     shapes = []
     choices = {}
@@ -397,7 +432,30 @@ def _choose(groups, *, budget=4096):
                     return solution
         return None
 
-    return search(choices)
+    if not prune:
+        return search(choices)
+
+    # Remove poses without support from every other group. Revisit
+    # remaining poses if another group lost its last compatible option.
+    live = choices
+    while True:
+        kept = {}
+        for k, ids in live.items():
+            valid = []
+            for i in ids:
+                if i not in blocked:
+                    blocked[i] = set(index.query(shapes[i], predicate="intersects"))
+                if all(
+                    t == k or any(j not in blocked[i] for j in other)
+                    for t, other in live.items()
+                ):
+                    valid.append(i)
+            if not valid:
+                return None
+            kept[k] = valid
+        if kept == live:
+            return search(kept)
+        live = kept
 
 
 def _joint(page, anchors, paths, limits):

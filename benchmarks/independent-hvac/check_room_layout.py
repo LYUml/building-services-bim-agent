@@ -496,6 +496,22 @@ def verify(folder, capture, issue, source, native, losses, fields, *, model=None
                 bays,
                 hoods,
             )
+            import check_room_plant
+
+            checked = check_room_plant.verify_intake(
+                spec,
+                key,
+                room,
+                p,
+                row["thermal"]["envelope"]["faces"],
+                extra["ventilation"],
+                source,
+                plan,
+                elements,
+                printed,
+            )
+            if checked is not None:
+                extra["intake_dx"] = checked
         if key in vent and "intake_drain" in spec["ventilation"]:
             import check_routed_condensate
 

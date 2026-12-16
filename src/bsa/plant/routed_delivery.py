@@ -75,8 +75,16 @@ def collect(root, receipt_sha256, out, model_sha256):
     return files, record, annual
 
 
-def review(record, annual):
+def review(record, annual, design):
     cases = record["annual"]["cases"]
+    missing_intake_dx = sorted(
+        {
+            c["unit"]
+            for c in design["circuits"].values()
+            if c["system"] == "OA"
+            and "dx" not in design.get("services", {}).get(c["unit"], {})
+        }
+    )
     return dict(
         source_holds=record["source_holds"],
         visual_review=record["visual_review"],
@@ -84,6 +92,7 @@ def review(record, annual):
         thermal={case: v["failed"] for case, v in cases.items()},
         missing_outdoor_paths=cases["declared"]["missing_paths"],
         missing_plant=cases["declared"]["missing_plant"],
+        missing_intake_dx=missing_intake_dx,
         wet_without_drain={case: v["wet_without_drain"] for case, v in cases.items()},
         warnings={case: v["warnings"] for case, v in cases.items()},
         occupied_limits_h={
@@ -116,7 +125,7 @@ def package(root, token, target, model_sha256, previous):
         visual_review=record["visual_review"],
         construction_approved=False,
         review_required=True,
-        review_items=review(record, annual),
+        review_items=review(record, annual, read_json(root / "design.json")),
         new_host_run=False,
     )
     save(target / "transmittal.json", manifest)

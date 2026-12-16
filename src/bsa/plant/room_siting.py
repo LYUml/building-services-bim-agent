@@ -6,6 +6,7 @@ survive complete air, pipe, opening, access and exterior checks on its own.
 
 from copy import deepcopy
 import heapq
+import math
 
 from . import room_layout, room_outdoor as outdoor, room_reselection
 from . import routed_air, routed_exterior
@@ -48,8 +49,53 @@ def pairs(spec, source, zone, index, scene, record, log):
                 pos = choice["network"]["nodes"][hood]["xyz"]
                 if pos != source["nodes"][hood]["xyz"]:
                     changes[hood] = pos
+            if not movable_pair(incoming, source):
+                log["fixed_pair_orientation"] = log.get("fixed_pair_orientation", 0) + 1
+                continue
             if changes:
                 yield incoming, outgoing, changes, info
+
+
+def movable_pair(incoming, source):
+    """Attached DX may translate as a unit. Preserve its wall normal and depth."""
+    row = incoming["result"]
+    if "dx" not in source.get("services", {}).get(row["unit"], {}):
+        return True
+    old = source["nodes"]
+    new = incoming["network"]["nodes"]
+
+    def shift(k):
+        return [a - b for a, b in zip(new[k]["xyz"], old[k]["xyz"], strict=True)]
+
+    return (
+        math.isclose(
+            new[row["unit"]]["angle"],
+            old[row["unit"]]["angle"],
+            abs_tol=1e-9,
+            rel_tol=0,
+        )
+        and math.dist(shift(row["unit"]), shift(row["hood"])) < 1e-7
+    )
+
+
+def translated(trial, incoming, changes):
+    """Use the attached condenser location at this trial's copper length."""
+    hood = incoming["result"].get("hood")
+    if hood not in changes:
+        return changes
+    pairs = incoming["network"].get("services", {})
+    group = pairs.get(incoming["result"].get("unit"), {})
+    if "dx" not in group:
+        return changes
+    mark = group["dx"]["target"]
+    start = trial["sources"]
+    moved = [
+        v + x - y
+        for v, x, y in zip(
+            start[mark]["xyz"], changes[hood], start[hood]["xyz"], strict=True
+        )
+    ]
+    return {**changes, mark: moved}
 
 
 def shortlist(spec, choices, examples, weather, log):
@@ -77,8 +123,9 @@ def shortlist(spec, choices, examples, weather, log):
                 break
             log["pairs"] += 1
             for trial in examples:
+                moved = translated(trial, incoming, changes)
                 equip = {
-                    k: dict(v, xyz=changes.get(k, v["xyz"]))
+                    k: dict(v, xyz=moved.get(k, v["xyz"]))
                     for k, v in trial["sources"].items()
                 }
                 if all(

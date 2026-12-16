@@ -71,6 +71,18 @@ def inspect(model, folder, capture, token, previous=None):
     )
     case = read(folder / "annual.json")["issued"]
     holds = meta["review_items"]
+    proposal = read(folder / "design.json")
+    unresolved = sorted(
+        {
+            circuit["unit"]
+            for circuit in proposal["circuits"].values()
+            if circuit["system"] == "OA"
+            and "dx" not in proposal.get("services", {}).get(circuit["unit"], {})
+        }
+    )
+    require(
+        holds.get("missing_intake_dx") == unresolved, "Missing intake plant obligations"
+    )
     require(
         holds["source_holds"] == issue["source_holds"]
         and not holds["field_verified"]

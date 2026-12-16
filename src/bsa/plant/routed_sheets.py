@@ -174,7 +174,7 @@ def check_pairs(doc, ducts, items, *, projected=False):
     return result
 
 
-def floor(plan, receipt, index, name):
+def floor(plan, receipt, index, name, *, side=False):
     lv = plan["levels"][index]
     nodes, ducts = floor_parts(plan, index)
     shapes = {tag: p for tag, p, _, _ in bodies(plan) if tag in nodes or tag in ducts}
@@ -190,11 +190,13 @@ def floor(plan, receipt, index, name):
         shapes.update({k: p for k, p, _, _ in bodies(dict(nodes=equipment, ducts={}))})
     outlines = [sh.Polygon(r["ring"]) for r in lv["boundaries"]]
     x, y, u, v = sh.total_bounds([*outlines, *shapes.values()])
+    width, height = (475, 405) if side else (730, 298)
+    cx, cy = (278, 294) if side else (418, 350)
     scale = next(
         (
             s
             for s in (20, 25, 40, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500)
-            if (u - x) * 1000 / s <= 730 and (v - y) * 1000 / s <= 298
+            if (u - x) * 1000 / s <= width and (v - y) * 1000 / s <= height
         ),
         None,
     )
@@ -205,9 +207,14 @@ def floor(plan, receipt, index, name):
         name,
         "Air distribution    /    " + plan["storey_names"][plan["storeys"][index]],
         scale,
-        [500 * (x + u) - 418 * scale, 500 * (y + v) - 350 * scale],
+        [500 * (x + u) - cx * scale, 500 * (y + v) - cy * scale],
     )
-    window = sh.box(*[v / 1000 for v in page.pt(24, 178) + page.pt(812, 518)])
+    bounds = (
+        page.pt(24, 68) + page.pt(530, 518)
+        if side
+        else page.pt(24, 178) + page.pt(812, 518)
+    )
+    window = sh.box(*[v / 1000 for v in bounds])
     background = []
     if "room_layout" in plan:
         page.doc["layers"]["H-ACCESS"] = dict(color=8, lineweight=25)
@@ -323,7 +330,8 @@ def floor(plan, receipt, index, name):
             captions[k] = [mode + "  " + k, f"D{row['mm']:g}   {row['q']:.1f}"]
     # Reserve a legible reference before labelling. Add other run lengths
     # only where their extension lines also clear all final annotations.
-    frame = (13, 175, 824, 524)
+    frame = (13, 62, 542, 524) if side else (13, 175, 824, 524)
+    labels_frame = frame if side else (12, 175, 824, 524)
     candidates = sorted(
         (r for r in ducts.values() if abs(r["start"][2] - r["end"][2]) < 1e-6),
         key=lambda r: -r["m"],
@@ -373,7 +381,7 @@ def floor(plan, receipt, index, name):
             boxes = bank_annotation.tags(
                 page,
                 anchors,
-                (12, 175, 824, 524),
+                labels_frame,
                 blocked + reserved,
                 offsets=offsets,
                 captions=lines,
@@ -386,15 +394,18 @@ def floor(plan, receipt, index, name):
                     boxes = bank_annotation.leaders(
                         page,
                         anchors,
-                        (12, 175, 824, 524),
+                        labels_frame,
                         blocked,
                         reserved,
                         offsets=offsets,
                         captions=labels,
+                        spread=side,
                     )
                     break
                 except ValueError:
                     if labels is captions:
+                        if not side and (u - x) * 1000 / scale <= 475:
+                            return floor(plan, receipt, index, name, side=True)
                         raise
         reserved.extend(boxes)
         break
@@ -414,15 +425,27 @@ def floor(plan, receipt, index, name):
             continue
     for p, ink in background:
         envelope(page, p, ink)
-    page.line(9, 157, 826, 157)
-    page.text(14, 142, "TERMINAL DUTIES", 4, True)
-    page.text(
-        205,
-        142,
-        "SA    Supply       /       RA    Return       /       EX    Extract       /       D in mm followed by air volume in m3/h",
-        3.4,
-    )
-    page.text(638, 142, "Level datum    " + elevation(lv["z"]) + " m", 3.5, True)
+    if side:
+        page.line(552, 58, 552, 522)
+        page.text(562, 505, "TERMINAL DUTIES", 4, True)
+        page.text(
+            562,
+            492,
+            "SA    Supply       /       RA    Return       /       EX    Extract",
+            3.4,
+        )
+        page.text(562, 481, "D in mm followed by air volume in m3/h", 3.4)
+        page.text(562, 467, "Level datum    " + elevation(lv["z"]) + " m", 3.5, True)
+    else:
+        page.line(9, 157, 826, 157)
+        page.text(14, 142, "TERMINAL DUTIES", 4, True)
+        page.text(
+            205,
+            142,
+            "SA    Supply       /       RA    Return       /       EX    Extract       /       D in mm followed by air volume in m3/h",
+            3.4,
+        )
+        page.text(638, 142, "Level datum    " + elevation(lv["z"]) + " m", 3.5, True)
     rows = []
     for k in sorted(nodes):
         if k not in branches:
@@ -440,17 +463,23 @@ def floor(plan, receipt, index, name):
                 elevation(receipt["items"][k]["xyz"][2]),
             ]
         )
+    block = 24 if side else 8
     if len(rows) > 24:
-        page.text(15, 120, "Refer to the branch register for individual duties.", 4)
-    for i in range(0, len(rows) if len(rows) <= 24 else 0, 8):
+        page.text(
+            562 if side else 15,
+            450 if side else 120,
+            "Refer to the branch register for individual duties.",
+            4,
+        )
+    for i in range(0, len(rows) if len(rows) <= 24 else 0, block):
         page.table(
-            14 + 272 * (i // 8),
-            126,
+            562 if side else 14 + 272 * (i // block),
+            441 if side else 126,
             260,
             [0, 39, 85, 131, 156, 189, 228],
             ["Room", "Terminal", "Branch", "Dia", "m3/h", "Run mm", "CL m"],
-            rows[i : i + 8],
-            8.2,
+            rows[i : i + block],
+            12 if side else 8.2,
         )
     return page.doc
 

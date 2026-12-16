@@ -23,7 +23,7 @@ def validate(spec):
     fields(
         cfg,
         "rooms source hood terminal intake extract hood_clear_m opening_clear_m step_m",
-        "intake_drain",
+        "intake_drain intake_dx",
     )
     if "intake_drain" in cfg:
         room_intake_drain.validate(cfg)
@@ -41,6 +41,8 @@ def validate(spec):
         raise ValueError(
             "Identify the ventilated rooms, treatment basis, fan control and thermal inputs"
         )
+    if "intake_dx" in cfg:
+        room_intake_drain.validate_dx(spec)
     for f in ("hood_clear_m", "opening_clear_m", "step_m"):
         number(cfg[f], f, positive=True)
     for kind in ("hood", "terminal", *PARTS):
@@ -311,7 +313,15 @@ def path(spec, room, index, kind, scene, plan):
     if clear is not None and clear < cfg["opening_clear_m"] - 1e-6:
         raise ValueError("Facade opening setback at " + h)
     node = nodes[box]
-    bay = access(node, unit, usable, [p for k, p in shapes.items() if k != box], gap)
+    info = cfg.get("intake_dx", {}).get(room["key"], {}) if kind == "intake" else {}
+    bay = access(
+        node,
+        unit,
+        usable,
+        [p for k, p in shapes.items() if k != box],
+        gap,
+        side=info.get("service_side"),
+    )
     zone = sh.from_wkt(bay["wkt"])
     z = node["xyz"][2]
     height = node["size"][2]

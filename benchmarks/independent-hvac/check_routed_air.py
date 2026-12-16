@@ -298,7 +298,10 @@ def terminal_table(texts, source, rows, elements):
         labels = sorted(records)
         if not any(t == "Run mm" for _, t in labels):
             continue
-        for i in range(0, len(labels), len(header)):
+        for end, (_, label) in enumerate(labels):
+            if label != "Run mm":
+                continue
+            i = end - header.index(label)
             strip = labels[i : i + len(header)]
             require([t for _, t in strip] == header, "Run table header")
             xs = [x for x, _ in strip]
@@ -311,7 +314,9 @@ def terminal_table(texts, source, rows, elements):
                     if xs[0] - 0.001 <= x <= xs[-1] + 0.001
                 ]
                 if not cells:
-                    break
+                    # The plan may be alongside the table, with duties
+                    # at intermediate elevations outside its columns.
+                    continue
                 if [x for x, _ in cells] != xs:
                     break
                 room, terminal, branch, dia, flow, length, z = [t for _, t in cells]

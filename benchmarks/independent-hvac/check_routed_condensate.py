@@ -14,20 +14,37 @@ def service_scope(spec, source, trace):
         require(trace["status"] == "pass", "Reopened service graph")
         return {}
     intake = {c["unit"] for c in source["circuits"].values() if c["system"] == "OA"}
+    paired = vent.get("intake_dx", {})
+    missing = {tag for tag in intake if "dx" not in source["services"][tag]}
     require(
         len(intake) == len(set(vent["rooms"]))
         and intake
-        and trace["status"] == "fail"
+        and len(intake) - len(missing) == len(paired)
+        and trace["status"] == ("fail" if missing else "pass")
         and not trace["pending"]
         and sorted((e["mark"], e["reason"]) for e in trace["errors"])
-        == sorted((tag, "incomplete split services") for tag in intake),
+        == sorted((tag, "incomplete split services") for tag in missing),
         "Unexpected service fault or missing intake split finding",
     )
     for tag in intake:
         group = source["services"][tag]
         lines = [r for r in trace["lines"] if r["unit"] == tag]
+        required = {"drain"}
+        if tag not in missing:
+            required.add("dx")
+            pair = group["dx"]
+            require(pair["passage"]["room"] in paired, "Unapproved intake condenser")
+            for code, name in [("L", "Liquid"), ("G", "Gas")]:
+                found = [r for r in lines if r["mark"] == pair[code]["mark"]]
+                require(
+                    len(found) == 1
+                    and name in found[0]["service"]
+                    and found[0]["end"] == pair["target"],
+                    "Refrigerant branch " + tag,
+                )
+                lines.remove(found[0])
         require(
-            set(group) == {"drain"}
+            set(group) == required
             and sorted(
                 c["system"] for c in source["circuits"].values() if c["unit"] == tag
             )
@@ -65,7 +82,9 @@ def tap(spec, key, source, plan, elements):
     x, y, z = elements[tag]["origin_m"]
     a, b = elements[mark]["axis_m"]
     (outlet,) = [
-        p for p in elements[tag]["connectors"] if p["domain"] == "DomainPiping"
+        p
+        for p in elements[tag]["connectors"]
+        if p["domain"] == "DomainPiping" and p["assigned_direction"] == "Out"
     ]
     c = math.cos(node["angle"])
     s = math.sin(node["angle"])
@@ -87,7 +106,8 @@ def tap(spec, key, source, plan, elements):
         and v["mark"] == inlet["wall"]
     }
     require(
-        group.keys() == {"drain"}
+        group.keys()
+        == ({"drain", "dx"} if key in cfg.get("intake_dx", {}) else {"drain"})
         and outlet["direction"] == outlet["assigned_direction"] == "Out"
         and math.dist(outlet["origin_m"], a) < 1e-5
         and walls == {g["passage"]["wall_guid"]}

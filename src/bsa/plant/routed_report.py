@@ -377,6 +377,32 @@ def ventilation_tables(book, plan, study):
         ["Room", "Unit", "Fan W", "Sensible", "Latent", "Total cooling", "Heating"],
         ratings,
     )
+    rows = []
+    for key in study["brief"]["ventilation"]["rooms"]:
+        data = study["issued"][key]["ventilation"]
+        unit = data["intake"]
+        pair = unit.get("plant")
+        rows.append(
+            [
+                plan["room_numbers"][key],
+                unit["unit"],
+                pair["targets"]["dx"] if pair else "Missing",
+                unit.get("drain", {}).get("target", "Missing"),
+                unit["wall"],
+                *[
+                    f"{data['required'][field]:.1f} / "
+                    + (f"{pair['ratings'][field]:.1f}" if pair else "Check")
+                    for field in ("cooling_w", "heating_w")
+                ],
+            ]
+        )
+    book.rows(
+        "Intake plant pairing",
+        "Required with reserve / stated net capacity in W at permitted lengths. Confirm ratings and charge. Missing connections need design.",
+        [42, 124, 204, 301, 394, 480, 646],
+        ["Room", "Intake", "Outdoor", "Air break", "Wall", "Total cooling", "Heating"],
+        rows,
+    )
 
 
 def thermal_tables(book, plan, study):

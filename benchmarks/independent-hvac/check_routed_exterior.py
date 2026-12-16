@@ -257,6 +257,20 @@ def relocation(source, items, sources, rec, bearings, plan, printed):
             "Hood coordinate " + mark,
         )
         initial[mark] = dict(initial[mark], xyz=old)
+    air = allowed["intake"]
+    if air["hood"] in moved and "dx" in source.get("services", {}).get(
+        air.get("unit"), {}
+    ):
+        target = source["services"][air["unit"]]["dx"]["target"]
+        origin = sources[target]["xyz"]
+        earlier = initial[air["hood"]]["xyz"]
+        initial[target] = dict(
+            initial[target],
+            xyz=[
+                a + b - c
+                for a, b, c in zip(origin, earlier, moved[air["hood"]], strict=True)
+            ],
+        )
     revised, peak, gap, maximum, ok = check_route(
         source, items, initial, rec, bearings, issued, original
     )

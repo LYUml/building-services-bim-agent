@@ -306,6 +306,12 @@ def test_independent_floor_table_rejects_stale_length(monkeypatch):
         dict(T1=dict(origin_m=[1, 2, 2.234])),
     )
     assert terminal_table(*args)["T1"]["length_mm"] == 385
+    # Plan tags in a side-by-side drawing may share the header ordinate
+    # or sit between two entries but must never be read as table cells.
+    texts[12].insert(0, (-9, "RA  R02A"))
+    texts[8] = [(-10, "D125  70.0")]
+    texts[6].append((-11, "SA  T1"))
+    assert terminal_table(*args)["T1"]["length_mm"] == 385
     texts[6][5] = (5, "365.0")
     with pytest.raises(ValueError, match="Terminal table measurements T1"):
         terminal_table(*args)

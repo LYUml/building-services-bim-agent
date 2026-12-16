@@ -88,7 +88,50 @@ def loops(p):
     return [sh.get_coordinates(r).tolist() for r in (q.exterior, *q.interiors)]
 
 
+def _wall_rings(p):
+    rings = loops(p)
+    solid = sh.Polygon(rings[0], rings[1:])
+    if (
+        solid.minimum_clearance < 0.002 - 1e-8
+        or solid.symmetric_difference(p).area > 1e-7
+    ):
+        raise ValueError("Review narrow edges at adjacent wall openings")
+    return rings
+
+
 def _wall_columns(outline, z, top, cuts):
+    """Do not project a window jamb through a service opening above it."""
+    cuts = list(cuts)
+    try:
+        return list(_wall_fragments(outline, z, top, cuts))
+    except ValueError:
+        # Keep the entire clear lintel in one solid. A seam halfway up it
+        # can leave a sub-tolerance segment at the end of a readback ray.
+        low = z
+        groups = []
+        batch = []
+        end = z
+        for cut in sorted(cuts, key=lambda row: row["z"]):
+            if cut["z"] >= top or cut["z"] + cut["h"] <= z:
+                continue
+            if batch and cut["z"] - end >= 0.002:
+                groups.append((low, end, batch))
+                groups.append((end, cut["z"], []))
+                low = cut["z"]
+                batch = []
+            batch.append(cut)
+            end = max(end, cut["z"] + cut["h"])
+        if not groups:
+            raise
+        groups.append((low, top, batch))
+        return [
+            row
+            for base, cap, group in groups
+            for row in _wall_fragments(outline, base, cap, group)
+        ]
+
+
+def _wall_fragments(outline, z, top, cuts):
     """Resolve close elevations locally without discarding a whole wall band.
 
     Each fragment carries only the vertical voids that actually cover it.
@@ -120,10 +163,7 @@ def _wall_columns(outline, z, top, cuts):
             if low > bottom + 1e-8:
                 if low - bottom < 0.002:
                     raise ValueError("Review thin wall material between openings")
-                rings = loops(p)
-                if sh.Polygon(rings[0], rings[1:]).symmetric_difference(p).area > 1e-7:
-                    raise ValueError("Review narrow edges at adjacent wall openings")
-                yield dict(z=bottom, h=low - bottom, rings=rings)
+                yield dict(z=bottom, h=low - bottom, rings=_wall_rings(p))
             bottom = max(bottom, high)
 
 
@@ -168,9 +208,12 @@ def context(level, els):
                 # Slim infill at each opening so the host shows the separate frames.
                 shape = shape.difference(shape.buffer(-0.032, join_style="mitre"))
             for p in sh.get_parts(shape):
-                if p.geom_type != "Polygon" or p.area < 0.0005:
+                if p.geom_type != "Polygon" or p.area <= 1e-10:
                     continue
-                objects[name].append(dict(z=low, h=high - low, rings=loops(p)))
+                if not cuts and p.area < 0.0005:
+                    continue
+                rings = _wall_rings(p) if cuts else loops(p)
+                objects[name].append(dict(z=low, h=high - low, rings=rings))
     return dict(h=level["h"], z=level["z"], boundaries=bounds, objects=objects)
 
 

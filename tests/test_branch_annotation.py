@@ -94,3 +94,23 @@ def test_backtrack_and_limit():
     with pytest.raises(ValueError, match="limit"):
         notes._choose(options, budget=1)
     assert notes._choose({"a": [("first", bounds)], "b": [("second", bounds)]}) is None
+
+
+def test_conflict_propagates_through_stacked_captions_before_search():
+    # "c" has a fixed position that excludes b1. b2 then excludes a1.
+    p = sh.box(2, 0, 4, 1)
+    q = sh.box(5, 0, 7, 1)
+    free = sh.box(-4, 0, -2, 1)
+    options = {
+        "a": [("a1", q), ("a2", free)],
+        "b": [("b1", p), ("b2", q)],
+        "c": [("c1", p)],
+    }
+    assert notes._choose(options, prune=True, budget=3) == {
+        "a": "a2",
+        "b": "b2",
+        "c": "c1",
+    }
+    assert notes._choose({**options, "d": [("d", free)]}, prune=True) is None
+    with pytest.raises(ValueError, match="limit"):
+        notes._choose(options, prune=True, budget=2)

@@ -117,6 +117,8 @@ def inspect(
             air = [p for p in connectors if p["domain"] == "DomainHvac"]
             drains = [p for p in connectors if p["domain"] == "DomainPiping"]
             needs_drain = tag == unit and kind == "intake" and "intake_drain" in cfg
+            attached = needs_drain and key in cfg.get("intake_dx", {})
+            outlets = [p for p in drains if p["assigned_direction"] == "Out"]
             require(
                 node["kind"] == family
                 and node["floor"] == devices[local]["floor"]
@@ -125,7 +127,10 @@ def inspect(
                 and obj["min_m3h"] <= q <= obj["max_m3h"]
                 and (family == "AHU" or node["loss_pa"] == obj["loss_pa"])
                 and len(air) == (2 if family == "AHU" else 1)
-                and len(drains) == int(needs_drain)
+                and len(drains) == int(needs_drain) + 2 * int(attached)
+                and len(outlets) == int(needs_drain)
+                and sum(p["assigned_direction"] == "Bidirectional" for p in drains)
+                == 2 * int(attached)
                 and len(connectors) == len(air) + len(drains)
                 and all(abs(p["flow_m3h"] - q) < 0.01 for p in air),
                 "Outdoor physical duty " + tag,
@@ -146,7 +151,7 @@ def inspect(
             allowed = expected.buffer(1e-5)
             if needs_drain:
                 tips = check_outlet(
-                    points, drains[0], node["angle"], cfg["intake_drain"]["grade"]
+                    points, outlets[0], node["angle"], cfg["intake_drain"]["grade"]
                 )
                 require(
                     all(

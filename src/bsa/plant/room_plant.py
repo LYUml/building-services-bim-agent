@@ -31,18 +31,22 @@ def validate(spec):
             raise ValueError("Supply the supported indoor selections at " + key)
         for kind in ("dx", "drain"):
             g = group[kind]
-            if set(g) & {"target", "passage", "cooling_kw_th"}:
-                raise ValueError("Plant marks, passages and drain capacity are derived")
-            for code in ("C",) if kind == "drain" else ("L", "G"):
-                dim = g[code]
-                routed_air.fields(
-                    dim,
-                    "offset_m nominal_mm bore_mm od_mm insulation_mm",
-                    "height_offset_m",
-                )
-                for value in (dim["offset_m"], dim.get("height_offset_m", 0)):
-                    if type(value) not in (int, float) or not math.isfinite(value):
-                        raise ValueError("Specify finite connection offsets")
+            validate_taps(kind, g)
+
+
+def validate_taps(kind, g):
+    if set(g) & {"target", "passage", "cooling_kw_th"}:
+        raise ValueError("Plant marks, passages and drain capacity are derived")
+    for code in ("C",) if kind == "drain" else ("L", "G"):
+        dim = g[code]
+        routed_air.fields(
+            dim,
+            "offset_m nominal_mm bore_mm od_mm insulation_mm",
+            "height_offset_m",
+        )
+        for value in (dim["offset_m"], dim.get("height_offset_m", 0)):
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError("Specify finite connection offsets")
 
 
 def connections(spec, room, tag, node, cabinet, face, wall):
