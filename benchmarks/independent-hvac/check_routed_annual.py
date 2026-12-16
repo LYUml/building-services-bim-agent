@@ -7,7 +7,7 @@ from parity import read, require, sha
 from check_shared_annual import profiles, close
 
 
-def comfort(v, key, cfg, month, awake, reported):
+def comfort(v, key, cfg, month, awake, on, reported):
     from pythermalcomfort.models import pmv_ppd_iso
 
     db, mrt, rh = (
@@ -93,6 +93,25 @@ def comfort(v, key, cfg, month, awake, reported):
         )
         if n > h["allowance_h"]:
             failures.append("humidity")
+    for name, stream in reported["units"].items():
+        if name == "Exhaust":
+            continue
+        limited = v["EMS", key + " " + name + "Limited"]
+        hours = limited[awake].sum()
+        require(
+            limited.min() >= 0
+            and limited.max() <= 1.0000001
+            and not np.any(limited[~on])
+            and close(limited.sum(), stream["limited_h"])
+            and close(hours, stream["occupied_limited_h"]),
+            "Equipment target hours " + stream["tag"],
+        )
+        if (
+            name == "Outside"
+            and "intake_coils" in cfg
+            and hours > cfg["intake_coils"]["allowance_h"] + 1e-7
+        ):
+            failures.append("intake")
     require(sorted(failures) == sorted(reported["issues"]), "Thermal flags " + key)
 
 
@@ -214,10 +233,40 @@ def run(root, entry, spec, issued, targets, fans, elements, fields):
         if k in spec.get("ventilation", {}).get("rooms", []):
             for stream, name in (("Outside", "intake"), ("Exhaust", "extract")):
                 item = r["ventilation"][name]
+                reference = dict(spec["ventilation"][name])
+                if stream == "Outside" and "intake_coils" in cfg:
+                    require(
+                        t["intake"] == item["unit"]
+                        and values[stream]["coil"] == t["coil"],
+                        "Intake reference " + k,
+                    )
+                    if t["coil"] != "Base":
+                        (option,) = [
+                            a
+                            for a in cfg["intake_coils"]["options"]
+                            if a["code"] == t["coil"]
+                        ]
+                        for field in (
+                            "sensible_w",
+                            "latent_w",
+                            "cooling_w",
+                            "heating_w",
+                        ):
+                            require(
+                                option[field] >= reference[field], "Reduced rating " + k
+                            )
+                            reference[field] = option[field]
+                    require(
+                        f"IF (Dry > {reference['sensible_w']:.8f}) || (Wet > {reference['latent_w']:.8f}) || (Total > {reference['cooling_w']:.8f})"
+                        in code
+                        and f"SET Heating = @Min Need {reference['heating_w']:.8f}"
+                        in code,
+                        "Intake limits in EnergyPlus " + k,
+                    )
                 machines[stream] = (
                     item["unit"],
                     item["fan"],
-                    spec["ventilation"][name],
+                    reference,
                 )
         require(machines.keys() == values.keys(), "HVAC streams " + k)
         local = np.zeros(len(hour))
@@ -275,7 +324,7 @@ def run(root, entry, spec, issued, targets, fans, elements, fields):
                 and "SET TrimLimit" not in code,
                 "Unrated heat source " + k,
             )
-        comfort(v, zone, cfg, month, awake, z)
+        comfort(v, zone, cfg, month, awake, on, z)
         if fields:
             ordered = [k, r["unit"], f"{t['summer']:.2f}", f"{t['winter']:.2f}"]
             for a in ("occupied_c", "radiant_c", "occupied_rh"):
@@ -319,6 +368,14 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
     proof = issue["annual"]
     study = read(folder / "annual.json")
     issued = plan["room_layout"]["issued"]
+    candidates = ["Base"] + [
+        v["code"] for v in cfg.get("intake_coils", {}).get("options", [])
+    ]
+    require(
+        "intake_coils" not in cfg or cfg["intake_coils"]["same_assembly"] is True,
+        "Different intake assembly",
+    )
+    count = len(candidates) * len(cfg["targets"])
     require(
         weather is not None
         and sha(weather) == study["epw_sha256"] == cfg["epw_sha256"]
@@ -327,8 +384,8 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
         and read(folder / "initial-design.json")
         == {k: v for k, v in source.items() if k != "controls"}
         and source["controls"] == plan["controls"] == study["controls"]
-        and len(study["trials"]) == len(cfg["targets"])
-        and proof["runs"] == 2 * (2 + len(cfg["targets"]))
+        and len(study["trials"]) == count
+        and proof["runs"] == 2 * (2 + count)
         and rows.keys() == issued.keys() == study["decisions"].keys()
         and {v["unit"] for v in issued.values()} == study["controls"].keys()
         and not study["field_verified"]
@@ -358,11 +415,14 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
         ]
         watts = cfg.get("humidity", {}).get("integrated_w", {}).get(r["selection"])
         if "humidity" in cfg:
-            expected.extend(
-                [f"{t['dry_rh']:.1f}", f"{watts:.1f}"]
+            dry_setting, heater_rating = (
+                (f"{t['dry_rh']:.1f}", f"{watts:.1f}")
                 if "dry_rh" in t
-                else ["Off", "-"]
+                else ("Off", "-")
             )
+            expected.extend([dry_setting, heater_rating])
+        if "intake_coils" in cfg:
+            expected.extend([t.get("intake", "-"), t.get("coil", "-")])
         require(rows[key] == expected, "Reopened seasonal schedule " + tag)
         thermal = plan["room_layout"]["rooms"][key]["thermal"]
         for case in ("declared", "outdoors"):
@@ -378,11 +438,11 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
                 printed = [
                     key,
                     tag,
-                    expected[-2],
+                    dry_setting,
                     str(before["humidity"]["hours"]),
                     str(final["humidity"]["hours"]),
                     f"{final['occupied_rh'][1]:.2f}",
-                    expected[-1],
+                    heater_rating,
                     f"{dev['peak'].get('reheat_w', 0):.2f}",
                     f"{dev.get('reheat_kwh', 0):.2f}",
                 ]
@@ -393,6 +453,29 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
                         if x == key
                     ),
                     "Printed humidity and heater " + key,
+                )
+            if "intake_coils" in cfg and "ventilation" in r:
+                start = before["units"]["Outside"]
+                end = final["units"]["Outside"]
+                check = [
+                    key,
+                    r["ventilation"]["intake"]["unit"],
+                    start["coil"],
+                    t["coil"],
+                    f"{start['occupied_limited_h']:.2f}",
+                    f"{end['occupied_limited_h']:.2f}",
+                    *(
+                        f"{end['peak'][q]:.1f} / {end[q]:.1f}"
+                        for q in ("sensible_w", "latent_w", "cooling_w", "heating_w")
+                    ),
+                ]
+                require(
+                    any(
+                        fields[j : j + len(check)] == check
+                        for j, x in enumerate(fields)
+                        if x == key
+                    ),
+                    "Printed intake capacities " + key,
                 )
             counts = [key, tag]
             for n in ("comfort", "sensitivity"):
@@ -421,7 +504,13 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
             )
         eligible = []
         for i, trial in enumerate(trials):
-            option = dict(cfg["targets"][i])
+            rank, setting = divmod(i, len(cfg["targets"]))
+            require(trial.get("assembly_rank", 0) == rank, "Unordered trials")
+            option = dict(cfg["targets"][setting])
+            if "intake_coils" in cfg and "ventilation" in r:
+                option.update(
+                    intake=r["ventilation"]["intake"]["unit"], coil=candidates[rank]
+                )
             if watts is None:
                 option.pop("dry_rh", None)
             require(
@@ -433,12 +522,13 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather):
                 for c in ("declared", "outdoors")
             ]
             if all(not q["issues"] for q in v):
-                eligible.append((max(q["hvac_kwh"] for q in v), i))
-        win = min(eligible)[1] if eligible else 0
+                eligible.append((rank, max(q["hvac_kwh"] for q in v), i))
+        win = min(eligible)[2] if eligible else 0
         require(
             study["decisions"][key]["trial"] == win
             and trials[win]["controls"][tag] == t
-            and study["decisions"][key]["feasible_trials"] == [i for _, i in eligible],
+            and study["decisions"][key]["feasible_trials"]
+            == [i for _, _, i in eligible],
             "Control decision " + tag,
         )
     if "revision" not in issue:

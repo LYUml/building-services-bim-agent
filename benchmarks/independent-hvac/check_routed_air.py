@@ -432,7 +432,7 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         for line in texts.values():
             values = [v for _, v in sorted(line)]
             if name.startswith("M-9"):
-                if len(values) in (8, 10) and values[:2] != ["Room", "Unit"]:
+                if len(values) in (8, 10, 12) and values[:2] != ["Room", "Unit"]:
                     require(values[0] not in controls, "Duplicate control row")
                     controls[values[0]] = values
                 continue

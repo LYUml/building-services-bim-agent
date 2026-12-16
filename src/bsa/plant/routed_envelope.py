@@ -25,7 +25,7 @@ def validate(spec):
     fields(
         s,
         "station notes epw_sha256 zone_timesteps_per_hour shgc light_w_m2 equipment_w_m2 gain_fraction_off awake_hours operating_hours met summer_clo winter_clo vr_ms sensitivity_ms pmv_limit ppd_limit comfort_fraction unmet_h_limit base_heating_cop base_cooling_cop min_coil_c max_coil_c outdoor_w filter targets",
-        "humidity",
+        "humidity intake_coils",
     )
     if not {"thermal", "fan_control"} <= spec.keys():
         raise ValueError("Annual design requires room exposure and fan selections")
@@ -39,9 +39,10 @@ def validate(spec):
         raise ValueError("Identify one station, fan condition and control assumptions")
     program.validate_hours(s)
     check_targets(s["targets"], spec["thermal"])
-    from . import routed_moisture
+    from . import routed_moisture, routed_intake
 
     routed_moisture.validate(spec)
+    routed_intake.validate(spec)
     for k in set(s) - {
         "notes",
         "station",
@@ -51,6 +52,7 @@ def validate(spec):
         "filter",
         "targets",
         "humidity",
+        "intake_coils",
     }:
         number(
             s[k],

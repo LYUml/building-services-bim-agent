@@ -118,6 +118,12 @@ def zone(con, r, b, val, month, on, awake):
         moisture["humidity"] = routed_moisture.summary(s, rh, awake)
         if moisture["humidity"]["exceeded"]:
             issues.append("humidity")
+    if "intake_coils" in s and "Outside" in machines:
+        if (
+            machines["Outside"]["occupied_limited_h"]
+            > s["intake_coils"]["allowance_h"] + 1e-7
+        ):
+            issues.append("intake")
     pending = []
     if oa + 1e-5 < gains["outdoor_lps"]:
         pending.append("outdoor path")

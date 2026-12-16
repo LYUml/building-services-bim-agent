@@ -293,6 +293,30 @@ Every room must meet the humidity test. It counts occupied hourly mean RH above 
 
 The controller calculates the required humidity ratio using occupancy, infiltration and the separately routed supply. It can lower the leaving temperature for a wet coil subject to the original capacity and temperature limits. Only the stated integral resistance option may restore heat after cooling. The maximum temperature drop accounts for its W rating. The annual electrical estimate includes reheat at unity and any extra compressor work. Inspect M-901, the native unit comments, and the report's moisture tables. Check physical fit, actual performance, condensate collection, drainage capacity, controls and electrical service separately. This scope cannot establish site humidity or compliance.
 
+#### Re-select the ventilation coil after annual review
+
+When an intake has approved interchangeable coil options, add `intake_coils` to `simulation`. The following is a hypothetical exercise.
+
+```json
+{
+  "intake_coils": {
+    "basis": "assumption",
+    "source": "Example only. Same cabinet, pressure loss, airflow, COP, access, mounting and fan. Check actual data before selection.",
+    "same_assembly": true,
+    "allowance_h": 0,
+    "options": [
+      {"code":"HX2", "sensible_w":700, "latent_w":600, "cooling_w":1200, "heating_w":1100}
+    ]
+  }
+}
+```
+
+Provide one to three alternatives in preference order after the intake in `ventilation`. Each must preserve all four design ratings. Give each a distinct code of up to eight letters, digits, underscores or hyphens starting with a letter or digit. `Base` denotes the initial unit. Supply explicit project data for any physical change. A different pressure drop, port, fan, clearance, cabinet or efficiency requires a new assembly study.
+
+BSA crosses the seasonal targets with each option. The occupied limit sums the fractional hours when coil outlet temperature misses the requested value by more than 0.01 °C in the simulation, including operation constrained by the coil temperature bounds. It does not establish measured humidity, air distribution or catalogue performance. An option must meet the project allowance on both envelope cases as well as the room conditions. Keep the first eligible assembly and choose its lowest worst-case room electricity. If none qualifies the initial setting stays under review. Check the missing-path flags separately for rooms without an intake.
+
+Inspect `design.json` under `controls`, the reopened intake comment, M-901, `annual.json` and the intake selection tables in the report for initial and selected coils, hours and peak duties. A linked load change keeps unreleased rooms at their earlier selection. Recheck the whole floor after a change.
+
 ### Plan a cooling test and review simultaneous readings
 
 The room layout issue includes `air-test.json` and the station schedules in the performance PDF. The JSON keeps the native IDs, circuit ports, terminal and weather locations, flow targets, fan pressure rise and room sample points. Values in the traverse are blank. A missing 12-point set requires a site plan. Verify access, obstructions, test planes and representative locations before sampling. Reissue the map after any change, even if the marks look the same.

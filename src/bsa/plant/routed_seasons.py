@@ -13,12 +13,21 @@ def drawings(plan, receipt, header):
         "Room targets in deg C    /    Airflow in m3/h    /    Local standard time"
     )
     humidity = cfg.get("humidity")
+    coils = cfg.get("intake_coils")
     rows = []
     for k, r in sorted(t["issued"].items()):
         tag = r["unit"]
         if receipt["items"][tag]["selection"] != plan["nodes"][tag]["selection"]:
             raise ValueError("Unconfirmed native thermostat note " + tag)
         z = plan["controls"][tag]
+        if "coil" in z:
+            intake = r["ventilation"]["intake"]["unit"]
+            if (
+                intake != z["intake"]
+                or receipt["items"][intake]["selection"]
+                != plan["nodes"][intake]["selection"]
+            ):
+                raise ValueError("Unconfirmed native intake selection " + intake)
         rows.append(
             [
                 k,
@@ -39,6 +48,7 @@ def drawings(plan, receipt, header):
                     if humidity
                     else []
                 ),
+                *([z.get("intake", "-"), z.get("coil", "-")] if coils else []),
             ]
         )
     for start in range(0, len(rows), 24):
@@ -68,7 +78,11 @@ def drawings(plan, receipt, header):
             14,
             468,
             808,
-            [0, 80, 155, 215, 318, 407, 496, 578, 655, 731]
+            [0, 61, 124, 179, 265, 345, 412, 479, 537, 607, 673, 738]
+            if humidity and coils
+            else [0, 76, 153, 218, 318, 407, 496, 578, 655, 731]
+            if coils
+            else [0, 80, 155, 215, 318, 407, 496, 578, 655, 731]
             if humidity
             else [0, 103, 187, 277, 388, 500, 607, 700],
             [
@@ -81,6 +95,7 @@ def drawings(plan, receipt, header):
                 "Oct-Apr",
                 "Filter",
                 *(["Dry RH %", "Heat W"] if humidity else []),
+                *(["Intake", "Coil"] if coils else []),
             ],
             rows[start : start + 24],
             14,
@@ -290,6 +305,47 @@ def pages(book, plan, annual):
                     "Rated W",
                     "Peak W",
                     "kWh",
+                ],
+                rows,
+            )
+        if "intake_coils" in cfg:
+            settings = cfg["intake_coils"]
+            rows = []
+            for key, x in a["rooms"].items():
+                if "Outside" not in x["units"]:
+                    continue
+                prev = annual["trials"][0]["cases"][case]["result"]["rooms"][key]
+                first = prev["units"]["Outside"]
+                unit = x["units"]["Outside"]
+                rows.append(
+                    [
+                        key,
+                        unit["tag"],
+                        first["coil"],
+                        unit["coil"],
+                        f"{first['occupied_limited_h']:.2f}",
+                        f"{unit['occupied_limited_h']:.2f}",
+                        f"{unit['peak']['sensible_w']:.1f} / {unit['sensible_w']:.1f}",
+                        f"{unit['peak']['latent_w']:.1f} / {unit['latent_w']:.1f}",
+                        f"{unit['peak']['cooling_w']:.1f} / {unit['cooling_w']:.1f}",
+                        f"{unit['peak']['heating_w']:.1f} / {unit['heating_w']:.1f}",
+                    ]
+                )
+            book.rows(
+                case.title() + "    /    Intake coil selection",
+                f"Occupied hours outside supply target. Limit {settings['allowance_h']:g} h. Peak / rating in W. Basis {settings['basis']}. Confirm fit, pressure drop and COP.",
+                [42, 88, 143, 205, 266, 321, 383, 492, 593, 699],
+                [
+                    "Room",
+                    "Intake",
+                    "Initial",
+                    "Coil",
+                    "Initial h",
+                    "Final h",
+                    "Sensible",
+                    "Latent",
+                    "Cooling",
+                    "Heating",
                 ],
                 rows,
             )

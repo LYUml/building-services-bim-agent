@@ -125,7 +125,15 @@ def verify(source, elements, losses, selected, cells, fields, *, humidity=None):
             f" | {name} {option} {q:.1f} m3/h {'/'.join(speeds)} clean/loaded"
         )
         result[name] = dict(selected=option, volume_m3h=q, spare_pa=spare, **points)
+    coils = {
+        t["intake"]: t["coil"]
+        for t in source.get("controls", {}).values()
+        if "coil" in t
+    }
+    require(coils.keys() <= notes.keys(), "Unidentified annual intake")
     for unit, note in notes.items():
+        if unit in coils:
+            note += " | Coil " + coils[unit]
         if unit in source.get("controls", {}):
             t = source["controls"][unit]
             note += f" | Summer {t['summer']:.2f} Winter {t['winter']:.2f} C"

@@ -13,6 +13,7 @@ from . import (
     routed_control,
     routed_balance,
     routed_moisture,
+    routed_intake,
 )
 from .issue import digest, save
 
@@ -29,8 +30,10 @@ INDEX = "annual.json"
 
 
 def run_case(root, rooms, b, weather, exe, targets):
+    rooms = deepcopy(rooms)
     for r in rooms:
         r["targets"] = targets[r["machines"]["Local"]["tag"]]
+        routed_intake.apply(r, b["simulation"])
     site = energy.weather(weather, b)
     model = routed_control.model(rooms, b, site)
     done = energy.execute(root, weather, exe, model, expand=False)
@@ -63,8 +66,8 @@ def cases(out, inputs, weather, exe, controls):
 
 
 def choose(trials, units):
-    """Require both weather-boundary cases and both speeds. Preserve the
-    starting setting on failure. No credit for a missing PMV or missing path.
+    """Require both envelopes and both speeds. Try approved intake coils in
+    order, keeping the original if feasible. Leave scope gaps for review.
     """
     answer = {}
     for key, unit in units.items():
@@ -75,14 +78,16 @@ def choose(trials, units):
             ]
             if any(r["issues"] for r in rooms):
                 continue
-            options.append((max(r["hvac_kwh"] for r in rooms), i))
-        winner = min(options)[1] if options else 0
+            options.append(
+                (t.get("assembly_rank", 0), max(r["hvac_kwh"] for r in rooms), i)
+            )
+        winner = min(options)[2] if options else 0
         answer[key] = dict(
             unit=unit,
             trial=winner,
             targets=trials[winner]["controls"][unit],
-            feasible_trials=sorted(i for _, i in options),
-            reason="lowest worst-case room electricity within both comfort and unmet limits"
+            feasible_trials=sorted(i for _, _, i in options),
+            reason="first feasible assembly, lowest worst-case room electricity within project criteria"
             if options
             else "no complete thermal pass, retain initial control for review",
         )
@@ -100,19 +105,28 @@ def prepare(out, data, plan, weather, prior, released):
         room_air=True
     )[0]
     units = {r["id"]: r["machines"]["Local"]["tag"] for r in rooms}
-    devices = {r["id"]: r["machines"]["Local"] for r in rooms}
     locked = {k: v for k, v in units.items() if k not in released}
-    if any(prior.get(tag) not in cfg["targets"] for tag in locked.values()):
-        raise ValueError("Missing prior room control")
+    proposals = list(routed_intake.trials(cfg))
+
+    def setting(r, option, target):
+        t = routed_moisture.control(target, r["machines"]["Local"])
+        return routed_intake.target(r, cfg, option, t)
+
+    for r in rooms:
+        if r["id"] in locked and prior.get(locked[r["id"]]) not in [
+            setting(r, option, target) for _, option, target in proposals
+        ]:
+            raise ValueError("Missing prior room control")
     trials = []
-    for i, target in enumerate(cfg["targets"]):
+    for i, (rank, option, target) in enumerate(proposals):
         controls = {
-            tag: prior[tag]
-            if k in locked
-            else routed_moisture.control(target, devices[k])
-            for k, tag in units.items()
+            units[r["id"]]: prior[locked[r["id"]]]
+            if r["id"] in locked
+            else setting(r, option, target)
+            for r in rooms
         }
         record = dict(
+            assembly_rank=rank,
             controls=controls,
             cases=cases(out / "annual" / str(i), inputs, weather, exe, controls),
         )
@@ -157,6 +171,8 @@ def apply(plan, source, study):
             plan["nodes"][tag]["selection"] += (
                 f" | Dry {t['dry_rh']:.1f}% RH Electric {rating:.1f} W"
             )
+    for tag, note in routed_intake.notes(targets).items():
+        plan["nodes"][tag]["selection"] += note
     source["controls"] = deepcopy(targets)
     plan["controls"] = deepcopy(targets)
 
@@ -165,7 +181,7 @@ def replay(out, data, plan, receipt, weather, exe, study):
     targets = study["controls"]
     if targets != plan["controls"] or any(
         receipt["items"][k]["selection"] != plan["nodes"][k]["selection"]
-        for k in targets
+        for k in (*targets, *routed_intake.notes(targets))
     ):
         raise ValueError("Annual controls changed on native reopen")
     results = cases(
@@ -232,7 +248,7 @@ def sealed(folder, proof, plan):
     cfg = plan["room_layout"]["brief"]["simulation"]
     if (
         s["controls"] != plan["controls"]
-        or len(s["trials"]) != len(cfg["targets"])
+        or len(s["trials"]) != len(list(routed_intake.trials(cfg)))
         or s["epw_sha256"] != cfg["epw_sha256"]
     ):
         raise ValueError("Unbound annual settings")
