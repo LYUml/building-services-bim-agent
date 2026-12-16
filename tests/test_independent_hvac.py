@@ -258,7 +258,21 @@ def test_separate_visual_observations_before_joining_provenance(tmp_path):
             doc.close()
         last = seals.finish(root, draw, phase, start)
     packet = tmp_path / "anonymous"
-    anchor = visual_review.prepare(root, draw, last, packet)
+    preview = tmp_path / "private-preview"
+    seal = visual_review.prepare(root, draw, last, preview)
+    screen = seals.read(root / "private/screen-template.json")
+    inspection = tmp_path / "screen.json"
+    put(inspection, screen)
+    with pytest.raises(ValueError, match="page inspection"):
+        visual_review.dispatch(root, seal, preview, inspection, packet)
+    assert not packet.exists()
+    for item in screen["pages"].values():
+        item["status"] = "clear"
+    put(inspection, screen)
+    anchor = visual_review.dispatch(root, seal, preview, inspection, packet)
+    assert seals.index(preview) == seals.index(packet)
+    with pytest.raises(ValueError, match="repeated"):
+        visual_review.dispatch(root, seal, preview, inspection, tmp_path / "another")
     with pytest.raises(ValueError, match="Lock visual"):
         seals.lock_review(root, draw, last, {})
     notes = tmp_path / "feedback"
@@ -404,7 +418,11 @@ def test_both_rounds_keep_failed_entries_and_verify_every_review(study, tmp_path
     ]
     assert not seals.read(root / "initial.json")["attempts"]["case-1A"]["files"]
     packet = tmp_path / "anonymous"
-    anchor = visual_review.prepare(root, d, last, packet)
+    preview = tmp_path / "private-preview"
+    token = visual_review.prepare(root, d, last, preview)
+    template = root / "private/screen-template.json"
+    assert seals.read(template)["pages"] == {}
+    anchor = visual_review.dispatch(root, token, preview, template, packet)
     notes = tmp_path / "feedback"
     for card in packet.glob("*/*/pages.json"):
         put(
