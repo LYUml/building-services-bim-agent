@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/d3/d3-hierarchy",
+  "version": "v3.1.2",
+  "commit": "7bea49efdc1093b28a8d60d2f8717d8a17803564",
+  "license": "ISC",
+  "copyright": "Copyright 2010-2021 Mike Bostock",
+  "upstream_files": {
+    "src/cluster.js": "06749bef7e7507b2cb3658fb369df93922f2867ef53c4840af39b7eb540bd628",
+    "LICENSE": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+  },
+  "modified": "Adapted the d3-hierarchy cluster first walk in duct_cluster.py. Use duct marks and ordered adjacency lists. Reject repeated and disconnected nodes. Space neighbouring subtrees at 1.25 rows, retain unnormalised coordinates and map to page units in routed_schematic.py. Omit the JavaScript hierarchy API and normalisation walk. The licence is retained in the Python module."
+}

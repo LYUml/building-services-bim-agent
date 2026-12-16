@@ -222,7 +222,7 @@ def test_arbitrary_marks_reach_both_native_views(design, monkeypatch):
     for name, doc in routed_sheets.drawings(
         plan, {"items": {**plan["nodes"], **plan["ducts"]}}
     ):
-        assert name in ("M-101", "M-601")
+        assert name in ("M-101", "M-201", "M-601")
         assert doc["units"] == "mm"
         texts = [r["text"] for r in doc["entities"] if r["kind"] == "text"]
         assert {"Red", "Blue", "AirBack", "Short", "Inlet"} <= set(texts)

@@ -662,6 +662,14 @@ The author splits shared room edges at junctions and issues each common segment 
 
 `Air performance.pdf` gives the model hash, calculated design-point losses, balancing duties and material trade-offs. It includes external services and previous-issue comparisons where applicable. The author reads the printed tables back and records the PDF hash and page count in `routed-issue.json`. Keep this file and the original report for subsequent changes. The pressure table in M-601 starts from the smallest permitted hydraulic sizes for the selected layout. The report reference instead uses a complete sizing run without the protected margin.
 
+### Trace each air circuit and gravity connection
+
+Both `bsa_author_air_network` and the routed branch of `bsa_deliver_hvac` issue schematics starting at M-201. Follow the arrow on each marked duct for airflow. Read the diameter and volume below it. Match the marks to the straight runs from M-601 onward and to the editable Revit elements. A repeated fitting between panels connects the same tree. Each circuit has one selected index endpoint. The path pressure gives the calculated loss. Trim indicates the additional balancing resistance required. Verify available pressure, damper authority and terminal measurements separately.
+
+M-301 onward show direct gravity lines through identified wall openings. Follow the centreline from the indoor unit to the proposed air break. The aligned dimension measures the sloping distance between reopened ports. Use the horizontal run and fall in the table to check gradient. Review the wall cut, clearance below the unit and insulation against the floor plan, M-401 register and matching service detail from M-501 onward. The section covers the local service band only. Survey structure and downstream disposal before agreeing a penetration or trap.
+
+The independent package check compares the reopened diagrams to physical routes and checks the drain axes, levels, schedule and unmodified dimensions. A missing continuation, reversed arrow, altered pressure or detached dimension requires investigation. Keep the plots for visual review.
+
 ### Replay the native files
 
 Use `bsa_reopen_hvac` with the issued model and **all** DWGs, or run the following from a source checkout. Use a fresh output path and supply the paths to the licensed hosts and runner. Adjust the sheet list to the issue. The last command runs a separate read-only checker on the observed native data. It checks the selected circuits under turbulent flow. It does not grant blind comparison credit.

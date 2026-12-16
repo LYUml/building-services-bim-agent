@@ -518,6 +518,16 @@ def verify(
         ),
         flows=[r["flows"] for r in reports],
         **(
+            dict(drain_sections=[r.get("drain_sections") for r in reports])
+            if any("drain_sections" in r for r in reports)
+            else {}
+        ),
+        **(
+            dict(air_schematics=[r.get("air_schematics") for r in reports])
+            if any("air_schematics" in r for r in reports)
+            else {}
+        ),
+        **(
             dict(full_split_review=[r.get("full_split_review") for r in reports])
             if any("full_split_review" in r for r in reports)
             else {}

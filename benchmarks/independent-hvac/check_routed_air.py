@@ -404,6 +404,8 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
     controls = {}
     ceilings = {}
     runs = {}
+    diagrams, graphed, index_paths = {}, set(), {}
+    sections = {}
     for i, path in enumerate(files, 1):
         name = path.parent.name
         entry = issue["drawings"][name]
@@ -413,6 +415,22 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
             "Drawing hash " + name,
         )
         drawing = ezdxf.readfile(capture / f"sheet-{i:02}/source-export.dxf")
+        if name.startswith("M-3"):
+            sections[name] = drawing
+            continue
+        if name.startswith("M-2"):
+            from check_routed_schematic import sheet
+
+            diagrams[name] = sheet(
+                drawing,
+                source,
+                read(folder / "plan.json")["room_numbers"],
+                rows,
+                losses,
+                graphed,
+                index_paths,
+            )
+            continue
         texts = defaultdict(list)
         for t in drawing.modelspace().query('TEXT[layer=="H-NOTE"]'):
             texts[round(t.dxf.insert.y, 3)].append(
@@ -467,6 +485,13 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
                 require(values[0] not in heads, "Duplicate pressure row")
                 heads[values[0]] = values
     service_marks = set()
+    if diagrams or "air_schematics" in issue:
+        require(
+            sorted(diagrams) == issue["air_schematics"]
+            and graphed == rows.keys()
+            and index_paths.keys() == losses.keys(),
+            "Schematic sheets, duct or index coverage",
+        )
     drains = {}
     if "services" in source:
         import check_routed_lines
@@ -644,6 +669,17 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         )
         if cuts:
             report["duct_openings"] = cuts
+        if sections or "drain_sections" in issue:
+            import check_routed_sections
+
+            require(sorted(sections) == issue["drain_sections"], "Drain section list")
+            report["drain_sections"] = check_routed_sections.verify(
+                sections,
+                source,
+                native,
+                cuts,
+                read(folder / "plan.json")["room_numbers"],
+            )
     if (
         (weather is not None and "annual" not in issue)
         or "exterior" in source
@@ -792,6 +828,15 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
         duct_m=check["duct_m"],
         losses_pa={k: max(v.values()) for k, v in losses.items()},
         duct_rows=len(rows),
+        **(
+            dict(
+                air_schematics=dict(
+                    panels=diagrams, ducts=len(graphed), indices=index_paths
+                )
+            )
+            if diagrams
+            else {}
+        ),
         **(dict(pipe_rows=len(pipes), gravity=drains) if pipes else {}),
         dimensions=[d for s in check["sheets"] for d in s["linear"]],
         field_verified=False,

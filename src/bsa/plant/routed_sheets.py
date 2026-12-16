@@ -57,11 +57,12 @@ def floor_parts(plan, index):
     return nodes, ducts
 
 
-def check_marks(doc, path):
+def check_marks(doc, path, *, layers=None):
     """Check native leader lines and the crossed opening reserves at full scale."""
     from collections import Counter
 
-    layers = {"H-NOTE", "H-CUT", "H-ACCESS", "H-EDGE", "H-PASS"}
+    if layers is None:
+        layers = {"H-NOTE", "H-CUT", "H-ACCESS", "H-EDGE", "H-PASS"}
 
     def point(p):
         return (round(p[0], 5), round(p[1], 5))
@@ -500,11 +501,13 @@ def register_pages(rows, summary):
 
 
 def drawings(plan, receipt):
-    from . import routed_penetrations
+    from . import routed_penetrations, routed_schematic, routed_sections
 
     for i in range(len(plan["levels"])):
         name = "M-" + str(101 + i)
         yield name, floor(plan, receipt, i, name)
+    yield from routed_schematic.drawings(plan, receipt, cover(plan, register=True))
+    yield from routed_sections.drawings(plan, receipt, cover(plan))
     yield from routed_penetrations.drawings(plan, cover(plan))
     if "services" in plan:
         from . import routed_details

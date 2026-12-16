@@ -435,6 +435,22 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                 spans = {k[5:]: v for k, v in dims.items() if k.startswith("span/")}
                 if spans:
                     docs[name]["terminal_spans_mm"] = spans
+            elif name.startswith("M-2"):
+                docs[name]["schematic_edges"] = routed_sheets.check_marks(
+                    doc,
+                    target / "reopened/source-export.dxf",
+                    layers={"H-UNIT", "H-SUPPLY", "H-EXTRACT"},
+                )
+            elif name.startswith("M-3"):
+                from . import routed_sections
+
+                export = target / "reopened/source-export.dxf"
+                docs[name]["section_edges"] = routed_sheets.check_marks(
+                    doc,
+                    export,
+                    layers={"A-WALL", "H-UNIT", "H-PIPE-AXIS", "H-PIPE-C", "H-INSUL"},
+                )
+                routed_sections.check(export)
             elif name.startswith("M-4"):
                 from . import routed_penetrations
 
@@ -523,6 +539,8 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
             recovered_sections=len(plan.get("section_recovery", {}).get("changes", {})),
             checks=checks,
             drawings=docs,
+            air_schematics=sorted(k for k in docs if k.startswith("M-2")),
+            drain_sections=sorted(k for k in docs if k.startswith("M-3")),
             pressure_revisions=sum(
                 len(r["changes"]) for r in plan["pressure"].values()
             ),
