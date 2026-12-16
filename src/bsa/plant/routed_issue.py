@@ -17,6 +17,7 @@ from . import (
     native,
     routed_air,
     routed_context,
+    routed_levels,
     routed_piping,
     routed_report,
     routed_response,
@@ -211,10 +212,13 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 fixed_returns=order.get("fixed_returns", []),
                 ceiling_reserves=order.get("ceiling_reserves"),
             )
+            source, lowering = routed_levels.adjust(source, previous, order)
             save(out / "design.json", source)
         design_hash = digest(out / "design.json")
         stage = "design"
         plan = build(model, source, hashes[0])
+        if revise_from is not None and lowering:
+            plan["lowering"] = lowering
         plan["design_sha256"] = design_hash
         save(out / "plan.json", plan)
         unchanged()
@@ -244,6 +248,7 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 previous_sha256=order["previous_sha256"],
                 order_sha256=hashes[1],
                 comparison_sha256=digest(out / "revision.json"),
+                **(dict(lowering=lowering) if lowering else {}),
                 affected_circuits=comparison["affected_circuits"],
                 **(
                     dict(fan_changes=comparison["fan_changes"])

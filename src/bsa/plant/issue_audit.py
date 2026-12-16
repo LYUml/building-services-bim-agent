@@ -216,7 +216,7 @@ def verify(plan, capture, graph):
         )
         if plan.get("ceiling_reserves") or capture.get("ceiling_reserves"):
             spatial["ceiling_reserves"] = ceiling_reserve.verify(
-                plan, capture.get("ceiling_reserves", [])
+                plan, capture.get("ceiling_reserves", []), items=tags
             )
     return dict(
         **spatial,

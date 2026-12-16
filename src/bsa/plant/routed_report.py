@@ -543,13 +543,21 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                     for a, b in [(r["before"], r["after"])]
                 ],
             )
+        adjustments = comparison.get("lowering", {})
+        released = {m for item in adjustments.values() for m in item["devices"]}
         rows = []
         for mark, p in sorted(comparison["terminals"].items()):
             a, b = p["before"], p["after"]
             rows.append(
                 [
                     mark,
-                    "Move and balance"
+                    "Lower and balance"
+                    if mark in released and mark in comparison["automatic_returns"]
+                    else "Lower and adjust flow"
+                    if mark in released and mark in comparison["requested"]
+                    else "Ceiling clearance"
+                    if mark in released
+                    else "Move and balance"
                     if mark in comparison["automatic_returns"]
                     and mark in comparison["requested"]
                     else "Return balance"
@@ -567,6 +575,40 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ["Terminal", "Basis", "Prior m3/h", "Issued m3/h", "Movement mm"],
             rows,
         )
+        if adjustments:
+            book.rows(
+                "Elevation changes for ceiling clearance",
+                "All dimensions in mm. A negative prior gap indicates overlap with the new exclusion. Verify access, supports and connections.",
+                [43, 164, 241, 422, 499, 582, 660, 736],
+                [
+                    "Unit",
+                    "Room",
+                    "Governing service",
+                    "Prior gap",
+                    "Required",
+                    "Drop",
+                    "Allowed",
+                    "New gap",
+                ],
+                [
+                    [
+                        unit,
+                        plan["room_numbers"][row["room"]],
+                        row["mark"],
+                        *[
+                            f"{1000 * row[k]:.1f}"
+                            for k in (
+                                "before_m",
+                                "required_m",
+                                "drop_m",
+                                "maximum_m",
+                                "after_m",
+                            )
+                        ],
+                    ]
+                    for unit, row in sorted(adjustments.items())
+                ],
+            )
         if comparison.get("automatic_returns"):
             book.rows(
                 "Return air allocation",
@@ -612,7 +654,9 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                 )
             book.rows(
                 "Fittings moved to keep branches aligned",
-                "Offsets in survey coordinates from the reopened models. Check hangers, access, openings and fittings at the new positions.",
+                "Travel includes any change of elevation. See the unit drop for lowered systems. Verify access, openings, hangers and fittings."
+                if adjustments
+                else "Offsets in survey coordinates from the reopened models. Check hangers, access, openings and fittings at the new positions.",
                 [43, 239, 412, 540, 669],
                 ["Joint", "Connected runs", "East mm", "North mm", "Travel mm"],
                 offsets,
@@ -651,4 +695,32 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ],
             zones,
         )
+        if any("model" in row for row in proof["ceiling_reserves"].values()):
+            book.rows(
+                "Reopened service heights",
+                "Top elevations in m. Gaps in mm. Design checks use the full envelope. Revit solids exclude unmodelled insulation and supports.",
+                [43, 143, 265, 385, 499, 608, 729],
+                [
+                    "Room",
+                    "Members",
+                    "Design top",
+                    "Model top",
+                    "Design gap",
+                    "Model gap",
+                    "Required",
+                ],
+                [
+                    [
+                        plan["room_numbers"][room],
+                        str(len(data["top_by_mark_m"])),
+                        f"{spec['underside_m'] - spec['clearance_m']:+.3f}",
+                        f"{data['top_m']:+.3f}",
+                        f"{spec['clearance_m'] * 1000:.1f}",
+                        f"{data['gap_m'] * 1000:.1f}",
+                        f"{spec['minimum_clearance_m'] * 1000:.1f}",
+                    ]
+                    for room, spec in sorted(plan["ceiling_reserves"].items())
+                    for data in [proof["ceiling_reserves"][room]["model"]]
+                ],
+            )
     return book.finish()

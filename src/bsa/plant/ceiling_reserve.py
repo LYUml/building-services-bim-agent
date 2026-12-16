@@ -112,7 +112,59 @@ def embed(plan):
                 row.update(mark=f"AT Floor {i} {name}", level=i)
 
 
-def verify(plan, observed):
+def family_top(design, item, mark):
+    """Check the recessed casing and collars in the device's own axes."""
+    body = item.get("service_body", {})
+    points = body.get("vertices_m", [])
+    if body.get("unavailable") or not body.get("solids") or len(points) < 8:
+        raise ValueError("Missing native family solid at " + mark)
+    origin = design["xyz"]
+    theta = design.get("angle", 0)
+    c, s = math.cos(theta), math.sin(theta)
+    axes = [[], [], []]
+    for point in points:
+        if len(point) != 3 or not all(math.isfinite(k) for k in point):
+            raise ValueError("Invalid native family vertex at " + mark)
+        x, y, z = [a - b for a, b in zip(point, origin, strict=True)]
+        for edge, offset in zip(axes, (c * x + s * y, c * y - s * x, z), strict=True):
+            edge.append(offset)
+    # The generic recirculation family reserves 12 mm per face around
+    # its central extrusion for collars. No part may exceed the specified box.
+    for axis, extent in zip(axes, design["size"], strict=True):
+        half = extent / 2
+        if any(
+            not half - 0.012 - 1e-5 <= v <= half + 1e-5 for v in (max(axis), -min(axis))
+        ):
+            raise ValueError(
+                "Reopened family differs from the design envelope at " + mark
+            )
+    return max(p[2] for p in points)
+
+
+def model_clearance(plan, items, record, base):
+    """Read solid elevations independently of the nominal clearance check."""
+    tops = {}
+    for mark in record["checked"]:
+        item = items[mark]
+        if mark in plan["nodes"]:
+            tops[mark] = family_top(plan["nodes"][mark], item, mark)
+        else:
+            a, b = item["axis_m"]
+            radius = 0 if math.dist(a[:2], b[:2]) < 1e-6 else item["diameter_mm"] / 2000
+            tops[mark] = max(a[2], b[2]) + radius
+    top = max(tops.values())
+    gap = base - top
+    if not gap >= max(record["minimum_clearance_m"], record["clearance_m"]) - 1e-5:
+        raise ValueError("Insufficient reopened service clearance")
+    return dict(
+        top_m=top,
+        gap_m=gap,
+        top_by_mark_m=tops,
+        governing=sorted(k for k, z in tops.items() if abs(z - top) < 1e-6),
+    )
+
+
+def verify(plan, observed, *, items=None):
     """Verify both horizontal faces of each solid in shared survey coordinates."""
     targets = plan.get("ceiling_reserves", {})
     marks = {r["mark"] for r in targets.values()}
@@ -156,4 +208,8 @@ def verify(plan, observed):
             underside_m=record["lower"][0][2],
             volume_m3=record["volume_m3"],
         )
+        if items is not None:
+            checked[key]["model"] = model_clearance(
+                plan, items, design, checked[key]["underside_m"]
+            )
     return checked

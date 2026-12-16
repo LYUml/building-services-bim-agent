@@ -254,6 +254,39 @@ def ceiling_record(e):
     return result
 
 
+def service_body(e):
+    """Capture planar family solids, including collars, in shared coordinates."""
+    points = set()
+    count = 0
+
+    def solids(geometry):
+        for g in geometry:
+            if isinstance(g, DB.GeometryInstance):
+                for child in solids(g.GetInstanceGeometry()):
+                    yield child
+            elif isinstance(g, DB.Solid) and g.Faces.Size and g.Volume > 0:
+                yield g
+            elif isinstance(g, DB.Mesh):
+                raise ValueError("Unresolved service mesh")
+
+    try:
+        for body in solids(e.get_Geometry(DB.Options())):
+            count += 1
+            if any(not isinstance(f, DB.PlanarFace) for f in body.Faces):
+                raise ValueError("Nonplanar service face")
+            for edge in body.Edges:
+                line = edge.AsCurve()
+                if not isinstance(line, DB.Line):
+                    raise ValueError("Nonlinear service edge")
+                for i in (0, 1):
+                    points.add(tuple(xyz(line.GetEndPoint(i))))
+        if not points:
+            raise ValueError("No solid service body")
+        return dict(solids=count, vertices_m=sorted(points))
+    except Exception as error:
+        return dict(unavailable=str(error))
+
+
 def inventory():
     items, views, links = [], [], []
     systems = evaluate_air_systems(doc) if JOB.get("tables") else []
@@ -288,6 +321,10 @@ def inventory():
             record = describe(e)
             if record is not None:
                 items.append(record)
+    if reserves:
+        for row in items:
+            if row["native_class"] == "FamilyInstance":
+                row["service_body"] = service_body(doc.GetElement(row["unique_id"]))
     return dict(
         schema="reopened-services/1",
         units="metres",

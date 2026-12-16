@@ -165,11 +165,107 @@ def check_returns(old, new, devices, requests, fixed, automatic, fields, numbers
             )
 
 
+def check_lowering(old, order, comparison, captures, fields, numbers, clearances):
+    """Infer each rigid displacement from native equipment and the resulting clearances."""
+    permitted = order.get("max_drop_m", {})
+    records = comparison.get("lowering", {})
+    require(records.keys() <= permitted.keys(), "Unauthorized equipment travel")
+    shifts = {}
+    for name, cap in permitted.items():
+        circuits = {k: c for k, c in old["circuits"].items() if c["unit"] == name}
+        links = {m: r for c in circuits.values() for m, r in c["ducts"].items()}
+        devices = {r[side] for r in links.values() for side in ("a", "b")}
+        marks = devices | links.keys()
+        require(
+            type(cap) in (int, float)
+            and math.isfinite(cap)
+            and cap > 0
+            and {v["system"] for v in circuits.values()} == {"S", "E"}
+            and name not in old.get("services", {})
+            and not devices.intersection(order.get("fixed_joints", []))
+            and len({old["nodes"][m]["floor"] for m in devices}) == 1
+            and all(
+                old["nodes"][m]["kind"] in ("AHU", "joint", "terminal")
+                and "xyz" not in order["terminals"].get(m, {})
+                for m in devices
+            )
+            and all(
+                b[m].get("pinned") is False and not b[m].get("grouped")
+                for b in captures
+                for m in marks
+            )
+            and all(
+                abs(b[m]["axis_m"][0][2] - b[m]["axis_m"][1][2]) < 1e-6
+                for b in captures
+                for m in links
+            ),
+            "Protected lowering assembly " + name,
+        )
+        a, b = [v[name]["origin_m"] for v in captures]
+        drop = a[2] - b[2]
+        gaps = {
+            (room, m): g
+            for room in order["ceiling_reserves"]
+            for m, g in clearances[room].items()
+            if m in marks
+        }
+        require(gaps, "No service in changed exclusion for " + name)
+        lowest = min(gaps.values())
+        required = old["clearance"]["clearance_m"]
+        need = required - (lowest - drop)
+        if name not in records:
+            require(abs(drop) < 1e-6 and need <= 1e-6, "Unrecorded lowering " + name)
+            continue
+        row = records[name]
+        room = row["room"]
+        mark = row["mark"]
+        require(
+            abs(gaps[room, mark] - lowest) < 1e-6
+            and row["devices"] == sorted(devices)
+            and row["ducts"] == sorted(links)
+            and row["circuits"] == sorted(circuits)
+            and need > 0
+            and 0 < drop <= cap + 1e-7
+            and abs(drop - round(drop, 3)) < 1e-7
+            and -1e-7 <= drop - need < 0.0010001,
+            "Minimum assembly travel " + name,
+        )
+        values = (lowest - drop, required, drop, cap, lowest)
+        keys = ("before_m", "required_m", "drop_m", "maximum_m", "after_m")
+        require(
+            all(abs(row[k] - v) < 1e-6 for k, v in zip(keys, values, strict=True)),
+            "Clearance calculation " + name,
+        )
+        table = [name, numbers[room], mark, *[f"{v * 1000:.1f}" for v in values]]
+        require(
+            sum(fields[i : i + 8] == table for i in range(len(fields) - 7)) == 1,
+            "Printed lowering " + name,
+        )
+        shifts.update(dict.fromkeys(devices, row["drop_m"]))
+    return shifts
+
+
 def compare_values(
-    old, new, order, comparison, inventory, fields, numbers=None, surveyed=None
+    old,
+    new,
+    order,
+    comparison,
+    inventory,
+    fields,
+    numbers=None,
+    surveyed=None,
+    clearances=None,
 ):
     ceilings = order.get("ceiling_reserves", {})
     expected = dict(old)
+    shifts = check_lowering(
+        old, order, comparison, inventory, fields, numbers, clearances
+    )
+    expected["nodes"] = dict(old["nodes"])
+    for tag, distance in shifts.items():
+        n = old["nodes"][tag]
+        x, y, z = n["xyz"]
+        expected["nodes"][tag] = dict(n, xyz=[x, y, z - distance])
     if ceilings:
         expected["ceiling_reserves"] = old.get("ceiling_reserves", {}) | ceilings
     changes = comparison.get("ceiling_changes", {})
@@ -242,7 +338,7 @@ def compare_values(
         if n["kind"] == "terminal":
             edit = requests.get(name, {})
             require(
-                math.dist(b, edit.get("xyz", n["xyz"])) < 1e-5
+                math.dist(b, edit.get("xyz", expected["nodes"][name]["xyz"])) < 1e-5
                 and math.dist(step, difference(nxt["label"], n["label"])) < 1e-5,
                 "Terminal motion " + name,
             )
@@ -277,7 +373,7 @@ def compare_values(
                 and row["ducts"] == links
                 and math.dist(a, row["before"]) < 1e-5
                 and math.dist(b, row["after"]) < 1e-5
-                and abs(step[2]) < 1e-6,
+                and abs(step[2] + shifts.get(name, 0)) < 1e-6,
                 "Joint record " + name,
             )
             dx, dy = [1000 * x for x in step[:2]]
@@ -297,7 +393,10 @@ def compare_values(
                 "Printed displacement " + name,
             )
         else:
-            require(math.hypot(*step) < 1e-6, "Moved locked device " + name)
+            require(
+                math.dist(step, [0, 0, -shifts.get(name, 0)]) < 1e-6,
+                "Unexpected equipment motion " + name,
+            )
     require(
         travel.keys() == moves.keys() and balanced == automatic.keys(),
         "Movement register",
@@ -311,6 +410,7 @@ def compare_values(
     return dict(
         duct_axes=count,
         travel_mm=travel,
+        **(dict(lowered_mm={k: 1000 * v for k, v in shifts.items()}) if shifts else {}),
         automatic_returns=sorted(balanced),
         room_balances=len(rooms),
     )
@@ -323,6 +423,9 @@ def verify(model, order, previous, first_capture, changed, last_capture):
     detail = read(changed / "revision.json")
     require(
         link["automatic_returns"] == detail["automatic_returns"]
+        and link.get("lowering", {})
+        == detail.get("lowering", {})
+        == read(changed / "plan.json").get("lowering", {})
         and link.get("ceiling_changes", {}) == detail.get("ceiling_changes", {})
         and link.get("fixed_returns", []) == ref.get("fixed_returns", [])
         and link.get("return_method") == detail.get("return_method")
@@ -340,7 +443,12 @@ def verify(model, order, previous, first_capture, changed, last_capture):
     reports = []
     for folder, capture in ((previous, first_capture), (changed, last_capture)):
         design = folder / "design.json"
-        reports.append(check_routed_air.verify(model, design, folder, capture))
+        clearances = {}
+        reports.append(
+            check_routed_air.verify(
+                model, design, folder, capture, clearances=clearances
+            )
+        )
         designs.append(read(design))
         inventory.append(
             {v["mark"]: v for v in read(capture / "services.json")["elements"]}
@@ -362,6 +470,7 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         fields,
         read(changed / "plan.json")["room_numbers"],
         reports[0].get("ceiling_surfaces"),
+        clearances,
     )
     return dict(
         **result,

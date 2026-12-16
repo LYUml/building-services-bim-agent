@@ -16,7 +16,9 @@ import ports
 from parity import require, read, sha
 
 
-def ceiling_check(source, native, numbers, register, fields):
+def ceiling_check(
+    source, native, numbers, register, fields, *, clearances=None, proof=None
+):
     """Rebuild the cap from measured room outlines, solid faces and issued service positions."""
     import shapely as sh
     from shapely import affinity
@@ -57,6 +59,8 @@ def ceiling_check(source, native, numbers, register, fields):
                 "Ceiling outline " + room,
             )
         heights = {}
+        model_tops = {}
+        certified = (proof or {}).get(k, {}).get("model")
         for el in native["elements"]:
             name = el["mark"]
             if name in source["nodes"]:
@@ -85,8 +89,26 @@ def ceiling_check(source, native, numbers, register, fields):
                 continue
             if a < top and b > low and area.distance(outline) < clearance - 1e-7:
                 heights[name] = b
+                if name in source["nodes"] and certified is not None:
+                    solid = el.get("service_body", {})
+                    pts = solid.get("vertices_m", [])
+                    require(
+                        solid.get("solids")
+                        and len(pts) >= 8
+                        and all(
+                            a - 1e-5 <= v[2] <= b + 1e-5
+                            and outline.buffer(1e-5).covers(sh.Point(v[:2]))
+                            for v in pts
+                        ),
+                        "Native family envelope " + name,
+                    )
+                    model_tops[name] = max(v[2] for v in pts)
+                else:
+                    model_tops[name] = b
         highest = max(heights.values())
         gap = base - highest
+        if clearances is not None:
+            clearances[k] = {mark: base - top_m for mark, top_m in heights.items()}
         require(
             gap >= clearance - 1e-6 and abs(heights[row[6]] - highest) < 1e-5,
             "Ceiling headroom " + room,
@@ -127,6 +149,34 @@ def ceiling_check(source, native, numbers, register, fields):
             governing=row[6],
             members=len(heights),
         )
+        if certified is not None:
+            vertex_top = max(model_tops.values())
+            observed_gap = block["lower"][0][2] - vertex_top
+            require(
+                certified["top_by_mark_m"].keys() == model_tops.keys()
+                and all(
+                    abs(certified["top_by_mark_m"][m] - h) < 1e-6
+                    for m, h in model_tops.items()
+                )
+                and abs(certified["top_m"] - vertex_top) < 1e-6
+                and abs(certified["gap_m"] - observed_gap) < 1e-6
+                and observed_gap >= clearance - 1e-5,
+                "Reopened solid clearance " + room,
+            )
+            cells = [
+                room,
+                str(len(model_tops)),
+                f"{highest:+.3f}",
+                f"{vertex_top:+.3f}",
+                f"{gap * 1000:.1f}",
+                f"{observed_gap * 1000:.1f}",
+                f"{clearance * 1000:.1f}",
+            ]
+            require(
+                sum(fields[i : i + 7] == cells for i in range(len(fields) - 6)) == 1,
+                "Service heights report " + room,
+            )
+            result[k]["model_gap_m"] = observed_gap
     return result
 
 
@@ -240,7 +290,7 @@ def loss_check(key, circuit, source, inventory, checks):
     return rows, sums
 
 
-def verify(model, design, folder, capture):
+def verify(model, design, folder, capture, *, clearances=None):
     source = read(design)
     issue = read(folder / "routed-issue.json")
     require(
@@ -492,6 +542,8 @@ def verify(model, design, folder, capture):
             read(plan)["room_numbers"],
             ceilings,
             fields,
+            clearances=clearances,
+            proof=issue["native_review"].get("ceiling_reserves"),
         )
     if "fans" in source:
         import check_routed_fans

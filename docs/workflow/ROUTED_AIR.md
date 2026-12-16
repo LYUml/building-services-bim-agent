@@ -56,6 +56,41 @@ For a selected [ceiling-limited section](IFC_ROOM_AIR.md), BSA automatically exc
 
 A change may increase that depth while preserving the soffit. Use the original survey elevation and full precision from plan.json. For example, to reserve an extra 150 mm, add 0.150 to the previous depth in metres. A different soffit or relaxation of the source limit stops the issue. The [independent replay](#replay-the-native-files) checks the surface against the original IFC, the room outline and the reopened solid, schedule and report.
 
+#### Lower a released system if a new restriction conflicts
+
+Equipment stays fixed by default. For a [linked change](#change-a-terminal), add `max_drop_m` only for units whose installation allows the stated downward travel. Use a fresh output directory. The following illustrative order releases the whole recirculation assembly on one unit by up to 50 mm.
+
+```json
+{
+  "schema": "bsa.routed-air-change/1",
+  "previous_sha256": "replace with the previous receipt hash",
+  "source": "Example ceiling revision with permission to lower Unit",
+  "preserve_room_balance": true,
+  "terminals": {},
+  "ceiling_reserves": {
+    "Room1": {
+      "basis": "brief",
+      "source": "Example overhead service reservation",
+      "soffit_m": 3.20,
+      "depth_m": 0.415
+    }
+  },
+  "max_drop_m": {"Unit": 0.050}
+}
+```
+
+Use `bsa_author_air_network` with `revise_from` or the matching CLI. Each eligible unit needs independent horizontal supply and return trees. The calculation sizes the new duties, finds the smallest whole-millimetre drop that clears the changed restrictions at those sizes and moves the connected devices, notes and connection faces together in the new design.json. A clear circuit stays put. Circuits with a protected joint, a requested position, a pinned item, pipe services, a riser or outside connections require separate resolution. The full design must still pass hydraulic, collision, free height and native checks. A failure leaves the preceding issue intact.
+
+Read `lowering` in revision.json for each governing mark, gap before movement, travel allowance and achieved gap. The ceiling schedule uses the full design envelope. The report separately compares it with heights from the reopened model. The reader checks the planar family solids including collars and measures straight round ducts from their axis and diameter. These values exclude unmodelled insulation, hangers and installation tolerances. Check actual access, mounting, acoustic and product limits before accepting a change.
+
+```powershell
+bsa coordination author-air-network building.ifc overhead.json --revise-from First --out Lowered
+bsa coordination reopen-hvac Lowered/Air.rvt --revit $revit --runner $runner --autocad $autocad --out LoweredCheck --dwg Lowered/M-101/Drawing.dwg --dwg Lowered/M-601/Drawing.dwg --dwg Lowered/M-801/Drawing.dwg
+python "$checkout/benchmarks/independent-hvac/check_routed_change.py" building.ifc overhead.json First FirstCheck Lowered LoweredCheck
+```
+
+Use all issued DWGs in each capture. The last command requires the independent capture of the earlier issue as well.
+
 Add `ceiling_reserves` to the routed design or [linked order](#change-a-terminal). Use the design room key. The following example sets aside 150 mm below an assumed horizontal soffit at survey elevation +5.700 m. The lower limit for the exclusion is +5.550 m. With a project clearance of 20 mm the top of the air service must stay at or below +5.530 m.
 
 ```json

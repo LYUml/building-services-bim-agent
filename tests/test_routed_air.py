@@ -1441,6 +1441,211 @@ def test_ceiling_zone_cannot_move_fixed_equipment(design):
         issue.fit(net.size_network(design), survey(), design)
 
 
+def captured_assembly(plan):
+    observed = mock_reopened(plan)
+    for tag, row in plan["nodes"].items():
+        observed["items"].setdefault(tag, dict(xyz=row["xyz"][:]))
+    for row in observed["items"].values():
+        row["pinned"] = False
+    return observed
+
+
+def released_assembly(design):
+    branch = design["circuits"]["Primary"]["ducts"]["Short"]
+    branch.update(start=[5.02, 4.2, 2.65], end=[5.02, 5.8, 2.65])
+    before = issue.fit(net.size_network(design), survey(), design)
+    prior = (design, before, captured_assembly(before))
+    order = dict(
+        previous_sha256="a" * 64,
+        source="Test changed soffit",
+        terminals={},
+        preserve_room_balance=True,
+        max_drop_m=dict(Unit=0.1),
+        ceiling_reserves={
+            "101": dict(basis="brief", source="Test", soffit_m=3.2, depth_m=0.3903)
+        },
+    )
+    return prior, order
+
+
+def test_minimal_drop_moves_all_released_nodes_and_eccentric_faces(design):
+    from bsa.plant import routed_levels
+
+    prior, o = released_assembly(design)
+    original = copy.deepcopy(prior)
+    base, auto = revision.amend(
+        design, prior[1], {}, ceiling_reserves=o["ceiling_reserves"]
+    )
+    proposed, correction = routed_levels.adjust(base, prior, o)
+    assert prior == original
+    assert base["nodes"]["Unit"]["xyz"][2] == 2.65
+    assert correction["Unit"]["drop_m"] == 0.061
+    assert correction["Unit"]["after_m"] == pytest.approx(0.0207)
+    after = issue.fit(net.size_network(proposed), survey(), proposed)
+    after["lowering"] = correction
+    for k, n in after["nodes"].items():
+        assert n["xyz"][2] == pytest.approx(2.589)
+        if "label" in n:
+            assert n["label"][2] == pytest.approx(2.589)
+    assert after["ducts"]["Short"]["start"] == pytest.approx([5.02, 4.2, 2.589])
+    assert after["pressure"] == prior[1]["pressure"]
+    live = captured_assembly(after)
+    delta = revision.compare(prior, after, live, o, auto)
+    assert delta["affected_circuits"] == ["Primary", "Return"]
+    assert delta["unchanged_terminals"] == 0
+    assert delta["moved_joints"]["Tap"]["after"][2] == pytest.approx(2.589)
+    live["items"]["Blue"]["xyz"][2] += 0.002
+    with pytest.raises(ValueError, match="native elevation"):
+        revision.compare(prior, after, live, o, auto)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "allowance",
+        "headroom",
+        "pipe",
+        "pinned",
+        "fixed",
+        "explicit",
+        "unknown",
+        "bad",
+        "empty",
+        "riser",
+    ],
+)
+def test_lowering_stops_at_anchors_or_insufficient_authority(design, reason):
+    from bsa.plant import routed_levels
+
+    prior, o = released_assembly(design)
+    if reason == "allowance":
+        o["max_drop_m"]["Unit"] = 0.0603
+    if reason == "headroom":
+        o["ceiling_reserves"]["101"]["depth_m"] = 0.7
+        o["max_drop_m"]["Unit"] = 0.5
+    if reason == "pipe":
+        design["services"] = {"Unit": {}}
+    if reason == "pinned":
+        prior[2]["items"]["Far"]["pinned"] = True
+    if reason == "fixed":
+        o["fixed_joints"] = ["Tap"]
+    if reason == "explicit":
+        o["terminals"] = {"Blue": dict(xyz=[9.1, 4, 2.65])}
+    if reason == "unknown":
+        o["max_drop_m"] = {"Other": 0.1}
+    if reason == "bad":
+        o["max_drop_m"]["Unit"] = True
+    if reason == "empty":
+        o["max_drop_m"] = {}
+    if reason == "riser":
+        design["nodes"]["Blue"]["xyz"] = [5, 4, 4.5]
+    frozen = copy.deepcopy(prior)
+    with pytest.raises(ValueError):
+        routed_levels.adjust(design, prior, o)
+    assert prior == frozen
+
+
+def test_no_deficit_retains_existing_level(design):
+    from bsa.plant import routed_levels
+
+    prior, o = released_assembly(design)
+    o["ceiling_reserves"]["101"]["depth_m"] = 0.2
+    assert routed_levels.adjust(design, prior, o) == (design, {})
+
+
+@pytest.mark.parametrize("angle", [0, 0.5, math.pi / 2])
+def test_reopened_family_includes_collars_and_protects_design_envelope(angle):
+    from bsa.plant import ceiling_reserve
+
+    n = dict(xyz=[1, 2, 2.4], size=[0.5, 0.2, 0.22], angle=angle)
+
+    def vertices(x, y, z):
+        c, s = math.cos(angle), math.sin(angle)
+        return [
+            [1 + a * c - b * s, 2 + a * s + b * c, 2.4 + h]
+            for a, b, h in itertools.product((-x, x), (-y, y), (-z, z))
+        ]
+
+    points = vertices(0.238, 0.088, 0.098)
+    air = dict(
+        service_body=dict(solids=2, vertices_m=points + vertices(0.25, 0.08, 0.08))
+    )
+    duct = dict(axis_m=[[0, 2, 2.4], [0.75, 2, 2.4]], diameter_mm=160)
+    record = dict(checked=["Unit", "DA"], minimum_clearance_m=0.020, clearance_m=0.030)
+    plan = dict(nodes={"Unit": n})
+    info = ceiling_reserve.model_clearance(plan, dict(Unit=air, DA=duct), record, 2.54)
+    assert info["gap_m"] == pytest.approx(0.042)
+    assert info["governing"] == ["Unit"]
+    for bad in [
+        None,
+        [],
+        vertices(0.238, 0.088, 0.112),
+        vertices(0.252, 0.088, 0.098),
+        vertices(0.13, 0.08, 0.05),
+        points + [[0, 0, math.nan]],
+    ]:
+        body = (
+            {"solids": 1, "vertices_m": bad}
+            if bad is not None
+            else {"unavailable": "curved"}
+        )
+        with pytest.raises(ValueError, match="family"):
+            ceiling_reserve.family_top(n, dict(service_body=body), "Unit")
+    with pytest.raises(ValueError, match="service clearance"):
+        ceiling_reserve.model_clearance(plan, dict(Unit=air, DA=duct), record, 2.51)
+
+
+def test_independent_audit_requires_limit_evidence_and_smallest_travel(
+    design, monkeypatch
+):
+    from bsa.plant import routed_levels
+
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    from check_routed_change import check_lowering
+
+    prior, order = released_assembly(design)
+    changed, _ = revision.amend(
+        design, prior[1], {}, ceiling_reserves=order["ceiling_reserves"]
+    )
+    source, moves = routed_levels.adjust(changed, prior, order)
+    after = issue.fit(net.size_network(source), survey(), source)
+    frames = []
+    for p in [prior[1], after]:
+        rows = {k: dict(pinned=False, origin_m=v["xyz"]) for k, v in p["nodes"].items()}
+        rows.update(
+            {
+                k: dict(pinned=False, axis_m=[v["start"], v["end"]])
+                for k, v in p["ducts"].items()
+            }
+        )
+        frames.append(rows)
+    critical = moves["Unit"]["mark"]
+    fields = ["Unit", "101", critical, "-40.3", "20.0", "61.0", "100.0", "20.7"]
+
+    def replay(gap=0.0207):
+        return check_lowering(
+            design,
+            order,
+            dict(lowering=moves),
+            frames,
+            fields,
+            {"101": "101"},
+            {"101": {critical: gap}},
+        )
+
+    assert replay() == dict.fromkeys(design["nodes"], 0.061)
+    with pytest.raises(ValueError, match="Minimum"):
+        replay(0.0217)
+    fields[-1] = "21.7"
+    with pytest.raises(ValueError, match="Printed"):
+        replay()
+    frames[0]["Main"]["pinned"] = True
+    with pytest.raises(ValueError, match="Protected"):
+        replay()
+
+
 def test_recover_from_blocked_upsize_without_reducing_reserve(
     design, monkeypatch, tmp_path
 ):

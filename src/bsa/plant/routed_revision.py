@@ -15,6 +15,7 @@ from . import (
     issue_audit,
     return_balance,
     routed_air,
+    routed_levels,
     routed_motion,
     wenta,
 )
@@ -26,7 +27,7 @@ def bind(folder, out, ifc_sha256, order):
     routed_air.fields(
         order,
         "schema previous_sha256 source terminals preserve_room_balance",
-        "fixed_joints fixed_returns ceiling_reserves",
+        "fixed_joints fixed_returns ceiling_reserves max_drop_m",
     )
     if (
         order["schema"] != "bsa.routed-air-change/1"
@@ -186,12 +187,17 @@ def compare(previous, plan, receipt, order, automatic):
             "Air-only revision would change the pipe layout. Review the new service design separately."
         )
     _, old, observed = previous
-    joints = routed_motion.observed(old, plan, observed, receipt, order)
+    dropped = routed_levels.verify(old, plan, observed, receipt, order)
+    joints = routed_motion.observed(
+        old, plan, observed, receipt, order, dropped=dropped
+    )
     affected = {
         plan["ducts"][branch]["circuit"]
         for tag, branch in air_tables.terminal_branches(plan).items()
-        if tag in order["terminals"] or tag in automatic
+        if tag in order["terminals"] or tag in automatic or tag in dropped
     }
+    for item in plan.get("lowering", {}).values():
+        affected.update(item["circuits"])
     ceilings = {}
     prescribed = order.get("ceiling_reserves", {})
     implied = ceiling_reserve.surveyed(old)
@@ -312,7 +318,7 @@ def compare(previous, plan, receipt, order, automatic):
                 after_pa=node["loss_pa"],
                 basis=node.get("loss_curve", {}).get("basis", "fixed_allowance"),
             )
-        if tag in order["terminals"] or tag in automatic:
+        if tag in order["terminals"] or tag in automatic or tag in dropped:
             terminals[tag] = {
                 key: dict(
                     xyz=item["xyz"],
@@ -331,6 +337,7 @@ def compare(previous, plan, receipt, order, automatic):
         previous_sha256=order["previous_sha256"],
         source=order["source"],
         requested=order["terminals"],
+        **(dict(lowering=plan["lowering"]) if dropped else {}),
         **(dict(ceiling_changes=ceilings) if ceilings else {}),
         automatic_returns=automatic,
         fixed_joints=order.get("fixed_joints", []),

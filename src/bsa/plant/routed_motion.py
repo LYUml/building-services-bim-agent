@@ -116,10 +116,13 @@ def move_joints(source, plan, targets, fixed=()):
                     link[face] = _add(link[face], shifts[link[key]])
 
 
-def observed(old, plan, initial, current, order):
+def observed(old, plan, initial, current, order, *, dropped=None):
     """Audit the issued offsets against the old source and the change instruction."""
     targets = {k: v["xyz"] for k, v in order["terminals"].items() if "xyz" in v}
     expected = displaced(old, targets, order.get("fixed_joints", []))
+    for key, amount in (dropped or {}).items():
+        if old["nodes"][key]["kind"] == "joint":
+            expected[key] = [0.0, 0.0, -amount]
     moves = {}
     for mark, item in old["nodes"].items():
         if item["kind"] != "joint":
