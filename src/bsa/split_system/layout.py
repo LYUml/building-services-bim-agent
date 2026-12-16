@@ -821,6 +821,8 @@ def resolve(m, b, choices=None, *, wind_hours=None, prior=None):
 
 
 def plan(m, b, hashes, *, prior=None, ventilation=None):
+    from . import indoor_height
+
     choices, rows, routes, outcomes = resolve(m, b, prior=prior)
     review = {}
     regions = m["zones"]
@@ -829,6 +831,7 @@ def plan(m, b, hashes, *, prior=None, ventilation=None):
 
         regions = [part["zone"] for part in parallel.mapping(m["zones"], b, choices)]
         review["service_zones"] = {t["key"]: t["zone_key"] for t in rows}
+    review["indoor_height"] = indoor_height.study(m, b, regions, rows)
     if "balanced_ventilation" in b["split"]:
         from . import outdoor_air
 

@@ -33,6 +33,9 @@ def compile_submission(m, b, p, levels, rooms):
     if parts is not None:
         a["circuit_map"] = parts
     if b.get("split"):
+        from . import indoor_height
+
+        indoor_height.validate(p, m, b, rooms, rows, a)
         installation.compile_job(a, rooms, rows, routes, b)
         a["outcome"] = scored
         if "balanced_ventilation" in b["split"]:

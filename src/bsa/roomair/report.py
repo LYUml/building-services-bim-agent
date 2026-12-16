@@ -159,6 +159,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
         sea,
         True,
     )
+    from bsa.split_system import indoor_height
+
     txt(36, 360, "Review before equipment release", 14, ink, True)
     if perf.get("project_frame"):
         from .frame import note
@@ -185,6 +187,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                 or "All rooms within project control and awake-hour limits"
             ),
             f"Reopened model     {len(rows)} independent units, {2 * len(rows)} terminals, {2 * len(rows)} ducts. Recorded native notices   {len(alerts)}.",
+            indoor_height.summary(perf["indoor_height"]) if "indoor_height" in perf else
             "Indoor units are connector envelopes. Confirm coil capacity at site conditions, filter loading, access, noise and the actual fan curve.",
             "Check refrigerant concentration, drainage, outdoor siting, fresh air, acoustics, fire separation and structure before detailed design.",
             "Room-average comfort cannot establish local draft, stratification, short circuiting or sleep quality. Field measurements remain necessary.",
@@ -198,7 +201,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             386 + i * 22,
             line,
             10,
-            rust if (i == 0 and fail or i == 1 and unset) else quiet,
+            rust if (i == 0 and fail or i == 1 and unset or i == 3 and "indoor_height" in perf) else quiet,
         )
     grouped = any("zone_key" in t for t in rows)
     if grouped:
@@ -601,6 +604,7 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
                     ventilation_opening="Check wall, fire seal and weatherproofing",
                     filter_reach="Check loaded filter throw",
                     coil_rating="Check coil flow and rating conditions",
+                    indoor_height="Check unit height and space above ceiling",
                     winter_duty="Verify winter output at installed conditions",
                     operating_point="Measure terminal flow and noise",
                     reach="Check farthest occupied point",
@@ -700,6 +704,8 @@ def publish(file, m, b, rooms, rows, perf, hashes, alerts, coordination=None):
             ink,
             rust,
         )
+    if "indoor_height" in perf:
+        indoor_height.pages(perf["indoor_height"], page, row, txt, ink, rust)
     if "winter_duty" in perf:
         from bsa.split_system import winter
 

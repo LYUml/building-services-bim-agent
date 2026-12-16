@@ -78,6 +78,22 @@ def installed(a, items, floor):
 def service_holds(add, key, items, system, annual):
     """Create viewpoints on the affected pipes and coil using actual Revit identities."""
     num = key[1:]
+    if study := annual.get("indoor_height"):
+        from bsa.split_system import indoor_height
+
+        record = study["circuits"][key]
+        add(
+            "indoor_height",
+            ["U" + num],
+            items["U" + num]["xyz"],
+            indoor_height.reason(record),
+            ["HVAC", "Architecture"],
+            ["Unit", "Ceiling"],
+            zone=key,
+            circuit=record,
+            source=study["source"],
+            assumption=study["study"],
+        )
     if winter := annual.get("winter_duty"):
         record = winter["circuits"][key]
         add(
@@ -648,6 +664,22 @@ def run(model, brief, issued, out):
     thermal_rooms = rooms
     equipment, settings = parallel.thermal(rooms, measured, b)
     levels, rooms = parallel.mechanical(levels, a)
+    if service:
+        from bsa.split_system import indoor_height
+
+        if (
+            "indoor_height" in info
+            or "indoor_height" in p
+            or "ceiling_study" in b.get("ifc", {})
+            or indoor_height.TITLE in content
+        ):
+            check = indoor_height.validate(p, m, b, rooms, measured, a, receipt)
+            if info.get("indoor_height") != check or not set(
+                indoor_height.failed(dict(indoor_height=check))
+            ).issubset(info["checks_failed"]):
+                raise ValueError("Reopened indoor installation differs from issue")
+            indoor_height.verify_report(content, check)
+            annual["indoor_height"] = check
     if "circuit_map" in a:
         if (
             info.get("circuits") != len(measured)

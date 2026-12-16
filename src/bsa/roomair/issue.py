@@ -260,6 +260,11 @@ def run(
         from bsa.split_system.air_log import suggested
         from bsa.split_system.field import template
         from bsa.split_system import wind, low_speed, wind_design, winter
+        from bsa.split_system import indoor_height
+
+        data["indoor_height"] = air_summary["indoor_height"] = indoor_height.validate(
+            p, m, b, rooms, measured, a, receipt
+        )
 
         service["wind"] = wind.evaluate(m, b, service, receipt, data, d / "energy")
         wind_design.verify(p, service, b, data, d / "energy")
@@ -486,6 +491,7 @@ def run(
             detail.verify_report(text, index)
         schematic.verify_report(text, data["air_paths"])
         winter.verify_report(text, data["winter_duty"])
+        indoor_height.verify_report(text, data["indoor_height"])
         winter_weather.verify_report(text, data["winter_weather"])
         if ground is not None:
             slab.verify(text, data["ground_review"])
@@ -576,6 +582,8 @@ def run(
     ):
         raise ValueError("Input changed")
     failed = [v["key"] for v in measured if not v["geometry_screen"]]
+    if service:
+        failed.extend(indoor_height.failed(data))
     if basis:
         revision.check_manifest(basis)
     uncertain = []

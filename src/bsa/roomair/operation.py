@@ -65,7 +65,10 @@ def governing(zone):
 
 
 def check_receipt(info, base, rows):
+    from bsa.split_system import indoor_height
+
     failed = {r["key"] for r in rows if not r["geometry_screen"]}
+    failed.update(indoor_height.failed(info))
     uncertain = set()
     for key, zone in base["zones"].items():
         _, status = governing(zone)

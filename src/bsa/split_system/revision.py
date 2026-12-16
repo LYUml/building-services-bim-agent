@@ -337,6 +337,8 @@ def open_evidence(service, annual):
     from . import low_speed
 
     pending = []
+    if "indoor_height" in annual:
+        pending.append("Indoor unit installation heights, casing and overhead clearances")
     if "balanced_ventilation" in service:
         pending.append(
             "Dedicated ventilation openings, fan duties, access and field balance"
@@ -598,6 +600,12 @@ def verify_current(change, info, plan, annual, brief, native, text):
 def verify_pair(previous, current, change):
     """Handoff has both sealed issues. Recompute all before and after values."""
     annual = dict(current["annual"], distribution=current["info"]["distribution"])
+    # The indoor height comes from the RVT. It lives outside the thermal result.
+    # The independent issue review verifies its values against the reopened units.
+    if "indoor_height" in current["info"]:
+        annual["indoor_height"] = current["info"]["indoor_height"]
+    elif "indoor_height" in current["plan"]:
+        raise ValueError("Missing indoor height in revised issue")
     expected = compare(
         previous,
         current["plan"],

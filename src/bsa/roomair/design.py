@@ -484,6 +484,12 @@ def run(model, brief, out, *, revise_from=None, weather=None):
         else len(result["rooms"]),
         **(dict(circuits=len(result["rooms"])) if "service_zones" in result else {}),
         plan=str(dest),
+        **(
+            dict(indoor_height=result["indoor_height"]["status"],
+                 height_failures=sorted(k for k, v in result["indoor_height"]["circuits"].items()
+                                        if v["status"] == "fail"))
+            if "indoor_height" in result else {}
+        ),
         **({"revision": result["revision"]} if revise_from else {}),
         coverage_review=[r["key"] for r in result["rooms"] if not r["geometry_screen"]],
         construction_approved=False,

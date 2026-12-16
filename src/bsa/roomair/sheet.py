@@ -62,6 +62,12 @@ def verify_duty(export, sheet, level, rows, items, annual):
         ((t.dxf.insert.x - x0) / scale, (t.dxf.insert.y - y0) / scale, t.dxf.text)
         for t in ms.query("TEXT")
     ]
+    from bsa.split_system import indoor_height
+
+    if "indoor_height" in annual and [
+        s for x, y, s in cells if abs(x - 524) < 0.05 and abs(y - 131) < 0.05
+    ] != [indoor_height.notice(annual, level["rooms"])]:
+        raise ValueError("Reopened indoor installation note")
     by = {t["key"]: t for t in rows}
     step = min(14, 145 / len(level["rooms"]))
     for i, r in enumerate(level["rooms"], 1):
@@ -72,10 +78,11 @@ def verify_duty(export, sheet, level, rows, items, annual):
         timed = "operation" in annual["base"]
         fraction = zone["comfort"]["fraction"]
         flags = []
+        height_failed = k in indoor_height.failed(annual)
         if timed:
             fraction, status = governing(zone)
-            if status != "pass" or not row["geometry_screen"]:
-                flags.append((802, "CHK"))
+        if height_failed or (timed and (status != "pass" or not row["geometry_screen"])):
+            flags.append((802, "CHK"))
         supply = items["S" + j]
         device = items["U" + j]
         x, y, _ = supply["xyz"]
@@ -146,6 +153,8 @@ def verify_diffusers(export, sheet, level, items, services):
 
 
 def drawing(m, lv, idx, rows, a, annual, coordination=None):
+    from bsa.split_system import indoor_height
+
     els = [
         e
         for e in m["elements"]
@@ -373,6 +382,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
         flag = (
             "OK"
             if t["geometry_screen"] and status == "pass" and zone["unmet_pass"]
+            and k not in indoor_height.failed(annual)
             else "CHK"
         )
         if (
@@ -527,7 +537,7 @@ def drawing(m, lv, idx, rows, a, annual, coordination=None):
     text(524, 144, "04    Checks before installation", 5.6, True)
     for i, note in enumerate(
         [
-            "Confirm actual access, fan pressure, ceiling depth and structural clearances.",
+            indoor_height.notice(annual, lv["rooms"]),
             "Check noise, cooling drop, low speed throw and return short circuiting.",
             "CHK   Review design limits.     BCF   Open the linked coordination issue.",
             "See M-301 onwards for separate outdoor air and exhaust."

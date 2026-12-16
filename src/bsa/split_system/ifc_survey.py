@@ -333,6 +333,12 @@ def inspect(model, out, brief):
             data["ground_screen"] = ifc_ground.screen(
                 paths[0], building, data["metres_per_input_unit"]
             )
+        if building and "ceiling_study" in source["ifc"]:
+            from . import ifc_ceiling
+
+            building["ceiling_screen"] = data["ceiling_screen"] = (
+                ifc_ceiling.screen(paths[0], building, data["metres_per_input_unit"], source)
+            )
         if building and "ground_study" in source["ifc"]:
             from bsa.roomair import slab
 

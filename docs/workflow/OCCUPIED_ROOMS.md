@@ -1,5 +1,35 @@
 # Occupancy and a separate balanced ventilation system
 
+## Check indoor mounting height and any proposed ceiling space
+
+New split proposals and deliveries check the FDXM-F9 installation independently of the walking clearance. The [manufacturer's installer reference guide](https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/fdxm-f3/FDXM-F3.FDXM-F9_Installer%20reference%20guide_4PEN550955-1D_English.pdf#page=21) specifies 2500 mm to the unit underside, a 200 mm casing and a minimum 240 mm ceiling space on page 21. Verify the actual casing and air connection datum against the selected product. The family represents an installation envelope. The model axis comes from the reopened unit. The estimate for a centred casing and the envelope bottom are separate. A base cannot be higher than the axis within the casing or the room ceiling less the casing height in this arrangement. A negative margin at this upper bound fails the proposed installation. Otherwise the product still requires review.
+
+Use `ifc.ceiling_study` to test a proposed overhead alternative. Supply exact material names and a reserve in metres by selected IfcSpace GlobalId. Unlisted rooms in this scenario have no additional reserve. This example uses the largest occupied space in the AccesS development study. Replace the GUID and values for another project.
+
+```json
+{
+  "ceiling_study": {
+    "basis": "assumption",
+    "source": "Reserve the top 150 mm of the named layer over the largest occupied space. Check actual use and obstructions.",
+    "air_layers": ["Air Insulation"],
+    "reserved_m": {"1F8oBIUbz1LwYG6clvlyFD": 0.15}
+  }
+}
+```
+
+Measure from the swept solid reference frame in world metres. Require closed horizontal slabs covering the room once with a consistent layer schedule and a single candidate layer per slab. Adjacent slabs contribute only their common vertical interval. Ambiguity, holes, offsets inconsistent with the mesh or missing evidence keep the alternative unresolved. The assumed reserve reduces this interval from the top. It does not change the thermal volume or authorise installing equipment inside a material layer. Survey existing equipment, access hatches, fire stopping, drainage and structure separately.
+
+Inspect `ceiling_screen` in the building snapshot, `indoor_height` in the plan and issue receipt, the M-0xx checks and the performance report. Match each BCF viewpoint to the actual indoor unit. Use `bsa_deliver_hvac` and `bsa_review_room_air` or the CLI. Supply fresh output names and the digest recorded separately for the prior delivery. The last command is a separate development check for downward IFC slab stacks, installed FDXM pairs and the subsequent host capture.
+
+```text
+bsa coordination survey-ifc-air model.ifc --brief revised.json --out changed-survey
+bsa coordination deliver-hvac model.ifc revised.json --weather station.epw --revise-from prior --previous-sha256 PRIOR_TRANSMITTAL_SHA256 --out revised --revit REVIT --runner RUNNER --autocad ACCORECONSOLE
+bsa coordination review-room-air model.ifc revised.json revised --out checked
+python benchmarks/independent-hvac/check_indoor_height.py model.ifc revised revised-work/check
+```
+
+Keep the failed and revised issues separate. The review package can carry failed equipment. Its creation is never an installation approval.
+
 ## Separate sanitary exhaust with split systems
 
 For an IFC floor with `balanced_ventilation`, keep the WC names in the explicitly excluded thermal scope and add `sanitary_exhaust` under `split`. Each compartment receives its own mechanical extract. A proposed transfer opening draws from a bordering occupied room. A duct can leave through the WC facade or cross one named transit room in a straight line. Both sides must identify the same physical partition. Known rated, load-bearing and protected partitions cannot be used. Verify that the source has complete fire, structure, acoustic, service and ownership information before accepting any opening.
