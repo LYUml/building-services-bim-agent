@@ -143,7 +143,7 @@ def interval(area, base, cut, above, records):
             reasons.append("no " + name + " face")
         elif not plane["complete"]:
             reasons.append("partial " + name + " face")
-    if reasons:
+    if reasons and reasons != ["partial soffit face"]:
         return result
     bottom, top = floor["z_m"], upper["z_m"]
     if bottom > base + LEVEL_TOL and not all(
@@ -194,6 +194,12 @@ def interval(area, base, cut, above, records):
     if overlaps:
         result["possible_intrusions"] = sorted(overlaps, key=lambda item: item["guid"])
         reasons.append("intervening or stepped body envelope")
+    if reasons == ["partial soffit face"] and not sheets:
+        from . import ifc_soffit
+
+        edge = ifc_soffit.trace(area, visible["soffit"], upper["z_m"])
+        if edge:
+            result["soffit_edge"] = edge
     if not reasons:
         result.update(
             status="limited" if sheets else "bounded", height_m=upper["z_m"] - bottom

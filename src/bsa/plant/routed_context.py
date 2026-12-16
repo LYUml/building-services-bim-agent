@@ -165,7 +165,9 @@ def context(plan, data, source):
     if any("cell" in r for r in selected.values()):
         from bsa.split_system import ifc_cells
 
-        profiles, evidence, remaining = ifc_cells.resolve(data, selected)
+        profiles, evidence, remaining = ifc_cells.resolve(
+            data, selected, clearance_m=policy["clearance_m"]
+        )
         plan.update(
             room_cells=evidence,
             unselected_cells=remaining,
@@ -312,6 +314,10 @@ def context(plan, data, source):
         numbers = {k: k for k in rooms}
     plan["room_numbers"] = numbers
     ceiling_reserve.embed(plan)
+    if any("soffit_edge" in r for r in plan.get("room_cells", {}).values()):
+        from . import soffit_edge
+
+        soffit_edge.embed(plan, rows)
     for level in plan["levels"]:
         for r in level["boundaries"]:
             r["key"] = numbers[r["key"]]

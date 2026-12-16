@@ -257,6 +257,10 @@ def verify(plan, capture, graph, *, legacy_remarks=False):
             spatial["access_zones"] = room_layout.verify_bays(
                 plan, capture.get("access_zones", [])
             )
+        if plan.get("soffit_edges") or capture.get("soffit_edges"):
+            from . import soffit_edge
+
+            spatial["soffit_edges"] = soffit_edge.verify(plan, capture, tags)
     return dict(
         **spatial,
         checked_ports=len(seen),
@@ -354,6 +358,7 @@ def certificate(folder, *, files=None, staged=False):
     return dict(
         review_sha256=receipt_hash,
         **(dict(access_zones=proof["access_zones"]) if "access_zones" in proof else {}),
+        **(dict(soffit_edges=proof["soffit_edges"]) if "soffit_edges" in proof else {}),
         **(dict(room_remarks=proof["room_remarks"]) if "room_remarks" in proof else {}),
         **(
             dict(ceiling_reserves=proof["ceiling_reserves"])

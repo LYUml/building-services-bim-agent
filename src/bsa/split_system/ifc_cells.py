@@ -8,7 +8,7 @@ import shapely as sh
 from . import ifc_voids
 
 
-def resolve(data, selected):
+def resolve(data, selected, *, clearance_m=0):
     if data["rooms"] or any(e["category"] == "area" for e in data["elements"]):
         raise ValueError("Use the actual IFC room identities where supplied")
     if any(row.get("kind") == "IfcSpace" for row in data["pending"]):
@@ -20,7 +20,11 @@ def resolve(data, selected):
                 raise ValueError("Ambiguous section identity")
             cells[c["id"]] = (k, section, c)
     for record in selected.values():
-        if not isinstance(record, dict) or set(record) != {"cell", "use", "basis"}:
+        if (
+            not isinstance(record, dict)
+            or set(record) - {"soffit"} != {"cell", "use", "basis"}
+            or ("soffit" in record and record["soffit"] != "reserve_edge")
+        ):
             raise ValueError("Expected cell, use and basis for each section")
         if (
             not isinstance(record["cell"], str)
@@ -42,7 +46,14 @@ def resolve(data, selected):
         ref = record["cell"]
         floor, section, cell = cells[ref]
         reserved = links.get(ref, {})
-        rooms[key] = profile(data, floor, section, cell, reserved=reserved)
+        rooms[key] = profile(
+            data,
+            floor,
+            section,
+            cell,
+            reserved=reserved,
+            edge_clearance=clearance_m if "soffit" in record else None,
+        )
         evidence[key] = dict(
             cell=ref,
             storey=floor,
@@ -58,7 +69,9 @@ def resolve(data, selected):
             evidence[key]["reserved_voids"] = sorted(reserved)
         if clear := rooms[key].pop("separated_openings", None):
             evidence[key]["separated_openings"] = clear
-        if reserve := rooms[key].pop("ceiling_reserve", None):
+        if edge := rooms[key].get("soffit_edge"):
+            evidence[key]["soffit_edge"] = edge
+        if reserve := rooms[key].get("ceiling_reserve"):
             evidence[key]["ceiling_reserve"] = reserve
     return rooms, evidence, sorted(cells.keys() - ids)
 
@@ -198,14 +211,16 @@ def ceiling_exclusion(data, info, cut, ref):
     )
 
 
-def profile(data, floor, section, cell, *, reserved=()):
+def profile(data, floor, section, cell, *, reserved=(), edge_clearance=None):
     ref = cell["id"]
     info = cell.get("vertical", {})
     if (
         not cell["doors"]
         or not cell["walls"]
         or cell["holes"]
-        or info.get("status") not in ("bounded", "limited")
+        or not info.get("floor")
+        or not info.get("soffit")
+        or (info.get("status") not in ("bounded", "limited") and edge_clearance is None)
     ):
         raise ValueError(
             "Need door contact, a simple outline, floor and soffit at " + ref
@@ -213,11 +228,22 @@ def profile(data, floor, section, cell, *, reserved=()):
     z = info["floor"]["z_m"]
     high = info["soffit"]["z_m"]
     p = sh.from_wkt(cell["wkt"])
+    edge = None
+    if edge_clearance is not None:
+        from . import ifc_soffit
+
+        edge = ifc_soffit.reserve(data, info, section, p, edge_clearance)
     if (
         not z < section["cut_m"] < high
-        or not math.isclose(high - z, info["height_m"], rel_tol=0, abs_tol=1e-6)
+        or not math.isclose(
+            high - z,
+            edge["height_m"] if edge else info["height_m"],
+            rel_tol=0,
+            abs_tol=1e-6,
+        )
         or not all(
-            info[plane]["complete"] and info[plane]["sources"]
+            (info[plane]["complete"] or (edge and plane == "soffit"))
+            and info[plane]["sources"]
             for plane in ("floor", "soffit")
         )
         or not p.is_valid
@@ -234,6 +260,8 @@ def profile(data, floor, section, cell, *, reserved=()):
     if Counter(r["guid"] for r in links) != Counter(cell["doors"]):
         raise ValueError("Unresolved door evidence at " + ref)
     room = dict(id=ref, floor=floor, wkt=cell["wkt"], z=z, h=high - z, p=p)
+    if edge:
+        room["soffit_edge"] = edge
     if info["status"] == "limited" or "ceiling_limit" in info:
         room["ceiling_reserve"] = ceiling_exclusion(data, info, section["cut_m"], ref)
     check_openings(data, section, cell, room, reserved)
@@ -252,6 +280,15 @@ def screen(data):
                 room = profile(data, floor, section, cell)
             except ValueError as exc:
                 cell["coordination"] = dict(status="review", reason=str(exc))
+                if (
+                    not missing
+                    and "soffit_edge" in cell.get("vertical", {})
+                    and not data["vertical_review"]["pending"]
+                ):
+                    cell["coordination"]["review_option"] = (
+                        "Check straight perimeter gap against project clearance. "
+                        "For air coordination only, use soffit=reserve_edge to keep the strip and clearance free."
+                    )
             else:
                 cell["coordination"] = dict(
                     status="needs_use",

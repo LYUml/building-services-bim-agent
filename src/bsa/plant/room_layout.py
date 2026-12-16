@@ -102,7 +102,9 @@ def profiles(data, spec):
     selected = spec["rooms"]
     levels = spaces.parse(data)
     if any("cell" in r for r in selected.values()):
-        rooms, _, _ = ifc_cells.resolve(data, selected)
+        rooms, _, _ = ifc_cells.resolve(
+            data, selected, clearance_m=spec["clearance"]["clearance_m"]
+        )
     else:
         by_guid = {
             r["guid"]: r
@@ -154,6 +156,8 @@ def check(spec, room, plan, unit, unit_mark, members, scene, demand):
     gap = spec["clearance"]["clearance_m"]
     rows = routed_context.parts(plan, gap)
     usable = room["p"].buffer(-gap + 1e-7)
+    if edge := room.get("soffit_edge"):
+        usable = usable.difference(sh.from_wkt(edge["wkt"]))
     parts = []
     floor = room["z"] + spec["clearance"]["free_m"]
     limit = (
@@ -427,6 +431,8 @@ def audit(data, study, plan):
 
 def verify_bays(plan, observed):
     """Check the surveyed maintenance volumes in a fresh Revit process."""
+    from .soffit_edge import check_solid
+
     expected = plan["room_layout"]["issued"]
     by_mark = {row["mark"]: row for row in observed}
     if len(observed) != len(expected) or set(by_mark) != {
@@ -437,26 +443,7 @@ def verify_bays(plan, observed):
     for key, item in expected.items():
         bay = item["access"]
         rec = by_mark[bay["mark"]]
-        p = sh.from_wkt(bay["wkt"])
-        h = bay["height_m"]
-        if (
-            rec.get("name") != rec["mark"]
-            or rec.get("unavailable")
-            or not math.isclose(
-                rec.get("volume_m3", 0), h * p.area, rel_tol=1e-6, abs_tol=1e-8
-            )
-        ):
-            raise ValueError("Incorrect maintenance volume " + key)
-        for end, z in (("lower", bay["z_m"]), ("upper", bay["z_m"] + h)):
-            points = rec.get(end, [])
-            face = sh.Polygon([v[:2] for v in points])
-            if (
-                len(points) < 3
-                or any(not abs(v[2] - z) < 1e-5 for v in points)
-                or not face.is_valid
-                or not face.boundary.hausdorff_distance(p.boundary) < 1e-5
-            ):
-                raise ValueError("Misplaced maintenance space " + key)
+        check_solid(bay, rec, "maintenance space " + key)
         checked[key] = dict(
             id=rec["id"],
             unit=item["unit"],

@@ -602,6 +602,17 @@ def verify(model, design, folder, capture, *, clearances=None):
         if automatic:
             report["ceiling_surfaces"] = automatic
         data = read(plan)
+        if (
+            data.get("soffit_edges")
+            or native.get("soffit_edges")
+            or any("soffit" in r for r in source["rooms"].values())
+        ):
+            import check_soffit_edge
+
+            require("report" in issue, "Soffit edge report")
+            report["soffit_edges"] = check_soffit_edge.verify(
+                model, source, native, data, capture, issue, fields
+            )
         if data.get("reserved_openings") or any(
             item.get("reserved_voids") for item in data["room_cells"].values()
         ):

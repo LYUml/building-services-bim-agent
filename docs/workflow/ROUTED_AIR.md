@@ -118,6 +118,20 @@ If a selected diameter blocks an opening or clashes with another run, the author
 
 In `plan.json`, `section_recovery` records rejected sections, obstacle marks, changed diameters and surface area. When a reserve is specified, `no_reserve_comparison` repeats the calculation on the same project without the protected margin and records the reference pressure and area or explains why it was unavailable. Surface area excludes fittings and insulation. This comparison alone cannot establish installed cost or energy use.
 
+### Keep an unverified soffit edge clear
+
+If an IFC wall section has no room register and the lowest structural soffit stops just short of the room wall, check `enclosure_review` in survey.json. A `vertical.soffit_edge` entry records one uncovered rectangular strip in unrotated IFC metres. The room stays under review. Keep the original room area. Resolve the junction before relying on enclosure, fire or thermal performance.
+
+For an air coordination study only, the room entry may explicitly reserve the strip. Use the survey reference and actual project basis.
+
+```json
+{"cell":"F28-P004","use":"Coordination","basis":"Example only. Verify room use and slab edge on site.","soffit":"reserve_edge"}
+```
+
+The missing strip must touch the perimeter along its length and fit entirely inside the project setback. The author then adds the specified clearance **beyond** the strip. A 1 mm gap and a 20 mm clearance reserve 21 mm along a straight wall. A partial floor, interior hole, multiple soffits, intervening structure, additional ceiling, unresolved vertical geometry, larger gap or proposed pipe service prevents this use. A normal cell without the option still needs full floor and soffit evidence.
+
+Inspect SE- solids in Revit, H-EDGE on the plan, `soffit_edges` in the reopening evidence and the gap table in the report. Distances are measured in plan from the uncovered strip to the nearest modelled service or access zone at overlapping elevations. No allowance for unmodelled supports or installation deviations is implied. Use the same [native replay](#replay-the-native-files) to recover the strip independently from the IFC and the new Revit room boundaries.
+
 ### Reserve overhead space in a room
 
 For a selected [ceiling-limited section](IFC_ROOM_AIR.md), BSA automatically excludes the interval from the surveyed ceiling surface up to the soffit. See `room_cells` in plan.json for the IFC source and `ceiling_reserves` for the actual clearance by room. The depth in M-801 and the report describes this exclusion. Verify the real ceiling construction, hangers, insulation and maintenance space separately. Revit stores the exclusion as a coordination solid.

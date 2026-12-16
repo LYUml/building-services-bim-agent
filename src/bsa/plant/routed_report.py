@@ -846,6 +846,36 @@ def publish(path, plan, receipt, proof, drawings, comparison):
             ["Pair", "Room", "Void", "Width", "Height", "Jamb A", "Jamb B", "Cavity"],
             records,
         )
+    if edges := plan.get("soffit_edges"):
+        rows = []
+        for key, edge in sorted(edges.items()):
+            rec = proof["soffit_edges"][key]
+            rows.append(
+                [
+                    plan["room_numbers"][key],
+                    f"{1000 * edge['length_m']:.2f}",
+                    f"{1000 * edge['width_m']:.2f}",
+                    f"{1000 * edge['clearance_m']:.1f}",
+                    rec["nearest"],
+                    f"{1000 * rec['distance_m']:.1f}",
+                    "Review",
+                ]
+            )
+        book.rows(
+            "Unverified soffit edges",
+            "Dimensions in mm. Extra clearance is added to the uncovered strip. Check the slab edge and thermal continuity on site.",
+            [42, 119, 232, 337, 436, 604, 706],
+            [
+                "Room",
+                "Length",
+                "Width",
+                "Extra",
+                "Nearest mark",
+                "Gap to strip",
+                "Status",
+            ],
+            rows,
+        )
     if study := plan.get("room_layout"):
         rooms = []
         clearance = []

@@ -61,7 +61,7 @@ def check_marks(doc, path):
     """Check native leader lines and the crossed opening reserves at full scale."""
     from collections import Counter
 
-    layers = {"H-NOTE", "H-CUT", "H-ACCESS"}
+    layers = {"H-NOTE", "H-CUT", "H-ACCESS", "H-EDGE"}
 
     def point(p):
         return (round(p[0], 5), round(p[1], 5))
@@ -207,6 +207,14 @@ def floor(plan, receipt, index, name):
             "H-ACCESS    /    End panel access. Keep clear. Local recirculation only. Coordinate ventilation separately.",
             3.4,
         )
+    if any(k.startswith("SE-") for k in lv["objects"]):
+        page.doc["layers"]["H-EDGE"] = dict(color=1, lineweight=40)
+        page.text(
+            14,
+            529,
+            "H-EDGE    /    Partial soffit. Keep edge zone clear. See report for opening, allowance and closest service.",
+            3.4,
+        )
     for kind, els in lv["objects"].items():
         if kind.startswith("CZ-"):
             continue
@@ -215,7 +223,9 @@ def floor(plan, receipt, index, name):
             background.append(
                 (
                     sh.union_all(profiles).intersection(window),
-                    "H-ACCESS"
+                    "H-EDGE"
+                    if kind.startswith("SE-")
+                    else "H-ACCESS"
                     if kind.startswith("MA-")
                     else "A-WALL"
                     if kind in ("COLUMN", "WALL")
