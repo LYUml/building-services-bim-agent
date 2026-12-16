@@ -290,6 +290,52 @@ def loss_check(key, circuit, source, inventory, checks):
     return rows, sums
 
 
+def terminal_table(texts, source, rows, elements):
+    """Recover each terminal schedule column from the reopened AutoCAD header."""
+    header = ["Room", "Terminal", "Branch", "Dia", "m3/h", "Run mm", "CL m"]
+    result = {}
+    for y, records in texts.items():
+        labels = sorted(records)
+        if not any(t == "Run mm" for _, t in labels):
+            continue
+        for i in range(0, len(labels), len(header)):
+            strip = labels[i : i + len(header)]
+            require([t for _, t in strip] == header, "Run table header")
+            xs = [x for x, _ in strip]
+            for yy, data in sorted(texts.items(), reverse=True):
+                if yy >= y:
+                    continue
+                cells = [
+                    (x, t)
+                    for x, t in sorted(data)
+                    if xs[0] - 0.001 <= x <= xs[-1] + 0.001
+                ]
+                if not cells:
+                    break
+                if [x for x, _ in cells] != xs:
+                    break
+                room, terminal, branch, dia, flow, length, z = [t for _, t in cells]
+                require(
+                    terminal not in result
+                    and branch in rows
+                    and terminal in rows[branch][1:3]
+                    and source["nodes"][terminal]["kind"] == "terminal",
+                    "Terminal table branch " + terminal,
+                )
+                row = rows[branch]
+                require(
+                    abs(float(dia) - row[3]) < 1e-5
+                    and abs(float(flow) - row[4]) <= 0.051
+                    and abs(float(length) - row[5] * 1000) <= 0.051
+                    and abs(float(z) - elements[terminal]["origin_m"][2]) <= 0.00051,
+                    "Terminal table measurements " + terminal,
+                )
+                result[terminal] = dict(
+                    room=room, branch=branch, length_mm=float(length)
+                )
+    return result
+
+
 def verify(model, design, folder, capture, *, clearances=None):
     source = read(design)
     issue = read(folder / "routed-issue.json")
@@ -328,6 +374,7 @@ def verify(model, design, folder, capture, *, clearances=None):
     heads = {}
     fans = {}
     ceilings = {}
+    runs = {}
     for i, path in enumerate(files, 1):
         name = path.parent.name
         entry = issue["drawings"][name]
@@ -343,6 +390,9 @@ def verify(model, design, folder, capture, *, clearances=None):
                 (t.dxf.insert.x, " ".join(t.dxf.text.split()))
             )
         if name.startswith("M-1"):
+            table = terminal_table(texts, source, rows, elements)
+            require(not runs.keys() & table.keys(), "Duplicate terminal rows")
+            runs.update(table)
             for line in texts.values():
                 notes.update(v for _, v in line)
             continue
@@ -438,6 +488,23 @@ def verify(model, design, folder, capture, *, clearances=None):
             "Pressure schedule " + key,
         )
     report = {}
+    if notes["Run mm"]:
+        plan_path = folder / "plan.json"
+        require(sha(plan_path) == issue["plan_sha256"], "Terminal schedule plan hash")
+        layout = read(plan_path)
+        groups = Counter(
+            n["floor"] for n in source["nodes"].values() if n["kind"] == "terminal"
+        )
+        matches = {
+            k: layout["room_numbers"][n["room"]]
+            for k, n in source["nodes"].items()
+            if n["kind"] == "terminal" and groups[n["floor"]] <= 24
+        }
+        require(
+            {k: r["room"] for k, r in runs.items()} == matches,
+            "Terminal schedule inventory",
+        )
+        report["terminal_table"] = runs
     if "report" in issue:
         from pypdf import PdfReader
 
@@ -511,7 +578,7 @@ def verify(model, design, folder, capture, *, clearances=None):
                 and abs(e["area_m2"] - matches[0]["area_m2"]) < 1e-5,
                 "Room inventory " + key,
             )
-        report = dict(
+        report.update(
             report_pages=len(pages), rooms=len(issue["native_review"]["enclosures"])
         )
     automatic = {}
@@ -523,6 +590,16 @@ def verify(model, design, folder, capture, *, clearances=None):
         automatic = check_ceiling_surfaces.recover(model, source, native, read(plan))
         if automatic:
             report["ceiling_surfaces"] = automatic
+        data = read(plan)
+        if data.get("reserved_openings") or any(
+            item.get("reserved_voids") for item in data["room_cells"].values()
+        ):
+            import check_wall_leaves
+
+            require("report" in issue, "Missing wall opening report")
+            report["wall_openings"] = check_wall_leaves.verify(
+                model, source, native, data, capture, fields
+            )
     if (
         automatic
         or ceilings

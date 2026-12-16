@@ -31,7 +31,15 @@ def poses(anchor, width, offset):
 
 
 def _tag_options(
-    page, anchors, limits, blocked, *, offsets=None, captions=None, expand=False
+    page,
+    anchors,
+    limits,
+    blocked,
+    *,
+    offsets=None,
+    captions=None,
+    expand=False,
+    permit_empty=False,
 ):
     frame = sh.box(*limits)
     obstacles = sh.STRtree([*objects(page), *blocked])
@@ -80,7 +88,7 @@ def _tag_options(
             ):
                 continue
             candidates.append((a, b, box))
-        if not candidates:
+        if not candidates and not permit_empty:
             raise ValueError("No clear label beside " + k)
         options[k] = candidates
     return options
@@ -119,6 +127,124 @@ def tags(page, anchors, limits, blocked, *, offsets=None, captions=None):
         for i, line in enumerate(lines):
             page.text(x, y + 5.2 * ((len(lines) - 1) / 2 - i), line, 3, i == 0)
     return [value[2] for value in result.values()]
+
+
+def leaders(page, anchors, limits, walls, reserved, *, offsets, captions):
+    """Keep full duties and relocate congested tags with an explicit leader.
+
+    Leaders can cross architectural outlines. They must avoid other
+    equipment, runs, dimensions and labels. Work in paper millimetres.
+    """
+    from ezdxf.fonts import fonts
+    from bsa.textalloc.candidates import generate_candidates
+
+    close = _tag_options(
+        page,
+        anchors,
+        limits,
+        [*walls, *reserved],
+        offsets=offsets,
+        captions=captions,
+        expand=True,
+        permit_empty=True,
+    )
+    ink = list(objects(page))
+    obstacles = sh.STRtree([*ink, *reserved, *walls])
+    frame = sh.box(*limits)
+    groups = {}
+    for key, xy in anchors.items():
+        group = groups[key] = [((x, y, None), box) for x, y, box in close[key]]
+        point = sh.Point(xy)
+        own = [p for p in ink if p.geom_type == "Polygon" and p.contains(point)]
+        if len(own) != 1:
+            if group:
+                continue
+            raise ValueError("Missing unique leader target " + key)
+        symbol = own[0]
+        tip = symbol.buffer(0.001)
+        collision = sh.STRtree(
+            [p for p in ink if p is not symbol and not p.covered_by(tip)]
+            + list(reserved)
+        )
+        width = 1.12 * max(
+            fonts.make_font(
+                "arialbd.ttf" if i == 0 else "arial.ttf", cap_height=3
+            ).text_width(line)
+            for i, line in enumerate(captions[key])
+        )
+        extra = 5.2 * (len(captions[key]) - 1)
+        slots = generate_candidates(
+            width + 1.5,
+            5.8 + extra,
+            *xy,
+            offsets[key],
+            offsets[key],
+            70,
+            54,
+            360,
+            0,
+            None,
+        )
+        choices = []
+        for x, y, u, v in slots:
+            box = sh.box(x, y, u, v)
+            if not frame.covers(box) or len(
+                obstacles.query(box, predicate="intersects")
+            ):
+                continue
+            end = sh.shortest_line(point, box).coords[-1]
+            toward = sh.LineString([end, xy])
+            if toward.length < 5:
+                continue
+            line = toward.difference(symbol)
+            if line.geom_type != "LineString" or line.length < 5:
+                continue
+            # Two short wings outside the outline at the target.
+            a, b = line.coords[0], line.coords[-1]
+            dx, dy = ((u - v) / line.length for u, v in zip(a, b))
+            edges = [(a, b)] + [
+                (
+                    b,
+                    (
+                        b[0] + dx * 2.8 + sign * dy * 0.85,
+                        b[1] + dy * 2.8 - sign * dx * 0.85,
+                    ),
+                )
+                for sign in (-1, 1)
+            ]
+            travel = sh.MultiLineString(edges).buffer(0.65)
+            if not frame.covers(travel) or len(
+                collision.query(travel, predicate="intersects")
+            ):
+                continue
+            choices.append(
+                (
+                    line.length,
+                    (
+                        (float(x + 0.75), float(y + 1.5 + extra / 2), edges),
+                        travel.union(box),
+                    ),
+                )
+            )
+        group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:24])
+        if not group:
+            raise ValueError("No clear leader or local duty label beside " + key)
+    selected = _choose(groups)
+    if selected is None:
+        raise ValueError("No collision-free routed air caption layout")
+    protected = []
+    for key in anchors:
+        x, y, edges = selected[key]
+        protected.append(
+            next(shape for option, shape in groups[key] if option == selected[key])
+        )
+        if edges:
+            for a, b in edges:
+                page.line(*a, *b, "H-NOTE")
+        lines = captions[key]
+        for i, line in enumerate(lines):
+            page.text(x, y + 5.2 * ((len(lines) - 1) / 2 - i), line, 3, i == 0)
+    return protected
 
 
 def _dimension_options(scale, start, end, *, oblique=False):

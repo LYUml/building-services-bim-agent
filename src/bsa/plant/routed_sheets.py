@@ -21,7 +21,9 @@ def cover(plan, register=False):
         + ("    /    IFC    " + plan["ifc_sha256"][:16] if register else ""),
         ifc_sha256=plan["ifc_sha256"],
         credit=(
-            "Rooms from wall sections. Check assumed uses, access, soffits and openings."
+            "Paired wall cuts marked X on plan. Keep clear. Confirm fire separation. No air transfer assumed."
+            if plan.get("reserved_openings")
+            else "Rooms from wall sections. Check assumed uses, access, soffits and openings."
             if plan.get("room_cells")
             else "Proposed air circuits. Confirm plant, service access, openings and structural approval."
         ),
@@ -53,6 +55,50 @@ def floor_parts(plan, index):
         k: r for k, r in plan["ducts"].items() if r["a"] in nodes or r["b"] in nodes
     }
     return nodes, ducts
+
+
+def check_marks(doc, path):
+    """Check native leader lines and the crossed opening reserves at full scale."""
+    from collections import Counter
+
+    layers = {"H-NOTE", "H-CUT"}
+
+    def point(p):
+        return (round(p[0], 5), round(p[1], 5))
+
+    def edge(layer, a, b):
+        return layer, tuple(sorted((point(a), point(b))))
+
+    def ring(layer, points):
+        return [
+            edge(layer, a, b)
+            for a, b in zip(points, points[1:] + points[:1], strict=True)
+        ]
+
+    wanted = Counter()
+    for item in doc["entities"]:
+        if item["layer"] not in layers:
+            continue
+        if item["kind"] == "line":
+            wanted[edge(item["layer"], item["start"], item["end"])] += 1
+        if item["kind"] == "polyline":
+            wanted.update(ring(item["layer"], item["points"]))
+    if not wanted:
+        return 0
+    found = Counter()
+    for element in ezdxf.readfile(path).modelspace():
+        layer = element.dxf.layer
+        if layer not in layers:
+            continue
+        if element.dxftype() == "LINE":
+            found[edge(layer, element.dxf.start, element.dxf.end)] += 1
+        if element.dxftype() == "LWPOLYLINE":
+            if element.has_arc or not element.closed:
+                raise ValueError("Distorted reserve on reopened sheet")
+            found.update(ring(layer, list(element.get_points("xy"))))
+    if wanted != found:
+        raise ValueError("Reopened leader or opening reserve differs")
+    return sum(found.values())
 
 
 def check_dimensions(plan, receipt, index, path):
@@ -132,6 +178,14 @@ def floor(plan, receipt, index, name):
                     "A-WALL" if kind in ("COLUMN", "WALL") else "A-OPEN",
                 )
             )
+    for pair in plan.get("reserved_openings", []):
+        if pair["floor"] != plan["storeys"][index]:
+            continue
+        keepout = sh.from_wkt(pair["wkt"])
+        background.append((keepout, "H-CUT"))
+        points = list(keepout.exterior.coords)
+        for i in (0, 1):
+            page.line(*page.world(*points[i]), *page.world(*points[i + 2]), "H-CUT")
     branches = terminal_branches(plan)
     anchors = {}
     for tag, r in ducts.items():
@@ -215,11 +269,25 @@ def floor(plan, receipt, index, name):
                 captions=lines,
             )
         except ValueError:
-            if lines is captions:
-                raise
-        else:
-            reserved.extend(boxes)
-            break
+            if lines is detailed:
+                continue
+            for labels in (detailed, captions):
+                try:
+                    boxes = bank_annotation.leaders(
+                        page,
+                        anchors,
+                        (12, 175, 824, 524),
+                        blocked,
+                        reserved,
+                        offsets=offsets,
+                        captions=labels,
+                    )
+                    break
+                except ValueError:
+                    if labels is captions:
+                        raise
+        reserved.extend(boxes)
+        break
     for pair in deferred:
         try:
             reserved.extend(
@@ -258,6 +326,7 @@ def floor(plan, receipt, index, name):
                 branches[k],
                 f"{actual['mm']:g}",
                 f"{actual['q']:.1f}",
+                f"{1000 * actual['m']:.1f}",
                 elevation(receipt["items"][k]["xyz"][2]),
             ]
         )
@@ -268,8 +337,8 @@ def floor(plan, receipt, index, name):
             14 + 272 * (i // 8),
             126,
             260,
-            [0, 42, 100, 153, 186, 225],
-            ["Room", "Terminal", "Branch", "Dia", "m3/h", "CL m"],
+            [0, 39, 85, 131, 156, 189, 228],
+            ["Room", "Terminal", "Branch", "Dia", "m3/h", "Run mm", "CL m"],
             rows[i : i + 8],
             8.2,
         )

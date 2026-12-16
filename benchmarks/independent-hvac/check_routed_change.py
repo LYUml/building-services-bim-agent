@@ -462,6 +462,11 @@ def verify(model, order, previous, first_capture, changed, last_capture):
         reports[0].get("ceiling_surfaces") == reports[1].get("ceiling_surfaces"),
         "IFC ceiling changed",
     )
+    require(
+        reports[0].get("wall_openings", {}).get("leaves")
+        == reports[1].get("wall_openings", {}).get("leaves"),
+        "Paired wall openings changed",
+    )
     result = compare_values(
         *designs,
         ref,
@@ -480,6 +485,16 @@ def verify(model, order, previous, first_capture, changed, last_capture):
             else {}
         ),
         flows=[r["flows"] for r in reports],
+        **(
+            dict(terminal_tables=[r.get("terminal_table") for r in reports])
+            if any("terminal_table" in r for r in reports)
+            else {}
+        ),
+        **(
+            dict(wall_openings=reports[1]["wall_openings"])
+            if "wall_openings" in reports[1]
+            else {}
+        ),
         losses_pa=[r["losses_pa"] for r in reports],
         **(
             dict(filter_response=[r.get("filter_response") for r in reports])

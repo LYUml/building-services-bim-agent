@@ -102,6 +102,12 @@ On a retired residential development case, the IFC had no room objects. The orig
 
 If the [direct split screen cannot serve every selected room](SHARED_AIR.md#when-a-direct-split-cannot-serve-the-floor), provide a permitted `shared_alternative` and project EPW to the normal room-air commands. Keep unknown uses, geometry and product capacity questions on review.
 
+### Paired cuts through a double wall
+
+On exports without usable space records, inspect `paired_openings` and the cell's `coordination` in survey.json. The original unfilled opening entries remain visible. The plan marks aligned cuts with an X and shades cells requiring joint selection blue. A `needs_group` cell can enter [routed air](ROUTED_AIR.md#coordinate-both-leaves-of-a-wall) only together with every cell under `select_together`. The MCP counts `cells_requiring_group` separately from `cells_awaiting_use`. A geometric alignment alone cannot clear another hold on a cell.
+
+The check covers unfilled rectangular floor-level Body openings on different host walls with known thickness and matching jambs. BSA checks the gross and subtracted sections and rejects conflicting elements even if their assigned storey differs. The cavity must clear a 20 mm probe overrun plus the 1 mm survey allowance and cannot exceed the thinner leaf by more than that allowance. These are limits of the geometric check. The survey assigns no thermal connection, access right, fire rating or transfer airflow.
+
 ## Starting from a named storey
 
 Use the original IFC and a project brief with the split system, equipment references, loads and simulation inputs. You can replace the GUID schedule in the `ifc` block with a storey and a project glossary. This development excerpt selects all offices called Buero on one storey. Set the exclusions and criteria from your own task. The [room programme](OCCUPIED_ROOMS.md) supplies the people, heat gains and outdoor airflow assumptions.

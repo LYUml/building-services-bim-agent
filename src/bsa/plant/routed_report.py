@@ -246,6 +246,15 @@ def publish(path, plan, receipt, proof, drawings, comparison):
         469,
         "The schedule values are model duties. This issue contains no field measurements or annual simulation.",
     )
+    if pairs := plan.get("reserved_openings"):
+        book.text(
+            36,
+            489,
+            f"Reserved paired wall openings    {len(pairs)}    /    Confirm infill, fire and access. Zero transfer assumed between cells.",
+            10,
+            True,
+            ALERT,
+        )
     book.text(
         36,
         516,
@@ -723,4 +732,38 @@ def publish(path, plan, receipt, proof, drawings, comparison):
                     for data in [proof["ceiling_reserves"][room]["model"]]
                 ],
             )
+    if pairs := plan.get("reserved_openings"):
+        readings = receipt["survey"]["service_openings"]
+        probes = {
+            v["guid"]: v
+            for level in plan["levels"]
+            for v in level.get("service_openings", [])
+        }
+        ids = {
+            v["cell"]: plan["room_numbers"][k] for k, v in plan["room_cells"].items()
+        }
+        records = []
+        for i, pair in enumerate(pairs, 1):
+            for cell, guid in zip(pair["cells"], pair["openings"], strict=True):
+                name = probes[guid]["probe"]
+                v = readings[name]
+                records.append(
+                    [
+                        str(i),
+                        ids[cell],
+                        name,
+                        f"{v[0] * 1000:.1f}",
+                        f"{(v[1] - 0.01) * 1000:.1f}",
+                        f"{v[3] * 1000:.1f}",
+                        f"{v[4] * 1000:.1f}",
+                        f"{pair['cavity_m'] * 1000:.1f}",
+                    ]
+                )
+        book.rows(
+            "Paired wall cuts in the reopened model",
+            "Dimensions in mm. Each leaf is checked separately. Cavity from the IFC. Confirm infill and fire strategy before design use.",
+            [42, 100, 220, 315, 416, 510, 618, 716],
+            ["Pair", "Room", "Void", "Width", "Height", "Jamb A", "Jamb B", "Cavity"],
+            records,
+        )
     return book.finish()

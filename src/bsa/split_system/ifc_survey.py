@@ -196,6 +196,11 @@ def survey(path, fingerprint):
     )
     if closed:
         from . import ifc_cells
+        if voids:
+            from . import ifc_passages
+
+            if pairs := ifc_passages.review(model, settings, data):
+                data["paired_openings"] = pairs
         data["vertical_review"]["needs_use"] = ifc_cells.screen(data)
     if contacts := ifc_apertures.incidence(data):
         data["opening_contacts"] = contacts
@@ -398,6 +403,16 @@ def store(d, data, building, report):
             plates.update(footprint_plate.generate(data, d / "Footprints.pdf"))
     if data.get("enclosure_review"):
         from importlib.util import find_spec
+        if data.get("paired_openings"):
+            pairs = [r for options in data["paired_openings"].values() for r in options]
+            plates.update(
+                aligned_wall_pairs=sum(r["status"] == "aligned" for r in pairs),
+                disputed_wall_pairs=sum(r["status"] == "review" for r in pairs),
+                cells_requiring_group=sum(
+                    c["coordination"]["status"] == "needs_group"
+                    for section in data["enclosure_review"].values() for c in section["cells"]
+                ),
+            )
         if "vertical_review" in data:
             review = data["vertical_review"]
             plates.update(bounded_cells=review["bounded"], height_holds=review["unresolved"],

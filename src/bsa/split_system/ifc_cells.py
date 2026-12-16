@@ -34,11 +34,15 @@ def resolve(data, selected):
     ids = {r["cell"] for r in selected.values()}
     if len(ids) != len(selected):
         raise ValueError("Duplicate selected cell")
+    from . import ifc_passages
+
+    links = ifc_passages.jointly_reserved(data, ids)
     evidence, rooms = {}, {}
     for key, record in selected.items():
         ref = record["cell"]
         floor, section, cell = cells[ref]
-        rooms[key] = profile(data, floor, section, cell)
+        reserved = links.get(ref, {})
+        rooms[key] = profile(data, floor, section, cell, reserved=reserved)
         evidence[key] = dict(
             cell=ref,
             storey=floor,
@@ -50,6 +54,8 @@ def resolve(data, selected):
             use=record["use"],
             basis=record["basis"],
         )
+        if reserved:
+            evidence[key]["reserved_voids"] = sorted(reserved)
         if clear := rooms[key].pop("separated_openings", None):
             evidence[key]["separated_openings"] = clear
         if reserve := rooms[key].pop("ceiling_reserve", None):
@@ -133,7 +139,7 @@ def held_contacts(data, cell, room, section):
     return clear
 
 
-def check_openings(data, section, cell, room):
+def check_openings(data, section, cell, room, reserved=()):
     # Use the same frontage checks as declared spaces, with the cell ID as a
     # local dictionary key only. No new IFC entity or source GUID is issued.
     key = cell["id"]
@@ -143,7 +149,11 @@ def check_openings(data, section, cell, room):
     scope = {key: dict(wall_boundaries=[dict(wall=w) for w in cell["walls"]])}
     rows = [*data["elements"], dict(room, category="area", guid=key)]
     ifc_voids.flag_rooms(voids, rows, scope)
-    ifc_voids.check_rooms(dict(void_review=voids, rooms=scope), [key])
+    if reserved:
+        if set(scope[key].get("unfilled_voids", [])) != set(reserved):
+            raise ValueError("Unaccounted wall opening at " + key)
+    else:
+        ifc_voids.check_rooms(dict(void_review=voids, rooms=scope), [key])
     pending = {r["guid"] for r in section["pending"]}
     for item in data["elements"]:
         if (
@@ -188,7 +198,7 @@ def ceiling_exclusion(data, info, cut, ref):
     )
 
 
-def profile(data, floor, section, cell):
+def profile(data, floor, section, cell, *, reserved=()):
     ref = cell["id"]
     info = cell.get("vertical", {})
     if (
@@ -226,7 +236,7 @@ def profile(data, floor, section, cell):
     room = dict(id=ref, floor=floor, wkt=cell["wkt"], z=z, h=high - z, p=p)
     if info["status"] == "limited" or "ceiling_limit" in info:
         room["ceiling_reserve"] = ceiling_exclusion(data, info, section["cut_m"], ref)
-    check_openings(data, section, cell, room)
+    check_openings(data, section, cell, room, reserved)
     return room
 
 
@@ -254,4 +264,34 @@ def screen(data):
                 if "ceiling_reserve" in room:
                     cell["coordination"]["ceiling_reserve"] = room["ceiling_reserve"]
                 candidates += 1
+    if data.get("paired_openings") and not missing:
+        from .ifc_passages import jointly_reserved
+
+        # A chain of openings can require more than two cells. Rehearse
+        # the whole component before advertising joint eligibility.
+        for floor, section in data["enclosure_review"].items():
+            cells = {c["id"]: c for c in section["cells"]}
+            linked = jointly_reserved(data, set(cells))
+            remaining = set(linked)
+            while remaining:
+                group, queue = set(), [min(remaining)]
+                while queue:
+                    key = queue.pop()
+                    if key in group:
+                        continue
+                    group.add(key)
+                    for pair in linked[key].values():
+                        queue.extend(pair["cells"])
+                remaining.difference_update(group)
+                try:
+                    for key in sorted(group):
+                        profile(data, floor, section, cells[key], reserved=linked[key])
+                except ValueError:
+                    continue
+                for key in group:
+                    cells[key]["coordination"] = dict(
+                        status="needs_group",
+                        select_together=sorted(group),
+                        reason="Provide a use and balanced terminals for every listed cell. Keep paired openings clear.",
+                    )
     return candidates

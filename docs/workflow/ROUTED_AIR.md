@@ -250,10 +250,18 @@ Inspect `change.json`, the revised `design.json` and `revision.json`. The compar
 
 ## Use a section when the IFC has no spaces
 
-Run the [section survey](IFC_ROOM_AIR.md#check-a-section-for-air-coordination) on the original IFC. Only cells with `coordination.status` equal to `needs_use` can be selected. Inspect the evidence against the building and task. Replace each room entry in the design with the following form, using a real cell ID from that survey and a project-specific basis for the use.
+Run the [section survey](IFC_ROOM_AIR.md#check-a-section-for-air-coordination) on the original IFC. Select a `needs_use` cell individually. For `needs_group`, include **all** cells in `coordination.select_together` and check the [paired openings](#coordinate-both-leaves-of-a-wall). Inspect the evidence against the building and task. Replace each room entry in the design with the following form, using a real cell ID from that survey and a project-specific basis for the use.
 
 ```json
 {"Room1": {"cell": "F123-C001", "use": "Office", "basis": "Assumed use for a routing study. Confirm with the client."}}
 ```
 
 Keep local room and equipment keys stable across issues. The author repeats the survey against the locked IFC digest, checks the installed service envelopes and uses the local keys for derived rooms. It rejects mixed cell and space identities. Inspect `room_cells`, `unselected_cells` and `source_pending` in `plan.json`. The section evidence includes the cut, wall and opening identities, the supporting planes and the stated basis. The original IFC remains unchanged. Confirm every opening, occupancy, escape route and ceiling condition independently. The routed design still requires the circuit, component and pressure data above.
+
+### Coordinate both leaves of a wall
+
+Use the same author and change commands. Two unfilled cuts in opposing leaves may abut separate bounded cells. Supply a use and basis for each cell. Every cell must have terminals and must balance individually. Equal and opposite air deficits in adjoining rooms cannot establish a transfer path.
+
+Inspect `reserved_openings` in plan.json for the source GUIDs, common height and cavity. The model keeps the two cuts in separate wall solids. Proposed ducts and pipes must clear both cuts and the cavity. The author probes each leaf. The [independent replay](#replay-the-native-files) uses separately reopened wall faces. In the report compare both jamb measurements and individual heights with the IFC. Confirm infill, fire separation, access and any actual air path separately.
+
+On the floor plan an outlined X marks the reserved area. Where the local caption cannot fit, a leader points to the terminal. It may cross an architectural outline. The terminal table includes straight branch length in mm from reopened ports, including short runs with no space for dimension arrows. Above 24 terminals use the duct register. The register gives straight lengths in metres.

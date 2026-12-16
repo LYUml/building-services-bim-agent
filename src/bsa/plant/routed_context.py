@@ -8,7 +8,7 @@ from shapely import affinity
 
 from bsa.field import spaces
 from bsa.split_system import ifc_voids, ifc_footprint
-from . import bank_space, ceiling_reserve
+from . import bank_space, ceiling_reserve, routed_openings
 from .interference import SectionConflict
 from .routed_air import fields, identity
 from .wenta import number
@@ -232,6 +232,8 @@ def context(plan, data, source):
     # A misplaced opening can be on a different level from its declared wall.
     # Reserve the envelope without issuing a new opening or changing its host.
     held = list(ifc_voids.held_bodies(data))
+    if any(r.get("reserved_voids") for r in plan.get("room_cells", {}).values()):
+        held.extend(routed_openings.reserve(plan, data))
     if held:
         obstacles(plan, held, rows, policy)
     assigned = set()
@@ -281,7 +283,10 @@ def context(plan, data, source):
     plan["levels"] = []
     for floor in ordered:
         cuts = obstacles(plan, floors[floor], rows, policy)
-        level = bank_space.context(data, levels[floor], {"banks": [{"cuts": cuts}]})
+        scene, probes = routed_openings.context(data, plan, floor)
+        level = bank_space.context(scene, levels[floor], {"banks": [{"cuts": cuts}]})
+        if probes:
+            level["service_openings"] = probes
         plan["levels"].append(dict(level, air_openings=cuts))
     plan["storeys"] = ordered
 

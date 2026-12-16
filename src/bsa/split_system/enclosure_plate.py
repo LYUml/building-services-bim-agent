@@ -75,6 +75,11 @@ def generate(data, destination):
         text(40, 745, title, 22, True)
         text(939, 748, f"SECTION    {n:02d}    /    {len(ordered):02d}", 11, True)
         line(911, 100, 911, 722, "#ADC1C8")
+        paired = [
+            row
+            for row in data.get("paired_openings", {}).get(level, [])
+            if row["status"] == "aligned"
+        ]
         for row, p in shapes:
             fill = "#CAEBE6" if row["doors"] else "#F5E3C4"
             if "coordination" in row:
@@ -83,6 +88,8 @@ def generate(data, destination):
                     if row["coordination"]["status"] == "needs_use"
                     else "#F5E3C4"
                 )
+            if row.get("coordination", {}).get("status") == "needs_group":
+                fill = "#BBDEF8"
             if row.get("vertical", {}).get("status") == "review":
                 fill = "#E5D9F7"
             draw(p, fill)
@@ -97,6 +104,12 @@ def generate(data, destination):
                 if item["kind"] == "DOOR"
                 else "#609FD3",
             )
+        for pair in paired:
+            space = sh.from_wkt(pair["wkt"])
+            draw(space, "#FFFFFF")
+            corners = [project(*p) for p in space.exterior.coords]
+            for j in (0, 1):
+                line(*corners[j], *corners[j + 2], gold, 1.2)
         hidden = 0
         for cell, p in shapes:
             label = cell["id"].split("-")[-1]
@@ -167,6 +180,7 @@ def generate(data, destination):
                     if "vertical_review" in data
                     else []
                 ),
+                *([("#BBDEF8", "Select together at X")] if paired else []),
             ]
         ):
             y = 517 - idx * 27
@@ -179,7 +193,9 @@ def generate(data, destination):
         for idx, s in enumerate(
             [
                 "Check the plans and vertical sections.",
-                "A cell may be a shaft or void.",
+                "X marks paired wall cuts. Keep clear."
+                if paired
+                else "A cell may be a shaft or void.",
                 "A door contact cannot confirm access",
                 "or an air transfer path.",
                 "",

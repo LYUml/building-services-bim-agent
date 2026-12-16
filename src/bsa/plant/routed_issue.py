@@ -148,6 +148,9 @@ def verify(plan, receipt):
     if receipt["warnings"] or receipt["alerts"]:
         raise ValueError("Review Revit warnings and transaction alerts")
     survey = receipt["survey"]
+    from . import routed_openings
+
+    routed_openings.verify(plan, survey)
     for k, area in plan["room_areas_m2"].items():
         if not math.isclose(survey["areas"][k], area, abs_tol=0.01, rel_tol=0.001):
             raise ValueError("Room area changed at " + k)
@@ -169,6 +172,8 @@ def verify(plan, receipt):
     if sorted(tags) != sorted(" ".join(s.split()) for s in receipt["labels"]):
         raise ValueError("Reopened terminal label")
     checks = dict(rooms=len(rooms), openings=len(expected), terminal_notes=len(tags))
+    if plan.get("reserved_openings"):
+        checks["wall_leaf_probes"] = len(survey["service_openings"])
     if "services" in plan:
         checks["services"] = routed_piping.verify(plan, receipt)
     return checks
@@ -283,6 +288,10 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None):
                 pdf_sha256=digest(target / "Drawing.pdf"),
             )
             if index < len(plan["levels"]):
+                if count := routed_sheets.check_marks(
+                    doc, target / "reopened/source-export.dxf"
+                ):
+                    docs[name]["checked_mark_edges"] = count
                 docs[name]["dimensioned_ducts_mm"] = routed_sheets.check_dimensions(
                     plan, receipt, index, target / "reopened/source-export.dxf"
                 )

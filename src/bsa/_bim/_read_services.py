@@ -288,11 +288,48 @@ def service_body(e):
         return dict(unavailable=str(error))
 
 
+def wall_record(e):
+    """Record both horizontal faces of each vertical wall extrusion in shared metres.
+
+    The reader has no proposed opening coordinates. An independent reviewer
+    can reconstruct sections, including jambs and the wall above each cut.
+    """
+    result = dict(id=int(e.Id.Value), solids=[])
+    try:
+        for obj in e.get_Geometry(DB.Options()):
+            if not isinstance(obj, DB.Solid) or obj.Volume <= 0:
+                raise ValueError("Unresolved wall geometry")
+            rec = dict(volume_m3=obj.Volume * 0.3048**3)
+            for face in obj.Faces:
+                if not isinstance(face, DB.PlanarFace):
+                    raise ValueError("Nonplanar wall")
+                z = face.FaceNormal.Z
+                if abs(z) < 1e-8:
+                    continue
+                key = "lower" if z < 0 else "upper"
+                if abs(z) < 0.999999 or key in rec:
+                    raise ValueError("Ambiguous wall extrusion")
+                rec[key] = []
+                for loop in face.GetEdgesAsCurveLoops():
+                    pts = []
+                    for edge in loop:
+                        if not isinstance(edge, DB.Line):
+                            raise ValueError("Curved wall edge")
+                        pts.append(xyz(edge.GetEndPoint(0)))
+                    rec[key].append(pts)
+            if not rec.get("lower") or not rec.get("upper"):
+                raise ValueError("Incomplete wall faces")
+            result["solids"].append(rec)
+    except Exception as error:
+        result["unavailable"] = str(error)
+    return result
+
+
 def inventory():
     items, views, links = [], [], []
     systems = evaluate_air_systems(doc) if JOB.get("tables") else []
     pipes = evaluate_pipe_systems(doc) if JOB.get("tables") else []
-    schedules, enclosures, reserves = [], [], []
+    schedules, enclosures, reserves, walls = [], [], [], []
     for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType():
         if isinstance(e, DB.View):
             if not e.IsTemplate and e.ViewType.ToString() in (
@@ -315,6 +352,12 @@ def inventory():
         elif (
             isinstance(e, DB.DirectShape)
             and e.ApplicationId == "BSA"
+            and (e.ApplicationDataId or "").endswith(" WALL")
+        ):
+            walls.append(wall_record(e))
+        elif (
+            isinstance(e, DB.DirectShape)
+            and e.ApplicationId == "BSA"
             and " CZ-" in (e.ApplicationDataId or "")
         ):
             reserves.append(ceiling_record(e))
@@ -333,6 +376,7 @@ def inventory():
         elements=items,
         enclosures=enclosures,
         ceiling_reserves=reserves,
+        context_walls=walls,
         views=views,
         air_systems=systems,
         air_tables=[
