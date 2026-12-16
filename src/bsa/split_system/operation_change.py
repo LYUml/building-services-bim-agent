@@ -32,6 +32,15 @@ def snapshot(annual, brief, native):
         note = f"Heat {heat:g} C / Cool {cool:g} C / Proposed"
         if start:
             note += f" / Preheat {start['period']} local at {start['heat_c']:g} C"
+        if "ventilation_pressure" in brief.get("control_study", {}):
+            original = brief["room_program"]["uses"][gains["use"]]["outdoor"]["fan_pa"]
+            applied = gains["fan_pa"]
+            if applied > original or (applied < original) != ("sizing_fan_w" in gains):
+                raise ValueError(
+                    "Inconsistent fan pressure on reopened revision " + key
+                )
+            if applied < original:
+                note += f" / OA {applied:g} Pa"
         thermostats[key] = note
         counts = []
         for test in ("comfort", "sensitivity"):
@@ -144,6 +153,15 @@ def summary(data, keys):
     ):
         marks = ", ".join(k for k in keys if k in data["changed"][group])
         yield title + "    /    " + (marks or "Unchanged on this page")
+    pressure = []
+    for k in keys:
+        a, b = [
+            data[v]["rooms"][k]["program"]["fan_pa"] for v in ("previous", "current")
+        ]
+        if a != b:
+            pressure.append(f"{k} {a:g} to {b:g}")
+    if pressure:
+        yield "Outdoor fan pressure in Pa    /    " + "    /    ".join(pressure)
 
 
 def chunks(data):

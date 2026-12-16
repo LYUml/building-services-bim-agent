@@ -350,6 +350,8 @@ def validate(b):
             raise ValueError(
                 "Scheduled outdoor air requires an explicit room programme"
             )
+    if "_ventilation_pa" in b:
+        raise ValueError("Fan pressure decisions belong to the verified plan")
     if "_room_heat_c" in b or "_preheat" in b:
         raise ValueError("Heating decisions belong to the verified plan")
     if "control_study" in b:

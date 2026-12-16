@@ -141,6 +141,28 @@ The gap limit is an absolute modelling allowance in metres, capped at 0.05 for t
 
 Use `review-room-air` with the original IFC for source replay. For the fixed AccesS development task use `python benchmarks/independent-hvac/check_ground.py <delivery-folder> <original.ifc>` with the independent review dependencies. The reader checks the IFC triangles, construction, weather, unaffected inputs, SQL, report and Revit identifiers in the BCF. Its occupant rules apply to the tested room uses and hours only.
 
+## Set clean outdoor fan pressure from the installed paths
+
+For a split control study with `split.balanced_ventilation`, add `ventilation_pressure` under `control_study` when the brief permits variable pressure at constant airflow. Give the approved range and adjustment resolution. This example is a development assumption only.
+
+```json
+{
+  "source": "Control clean pressure at design flow. Keep balancing allowance after weather hood travel. Verify the controllers.",
+  "basis": "assumption",
+  "minimum_pa": 75,
+  "trim_pa": 2,
+  "step_pa": 1
+}
+```
+
+The room programme sets the original pressure and the upper limit. A room's single pressure applies to its supply, relief and any separate WC exhaust paths supplied by that room. The longest geometric path need not govern. The solver takes the greatest pressure loss including hood travel, adds the retained balancing allowance, applies the lower limit and rounds up to the requested step. The design flow, filter loading, fan reserve and equipment remain fixed. The original supply fan heat stays in peak sizing. Annual simulation uses the selected operating pressure. No sound reduction is credited.
+
+The controller runs after heating and siting decisions. It protects rooms already missing a comfort or unmet time limit under either coil assumption. It reruns both annual cases and restores the original fan pressure in rooms where comfort or unmet hours deteriorate. It repeats the combined calculation until the affected set is stable. It drops the remaining reductions on a building-level penalty such as a higher HVAC peak, a new warning, a conflicting outdoor layout or a lack of annual HVAC electricity improvement in either case. All unresolved rooms stay open for review. Additional studies of the slab and walls run after selection.
+
+Use `deliver-hvac` with the original model and brief. See `plan.json` under `control_study.ventilation_pressure`, the original and trial SQL files in `Control`, the Revit room control notes, the M-3xx schedules and the report page titled “Outdoor fan pressure and balancing”. Check `services.json` for measured geometry and recalculated branch duties. Confirm fan control range, pressure, grille duties and balancing on site. No estimate of actual damper opening is provided.
+
+For the fixed development schedule, run `python benchmarks/independent-hvac/check_fan_pressure.py <delivery-folder>` and `python benchmarks/independent-hvac/check_sanitary.py <delivery-folder> <original.ifc>`. The first independently evaluates the annual results and reports any outstanding failures. The second includes the physical air paths and drawing audit. Retain the original `check_schedule.py` acceptance gate for complete designs.
+
 ## How sensitive is occupied comfort to the interior walls?
 
 Use `ifc.partition_study` in a scheduled split brief for an additional annual run of the selected design. Match each material name in the IFC exactly. The following numbers are development assumptions for the AccesS example. Use project evidence for other buildings.

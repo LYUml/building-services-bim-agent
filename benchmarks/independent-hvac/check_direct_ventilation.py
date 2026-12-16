@@ -299,8 +299,17 @@ def verify(root):
     margins = []
     tags = set()
     groups = routes(root, b, schedules)
+    pressure_study = b.get("control_study", {}).get("ventilation_pressure")
+    reset = {}
+    if pressure_study:
+        require(sha(root / "plan.json") == info["sha256"]["Proposal"], "Proposal")
+        evidence = read(root / "plan.json")["control_study"]["ventilation_pressure"]
+        require(evidence["policy"] == pressure_study, "Pressure policy")
+        reset = evidence["selected_pa"]
+        require(reset.keys() <= schedules.keys(), "Pressure zones")
     for k, (gross, terms) in schedules.items():
-        pressure = terms["fan_pa"]
+        pressure = reset.get(k, terms["fan_pa"])
+        costs = {}
         duty[k] = (gross, gross / 1000 * pressure / terms["fan_efficiency"])
         for t, q in groups[k].items():
             mode = t[1]
@@ -329,6 +338,11 @@ def verify(root):
                 else 0
             )
             loss += transfer
+            weather = parts["D" + hood]
+            gradient = reference["loss"](
+                air, weather["flow_m3h"], weather["diameter_mm"]
+            )[1]
+            costs[t] = loss + gradient * air.get("hood_tolerance_m", 0)
             require(
                 abs(actual[t]["duty"]["transfer_pa"] - transfer) < 1e-7,
                 "double or missing transfer loss",
@@ -412,6 +426,33 @@ def verify(root):
                 line[5:11], (q * 3.6, mm, balance, pressure, loaded, spare), strict=True
             ):
                 require(abs(float(value) - target) < 0.006, "DWG pressure or flow " + t)
+        if pressure_study:
+            option = evidence["options"][k]
+            index = max(costs, key=costs.get)
+            path = costs[index]
+            require(
+                option["index"] == index
+                and abs(option["path_pa"] - path) < 0.002
+                and option["initial_pa"] == terms["fan_pa"],
+                "Critical fan path " + k,
+            )
+            step = pressure_study["step_pa"]
+            needed = max(pressure_study["minimum_pa"], path + pressure_study["trim_pa"])
+            if k in reset:
+                require(
+                    needed - 0.002 <= pressure < needed + step + 0.002
+                    and pressure < terms["fan_pa"]
+                    and abs(pressure / step - round(pressure / step)) < 1e-6,
+                    "Fan target " + k,
+                )
+                require(
+                    "OA " + f"{pressure:g}" + " Pa" in reopened["survey"]["control"][k],
+                    "Reopened RVT pressure " + k,
+                )
+            require(
+                all(actual[t]["entry"]["fan_pa"] == pressure for t in costs),
+                "Unequal donor fan pressure " + k,
+            )
     require(
         tags == actual.keys() == {k for k in paths if k.startswith(("VS", "VX", "WX"))},
         "extra ventilation services",

@@ -345,6 +345,9 @@ class ReservedSpace:
 
 
 def design(m, b, a, *, prior=None):
+    targets = b.get("_ventilation_pa")
+    if targets:
+        b = {k: v for k, v in b.items() if k != "_ventilation_pa"}
     # Keep previously feasible wall cuts. Expand only a blocked room and
     # always recheck all rooms together under the original constraints.
     refined = set()
@@ -359,6 +362,10 @@ def design(m, b, a, *, prior=None):
                     result = place(m, b, a, refined, revisit=(prior, result))
             if refined:
                 result["refined_wall_bands"] = sorted(refined)
+            if targets:
+                from . import ventilation_pressure
+
+                return ventilation_pressure.reprice(result, b, targets)
             return result
         except NoPair as exc:
             if exc.zone in refined:

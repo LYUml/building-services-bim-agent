@@ -139,7 +139,7 @@ TITLE = "Pre-occupancy heating review"
 def rows(study):
     initial = study["attempts"][0]["cases"]
     for i, test in enumerate(study["attempts"]):
-        if not test.get("preheat") or "cases" not in test:
+        if not test.get("preheat") or "cases" not in test or "fan_pa" in test:
             continue
         for k, value in sorted(test["preheat"].items()):
             for mode, label in (("base", "P"), ("near_rating", "R")):
@@ -157,7 +157,10 @@ def rows(study):
                     f"{new['total_kwh'] - old['total_kwh']:+.2f}",
                     f"{new['hvac_peak_kw'] - old['hvac_peak_kw']:+.3f}",
                     "Selected"
-                    if i == study["selected"]
+                    if i
+                    == study.get("ventilation_pressure", {}).get(
+                        "baseline", study["selected"]
+                    )
                     else "Rejected"
                     if test["reasons"]
                     else "Feasible",

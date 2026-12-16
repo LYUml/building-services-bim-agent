@@ -535,10 +535,11 @@ def run(
         if NOTE not in " ".join(text.split()):
             raise ValueError("Inferred IFC boundary status missing from report")
     if "near_rating" in data:
-        from bsa.split_system import coil_state
+        from bsa.split_system import coil_state, rating
 
         case = data["near_rating"]
         study = data["cooling_basis"]
+        rating.verify_review(text, study)
         coil_state.verify(text, study)
         if not all(
             tag in text

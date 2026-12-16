@@ -72,7 +72,7 @@ TITLE = "Heating and cooling during startup"
 def entries(study):
     base = study["attempts"][0]["cases"]
     for i, trial in enumerate(study["attempts"]):
-        if not trial.get("preheat") or not trial.get("cases"):
+        if not trial.get("preheat") or not trial.get("cases") or "fan_pa" in trial:
             continue
         for k, value in sorted(trial["preheat"].items()):
             for mode, tag in (("base", "P"), ("near_rating", "R")):

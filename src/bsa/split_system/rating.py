@@ -221,6 +221,8 @@ def check_pair(root, study):
 
 
 def finish(root, report):
+    from bsa.roomair.operation import governing
+
     study = report["cooling_basis"]
     if not study["rooms"]:
         return
@@ -242,11 +244,32 @@ def finish(root, report):
             k for k, r in study["rooms"].items() if not r["variant_in_range"]
         ],
         review_rooms=[
-            k
-            for k, z in option["zones"].items()
-            if not z["unmet_pass"] or z["comfort"]["status"] != "pass"
+            k for k, z in option["zones"].items() if governing(z)[1] != "pass"
         ],
     )
+
+
+def review_line(audit):
+    return (
+        f"Annual difference   {audit['annual_delta_kwh']:+.2f} kWh     /     "
+        f"Rooms to review at either air speed or for unmet hours    {len(audit['review_rooms'])} total"
+    )
+
+
+def verify_review(content, audit):
+    body = " ".join(content.split())
+    count = (len(audit["rooms"]) + 9) // 10
+    expected = " ".join(review_line(audit).split())
+    if body.count(expected) == count:
+        return
+    # Old reports can be replayed only if the printed count covers both speeds.
+    prior = (
+        f"Rooms requiring a comfort or unmet-hours review {len(audit['review_rooms'])} "
+    )
+    if body.count(prior) != count:
+        raise ValueError(
+            "Cooling sensitivity comfort count differs from the hourly results"
+        )
 
 
 def pages(perf, page, row, txt, sea, ink, rust):
@@ -303,7 +326,7 @@ def pages(perf, page, row, txt, sea, ink, rust):
         txt(
             36,
             182,
-            f"Annual difference   {audit['annual_delta_kwh']:+.2f} kWh     /     Rooms requiring a comfort or unmet-hours review   {len(audit['review_rooms'])}",
+            review_line(audit),
             11,
             ink,
             True,

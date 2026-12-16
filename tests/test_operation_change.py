@@ -52,6 +52,26 @@ def issue(count=5, startup=False):
     return dict(annual=dict(base=base), brief=brief, native=native)
 
 
+def test_pressure_change_is_separate_from_thermostat_and_bound_to_native_note():
+    current = issue()
+    current["brief"].update(
+        control_study=dict(ventilation_pressure=dict(trim_pa=2)),
+        room_program=dict(uses=dict(OFFICE=dict(outdoor=dict(fan_pa=100)))),
+    )
+    gains = current["annual"]["base"]["zones"]["Z008"]["program"]
+    gains.update(fan_pa=91, sizing_fan_w=gains["outdoor_lps"] * 0.2)
+    controls = current["native"]["survey"]["control"]
+    with pytest.raises(ValueError, match="thermostat"):
+        change.compare(issue(), **current)
+    controls["Z008"] += " / OA 91 Pa"
+    data = change.compare(issue(), **current)["operation"]
+    assert data["changed"] == dict(program=["Z008"], controls=[])
+    assert "Z008 100 to 91" in list(change.summary(data, ["Z008"]))[-1]
+    gains["fan_pa"] = 105
+    with pytest.raises(ValueError, match="fan pressure"):
+        change.compare(issue(), **current)
+
+
 def changes(count, startup):
     return dict(
         change.compare(issue(), **issue(count, startup)),

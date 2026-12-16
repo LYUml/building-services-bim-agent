@@ -125,9 +125,15 @@ def requirements(room, b, *, central=False):
             ventilation_system="Central outdoor air with balanced general extract"
         )
     else:
+        target = b.get("_ventilation_pa", {}).get(room.get("key"), oa["fan_pa"])
         fans = dict(
-            fan_each_w=rate * 0.001 * oa["fan_pa"] / oa["fan_efficiency"],
-            fan_pa=oa["fan_pa"],
+            fan_each_w=rate * 0.001 * target / oa["fan_efficiency"],
+            fan_pa=target,
+            **(
+                dict(sizing_fan_w=rate * 0.001 * oa["fan_pa"] / oa["fan_efficiency"])
+                if target != oa["fan_pa"]
+                else {}
+            ),
             fan_efficiency=oa["fan_efficiency"],
             ventilation_system="External balanced supply and exhaust during occupied hours",
         )
@@ -163,9 +169,9 @@ def design_gains(room, b):
     p = requirements(room, b)
     loads = b["loads"]
     mass = p["outdoor_lps"] * 0.001 * loads["rho"]
-    p["outdoor_sensible_w"] = (
-        mass * loads["cp"] * (loads["hot_c"] - loads["cool_c"]) + p["fan_each_w"]
-    )
+    p["outdoor_sensible_w"] = mass * loads["cp"] * (
+        loads["hot_c"] - loads["cool_c"]
+    ) + p.get("sizing_fan_w", p["fan_each_w"])
     p["outdoor_latent_w"] = mass * loads["latent_heat"] * loads["delta_w"]
     p["outdoor_heating_w"] = (
         mass * loads["cp"] * (sizing_heat(room, b) - loads["cold_c"])

@@ -63,7 +63,8 @@ def trial_fields(study, i):
     if "cases" not in t:
         return [name, heat, "-", "-", "-", "-", t["reasons"][0]]
     data = t["cases"]
-    reason = "Selected" if i == study["selected"] and not t["reasons"] else "Feasible"
+    heating = study.get("ventilation_pressure", {}).get("baseline", study["selected"])
+    reason = "Selected" if i == heating and not t["reasons"] else "Feasible"
     if t["reasons"]:
         reason = t["reasons"][0]
         if len(t["reasons"]) > 1:
@@ -99,6 +100,9 @@ def zone_fields(study, k):
 
 
 def pages(study, b, page, row, txt, ink, rust):
+    from . import pressure_report
+
+    pressure_report.pages(study, page, row, txt, ink, rust)
     initial = study["attempts"][0]["cases"]["base"]
     rooms = sorted(initial["rooms"])
     for start in range(0, len(rooms), 6):
@@ -122,7 +126,8 @@ def pages(study, b, page, row, txt, ink, rust):
             True,
         )
         for i, t in enumerate(study["attempts"]):
-            row(146 + i * 15, cols, trial_fields(study, i))
+            if "fan_pa" not in t:
+                row(146 + i * 15, cols, trial_fields(study, i))
         txt(
             37,
             275,
@@ -203,8 +208,9 @@ def pages(study, b, page, row, txt, ink, rust):
 
 
 def verify_report(text, study):
-    from . import zoned_control
+    from . import zoned_control, pressure_report
 
+    pressure_report.verify(text, study)
     zoned_control.verify_report(text, study)
     from . import preheat
 
@@ -218,6 +224,8 @@ def verify_report(text, study):
     if body.count(TITLE) != count or study["reason"] not in body:
         raise ValueError("Missing thermostat decision")
     for i in range(len(study["attempts"])):
+        if "fan_pa" in study["attempts"][i]:
+            continue
         if body.count(" ".join(trial_fields(study, i))) != count:
             raise ValueError("Missing thermostat trial " + str(i))
     for key in study["attempts"][0]["cases"]["base"]["rooms"]:

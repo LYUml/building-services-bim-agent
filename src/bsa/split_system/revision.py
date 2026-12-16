@@ -207,6 +207,8 @@ def plan(m, b, hashes, previous):
         brief = dict(
             brief, _room_heat_c=study["heat_c"], _preheat=preheat.choice(study)
         )
+        if "ventilation_pressure" in study:
+            brief["_ventilation_pa"] = study["ventilation_pressure"]["selected_pa"]
     replay = brief
     if "winter_duty" not in previous["info"]:
         from . import winter

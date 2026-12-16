@@ -196,7 +196,18 @@ def replay(root, mode, trial=None):
                 k + " ventilation",
             )
             vent = values(k, "Zone Ventilation Fan Electricity Energy")
-            match(vent, 2 * rate * 100 / 0.5 * 3600 * on, k + " ventilation fans")
+            pressure = 100
+            if "ventilation_pressure" in brief.get("control_study", {}):
+                policy = brief["control_study"]["ventilation_pressure"]
+                decision = study["ventilation_pressure"]
+                require(policy == decision["policy"], "Pressure authority")
+                index = study["selected"] if trial is None else trial
+                proposed = study["attempts"][index].get("fan_pa", {})
+                if trial is None:
+                    require(proposed == decision["selected_pa"], "Pressure choice")
+                pressure = proposed.get(k, pressure)
+                require(policy["minimum_pa"] <= pressure <= 100, "Pressure range")
+            match(vent, 2 * rate * pressure / 0.5 * 3600 * on, k + " ventilation fans")
             recirc = values(k + " PTHP SUPPLY FAN", "Fan Electricity Energy")
             match(recirc[~on], 0, k + " fan stop")
             fan += vent + recirc
@@ -366,7 +377,7 @@ def verify(root):
         a.get("preheat") for a in study["attempts"]
     ):
         require(
-            [a["heating_c"] for a in study["attempts"][1:]]
+            [a["heating_c"] for a in study["attempts"][1:] if "fan_pa" not in a]
             == permitted(cfg["preheat"]),
             "Missing startup alternative",
         )

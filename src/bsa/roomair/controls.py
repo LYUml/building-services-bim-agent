@@ -16,13 +16,17 @@ def validate(b):
     if (
         not b.get("split")
         or not isinstance(cfg, dict)
-        or set(cfg) - {"solar_control", "preheat"}
+        or set(cfg) - {"solar_control", "preheat", "ventilation_pressure"}
         != {"source", "heating_c", "max_extra_kwh"}
     ):
         raise ValueError(
             "Specify split control alternatives, annual electricity allowance and source"
         )
     zoned_control.validate(b)
+    if "ventilation_pressure" in cfg:
+        from bsa.split_system import ventilation_pressure
+
+        ventilation_pressure.validate(b)
     if "preheat" in cfg:
         preheat.validate(b)
     values = cfg["heating_c"]
@@ -254,6 +258,8 @@ def study(root, m, b, plan, rooms, *, run=None):
     def evaluate(trial, heating):
         number = len(records)
         current = dict(b, _room_heat_c=heating, _preheat=trial.get("preheat", {}))
+        if "fan_pa" in trial:
+            current["_ventilation_pa"] = trial["fan_pa"]
         glazing = trial.get("solar_targets", [])
         records.append(trial)
         prepared, problem = prediction(rooms, rows, current)
@@ -355,13 +361,47 @@ def study(root, m, b, plan, rooms, *, run=None):
     if "preheat" in cfg:
         decision.update(preheat=cfg["preheat"], preheat_period=preheat.period(b))
     effective = dict(b, _room_heat_c=selection, _preheat=preheat.choice(decision))
+    original_siting = initial
     if siting:
         folder = root / str(chosen)
         initial, decision["siting"] = wind_design.study(
             m, effective, initial, folder, load(folder / "annual.json", root)
         )
+    if "ventilation_pressure" in cfg:
+        from bsa.split_system import ventilation_pressure
+
+        vent = initial["balanced_ventilation"]
+        selected_index, pressure = ventilation_pressure.study(
+            b, vent, records, results, chosen, selection, evaluate
+        )
+        if siting and pressure["selected_pa"]:
+            revised, exposure = wind_design.study(
+                m,
+                effective,
+                original_siting,
+                root / str(selected_index),
+                results[selected_index],
+            )
+            if (
+                revised["choices"] != initial["choices"]
+                or revised["balanced_ventilation"] != vent
+            ):
+                pressure["trials"][-1]["reasons"].append("Outdoor layout changed")
+                selected_index = chosen
+                pressure["selected_pa"] = {}
+            else:
+                decision["siting"] = exposure
+        decision.update(selected=selected_index, ventilation_pressure=pressure)
+        targets_pa = pressure["selected_pa"]
+        effective["_ventilation_pa"] = targets_pa
+        initial["balanced_ventilation"] = ventilation_pressure.reprice(
+            vent, b, targets_pa
+        )
     if not run and (
-        plan.get("control_study") != decision or plan["choices"] != initial["choices"]
+        plan.get("control_study") != decision
+        or plan["choices"] != initial["choices"]
+        or "ventilation_pressure" in cfg
+        and plan.get("balanced_ventilation") != initial["balanced_ventilation"]
     ):
         raise ValueError("Control study disagrees with replay")
     _, selected, _, _ = layout.resolve(m, effective, initial["choices"])
@@ -396,9 +436,11 @@ def verify_final(plan, receipt, report, b):
 
 
 def note(room, b):
+    pressure = b.get("_ventilation_pa", {}).get(room.get("zone_key", room["key"]))
     return (
         f"Heat {design.heating(room, b):g} C / Cool {b['loads']['cool_c']:g} C / Proposed"
         + preheat.note(room, b)
+        + (f" / OA {pressure:g} Pa" if pressure else "")
     )
 
 

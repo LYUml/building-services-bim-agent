@@ -756,6 +756,7 @@ def run(model, brief, issued, out):
                 verify_coil_logs(d / "energy", annual)
             if actual != expected:
                 raise ValueError("Cooling sensitivity differs from reopened duties")
+            rating.verify_review(content, expected)
             coil_state.verify(content, expected)
         if opening_study:
             from bsa.split_system import facade
