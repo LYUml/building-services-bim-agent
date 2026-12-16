@@ -32,10 +32,16 @@ def service(thermal_heat, thermal_cool, heating_cop, cooling_cop, fans, resistan
     return thermal_cool / cooling_cop + thermal_heat / heating_cop + resistance + fans
 
 
-def estimate(s, month, heat, cool, meters, hourly):
+def estimate(s, month, heat, cool, meters, hourly, *, names=None):
     from .annual import METERS
+    from .radiant_model import PUMP
 
     validate(s)
+    if names is None:
+        names = METERS
+    if names not in (METERS, [*METERS, PUMP]) or len(hourly) != len(names):
+        raise ValueError("Unknown hourly HVAC end uses")
+    pump = hourly[6] if PUMP in names else 0
     rule = s["electricity_basis"]
     if (
         heat.shape != (8760,)
@@ -46,8 +52,10 @@ def estimate(s, month, heat, cool, meters, hourly):
         or np.any(cool < -1e-8)
     ):
         raise ValueError("Complete nonnegative hourly thermal input required")
-    # Split studies verify zero supplemental heat and no hydronic pump.
-    power = service(heat, cool, rule["heating_cop"], rule["cooling_cop"], hourly[3])
+    # Supply heat includes any trial hot water. Pump input stays outside COP.
+    power = (
+        service(heat, cool, rule["heating_cop"], rule["cooling_cop"], hourly[3]) + pump
+    )
     effective = [
         power + hourly[4] + hourly[5],
         heat / rule["heating_cop"],
@@ -60,9 +68,9 @@ def estimate(s, month, heat, cool, meters, hourly):
         name: dict(
             kwh=float(h.sum()), monthly_kwh=np.bincount(month, weights=h)[1:].tolist()
         )
-        for name, h in zip(METERS, effective, strict=True)
+        for name, h in zip(names, effective, strict=True)
     }
-    engine_hvac = np.sum(hourly[1:4], axis=0)
+    engine_hvac = np.sum(hourly[1:4], axis=0) + pump
     evidence = dict(
         electricity_basis=rule,
         hourly_hvac_kwh=power.tolist(),

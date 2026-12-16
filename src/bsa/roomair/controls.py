@@ -16,7 +16,7 @@ def validate(b):
     if (
         not b.get("split")
         or not isinstance(cfg, dict)
-        or set(cfg) - {"solar_control", "preheat", "ventilation_pressure"}
+        or set(cfg) - {"solar_control", "preheat", "ventilation_pressure", "radiant"}
         != {"source", "heating_c", "max_extra_kwh"}
     ):
         raise ValueError(
@@ -29,6 +29,10 @@ def validate(b):
         ventilation_pressure.validate(b)
     if "preheat" in cfg:
         preheat.validate(b)
+    if "radiant" in cfg:
+        from . import radiant_model
+
+        radiant_model.validate(b)
     values = cfg["heating_c"]
     source = cfg["source"]
     if (
@@ -41,7 +45,9 @@ def validate(b):
         raise ValueError("Provide a printable authority for the control choices")
     if (
         not isinstance(values, list)
-        or not 1 <= len(values) + len(cfg.get("preheat", {}).get("heating_c", [])) <= 6
+        or not (0 if "radiant" in cfg else 1)
+        <= len(values) + len(cfg.get("preheat", {}).get("heating_c", []))
+        <= 6
         or any(
             type(t) not in (int, float) or not math.isfinite(t)
             for t in values + [cfg["max_extra_kwh"]]
@@ -397,6 +403,13 @@ def study(root, m, b, plan, rooms, *, run=None):
         initial["balanced_ventilation"] = ventilation_pressure.reprice(
             vent, b, targets_pa
         )
+    _, selected, _, _ = layout.resolve(m, effective, initial["choices"])
+    if "radiant" in cfg:
+        from . import radiant_study
+
+        decision["radiant"] = radiant_study.study(
+            root, rooms, selected, effective, decision, results, run
+        )
     if not run and (
         plan.get("control_study") != decision
         or plan["choices"] != initial["choices"]
@@ -404,7 +417,6 @@ def study(root, m, b, plan, rooms, *, run=None):
         and plan.get("balanced_ventilation") != initial["balanced_ventilation"]
     ):
         raise ValueError("Control study disagrees with replay")
-    _, selected, _, _ = layout.resolve(m, effective, initial["choices"])
     return effective, dict(initial, rooms=selected, control_study=decision)
 
 

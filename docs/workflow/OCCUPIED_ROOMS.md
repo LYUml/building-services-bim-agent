@@ -141,6 +141,39 @@ The gap limit is an absolute modelling allowance in metres, capped at 0.05 for t
 
 Use `review-room-air` with the original IFC for source replay. For the fixed AccesS development task use `python benchmarks/independent-hvac/check_ground.py <delivery-folder> <original.ifc>` with the independent review dependencies. The reader checks the IFC triangles, construction, weather, unaffected inputs, SQL, report and Revit identifiers in the BCF. Its occupant rules apply to the tested room uses and hours only.
 
+## Screen local water heat for a cold room
+
+A split project can request a water emitter comparison through `control_study.radiant` in the original brief. Use `deliver-hvac` and `review-room-air` as for the air system. This study requires scheduled availability and an explicit effective COP. It runs after the installed controls are chosen. The following values are development assumptions.
+
+```json
+{
+  "source": "Development. Independent water emitter and ideal hot loop. Verify product output and plant before design.",
+  "basis": "assumption",
+  "supply_c": 55,
+  "drop_k": 5,
+  "source_w": 1800,
+  "loop_l": 8,
+  "pump_pa": 15000,
+  "pump_efficiency": 0.25,
+  "motor_efficiency": 0.45,
+  "floor_share": 0.6,
+  "options": [
+    {"rated_w": 1000, "radiant_fraction": 0.5},
+    {"rated_w": 1000, "radiant_fraction": 0.7}
+  ]
+}
+```
+
+Specify one to four different rated outputs and radiation fractions. The study takes each room where cold hours could explain a shortfall or unmet heating dominates. Each trial adds a single hot water emitter in just that room. It runs before the split unit for heating. Cooling priority stays with the split. All air settings and the comparison weather remain fixed. Do not combine separate trial improvements into one forecast.
+
+The EnergyPlus water baseboard represents a generic heat emitter. Rated mean water temperature is the supply setting less half the drop. Flow uses 4,180 J/(kg K) and 990 kg/m³. Input pump power uses design volume flow times pressure divided by overall efficiency. The model uses intermittent variable pumping with linear part-load input. Direct radiation to people is zero. The stated floor share applies to the radiant portion only. The rest is distributed to opaque wall area in proportion to net area. These assumed fractions require product and geometry checks. The model cannot establish local radiant asymmetry.
+
+The insulated loop uses an ideal thermal source. The assumed heat pump electricity is the hourly source heat divided by project heating COP. The pump and all air fans enter separately. The engine's electric meter includes pump input and excludes the heat production represented by district heat. The air-side heat response differs from water delivery during thermal storage. See `Control/<index>/annual.json` for these separate quantities, the 8,760 electrical values, unmet hours, comfort and coil steps. The report compares against the installed air settings. The proposal records all rejected cases and affected rooms.
+
+Check each receiver against its assigned radiation each hour. The sum of absolute differences must stay within 0.001 J plus one part per million of radiant output. A mismatch blocks credit even if a full-year sum would cancel. The loop also checks whether output is consistent with source energy, pump input and at most the full change in stored water energy between the model's shutdown limits. The latter is a loose annual bound. Inspect any overlap of cooling and water output at HVAC step resolution. Use the same timestep for both designs when comparing annual results.
+
+These independent equipment trials cannot change the issued air design. Any numerical pass still needs matching equipment curves, plant and routing space, pump selection, pipe sizing and losses, controls, access, noise, electrical service, coordinated native installation and a fresh whole-system study. Use `python benchmarks/independent-hvac/check_radiant.py <delivery-folder>` for the retired floor with the fixed comparison brief.
+
 ## Set clean outdoor fan pressure from the installed paths
 
 For a split control study with `split.balanced_ventilation`, add `ventilation_pressure` under `control_study` when the brief permits variable pressure at constant airflow. Give the approved range and adjustment resolution. This example is a development assumption only.

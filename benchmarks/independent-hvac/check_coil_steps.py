@@ -13,7 +13,7 @@ from pypdf import PdfReader
 from check_program import read, require, sha
 
 
-def verify_steps(db, zone):
+def verify_steps(db, zone, *, water=False):
     """Assign every solver record by its timestamp, independently of insertion order."""
     rows = db.execute("""
         SELECT TimeIndex, Month,Day,Hour,Minute,IntervalType FROM Time
@@ -42,7 +42,12 @@ def verify_steps(db, zone):
             SELECT ReportingFrequency,ReportDataDictionaryIndex FROM ReportDataDictionary
             WHERE KeyValue=? AND Name=? AND Units='J'
         """,
-                (zone + " PTHP " + unit + " COIL", name),
+                (
+                    zone + " EMITTER"
+                    if unit == "WATER"
+                    else zone + " PTHP " + unit + " COIL",
+                    name,
+                ),
             )
         )
         output = []
@@ -60,7 +65,11 @@ def verify_steps(db, zone):
             output.append(values)
         return output
 
-    heating, hour_heat = meter("HEATING", "Heating Coil Heating Energy")
+    heating, hour_heat = (
+        meter("WATER", "Baseboard Hot Water Energy")
+        if water
+        else meter("HEATING", "Heating Coil Heating Energy")
+    )
     cooling, hour_cool = meter("COOLING", "Cooling Coil Total Cooling Energy")
     events = []
     total_heat = total_cool = overlap = hours = 0

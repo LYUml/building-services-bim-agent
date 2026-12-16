@@ -128,7 +128,7 @@ def comfort(t, mrt, rh, month, awake, s, speed, *, audit=None):
     )
 
 
-def summary(con, rooms, rows, b, *, rating_points=None, detailed=False):
+def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=None):
     month, hour, val = series(con)
     s = b["simulation"]
     awake = np.isin(hour, s["awake_hours"])
@@ -147,7 +147,14 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False):
     }
     hourly = []
     meters = {}
-    for name in METERS:
+    names = METERS
+    if emitter is not None:
+        from . import radiant_model, radiant_meter
+
+        if not detailed or on is None or "electricity_basis" not in s:
+            raise ValueError("Missing radiant hourly and step accounting")
+        names = [*METERS, radiant_model.PUMP]
+    for name in names:
         h = val(None, name) / 3600000
         m = val(None, name, freq="Monthly") / 3600000
         annual = val(None, name, freq="Run Period")[0] / 3600000
@@ -293,13 +300,20 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False):
         steps = coil_steps.trace(con, result, clock, val)
         if any(q["year_mixed_h"] != len(steps[k]["hours"]) for k, q in start.items()):
             raise ValueError("Detailed HVAC activity differs from startup evidence")
+    radiant = {}
+    if emitter is not None:
+        source, radiant["radiant"] = radiant_meter.measure(
+            con, emitter, val, hourly[6], on, sizes, clock, equal
+        )
+        thermal_heat += source
     basis = {}
     if fixed:
         hourly, meters, basis = electricity.estimate(
-            s, month, thermal_heat, thermal_cool, meters, hourly
+            s, month, thermal_heat, thermal_cool, meters, hourly, names=names
         )
     return dict(
         meters=meters,
+        **radiant,
         **basis,
         **(dict(startup=start) if start else {}),
         **(dict(coil_steps=steps) if detailed else {}),
@@ -316,7 +330,8 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False):
         volumes_m3=volumes,
         hours=len(hour),
         peak_hour_kw=float(hourly[0].max()),
-        hvac_kwh=float(np.sum(hourly[1:4])),
+        hvac_kwh=float(np.sum(hourly[1:4]))
+        + (float(hourly[6].sum()) if emitter is not None else 0),
         total_kwh=float(hourly[0].sum()),
         eui_kwh_m2=float(hourly[0].sum() / sum(area.values())),
     )

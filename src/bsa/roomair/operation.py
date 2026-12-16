@@ -36,6 +36,8 @@ def verify_room(key, on, awake, times, val, equal):
 def record(config, awake, on, meters):
     # Keep all end uses, including any compressor standby load, in annual totals.
     hvac = np.sum(meters[1:4], axis=0)
+    if len(meters) == 7:
+        hvac = hvac + meters[6]
     return dict(
         periods=periods(config),
         occupied_h=int(awake.sum()),

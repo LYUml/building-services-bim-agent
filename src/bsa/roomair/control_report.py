@@ -100,9 +100,11 @@ def zone_fields(study, k):
 
 
 def pages(study, b, page, row, txt, ink, rust):
-    from . import pressure_report
+    from . import pressure_report, radiant_report
 
     pressure_report.pages(study, page, row, txt, ink, rust)
+    radiant_report.pages(study, page, row, txt, ink, rust)
+    air = radiant_report.air_trials(study)
     initial = study["attempts"][0]["cases"]["base"]
     rooms = sorted(initial["rooms"])
     for start in range(0, len(rooms), 6):
@@ -125,7 +127,7 @@ def pages(study, b, page, row, txt, ink, rust):
             ],
             True,
         )
-        for i, t in enumerate(study["attempts"]):
+        for i, t in enumerate(air["attempts"]):
             if "fan_pa" not in t:
                 row(146 + i * 15, cols, trial_fields(study, i))
         txt(
@@ -189,7 +191,7 @@ def pages(study, b, page, row, txt, ink, rust):
 
     from . import zoned_control
 
-    zoned_control.pages(study, page, row, txt, ink, rust)
+    zoned_control.pages(air, page, row, txt, ink, rust)
     from . import preheat
 
     preheat.pages(study, page, row, txt, ink, rust)
@@ -208,10 +210,12 @@ def pages(study, b, page, row, txt, ink, rust):
 
 
 def verify_report(text, study):
-    from . import zoned_control, pressure_report
+    from . import zoned_control, pressure_report, radiant_report
 
     pressure_report.verify(text, study)
-    zoned_control.verify_report(text, study)
+    radiant_report.verify(text, study)
+    air = radiant_report.air_trials(study)
+    zoned_control.verify_report(text, air)
     from . import preheat
 
     preheat.verify_report(text, study)
@@ -223,7 +227,7 @@ def verify_report(text, study):
     count = (len(study["attempts"][0]["cases"]["base"]["rooms"]) + 5) // 6
     if body.count(TITLE) != count or study["reason"] not in body:
         raise ValueError("Missing thermostat decision")
-    for i in range(len(study["attempts"])):
+    for i in range(len(air["attempts"])):
         if "fan_pa" in study["attempts"][i]:
             continue
         if body.count(" ".join(trial_fields(study, i))) != count:

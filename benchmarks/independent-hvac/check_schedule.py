@@ -128,13 +128,22 @@ def replay(root, mode, trial=None):
             sha(folder / "annual.json") == study["attempts"][trial]["annual_sha256"],
             "Trial identity",
         )
-    preheat = (
-        study["attempts"][study["selected"] if trial is None else trial].get(
-            "preheat", {}
-        )
-        if study
-        else {}
-    )
+    option = None
+    if study:
+        index = study["selected"] if trial is None else trial
+        option = study["attempts"][index].get("radiant")
+        if option:
+            require(
+                trial is not None
+                and index > study["selected"]
+                and study["radiant"]["baseline"] == study["selected"]
+                and study["radiant"]["installed"] is False,
+                "Water trial changed the issued plant",
+            )
+            index = study["selected"]
+        preheat = study["attempts"][index].get("preheat", {})
+    else:
+        preheat = {}
     inputs = {q["key"]: q for q in model["zones"]}
     columns = {}
     starts = {}
@@ -201,7 +210,6 @@ def replay(root, mode, trial=None):
                 policy = brief["control_study"]["ventilation_pressure"]
                 decision = study["ventilation_pressure"]
                 require(policy == decision["policy"], "Pressure authority")
-                index = study["selected"] if trial is None else trial
                 proposed = study["attempts"][index].get("fan_pa", {})
                 if trial is None:
                     require(proposed == decision["selected_pa"], "Pressure choice")
@@ -284,6 +292,13 @@ def replay(root, mode, trial=None):
             )
             / 3600000
         )
+        if option:
+            water = values(None, "DistrictHeatingWater:Facility")
+            pump = values(None, "Pumps:Electricity")
+            match(water[~on], 0, "Unscheduled heating")
+            match(pump[~on], 0, "Unscheduled pumping")
+            effective += (water / 2.75 + pump) / 3600000
+            engine += pump / 3600000
         target = engine
         if "electricity_basis" in brief["simulation"]:
             rule = result["electricity_basis"]
@@ -377,7 +392,11 @@ def verify(root):
         a.get("preheat") for a in study["attempts"]
     ):
         require(
-            [a["heating_c"] for a in study["attempts"][1:] if "fan_pa" not in a]
+            [
+                a["heating_c"]
+                for a in study["attempts"][1:]
+                if "fan_pa" not in a and "radiant" not in a
+            ]
             == permitted(cfg["preheat"]),
             "Missing startup alternative",
         )
