@@ -29,7 +29,7 @@ from . import (
 from .issue import digest, save
 
 
-def fit(initial, data, source):
+def fit(initial, data, source, *, retained=None):
     """Keep apertures, air duties and fan budget fixed. Reselect from permitted sections."""
 
     def area(plan):
@@ -42,7 +42,7 @@ def fit(initial, data, source):
         cost, key, plan = heapq.heappop(queue)
         try:
             interference.planned(plan["ducts"], {})
-            routed_context.context(plan, data, source)
+            routed_context.context(plan, data, source, retained=retained)
         except interference.SectionConflict as clash:
             rejected = {
                 m: plan["ducts"][m]["mm"] for m in clash.marks if m in plan["ducts"]
@@ -96,7 +96,7 @@ def fit(initial, data, source):
     )
 
 
-def build(model, source, sha, *, survey=None, weather=None):
+def build(model, source, sha, *, survey=None, weather=None, retained=None):
     routed_air.fields(
         source,
         "schema ifc_sha256 source rooms limits clearance nodes circuits",
@@ -118,13 +118,15 @@ def build(model, source, sha, *, survey=None, weather=None):
             exposure_weather=station,
             exposure_station=routed_exterior.location(weather),
         )
-    a = fit(a, data, source)
+    a = fit(a, data, source, retained=retained)
     if any(row.get("reserve_pa", 0) for row in source["circuits"].values()):
         baseline = deepcopy(source)
         for row in baseline["circuits"].values():
             row.pop("reserve_pa", None)
         try:
-            ref = fit(routed_air.size_network(baseline), data, baseline)
+            ref = fit(
+                routed_air.size_network(baseline), data, baseline, retained=retained
+            )
         except ValueError as exc:
             a["no_reserve_comparison"] = dict(unavailable=str(exc))
         else:
@@ -156,7 +158,14 @@ def fit_layout(model, source, sha, survey, study, weather, released, history):
     from . import room_layout, room_siting
 
     def compile_network(candidate):
-        return build(model, candidate, sha, survey=survey, weather=weather)
+        return build(
+            model,
+            candidate,
+            sha,
+            survey=survey,
+            weather=weather,
+            retained=study.get("retained_service_runs"),
+        )
 
     try:
         plan = compile_network(source)

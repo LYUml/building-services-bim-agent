@@ -371,7 +371,7 @@ def local(spec, room, index, scene, record, protected=(), *, context=None, move=
     if room["key"] in room_outdoor.outdoor_rooms(spec):
         outdoor = room_outdoor.pool(spec, room, index, scene, demand, record, protected)
         if move is not None:
-            anchors = move[2]
+            anchors = move["hoods"] if isinstance(move, dict) else move[2]
             for kind, variants in outdoor.items():
                 hood = room_outdoor.marks(index, kind)["H"]
                 outdoor[kind] = [
@@ -518,6 +518,8 @@ def local(spec, room, index, scene, record, protected=(), *, context=None, move=
                     metrics.update(
                         candidate=trials, angle=pos["angle"], offset_m=pos["offset"]
                     )
+                    if "cross_feed" in pos:
+                        metrics["cross_feed"] = pos["cross_feed"]
                     if "translate_m" in pos:
                         metrics["translate_m"] = pos["translate_m"]
                     record["options"].append(metrics)

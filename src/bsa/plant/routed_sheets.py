@@ -176,7 +176,17 @@ def check_pairs(doc, ducts, items, *, projected=False):
 
 
 def duty_leaders(
-    page, anchors, frame, blocked, reserved, offsets, detailed, captions, *, side
+    page,
+    anchors,
+    frame,
+    blocked,
+    reserved,
+    offsets,
+    detailed,
+    captions,
+    *,
+    side,
+    elbows=False,
 ):
     """Retry a congested register without changing the plotted duty or font.
 
@@ -203,13 +213,18 @@ def duty_leaders(
                 captions=labels,
                 spread=side,
                 refine=refine,
+                elbows=elbows,
             )
         except ValueError:
             if i + 1 == len(passes):
                 raise
 
 
-def floor(plan, receipt, index, name, *, side=False):
+def floor(plan, receipt, index, name, *, side=False, fill=False):
+    """Use the full vertical drawing frame only after ordinary label search fails."""
+    if fill and not side:
+        raise ValueError("Full-height plans require the side schedule")
+
     lv = plan["levels"][index]
     nodes, ducts = floor_parts(plan, index)
     shapes = {tag: p for tag, p, _, _ in bodies(plan) if tag in nodes or tag in ducts}
@@ -225,8 +240,8 @@ def floor(plan, receipt, index, name, *, side=False):
         shapes.update({k: p for k, p, _, _ in bodies(dict(nodes=equipment, ducts={}))})
     outlines = [sh.Polygon(r["ring"]) for r in lv["boundaries"]]
     x, y, u, v = sh.total_bounds([*outlines, *shapes.values()])
-    width, height = (475, 405) if side else (730, 298)
-    cx, cy = (278, 294) if side else (418, 350)
+    width, height = (475, 461 if fill else 405) if side else (730, 298)
+    cx, cy = (278, 293 if fill else 294) if side else (418, 350)
     scale = next(
         (
             s
@@ -245,7 +260,7 @@ def floor(plan, receipt, index, name, *, side=False):
         [500 * (x + u) - cx * scale, 500 * (y + v) - cy * scale],
     )
     bounds = (
-        page.pt(24, 68) + page.pt(530, 518)
+        page.pt(24, 62 if fill else 68) + page.pt(530, 524 if fill else 518)
         if side
         else page.pt(24, 178) + page.pt(812, 518)
     )
@@ -435,10 +450,13 @@ def floor(plan, receipt, index, name, *, side=False):
                     detailed,
                     captions,
                     side=side,
+                    elbows=fill,
                 )
             except ValueError:
                 if not side and (u - x) * 1000 / scale <= 475:
                     return floor(plan, receipt, index, name, side=True)
+                if side and not fill:
+                    return floor(plan, receipt, index, name, side=True, fill=True)
                 raise
         reserved.extend(boxes)
         break

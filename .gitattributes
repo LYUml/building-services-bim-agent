@@ -137,3 +137,4 @@ benchmarks/field/*.json text eol=lf
 benchmarks/field/task.txt text eol=lf
 benchmarks/low-speed/task.txt text eol=lf
 benchmarks/low-speed/*.json text eol=lf
+benchmarks/independent-hvac/hvac_junction.LICENSE -text -whitespace

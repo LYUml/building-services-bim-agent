@@ -172,6 +172,13 @@ def choose(spec, room, index, scene, partial, metrics, record, context=None):
             )
             payload = {**partial.get("services", {}), tag: pair}
             combined = {**nearby, **payload}
+            # Previously issued through pipes may also be in the neighbouring
+            # system being tested. Do not test a pipe against its own reserve.
+            current_scene = trial_scene
+            if nearby:
+                current_scene = [
+                    s for s in trial_scene if s.get("kind") != "RETAINED_SERVICE"
+                ]
             allowed = routed_sleeves.permissions(combined, rooms)
             trial = deepcopy(local)
             trial["source_pending"] = []
@@ -181,7 +188,7 @@ def choose(spec, room, index, scene, partial, metrics, record, context=None):
                     trial,
                     equipment,
                     pipes,
-                    trial_scene,
+                    current_scene,
                     policy,
                     allowed,
                     air_cuts=cuts,

@@ -197,6 +197,55 @@ def review(tag, line, path, scene, policy):
     return cuts
 
 
+def retained(plan, changes):
+    """Only hold lengths on unrelated services when a route crosses rooms."""
+    groups = plan.get("service_design", {}).get("groups", {})
+    if not any(
+        g.get("passage", {}).get("via")
+        for unit in groups.values()
+        for g in unit.values()
+    ):
+        return {}
+    selected = plan["service_design"]["selected"]
+    return {
+        g["target"]: selected[g["target"]]["run_m"]
+        for unit in groups.values()
+        for g in unit.values()
+        if g["passage"]["room"] not in changes
+    }
+
+
+def crossings(plan, key, locks):
+    """Occupied strips of through pipes and their external maintenance bays."""
+    from . import routed_sleeves
+
+    if not locks:
+        return []
+    targets = {
+        g["target"]
+        for unit in plan["service_design"]["groups"].values()
+        for g in unit.values()
+        if g["target"] in locks
+        and any(v["room"] == key for v in g["passage"].get("via", []))
+    }
+    if not targets:
+        return []
+    floor = plan["services"]
+    lines = {k: r for k, r in floor["pipes"].items() if r["b"] in targets}
+    equipment = {k: floor["equipment"][k] for k in sorted(targets)}
+    return [
+        dict(
+            id="Held-" + k,
+            kind="RETAINED_SERVICE",
+            category="reserved",
+            p=p,
+            z=low,
+            h=high - low,
+        )
+        for k, p, low, high in routed_sleeves.extents(equipment, lines)
+    ]
+
+
 def order(spec, rooms):
     """Lay out potential transit rooms first without renumbering any device."""
     return sorted(
@@ -282,6 +331,11 @@ def placements(shape, count, unit, spec, plant, move, transit):
 
 
 def displaced(shape, count, unit, spec, plant, move, transit):
+    if isinstance(move, dict):
+        from .room_trees import retained_pairs
+
+        yield from retained_pairs(shape, count, unit, spec, move)
+        return
     variants = [move] if not transit or move is not None else [None, *moves(spec)]
     if count != 1 and transit:
         variants = [None]

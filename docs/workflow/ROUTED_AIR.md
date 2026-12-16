@@ -512,6 +512,16 @@ The author reuses the original survey identities, ceiling limits, product option
 
 Inspect `revision.json` for the prior capacity shortfall at the new design load, unit and terminal flow limits, updated air paths and device positions. The report compares selections, flows, straight lengths, fittings and calculated losses. This shortfall compares the prior envelope with the revised duty. Revisit product performance, ventilation, humidity, acoustic and annual conditions separately.
 
+#### Keep existing services through a revised room
+
+For the [simulated delivery](#deliver-a-simulated-layout) use the same room load order and both retained digests. To change occupancy, copy just the affected load entries from the first brief and change `people` to the new absolute count. The approved list of possible transit rooms, clear heights, unit data, pipe options and terminal criteria stay in the original brief. Recheck the basis for any change of use.
+
+If other rooms already route services through a revised room, the layout search reserves the actual pipe strips, including the greater of the insulated section and connection envelope. It protects the receivers and access bays. Runs outside the scope of the order keep their selected horizontal lengths during the whole-floor search. This matters where a shorter local trial would move another room's equipment or increase exposure at an intake.
+
+For one or two supply and return pairs, the first trials keep the cabinet plan centre and any existing ventilation hood positions. The two-pair option can connect opposite outlets directly to the two ends of a tee. Check the cabinet orientation and connection faces even when the movement reads zero. If the anchored local search fails, BSA can try another layout in the released room with the reservations still present. A subsequent whole-floor failure can still stop issue. A larger assembly uses the ordinary layout search. This search does not enumerate every possible route.
+
+Inspect `room_layout.retained_service_runs` and the affected room's `retention` in `plan.json`. Compare the report table *Retained services in revised rooms* with the model, schedules and sections. The independent package check measures the protected runs in both captures and checks each reported direct tee against physical neighbours, connector normals, spool axes and duties. In `annual_change`, changes are revised minus previous under each envelope assumption. Read the two comfort counts separately. The system peak comes from coincident hourly totals. Check for newly failed protected rooms even when total electricity falls. Existing missing ventilation, plant and drainage stay on the review list until resolved.
+
 ## Prepare the design
 
 Obtain the original IFC digest, floor identifiers, storey names and room GUIDs with [survey-ifc-air](IFC_ROOM_AIR.md). Keep the IFC unchanged. Use the survey coordinate system in metres with X east, Y north and Z up. Use the project brief or calculated demand and keep its provenance in `source`. Put the object below in the project, replacing the example data. The example shows the field structure only. A real source needs matching room positions, sizes, system duties and pressure limits. The small example recirculates air and provides no outdoor air.

@@ -70,6 +70,10 @@ def reselect(data, previous, order, study):
     del study["issued"], study["brief_sha256"]
     from . import service_passage
 
+    study.pop("retained_service_runs", None)
+    locks = service_passage.retained(plan, order["loads"])
+    if locks:
+        study["retained_service_runs"] = locks
     for index, key in service_passage.order(spec, rooms):
         if key not in order["loads"]:
             continue
@@ -91,16 +95,51 @@ def reselect(data, previous, order, study):
             room["ceiling_reserve"] = dict(
                 depth_m=room["z"] + room["h"] - limit["underside_m"]
             )
-        record = study["rooms"][key] = {}
-        fresh = room_layout.local(
-            spec,
-            room,
-            index,
-            levels[room["floor"]],
-            record,
-            room_outdoor.hoods(source, nodes),
-            context=service_passage.context(spec, key, rooms, source, study),
-        )
+        blocked = service_passage.crossings(plan, key, locks)
+        attempts = []
+        anchor = None
+        if blocked:
+            anchor = dict(
+                original["nodes"][tag],
+                hoods={
+                    side["hood"]: original["nodes"][side["hood"]]["xyz"]
+                    for k, side in old["issued"][key].get("ventilation", {}).items()
+                    if k in room_outdoor.PARTS
+                },
+            )
+        for option in [anchor, None] if anchor else [None]:
+            record = study["rooms"][key] = {}
+            if blocked:
+                audit = record["retention"] = dict(
+                    fixed=[s["id"] for s in blocked], attempts=attempts
+                )
+            try:
+                fresh = room_layout.local(
+                    spec,
+                    room,
+                    index,
+                    [*levels[room["floor"]], *blocked],
+                    record,
+                    room_outdoor.hoods(source, nodes),
+                    context=service_passage.context(spec, key, rooms, source, study),
+                    move=option,
+                )
+            except ValueError as exc:
+                attempts.append(
+                    dict(
+                        anchored=bool(option),
+                        reason=str(exc),
+                        holds=record.get("holds", {}),
+                    )
+                )
+                if option:
+                    continue
+                raise
+            if blocked:
+                audit["anchored"] = bool(option)
+                audit["before_xyz"] = anchor["xyz"]
+                audit["after_xyz"] = fresh["nodes"][tag]["xyz"]
+            break
         if set(fresh["circuits"]) != names or record["initial"]["unit"] != tag:
             raise ValueError("Room circuit identity changed " + key)
         if set(fresh.get("services", {})) != services:

@@ -150,7 +150,9 @@ def obstacles(plan, scene, rows, policy):
     for tag, p, low, top in rows:
         for j in sorted(tree.query(p, predicate="dwithin", distance=reserve)):
             s = physical[j]
-            allowance = gap if s["kind"] == "WALL" else reserve
+            # A retained pipe includes its insulation or connection envelope.
+            # Use the service gap. Wall penetration allowances apply to openings.
+            allowance = gap if s["kind"] in ("WALL", "RETAINED_SERVICE") else reserve
             if (
                 min(top, s["z"] + s["h"]) - max(low, s["z"]) <= -allowance + 1e-7
                 or s["p"].distance(p) >= allowance - 1e-7
@@ -164,7 +166,7 @@ def obstacles(plan, scene, rows, policy):
     return proposed
 
 
-def context(plan, data, source):
+def context(plan, data, source, *, retained=None):
     policy = source["clearance"]
     fields(policy, "clearance_m free_m opening_margin_m opening_head_m")
     for name, v in policy.items():
@@ -327,7 +329,9 @@ def context(plan, data, source):
                 exterior(equipment, pipes)
 
         try:
-            plan["pipe_checks"] = routed_piping.route(plan, source["services"], check)
+            plan["pipe_checks"] = routed_piping.route(
+                plan, source["services"], check, retained=retained
+            )
         except routed_piping.NoRoute as exc:
             if rejected:
                 raise routed_exterior.ExposureConflict(rejected) from exc

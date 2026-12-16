@@ -181,7 +181,7 @@ class NoRoute(ValueError):
     """All permitted lengths failed. Budget exhaustion is a separate condition."""
 
 
-def route(plan, spec, check):
+def route(plan, spec, check, *, retained=None):
     if not isinstance(spec, dict) or not spec:
         raise ValueError("Expected service attachments keyed by air handler")
     marks = {identity(k) for k in (*plan["nodes"], *plan["ducts"])}
@@ -205,6 +205,8 @@ def route(plan, spec, check):
                     raise ValueError("Conflicting nominal pipe sections")
             groups.append((tag, kind, g, keys))
 
+    if retained and set(retained) - {g["target"] for _, _, g, _ in groups}:
+        raise ValueError("Protected service target removed")
     selected = {}
     attempts = []
 
@@ -213,7 +215,12 @@ def route(plan, spec, check):
             return dict(equipment=equipment, pipes=pipes)
         tag, kind, g, keys = groups[i]
         target = g["target"]
-        for run in sorted(g["runs_m"]):
+        permitted = sorted(g["runs_m"])
+        if retained and target in retained:
+            if retained[target] not in permitted:
+                raise ValueError("Protected service outside permitted runs " + target)
+            permitted = [retained[target]]
+        for run in permitted:
             if len(attempts) >= 4096:
                 raise ValueError(
                     "Routing search budget exhausted. Review project options."

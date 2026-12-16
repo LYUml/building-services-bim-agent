@@ -374,6 +374,32 @@ def reselection_rows(book, plan, comparison):
         pipes,
     )
 
+    retained = []
+    for key in sorted(comparison["room_changes"]):
+        room = plan["room_layout"]["rooms"][key]
+        if "retention" not in room:
+            continue
+        audit = room["retention"]
+        row = next(c for c in room["options"] if c["candidate"] == room["selected"])
+        for mark in sorted(v.removeprefix("Held-") for v in audit["fixed"]):
+            retained.append(
+                [
+                    plan["room_numbers"][key],
+                    room["initial"]["unit"],
+                    "Tee to outlets" if row.get("cross_feed") else "Local tree",
+                    f"{1000 * math.dist(audit['before_xyz'], audit['after_xyz']):.1f}",
+                    mark,
+                ]
+            )
+    if retained:
+        book.rows(
+            "Retained services in revised rooms",
+            "Movement is measured between cabinet centres. Review access, installation space and the selected connection faces.",
+            [42, 125, 208, 343, 466],
+            ["Room", "Unit", "Branch", "Move mm", "Protected service"],
+            retained,
+        )
+
 
 def ventilation_tables(book, plan, study):
     equipment = study["brief"]["ventilation"]["intake"]

@@ -1,3 +1,37 @@
+## Revise a room while keeping a neighbour's through pipes in service
+
+Integrated the three-port branch of Francisco Rosa's [FreeCAD-HVAC NetworkParser](https://github.com/Francisco-Rosa/FreeCAD-HVAC/blob/51a213484826f16f23e8d85aee73cfbc5b854705/freecad/HVAC/core/NetworkParser.py) into a [replaceable Python module](../benchmarks/independent-hvac/hvac_junction.py) under [LGPL-2.1-or-later](../benchmarks/independent-hvac/hvac_junction.LICENSE). The [record](../benchmarks/independent-hvac/hvac_junction.json) pins both source and licence hashes and describes the adaptation. The input consists of the actual port normals. The remaining port of a right-angle tee must be on the cabinet run. The [independent reader](../benchmarks/independent-hvac/check_retained_services.py) checks the referenced spools, directions, reciprocal connections and branch mass balance. The upstream addon and FreeCAD are unnecessary for these checks. This geometry classification does not certify fitting pressure coefficients.
+
+Reused the licensed [RevitAirflowDesigner code](../src/bsa/plant/route_options.json) to accumulate terminal flows on a [shorter tree](../src/bsa/plant/room_trees.py) with no duplicated end points. Added protected [pipe and access reservations](../src/bsa/plant/service_passage.py), [selection on the changed brief](../src/bsa/plant/room_reselection.py) and [whole-floor locked lengths](../src/bsa/plant/routed_piping.py). Extended [leader placement](../src/bsa/plant/bank_annotation.py) around the existing [textalloc sampler](../src/bsa/_cad/textalloc/upstream.json). Only a congested side schedule triggers the full-height drawing frame and the last attempt can use a single turn. The [load order instructions](workflow/ROUTED_AIR.md#keep-existing-services-through-a-revised-room) cover the supported search, audit and rollback.
+
+Repeated the previous [SUM4Re dwelling](https://doi.org/10.5281/zenodo.23808860) by Balado Frías, CC BY 4.0, on the sealed first delivery `74ee3ab82fbae44b32b8e0c3914415a216a5c1d23f233801286342327a6bf75a`. Used `bsa_deliver_hvac` with the same IFC, weather, previous manifest, and order `2e8256eacbb564c14ca1537814b0fd817311c0fe34ea55bc6cfc16ae311073c8` to increase B from one to four people. No per-project host program or correction in the RVT. In earlier development attempts R02A and then HI02 conflicted with CU04. In the revised search the U02 centre held within 0.01 mm. The cabinet reversed orientation and the local connection faces changed. The B intake went from Base to HX2. The neighbouring pipes LU04 and GU04 each stayed at 6.5 m. CU04 retained 5.2 m horizontal run and 65 mm fall. ABU04 and ODU04 stayed fixed.
+
+The Revit handoff had 196 ports, 98 physical pairs, 22 traced terminals and 56 verified schedule cells. No assigned zero-flow terminals, open ports, schedule faults or warnings. The independent check verified both tees and the 16 protected terminals outside the six revised circuits. AutoCAD reopened 20 drawings with 3,983 editable entities counted by the capture. Compared all 20 plots to the previous issue. Visually reviewed the 14 changed plots including the longer R02A leader in the 1:40 M-101 plan, M-202 branches and M-601/602, M-701/702 and M-901 schedules. Page 14 of 41 lists the five protected components. Confirm the revised installation and actual airflow separately.
+
+| Coordination cell B | Previous | Revised |
+|---|---:|---:|
+| Assumed sensible load, W | 536.5 | 746.5 |
+| Local supply and return each, m³/h | 160 | 222.8 |
+| Outdoor air and extract each, m³/h | 29.8 | 83.8 |
+| Supply terminals | 1 | 2 |
+| Supply branch diameter, mm | 160 | 125 |
+| Straight local ducts, m | 0.40 | 1.20 |
+| Larger design path loss, Pa | 21.92 | 16.46 |
+| Loaded fan electrical input at design flow, W | 3.71 | 4.79 |
+| Comfort hours at assumed 0.1 / 0.2 m/s out of 3,285, exposed case | 3,126 / 2,780 | 3,145 / 2,859 |
+| Whole-floor study electricity, exposed case, kWh | 3,902.334 | 4,408.093 |
+| Whole-floor coincident hourly peak, exposed case, kW | 2.606 | 2.911 |
+
+The [independent annual comparison](../benchmarks/independent-hvac/check_change_effect.py) measures differences between sealed issues. The operating trial column on page 38 of this particular report compares control choices within the revised case. The five protected rooms had unchanged compliant and unmet hours for both envelope assumptions. The revised worst radial coverage before speed reset was 85.60% in B against an assumed 82% minimum. This geometric margin warrants attention. The 22 source holds and the previously recorded ventilation, outdoor plant and gravity gaps remain. Additional development inputs for C still hit the return or supply terminal with the proposed drain. No claim of field verification or blind-test credit.
+
+Verified in an isolated checkout based on `2a9d5f43` with 2,397 tests across 123 suites plus all three dedicated Revit tests. The [geometry tests](../tests/test_retained_services.py) and [independent fault cases](../tests/test_independent_retention.py) include locked infeasibility, rotated frames, reversed flows, a substituted trunk, non-reciprocal references and inconsistent energy totals. An early replay from the staging directory lost its input path at handoff. Kept that interrupted attempt outside the verdict. Repeated against the delivered package using the externally saved receipt. All 12 revised EnergyPlus runs replayed with 8,760 hours and 147 outputs each.
+
+| Record | SHA256 |
+|---|---|
+| Revised manifest | `da6a94bd9494642f7ed38a31a60f42da14077457412f331b5d9138559a982795` |
+| Linked independent review | `f490ed9452790bdf4c4b0b34975ddf5f2a4902c9eb0ca0264f9abe92577e16fb` |
+| Revised series replay | `8c2d4016c911dfc10090e6f3bf4bc19965ec84dc3a2bc37359ac3919cf7b22b1` |
+
 ## Route insulated services through verified interior partitions
 
 Checked [MahmoudAllamAEC/ClashAutoFix](https://github.com/MahmoudAllamAEC/ClashAutoFix/blob/dcfe59216a9b8f8725cf40bbc0bc6c10cd211860/Revit/Detection/IntersectionDetector.cs) for detection of penetrations in Revit. It works from solids after placement. A README badge could not establish the source grant for this snapshot. [josephrewald/pipe-route-solver](https://github.com/josephrewald/pipe-route-solver/blob/56cac14929397025ae694a172e190d07f7591fa5/pipe_route_solver/solver.py) and [ngaymai/MEP-auto-routing](https://github.com/ngaymai/MEP-auto-routing/blob/5ae01a53db41922d242103bec32e8e6cd73e56ed/src/pathfinding.py) search grids for pipe or joist routes. Neither provided a verified source licence in the trees inspected. [red1oon/mep_engineering](https://github.com/red1oon/mep_engineering/blob/29d41928538904f22f40730a7b108a466bb15589/tool.py) carries GPL-3.0-or-later code for Blender / Bonsai. Conduit waypoints there do not address these normal taps and swept gravity sections. No code was run or copied from these four projects.

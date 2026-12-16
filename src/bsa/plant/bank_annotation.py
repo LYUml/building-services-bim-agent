@@ -156,6 +156,73 @@ def tags(
     return [value[2] for value in result.values()]
 
 
+def bent_leaders(xy, symbol, collision, obstacles, frame, width, extra):
+    """Turn once in a clear area when a straight label would hide another target."""
+    w, h = width + 1.5, 5.8 + extra
+    diagonal = math.hypot(
+        *[b - a for a, b in zip(symbol.bounds[:2], symbol.bounds[2:])]
+    )
+    angles = [math.radians(i) for i in range(0, 360, 3)]
+    for angle in angles:
+        dx, dy = math.cos(angle), math.sin(angle)
+        aim = (xy[0] + dx * (diagonal + 20), xy[1] + dy * (diagonal + 20))
+        arm = sh.LineString([xy, aim]).difference(symbol)
+        if arm.geom_type != "LineString" or arm.is_empty:
+            continue
+        tip = arm.coords[0]
+        wings = [
+            (
+                tip,
+                (
+                    tip[0] + dx * 2.8 + sign * dy * 0.85,
+                    tip[1] + dy * 2.8 - sign * dx * 0.85,
+                ),
+            )
+            for sign in (-1, 1)
+        ]
+        if len(
+            collision.query(
+                sh.MultiLineString(wings), predicate="dwithin", distance=0.65
+            )
+        ):
+            continue
+        for distance in (6, 11, 17, 24, 32, 43, 55, 70, 85, 100):
+            bend = (tip[0] + distance * dx, tip[1] + distance * dy)
+            leg = sh.LineString([tip, bend])
+            if not frame.covers(leg) or len(
+                collision.query(leg, predicate="dwithin", distance=0.65)
+            ):
+                break
+            for turn in (30, -30, 60, -60, 90, -90):
+                second = angle + math.radians(turn)
+                u, v = math.cos(second), math.sin(second)
+                for reach in (8, 18, 30, 45, 60, 80, 105, 135):
+                    x = bend[0] + reach * u
+                    y = bend[1] + reach * v
+                    path = sh.LineString([bend, (x, y)])
+                    if not frame.covers(path) or len(
+                        collision.query(path, predicate="dwithin", distance=0.65)
+                    ):
+                        break
+                    a = x - (w / 2 if abs(u) < 1e-8 else w if u < 0 else 0)
+                    b = y - (h / 2 if abs(v) < 1e-8 else h if v < 0 else 0)
+                    box = sh.box(a, b, a + w, b + h)
+                    if not frame.covers(box) or len(
+                        obstacles.query(box, predicate="intersects")
+                    ):
+                        continue
+                    edges = [((x, y), bend), (bend, tip), *wings]
+                    travel = sh.MultiLineString(edges).buffer(0.65)
+                    if frame.covers(travel) and not len(
+                        collision.query(travel, predicate="intersects")
+                    ):
+                        yield (
+                            distance + reach + 14,
+                            ((a + 0.75, b + 1.5 + extra / 2, edges), travel.union(box)),
+                        )
+                    break
+
+
 def leaders(
     page,
     anchors,
@@ -168,6 +235,7 @@ def leaders(
     line_targets=None,
     spread=False,
     refine=False,
+    elbows=False,
 ):
     """Keep full duties and relocate congested tags with an explicit leader.
 
@@ -382,6 +450,10 @@ def leaders(
                 )
             if choices or group:
                 break
+        if elbows and refine and not linear and len(choices) < 135 and not group:
+            choices.extend(
+                bent_leaders(xy, symbol, collision, obstacles, frame, width, extra)
+            )
         count = 280 if refine else (120 if spread else 24)
         group.extend(q for _, q in sorted(choices, key=lambda e: e[0])[:count])
         if not group:

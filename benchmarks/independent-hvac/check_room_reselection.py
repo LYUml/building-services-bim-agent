@@ -158,6 +158,8 @@ def compare(
     )
     old, new = designs
     if "controls" in old or "controls" in new:
+        from check_change_effect import compare as performance
+
         prior = read(previous / "plan.json")["room_layout"]["issued"]
         protected = prior.keys() - requested
         require(
@@ -201,6 +203,17 @@ def compare(
             "Missing load comparison " + row[0],
         )
 
+    from check_retained_services import review
+
+    protected_runs = review(
+        old,
+        new,
+        requested,
+        read(changed / "plan.json")["room_layout"],
+        inventory,
+        numbers,
+        printed,
+    )
     affected = set()
     unchanged = 0
     cases = {}
@@ -360,6 +373,12 @@ def compare(
     )
     return dict(
         room_changes=cases,
+        **(
+            dict(annual_change=performance(previous, changed, requested))
+            if "controls" in old or "controls" in new
+            else {}
+        ),
+        **(dict(retained_services=protected_runs) if protected_runs else {}),
         unchanged_terminals=unchanged,
         affected_circuits=sorted(affected),
     )

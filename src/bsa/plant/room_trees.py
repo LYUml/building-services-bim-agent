@@ -49,7 +49,8 @@ def trees(stations, bands, height, duty):
                     if i * x > 0 and abs(i) <= abs(x)
                 )
                 path.extend((x, b) for b in bands if b > y)
-                paths[tip].append([*path, tip])
+                # The last tee arm can terminate directly at a neck.
+                paths[tip].append(path if path[-1] == tip else [*path, tip])
     unique = set()
     for flows in RouteOptions(root, paths, goals).create_graph_options():
         edges = collapse(flows, root)
@@ -173,6 +174,46 @@ def placements(p, n, unit, spec, *, end_feed=False):
                                 radius=radius,
                                 shift_m=shift,
                             )
+
+
+def retained_pairs(shape, count, unit, spec, anchor):
+    """Keep the cabinet centre and cross-feed two terminals directly from a tee.
+
+    The branch ports now land on opposite sides of a terminal row. Derive
+    both spools from the selected envelopes in the cabinet's own frame.
+    """
+    if count not in (1, 2):
+        return
+    x, y = anchor["xyz"][:2]
+    neck = spec["terminal"]["size"]
+    joint = spec["joint"]["size"]
+    gap = spec["clearance"]["clearance_m"]
+    spool = max(gap, spec["min_run_m"])
+    other = joint if count == 2 else neck
+    base = max((unit["size"][1] + other[1]) / 2 + spool, spec["min_separation_m"] / 2)
+    start = (neck[0] + joint[0]) / 2 + spool
+    pitch = spool / 2
+    for angle in (anchor["angle"], anchor["angle"] + math.pi):
+        c, s = math.cos(angle), math.sin(angle)
+        for height in (base, base + pitch, base + 2 * pitch):
+            for span in [start + i * pitch for i in range(5)] if count == 2 else [0]:
+                stations = [-span, span] if span else [0.0]
+                points = [
+                    (x + c * u - s * height, y + s * u + c * height) for u in stations
+                ]
+                if not all(shape.contains(sh.Point(p)) for p in points):
+                    continue
+                radius = reach(shape, points)
+                if radius <= spec["max_plan_distance_m"] + 1e-8:
+                    yield dict(
+                        centre=(x, y),
+                        angle=angle,
+                        stations=stations,
+                        bands=[height] if span else [],
+                        offset=height,
+                        radius=radius,
+                        cross_feed=bool(span),
+                    )
 
 
 def make(room, index, spec, unit, place, tree, z):

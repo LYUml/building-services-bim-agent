@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/Francisco-Rosa/FreeCAD-HVAC",
+  "revision": "51a213484826f16f23e8d85aee73cfbc5b854705",
+  "copyright": "Copyright (c) 2026 Francisco Rosa",
+  "license": "LGPL-2.1-or-later",
+  "upstream_files": {
+    "freecad/HVAC/core/NetworkParser.py": "9813a8ca01591803f2ef6df8dc6e11082a439b94d9e77b37d71df4e3d9c28f59",
+    "LICENSE": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331"
+  },
+  "modifications": [
+    "On 2026-12-17 BSA isolated the degree-three branch of DuctNetworkParser.classify_junction_family for read-only assessment in hvac_junction.py.",
+    "Compute opposed directions and pair angles from native port normals. Return the remaining index in place of the coplanarity flags. Reject invalid vectors. Omit other degrees and host dependencies.",
+    "Check physical axes, links, direction, flow and displacement outside this replaceable module in check_retained_services.py. No FreeCAD installation required."
+  ]
+}
