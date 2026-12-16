@@ -50,7 +50,85 @@ def resolve(data, selected):
             use=record["use"],
             basis=record["basis"],
         )
+        if clear := rooms[key].pop("separated_openings", None):
+            evidence[key]["separated_openings"] = clear
     return rooms, evidence, sorted(cells.keys() - ids)
+
+
+def separated(v, room, host):
+    """Prove a vertical gap to both this room and the entire declared wall."""
+    proof = v.get("host_review")
+    if (
+        v.get("representation") != "Body"
+        or not host
+        or host["floor"] != v.get("floor")
+        or not proof
+        or not {"body_range_m", "declared_range_m", "gap_m"} <= proof.keys()
+        or not {"z", "h", "wkt"} <= v.keys()
+    ):
+        return None
+    start, end = proof["body_range_m"]
+    low, high = proof["declared_range_m"]
+    if not (
+        all(math.isfinite(n) for n in (low, high, start, end))
+        and high > low
+        and end > start
+        and math.isclose(low, host["z"], rel_tol=0, abs_tol=1e-6)
+        and math.isclose(high - low, host["h"], rel_tol=0, abs_tol=1e-6)
+        and math.isclose(start, v["z"], rel_tol=0, abs_tol=1e-6)
+        and math.isclose(end - start, v["h"], rel_tol=0, abs_tol=1e-6)
+        and math.isclose(
+            max(0.0, start - high, low - end), proof["gap_m"], rel_tol=0, abs_tol=1e-6
+        )
+        and max(start - high, low - end) > ifc_voids.TOL + 1e-9
+    ):
+        return None
+    gap = max(start - room["z"] - room["h"], room["z"] - end)
+    if gap > ifc_voids.TOL + 1e-9:
+        return dict(wall=v["host"], wall_gap_m=proof["gap_m"], room_gap_m=gap)
+    return None
+
+
+def held_contacts(data, cell, room, section):
+    """Keep disputed placements under review at their actual elevation too."""
+    clear = {}
+    for guid, v in data.get("void_review", {}).items():
+        if v["status"] != "hold":
+            continue
+        declared = v.get("host") in cell["walls"]
+        if declared:
+            walls = [
+                r
+                for r in data["elements"]
+                if r["guid"] == v["host"] and r["kind"] == "WALL"
+            ]
+            gap = separated(v, room, walls[0] if len(walls) == 1 else None)
+            if gap is not None:
+                clear[guid] = gap
+                continue
+            raise ValueError("Confirm wall opening " + guid + " at " + cell["id"])
+        if v.get("representation") != "Body" or not {"z", "h", "wkt"} <= v.keys():
+            continue
+        if (
+            min(room["z"] + room["h"], v["z"] + v["h"])
+            < max(room["z"], v["z"]) - ifc_voids.TOL
+        ):
+            continue
+        hits = v.get("host_review", {}).get("section_contacts", [])
+        opening = sh.from_wkt(v["wkt"])
+        touches = room["p"].distance(opening) <= ifc_voids.TOL
+        for hit in hits:
+            if hit["wall"] not in cell["walls"]:
+                continue
+            faces = [
+                row for row in section.get("walls", []) if row["guid"] == hit["wall"]
+            ]
+            wall = sh.from_wkt(faces[0]["wkt"]) if len(faces) == 1 else None
+            if ifc_voids.at_frontage(room["p"], wall, opening):
+                touches = True
+        if touches:
+            raise ValueError("Check misplaced opening " + guid + " at " + cell["id"])
+    return clear
 
 
 def check_openings(data, section, cell, room):
@@ -58,9 +136,8 @@ def check_openings(data, section, cell, room):
     # local dictionary key only. No new IFC entity or source GUID is issued.
     key = cell["id"]
     voids = data.get("void_review", {})
-    for guid, v in voids.items():
-        if v.get("status") == "hold" and v.get("host") in cell["walls"]:
-            raise ValueError("Confirm wall opening " + guid + " at " + key)
+    if clear := held_contacts(data, cell, room, section):
+        room["separated_openings"] = clear
     scope = {key: dict(wall_boundaries=[dict(wall=w) for w in cell["walls"]])}
     rows = [*data["elements"], dict(room, category="area", guid=key)]
     ifc_voids.flag_rooms(voids, rows, scope)
@@ -124,7 +201,7 @@ def screen(data):
             try:
                 if missing:
                     raise ValueError("Inspect omitted IFC spaces")
-                profile(data, floor, section, cell)
+                room = profile(data, floor, section, cell)
             except ValueError as exc:
                 cell["coordination"] = dict(status="review", reason=str(exc))
             else:
@@ -132,5 +209,9 @@ def screen(data):
                     status="needs_use",
                     reason="Supply project use and basis for air coordination",
                 )
+                if "separated_openings" in room:
+                    cell["coordination"]["separated_openings"] = room[
+                        "separated_openings"
+                    ]
                 candidates += 1
     return candidates

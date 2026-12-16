@@ -229,6 +229,11 @@ def context(plan, data, source):
     if len({levels[k]["z"] for k in ordered}) != len(levels):
         raise ValueError("Ambiguous storey elevations")
     rows = parts(plan, policy["clearance_m"])
+    # A misplaced opening can be on a different level from its declared wall.
+    # Reserve the envelope without issuing a new opening or changing its host.
+    held = list(ifc_voids.held_bodies(data))
+    if held:
+        obstacles(plan, held, rows, policy)
     assigned = set()
     for tag, p, low, top in rows:
         n = plan["nodes"].get(tag)
@@ -266,6 +271,7 @@ def context(plan, data, source):
         from . import routed_piping
 
         scene = [obj for values in floors.values() for obj in values]
+        scene.extend(held)
         scene.extend(dict(r, category="area", id=key) for key, r in rooms.items())
         plan["pipe_checks"] = routed_piping.route(
             plan,

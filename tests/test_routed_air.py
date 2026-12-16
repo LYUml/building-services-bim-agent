@@ -1743,6 +1743,122 @@ def test_unverified_cell_withholds_model(design, fault):
         site.context(net.compile_network(design), data, design)
 
 
+def misplaced_body(data, z=4):
+    record = dict(
+        status="hold",
+        host="W",
+        floor="Floor",
+        representation="Body",
+        z=z,
+        h=2,
+        wkt=sh.box(-0.1, 2, 0, 3).wkt,
+        host_review=dict(
+            declared_range_m=[0, 3.2],
+            body_range_m=[z, z + 2],
+            gap_m=max(z - 3.2, -z - 2, 0),
+            section_contacts=[],
+        ),
+    )
+    data["void_review"] = {"opening": record}
+    return record
+
+
+@pytest.mark.parametrize("z,gap", [(4, 0.8), (-2.1, 0.1)])
+def test_clear_only_the_separated_cell_and_record_both_gaps(design, z, gap):
+    from bsa.split_system import ifc_cells
+
+    data = cell_survey(design)
+    misplaced_body(data, z)
+    assert ifc_cells.screen(data) == 1
+    cell = data["enclosure_review"]["Floor"]["cells"][0]
+    assert cell["coordination"]["status"] == "needs_use"
+    original = copy.deepcopy(data)
+    plan = net.compile_network(design)
+    site.context(plan, data, design)
+    assert original == data and plan["room_guids"] == {}
+    proof = plan["room_cells"]["101"]["separated_openings"]
+    assert proof == cell["coordination"]["separated_openings"]
+    assert proof["opening"] == dict(
+        wall="W", wall_gap_m=pytest.approx(gap), room_gap_m=pytest.approx(gap)
+    )
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing",
+        "reference",
+        "incomplete",
+        "stale",
+        "offset",
+        "host",
+        "limit",
+        "gap",
+        "room",
+    ],
+)
+def test_stale_or_insufficient_height_evidence_keeps_review(design, fault):
+    from bsa.split_system import ifc_cells
+
+    data = cell_survey(design)
+    v = misplaced_body(data)
+    if fault == "missing":
+        del v["host_review"]
+    if fault == "reference":
+        v["representation"] = "Reference"
+    if fault == "incomplete":
+        del v["host_review"]["gap_m"]
+    if fault == "stale":
+        data["elements"][0]["h"] = 5
+    if fault == "offset":
+        v["z"] += 0.1
+    if fault == "host":
+        v["floor"] = "Other"
+    if fault == "limit":
+        misplaced_body(data, 3.201)
+    if fault == "gap":
+        v["host_review"]["gap_m"] = 0.15
+    if fault == "room":
+        limits = data["enclosure_review"]["Floor"]["cells"][0]["vertical"]
+        limits["soffit"]["z_m"] = limits["height_m"] = 4.2
+    assert ifc_cells.screen(data) == 0
+    with pytest.raises(ValueError, match="Confirm wall opening"):
+        site.context(net.compile_network(design), data, design)
+
+
+@pytest.mark.parametrize("case", ["inside", "frontage", "remote", "uncertain"])
+def test_secondary_contact_checks_only_proven_frontages(design, case):
+    from bsa.split_system import ifc_cells
+
+    data = cell_survey(design)
+    v = misplaced_body(data, 0.4)
+    v.update(host="Other", floor="Other")
+    section = data["enclosure_review"]["Floor"]
+    if case == "inside":
+        v["wkt"] = sh.box(1, 2, 2, 3).wkt
+    else:
+        v["host_review"]["section_contacts"] = [dict(wall="W")]
+        y = 2 if case == "frontage" else 9
+        v["wkt"] = sh.box(-0.08, y, -0.03, y + 1).wkt
+        if case != "uncertain":
+            section["walls"] = [dict(guid="W", wkt=sh.box(-0.1, 0, 0, 11).wkt)]
+    assert ifc_cells.screen(data) == int(case == "remote")
+    if case != "remote":
+        with pytest.raises(ValueError, match="Check misplaced opening"):
+            site.context(net.compile_network(design), data, design)
+
+
+@pytest.mark.parametrize("x,tag", [(1, "Unit"), (3, "Main")])
+def test_reserve_body_on_actual_level_even_for_named_rooms(design, x, tag):
+    data = survey()
+    v = misplaced_body(data, 2.5)
+    v.update(floor="Other", wkt=sh.box(x - 0.1, 3.9, x + 0.1, 4.1).wkt)
+    with pytest.raises(
+        ValueError, match="Obstruction " + tag + " / unresolved opening"
+    ):
+        site.context(net.compile_network(design), data, design)
+
+
 def test_oblique_dimension_follows_endpoints_on_either_flow_direction():
     from bsa.plant import bank_annotation
     from bsa.plant.bank_sheet import Page

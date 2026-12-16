@@ -201,6 +201,62 @@ def test_missing_host_contact_is_preserved_without_a_fake_obstacle():
     assert rec["status"] == "hold" and rec["host"] == wall.GlobalId
     assert errors[0] == (hole.GlobalId, rec["reason"])
     assert "plan overlap" in rec["reason"] and "wkt" in rec
+    assert rec["host_review"]["gap_m"] == 0
+    assert not rec["host_review"]["section_contacts"]
+
+
+def test_misplaced_body_retains_its_host_and_only_positive_section_contacts():
+    f, wall, hole, link = fixture()
+    solid = hole.Representation.Representations[0].Items[0]
+    solid.Position.Location.Coordinates = (0.0, 0.0, 3.0)
+    settings = ifcopenshell.geom.settings()
+    settings.set("use-world-coords", True)
+    settings.set("disable-opening-subtractions", True)
+    rows = []
+    for z, offset in [(0, 0), (3, 0), (3, 0.3), (3, 4)]:
+        obj = wall
+        if z:
+            location = f.create_entity("IfcCartesianPoint", (0.0, float(offset), 3.0))
+            placement = f.create_entity("IfcAxis2Placement3D", location)
+            obj = f.create_entity(
+                "IfcWall",
+                GlobalId=ifc.guid.new(),
+                Representation=wall.Representation,
+                ObjectPlacement=f.create_entity("IfcLocalPlacement", None, placement),
+            )
+        rows.append(
+            dict(
+                guid=obj.GlobalId,
+                kind="WALL",
+                floor="upper" if z else "lower",
+                z=z,
+                h=2,
+                wkt=sh.box(-offset - 0.1, -2, -offset + 0.1, 2).wkt,
+            )
+        )
+    errors = []
+    records = ifc_voids.reserve(
+        f,
+        settings,
+        rows,
+        {r["guid"] for r in rows},
+        90,
+        lambda obj, e: errors.append((obj.id(), e)),
+    )
+    record = records[hole.GlobalId]
+    assert len(rows) == 4 and errors == [(hole.id(), record["reason"])]
+    assert record["status"] == "hold" and "id" not in record
+    assert record["host"] == wall.GlobalId and record["relationship"] == link.GlobalId
+    assert hole.VoidsElements[0].RelatingBuildingElement == wall
+    info = record["host_review"]
+    assert info["declared_range_m"] == [0, 2] and info["body_range_m"] == [3, 5]
+    assert info["gap_m"] == 1
+    (hit,) = info["section_contacts"]
+    assert hit["floor"] == "upper" and hit["wall"] == rows[1]["guid"]
+    assert hit["overlap_m2"] == pytest.approx(0.2) and hit["plane_m"] == 4
+    (obstacle,) = ifc_voids.held_bodies(dict(void_review=records))
+    assert obstacle["z"] == 3 and obstacle["h"] == 2
+    assert obstacle["p"].bounds == pytest.approx((-0.2, -0.5, 0.2, 0.5))
 
 
 @pytest.mark.parametrize("angle", [0, 37, 90, 156])

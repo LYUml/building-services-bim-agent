@@ -181,6 +181,24 @@ def test_clearance_and_foreign_survey_area(project):
         layout(plan, g, [block])
 
 
+@pytest.mark.parametrize("y,z", [(-0.18, 2), (0.18, 2), (1.4, 1.28)])
+def test_disputed_ifc_opening_reserves_its_insulated_pipe_corridor(project, y, z):
+    from bsa.split_system import ifc_voids
+
+    plan, groups = project
+    record = dict(
+        floor="Other",
+        representation="Body",
+        status="hold",
+        wkt=sh.box(-1.61, y - 0.01, -1.59, y + 0.01).wkt,
+        z=z - 0.03,
+        h=0.06,
+    )
+    scene = list(ifc_voids.held_bodies(dict(void_review=dict(guid=record))))
+    with pytest.raises(ValueError, match="unresolved opening"):
+        layout(plan, groups, scene)
+
+
 def test_joint_search_backtracks_and_keeps_rejected_reasons(project):
     plan, g = project
     g["Unit"]["drain"]["runs_m"] = [0.8, 1.25]

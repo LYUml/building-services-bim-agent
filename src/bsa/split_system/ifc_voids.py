@@ -99,6 +99,52 @@ def envelope(mesh, rotation):
     )
 
 
+def host_review(record, mesh, walls, meshes, settings, model):
+    """Record positive section witnesses only. Never infer a new void relationship."""
+    host = record["host"]
+    z0, z1 = map(float, mesh.bounds[:, 2])
+    low, high = map(float, meshes[host].bounds[:, 2])
+    box = sh.from_wkt(record["wkt"])
+    hits = []
+    for guid, row in sorted(walls.items()):
+        if guid == host or min(z1, row["z"] + row["h"]) - max(z0, row["z"]) <= TOL:
+            continue
+        # Mid-height extents are a shortlist, never proof that another wall is clear.
+        if box.distance(sh.from_wkt(row["wkt"])) > TOL:
+            continue
+        try:
+            if guid not in meshes:
+                meshes[guid] = ifc_section.geometry(settings, model.by_guid(guid))
+            event = witness(mesh, meshes[guid], "Body")
+        except (RuntimeError, ValueError, sh.errors.GEOSException):
+            continue
+        hits.append(dict(wall=guid, floor=row["floor"], **event))
+    return dict(
+        declared_range_m=[low, high],
+        body_range_m=[z0, z1],
+        gap_m=max(0.0, z0 - high, low - z1),
+        section_contacts=hits,
+    )
+
+
+def held_bodies(data):
+    """All placed, closed Body envelopes with unresolved hosts, across storeys."""
+    for guid, record in data.get("void_review", {}).items():
+        if (
+            record["status"] == "hold"
+            and record.get("representation") == "Body"
+            and {"wkt", "z", "h"} <= record.keys()
+        ):
+            yield dict(
+                id="unresolved opening " + guid,
+                category="separator",
+                kind="WALL_VOID",
+                p=sh.from_wkt(record["wkt"]),
+                z=record["z"],
+                h=record["h"],
+            )
+
+
 def reserve(model, settings, rows, seen, rotation, reject):
     """Keep failed observations with their source identity for project review."""
     walls = {r["guid"]: r for r in rows if r["kind"] == "WALL"}
@@ -143,7 +189,14 @@ def reserve(model, settings, rows, seen, rotation, reject):
             record.update(floor=floor)
             if host not in meshes:
                 meshes[host] = ifc_section.geometry(settings, wall)
-            record.update(witness(mesh, meshes[host], rep))
+            try:
+                record.update(witness(mesh, meshes[host], rep))
+            except (ValueError, sh.errors.GEOSException):
+                if rep == "Body":
+                    record["host_review"] = host_review(
+                        record, mesh, walls, meshes, settings, model
+                    )
+                raise
         except (RuntimeError, ValueError, sh.errors.GEOSException) as exc:
             record.update(reason=str(exc))
             reject(opening, str(exc))
