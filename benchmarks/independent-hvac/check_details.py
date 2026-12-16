@@ -1,4 +1,4 @@
-"""Independent check of three reissued known sites. Read exported geometry only."""
+"""Independent installation check for split issues. Read exported geometry only."""
 
 import json
 import math
@@ -66,11 +66,14 @@ def review_detail(d, sheet, entry, items):
                 air[index * 5 + 2] == ("Supply", "Return")[index]
                 and float(air[index * 5 + 3])
                 == round(items[prefix + j]["airflow"] / 3.6, 4)
-                and air[index * 5 + 5] == f"D{items['B' + prefix + j]['mm']:.0f}",
-                "diffuser airflow and diameter",
+                and air[index * 5 + 5] == f"D{items['B' + prefix + j]['mm']:g}",
+                "Diffuser airflow or diameter " + name + " " + prefix + j,
             )
+        # Snap only the ordering key to the drawing grid. A vertical dimension
+        # can have unequal X values after a round trip through internal feet.
         p, q = sorted(
-            [[1000 * v for v in items[prefix + j]["xyz"][:2]] for prefix in "SR"]
+            [[1000 * v for v in items[prefix + j]["xyz"][:2]] for prefix in "SR"],
+            key=lambda v: (round(v[0], 5), round(v[1], 5)),
         )
         candidates = [
             a
@@ -119,6 +122,65 @@ def review_detail(d, sheet, entry, items):
     )
 
 
+def related_sheets(d, info, items, index):
+    """Locate the actual diameter cells on the parent plans and system diagrams."""
+    from check_split_schematic import inventory
+
+    parts, _, _ = inventory(d)
+    diagrams = info["system_schematics"]
+    require(
+        set(diagrams) == {k for q in index.values() for k in q["keys"]},
+        "Drawing circuits",
+    )
+    tables = {}
+
+    def words(code):
+        if code not in tables:
+            sheet = read(d / (code + ".json"))["sheet"]
+            x, y = sheet["window"][:2]
+            path = d / code / "reopened/source-export.dxf"
+            require(
+                sha(path)
+                == read(d / code / "drawing-result.json")["native_export_sha256"],
+                "Export " + code,
+            )
+            tables[code] = [
+                (
+                    round((t.dxf.insert.x - x) / sheet["scale"], 2),
+                    round((t.dxf.insert.y - y) / sheet["scale"], 2),
+                    " ".join(t.dxf.text.split()),
+                )
+                for t in ezdxf.readfile(path).modelspace().query("TEXT")
+            ]
+        return tables[code]
+
+    for q in index.values():
+        plan = words(q["parent"])
+        for k in q["keys"]:
+            diagram = words(diagrams[k])
+            (row,) = [y for x, y, v in plan if x == 524 and y > 340 and v == k]
+            for code in ("BR", "BS"):
+                mark = code + k[1:]
+                element = parts[mark]
+                size = element["diameter_mm"]
+                require(
+                    items[mark]["uid"] == element["unique_id"]
+                    and abs(items[mark]["mm"] - size) < 0.001,
+                    "Reopened size " + mark,
+                )
+                require(
+                    [s for _, _, s in diagram if s.startswith(mark + " ")]
+                    == [f"{mark} D{size:g}"],
+                    "Diagram diameter " + mark,
+                )
+                if code == "BS":
+                    require(
+                        [s for x, y, s in plan if (x, y) == (758, row)]
+                        == [f"{size:g}"],
+                        "Plan diameter " + mark,
+                    )
+
+
 def check(d):
     info = read(d / "issue.json")
     native = read(d / "reopened.json")
@@ -132,8 +194,11 @@ def check(d):
     )
     air, pipe = native["items"], native["services"]["items"]
     shared = set(air) & set(pipe)
+    zones = {z["key"] for z in model["zones"]}
+    circuit_map = info.get("service_zones", {z: z for z in zones})
+    require(set(circuit_map.values()) == zones, "Source zones")
     require(
-        shared == {"U" + z["key"][1:] for z in model["zones"]}
+        shared == {"U" + k[1:] for k in circuit_map}
         and all(air[k]["uid"] == pipe[k]["uid"] for k in shared),
         "air and pipe equipment identity",
     )
@@ -141,7 +206,7 @@ def check(d):
     index = info["installation_plans"]
     keys = [k for e in index.values() for k in e["keys"]]
     require(
-        Counter(keys) == Counter(z["key"] for z in model["zones"]),
+        Counter(keys) == Counter(circuit_map.keys()),
         "installation coverage",
     )
     pdf = d / "Performance.pdf"
@@ -170,8 +235,11 @@ def check(d):
             )
             details.append(review_detail(d, t, entry, items))
     require(len(details) == len(index), "sheet count")
+    if "system_schematics" in info:
+        related_sheets(d, info, items, index)
     return dict(
-        rooms=len(keys),
+        rooms=len(zones),
+        circuits=len(keys),
         sheets=len(info["sheets"]),
         detail=details,
         revit_exit=info["revit_exit"],
@@ -191,4 +259,11 @@ def verify(root):
 
 
 if __name__ == "__main__":
-    print(json.dumps(verify(Path(sys.argv[1])), indent=2, allow_nan=False))
+    path = Path(sys.argv[1])
+    print(
+        json.dumps(
+            check(path) if (path / "issue.json").is_file() else verify(path),
+            indent=2,
+            allow_nan=False,
+        )
+    )

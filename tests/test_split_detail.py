@@ -89,6 +89,23 @@ def installation():
     return doc, index[name], items
 
 
+def test_fractional_diameter_survives_at_both_terminals(installation):
+    doc, entry, items = installation
+    items["BS001"]["mm"] = items["BR001"]["mm"] = 355.6
+    native, _ = drawing_document.author(doc)
+    space = native.modelspace()
+    text = next(e for e in space.query("TEXT") if "D254" in e.dxf.text)
+    with pytest.raises(ValueError, match="Detail schedule"):
+        detail.verify(space, doc["sheet"], entry, items)
+    text.dxf.text = text.dxf.text.replace("D254", "D355.6")
+    detail.verify(space, doc["sheet"], entry, items)
+    for count in (1, 2):
+        text.dxf.text = text.dxf.text.replace("D355.6", "D356", count)
+        with pytest.raises(ValueError, match="Detail schedule"):
+            detail.verify(space, doc["sheet"], entry, items)
+        text.dxf.text = text.dxf.text.replace("D356", "D355.6")
+
+
 def test_multiple_clusters_respect_floor_and_table_size():
     level, items, _ = system([0, 5, 10, 70, 75, 80])
     grouping = detail.groups(level, items)

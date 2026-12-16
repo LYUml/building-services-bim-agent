@@ -99,7 +99,7 @@ def schedule(k, items):
     air = [items[v + j] for v in ("BS", "BR")]
     pipes = [items[v + j] for v in ("L", "G", "C")]
     yield [
-        f"{s['selection']}    /    Supply {s['airflow'] / 3.6:g} L/s   D{air[0]['mm']:.0f}    /    Return {r['airflow'] / 3.6:g} L/s   D{air[1]['mm']:.0f}"
+        f"{s['selection']}    /    Supply {s['airflow'] / 3.6:g} L/s   D{air[0]['mm']:g}    /    Return {r['airflow'] / 3.6:g} L/s   D{air[1]['mm']:g}"
     ]
     fall = (pipes[2]["start"][2] - pipes[2]["end"][2]) * 1000
     yield [
