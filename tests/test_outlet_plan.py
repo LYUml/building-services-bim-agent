@@ -214,3 +214,128 @@ def test_independent_area_review(monkeypatch, fault):
     else:
         run()
         assert not lines
+
+
+def coverage_issue(before):
+    def end(area, normal, low):
+        return dict(
+            assigned_m2=area,
+            states={
+                phase: dict(covered_m2=v)
+                for phase, v in (
+                    ("clean", normal),
+                    ("unchanged_speed", low),
+                    ("reset", normal),
+                )
+            },
+        )
+
+    common = dict(outlets={"Fixed": end(4, 4, 4)})
+    outlets = (
+        {"S1": end(10, 9.9, 9.7)}
+        if before
+        else {"S1": end(6, 5.4, 5.0), "S2": end(4, 4, 3.5)}
+    )
+    layout = dict(
+        brief=dict(
+            supply_outlets=dict(plan_limits=dict(min_coverage=0.82, min_wall_m=0.3))
+        ),
+        issued={"office": dict(outlets=outlets), "held": common},
+    )
+    return dict(
+        ifc_sha256="a" * 64,
+        design_sha256="b" * 64,
+        room_layout=layout,
+        room_numbers=dict(office="101", held="102"),
+    )
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "",
+        "removed",
+        "summary",
+        "tag",
+        "basis",
+        "area",
+        "below",
+        "table",
+        "duplicate",
+        "threshold",
+    ],
+)
+def test_review_coverage_loss_despite_passing_minimum(tmp_path, monkeypatch, fault):
+    from copy import deepcopy
+    from pypdf import PdfReader
+    from bsa.plant import routed_report
+
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    import check_outlet_plan as reader
+
+    a, b = coverage_issue(True), coverage_issue(False)
+    before = deepcopy(a)
+    requested = {"office"}
+    current = b["room_layout"]
+    end = current["issued"]["office"]["outlets"]["S1"]
+    if fault == "basis":
+        current["brief"]["supply_outlets"]["plan_limits"]["min_coverage"] = 0.6
+    if fault == "area":
+        end["assigned_m2"] += 1
+    if fault == "below":
+        end["states"]["unchanged_speed"]["covered_m2"] = 4.5
+    if fault in {"basis", "area", "below"}:
+        with pytest.raises(ValueError):
+            outlet_plan.changes(a, b, requested)
+        with pytest.raises(ValueError):
+            reader.change([a, b], requested, {}, {}, [])
+        return
+    data = outlet_plan.changes(a, b, requested)
+    assert data == outlet_plan.changes(a, b, {})
+    assert a == before and data["declined_rooms"] == ["office"]
+    assert set(data["rooms"]) == {"office"}
+    room = data["rooms"]["office"]
+    assert room["before"] == ["S1"] and room["after"] == ["S1", "S2"]
+    pre = room["states"]["unchanged_speed"]
+    assert pre["delta_pp"] == pytest.approx(-12)
+    assert pre["after_gap_m2"] == pytest.approx(1.5)
+    assert (
+        pre["after"] > data["minimum"]
+        and pre["declined"]
+        and not data["field_verified"]
+    )
+    path = tmp_path / "review.pdf"
+    book = routed_report.Book(path, b)
+    outlet_plan.change_rows(book, b, data)
+    assert book.finish() == 1
+    lines = PdfReader(path).pages[0].extract_text().splitlines()
+    assert "85.0%" in lines
+    link = dict(supply_coverage_change=data)
+    delta = deepcopy(link)
+    if fault == "removed":
+        delta.clear()
+    if fault == "summary":
+        data["declined_rooms"].clear()
+        delta = link
+    if fault == "tag":
+        room["after"].pop()
+        delta = link
+    if fault == "table":
+        lines[lines.index("85.0%")] = "95.0%"
+    if fault == "threshold":
+        lines = [v.replace("82.0%", "75.0%") for v in lines]
+    if fault == "duplicate":
+        lines += lines
+    if fault:
+        with pytest.raises(ValueError):
+            reader.change([a, b], requested, link, delta, lines)
+    else:
+        assert reader.change([a, b], requested, link, delta, lines) == dict(
+            data, printed=True
+        )
+        assert reader.change([a, b], requested, {}, {}, []) == dict(data, printed=False)
+        assert outlet_plan.changes(b, a, requested)["declined_rooms"] == []
+        assert outlet_plan.changes(b, b, {})["rooms"] == {}
+        assert outlet_plan.changes({}, {}, {}) is None

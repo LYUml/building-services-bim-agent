@@ -8,6 +8,111 @@ import shapely as sh
 from parity import require
 
 
+def change(plans, requested, link, detail, fields):
+    """Reconcile the two independently checked sets of cells and every printed delta."""
+    title = "Change in supply coverage"
+    prior, issued = [p.get("room_layout", {}) for p in plans]
+    settings = [
+        s.get("brief", {}).get("supply_outlets", {}).get("plan_limits")
+        for s in (prior, issued)
+    ]
+    require(settings[0] == settings[1], "Changed coverage assumptions")
+    recorded = link.get("supply_coverage_change")
+    require(recorded == detail.get("supply_coverage_change"), "Coverage change receipt")
+    if settings[0] is None:
+        require(
+            recorded is None and title not in fields, "Unsubstantiated coverage change"
+        )
+        return None
+    a, b = prior["issued"], issued["issued"]
+    require(a.keys() == b.keys(), "Coverage change room set")
+    changed = {k for k in a if k in requested or a[k]["outlets"] != b[k]["outlets"]}
+    minimum = settings[0]["min_coverage"]
+    printed = recorded is not None or title in fields
+    rooms = {}
+    declined = []
+    for key in sorted(changed):
+        groups = [r[key]["outlets"] for r in (a, b)]
+        totals = [math.fsum(e["assigned_m2"] for e in g.values()) for g in groups]
+        require(
+            min(totals) > 0 and abs(totals[0] - totals[1]) <= 1e-6,
+            "Coverage area mismatch " + key,
+        )
+        states = {}
+        for stage, label in (
+            ("clean", "Normal"),
+            ("unchanged_speed", "Pre-reset"),
+            ("reset", "Reset"),
+        ):
+            ratios = [
+                math.fsum(e["states"][stage]["covered_m2"] for e in g.values()) / area
+                for g, area in zip(groups, totals, strict=True)
+            ]
+            require(
+                all(minimum - 1e-8 <= v <= 1 + 1e-8 for v in ratios),
+                "Coverage outside limits " + key,
+            )
+            x, y = ratios
+            gaps = [
+                max(0.0, 1 - r) * area for r, area in zip(ratios, totals, strict=True)
+            ]
+            pp = (y - x) * 100
+            lower = y < x - 1e-8
+            states[stage] = dict(
+                before=x,
+                after=y,
+                delta_pp=pp,
+                before_gap_m2=gaps[0],
+                after_gap_m2=gaps[1],
+                declined=lower,
+            )
+            if printed:
+                line = [
+                    plans[1]["room_numbers"][key],
+                    label,
+                    f"{x:.1%}",
+                    f"{y:.1%}",
+                    f"{pp:+.2f}" if round(pp, 2) else "0.00",
+                    f"{gaps[0]:.3f}",
+                    f"{gaps[1]:.3f}",
+                    "Review" if lower else "-",
+                ]
+                require(
+                    sum(
+                        fields[i : i + len(line)] == line
+                        for i, s in enumerate(fields)
+                        if s == line[0]
+                    )
+                    == 1,
+                    "Printed supply coverage change " + key + " " + label,
+                )
+        if any(r["declined"] for r in states.values()):
+            declined.append(key)
+        rooms[key] = dict(
+            before=sorted(groups[0]), after=sorted(groups[1]), states=states
+        )
+    expected = dict(
+        field_verified=False, minimum=minimum, rooms=rooms, declined_rooms=declined
+    )
+    # Earlier sealed issues have neither the table nor the receipt. Show their
+    # computed change explicitly without crediting a printed comparison.
+    if printed:
+        headers = [i for i, value in enumerate(fields) if value == title]
+        require(
+            recorded == expected
+            and bool(headers) == bool(changed)
+            and all(
+                i + 1 < len(fields)
+                and fields[i + 1].startswith(
+                    f"Isothermal throw. Minimum {minimum:.1%}. "
+                )
+                for i in headers
+            ),
+            "Coverage change evidence",
+        )
+    return dict(expected, printed=bool(changed) and printed)
+
+
 def check(rule, key, outline, regions, ends, elements, printed, number):
     centres = [elements[t]["origin_m"][:2] for t in sorted(ends)]
     near = math.inf

@@ -11,6 +11,94 @@ def limits(study):
     return study["brief"].get("supply_outlets", {}).get("plan_limits")
 
 
+def changes(prior, issued, released):
+    """Compare assigned room areas, even when the set of supplies changes."""
+    old, new = (p.get("room_layout") for p in (prior, issued))
+    if not old and not new:
+        return None
+    if not old or not new or limits(old) != limits(new):
+        raise ValueError("Different supply coverage basis")
+    rule = limits(new)
+    if not rule:
+        return None
+    if old["issued"].keys() != new["issued"].keys():
+        raise ValueError("Different rooms in supply coverage comparison")
+    rooms = {}
+    for key in sorted(new["issued"]):
+        a, b = (p["issued"][key]["outlets"] for p in (old, new))
+        if key not in released and a == b:
+            continue
+        areas = [
+            math.fsum(r["assigned_m2"] for r in group.values()) for group in (a, b)
+        ]
+        if not min(areas) > 0 or not abs(areas[0] - areas[1]) <= 1e-6:
+            raise ValueError("Changed supply assignment area in " + key)
+        before, after = room_outlets.coverage(a), room_outlets.coverage(b)
+        states = {}
+        for phase, x in before.items():
+            y = after[phase]
+            if not all(rule["min_coverage"] - 1e-8 <= v <= 1 + 1e-8 for v in (x, y)):
+                raise ValueError("Check supply coverage in " + key)
+            states[phase] = dict(
+                before=x,
+                after=y,
+                delta_pp=100 * (y - x),
+                before_gap_m2=areas[0] * max(0.0, 1 - x),
+                after_gap_m2=areas[1] * max(0.0, 1 - y),
+                declined=y < x - 1e-8,
+            )
+        rooms[key] = dict(before=sorted(a), after=sorted(b), states=states)
+    return dict(
+        field_verified=False,
+        minimum=rule["min_coverage"],
+        rooms=rooms,
+        declined_rooms=[
+            k
+            for k, v in rooms.items()
+            if any(r["declined"] for r in v["states"].values())
+        ],
+    )
+
+
+def change_rows(book, plan, data):
+    rows = []
+    for key, room in sorted(data["rooms"].items()):
+        for phase, label in (
+            ("clean", "Normal"),
+            ("unchanged_speed", "Pre-reset"),
+            ("reset", "Reset"),
+        ):
+            r = room["states"][phase]
+            rows.append(
+                [
+                    plan["room_numbers"][key],
+                    label,
+                    f"{r['before']:.1%}",
+                    f"{r['after']:.1%}",
+                    f"{r['delta_pp']:+.2f}" if round(r["delta_pp"], 2) else "0.00",
+                    f"{r['before_gap_m2']:.3f}",
+                    f"{r['after_gap_m2']:.3f}",
+                    "Review" if r["declined"] else "-",
+                ]
+            )
+    book.rows(
+        "Change in supply coverage",
+        f"Isothermal throw. Minimum {data['minimum']:.1%}. Review each decrease. Pre-reset uses the loaded filter at the original speed. See M-800 series.",
+        [42, 128, 232, 324, 409, 501, 605, 721],
+        [
+            "Room",
+            "Duty",
+            "Prior",
+            "Issued",
+            "Change pp",
+            "Prior gap m2",
+            "Issued gap m2",
+            "Check",
+        ],
+        rows,
+    )
+
+
 def line(plan, key):
     ends = plan["room_layout"]["issued"][key]["outlets"]
     area = math.fsum(r["assigned_m2"] for r in ends.values())

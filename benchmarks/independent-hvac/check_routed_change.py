@@ -509,6 +509,17 @@ def verify(
             reports[0].get("ceiling_surfaces"),
             clearances,
         )
+    import check_outlet_plan
+
+    coverage = check_outlet_plan.change(
+        [read(f / "plan.json") for f in (previous, changed)],
+        ref.get("loads", {}),
+        link,
+        detail,
+        fields,
+    )
+    if coverage is not None:
+        result["supply_coverage_change"] = coverage
     return dict(
         **result,
         **(

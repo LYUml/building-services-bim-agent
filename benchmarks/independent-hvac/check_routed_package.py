@@ -75,6 +75,11 @@ def inspect(model, folder, capture, token, previous=None):
         holds.get("outlet_screen") == issue.get("outlet_screen"),
         "Outlet screen summary",
     )
+    require(
+        holds.get("supply_coverage_change")
+        == issue.get("revision", {}).get("supply_coverage_change"),
+        "Supply coverage change summary",
+    )
     proposal = read(folder / "design.json")
     unresolved = sorted(
         {

@@ -415,6 +415,12 @@ def run(model, design, out, *, revit, runner, autocad, revise_from=None, weather
                     return_method=comparison["return_method"],
                     moved_joints=comparison["moved_joints"],
                 )
+            from . import outlet_plan
+
+            coverage = outlet_plan.changes(previous[1], issued, order.get("loads", {}))
+            if coverage is not None:
+                comparison["supply_coverage_change"] = coverage
+                revision["supply_coverage_change"] = coverage
             save(out / "revision.json", comparison)
             revision.update(
                 previous_sha256=order["previous_sha256"],

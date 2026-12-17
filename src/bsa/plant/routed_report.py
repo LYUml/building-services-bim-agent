@@ -1208,6 +1208,10 @@ def publish(path, plan, receipt, proof, drawings, comparison, *, annual=None):
             ],
             rows,
         )
+    if comparison and "supply_coverage_change" in comparison:
+        from . import outlet_plan
+
+        outlet_plan.change_rows(book, plan, comparison["supply_coverage_change"])
     if comparison and "room_changes" in comparison:
         reselection_rows(book, plan, comparison)
     elif comparison:

@@ -79,6 +79,7 @@ def collect(root, receipt_sha256, out, model_sha256):
 
 def review(record, annual, design):
     cases = record["annual"]["cases"]
+    coverage = record.get("revision", {}).get("supply_coverage_change")
     missing_intake_dx = sorted(
         {
             c["unit"]
@@ -95,6 +96,7 @@ def review(record, annual, design):
         missing_outdoor_paths=cases["declared"]["missing_paths"],
         missing_plant=cases["declared"]["missing_plant"],
         missing_intake_dx=missing_intake_dx,
+        **({"supply_coverage_change": coverage} if coverage is not None else {}),
         **(
             {"outlet_screen": record["outlet_screen"]}
             if "outlet_screen" in record
