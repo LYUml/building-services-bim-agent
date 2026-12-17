@@ -146,6 +146,24 @@ def test_round_up_at_design_flow_and_allow_for_loaded_input():
     )
 
 
+def test_peak_with_fan_heat_requires_one_complete_approved_coil():
+    _, spec = inputs()
+    case = dict(lps=10, sensible_w=540, latent_w=300, heating_w=1200)
+    cold = dict(
+        code="Cold", sensible_w=700, latent_w=600, cooling_w=1100, heating_w=1250
+    )
+    hot = dict(cold, code="Hot", sensible_w=600, heating_w=1400)
+    options = [cold, hot]
+    spec["simulation"] = dict(intake_coils=dict(options=options))
+    assert room_outdoor.treatment(spec, case, 0)["required"]["heating_w"] == 1320
+    with pytest.raises(ValueError, match="Cold.*heating_w.*Hot.*sensible_w"):
+        room_outdoor.treatment(spec, case, 10)
+    options.append(dict(hot, code="Both", sensible_w=700))
+    result = room_outdoor.treatment(spec, case, 10)
+    assert result["required"]["sensible_w"] == pytest.approx(605)
+    assert spec["ventilation"]["intake"]["sensible_w"] == 600
+
+
 @pytest.mark.parametrize(
     "cause", ["disputed", "internal", "door", "pressure", "damaged"]
 )

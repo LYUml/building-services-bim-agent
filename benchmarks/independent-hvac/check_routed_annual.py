@@ -4,6 +4,7 @@ from contextlib import closing
 import sqlite3
 import numpy as np
 from parity import read, require, sha
+from check_room_outdoor import peak_coils
 from check_shared_annual import profiles, close
 
 
@@ -519,6 +520,12 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather, drains)
                 "Printed control outcomes " + key,
             )
         eligible = []
+        capable = None
+        if "intake_coils" in cfg and "ventilation" in r:
+            capable = peak_coils(spec, r["ventilation"]["required"])
+            observed = study["decisions"][key].get("peak_eligible_coils", candidates)
+            require(observed == list(capable), "Peak coil options " + key)
+        fallback = None
         for i, trial in enumerate(trials):
             rank, setting = divmod(i, len(cfg["targets"]))
             require(trial.get("assembly_rank", 0) == rank, "Unordered trials")
@@ -533,13 +540,18 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather, drains)
                 trial["controls"][tag] == (t if key in study["protected"] else option),
                 "Trial settings " + tag,
             )
+            if capable is not None and trial["controls"][tag]["coil"] not in capable:
+                continue
+            if fallback is None:
+                fallback = i
             v = [
                 trial["cases"][c]["result"]["rooms"][key]
                 for c in ("declared", "outdoors")
             ]
             if all(not q["issues"] for q in v):
                 eligible.append((rank, max(q["hvac_kwh"] for q in v), i))
-        win = min(eligible)[2] if eligible else 0
+        require(fallback is not None, "No peak-capable trial " + key)
+        win = min(eligible)[2] if eligible else fallback
         require(
             study["decisions"][key]["trial"] == win
             and trials[win]["controls"][tag] == t

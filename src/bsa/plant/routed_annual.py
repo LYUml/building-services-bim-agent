@@ -65,14 +65,21 @@ def cases(out, inputs, weather, exe, controls):
     }
 
 
-def choose(trials, units):
+def choose(trials, units, peak_options=None):
     """Require both envelopes and both speeds. Try approved intake coils in
     order, keeping the original if feasible. Leave scope gaps for review.
     """
     answer = {}
     for key, unit in units.items():
         options = []
+        allowed = (peak_options or {}).get(key)
+        fallback = None
         for i, t in enumerate(trials):
+            # Locked rooms repeat their actual coil across all assembly ranks.
+            if allowed is not None and t["controls"][unit].get("coil") not in allowed:
+                continue
+            if fallback is None:
+                fallback = i
             rooms = [
                 t["cases"][case]["result"]["rooms"][key] for case in envelope.CASES
             ]
@@ -81,7 +88,9 @@ def choose(trials, units):
             options.append(
                 (t.get("assembly_rank", 0), max(r["hvac_kwh"] for r in rooms), i)
             )
-        winner = min(options)[2] if options else 0
+        if fallback is None:
+            raise ValueError("No permitted intake covers peak duty in " + key)
+        winner = min(options)[2] if options else fallback
         answer[key] = dict(
             unit=unit,
             trial=winner,
@@ -89,8 +98,10 @@ def choose(trials, units):
             feasible_trials=sorted(i for _, _, i in options),
             reason="first feasible assembly, lowest worst-case room electricity within project criteria"
             if options
-            else "no complete thermal pass, retain initial control for review",
+            else "no complete thermal pass, retain first peak-capable setting for review",
         )
+        if allowed is not None:
+            answer[key]["peak_eligible_coils"] = list(allowed)
     return answer
 
 
@@ -131,7 +142,13 @@ def prepare(out, data, plan, weather, prior, released):
             cases=cases(out / "annual" / str(i), inputs, weather, exe, controls),
         )
         trials.append(record)
-    decisions = choose(trials, units)
+    layout = plan["room_layout"]
+    peak_options = {
+        key: routed_intake.eligible(layout["brief"], row["ventilation"]["required"])
+        for key, row in layout["issued"].items()
+        if "intake_coils" in cfg and "ventilation" in row
+    }
+    decisions = choose(trials, units, peak_options)
     answer = {v["unit"]: v["targets"] for v in decisions.values()}
     if any(answer[tag] != prior[tag] for tag in locked.values()):
         raise ValueError("Annual change escaped the released room set")
@@ -161,6 +178,7 @@ def prepare(out, data, plan, weather, prior, released):
 
 def apply(plan, source, study):
     targets = study["controls"]
+    routed_intake.verify(plan["room_layout"], targets)
     for tag, t in targets.items():
         plan["nodes"][tag]["selection"] += (
             f" | Summer {t['summer']:.2f} Winter {t['winter']:.2f} C"
@@ -261,6 +279,7 @@ def sealed(folder, proof, plan):
         or s["epw_sha256"] != cfg["epw_sha256"]
     ):
         raise ValueError("Unbound annual settings")
+    routed_intake.verify(plan["room_layout"], s["controls"])
     cases_by_run = {str(i): t["cases"] for i, t in enumerate(s["trials"])}
     for i, t in enumerate(s.get("capacity_trials", [])):
         cases_by_run[f"capacity-{i}"] = t["cases"]

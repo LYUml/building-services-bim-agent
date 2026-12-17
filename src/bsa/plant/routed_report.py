@@ -402,12 +402,14 @@ def reselection_rows(book, plan, comparison):
 
 
 def ventilation_tables(book, plan, study):
-    equipment = study["brief"]["ventilation"]["intake"]
+    from . import routed_intake
+
     duties, paths, ratings = [], [], []
     for key, r in study["issued"].items():
         if "ventilation" not in r:
             continue
         item = r["ventilation"]
+        equipment = routed_intake.selected(study["brief"], r, plan.get("controls", {}))
         number = plan["room_numbers"][key]
         a, b = [item[k] for k in ("intake", "extract")]
         duties.append(
@@ -427,7 +429,10 @@ def ventilation_tables(book, plan, study):
                 number,
                 a["unit"],
                 f"{item['supply_fan_w']:.2f}",
-                *[f"{v:.1f} / {equipment[k]:.1f}" for k, v in item["required"].items()],
+                *[
+                    f"{item['required'][k]:.1f} / {equipment[k]:.1f}"
+                    for k in routed_intake.CAPS
+                ],
             ]
         )
         for side in (a, b):
@@ -480,7 +485,7 @@ def ventilation_tables(book, plan, study):
     )
     book.rows(
         "Neutral outdoor supply    /    Capacity check",
-        "At scheduled flow. Full loaded supply fan input added to cooling only. Required with reserve / assumed capacity in W. Confirm with manufacturer.",
+        "Scheduled flow with fan heat added to cooling only. Required with reserve / selected rating in W. Confirm with manufacturer.",
         [42, 115, 191, 276, 398, 515, 649],
         ["Room", "Unit", "Fan W", "Sensible", "Latent", "Total cooling", "Heating"],
         ratings,

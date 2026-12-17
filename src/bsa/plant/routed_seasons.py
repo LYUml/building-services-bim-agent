@@ -132,7 +132,7 @@ def pages(book, plan, annual):
         "Declared uses indicated external faces. Outdoors also exposes all unresolved walls. Neither case verifies the actual building.",
         f"PMV within +/-{cfg['pmv_limit']:g} and PPD at most {cfg['ppd_limit']:g}% for {cfg['comfort_fraction']:.1%} of occupied hours at both assumed speeds.",
         f"Occupied unmet limit {cfg['unmet_h_limit']:g} h per room. An unavailable hour keeps the assessment open. Air speeds are sensitivities.",
-        "Seasonal targets stay inside the heating and cooling limits. If all trials fail, the original settings remain for review.",
+        "If all annual trials fail, review the first setting that satisfies design capacity. Verify ventilation in rooms without an intake.",
         "Trace    annual.json    /    hourly balances, simulator inputs and SQL under annual    /    operation schedule M-901",
     ]
     for i, line in enumerate(lines):

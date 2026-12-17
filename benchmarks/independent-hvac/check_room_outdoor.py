@@ -6,6 +6,34 @@ from shapely.affinity import rotate
 from parity import require
 
 
+def peak_coils(spec, required):
+    """Rebuild the set from the brief, separately from the author's trial list."""
+    cfg = spec.get("simulation", {}).get("intake_coils", {})
+    equipment = {"Base": spec["ventilation"]["intake"]}
+    for option in cfg.get("options", []):
+        require(option["code"] not in equipment, "Duplicate intake option")
+        equipment[option["code"]] = option
+    return {
+        code: unit
+        for code, unit in equipment.items()
+        if all(
+            unit[k] + 1e-7 >= required[k]
+            for k in ("sensible_w", "latent_w", "cooling_w", "heating_w")
+        )
+    }
+
+
+def check_selection(spec, required, tag, control):
+    capable = peak_coils(spec, required)
+    if "intake_coils" in spec.get("simulation", {}):
+        require(control.get("intake") == tag, "Intake control identity " + tag)
+        name = control.get("coil")
+    else:
+        name = "Base"
+    require(name in capable, "Intake design duty " + tag)
+    return capable[name]
+
+
 def bodies(elements):
     for mark, e in elements.items():
         if "axis_m" in e:
@@ -314,19 +342,27 @@ def inspect(
     peak = {k: ratio * v for k, v in thermal["separate"].items() if k != "lps"}
     peak["sensible_w"] += load
     peak["cooling_w"] = peak["sensible_w"] + peak["latent_w"]
-    offered = cfg["intake"]
+    reserved = {k: v * (1 + spec["reserve_fraction"]) for k, v in peak.items()}
+    offered = check_selection(
+        spec, reserved, a, source.get("controls", {}).get(local, {})
+    )
     capacities = []
     require(abs(data["supply_fan_w"] - load) < 1e-4, "Supply heat " + a)
     for k in ("sensible_w", "latent_w", "cooling_w", "heating_w"):
-        required = peak[k] * (1 + spec["reserve_fraction"])
+        required = reserved[k]
         require(
             abs(peak[k] - data["peak"][k]) < 1e-4
-            and abs(required - data["required"][k]) < 1e-4
-            and offered[k] >= required - 1e-4,
+            and abs(required - data["required"][k]) < 1e-4,
             "Outdoor rating " + k,
         )
         capacities.append(f"{required:.1f} / {offered[k]:.1f}")
-    printed([number, a, f"{load:.2f}", *capacities])
+    try:
+        printed([number, a, f"{load:.2f}", *capacities])
+    except ValueError as exc:
+        raise ValueError(
+            f"Check printed capacity for room {number}, {a}, coil {offered.get('code', 'Base')}. "
+            "Expected W " + ", ".join(capacities)
+        ) from exc
     return data
 
 

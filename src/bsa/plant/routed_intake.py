@@ -64,6 +64,44 @@ def alternatives(s):
     yield from s.get("intake_coils", {}).get("options", [])
 
 
+def eligible(spec, required):
+    """A single approved coil must cover every reserved duty at design flow."""
+    offered = {"Base": spec["ventilation"]["intake"]}
+    for option in spec.get("simulation", {}).get("intake_coils", {}).get("options", []):
+        offered[option["code"]] = option
+    rejected = {}
+    for code, coil in offered.items():
+        for field in CAPS:
+            if required[field] > coil[field] + 1e-7:
+                rejected[code] = (
+                    f"{code} requires {required[field]:.2f} {field} including reserve"
+                    f" (available {coil[field]:.2f})"
+                )
+                break
+    if len(rejected) == len(offered):
+        raise ValueError("Outdoor treatment / " + " / ".join(rejected.values()))
+    return {code: coil for code, coil in offered.items() if code not in rejected}
+
+
+def selected(spec, room, controls):
+    """Resolve the issued rating again before native authoring and publication."""
+    duty = room["ventilation"]
+    offered = eligible(spec, duty["required"])
+    if "intake_coils" not in spec.get("simulation", {}):
+        return offered["Base"]
+    control = controls.get(room["unit"], {})
+    tag = duty["intake"]["unit"]
+    if control.get("intake") != tag or control.get("coil") not in offered:
+        raise ValueError("Missing or undersized intake selection " + tag)
+    return offered[control["coil"]]
+
+
+def verify(layout, controls):
+    for room in layout["issued"].values():
+        if "ventilation" in room:
+            selected(layout["brief"], room, controls)
+
+
 def trials(s):
     for rank, option in enumerate(alternatives(s)):
         for target in s["targets"]:

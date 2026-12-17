@@ -10,7 +10,7 @@ import math
 import shapely as sh
 from shapely.geometry.polygon import orient
 
-from . import room_intake_drain, routed_air, routed_context, routed_fans
+from . import room_intake_drain, routed_air, routed_context, routed_fans, routed_intake
 from .routed_air import fields
 from .wenta import number
 
@@ -108,11 +108,7 @@ def treatment(spec, duty, watts):
         heating_w=ratio * duty["heating_w"],
     )
     need = {k: v * (1 + spec["reserve_fraction"]) for k, v in peak.items()}
-    for k, v in need.items():
-        if v > cfg["intake"][k] + 1e-7:
-            raise ValueError(
-                f"Outdoor treatment requires {v:.2f} {k} including reserve"
-            )
+    routed_intake.eligible(spec, need)
     return dict(
         required_lps=duty["lps"],
         scheduled_m3h=q,

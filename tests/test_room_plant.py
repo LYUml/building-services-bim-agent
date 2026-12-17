@@ -200,3 +200,10 @@ def test_openings_need_clear_return():
     c = routed_sleeves.sleeve("P", d, room, wall, policy)
     with pytest.raises(ValueError, match="return"):
         routed_sleeves.clearance([c, c])
+
+
+def test_plant_failure_is_visible_even_when_other_fans_were_rejected():
+    data, spec = case()
+    spec["plant"]["101"]["cooling_w"] = 10
+    with pytest.raises(ValueError, match="Plant routing / Check outdoor unit capacity"):
+        compile_rooms(data, spec)

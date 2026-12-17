@@ -571,6 +571,11 @@ def local(spec, room, index, scene, record, protected=(), *, context=None, move=
             if not any(s["example"] == why for s in fan_holds.values()):
                 summary.append("Most frequent hold / " + why)
             why = " / ".join(summary)
+        if holds := record.get("plant_holds"):
+            # A viable fan may already have reached plant routing. Keep those
+            # physical failures ahead of the other rejected fan candidates.
+            issues = [message for message, _ in Counter(holds).most_common(3)]
+            why = "Plant routing / " + " / ".join([*issues, why])
         raise ValueError("No feasible local layout for " + room["key"] + " / " + why)
     score, selected, metrics = min(choices, key=lambda row: row[0])
     record.update(selected=score[-1], initial=metrics)

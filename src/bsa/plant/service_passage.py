@@ -422,6 +422,21 @@ def initial(spec, key, rooms, levels, source, study):
         changes = study.setdefault("passage_trials", [])
         trace = dict(room=key, reason=str(first), holds=old["plant_holds"], attempts=[])
         changes.append(trace)
+        # Keep every surveyed boundary, approved passage, local device and hood
+        # reservation. Empty room evidence removes just the other MEP systems
+        # from context(). A diagnostic fit can never enter the issued network.
+        probe = dict(rooms={})
+        try:
+            calc(key, source, probe)
+        except ValueError as exc:
+            holds = probe["rooms"][key].get("plant_holds")
+            if holds:
+                trace["origin_holds"] = holds
+                raise ValueError(
+                    f"No sampled service path for {key} even without adjacent equipment. "
+                    "Check the origin layout, connections and permitted walls. "
+                    + str(exc)
+                ) from exc
         for neighbor in sorted(rule["rooms"]):
             if (
                 neighbor not in study["rooms"]

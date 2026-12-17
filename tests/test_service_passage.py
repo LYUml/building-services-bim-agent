@@ -208,6 +208,45 @@ def test_invalid_transit_rejected_at_brief_intake():
         room_plant.validate(spec)
 
 
+@pytest.mark.parametrize("local_block", [True, False])
+def test_neighbour_movement_requires_a_possible_path_and_a_full_recheck(
+    monkeypatch, local_block
+):
+    from bsa.plant import room_layout
+
+    _, rooms, walls, _, _ = route()
+    spec = {"plant": {"S": {"transit": {"rooms": ["Q"]}}}}
+    source = dict(nodes={}, circuits={}, services={})
+    initial = dict(unit="N", pairs=2)
+    prior = dict(rooms={"Q": dict(initial=initial)})
+    calls = []
+
+    def local(spec, room, index, scene, rec, protected, *, context, move):
+        # No devices in Q. Only its prior layout entry distinguishes the
+        # complete case from the probe. The original IFC hosts must remain.
+        assert scene == walls and context[0] is rooms
+        calls.append(tuple(context[2]))
+        if context[2] or local_block:
+            rec["plant_holds"] = {
+                "Drain crosses return" if not context[2] else "Blocked": 1
+            }
+            raise ValueError(next(iter(rec["plant_holds"])))
+        return {"nodes": {"unverified": {}}}
+
+    monkeypatch.setattr(room_layout, "local", local)
+    monkeypatch.setattr(
+        "bsa.plant.room_reselection.members", lambda *args: (set(), set(), set())
+    )
+    reason = "Drain crosses return" if local_block else "No clear passage"
+    with pytest.raises(ValueError, match=reason):
+        sp.initial(spec, "S", rooms, {"L": walls}, source, prior)
+    assert calls == [("Q",), ()]
+    assert not source["nodes"] and "initial" not in prior["rooms"]["S"]
+    entry = prior["passage_trials"][0]
+    assert ("origin_holds" in entry) == local_block and not entry["attempts"]
+    assert prior["rooms"]["Q"]["initial"] == initial
+
+
 def independent(monkeypatch):
     monkeypatch.syspath_prepend(
         str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
