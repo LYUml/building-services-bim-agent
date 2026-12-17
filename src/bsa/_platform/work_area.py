@@ -232,6 +232,9 @@ def retire_installation(path, identity, *, local_identity=None):
         targets.extend((local / part, "local/" + part) for part in (
             "BSA/runtimes", "Programs/Horizun/MCP",
         ))
+        # clean_release sets BSA_WORK_ROOT to the fresh test installation's
+        # parent. The host's shared interpreter must remain independent of it.
+        targets.append((path.parent / "Runtime" / "Python", "Runtime/Python"))
     for folder, part in targets:
         if folder.exists():
             _remove_private(folder.parent, folder, folder.lstat())

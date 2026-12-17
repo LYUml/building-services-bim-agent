@@ -7,7 +7,10 @@ On Windows x64, download the named `building-services-agent-…-source.zip` asse
 it into a writable folder and double-click **Setup.cmd**. Keep that folder in place.
 The first run needs internet access for the pinned drawing engines, Python packages and the public Autodesk
 sample. Setup reuses a compatible Python 3.12 or downloads and verifies a private
-copy under `%LOCALAPPDATA%\BSA\runtimes`. The archive includes the room engine
+copy under `Runtime/Python` in the BSA work directory. By default this is
+`~/Desktop/BSA-Work`. Set `BSA_WORK_ROOT` before running Setup to select another
+local work directory. Keep the runtime in place while an installation uses it.
+The archive includes the room engine
 and immutable reference library. You can install it on a PC without Git.
 
 ```powershell

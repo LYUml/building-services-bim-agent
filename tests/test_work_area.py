@@ -41,6 +41,37 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(json.loads(stream.getvalue())["root"], str(self.base))
         self.assertFalse(self.base.exists())
 
+    @unittest.skipUnless(os.name == "nt", "Windows bootstrap")
+    def test_private_python_location_before_network_access(self):
+        script = (ROOT / "scripts/setup_python.cmd").read_text(encoding="utf-8")
+        # Exercise the real pre-Python checks without starting a download.
+        prefix, boundary, _ = script.partition('if exist "%BSA_PRIVATE_PY%" goto check')
+        self.assertTrue(boundary)
+        probe = self.home / "location.cmd"
+        probe.write_text(prefix + 'echo "%BSA_PRIVATE_PY%"\nexit /b 0\n', encoding="ascii")
+        local = self.home / "Local"
+
+        def run(work):
+            env = dict(os.environ, USERPROFILE=str(self.home), LOCALAPPDATA=str(local))
+            env.pop("BSA_WORK_ROOT", None)
+            if work is not None:
+                env["BSA_WORK_ROOT"] = str(work)
+            return subprocess.run(
+                [os.environ["ComSpec"], "/d", "/c", probe.name], cwd=self.home,
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+
+        shared = self.home / "alternate (work)"
+        for work, expected in [(None, self.home / "Desktop/BSA-Work"), (shared, shared)]:
+            result = run(work)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            selected = Path(result.stdout.strip().strip('"'))
+            self.assertTrue(selected.is_relative_to(expected / "Runtime/Python"))
+            self.assertEqual(selected.name, "python.exe")
+        for invalid in ("relative", self.home, shared / ".." / "other"):
+            self.assertNotEqual(run(invalid).returncode, 0)
+        self.assertFalse(local.exists())
+
     def test_archive_lookup_resolves_nested_runtime_without_rewriting_receipts(self):
         archive = self.base / "Archive"
         archive.mkdir(parents=True)
@@ -257,6 +288,8 @@ class StorageTests(unittest.TestCase):
                 (owned / name).mkdir(parents=True)
             for name in ("Programs/Horizun/MCP", "BSA/runtimes"):
                 (cwd.parent / "local" / name).mkdir(parents=True)
+            self.assertEqual(Path(env["BSA_WORK_ROOT"]), cwd.parent)
+            (cwd.parent / "Runtime/Python").mkdir(parents=True)
             (cwd.parent / "local/BSA/diagnostics.log").touch()
             (owned / "venv/test").touch()
             issue = cwd.parent / "floor.json"
@@ -284,6 +317,7 @@ class StorageTests(unittest.TestCase):
             self.assertFalse((saved / "BSA/.bsa/pyrevit-runner").exists())
             self.assertFalse((saved / "local/Programs/Horizun/MCP").exists())
             self.assertFalse((saved / "local/BSA/runtimes").exists())
+            self.assertFalse((saved / "Runtime/Python").exists())
             self.assertTrue((saved / "local/BSA/diagnostics.log").exists())
             self.assertEqual(result["retired_source_copies"], 1)
             self.assertFalse((saved / "BSA/src/original.py").exists())
@@ -293,6 +327,7 @@ class StorageTests(unittest.TestCase):
             other = self.home / "replay"
             release.run(archive, digest, other)
             self.assertTrue((other / "local/Programs/Horizun/MCP").is_dir())
+            self.assertTrue((other / "Runtime/Python").is_dir())
             self.assertTrue((other / "BSA/src/original.py").exists())
             self.assertTrue((other / "BSA/.bsa/venv/test").is_file())
             with self.assertRaises(FileExistsError):

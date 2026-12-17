@@ -8,7 +8,7 @@ Run `bsa storage` to display the work root and the number of remaining scratch d
 | Runs | With no project selected, a fresh Setup chooses a separate subdirectory per installation for drawings and its MCP data. Preserve issued files and reports. |
 | Tests | The clean-release benchmark creates a unique installation here when no output directory is given. It preserves the logs, issued files and verification evidence. |
 | Archive | Retained studies, release checks and comparison records from a local migration. The optional path index stays on that computer. |
-| Runtime | Tools still needed by archived studies. Fresh installations use their own configured dependencies. |
+| Runtime | Tools still needed by archived studies and the private Python interpreter downloaded by Setup when Python 3.12 is unavailable. Keep it in place for dependent installations. |
 | Explicit project or output | Project selection and caller-specified output paths take precedence. BSA never recursively retires a project directory. |
 
 A host-launched MCP server uses its existing configuration until refreshed. Standalone developer scripts must opt in. For a local test, create disposable files inside `with work_area.scratch() as job` and pass `env={**os.environ, **work_area.environment(job)}` to child processes. Wait for them to exit before leaving the context. Keep evidence in a separate directory under `work_area.tests()`. Use `work_area.command()` only for a single-process CLI entry point. It temporarily changes process-wide environment variables.
