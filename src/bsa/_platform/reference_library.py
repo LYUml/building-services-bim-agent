@@ -30,7 +30,7 @@ def category(path):
     if path in ('README.md', 'THIRD_PARTY.md'):
         return 'docs'
     if parts[0] == 'docs' and p.suffix == '.md':
-        if len(parts) == 2 or len(parts) == 3 and parts[1] in DOMAINS:
+        if len(parts) == 2 or len(parts) == 3 and parts[1] in (*DOMAINS, 'research'):
             return 'docs'
     if parts[0]=='contracts' and p.suffix=='.json':return 'schema'
     if parts[0]=='examples' and p.suffix in ('.json','.md'):return 'example'

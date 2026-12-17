@@ -1,48 +1,9 @@
 # Durable host check receipts
 
-The continuing regression has now retained a nonpassing batch7:70passes,
-two skips, four setup errors and one failed assertion across77instances. Its
-receipt independently verifies as a valid failed record. All four errors report
-Windows Application Control blocking OpenStudio _openstudioutilitiesunits. The
-failed HVAC workflow assertion expected a rule pass but observed pending because
-the energy producer did not pass. No engineering checks were lowered and no
-failed tests were converted to skips. Subsequent batches continue to establish
-the remaining failure scope; overall regression is not green. See
-../evidence/agent-regression-startup-failures.json. This preserves the earlier
-runtime finding in [historical record](https://github.com/LYUml/building-services-agent/blob/9a2563c8015ed5211e51c0a5ccf8ce3d34e2d866/docs/REGRESSION_20261109.md) without retrying a blocked binary
-through a different loader or changing policy.
-
-The continuing whole-agent regression checkpoint now independently verifies four
-completed20-module batches:383instances,366passes,17skips and no failures/errors.
-Later batches are still running; this is not full-suite completion. Two original
-AutoCAD opt-in cases were separately executed with the actual installed engine,
-both passing without skips. They check isolated synthetic DWG export/save/reopen
-and numerical plotted-reference scale; their visual-review state remains pending.
-They do not erase the skips in the original batch receipts or accept a real design.
-See ../evidence/agent-regression-checkpoint.json. Runtime logs and generated fixtures
-remain excluded from public snapshots.
-
-The worker now loads all selected unittest names with a fresh TestLoader before
-starting any test body. If loading fails, tests.json retains the loader's actual
-tracebacks in loading_errors, with zero executed cases, zero test-body errors and
-an unsuccessful result. No valid test in that request starts. This avoids spending
-minutes in engineering fixtures after an already-known missing module/fixture.
-Imports themselves still execute trusted test-module initialization; this is not
-an import sandbox or proof of engine availability.
-
-Five legacy fixture imports now use the repository tests namespace, supporting
-the check runner's explicit module selection. A baseline reproduces all five
-import failures. The repaired combined check executes23cases:22pass and one native
-AutoCAD integration case retains its original explicit-runtime skip. Receipt
-verification passes; all_tests_pass remains false. Separate preflight imports all
-385current modules and collects1,617planned test instances without running their
-bodies. This is not a completed full-suite run.
-
-The initial broad batch was stopped after observing loading failures so that the
-defect could be repaired first. Its receipt remains worker_incomplete; no pass
-count is inferred from its partial log and it is never promoted to completed.
-Old baseline receipts remain historical after the source changes. See
-../evidence/test-loading-preflight.json for aggregate evidence.
+Run the check in a fresh directory and verify the receipt before relying on the counts.
+The runner loads every requested test first. A loading error records its traceback
+and zero executed tests. A stopped worker is incomplete even if its partial log
+shows passing tests. Loading imports trusted test modules.
 
 Long native checks can finish after a terminal/session view disappears. Use the
 standard-library unittest runner with durable local log, actual test counts and
@@ -101,3 +62,16 @@ Actual durable run: 34 tests passed with no top-level skips; process return code
 0, unchanged selected source inventory and independent receipt verification.
 Nested control runs exercise failures/skips/source drift without promoting them
 to engineering acceptance. See ../evidence/durable-checks.json.
+
+## Historical failures
+
+The [completed regression](../evidence/agent-regression-complete.json) covered
+385 modules and 1,617 test instances on 14 November 2026. It recorded 1,477
+passes, 126 skips, one failure and 13 errors. The [startup diagnosis](../evidence/agent-regression-startup-failures.json)
+and [loading preflight](../evidence/test-loading-preflight.json) explain separate
+runtime and import failures.
+
+Two separately requested AutoCAD tests passed on synthetic drawings. They checked
+save and reopen and the numerical plot scale. Visual review remained pending.
+The [separate receipt](../evidence/agent-regression-autocad.json) leaves the original
+skip counts intact.

@@ -2,7 +2,7 @@
 
 Generated 2026-11-08 in this repository with WNTR 1.5.0 and its bundled EPANET runtime, which returned version 20200. The DLL SHA256 and installed NumPy/SciPy/pandas versions are in each raw.json and water.json. No native library is redistributed here. Exact copied notice hashes are in notice-hashes.json.
 
-Full local regression: 142 tests passed in 116.078 seconds, no skips, with AutoCAD 2027, EnergyPlus, Radiance and OCR optional checks enabled (regression.log). All 23 source-linked example plans validated. An independent checkout-index snapshot imported its own staged source and successfully executed/verified the new water workflow. CI configuration now includes a Linux water-runtime job; that remote job is not claimed as observed evidence here.
+Full local regression: 142 tests passed in 116.078 seconds, no skips, with AutoCAD 2027, EnergyPlus, Radiance and OCR optional checks enabled. All 23 source-linked example plans validated. An independent checkout-index snapshot imported its own staged source and successfully executed/verified the new water workflow. CI configuration now includes a Linux water-runtime job; that remote job is not claimed as observed evidence here.
 
 `positive/` is the actual `water_network` workflow task from examples/water-loop/plan.json. Source data and original input digest are embedded in water.json. Its ten implemented check groups passed. The symmetric diamond produced approximately 2 L/s per upstream branch, +/-1 L/s on the two terminal paths, and pump flow 4.000049 L/s at head gain 44.999691 m.
 

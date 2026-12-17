@@ -2,13 +2,11 @@
 
 ## Current stage
 
-The Windows drawing profile now includes product and lighting report readers, editable fan charts, source-preserving schedule edits, fixed-scale layout and label placement. See the per-repository maintenance decisions in [the drawing inventory](research/DRAWING_UPSTREAM_AUDIT.md).
-
-The ordered architecture stage is complete for scoped user review: module
-boundaries, common source-linked data, knowledge retrieval, change impact and
-real HVAC/lighting verification. User acceptance is pending. The first source-layout
-prerelease adds isolated one-click setup; it does not expand engineering claims.
-See the [acceptance evidence](workflow/ARCHITECTURE_ACCEPTANCE.md) for version-specific results.
+The Windows workflows cover [occupied rooms](workflow/OCCUPIED_ROOMS.md),
+[shared air systems](workflow/SHARED_AIR.md) and [routed services](workflow/ROUTED_AIR.md).
+Each guide describes its input requirements, supported design changes and
+remaining checks. Use the [reuse survey](REUSE_SURVEY.md) to find maintained
+algorithms, external engines and the evidence behind each integration.
 
 ## Full goal
 
@@ -77,8 +75,5 @@ local study does not clear an entire real network or certify installation.
 Work from existing project results. Keep coursework in the selected project. Preserve
 source originals, failed baselines, engineering limits and upstream notices.
 Use [workflow/START_USING.md](workflow/START_USING.md) for operations and
-[the developer references](../README.md#development) for implementation references.
-
-Previous detailed progress narrative is retained in
-[the immutable pre-cleanup roadmap](https://github.com/LYUml/building-services-agent/blob/19e29fb41a7c3dd80e59813d28c6a79310075a24/docs/ROADMAP.md).
-It is history, not the current task list.
+[the module guide](platform/MODULES.md) for implementation boundaries.
+Keep temporary jobs and test installations in the [work area](workflow/STORAGE.md).

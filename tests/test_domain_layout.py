@@ -5,7 +5,7 @@ import tomllib
 import unittest
 
 import bsa
-from bsa.reference_library import category
+from bsa.reference_library import MAX_BYTES, category
 
 
 class DomainLayoutTests(unittest.TestCase):
@@ -31,3 +31,14 @@ class DomainLayoutTests(unittest.TestCase):
         self.assertEqual(category("docs/workflow/INSTALL.md"), "docs")
         self.assertIsNone(category("docs/evidence/example.md"))
         self.assertIsNone(category("docs/workflow/private/example.md"))
+
+    def test_reuse_records_fit_the_installable_reference_library(self):
+        root = Path(__file__).resolve().parents[1]
+        index = root / "docs/REUSE_SURVEY.md"
+        research = index.parent / "research"
+        records = [index, *research.glob("*.md")]
+        for record in records:
+            with self.subTest(record=record.name):
+                self.assertEqual(category(record.relative_to(root).as_posix()), "docs")
+                self.assertLessEqual(record.stat().st_size, MAX_BYTES)
+        self.assertIsNone(category("docs/research/private/example.md"))

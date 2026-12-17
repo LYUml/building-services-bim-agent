@@ -6,4 +6,4 @@ Produced by the source-linked `examples/water-riser/plan.json` with existing unc
 
 `negative-network-input.json`, `negative-model-design.json` and `negative-workflow.json` retain an actual 140 kPa supply variant: no feasible size, preserved baseline and dependent QA pending. Both original run directories passed workflow byte-integrity verification before archiving. Paths and artifact hashes in the JSON refer to those original ignored run directories; this selected evidence is not a standalone complete run archive. Reproduce the positive case with the example plan and the negative case with the integration test.
 
-`regression.log` records full local tests with actual optional AutoCAD, EnergyPlus, Radiance and OCR adapters enabled. Numeric geometry/calculation evidence does not replace source/product, native plotting, BIM-viewer or complete engineering acceptance.
+The local tests passed with actual optional AutoCAD, EnergyPlus, Radiance and OCR adapters enabled. Numeric geometry/calculation evidence does not replace source/product, native plotting, BIM-viewer or complete engineering acceptance.
