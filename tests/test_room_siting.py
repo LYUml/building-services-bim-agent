@@ -94,6 +94,46 @@ def outside(monkeypatch):
     return data, study, src, st, w
 
 
+def test_peak_pair_survives_facade_reselection(outside):
+    from test_routed_annual import config
+
+    data, before, _, _, _ = outside
+    spec = deepcopy(before["brief"])
+    spec["simulation"] = dict(
+        config(), epw_sha256=spec["exterior"]["epw_sha256"], equipment_w_m2=4
+    )
+    spec["loads"]["101"].update(base_fraction=0, fixed_sensible_w=0)
+    group = spec["plant"]["101"]
+    spec["exterior"]["powers_dba"]["outdoor"]["Upgrade"] = 60
+    group.update(
+        cooling_w=1,
+        reselection=dict(
+            source="Synthetic pair at all approved lengths",
+            basis="assumption",
+            net_at_runs=True,
+            same_installation=True,
+            allowance_h=0,
+            options=[dict(selection="Upgrade", cooling_w=2900, heating_w=2700)],
+        ),
+    )
+    original = deepcopy(spec)
+    study = {}
+    source = room_layout.develop(data, spec, PIN, study)
+    tag = study["rooms"]["101"]["initial"]["unit"]
+    assert source["services"][tag]["dx"]["selection"] == "Upgrade"
+    history = {}
+    result, issued, plan = routed_issue.fit_layout(
+        None, source, PIN, data, study, None, study["rooms"], history
+    )
+    assert history["trials"][-1]["selected"]
+    assert issued["issued"]["101"]["plant"]["ratings"]["cooling_w"] == 2900
+    actual = plan["service_design"]["groups"][tag]["dx"]
+    assert actual == result["services"][tag]["dx"]
+    assert actual["source"] == group["reselection"]["source"]
+    assert actual["selection"] == "Upgrade"
+    assert spec == original
+
+
 def test_move_complete_intake_then_check_both_pipe_axes_and_prior_screen(
     outside, monkeypatch
 ):

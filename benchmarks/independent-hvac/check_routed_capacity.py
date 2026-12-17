@@ -76,7 +76,27 @@ def validate(group, sound):
         last = opt
 
 
-def record(spec, initial, issued, source, study, fields):
+def check_start(group, dx, required, locked, key):
+    rated = [group["dx"]["selection"]] + [
+        item["selection"] for item in group["reselection"]["options"]
+    ]
+    eligible = []
+    for name in rated:
+        offer = match(group, name)
+        if all(offer[k] >= required[k] for k in DUTIES):
+            eligible.append(name)
+    require(
+        eligible and dx["selection"] in (eligible if locked else eligible[:1]),
+        "Unexplained starting product " + key,
+    )
+    original = match(group, dx["selection"])["dx"]
+    require(
+        all(dx[k] == original[k] for k in ("basis", "source")),
+        "Starting outdoor rating basis " + key,
+    )
+
+
+def record(spec, initial, issued, source, study, fields, required):
     current = choices(spec, issued, initial)
     baseline = ratings(spec, current)
     expected = deepcopy(initial)
@@ -86,10 +106,8 @@ def record(spec, initial, issued, source, study, fields):
     for key, name in current.items():
         group = spec["plant"][key]
         validate(group, spec["exterior"]["powers_dba"]["outdoor"])
-        require(
-            key in study["protected"] or name == group["dx"]["selection"],
-            "Unexplained starting product " + key,
-        )
+        dx = initial["services"][issued[key]["unit"]]["dx"]
+        check_start(group, dx, required[key], key in study["protected"], key)
     for i, trial in enumerate(trials):
         require(trial["products"] == current, "Wrong capacity trial inventory")
         stages["capacity-" + str(i)] = ratings(spec, current)

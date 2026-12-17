@@ -81,6 +81,17 @@ def product(group, name):
     raise ValueError("Unapproved replacement outdoor unit " + str(name))
 
 
+def starting_pair(group, required, tag):
+    """Start annual trials at the first allowed pair that covers both peaks."""
+    for option in (group, *group.get("reselection", {}).get("options", ())):
+        if all(option[k] >= required[k] for k in DUTIES):
+            return group if option is group else product(group, option["selection"])
+    raise ValueError(
+        f"Check outdoor unit capacity at {tag}. Required with reserve "
+        f"{required['cooling_w']:.2f} W cooling and {required['heating_w']:.2f} W heating"
+    )
+
+
 def choices(plan):
     study = plan["room_layout"]
     return {

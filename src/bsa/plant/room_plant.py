@@ -58,12 +58,6 @@ def validate_taps(kind, g):
                 raise ValueError("Specify finite connection offsets")
 
 
-def connections(spec, room, tag, node, cabinet, face, wall):
-    return connections_at_wall(
-        spec["plant"][room["key"]], room, tag, node, cabinet, face, wall
-    )
-
-
 def connections_at_wall(group, room, tag, node, cabinet, face, wall):
     c, s = math.cos(node["angle"]), math.sin(node["angle"])
     axis, sign = face
@@ -122,14 +116,15 @@ def access(plan, records):
 
 
 def choose(spec, room, index, scene, partial, metrics, record, context=None):
+    from . import routed_capacity
+
     key = room["key"]
-    group = spec["plant"][key]
+    original = spec["plant"][key]
     tag = metrics["unit"]
     cabinet = next(u for u in spec["units"] if u["selection"] == metrics["selection"])
-    if cabinet["selection"] not in group["compatible"] or any(
-        group[k] < record["thermal"]["required"][k] for k in ("cooling_w", "heating_w")
-    ):
-        raise ValueError("Check outdoor unit capacity and indoor match at " + tag)
+    group = routed_capacity.starting_pair(original, record["thermal"]["required"], tag)
+    if cabinet["selection"] not in group["compatible"]:
+        raise ValueError("Check indoor match at " + tag)
     if room.get("soffit_edge") or room.get("ceiling_reserve"):
         raise ValueError("Resolve the service room soffit before attaching plant")
     local = routed_air.size_network(dict(partial, limits=spec["limits"]))
@@ -167,8 +162,8 @@ def choose(spec, room, index, scene, partial, metrics, record, context=None):
         room, local["nodes"][tag], scene, rooms, group.get("transit")
     ):
         try:
-            pair = connections(
-                spec, room, tag, local["nodes"][tag], cabinet, face, wall
+            pair = connections_at_wall(
+                group, room, tag, local["nodes"][tag], cabinet, face, wall
             )
             payload = {**partial.get("services", {}), tag: pair}
             combined = {**nearby, **payload}
@@ -226,6 +221,8 @@ def choose(spec, room, index, scene, partial, metrics, record, context=None):
     if not options:
         raise ValueError("No compatible direct pipe route at " + tag)
     _, services, chosen = min(options, key=lambda r: r[0])
+    if group["dx"]["selection"] != original["dx"]["selection"]:
+        chosen["upgrade"] = group["dx"]["selection"]
     record["plant_choice"] = chosen
     partial["services"] = services
 

@@ -76,6 +76,44 @@ def rebuild(source, study):
     )
 
 
+def test_check_first_adequate_outdoor_pair_against_authorised_net_ratings(monkeypatch):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    import check_routed_capacity as qa
+
+    _, study = sample()
+    spec = study["brief"]
+    group = spec["plant"]["Zone"]
+    capacity.validate(spec, "Zone", group)
+    original = deepcopy(group)
+    need = dict(cooling_w=1200, heating_w=1450)
+    pair = capacity.starting_pair(group, need, "Air")
+    assert pair["dx"] == dict(
+        selection="Next", source=group["reselection"]["source"], basis="assumption"
+    )
+    assert group == original
+    qa.check_start(group, pair["dx"], need, False, "Zone")
+    for oversized in (False, True):
+        item = group if not oversized else capacity.product(group, "Last")
+        with pytest.raises(ValueError, match="Unexplained starting product"):
+            qa.check_start(group, item["dx"], need, False, "Zone")
+        if oversized:
+            qa.check_start(group, item["dx"], need, True, "Zone")
+        else:
+            with pytest.raises(ValueError, match="Unexplained starting product"):
+                qa.check_start(group, item["dx"], need, True, "Zone")
+    with pytest.raises(ValueError, match="rating basis"):
+        qa.check_start(group, dict(pair["dx"], source="Changed"), need, False, "Zone")
+    for field in ("cooling_w", "heating_w"):
+        with pytest.raises(ValueError, match="unit capacity at Air"):
+            capacity.starting_pair(group, dict(need, **{field: 1700}), "Air")
+    assert capacity.starting_pair(group, dict(need, heating_w=1400), "Air") == original
+    del group["reselection"]
+    with pytest.raises(ValueError, match="unit capacity at Air"):
+        capacity.starting_pair(group, need, "Air")
+
+
 def results(peak=1400, limited=1.0, fault=False):
     def state(q):
         local = dict(
@@ -207,7 +245,13 @@ def test_rebuild_only_matching_outdoor_product(tmp_path, monkeypatch):
 
     def read():
         return qa.record(
-            study["brief"], source, layout["issued"], revised, annual, text
+            study["brief"],
+            source,
+            layout["issued"],
+            revised,
+            annual,
+            text,
+            {"Zone": dict(cooling_w=1050, heating_w=1300)},
         )
 
     baseline, stages, final = read()

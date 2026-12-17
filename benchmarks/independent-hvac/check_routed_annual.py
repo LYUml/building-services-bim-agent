@@ -391,7 +391,16 @@ def verify(folder, issue, source, rows, fans, elements, fields, weather, drains)
 
     count = len(candidates) * len(cfg["targets"])
     baseline, capacities, updated = check_routed_capacity.record(
-        spec, read(folder / "initial-design.json"), issued, source, study, fields
+        spec,
+        read(folder / "initial-design.json"),
+        issued,
+        source,
+        study,
+        fields,
+        {
+            k: row["thermal"]["required"]
+            for k, row in plan["room_layout"]["rooms"].items()
+        },
     )
     require(
         weather is not None
