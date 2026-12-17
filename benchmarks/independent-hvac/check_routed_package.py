@@ -170,7 +170,14 @@ def verify(
         )
         last = inspect(model, changed, last_capture, last_token, token)
         result = check_routed_change.verify(
-            model, order, folder, capture, changed, last_capture, weather=weather
+            model,
+            order,
+            folder,
+            capture,
+            changed,
+            last_capture,
+            weather=weather,
+            published_sha256=(token, last_token),
         )
         if reversal is not None:
             from check_routed_restore import compare
@@ -192,6 +199,7 @@ def verify(
                 restored,
                 restored_capture,
                 weather=weather,
+                published_sha256=(last_token, restored_token),
             )
             require(
                 "previous_annual_sha256"
@@ -214,7 +222,9 @@ def verify(
         )
         result.update(changed=last)
     else:
-        result = check_routed_air.verify(model, brief, folder, capture, weather=weather)
+        result = check_routed_air.verify(
+            model, brief, folder, capture, weather=weather, published_sha256=token
+        )
     require(first == inspect(model, folder, capture, token), "First transfer changed")
     return dict(first=first, review=result, design_accepted=False)
 

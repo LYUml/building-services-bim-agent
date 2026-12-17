@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 
 from bsa import drawing_document, revit_services, workspace
-from . import issue, transmittal
+from . import issue, staging, transmittal
 from .transmittal import read, sha
 
 
@@ -139,7 +139,8 @@ def run(
     model, brief, weather, out = (
         Path(p).resolve() for p in (model, brief, weather, out)
     )
-    work = Path(work).resolve() if work else out.with_name(out.name + "-work")
+    job = staging.Staging(out, work)
+    work = job.path
     previous = Path(revise_from).resolve() if revise_from else None
     seed = Path(siting_seed).resolve() if siting_seed is not None else None
     if seed and (previous or not workspace.allowed(seed) or not seed.is_file()):
@@ -170,7 +171,7 @@ def run(
 
     sources = unchanged()
     hosts = dict(revit=revit, runner=runner, autocad=autocad)
-    work.mkdir(parents=True, exist_ok=False)
+    job.create()
     record = dict(
         schema="bsa.hvac-delivery/1",
         inputs=sources,
@@ -198,6 +199,7 @@ def run(
             write(work / "hold.json", record)
             return record
         step = "package"
+        job.capture_issue()
         package = work / "package"
         report = transmittal.run(model, issued, package, revise_from=previous)
         token = report["manifest_sha256"]
@@ -211,6 +213,7 @@ def run(
             **hosts,
         )
         step = "compare"
+        job.capture_check()
         proof = compare(package, folder, labels, fresh)
 
         def check_inputs():
@@ -224,6 +227,8 @@ def run(
         write(work / "readback.json", proof)
         out.parent.mkdir(parents=True, exist_ok=True)
         transmittal.publish(package, out, token, check_inputs)
+        step = "verify_handoff"
+        job.finish(out, token, proof, record)
     except Exception as error:
         write(work / "hold.json", dict(record, step=step, reason=str(error)))
         raise

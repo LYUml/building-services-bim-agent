@@ -9,7 +9,7 @@ import stat
 from tempfile import TemporaryDirectory
 import time
 
-from bsa import drawing_document, workspace
+from bsa import drawing_document, energy_storage, workspace
 from bsa.plant import issue_audit
 from bsa.split_system.revision import read
 
@@ -242,6 +242,7 @@ def inspect(root, model, folder, previous):
 
 def copy(root, target, files):
     records = {}
+    copied = []
     target.mkdir()
     for path, expected in sorted(files.items()):
         original(root, path)
@@ -253,6 +254,9 @@ def copy(root, target, files):
         if sha(dest) != expected:
             raise ValueError("Source changed during handoff " + path.name)
         records[relative.as_posix()] = expected
+        copied.append(dest)
+    # A streamed copy loses NTFS compression. Publication rechecks all digests.
+    energy_storage.compact_simulations(copied)
     for p, h in files.items():
         retain(files, root, p, h)
     return records

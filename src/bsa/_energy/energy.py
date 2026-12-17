@@ -284,6 +284,9 @@ def run(project,out,exe):
         assumptions=[p["source"],"No windows, occupants, equipment, ventilation or infiltration; adiabatic floors; always-on lights; 101325 Pa, wind 3 m/s, clear sky; added 0.1 m mass layer k=0.5 W/mK, rho=800 kg/m3, cp=1000 J/kgK"],
         design_accepted=False,results=results)
     (out/"analysis.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
+    from .energy_storage import finish
+    for name, run in results.items():
+        finish(out/name, run['completion'])
     return result
 
 

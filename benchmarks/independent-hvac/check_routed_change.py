@@ -417,7 +417,15 @@ def compare_values(
 
 
 def verify(
-    model, order, previous, first_capture, changed, last_capture, *, weather=None
+    model,
+    order,
+    previous,
+    first_capture,
+    changed,
+    last_capture,
+    *,
+    weather=None,
+    published_sha256=(None, None),
 ):
     ref = read(order)
     reselected = ref["schema"] == "bsa.routed-load-change/1"
@@ -450,12 +458,22 @@ def verify(
     designs = []
     inventory = []
     reports = []
-    for folder, capture in ((previous, first_capture), (changed, last_capture)):
+    for (folder, capture), receipt in zip(
+        ((previous, first_capture), (changed, last_capture)),
+        published_sha256,
+        strict=True,
+    ):
         design = folder / "design.json"
         clearances = {}
         reports.append(
             check_routed_air.verify(
-                model, design, folder, capture, clearances=clearances, weather=weather
+                model,
+                design,
+                folder,
+                capture,
+                clearances=clearances,
+                weather=weather,
+                published_sha256=receipt,
             )
         )
         designs.append(read(design))

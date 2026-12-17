@@ -107,7 +107,10 @@ def setup(tmp_path, monkeypatch):
         return dict(native_review={"corrections": 2}, report_pages=1)
 
     def inspect(root, model, folder, previous):
-        files = {p: job.sha(p) for p in root.rglob("*") if p.is_file()}
+        files = {
+            p: job.sha(p) for p in root.rglob("*")
+            if p.is_file() and p.suffix != ".rfa" and p.name != "progress.txt"
+        }
         return (
             "split",
             ["M-101"],
@@ -208,6 +211,10 @@ def test_reopen_and_revision(setup, tmp_path):
     assert not first["construction_approved"] and first["visual_review"] == "pending"
     assert (tmp_path / "First-work/readback.json").is_file()
     assert not (tmp_path / "First-work/package").exists()
+    assert first["cleanup"]["removed"] >= 5
+    assert (tmp_path / "First-work/check/reopen.json").is_file()
+    assert not (tmp_path / "First-work/issue/Air.rvt").exists()
+    assert not (tmp_path / "First-work/issue/M-101/Drawing.dwg").exists()
     args = dict(
         setup,
         out=tmp_path / "Revision",
@@ -220,6 +227,74 @@ def test_reopen_and_revision(setup, tmp_path):
     with pytest.raises(ValueError, match="different|Different"):
         job.run(**dict(args, out=tmp_path / "Other", previous_sha256="a" * 64))
     assert not (tmp_path / "Other-work").exists()
+
+
+def test_caller_keeps_explicit_work(setup, tmp_path):
+    staging = tmp_path / "archive"
+    job.run(**setup, work=staging)
+    assert (staging / "issue/Air.rvt").is_file()
+    assert (staging / "issue/M-101/Drawing.dwg").is_file()
+
+
+def test_retirement_checks_copies_and_ignores_unknown_files(setup, tmp_path, monkeypatch):
+    work = tmp_path / "First-work"
+    publish = job.transmittal.publish
+
+    def edit_after_handoff(package, out, token, check_inputs):
+        publish(package, out, token, check_inputs)
+        if out == setup["out"]:
+            put(work / "issue/Performance.pdf", "new local changes")
+            put(work / "issue/comment.txt", "review notes")
+            put(work / "check/submitted.rvt", "model")
+            put(work / "issue/NativeReview/submitted.rvt", "different")
+
+    monkeypatch.setattr(job.transmittal, "publish", edit_after_handoff)
+    result = job.run(**setup)
+    job.transmittal.verify(setup["out"], result["manifest_sha256"])
+    assert job.read(work / "issue/Performance.pdf") == "new local changes"
+    assert job.read(work / "issue/comment.txt") == "review notes"
+    assert job.read(work / "issue/NativeReview/submitted.rvt") == "different"
+    assert not (work / "check/submitted.rvt").exists()
+    assert result["cleanup"]["retained"] == 2
+
+
+def test_no_retirement_if_published_receipt_no_longer_matches(setup, tmp_path, monkeypatch):
+    publish = job.transmittal.publish
+
+    def damage(package, out, token, check_inputs):
+        publish(package, out, token, check_inputs)
+        if out == setup["out"]:
+            put(out / "Air.rvt", "changed")
+
+    monkeypatch.setattr(job.transmittal, "publish", damage)
+    with pytest.raises(ValueError, match="incomplete package"):
+        job.run(**setup)
+    assert job.read(tmp_path / "First-work/hold.json")["step"] == "verify_handoff"
+    assert (tmp_path / "First-work/issue/Air.rvt").is_file()
+
+
+def test_generated_families_require_log_and_reopened_model(setup, tmp_path, monkeypatch):
+    issue = job.issue.run
+
+    def generate(model, brief, out, **options):
+        put(out / "AT-joint-001.rfa", "generated")
+        put(out / "AT-joint-002.rfa", "not embedded")
+        put(out / "AT-joint-003.rfa", "not generated")
+        (out / "progress.txt").write_text("AT-joint-001\nAT-joint-002\nreopen\n")
+        result = issue(model, brief, out, **options)
+        capture = out / "NativeReview/services.json"
+        data = job.read(capture)
+        data["elements"][0]["family"] = "AT-joint-001"
+        put(capture, data)
+        return result
+
+    monkeypatch.setattr(job.issue, "run", generate)
+    result = job.run(**setup)
+    work = tmp_path / "First-work/issue"
+    assert not (work / "AT-joint-001.rfa").exists()
+    assert (work / "AT-joint-002.rfa").is_file()
+    assert (work / "AT-joint-003.rfa").is_file()
+    job.transmittal.verify(setup["out"], result["manifest_sha256"])
 
 
 @pytest.mark.parametrize(

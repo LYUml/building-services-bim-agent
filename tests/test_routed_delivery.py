@@ -87,14 +87,26 @@ def test_bound_revision_checks_both_tokens(inputs, monkeypatch):
     assert not inputs["out"].exists()
 
 
-@pytest.mark.parametrize("fault", ["native", "weather", "model", "none"])
+@pytest.mark.parametrize(
+    "fault", ["native", "weather", "model", "none", "explicit", "raw"]
+)
 def test_only_publish_after_independent_comparison(inputs, monkeypatch, fault):
+    monkeypatch.delenv("BSA_KEEP_ENERGY_RAW", raising=False)
+    work = inputs["out"].with_name("Ready-work")
+    if fault == "explicit":
+        inputs["work"] = work
+    if fault == "raw":
+        monkeypatch.setenv("BSA_KEEP_ENERGY_RAW", "1")
+
     def put(path, val):
         path.write_bytes(val)
         return hashlib.sha256(val).hexdigest()
 
     def issue(model, brief, folder, weather, **kw):
         folder.mkdir()
+        put(folder / "Air performance.pdf", b"report")
+        put(folder / "Performance.pdf", b"report")  # Not the routed source.
+        put(folder / "Air.rvt", b"model")
         route.save(folder / "annual.json", dict(epw_sha256=route.digest(weather)))
         return dict(
             receipt_sha256="a" * 64,
@@ -131,6 +143,7 @@ def test_only_publish_after_independent_comparison(inputs, monkeypatch, fault):
         assert not inputs["out"].exists()
         assert drawings == [model.parent / "M-901/Drawing.dwg"]
         folder.mkdir()
+        put(folder / "submitted.rvt", b"model")
         route.save(folder / "reopen.json", {})
         return {}
 
@@ -147,8 +160,11 @@ def test_only_publish_after_independent_comparison(inputs, monkeypatch, fault):
     monkeypatch.setattr(route, "package", package)
     monkeypatch.setattr(route.revit_services, "run", reopen)
     monkeypatch.setattr(route.delivery, "compare", compare)
-    if fault == "none":
+    if fault in {"none", "explicit", "raw"}:
         result = route.run(**inputs)
+        if fault == "none":
+            assert result["cleanup"]["removed"] == 3
+        assert (work / "readback.json").is_file()
         assert (
             result["status"] == "delivered_for_review" and not result["design_accepted"]
         )
@@ -161,3 +177,6 @@ def test_only_publish_after_independent_comparison(inputs, monkeypatch, fault):
             route.run(**inputs)
         assert not inputs["out"].exists()
         assert (inputs["out"].with_name("Ready-work") / "hold.json").is_file()
+    assert (work / "issue/Performance.pdf").is_file()
+    for name in ("issue/Air.rvt", "issue/Air performance.pdf", "check/submitted.rvt"):
+        assert (work / name).exists() == (fault != "none")

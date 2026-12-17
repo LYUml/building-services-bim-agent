@@ -1,5 +1,7 @@
 # Install the prerelease
 
+See [work directories and cleanup](STORAGE.md) for the desktop work area, disposable installation checks and retained evidence.
+
 On Windows x64, download the named `building-services-agent-…-source.zip` asset from the selected
 [release assets](https://github.com/LYUml/building-services-bim-agent/releases). Extract
 it into a writable folder and double-click **Setup.cmd**. Keep that folder in place.

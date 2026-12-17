@@ -524,4 +524,6 @@ def execute(out, epw, exe, text, *, expand=True):
     (out / "completion.json").write_text(json.dumps(done, indent=2))
     if not done["completion_verified"]:
         raise ValueError("EnergyPlus failed. Inspect " + str(out / "completion.json"))
+    from bsa.energy_storage import finish
+    finish(out, done)
     return done

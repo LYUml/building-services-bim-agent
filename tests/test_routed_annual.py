@@ -31,6 +31,35 @@ def test_review_replay_accepts_only_internal_annual_objects(monkeypatch):
             validate(invalid)
 
 
+@pytest.mark.parametrize("keep,failed", [(False, False), (False, True), (True, False)])
+def test_replay_owns_only_its_engine_files(tmp_path, monkeypatch, keep, failed):
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[1] / "benchmarks" / "independent-hvac")
+    )
+    from replay_room_series import engine_files
+
+    original = tmp_path / "eplusout.sql"
+    original.write_bytes(b"original")
+    out = tmp_path / "rerun"
+    try:
+        with engine_files(out, keep) as job:
+            (out / "run.log").write_bytes(b"diagnostic")
+            (job / "eplusout.sql").write_bytes(b"duplicate")
+            (job / "eplusout.err").write_bytes(b"warnings")
+            if failed:
+                raise RuntimeError("engine error")
+    except RuntimeError as exc:
+        assert failed and str(exc) == "engine error"
+    assert original.read_bytes() == b"original"
+    assert (out / "eplusout.err").read_bytes() == b"warnings"
+    assert (out / "run.log").read_bytes() == b"diagnostic"
+    assert job.exists() is keep
+    assert (out / "eplusout.sql").exists() is keep
+    with pytest.raises(FileExistsError):
+        with engine_files(out, keep):
+            pytest.fail("reused output")
+
+
 def config():
     return dict(
         station="test",

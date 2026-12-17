@@ -5,7 +5,7 @@ import re
 
 from bsa import workspace, revit_services
 from bsa.module_contract import read_json
-from bsa.roomair import delivery, transmittal
+from bsa.roomair import delivery, staging, transmittal
 from . import (
     issue_audit,
     routed_annual,
@@ -179,7 +179,8 @@ def run(
             previous_sha256=previous_sha256,
         )
     model, weather, out = (Path(p).resolve() for p in (model, weather, out))
-    work = Path(work).resolve() if work else out.with_name(out.name + "-work")
+    job = staging.Staging(out, work)
+    work = job.path
     previous = Path(revise_from).resolve() if revise_from else None
     if (
         siting_seed is not None
@@ -226,7 +227,7 @@ def run(
     before = inputs()
     if brief_sha != before["brief"]:
         raise ValueError("HVAC brief changed during routing")
-    work.mkdir(parents=True)
+    job.create()
     record = dict(
         schema="bsa.hvac-delivery/1",
         system=SYSTEM,
@@ -256,6 +257,7 @@ def run(
             raise ValueError("Routed inputs do not match the delivery request")
         token = result["receipt_sha256"]
         step = "package"
+        job.capture_issue()
         stage = work / "package"
         manifest, signature = package(
             root, token, stage, before["model"], previous_sha256
@@ -270,6 +272,7 @@ def run(
             **hosts,
         )
         step = "compare"
+        job.capture_check()
         proof = delivery.compare(stage, check, labels, fresh)
         proof["manifest_sha256"] = signature
         save(work / "readback.json", proof)
@@ -287,6 +290,8 @@ def run(
         step = "handoff"
         out.parent.mkdir(parents=True, exist_ok=True)
         transmittal.publish(stage, out, signature, unchanged)
+        step = "verify_handoff"
+        job.finish(out, signature, proof, record)
     except Exception as exc:
         save(work / "hold.json", dict(record, step=step, reason=str(exc)))
         raise

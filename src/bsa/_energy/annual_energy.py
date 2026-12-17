@@ -267,8 +267,12 @@ def run(project,weather,out,exe):
         result['assumptions'].append('Source-declared thermal windows and simple glazing including film coefficients; no frame/divider/shading/daylight control or IFC architectural window authoring')
     result['completion_limitations']=[dict(case=kind,status=v['completion']['status'],native_sql_flags_preserved=True,source_commit=v['completion']['source_inference']['commit']) for kind,v in results.items() if v['completion']['known_unwritten_initial_flags']]
     (out/'report.html').write_text('<!doctype html><meta charset="utf-8"><h1>Annual energy and lighting comparison</h1><p>'+html.escape(result['scope'])+'</p><pre>'+html.escape(json.dumps(dict(comparison=comparison,results=results),indent=2))+'</pre><p>'+html.escape('; '.join(result['pending']))+'</p>',encoding='utf-8')
+    from .energy_storage import finish
+    for name, run in results.items():
+        finish(out/name, run['completion'])
     result['artifacts']={v.relative_to(out).as_posix():digest(v) for v in out.rglob('*') if v.is_file()}
-    (out/'annual.json').write_text(json.dumps(result,indent=2),encoding='utf-8');return result
+    (out/'annual.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    return result
 
 
 def main():

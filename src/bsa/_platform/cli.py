@@ -69,8 +69,18 @@ def run(project, out):
 
 
 def main():
+    from contextlib import ExitStack
+    with ExitStack() as stack:
+        return _main(stack)
+
+
+def _main(stack):
     parser=argparse.ArgumentParser(description="Building Services Agent engineering tools")
     sub=parser.add_subparsers(dest="command",required=True)
+    sub.add_parser("storage", help="Show the host work, test and temporary directories")
+    upstream = sub.add_parser("test-upstream", help="Test a trusted third-party checkout in a disposable work directory")
+    upstream.add_argument("suite", choices=("revit-testrunner", "pytest"))
+    upstream.add_argument("--source", type=Path, help="Local Git checkout to stage")
     from . import coordination_tools
     coordination_tools.configure(sub)
     openings = sub.add_parser('ifc-openings', help='Author or verify IFC4 service openings, schedules and wall elevations')
@@ -269,7 +279,15 @@ def main():
     s.add_argument('--moosas-upstream',type=Path)
     s.add_argument('--moosas-deps',type=Path)
     a=parser.parse_args()
+    from . import work_area
     try:
+        if a.command=='storage':
+            print(json.dumps(work_area.status(),indent=2))
+            return 0
+        if a.command == "test-upstream":
+            from . import upstream_tests
+            return upstream_tests.run(a.suite, a.source)
+        stack.enter_context(work_area.command())
         if a.command=='coordination':
             return coordination_tools.dispatch(a)
         if a.command == 'hydro-cold-water':

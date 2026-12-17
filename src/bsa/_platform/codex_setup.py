@@ -20,6 +20,9 @@ def settings(python,autocad=None,pdftoppm=None,*,dwg_dotnet=None,dwg_worker=None
     project=project.resolve()
     if project==root.parent/'polyu_bse3124':raise ValueError('Completed historical project is read-only')
     data=project if project!=root else root/'runs'
+    if project==root and os.environ.get("BSA_SETUP_CENTRAL_RUNS")=="1":
+        from . import work_area
+        data=work_area.runs()
     if workspace.protected(data):raise ValueError('Completed historical data directory is read-only')
     if not data.is_dir() and (data.exists() or data!=root/'runs'):raise ValueError('Existing host-selected project/test root required')
     python=Path(python).resolve()
@@ -35,6 +38,9 @@ def settings(python,autocad=None,pdftoppm=None,*,dwg_dotnet=None,dwg_worker=None
             if not (value.is_file() if kind=='file' else value.is_dir()):raise ValueError('Explicit existing host runtime '+kind+' required: '+name)
             args.extend(['--'+name,value.as_posix()])
     environment = dict(BSA_PROJECT_ROOT=data.as_posix())
+    if os.environ.get("BSA_WORK_ROOT"):
+        from . import work_area
+        environment["BSA_WORK_ROOT"] = work_area.root().as_posix()
     if dwg_dotnet is not None or dwg_worker is not None:
         if dwg_dotnet is None or dwg_worker is None:
             raise ValueError('Supply both --dwg-dotnet and --dwg-worker')

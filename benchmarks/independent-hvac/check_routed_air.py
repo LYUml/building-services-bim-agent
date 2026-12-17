@@ -351,7 +351,16 @@ def report_path(folder):
     return folder / "Air performance.pdf"
 
 
-def verify(model, design, folder, capture, *, clearances=None, weather=None):
+def verify(
+    model,
+    design,
+    folder,
+    capture,
+    *,
+    clearances=None,
+    weather=None,
+    published_sha256=None,
+):
     source = read(design)
     issue = read(folder / "routed-issue.json")
     if source.get("schema") == "bsa.routed-layout/1":
@@ -368,7 +377,9 @@ def verify(model, design, folder, capture, *, clearances=None, weather=None):
     require(
         {f.parent.name for f in files} == issue["drawings"].keys(), "Drawing inventory"
     )
-    check = ports.verify(capture, folder / "Air.rvt", files)
+    check = ports.verify(
+        capture, folder / "Air.rvt", files, published_sha256=published_sha256
+    )
     from check_routed_condensate import service_scope
 
     layout_basis = {}

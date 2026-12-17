@@ -2,9 +2,10 @@
 import math
 import hashlib
 import json
+import os
 from pathlib import Path
 
-from . import air_floor_change, air_floor_duties, air_floor_notes, revit_batch, storey_issue, storey_rooms, workspace
+from . import air_floor_change, air_floor_duties, air_floor_notes, revit_batch, storey_issue, storey_rooms, work_area, workspace
 from .source_refs import file_hash
 from .storey_sheet_check import verify
 
@@ -114,6 +115,7 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     import shutil
     model = folder/order["model"]
     shutil.copyfile(source,model)
+    staged_input = model.lstat()
     shutil.copyfile(link,folder/link.name)
     index = out/"selection.json"
     storey_issue.write(index,dict(level=order["level"],level_id=order["level_id"],members={}))
@@ -210,4 +212,10 @@ def run(order_file, models, out, *, revit, runner, autocad, prior=None):
     if any(file_hash(p)!=order_digest for p in (order_file, order_snapshot)):
         raise ValueError("The work order changed during issue")
     storey_issue.write(out/"air-issue.json",result)
+    # Only this private input was superseded. The issued RVT still needs its link.
+    if (result["status"] == "pass" and result["saved_closed_reopened"] and exit_code == 0
+            and model.parent == folder and model != Path(job["issued"]) and model != source
+            and os.environ.get("BSA_KEEP_ENERGY_RAW") != "1"):
+        expected = result["prior_model_sha256"] or result["original_sha256"]
+        work_area.retire_copy(model, staged_input, expected, source=source)
     return result

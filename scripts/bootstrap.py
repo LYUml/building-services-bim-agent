@@ -1,12 +1,10 @@
 """Project-local source installation. No global config, trust or native installs."""
 import argparse
-from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import venv
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,7 +158,10 @@ def main(argv=None):
         command += ['--horizun', revit_mcp['server'],'--revit',revit,'--pyrevit-runner',runner]
     if autocad:
         command += ['--autocad', autocad.resolve()]
-    run(command + dwg_options)
+    from bsa import work_area
+    config_env = dict(os.environ, BSA_WORK_ROOT=str(work_area.root()),
+                      BSA_SETUP_CENTRAL_RUNS="1" if selected is None else "0")
+    run(command + dwg_options, env=config_env)
     audit = owned / 'mcp-check.json'
     skills_result = json.loads(run([python, '-m', 'bsa.project_skills', '--project', selected or ROOT,
                                    '--python', python], capture_output=True, text=True).stdout)
@@ -198,6 +199,9 @@ def main(argv=None):
     receipt_path = owned / 'setup-result.json'
     receipt_path.write_text(json.dumps(receipt, indent=2), encoding='utf-8')
     draw_floor = args.profile == 'hvac' and not args.skip_floor and revit and autocad
+    if draw_floor:
+        floor_output = selected / 'runs' if selected else work_area.runs()
+        floor_project = selected or floor_output
     order_file = ROOT/'benchmarks/issued-revision/golden-nugget.json'
     if draw_floor:
         from bsa.source_refs import file_hash
@@ -205,9 +209,9 @@ def main(argv=None):
         samples = revit.parent/'Samples'
     if draw_floor and runner and all((samples/name).is_file() and file_hash(samples/name)==digest
                                      for name,digest in order['files'].items()):
-        output = (selected or ROOT)/'runs'/('Golden Nugget HG EG '+uuid.uuid4().hex[:8])
+        output = floor_output/('Golden Nugget HG EG '+uuid.uuid4().hex[:8])
         run([python,'-m','bsa.cli','coordination','issue-air-floor',order_file,'--models',samples,'--out',output],
-            env={**os.environ,'BSA_PROJECT_ROOT':str(selected or ROOT)})
+            env={**os.environ,'BSA_PROJECT_ROOT':str(floor_project)})
         complete = json.loads((output/'air-issue.json').read_text(encoding='utf-8'))
         plan = next(p for p in complete['cad'] if p['plan_notes'])
         duties = complete['duty_review']
@@ -222,11 +226,11 @@ def main(argv=None):
                        floor_order=str(order_file),floor_original_models=str(samples),floor_issue=str(output))
         receipt_path.write_text(json.dumps(receipt,indent=2),encoding='utf-8')
     elif draw_floor:
-        output = (selected or ROOT) / 'runs' / ('Sales Level 1 ' + uuid.uuid4().hex[:8])
+        output = floor_output / ('Sales Level 1 ' + uuid.uuid4().hex[:8])
         print(f'Revit and AutoCAD floor output: {output}', flush=True)
         run([python, '-m', 'bsa.public_floor', '--out', output, '--revit', revit, '--autocad', autocad]
             + (['--runner',runner] if runner else []),
-            env={**os.environ, 'BSA_PROJECT_ROOT': str(selected or ROOT)})
+            env={**os.environ, 'BSA_PROJECT_ROOT': str(floor_project)})
         receipt.update(floor_model=str(output/'model/M04_01_2024_001.rvt'),
                        floor_dwg=str(output/'issue/sheet/Drawing.dwg'), floor_plot=str(output/'issue/sheet/Drawing.pdf'),
                        floor_evidence=str(output/'issue/floor-sheet.json'), native_execution_verified=True)
@@ -246,14 +250,9 @@ def main(argv=None):
 
 if __name__ == '__main__':
     try:
-        # pip appends a hashed wheel cache and build-backend directories under TEMP.
-        # An MSIX-redirected TEMP can already exceed 100 characters before that suffix.
-        short_temp = os.name == 'nt' and len(str(Path(tempfile.gettempdir()).resolve())) >= 80
-        scratch = tempfile.TemporaryDirectory(dir=Path.home(), prefix='bsa-') if short_temp else nullcontext()
-        with scratch as folder:
-            if folder:
-                os.environ.update(TEMP=folder, TMP=folder)
-                tempfile.tempdir = folder
+        sys.path.insert(0, str(ROOT / 'src'))
+        from bsa import work_area
+        with work_area.command():
             main()
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print('SETUP FAILED: ' + str(exc), file=sys.stderr)
