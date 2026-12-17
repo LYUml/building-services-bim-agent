@@ -111,14 +111,16 @@ independent stock drafting test nor a general performance estimate follows from 
 
 ## Clean MCP replay and failure fixtures
 
-After building a source archive with `scripts/build_candidate.py` and verifying it with
-`benchmarks/whole-floor/clean_release.py`, pass its fresh output folder to the test driver.
+After building a source archive with `scripts/build_candidate.py`, use its ZIP path
+and the SHA-256 from the build receipt. Retain the fresh test installation for replay.
 Use the installed Python and the driver from this checkout. This uses the installed runtime,
 host paths and local user profile. The operator invokes the three scoped tools through stdio
 and compares the plan-only response with the automatic issue. No desktop automation is required.
 
 ```powershell
-$clean = Join-Path $HOME "bsa-residence-clean"
+$installation = python benchmarks/whole-floor/clean_release.py $archive --sha256 $digest --keep-runtime | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw "Installation check failed" }
+$clean = $installation.installation
 & "$clean/BSA/.bsa/venv/Scripts/python.exe" benchmarks/residential/replay.py $clean
 ```
 

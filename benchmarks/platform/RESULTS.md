@@ -53,5 +53,6 @@ For the negative control the installed `bsa coordination issue-room-air` command
 From the repository root, verify the local archives together with the following command. Omit both options for the public records alone. The earlier inspection archive also remains verifiable with `--archive`. The checker identifies the bundle by its digest and checks the embedded records, inputs, drawings, reports and design decisions. For the newer bundle it reconstructs the shortened proposal and checks its digest. Twelve additional negative controls were rejected, including the wrong installation, altered depth, changed clearance and a fabricated rejection outcome.
 
 ~~~powershell
-python benchmarks/platform/verify_followup.py --archive "$HOME/bsa-platform/BSA-HVAC-Review.zip" --setup "$HOME/bsa-platform/BSA-d681858-Setup.zip"
+$p = Join-Path (bsa storage | ConvertFrom-Json).root "Archive/platform"
+python benchmarks/platform/verify_followup.py --archive "$p/BSA-HVAC-Review.zip" --setup "$p/BSA-d681858-Setup.zip"
 ~~~

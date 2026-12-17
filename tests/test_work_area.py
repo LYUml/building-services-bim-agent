@@ -41,6 +41,50 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(json.loads(stream.getvalue())["root"], str(self.base))
         self.assertFalse(self.base.exists())
 
+    def test_archive_lookup_resolves_nested_runtime_without_rewriting_receipts(self):
+        archive = self.base / "Archive"
+        archive.mkdir(parents=True)
+        study = self.home / "old study"
+        runtime = study / "host"
+        exe = self.base / "Runtime" / "tool.exe"
+        exe.parent.mkdir()
+        exe.write_bytes(b"fixture")
+        table = archive / "locations.json"
+        table.write_text(json.dumps({str(study): "Archive/study", str(runtime): "Runtime"}))
+        stream = io.StringIO()
+        old = runtime / exe.name
+        with patch.object(sys, "argv", ["bsa", "storage", "--resolve", str(old)]), redirect_stdout(stream):
+            self.assertEqual(cli.main(), 0)
+        self.assertEqual(stream.getvalue().strip(), str(exe))
+        self.assertFalse(study.exists())
+        for missing in (runtime / "missing", study / ".." / "host", self.home / "other", Path("relative")):
+            with self.assertRaises(ValueError):
+                work_area.resolve_archive(missing)
+        for destination in ("Runtime/../../other", str(self.home), "Temp"):
+            table.write_text(json.dumps({str(runtime): destination}))
+            with self.assertRaises(ValueError):
+                work_area.resolve_archive(old)
+
+    def test_archive_lookup_does_not_create_an_index_or_traverse_links(self):
+        old = self.home / "retired"
+        with self.assertRaises(ValueError):
+            work_area.resolve_archive(old)
+        self.assertFalse(self.base.exists())
+        archive = self.base / "Archive"
+        archive.mkdir(parents=True)
+        table = archive / "locations.json"
+        target = archive / "case"
+        target.mkdir()
+        for invalid in ([], {str(old): None}):
+            table.write_text(json.dumps(invalid))
+            with self.assertRaises(ValueError):
+                work_area.resolve_archive(old)
+        table.write_text(json.dumps({str(old): "Archive/case"}))
+        for linked in (table, target):
+            with patch.object(work_area, "_link", side_effect=lambda path: path == linked):
+                with self.assertRaisesRegex(ValueError, "Linked work directory"):
+                    work_area.resolve_archive(old)
+
     def test_retire_only_same_private_file_with_retained_digest(self):
         copy = self.home / "input.rvt"
         copy.write_bytes(b"draft")

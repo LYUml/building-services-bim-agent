@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -81,6 +82,35 @@ def status():
     return dict(root=str(base), runs=str(base / "Runs"), tests=str(base / "Tests"),
                 temporary=str(temp), temporary_directories=len(list(temp.iterdir())) if temp.is_dir() else 0,
                 keep_energy_raw=os.environ.get("BSA_KEEP_ENERGY_RAW") == "1")
+
+
+def resolve_archive(original):
+    """Locate a moved artifact without changing a sealed receipt or creating a link."""
+    old = Path(original)
+    if not old.is_absolute() or ".." in old.parts:
+        raise ValueError("Expected an absolute historical path")
+    base = root()
+    index = _plain(base / "Archive" / "locations.json")
+    if not index.is_file() or index.stat().st_size > 65536:
+        raise ValueError("No local archive index")
+    mapping = json.loads(index.read_text(encoding="utf-8-sig"))
+    if not isinstance(mapping, dict) or not all(isinstance(v, str) for v in mapping.values()):
+        raise ValueError("Invalid archive index")
+    # A relocated runtime can have its own entry below a larger study directory.
+    for source, relative in sorted(mapping.items(), key=lambda item: -len(item[0])):
+        prefix = Path(source)
+        if not prefix.is_absolute() or not old.is_relative_to(prefix):
+            continue
+        target = Path(relative) / old.relative_to(prefix)
+        if (target.anchor or ".." in target.parts or not target.parts
+                or target.parts[0] not in {"Archive", "Runtime", "Tests", "Runs"}
+                or any(":" in part for part in target.parts)):
+            raise ValueError("Invalid archive destination")
+        located = _plain(base / target)
+        if not located.exists():
+            raise ValueError("The archived item is unavailable")
+        return located
+    raise ValueError("No matching historical path in the local archive index")
 
 
 def retire_copy(path, identity, digest, *, source=None):

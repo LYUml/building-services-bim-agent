@@ -7,9 +7,20 @@ Run `bsa storage` to display the work root and the number of remaining scratch d
 | Temp | Each CLI job, Setup invocation and MCP worker creates a separate short directory. Its temporary files and pip downloads are removed on normal exit, errors and keyboard interruption. |
 | Runs | With no project selected, a fresh Setup chooses a separate subdirectory per installation for drawings and its MCP data. Preserve issued files and reports. |
 | Tests | The clean-release benchmark creates a unique installation here when no output directory is given. It preserves the logs, issued files and verification evidence. |
+| Archive | Retained studies, release checks and comparison records from a local migration. The optional path index stays on that computer. |
+| Runtime | Tools still needed by archived studies. Fresh installations use their own configured dependencies. |
 | Explicit project or output | Project selection and caller-specified output paths take precedence. BSA never recursively retires a project directory. |
 
 A host-launched MCP server uses its existing configuration until refreshed. Standalone developer scripts must opt in. For a local test, create disposable files inside `with work_area.scratch() as job` and pass `env={**os.environ, **work_area.environment(job)}` to child processes. Wait for them to exit before leaving the context. Keep evidence in a separate directory under `work_area.tests()`. Use `work_area.command()` only for a single-process CLI entry point. It temporarily changes process-wide environment variables.
+
+### Historical paths
+
+After a local migration, `bsa storage --resolve "<old absolute path>"` prints the
+existing location of a file or directory from a historical record. This read-only
+lookup uses the host's `Archive/locations.json` under the work root. It maps old
+absolute directory names to paths relative to the work root. A more specific
+directory takes priority. Missing files, symbolic links and junctions fail the lookup. Keep signed
+records intact and check the artifact digest before relying on the moved file.
 
 ### Third-party tests
 

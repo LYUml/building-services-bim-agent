@@ -49,12 +49,17 @@ The [installation record](installed.json) covers commit `ddf6b7712bf2fac364dfdd1
 
 Three fresh calls to the installed MCP server received the frozen buildings, brief and weather without proposals. The 927 checks, three automatic plan hashes and four hourly simulation totals per building matched the development reissues. All three RVTs and 14 DWGs reopened. The dedicated Revit processes exited. Visual inspection covered all 14 plots and the changed report pages. Grayscale rendering at 0.65 scale matched on all plots and 36 of 43 report pages. Only file digests changed in the extracted text on the other seven pages. No scan flagged clipped or intersecting label interiors. The project measurements remain outstanding.
 
-Run the verifier without arguments for the public records. To check the three local ZIPs and independently replay the installed raw native evidence and EnergyPlus databases, use the command below. The two delivery archives contain six unaltered blind issues and three separate reproductions. Eleven negative controls in `tests/test_exposure_results.py` cover altered installation, inspection, field, design, energy and release claims. The original three ties still stand.
+Run the verifier without arguments for the public records. The command below checks the installation and replays the raw native evidence and EnergyPlus databases. The two delivery archives contain six unaltered blind issues and three separate reproductions. Eleven negative controls in `tests/test_exposure_results.py` cover altered installation, inspection, field, design, energy and release claims. The original three ties still stand.
 
 ~~~powershell
-$p = "$HOME/bsa-exposure"
-python benchmarks/exposure/verify_install.py --setup "$p/BSA-ddf6b77-Setup.zip" --review "$p/BSA-HVAC-Review.zip" --installed "$p/BSA-HVAC-Installed.zip" --raw "$p/rating/installed/full"
+$p = Join-Path (bsa storage | ConvertFrom-Json).root "Archive/exposure"
+python benchmarks/exposure/verify_install.py --setup "$p/BSA-ddf6b77-Setup.zip" --installed "$p/BSA-HVAC-Installed.zip" --raw "$p/rating/installed/full"
 ~~~
+
+The original blind review ZIP and a later low-speed study used the same filename.
+For the separate blind archive check, supply `--review` with the ZIP matching
+`archives.review` in [installed.json](installed.json). The command above checks
+the source archive, installed deliveries and raw records only.
 
 ## Independent checks after reveal
 

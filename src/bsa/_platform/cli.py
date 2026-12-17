@@ -77,7 +77,8 @@ def main():
 def _main(stack):
     parser=argparse.ArgumentParser(description="Building Services Agent engineering tools")
     sub=parser.add_subparsers(dest="command",required=True)
-    sub.add_parser("storage", help="Show the host work, test and temporary directories")
+    storage = sub.add_parser("storage", help="Show work directories or locate a historical artifact")
+    storage.add_argument("--resolve", type=Path, help="Look up an absolute path from an archived receipt")
     upstream = sub.add_parser("test-upstream", help="Test a trusted third-party checkout in a disposable work directory")
     upstream.add_argument("suite", choices=("revit-testrunner", "pytest"))
     upstream.add_argument("--source", type=Path, help="Local Git checkout to stage")
@@ -282,7 +283,10 @@ def _main(stack):
     from . import work_area
     try:
         if a.command=='storage':
-            print(json.dumps(work_area.status(),indent=2))
+            if a.resolve is not None:
+                print(work_area.resolve_archive(a.resolve))
+            else:
+                print(json.dumps(work_area.status(),indent=2))
             return 0
         if a.command == "test-upstream":
             from . import upstream_tests
