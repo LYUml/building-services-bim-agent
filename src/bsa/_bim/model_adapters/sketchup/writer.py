@@ -1,5 +1,6 @@
 """Author real room shells, native section wires and straight run meshes."""
 
+from ...readback.envelopes import category
 from ...readback.primitives import ensure_writable
 from ...readback.sections import delta
 from ...readback.sweep_mesh import envelope
@@ -47,8 +48,8 @@ def _element(api, view, root, e, connectors):
     sweep = envelope(e, base)
     if sweep:
         points, faces = sweep
-        obj = ent.group(api, body, "Straight run")
-        view.style(obj, "envelope")
+        obj = ent.group(api, body, "Coordination envelope" if e.box else "Straight run")
+        view.style(obj, category(e))
         mesh.fill(api, ent.items(api, obj), points, faces=[(face,) for face in faces])
         ent.tag(api, obj, dict(kind="envelope"))
         members.append(ent.persistent(api, obj))
@@ -69,6 +70,7 @@ def _element(api, view, root, e, connectors):
             flow_l_s=e.flow_l_s,
             has_origin=bool(e.origin_m),
             members=sorted(members),
+            **({"box": e.box.record()} if e.box else {}),
         ),
     )
     return group

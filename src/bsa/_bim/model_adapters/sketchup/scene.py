@@ -4,6 +4,7 @@ import ctypes as c
 from ctypes import byref
 from math import dist
 
+from ...readback.envelopes import corners
 from .entities import drawing
 from .native import INCH, Count, Point
 
@@ -46,6 +47,9 @@ class View:
             ("port", "04 BSA Connectors", True, (197, 101, 40)),
             ("space", "05 BSA Spaces", show_rooms, (204, 220, 223)),
             ("unknown", "06 BSA Unlocated profiles", False, None),
+            ("unit", "07 BSA Equipment envelopes", True, (69, 92, 117)),
+            ("terminal", "08 BSA Terminal envelopes", True, (105, 163, 187)),
+            ("return", "09 BSA Return terminal envelopes", True, (172, 128, 94)),
         ):
             self.tags[key] = _layer(api, document, label, visible)
             if colour:
@@ -67,6 +71,10 @@ def _points(model):
         if e.origin_m:
             yield e.origin_m
         yield from e.axis_m
+        if e.box:
+            for x, y, z in corners(e):
+                yield (x, y, z)
+                yield (x, y, z + e.box.size_m[2])
         for p in e.ports:
             if p.origin_m:
                 yield p.origin_m

@@ -124,13 +124,53 @@ with inner rings and straight circular or rectangular swept envelopes when both
 end sections and their orientation support them. These envelopes have no implied
 wall thickness. Flexible runs, equipment, accessories and fittings transfer their
 known paths, positions and connectors. No part geometry is inferred from a mark.
-An external room mesh must form one closed vertical prism to recover its footprint.
+An optional [coordination box](#equipment-and-terminal-allocations) can also
+supply an explicit volume. An external room mesh must form one closed vertical
+prism to recover its footprint.
 Missing or ambiguous port ownership, contradictory references and unplaceable
 room profiles require inspection before native conversion. Use JSON to retain
 unresolved references. Pair counts treat two opposite declarations for the same
 bidirectional or explicitly undefined pair as one connection. The source
 inventory records the original relationships. Compare tolerances are 1e-8 in
 each stored numeric unit. Model coordinates are already in the selected frame.
+
+### Equipment and terminal allocations
+
+A point-based equipment or terminal record can declare a `box`. Its parent
+`origin_m` is the centre of the volume. `size_m` lists positive lengths in
+its local X, Y and Z directions. `x_axis` is a horizontal unit vector in the
+project frame. Local Z points up and local Y completes a right-handed frame.
+Omit the field if the size or orientation is unknown. Earlier documents without
+a box keep the same serialized observations. Update readers before using the
+optional field.
+
+```json
+{
+  "uid": "unit-a",
+  "role": "equipment",
+  "mark": "U01",
+  "origin_m": [2.5, 1.25, 2.4],
+  "ports": [],
+  "box": {
+    "kind": "split_indoor",
+    "reference": "EXAMPLE",
+    "size_m": [0.9, 1.3, 0.44],
+    "x_axis": [0.8, 0.6, 0.0]
+  }
+}
+```
+
+The allowed kinds are `equipment`, `split_indoor` and `terminal`. A reference
+is optional. These are declared spatial allowances. Manufacturer shape,
+access, service clearance, insulation and connector fit require separate
+checks. The example has no airflow path.
+
+IFC stores a swept rectangle and explicit properties. A split indoor unit
+uses `IfcUnitaryEquipment`. Rhino uses a capped extrusion, Blender a mesh,
+SketchUp a closed group and DXF a closed elevated polyline with thickness
+on `M-ENVELOPE`. Each reader checks the native geometry against the recorded
+volume. The plan and enlarged views draw the outline at scale around the
+location symbol. Space-only projections omit both the element and its box.
 
 ### Blender
 
@@ -147,8 +187,8 @@ bsa readback convert runs/office-blend/model.blend --adapter blender --target if
 ```
 
 The [writer](../../src/bsa/_bim/model_adapters/blender/writer.py) separates
-components, centreline meshes, run envelopes, connectors and rooms into five
-collections. Each element is a parent empty with a stable `bsa_uid`. Its port
+components, centreline meshes, run envelopes, connectors, rooms and equipment
+allocations into named collections. Each element is a parent empty with a stable `bsa_uid`. Its port
 empties carry `bsa_id`, service, section and duty fields. `bsa_peer` points to
 the other port object. World transforms determine actual positions and axes.
 Straight envelopes are checked against their endpoints and section. Round
@@ -257,6 +297,11 @@ cover two official sample files and two published schemas. The result is
 schedules, HVAC networks or simulation results are created.
 
 ### MOOSAS
+
+The single-room XML/GEO writer retains short wall returns from the supplied
+polygon. It skips the general coplanar line merger for this closed shell.
+Saved boundaries, heights and levels still have to match within 1 mm, and
+the symmetric footprint difference must stay within 0.02 square metres.
 
 For a **single Turtle file**, use [MOOSAS RDF](MOOSAS.md). The commands
 below use the built-in XML and GEO route. Neither route needs SketchUp
@@ -394,7 +439,7 @@ Symbols and interface links are schematic. A missing section or roll can leave a
 centreline only. Only the scheduled branches are reviewed. Check open ports,
 unplaced labels and the per-branch findings even when a printed duty reads OK.
 The sheet uses printable ASCII and retains the full native marks in the index.
-The bottom strip can show 16 terminals, three branch summaries and eight
+The bottom strip can show 16 terminals, six branch summaries and eight
 equipment entries. For up to eight terminals the second table shows up to
 eight ducts. Read the full schedule and inspection records for overflow.
 The open circle, triangle and cross locate open, unresolved and faulty

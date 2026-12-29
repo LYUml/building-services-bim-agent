@@ -1,12 +1,12 @@
 """Plan view of measured boundaries, paths and point symbols. No inferred fittings."""
 
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Polygon
 
 from ..room_label import polylabel
 from ..sheet_templates import printable
 from .interfaces import draw_markers
 from .labels import Labels
-from .symbols import draw_connections, draw_run, symbol
+from .symbols import draw_connections, draw_run, marker
 
 
 def _rooms(sheet, model, obstacles, issues):
@@ -60,21 +60,18 @@ def draw(sheet, model, schedule):
             draw_run(sheet, item, obstacles, issues, sections, entries)
         elif item.role in ("fitting", "accessory", "equipment"):
             draw_connections(sheet, item, obstacles)
+    owners = {e.uid: e for e in model.elements}
     markers = []
     for key in ("terminals", "equipment"):
         for row in schedule[key]:
             if not row["origin_m"]:
                 issues.append(dict(uid=row["uid"], reason="missing_symbol_location"))
                 continue
-            p = sheet.frame.paper(row["origin_m"])
-            colour = "BSA-ALERT" if row.get("status") == "fail" else "M-NODE"
-            symbol(sheet, p, key == "terminals", row["uid"], colour)
-            obstacles.append(Point(p).buffer(3.1))
-            markers.append((row, p, colour))
+            markers.append(marker(sheet, row, owners[row["uid"]], obstacles))
     draw_markers(sheet, schedule["interfaces"], obstacles, issues)
     labels = Labels(sheet, obstacles)
-    for row, p, colour in markers:
-        labels.place(row["uid"], p, row["ref"], layer=colour, priority=True)
+    for row, p, colour, outline in markers:
+        labels.place(row["uid"], p, row["ref"], layer=colour, priority=True, outline=outline)
     for uid, line, label, radius in sections:
         first = label.splitlines()[0]
         for value in dict.fromkeys(

@@ -1,9 +1,11 @@
 """Small typed XDATA records. Geometry lives on CAD entities, peers are native handles."""
 
+from ...readback import envelopes
 from ...readback.model import identifier, point
 
 APP = "BSA_MODEL_1"
 TEXT = {
+    *envelopes.TEXT,
     "kind",
     "frame",
     "uid",
@@ -18,7 +20,16 @@ TEXT = {
     "number",
     "name",
 }
-REAL = {"flow_l_s", "assigned_l_s", "length_m", "area_m2", "first_m", "second_m"}
+REAL = {
+    *envelopes.LENGTHS,
+    *envelopes.AXES,
+    "flow_l_s",
+    "assigned_l_s",
+    "length_m",
+    "area_m2",
+    "first_m",
+    "second_m",
+}
 FLAGS = {"located", "connected"}
 DIRECTIONS = {"normal", "width_axis"}
 CODES = {

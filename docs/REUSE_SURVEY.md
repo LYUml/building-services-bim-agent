@@ -225,6 +225,30 @@ and binds the measured geometry and hourly schedules. A separate Ubuntu
 against MOOSAS were below 3e-8 kWh. There was one wet-bulb iteration warning
 and zero severe errors. Thermal predictions remain engine-specific.
 
+### Explicit equipment envelopes and short wall returns
+
+The [optional box](bim/MODEL_EXCHANGE.md#equipment-and-terminal-allocations)
+reuses the native run writers and a shared right-handed extrusion. The IFC4
+writer uses the installed IfcOpenShell schema for
+[unitary equipment](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcUnitaryEquipment.htm)
+and [extruded profiles](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcExtrudedAreaSolid.htm).
+In an independent geometry kernel check the rotated test unit had the
+declared volume. The IFC4 EXPRESS validation had no findings. Native trials
+covered DXF, 3DM, SKP, BLEND and IFC. Negative tests changed position, depth,
+outline, product type and body membership.
+
+For single rooms made from validated storey rings, BSA selects the existing
+[MOOSAS option](https://github.com/KLEGB/MOOSAS/blob/dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c/MoosasPy/transform/options.py)
+to skip [coplanar wall merging](https://github.com/KLEGB/MOOSAS/blob/dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c/MoosasPy/transform/geometry/cleanse.py#L581-L615).
+The general recognizer and upstream sources remain unchanged. A comparison
+on the [seven surveyed rooms](energy/ROOMAIR_OPTIMIZATION.md) isolated one
+lost room and two displaced boundaries with the default merge. Across
+seven reloaded XML/GEO rooms the largest boundary distance was below
+6e-10 m with merging disabled, against the same 0.001 m file tolerance.
+This measures numerical transfer of coordinates. Survey accuracy remains
+unknown. Six branches fit on the lower A3 plan and all 14 duct references
+were placed on the enlarged views from the saved SKP files.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)

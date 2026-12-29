@@ -58,6 +58,8 @@ def _notes(sheet, schedule, geometry, review, counts):
     entries = len(schedule["terminals"])
     note = f"{centre} DUCTS SHOWN BY AXIS ONLY." if centre else "REFER TO THE MODEL SCHEDULE."
     nominal = bool(schedule.get("floor", {}).get("openings"))
+    if any(row.get("box") for group in ("terminals", "equipment") for row in schedule[group]):
+        note = "DEVICE BOXES ARE SPACE ALLOWANCES."
     lines = (
         "DIMENSIONS IN mm. DO NOT SCALE.",
         "Z IN m ABOVE PROJECT DATUM.",

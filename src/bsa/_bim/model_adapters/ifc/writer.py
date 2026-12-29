@@ -5,6 +5,7 @@ from collections import defaultdict
 from importlib.metadata import version
 from uuid import NAMESPACE_URL, uuid5
 
+from ...readback import envelopes
 from ...readback.primitives import ensure_writable
 from ...readback.sections import delta
 from .geometry import ORIGIN, Geometry
@@ -12,6 +13,8 @@ from .properties import AIR, CLASSES, FLOW, assign_port, attributes
 
 
 def _class(e):
+    if e.box and e.box.kind == "split_indoor":
+        return "IfcUnitaryEquipment"
     if e.ports and all(p.service in AIR for p in e.ports):
         if e.role == "terminal":
             return "IfcAirTerminal"
@@ -80,6 +83,10 @@ class Writer:
             or next((p.origin_m for p in e.ports if p.origin_m), None)
         )
         kwargs = {}
+        if e.box:
+            kwargs.update(Description="Coordination envelope only", ObjectType=e.box.reference)
+            if e.box.kind == "split_indoor":
+                kwargs.update(PredefinedType="SPLITSYSTEM")
         if e.role in ("duct", "flex_duct"):
             kwargs["PredefinedType"] = "FLEXIBLESEGMENT" if e.role == "flex_duct" else "RIGIDSEGMENT"
         item = self.m.create_entity(
@@ -101,6 +108,7 @@ class Writer:
                 Length_m=e.length_m,
                 Flow_L_s=e.flow_l_s,
                 Fitting=e.fitting,
+                **envelopes.properties(e.box),
             ),
             gid=self.gid,
         )

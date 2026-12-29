@@ -1,5 +1,6 @@
 """A3 coordination viewport and discipline layer settings."""
 
+from ..readback.envelopes import corners
 from ..sheet_templates import FRAME_LAYERS
 from ..sheet_templates.a3 import PLAN_CENTRE, PLAN_SIZE
 from ..sheet_templates.canvas import Frame
@@ -32,6 +33,7 @@ def fit(model):
         raise ValueError("Select a single storey with horizontal room boundaries for the plan")
     for e in model.elements:
         positions.extend(e.axis_m)
+        positions.extend(corners(e))
         if e.origin_m:
             positions.append(e.origin_m)
         positions.extend(p.origin_m for p in e.ports if p.origin_m)

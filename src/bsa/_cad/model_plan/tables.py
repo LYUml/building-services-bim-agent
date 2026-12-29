@@ -73,16 +73,15 @@ def _duct(sheet, runs, issues):
     issues.extend(dict(uid=r["uid"], reason="duct_in_index_only") for r in runs[8:])
 
 
-def _branches(sheet, review, issues):
-    grid = Grid(sheet, 227, 75, (32, 20, 20, 20, 18), 3, step=6.5)
+def _branches(sheet, review, issues, grid):
     branches = review["branches"] if review else []
-    suffix = "   /   FIRST 3" if len(branches) > 3 else ""
+    suffix = f"   /   FIRST {grid.rows}" if len(branches) > grid.rows else ""
     top = grid.draw(
         "BRANCH AIR BALANCE   (L/s)" + suffix, ("SUPPLY", "TARGET", "OUTLET", "SUM", "CHECK"), height=8
     )
     if not review:
         grid.cell(top, 0, 0, "NO BRIEF")
-    for i, branch in enumerate(branches[:3]):
+    for i, branch in enumerate(branches[: grid.rows]):
         evidence = {f["check"]: f["evidence"] for f in branch["findings"]}
         supply = evidence.get("supply_discharge", {})
         target = supply.get("design_l_s")
@@ -101,18 +100,17 @@ def _branches(sheet, review, issues):
         )
         for col, value in enumerate(values):
             grid.cell(top, i, col, value, target=col == 1 and target is not None, bold=col == 4)
-    if len(branches) > 3:
+    if len(branches) > grid.rows:
         issues.append(
             dict(
                 reason="branch_table_in_inspection_only",
                 file="inspection/quality.json",
-                omitted=len(branches) - 3,
+                omitted=len(branches) - grid.rows,
             )
         )
 
 
-def _equipment(sheet, rows, issues):
-    grid = Grid(sheet, 227, 40, (13, 42, 13, 42), 4, step=6.25)
+def _equipment(sheet, rows, issues, grid):
     top = grid.draw("EQUIPMENT KEY" + ("   /   FIRST 8" if len(rows) > 8 else ""), height=8)
     for i, r in enumerate(rows[:8]):
         col = 2 * (i % 2)
@@ -137,5 +135,10 @@ def tables(sheet, schedule, geometry, review):
     else:
         _terminal(sheet, 7, rows, issues, "", False)
         _duct(sheet, geometry["runs"], issues)
-    _branches(sheet, review, issues)
-    _equipment(sheet, schedule["equipment"], issues)
+    # Share the available 44.5 mm of data rows between the two tables.
+    n = min(6, max(3, len(review["branches"]) if review else 0))
+    k = 4 if n == 3 else min(4, max(1, (len(schedule["equipment"]) + 1) // 2))
+    step = 6.5 if n == 3 else 44.5 / (n + k)
+    _branches(sheet, review, issues, Grid(sheet, 227, 75, (32, 20, 20, 20, 18), n, step=step))
+    key = Grid(sheet, 227, 59.5 - n * step, (13, 42, 13, 42), k, step=6.25 if n == 3 else step)
+    _equipment(sheet, schedule["equipment"], issues, key)

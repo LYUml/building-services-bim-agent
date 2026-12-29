@@ -1,6 +1,6 @@
 """Native IFC placements, engineering axes and supported swept geometry."""
 
-from ...readback.primitives import straight, transverse
+from ...readback.primitives import body_spec, transverse
 from ...readback.sections import delta, unit
 
 Z = (0.0, 0.0, 1.0)
@@ -44,7 +44,7 @@ class Geometry:
         if e.axis_m:
             line = self.polyline(delta(p, base) for p in e.axis_m)
             reps.append(self.representation("Axis", "Curve3D", line))
-        sweep = straight(e)
+        sweep = body_spec(e)
         if sweep:
             if sweep.shape == "round":
                 profile = self.model.createIfcCircleProfileDef("AREA", None, None, float(sweep.size[0]) / 2)

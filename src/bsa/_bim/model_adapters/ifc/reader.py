@@ -1,7 +1,7 @@
 """Read IFC2X3 and IFC4 without using names or proximity to fabricate connections."""
 
 from ...ifc_port_inventory import inspect_model
-from ...readback import SCHEMA, Element, Model, Space
+from ...readback import SCHEMA, Element, Model, Space, envelopes
 from ..base import Observation
 from . import shapes
 from .ports import Ports
@@ -36,7 +36,23 @@ def _element(item, uid, props, ports, native, scale, strict):
             raise ValueError("Missing or incompatible IFC product role or placement flag")
         if role in ("duct", "flex_duct") and role != _role(item):
             raise ValueError("Duct type conflicts with recorded role")
+
+    def rotate(axis):
+        from ...readback.sections import unit
+
+        if matrix is None:
+            raise ValueError("Missing IFC placement for coordination envelope")
+        return unit(tuple(float(v) for v in matrix[:3, :3] @ axis))
+
+    box = envelopes.extract(props, rotate=rotate) if strict else None
+    if box:
+        if item.ObjectType != box.reference or (
+            box.kind == "split_indoor"
+            and (not item.is_a("IfcUnitaryEquipment") or item.PredefinedType != "SPLITSYSTEM")
+        ):
+            raise ValueError("Inconsistent IFC coordination envelope type or reference")
     element = Element(
+        box=box,
         uid=uid,
         role=role,
         mark=item.Tag or None,

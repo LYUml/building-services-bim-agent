@@ -3,7 +3,7 @@
 from math import dist
 
 from ...readback.model import point
-from ...readback.primitives import straight
+from ...readback.primitives import body_spec
 from ...readback.sections import dot, unit
 
 
@@ -149,7 +149,7 @@ def room(item, matrix, scale, *, strict, native):
 def check_sweep(item, element, matrix, scale):
     """A changed body cannot hide behind intact port properties."""
     solid = _item(item, "Body", strict=True)
-    spec = straight(element)
+    spec = body_spec(element)
     if spec is None and solid is None:
         return False
     message = "IFC swept envelope conflicts with its axis or end sections: " + element.uid
@@ -167,6 +167,8 @@ def check_sweep(item, element, matrix, scale):
     if profile.is_a() == "IfcCircleProfileDef" and spec.shape == "round":
         actual = (profile.Radius * 2 * scale,)
     elif profile.is_a() == "IfcRectangleProfileDef" and spec.shape == "rectangular":
+        if element.box and dist(vector(position, 0), spec.width) > 1e-7:
+            raise ValueError(message)
         if abs(dot(vector(position, 0), spec.width)) < 0.999999:
             raise ValueError(message)
         actual = (profile.XDim * scale, profile.YDim * scale)

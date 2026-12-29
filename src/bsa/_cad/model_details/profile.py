@@ -2,11 +2,9 @@
 
 from math import hypot
 
-from shapely.geometry import Point
-
 from ..model_plan.interfaces import draw_markers
 from ..model_plan.labels import Labels
-from ..model_plan.symbols import draw_connections, draw_run, symbol
+from ..model_plan.symbols import draw_connections, draw_run, marker
 from .reference import CROP, dimensions, floor
 
 
@@ -47,16 +45,13 @@ def draw(sheet, model, schedule, view):
             axes[item.uid] = draw_run(sheet, item, obstacles, issues)
         elif item.role in ("equipment", "fitting", "accessory"):
             draw_connections(sheet, item, obstacles)
+    owners = {e.uid: e for e in model.elements}
     markers = []
     for row in devices:
         if not row["origin_m"]:
             issues.append(dict(uid=row["uid"], reason="missing_symbol_location"))
             continue
-        p = sheet.frame.paper(row["origin_m"])
-        colour = "BSA-ALERT" if row.get("status") == "fail" else "M-NODE"
-        symbol(sheet, p, "target_l_s" in row, row["uid"], colour)
-        obstacles.append(Point(p).buffer(3.1))
-        markers.append((row, p, colour))
+        markers.append(marker(sheet, row, owners[row["uid"]], obstacles))
     interfaces = [r for r in schedule["interfaces"] if r["uid"] in selected]
     draw_markers(sheet, interfaces, obstacles, issues)
 
@@ -66,8 +61,8 @@ def draw(sheet, model, schedule, view):
     for row in sorted(ducts, key=lambda r: (axes[r["uid"]][0].length, r["ref"])):
         if _tag(labels, row, axes[row["uid"]]):
             tagged.append(row["ref"])
-    for row, p, colour in markers:
-        labels.place(row["uid"], p, row["ref"], layer=colour, priority=True)
+    for row, p, colour, outline in markers:
+        labels.place(row["uid"], p, row["ref"], layer=colour, priority=True, outline=outline)
     for uid, p, label, shape in rooms:
         if not labels.place(uid, p, label, layer="A-TAG", room=shape):
             labels.gaps.pop()

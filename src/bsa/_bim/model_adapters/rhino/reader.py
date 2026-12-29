@@ -2,9 +2,9 @@
 
 from collections import defaultdict
 
-from ...readback import Element, Model, Port
+from ...readback import Element, Model, Port, envelopes
 from ...readback.footprints import require_separate
-from ...readback.primitives import ensure_writable, straight
+from ...readback.primitives import body_spec, ensure_writable
 from ...source_refs import file_hash
 from ..base import Observation
 from . import rooms
@@ -65,9 +65,14 @@ def _components(r, doc, groups, native, scale):
             raise ValueError("Missing or extra 3DM axis, envelope or connector")
         axis = vertices(axes[guid].Geometry, scale, closed=False) if guid in axes else ()
         ports = tuple(_port(r, doc, item, scale, data, refs) for item, data in attached[guid])
-        part = Element(origin_m=_position(r, doc, obj, scale, values), axis_m=axis, ports=ports, **values)
+        allocation = envelopes.extract(values)
+        part = Element(
+            box=allocation, origin_m=_position(r, doc, obj, scale, values), axis_m=axis, ports=ports, **values
+        )
+        if (body_spec(part) is not None) != (guid in bodies):
+            raise ValueError("Missing or unexpected Rhino envelope")
         if guid in bodies:
-            check_envelope(r, bodies[guid].Geometry, straight(part), scale)
+            check_envelope(r, bodies[guid].Geometry, body_spec(part), scale)
         native[part.uid] = dict(
             id=guid,
             axis=str(axes[guid].Attributes.Id) if guid in axes else None,

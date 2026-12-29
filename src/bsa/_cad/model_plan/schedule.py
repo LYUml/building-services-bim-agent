@@ -35,10 +35,19 @@ def table(model, review):
                     mark=e.mark,
                     origin_m=e.origin_m,
                     flow_l_s=_quantity(e),
+                    **({"box": e.box.record()} if e.box else {}),
                     target_l_s=result["evidence"]["design_l_s"] if result else None,
                     status=result["status"] if result else "unscoped",
                 )
             )
         elif e.role == "equipment" and any(p.service in AIR for p in e.ports):
-            devices.append(dict(ref=f"E{len(devices) + 1:02d}", uid=e.uid, mark=e.mark, origin_m=e.origin_m))
+            devices.append(
+                dict(
+                    ref=f"E{len(devices) + 1:02d}",
+                    uid=e.uid,
+                    mark=e.mark,
+                    origin_m=e.origin_m,
+                    **({"box": e.box.record()} if e.box else {}),
+                )
+            )
     return dict(terminals=terminals, equipment=devices)

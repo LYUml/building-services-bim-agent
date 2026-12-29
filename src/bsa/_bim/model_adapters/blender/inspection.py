@@ -2,7 +2,7 @@
 
 from math import dist, isclose
 
-from ...readback.primitives import straight
+from ...readback.primitives import body_spec
 from ...readback.sections import cross, delta, dot, unit
 from ...readback.sweep_mesh import faces, polygon
 
@@ -52,7 +52,7 @@ def read_axis(obj, scale):
 
 
 def check_envelope(obj, element, scale):
-    spec = straight(element)
+    spec = body_spec(element)
     if spec is None and obj is None:
         return False
     message = "Blender run mesh differs from the current centreline or port dimensions: " + element.uid
@@ -70,8 +70,9 @@ def check_envelope(obj, element, scale):
     # In a round duct, a rigid rotation about the axis may change the phase
     # of the polygon. Verify each chord, radius and longitudinal edge instead.
     points = [world(obj, scale, v.co) for v in obj.data.vertices]
+    ends = element.axis_m or spec.ends
     for i, pt in enumerate(points):
-        offset = delta(pt, element.axis_m[i // count])
+        offset = delta(pt, ends[i // count])
         if abs(dot(offset, spec.axis)) > GRID:
             raise ValueError(message)
         if spec.shape == "rectangular":
@@ -80,10 +81,10 @@ def check_envelope(obj, element, scale):
                 or abs(2 * abs(dot(offset, height)) - spec.size[1]) > 2 * GRID
             ):
                 raise ValueError(message)
-        elif abs(dist(pt, element.axis_m[i // count]) - spec.size[0] / 2) > GRID:
+        elif abs(dist(pt, ends[i // count]) - spec.size[0] / 2) > GRID:
             raise ValueError(message)
         if i < count:
-            if dist(offset, delta(points[i + count], element.axis_m[1])) > 2 * GRID:
+            if dist(offset, delta(points[i + count], ends[1])) > 2 * GRID:
                 raise ValueError(message)
             if abs(dist(pt, points[(i + 1) % count]) - dist(shape[i], shape[(i + 1) % count])) > 2 * GRID:
                 raise ValueError(message)

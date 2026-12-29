@@ -44,6 +44,7 @@ def run(source, out, *, interior_rings=False, single_enclosure=False, portable=F
     with log_path.open("w", encoding="utf-8") as log, redirect_stdout(log), redirect_stderr(log):
         try:
             from .moosas.model import MoosasModel
+            from .moosas.transform.options import TransformOptions
             from .moosas.transform.pipeline import transform
             from .moosas.utils.constant import geom
 
@@ -65,7 +66,12 @@ def run(source, out, *, interior_rings=False, single_enclosure=False, portable=F
                     geom.AREA_PRECISION = 1e-6
                     report["native_room_area_grid_m2"] = geom.AREA_PRECISION
                     report["level_selected_from_native_room"] = True
-                model = transform(str(source), stdout=log)
+                # These single shells come from known closed polygons. The generic
+                # coplanar cleaner can erase short returns and change room topology.
+                options = TransformOptions(solve_redundant=False) if single_enclosure else None
+                if options is not None:
+                    report["solve_redundant"] = options.solve_redundant
+                model = transform(str(source), options=options, stdout=log)
                 report["spaces"] = spaces(model,interior_rings=interior_rings)
                 saved = out / "recognized.xml"
                 model.save(saved)

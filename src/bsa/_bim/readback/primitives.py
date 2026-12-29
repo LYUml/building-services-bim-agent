@@ -16,6 +16,21 @@ class Sweep:
     shape: str
     size: tuple[float, ...]
 
+    @property
+    def ends(self):
+        end = tuple(v + self.length * w for v, w in zip(self.start, self.axis, strict=True))
+        return self.start, end
+
+
+def body_spec(element: Element):
+    """A proved run or an explicitly declared coordination volume."""
+    box = element.box
+    if box is None:
+        return straight(element)
+    x, y, z = element.origin_m
+    a, b, h = box.size_m
+    return Sweep((x, y, z - h / 2), (0.0, 0.0, 1.0), box.x_axis, h, "rectangular", (a, b))
+
 
 def transverse(axis):
     """Arbitrary local x is safe only for a round section or an unspecified frame."""

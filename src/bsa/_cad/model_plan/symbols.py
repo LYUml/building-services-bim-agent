@@ -2,8 +2,9 @@
 
 from math import dist
 
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 
+from ..readback.envelopes import corners
 from ..readback.primitives import straight
 from ..readback.sections import cross, dot
 from .schedule import AIR
@@ -19,6 +20,21 @@ def symbol(sheet, p, terminal, uid=None, layer="M-NODE"):
     else:
         sheet.path([(x - 3, y), (x, y + 3), (x + 3, y), (x, y - 3)], layer, uid, closed=True)
         sheet.circle(p, 0.9, layer, uid)
+
+
+def marker(sheet, row, item, obstacles):
+    """Draw the declared envelope at scale beside the standard location symbol."""
+    p = sheet.frame.paper(row["origin_m"])
+    colour = "BSA-ALERT" if row.get("status") == "fail" else "M-NODE"
+    outline = None
+    if item.box:
+        pts = [sheet.frame.paper(v) for v in corners(item)]
+        sheet.path(pts, "M-SEGMENT", item.uid, closed=True)
+        outline = Polygon(pts)
+        obstacles.append(outline)
+    symbol(sheet, p, item.role == "terminal", item.uid, colour)
+    obstacles.append(Point(p).buffer(3.1))
+    return row, p, colour, outline
 
 
 def _size(shape, size):
@@ -124,7 +140,7 @@ def draw_connections(sheet, item, obstacles):
         ):
             sheet.line(centre, position, "M-SEGMENT", item.uid)
             obstacles.append(LineString([centre, position]).buffer(0.45))
-        elif item.role == "equipment":
+        elif item.role == "equipment" and not item.box:
             segment = LineString([centre, position])
             if segment.length > 3.1:
                 start = tuple(segment.interpolate(3.0).coords[0])

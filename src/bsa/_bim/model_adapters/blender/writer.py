@@ -1,6 +1,6 @@
 """Build editable centreline meshes, port references, envelopes and room curves."""
 
-from ...readback import SCHEMA
+from ...readback import SCHEMA, envelopes
 from ...readback.primitives import transverse
 from ...readback.sections import cross, delta, unit
 from ...readback.sweep_mesh import envelope
@@ -37,9 +37,12 @@ class Scene:
         for category, name, color in (
             ("element", "01  Components", (0.18, 0.26, 0.32, 1.0)),
             ("axis", "02  Centrelines", (0.10, 0.21, 0.29, 1.0)),
-            ("envelope", "03  Run envelopes", (0.13, 0.51, 0.65, 1.0)),
+            ("envelope", "03  Coordination envelopes", (0.13, 0.51, 0.65, 1.0)),
             ("port", "04  Connectors", (0.95, 0.48, 0.10, 1.0)),
             ("space", "05  Spaces", (0.34, 0.66, 0.53, 0.12)),
+            ("unit", "06  Equipment envelopes", (0.12, 0.23, 0.38, 1.0)),
+            ("terminal", "07  Terminal envelopes", (0.27, 0.59, 0.74, 1.0)),
+            ("return", "08  Return terminal envelopes", (0.58, 0.31, 0.17, 1.0)),
         ):
             collection = bpy.data.collections.new(name)
             self.scene.collection.children.link(collection)
@@ -48,18 +51,19 @@ class Scene:
             material.diffuse_color = color
             self.materials[category] = material
 
-    def add(self, kind, label, location, *, data=None, parent=None):
+    def add(self, kind, label, location, *, data=None, parent=None, style=None):
         import bpy
 
         obj = bpy.data.objects.new(label, data)
-        self.groups[kind].objects.link(obj)
+        key = style or kind
+        self.groups[key].objects.link(obj)
         obj["bsa_kind"] = kind
         if parent is not None:
             obj.parent = parent
         obj.location = location
-        obj.color = self.materials[kind].diffuse_color
+        obj.color = self.materials[key].diffuse_color
         if data is not None:
-            data.materials.append(self.materials[kind])
+            data.materials.append(self.materials[key])
         return obj
 
     def port(self, owner, uid, base, p):
@@ -96,6 +100,9 @@ class Scene:
         obj.show_name = e.mark is not None and e.role in ("terminal", "equipment")
         obj["bsa_has_origin_m"] = e.origin_m is not None
         _fields(obj, e, "uid", "role", "mark", "fitting", "length_m", "flow_l_s")
+        for key, value in envelopes.properties(e.box).items():
+            if value is not None:
+                obj["bsa_" + key] = value
         if e.axis_m:
             vertices = [delta(p, base) for p in e.axis_m]
             mesh = _mesh(label + " axis", vertices, [(i, i + 1) for i in range(len(vertices) - 1)], [])
@@ -104,7 +111,9 @@ class Scene:
         body = envelope(e, base)
         if body:
             mesh = _mesh(label + " envelope", body[0], [], body[1])
-            self.add("envelope", label + " envelope", (0, 0, 0), data=mesh, parent=obj)
+            self.add(
+                "envelope", label + " envelope", (0, 0, 0), data=mesh, parent=obj, style=envelopes.category(e)
+            )
         for p in e.ports:
             self.port(obj, e.uid, base, p)
 

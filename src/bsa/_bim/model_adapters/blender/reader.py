@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from ...readback import SCHEMA, Element, Model, Port, Space, to_document
+from ...readback import SCHEMA, Element, Model, Port, Space, envelopes, to_document
 from ...readback.model import number
 from .inspection import (
     check_envelope,
@@ -46,7 +46,17 @@ def _element(obj, children, scale, tags, info):
         raise ValueError("Each element needs one parent and at most one centreline and one envelope")
     axis = children["axis"][0] if children["axis"] else None
     body = children["envelope"][0] if children["envelope"] else None
+
+    def rotate(axis):
+        from mathutils import Vector
+
+        from ...readback.sections import unit
+
+        return unit(tuple(obj.matrix_world.to_3x3() @ Vector(axis)))
+
+    properties = {k: obj["bsa_" + k] for k in envelopes.FIELDS if "bsa_" + k in obj}
     result = Element(
+        box=envelopes.extract(properties, rotate=rotate),
         **_values(obj, "uid", "role", "mark", "fitting", "length_m", "flow_l_s"),
         origin_m=world(obj, scale) if _observed(obj, "origin_m") else None,
         axis_m=read_axis(axis, scale) if axis else (),

@@ -1,11 +1,12 @@
 """Read CAD world coordinates and follow actual entity handles, never annotation text."""
 
 from collections import defaultdict
+from math import dist
 
-from ...readback import Element, Model, Port
+from ...readback import Element, Model, Port, envelopes
 from ...source_refs import file_hash
 from ..base import Observation
-from .rooms import external, room
+from .rooms import external, ring, room
 from .tags import APP, engine, read_tags
 
 
@@ -50,6 +51,7 @@ def _axis(entity, scale):
 
 def _tagged(doc, layout, source, frame, scale):
     axes = {}
+    bodies = {}
     ports = defaultdict(list)
     rings = defaultdict(list)
     handles = {}
@@ -71,11 +73,13 @@ def _tagged(doc, layout, source, frame, scale):
             handles[entity.dxf.handle] = (uid, data["id"])
         elif kind == "axis" and uid not in axes and not data:
             axes[uid] = entity
+        elif kind == "envelope" and uid not in bodies and not data:
+            bodies[uid] = entity
         elif kind == "space":
             rings[uid].append((entity, data))
         else:
             raise ValueError("Duplicate or unexpected DXF model record")
-    if (axes.keys() | ports.keys()) - owners.keys():
+    if (axes.keys() | ports.keys() | bodies.keys()) - owners.keys():
         raise ValueError("Orphan DXF ports or axes")
     native = {}
     spaces = tuple(room(uid, rows, scale, native) for uid, rows in rings.items())
@@ -83,15 +87,29 @@ def _tagged(doc, layout, source, frame, scale):
     for uid, (item, data) in owners.items():
         info = dict(handle=item.dxf.handle, ports={}, axis=axes[uid].dxf.handle if uid in axes else None)
         native[uid] = info
-        elements.append(
-            Element(
-                uid=uid,
-                origin_m=_position(item, data, scale),
-                axis_m=_axis(axes[uid], scale) if uid in axes else (),
-                ports=_ports(ports[uid], handles, scale, info),
-                **data,
-            )
+        box = envelopes.extract(data)
+        if (box is not None) != (uid in bodies):
+            raise ValueError("Unexpected or missing DXF coordination envelope")
+        element = Element(
+            box=box,
+            uid=uid,
+            origin_m=_position(item, data, scale),
+            axis_m=_axis(axes[uid], scale) if uid in axes else (),
+            ports=_ports(ports[uid], handles, scale, info),
+            **data,
         )
+        if box:
+            coords, height = ring(bodies[uid], scale)
+            corners = envelopes.corners(element)
+            if (
+                len(coords) != 4
+                or not height
+                or abs(height - box.size_m[2]) > 1e-8
+                or any(dist(a, b) > 1e-8 for a, b in zip(coords, corners[:4], strict=True))
+            ):
+                raise ValueError("Changed DXF coordination envelope: " + uid)
+            info["envelope"] = bodies[uid].dxf.handle
+        elements.append(element)
     return Observation(
         Model(frame=frame, elements=tuple(elements), spaces=spaces),
         dict(

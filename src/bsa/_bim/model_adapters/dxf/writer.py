@@ -1,5 +1,6 @@
 """Preserve model coordinates in millimetres. Do not position entities from labels."""
 
+from ...readback import envelopes
 from ...readback.primitives import ensure_writable
 from .tags import APP, attach, engine, fields
 
@@ -10,6 +11,7 @@ LAYERS = {
     "M-FLEX-AXIS": (4, 25),
     "P-PIPE-AXIS": (3, 35),
     "M-OBJECT": (2, 25),
+    "M-ENVELOPE": (4, 35),
     "M-PORT": (30, 18),
     "BSA-UNPLACED": (8, 0),
 }
@@ -71,7 +73,19 @@ def write(model, target, *, host):
             frame=model.frame,
             located=e.origin_m is not None,
             **fields(e, "uid", "role", "mark", "fitting", "length_m", "flow_l_s"),
+            **envelopes.properties(e.box),
         )
+        if e.box:
+            corners = envelopes.corners(e)
+            outline = layout.add_lwpolyline(
+                [_mm(p)[:2] for p in corners[:4]],
+                format="xy",
+                close=True,
+                dxfattribs=dict(
+                    layer="M-ENVELOPE", elevation=corners[0][2] * 1000, thickness=e.box.size_m[2] * 1000
+                ),
+            )
+            attach(outline, "envelope", uid=e.uid)
         if e.axis_m:
             layer = {"pipe": "P-PIPE-AXIS", "flex_duct": "M-FLEX-AXIS"}.get(e.role, "M-DUCT-AXIS")
             line = layout.add_polyline3d([_mm(p) for p in e.axis_m], dxfattribs={"layer": layer})

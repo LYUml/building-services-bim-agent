@@ -21,6 +21,28 @@ MOOSAS = pytest.mark.skipif(
 )
 
 
+@MOOSAS
+@pytest.mark.parametrize("offset", (0.0011, 0.004, 0.008))
+def test_short_survey_returns_survive_native_xml(offset):
+    from bsa.model_adapters import Host, moosas
+
+    from bsa import readback, work_area
+
+    # A small transverse step between two longer parallel walls.
+    ring = ((0, 0, 2.9), (4, 0, 2.9), (4, 3, 2.9), (1, 3, 2.9), (1, 3 + offset, 2.9), (0, 3 + offset, 2.9))
+    space = readback.Space(uid="r", number="1", loops_m=(ring,), height_m=2.6, area_m2=12 + offset)
+    model = readback.Model(frame="local", elements=(), spaces=(space,))
+    with work_area.scratch() as root, pytest.MonkeyPatch.context() as patch:
+        patch.setenv("BSA_PROJECT_ROOT", str(root))
+        path = root / "model.moosas.json"
+        moosas.write(model, path, host=Host())
+        saved = read_model("moosas", path, frame=model.frame)
+        metrics = moosas.compare(model, saved)
+        assert metrics["status"] == "spaces_only"
+        assert metrics["rooms"][0]["boundary_error_m"] < 1e-8
+        assert metrics["rooms"][0]["footprint_difference_m2"] < 1e-8
+
+
 def test_point_assignment_requires_unambiguous_geometry():
     geom = pytest.importorskip("shapely.geometry")
     data = read(EXAMPLE / "model.json")

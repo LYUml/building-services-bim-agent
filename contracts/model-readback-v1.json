@@ -357,6 +357,70 @@
           "items": {
             "$ref": "#/$defs/port"
           }
+        },
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/box"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "required": [
+          "box"
+        ],
+        "properties": {
+          "box": {
+            "type": "object"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "origin_m"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "terminal",
+              "equipment"
+            ]
+          },
+          "origin_m": {
+            "$ref": "#/$defs/point"
+          },
+          "axis_m": {
+            "maxItems": 0
+          }
+        },
+        "if": {
+          "properties": {
+            "box": {
+              "properties": {
+                "kind": {
+                  "const": "terminal"
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "role": {
+              "const": "terminal"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "role": {
+              "const": "equipment"
+            }
+          }
         }
       }
     },
@@ -424,6 +488,47 @@
             },
             "minItems": 3
           }
+        }
+      }
+    },
+    "box": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Explicit upright coordination envelope centred on origin_m. Dimensions are local X, Y, Z in m. No manufacturer geometry or service clearance is implied.",
+      "required": [
+        "kind",
+        "size_m",
+        "x_axis"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "equipment",
+            "terminal",
+            "split_indoor"
+          ]
+        },
+        "size_m": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "x_axis": {
+          "$ref": "#/$defs/point"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     }

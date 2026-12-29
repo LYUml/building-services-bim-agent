@@ -4,7 +4,7 @@ import json
 from dataclasses import fields
 from pathlib import Path
 
-from .model import Element, Model, Port, Space, optional_point, point
+from .model import CoordinationBox, Element, Model, Port, Space, optional_point, point
 
 SCHEMA = "bsa.model-readback/1"
 UNITS = {"length": "m", "flow": "L/s"}
@@ -45,7 +45,12 @@ def to_document(model: Model) -> dict:
     elements = []
     for e in sorted(model.elements, key=lambda e: e.uid):
         ports = [dict(_row(p), peers=sorted(p.peers)) for p in sorted(e.ports, key=lambda p: p.id)]
-        elements.append(dict(_row(e), ports=ports))
+        entry = dict(_row(e), ports=ports)
+        if e.box:
+            entry["box"] = e.box.record()
+        else:
+            del entry["box"]
+        elements.append(entry)
     return dict(
         schema=SCHEMA,
         units=UNITS.copy(),
@@ -82,6 +87,7 @@ def _element(data):
     return Element(
         **dict(
             data,
+            box=CoordinationBox.read(data.get("box")),
             ports=tuple(_port(p) for p in _array(data["ports"])),
             origin_m=optional_point(data.get("origin_m")),
             axis_m=tuple(point(x) for x in _array(data.get("axis_m", ()))),

@@ -3,7 +3,7 @@
 from collections import defaultdict
 from math import dist, isclose
 
-from ...readback.primitives import straight
+from ...readback.primitives import body_spec
 from ...readback.sections import delta, dot, unit
 from ...readback.sweep_mesh import SIDES, envelope, polygon
 from . import entities as ent
@@ -34,7 +34,7 @@ def axis(api, group, pose):
 
 
 def inspect(api, body, element):
-    spec = straight(element)
+    spec = body_spec(element)
     if spec is None and body is None:
         return None
     if not spec or body is None:

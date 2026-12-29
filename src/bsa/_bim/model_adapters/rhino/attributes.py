@@ -3,6 +3,8 @@
 import json
 from importlib.metadata import version
 
+from ...readback import envelopes
+
 PROFILE = "bsa.3dm/1"
 PREFIX = "BSA."
 DOCUMENT = "BSA:Profile"
@@ -23,6 +25,7 @@ PORT = (
 )
 ROOM = ("number", "name", "area_m2")
 TEXT = {
+    *envelopes.TEXT,
     "kind",
     "uid",
     "owner",
@@ -66,6 +69,7 @@ def read_tags(attributes):
         name = key[len(PREFIX) :]
         if name in fields or name not in {
             *ELEMENT,
+            *envelopes.FIELDS,
             *PORT,
             *ROOM,
             "kind",

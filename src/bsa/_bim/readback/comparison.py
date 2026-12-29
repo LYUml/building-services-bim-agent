@@ -48,6 +48,19 @@ class _Differences:
                 left, right = getattr(old[uid], name), getattr(new[uid], name)
                 if name == "ports":
                     self.objects(key, name, left, right, "id")
+                elif name == "box" and (left or right):
+                    if left and right:
+                        for subfield, value in left.record().items():
+                            self.compare(
+                                (*key, "box"),
+                                "width_axis" if subfield == "x_axis" else subfield,
+                                value,
+                                getattr(right, subfield),
+                            )
+                    else:
+                        self.compare(
+                            key, name, left.record() if left else None, right.record() if right else None
+                        )
                 elif name == "peers":
                     self.compare(key, name, tuple(sorted(left)), tuple(sorted(right)))
                 else:

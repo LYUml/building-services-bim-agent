@@ -1,8 +1,8 @@
-"""Mesh topology for supported straight run envelopes."""
+"""Mesh topology for supported runs and explicit coordination volumes."""
 
 from math import cos, sin, tau
 
-from .primitives import straight
+from .primitives import body_spec
 from .sections import cross, delta, unit
 
 SIDES = 48
@@ -25,14 +25,14 @@ def faces(count):
 
 
 def envelope(element, base, *, round_width=None):
-    spec = straight(element)
+    spec = body_spec(element)
     if spec is None:
         return None
     loop = polygon(spec.shape, spec.size)
     width = round_width if round_width and spec.shape == "round" else spec.width
     height = unit(cross(spec.axis, width))
     vertices = []
-    for p in element.axis_m:
+    for p in element.axis_m or spec.ends:
         local = delta(p, base)
         for x, y in loop:
             vertices.append(tuple(v + x * w + y * h for v, w, h in zip(local, width, height, strict=True)))

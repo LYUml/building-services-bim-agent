@@ -1,5 +1,6 @@
 """Each drawn duct belongs to one detail. Large groups split spatially, never through a run."""
 
+from ..readback.envelopes import corners
 from ..readback.groups import groups
 from ..sheet_templates.a3 import PLAN_CENTRE
 from ..sheet_templates.canvas import Frame
@@ -10,6 +11,7 @@ SCALES = (10, 25, 50, 100, 200, 250, 500)
 
 def _positions(element):
     yield from element.axis_m
+    yield from corners(element)
     if element.origin_m:
         yield element.origin_m
     yield from (p.origin_m for p in element.ports if p.origin_m)

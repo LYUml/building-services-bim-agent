@@ -2,7 +2,8 @@
 
 from uuid import uuid4
 
-from ...readback.primitives import ensure_writable, straight
+from ...readback import envelopes
+from ...readback.primitives import body_spec, ensure_writable
 from . import rooms
 from .attributes import DOCUMENT, ELEMENT, FRAME, PORT, PROFILE, engine, tag
 from .geometry import curve, envelope, validate_solid
@@ -46,7 +47,7 @@ def write(model, target, *, host):
 
     ids = {key: uuid4() for key in index.ports}
     for e in model.elements:
-        spec = straight(e)
+        spec = body_spec(e)
         name = e.mark or e.uid
         a = attrs("BSA-OBJECT" if e.origin_m else "BSA-UNPLACED", name)
         tag(
@@ -59,6 +60,7 @@ def write(model, target, *, host):
             axis=bool(e.axis_m),
             body=spec is not None,
             port_count=len(e.ports),
+            **envelopes.properties(e.box),
         )
         owner = str(doc.Objects.AddPoint(*(e.origin_m or (0, 0, 0)), a))
         if e.axis_m:

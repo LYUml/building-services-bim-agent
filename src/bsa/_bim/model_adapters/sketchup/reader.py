@@ -3,7 +3,7 @@
 import ctypes as c
 from collections import defaultdict
 
-from ...readback import Element, Model, to_document
+from ...readback import CoordinationBox, Element, Model, to_document
 from ...readback.footprints import polygon, require_separate
 from . import entities as ent
 from . import mesh, ports, rooms, runs, scene
@@ -44,6 +44,7 @@ def _element(api, pose, data, groups, identities, info):
         uid=data["uid"],
         role=data["role"],
         mark=data["mark"],
+        box=CoordinationBox.read(data.get("box"), rotate=pose.vector),
         fitting=data["fitting"],
         length_m=data["length_m"],
         flow_l_s=data["flow_l_s"],

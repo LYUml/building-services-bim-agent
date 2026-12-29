@@ -121,6 +121,47 @@ class Port:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CoordinationBox:
+    """Declared upright space allocation centred on its owner's origin, in metres."""
+
+    kind: str
+    size_m: Point
+    x_axis: Point
+    reference: str | None = None
+
+    def __post_init__(self):
+        if self.kind not in ("equipment", "split_indoor", "terminal"):
+            raise ValueError("Unknown coordination box kind")
+        _check_point(self.size_m)
+        for n in self.size_m:
+            number(n, positive=True)
+        _check_point(self.x_axis)
+        if abs(self.x_axis[2]) > 1e-8 or abs(sum(v * v for v in self.x_axis) - 1) > 1e-7:
+            raise ValueError("A coordination box requires a horizontal unit X direction")
+        if self.reference is not None:
+            identifier(self.reference, "coordination box reference")
+
+    def record(self):
+        return dict(kind=self.kind, size_m=self.size_m, x_axis=self.x_axis, reference=self.reference)
+
+    @classmethod
+    def read(cls, data, *, rotate=None):
+        if data is None:
+            return None
+        if not isinstance(data, dict) or set(data) - {"kind", "size_m", "x_axis", "reference"}:
+            raise ValueError("Invalid coordination box record")
+        axis = point(data.get("x_axis"))
+        if abs(sum(v * v for v in axis) - 1) > 1e-7:
+            raise ValueError("A coordination box requires a unit X direction")
+        return cls(
+            kind=data.get("kind"),
+            size_m=point(data.get("size_m")),
+            x_axis=rotate(axis) if rotate else axis,
+            reference=data.get("reference"),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Element:
     uid: str
     role: str
@@ -131,6 +172,7 @@ class Element:
     length_m: float | None = None
     flow_l_s: float | None = None
     fitting: str | None = None
+    box: CoordinationBox | None = None
 
     def __post_init__(self):
         identifier(self.uid, "element uid")
@@ -141,6 +183,11 @@ class Element:
                 identifier(text)
         if self.origin_m is not None:
             _check_point(self.origin_m)
+        if self.box is not None:
+            if not isinstance(self.box, CoordinationBox) or self.origin_m is None or self.axis_m:
+                raise ValueError("A coordination box requires a point-based owner")
+            if self.role != ("terminal" if self.box.kind == "terminal" else "equipment"):
+                raise ValueError("Coordination box and element role disagree")
         _sequence(self.axis_m, tuple)
         if len(self.axis_m) == 1:
             raise ValueError("A centreline requires at least two points")

@@ -1,5 +1,7 @@
 """Place paper labels using actual printed widths and model-space obstacles."""
 
+from math import cos, sin, tau
+
 from shapely import STRtree
 from shapely.geometry import LineString, box
 from shapely.ops import nearest_points
@@ -18,7 +20,18 @@ class Labels:
         self.viewport = box(*region)
 
     def place(
-        self, uid, point, text, *, layer="BSA-INK", h=2.25, room=None, priority=False, offset=0.0, normal=None
+        self,
+        uid,
+        point,
+        text,
+        *,
+        layer="BSA-INK",
+        h=2.25,
+        room=None,
+        priority=False,
+        offset=0.0,
+        normal=None,
+        outline=None,
     ):
         from shapely.geometry import Point
 
@@ -45,6 +58,10 @@ class Labels:
             for extra in (4.5, 7.5, 11.5):
                 reach = w * abs(nx) + hh * abs(ny) + offset + extra
                 offsets.extend(((nx * reach, ny * reach), (-nx * reach, -ny * reach)))
+        if outline is not None:
+            x0, y0, x1, y1 = outline.bounds
+            offset = max(offset, min(x1 - x0, y1 - y0) / 2)
+            steps.extend([22, 28])
         for step in steps:
             dx = w + step + offset
             dy = hh + step + offset
@@ -59,7 +76,20 @@ class Labels:
                     for j in range(1, 10)
                 ]
                 offsets.extend(sorted(candidates, key=lambda p: p[0] ** 2 + p[1] ** 2))
-        for ox, oy in offsets:
+        # Rotated devices can leave only a narrow wedge for a short leader.
+        # Try this after the standard positions to keep old layouts stable.
+        standard = len(offsets)
+        if outline is not None:
+            for extra in (1.2, 3, 5, 9, 14):
+                for i in range(24):
+                    u, v = cos(tau * i / 24), sin(tau * i / 24)
+                    radius = w * abs(u) + hh * abs(v) + offset + extra
+                    offsets.append((u * radius, v * radius))
+        if normal is not None:
+            for extra in (3.0, 6.0, 10, 16, 25, 35, 47, 64):
+                reach = w * abs(nx) + hh * abs(ny) + offset + extra
+                offsets.extend(((nx * reach, ny * reach), (-nx * reach, -ny * reach)))
+        for index, (ox, oy) in enumerate(offsets):
             cx, cy = x + ox, y + oy
             area = box(cx - w, cy - hh, cx + w, cy + hh)
             if (
@@ -70,13 +100,21 @@ class Labels:
             ):
                 continue
             if room is None:
-                goal = nearest_points(area, anchor)[0]
+                if index < standard:
+                    goal = nearest_points(area, anchor)[0]
+                else:
+                    # End on the near edge along this ray. Snapping to the
+                    # closest corner can turn the leader back through the duct.
+                    inset = min(w / max(abs(ox), 1e-9), hh / max(abs(oy), 1e-9))
+                    goal = Point(cx - ox * inset, cy - oy * inset)
                 segment = LineString([anchor, goal])
                 if any(segment.intersects(a) for a in self.used):
                     continue
                 # Crossings at the symbol or actual line anchor are intentional.
                 end = segment.length
                 start = 3.15 if priority else offset + 0.22
+                if outline is not None:
+                    start = max(start, segment.intersection(outline).length + 0.1)
                 if end <= start:
                     continue
                 leader = LineString([segment.interpolate(start), goal])
