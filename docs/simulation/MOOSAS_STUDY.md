@@ -61,6 +61,11 @@ The workflow orders the room ring and the surfaces of the annual solver copy
 consistently across hosts. The original `upstream.idf` is retained. Replay
 requires an identical `annual.idf` for studies using measured glass.
 
+To put these results on [linked A3 drawings](../bim/GLAZING_SET.md), use
+`bsa readback glazing` with the matching model, frame, `--study runs/measure`
+and original `--scenario`. Pass the same `--annual` and `--epw` options as
+the study. Issuing and verifying the set each rerun the analysis.
+
 ## Inputs and limits
 
 - Use the measured room UID, frame, net footprint area and uniform height.

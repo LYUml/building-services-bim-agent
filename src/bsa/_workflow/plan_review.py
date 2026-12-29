@@ -23,26 +23,11 @@ def _prepare(root, verify):
         raise ValueError("Select a fresh plan folder in project outputs")
 
 
-def _register(path, frame):
-    from .sheet_templates import Register
-
-    if path is None:
-        return Register(drawing_no="M-01"), None
-    path = Path(path).resolve()
-    if not workspace.allowed(path) or not path.is_file():
-        raise ValueError("Select a sheet register in the project")
-    digest = file_hash(path)
-    result = Register.parse(load_json(path), frame)
-    if file_hash(path) != digest:
-        raise ValueError("Sheet register changed while reading")
-    return result, digest
-
-
 def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context, schedules, details):
     from .model_plan import compose, cut
     from .model_plan.page import LAYERS
 
-    register, register_hash = _register(sheet, frame)
+    register, register_hash = plan_files.read_register(sheet, frame)
     root = Path(output).resolve()
     _prepare(root, verify)
     inspect = model_exchange.verify if verify else model_exchange.run

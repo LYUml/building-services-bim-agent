@@ -26,6 +26,7 @@ def configure(sub):
     group = sub.add_parser("readback", help="Inspect, convert and replay saved model evidence")
     actions = group.add_subparsers(dest="readback_command", required=True)
     _dwelling(actions, TARGETS)
+    _glazing(actions)
     catalogue = actions.add_parser("formats", help="List model formats and check installed dependencies")
     catalogue.add_argument("--blender", type=Path)
     for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
@@ -56,6 +57,21 @@ def configure(sub):
             parser.add_argument("run_dir", type=Path)
         else:
             parser.add_argument("--out", type=Path, required=True)
+
+
+def _glazing(actions):
+    cmd = actions.add_parser("glazing", help="Draw measured glass plans and elevations with optional analysis")
+    cmd.add_argument("source", type=Path, help="Model with measured net glass")
+    cmd.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
+    cmd.add_argument("--sheet", type=Path, help="Project drawing register JSON")
+    cmd.add_argument("--study", type=Path, help="Saved MOOSAS study to replay")
+    cmd.add_argument("--scenario", type=Path, help="Original study JSON with model glazing")
+    cmd.add_argument("--annual", action="store_true", help="Replay the original EnergyPlus run as well")
+    cmd.add_argument("--epw", type=Path, help="Original project EPW, when used in the study")
+    cmd.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
+    output = cmd.add_mutually_exclusive_group(required=True)
+    output.add_argument("--out", type=Path, help="Fresh project directory")
+    output.add_argument("--verify", type=Path, help="Existing glazing set to check without editing")
 
 
 def _dwelling(actions, targets):
@@ -117,6 +133,23 @@ def dispatch(args):
         )
         print(json.dumps(result, indent=2))
         return 0 if result["complete"] else 2
+    if args.readback_command == "glazing":
+        from . import glazing_review
+
+        operation = glazing_review.verify if args.verify else glazing_review.run
+        result = operation(
+            args.source,
+            args.verify or args.out,
+            frame=args.frame,
+            sheet=args.sheet,
+            study=args.study,
+            scenario=args.scenario,
+            annual=args.annual,
+            epw=args.epw,
+            blender=args.blender,
+        )
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0
     if args.readback_command in ("dwelling", "layout"):
         if args.readback_command == "layout":
             from .dwelling_delivery import layout as delivery

@@ -51,6 +51,7 @@ building-services-bim-agent/
 ├── src/bsa/                            Python implementation
 │   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
 │   ├── _workflow/                      Plan validation, execution and review
+│   │   ├── glazing_review/             Model-bound glass drawings and study replay
 │   │   └── dwelling_delivery/          Checked residential deliverables
 │   │       ├── layout.py               Survey and design controls
 │   │       ├── inputs.py               Verified annual candidate
@@ -85,6 +86,7 @@ building-services-bim-agent/
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
 │   │   ├── model_details/              Key plans, duct tags and centre spacing
 │   │   ├── model_schedules/            Plan references, A3 tables and CSVs
+│   │   ├── glazing_sheets/             Wall elevations and optional analysis sheets
 │   │   └── dwelling_sheets/            Room sections, access plans and air duty
 │   ├── roomair/                        Survey-based indoor systems
 │   │   ├── optimization/               Sizing, annual replay and room comfort
@@ -263,6 +265,19 @@ hourly schedules and ideal thermal loads. The default still exports the IDF.
 ```sh
 bsa moosas study examples/model-readback/model.json --scenario examples/model-readback/moosas-study.json --frame office-local --out runs/office-study
 bsa moosas study examples/model-readback/model.json --scenario examples/model-readback/moosas-study.json --frame office-local --verify runs/office-study
+```
+
+For [measured glazing drawings](docs/bim/GLAZING_SET.md), start with the
+[glass example](examples/model-readback/glazed-office.json). One command
+creates linked A3 plans and elevations, editable DXFs and full-precision
+measurements. It checks every saved glass outline against the 3D source.
+Use `--study` and `--scenario` together to add independently replayed
+analysis. See the [five-sheet example](docs/evidence/model-readback/glazing.pdf)
+with the optional EnergyPlus run.
+
+```sh
+bsa readback glazing examples/model-readback/glazed-office.json --frame office-local --sheet examples/model-readback/glazing-sheet.json --out runs/panes
+bsa readback glazing examples/model-readback/glazed-office.json --frame office-local --sheet examples/model-readback/glazing-sheet.json --verify runs/panes
 ```
 
 Generate an [A3 air distribution plan](docs/bim/MODEL_EXCHANGE.md#coordination-plan)

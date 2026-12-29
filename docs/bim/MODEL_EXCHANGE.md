@@ -137,6 +137,12 @@ can include glass in MOOSAS Turtle. A room boundary or architectural
 `window_opening` reference alone cannot establish clear area, operability,
 air leakage or solar and thermal properties.
 
+Use [`bsa readback glazing`](GLAZING_SET.md) to turn the measured faces into
+room plans, dimensioned wall elevations and full-precision CSVs. The saved
+DXF outlines are transformed back to 3D for comparison. The general air
+plan also marks the projected spans at all heights on `A-NET-GLASS`.
+For superimposed panes inspect the elevation and register.
+
 ### IFC
 
 The default HVAC setup includes IfcOpenShell 0.8.5. The `bim` extra supports

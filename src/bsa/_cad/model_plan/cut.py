@@ -19,6 +19,10 @@ SOLID = {"wall": "A-WALL", "column": "A-COLS", "railing": "A-RAIL", "stair_zone"
 
 
 def layers(model, base):
+    if model.glazing:
+        from ..glass_marks import INK
+
+        base = {**base, "A-NET-GLASS": INK}
     return {**base, **LAYERS} if model.architecture else base
 
 

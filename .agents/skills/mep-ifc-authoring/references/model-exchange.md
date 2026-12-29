@@ -98,6 +98,21 @@ engine installed, pass `annual=true` to both tools. Check the separate
 `energyplus` completion, warning list, geometry, schedule differences and
 ideal thermal loads. Keep sizing and professional approval pending.
 
+## From measured panes to drawings
+
+Use `bsa_create_glazing_set` with a saved `source`, verified `frame`, a new
+`out` and an optional plan register `sheet`. Use `bsa_verify_glazing_set`
+with the same inputs and `run_dir`. Geometry alone gives a plan, elevations
+and two unrounded schedules. Check rooms without measured glass, the area
+read from DXF, wall offsets and sheet links. A net face cannot specify a
+frame or a structural opening.
+
+Add the original model-bound `scenario` and completed `study` together to
+include point illuminance, steady air paths and monthly energy. Match the
+study's `annual` and `epw` choices on both calls. This reruns the study.
+Keep the assumed pressures, free area and thermal inputs separate from
+measured dimensions. Never add ideal thermal kWh to electrical input.
+
 ## Size rooms before annual analysis
 
 Use `bsa_issue_dwelling_layout` for a normalized residential survey `model`

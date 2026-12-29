@@ -10,6 +10,7 @@ from . import (
     dwelling,
     field_checks,
     floor_networks,
+    glazing,
     ifc_openings,
     ifc_ports,
     model_cases,
@@ -31,6 +32,7 @@ from . import (
 GROUPS = (
     model_cases,
     model_exchange,
+    glazing,
     dwelling,
     moosas,
     optimization,

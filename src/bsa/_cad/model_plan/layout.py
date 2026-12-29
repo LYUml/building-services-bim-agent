@@ -8,7 +8,7 @@ from .tables import STATE, quantity, tables
 TITLE = "AIR DISTRIBUTION PLAN"
 
 
-def _legend(sheet, floor, cut=None):
+def _legend(sheet, floor, cut=None, glazing=None):
     t = sheet.text
     t(339.5, 284.5, "LEGEND", 2.65, bold=True)
     sheet.line((337, 282), (413, 282))
@@ -28,6 +28,8 @@ def _legend(sheet, floor, cut=None):
         rows.extend([("DOOR OPENING", "door"), ("WINDOW OPENING", "window")])
     elif floor and floor["openings"]:
         rows.extend([("DOOR   /   NOMINAL WIDTH", "door"), ("WINDOW   /   NOMINAL WIDTH", "window")])
+    if glazing:
+        rows.append(("NET GLASS   /   ALL HEIGHTS", "glass"))
     # Keep a gap between the two larger point symbols at the head of the key.
     step = 49 / (len(rows) - 2)
     for i, (label, key) in enumerate(rows):
@@ -37,6 +39,10 @@ def _legend(sheet, floor, cut=None):
             from .architecture import symbol as opening
 
             opening(sheet, centre, (1, 0), 10, key)
+        elif key == "glass":
+            from ..glass_marks import mark
+
+            mark(sheet, (341, y), (351, y), None)
         elif i < 2:
             symbol(sheet, centre, key == "terminal")
         elif i < 5:
@@ -131,7 +137,7 @@ def _view(sheet, review, geometry, floor):
 def decorate(sheet, schedule, geometry, review, counts, register, source, *, pages=1):
     draw_border(sheet)
     tables(sheet, schedule, geometry, review)
-    _legend(sheet, schedule.get("floor"), schedule.get("architectural_cut"))
+    _legend(sheet, schedule.get("floor"), schedule.get("architectural_cut"), schedule.get("net_glazing"))
     _notes(sheet, schedule, geometry, review, counts)
     draw_title_block(sheet, register, source, discipline="MECHANICAL SERVICES", title=TITLE, pages=pages)
     _view(sheet, review, geometry, schedule.get("floor"))

@@ -1,7 +1,6 @@
 """CSV projections of schedule.json for review. Do not round values to paper precision."""
 
-import csv
-from io import StringIO
+from ..sheet_templates.schedule_csv import csv_table as render_table
 
 INLETS = (
     "ref",
@@ -60,21 +59,8 @@ def _values(row):
     return values
 
 
-def _cell(value):
-    # Keep numeric cells numeric. User-supplied identifiers are inert on spreadsheet import.
-    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "＝", "＋", "－", "＠")):
-        return "'" + value
-    return value
-
-
 def csv_table(headers, rows):
-    buffer = StringIO(newline="")
-    writer = csv.writer(buffer)
-    writer.writerow(headers)
-    for row in rows:
-        values = _values(row)
-        writer.writerow([_cell(values.get(field)) for field in headers])
-    return buffer.getvalue().encode("utf-8-sig")
+    return render_table(headers, (_values(r) for r in rows))
 
 
 def tables(schedule):

@@ -4,7 +4,26 @@ from .exchange_files import artifact, record
 from .source_refs import file_hash
 
 
-def draw(root, stem, spec, bar, placements, verify, *, layers):
+def read_register(path, frame, default="M-01"):
+    from pathlib import Path
+
+    from . import workspace
+    from .readback.codec import load_json
+    from .sheet_templates import Register
+
+    if path is None:
+        return Register(drawing_no=default), None
+    path = Path(path).resolve()
+    if not workspace.allowed(path) or not path.is_file():
+        raise ValueError("Select a sheet register in the project")
+    digest = file_hash(path)
+    result = Register.parse(load_json(path), frame)
+    if file_hash(path) != digest:
+        raise ValueError("Sheet register changed while reading")
+    return result, digest
+
+
+def draw(root, stem, spec, bar, placements, verify, *, layers, inspect_geometry=None):
     import ezdxf
 
     from . import drawing_document
@@ -34,6 +53,8 @@ def draw(root, stem, spec, bar, placements, verify, *, layers):
         raise ValueError("DXF audit failed on the saved model plan")
     native = drawing_document.compare_documents(document, saved)
     dimensions.inspect(document, saved, spec)
+    if inspect_geometry is not None:
+        native["geometry"] = inspect_geometry(saved)
     native["paper_space"] = paperspace.inspect(saved, spec["sheet"])
     plot = pdf.inspect(proof, bar, spec, placements)
     return native, plot, {(stem + ".dxf"): file_hash(cad), (stem + ".pdf"): file_hash(proof)}

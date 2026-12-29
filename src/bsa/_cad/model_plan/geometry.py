@@ -54,6 +54,16 @@ def draw(sheet, model, schedule):
 
         schedule["architectural_cut"] = cut.draw(sheet, model, obstacles)
     rooms = _rooms(sheet, model, obstacles, issues)
+    if model.glazing:
+        from ..glass_marks import spans
+        from ..readback.glazing import locate
+
+        schedule["net_glazing"] = locate(model)
+        spans(
+            sheet,
+            ((uid, g["polygon_m"]) for panes in schedule["net_glazing"].values() for uid, g in panes.items()),
+            obstacles=obstacles,
+        )
     if "floor" in schedule:
         from .architecture import draw_floor
 

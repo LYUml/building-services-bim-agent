@@ -788,3 +788,44 @@ difference in heating or cooling was below 0.000000060 kWh thermal. The
 12-point daylight files matched exactly and the steady flows matched.
 These figures describe the particular fixture and coordinate precision.
 They provide no bound on the accuracy of a real building model.
+
+### Net glass drawings and performance schedules
+
+Reviewed the published window schedules for
+[Luen Wo Market, PDF page 71](https://www.heritage.gov.hk/filemanager/heritage/en/content_207/LuenWoMarket_Resource_Kit-Eng_R1.pdf#page=71)
+and [Homi Villa, PDF page 93](https://www.heritage.gov.hk/filemanager/heritage/tc/content_225/Homi_Villa_Resource_Kit_Chi_R1.pdf#page=93).
+Their elevation references, window marks and level information informed the
+[original A3 set](bim/GLAZING_SET.md). BSA uses a local room-floor datum,
+clear extents, view direction and a separate register. A model pane alone
+does not establish a rough opening, frame type or finished floor level.
+
+The existing SketchUp and other native readers already extract pane
+corners. The new [wall schedule](../src/bsa/_bim/readback/glazing_schedule.py)
+and [plotter](../src/bsa/_cad/glazing_sheets/) use BSA's room geometry,
+paper-space checks, common grid, vector renderer and the pinned ezdxf
+reader. No third-party artwork, additional engine or code import was
+needed. The drawing check reconstructs 3D positions from saved elevation
+polylines. It keeps locator symbols off the pane layer. The optional
+analysis reuses the installed MOOSAS and EnergyPlus adapters, checks the
+original scene and [retotals hourly data](../src/bsa/_simulation/moosas_case/periods.py).
+
+The [synthetic example](evidence/model-readback/glazing.pdf) was generated
+from the public JSON and the bundled weather scenario with the optional
+Ubuntu run. All five A3 pages were visually reviewed. A second PDF reader
+confirmed 16 link destinations. The independent annual report retained
+one wet-bulb convergence warning. The geometry-only path issued three
+sheets without a simulation. A separate MOOSAS-only test included monthly
+inputs and omitted EnergyPlus thermal values.
+
+Eight inputs across seven formats and an additional 125 mm pane shift
+ran through a fresh MCP server and CLI replay. Each of the nine sets
+had 18 editable dimensions. Recovering the two pane outlines from DXF
+gave a combined area within 0.000001 m² of 3.84 m² for these fixtures.
+The independent SKP, its IFC and its MOOSAS Turtle conversion gave identical
+PDFs. The other JSON fixture and its DXF and 3DM matched each other.
+The tagged Blender model matched the latter at the rendered text and
+pixel level. The independently authored Blender mesh retained its own
+room name. The shifted east pane returned 2.325 m and 2.075 m offsets.
+The [regressions](../tests/test_glazing_set.py) include stacked panes,
+continuation links, altered dimensions and changed files with refreshed
+hashes. The checks cover model consistency and PDF review only.

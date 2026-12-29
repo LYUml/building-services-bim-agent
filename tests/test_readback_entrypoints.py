@@ -16,7 +16,15 @@ from bsa import workspace
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    for name in ("model.json", "duties.json", "sheet.json", "floor-context.json", "moosas-study.json"):
+    for name in (
+        "model.json",
+        "duties.json",
+        "sheet.json",
+        "floor-context.json",
+        "moosas-study.json",
+        "glazed-office.json",
+        "glazing-sheet.json",
+    ):
         shutil.copyfile(workspace.ROOT / "examples/model-readback" / name, tmp_path / name)
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     return tmp_path
@@ -37,6 +45,56 @@ def test_cli_inspect_verify(project):
         assert summary["conversion"] is None and not summary["design_accepted"]
         if "--context" in options:
             assert summary["floor"]["alignment"] == {"aligned": 2}
+
+
+def test_cli_draw_and_verify_read_only(project):
+    pytest.importorskip("shapely")
+    pytest.importorskip("reportlab")
+    pytest.importorskip("pypdf")
+    args = [
+        sys.executable,
+        "-B",
+        "-m",
+        "bsa.cli",
+        "readback",
+        "glazing",
+        "glazed-office.json",
+        "--frame",
+        "office-local",
+        "--sheet",
+        "glazing-sheet.json",
+    ]
+    for action in ("--out", "--verify"):
+        p = subprocess.run(args + [action, "window"], cwd=project, text=True, capture_output=True, timeout=90)
+        assert p.returncode == 0, p.stderr
+        report = json.loads(p.stdout)
+        assert report["sheet_set"]["dxf_net_glass_m2"] == pytest.approx(3.84)
+        assert report["replayed"] == (action == "--verify")
+        assert report["study"] is None
+
+
+async def _glazing_tools(session, definitions):
+    parameters = dict(source="glazed-office.json", sheet="glazing-sheet.json", frame="office-local")
+    for name, folder in (("bsa_create_glazing_set", "out"), ("bsa_verify_glazing_set", "run_dir")):
+        assert set(definitions[name].inputSchema["properties"]) == {
+            "source",
+            "frame",
+            "sheet",
+            "study",
+            "scenario",
+            "epw",
+            "annual",
+            folder,
+        }
+        options = {**parameters, folder: "window"}
+        for invalid in ({"scenario": "../outside"}, {"epw": "../weather.epw"}, {"blender": "model.json"}):
+            rejected = await session.call_tool(name, options | invalid)
+            assert rejected.isError
+        result = await session.call_tool(name, options)
+        assert not result.isError, result.content
+        report = result.structuredContent
+        assert report["sheet_set"]["pages"] == 3 and report["study"] is None
+        assert not report["design_accepted"] and report["replayed"] == (folder == "run_dir")
 
 
 def test_live_mcp_worker(project):
@@ -117,6 +175,7 @@ def test_live_mcp_worker(project):
                 ("bsa_verify_model_set", dict(run_dir="multi", targets=["dxf", "exchange"])),
             ]
             if all(importlib.util.find_spec(pkg) for pkg in ("shapely", "reportlab", "pypdf")):
+                await _glazing_tools(session, definitions)
                 operations.extend(
                     [
                         ("bsa_create_model_plan", dict(out="plan", sheet="sheet.json", details=True)),
