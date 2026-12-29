@@ -7,6 +7,7 @@ import json
 from bsa.readback.model import identifier, number
 
 from .. import design
+from . import zones
 
 SCHEMA = "bsa.roomair-options/1"
 NAMES = {"heating", "cooling", "equipment"}
@@ -78,7 +79,7 @@ def validate(config):
     if (
         not isinstance(config, dict)
         or config.get("schema") != SCHEMA
-        or set(config)
+        or set(config) - {"heating_groups"}
         != {"schema", "source", "brief", "brief_sha256", "options", "baseline", "warning_policy"}
     ):
         raise ValueError("Expected explicit room-air optimization options")
@@ -109,17 +110,18 @@ def validate(config):
 
 
 def resolve(config, candidate):
-    options = config["options"]
+    options = zones.expand(config, config["options"])
     if (
         not isinstance(candidate, dict)
-        or set(candidate) != NAMES
+        or set(candidate) != set(options)
         or any(not isinstance(k, str) or k not in options[n] for n, k in candidate.items())
     ):
         raise ValueError("Select one declared option per variable")
     brief = copy.deepcopy(config["brief"])
-    brief["loads"].update(
-        heat_c=options["heating"][candidate["heating"]], cool_c=options["cooling"][candidate["cooling"]]
-    )
+    if "heating_groups" not in config:
+        brief["loads"]["heat_c"] = options["heating"][candidate["heating"]]
+    brief["loads"]["cool_c"] = options["cooling"][candidate["cooling"]]
     brief["simulation"]["verify_setpoints"] = True
     design.validate(brief)
+    zones.bind(config, candidate, brief)
     return brief, options["equipment"][candidate["equipment"]]

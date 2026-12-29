@@ -9,7 +9,7 @@ from bsa.readback.codec import dump_json, load_json
 from bsa.source_refs import file_hash
 
 from .. import annual, energy
-from . import choices, metrics, planning, replay
+from . import choices, metrics, planning, replay, zones
 
 
 class RoomAir:
@@ -24,7 +24,9 @@ class RoomAir:
         self._inputs = self._hashes()
         brief = self._config["brief"]
         energy.weather(self._epw, brief)
-        planning.measure(load_json(self._model), brief)
+        rooms, _ = planning.measure(load_json(self._model), brief)
+        zones.validate(self._config, rooms)
+        self._identities = {r["key"]: r["id"] for r in rooms}
 
     @property
     def units(self):
@@ -32,11 +34,11 @@ class RoomAir:
 
     @property
     def variables(self):
-        return {n: list(opts) for n, opts in self._config["options"].items()}
+        return {n: list(opts) for n, opts in zones.expand(self._config, self._config["options"]).items()}
 
     @property
     def baseline(self):
-        return self._config["baseline"].copy()
+        return zones.expand(self._config, self._config["baseline"])
 
     def _hashes(self):
         files = dict(
@@ -63,6 +65,11 @@ class RoomAir:
             verify_setpoints=True,
             equipment_rank=rank,
         )
+        if "heating_groups" in self._config:
+            source["zone_ids"] = self._identities
+            source["heating_c_by_zone"] = {
+                k: brief.get("_room_heat_c", {}).get(k, brief["loads"]["heat_c"]) for k in self._identities
+            }
         return source, brief
 
     def _run(self, job, source, brief):

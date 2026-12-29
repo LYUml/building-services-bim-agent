@@ -101,6 +101,41 @@ must reach 80% with no indeterminate comfort status. `max_zone_unmet_h` takes
 the largest per-room sum of heating and cooling unmet time, with a 120 h
 project limit. These screens do not establish sleeping comfort or code compliance.
 
+## Optional heating groups
+
+The default configuration keeps its single heating choice. To give one room
+its own thermostat and keep the other rooms together, extend the in-memory
+configuration before calling `build`. Use the zone keys in the current plan.
+
+```python
+config["heating_groups"] = {
+    "priority": ["Z001"],
+    "others": ["Z002", "Z003", "Z004", "Z005", "Z006", "Z007"],
+}
+e = build(config, model=folder / "building.json", epw=folder / "Zurich.epw",
+          energyplus=Path(os.environ["BSA_TEST_ENERGYPLUS"]))
+choice = {**e.baseline, "heating.priority": "warm"}
+targeted = e.evaluate(choice, folder / "priority-room")
+assert e.verify(choice, folder / "priority-room") == targeted
+```
+
+Each served zone belongs to exactly one group. The variables
+`heating.priority` and `heating.others` reuse the original heating options and
+baseline. Equipment and cooling can each be restricted to their baseline
+option for a controls-only study. `source.json` records the zone-to-room map
+and every setpoint. Only departures create an additional native thermostat.
+Room duties and equipment selection use the same temperatures as the hourly
+verification.
+
+On the seven-room survey, the unchanged grouped baseline reproduced the
+original IDF byte for byte. Raising only Z001 to 23 °C changed annual
+electricity by +22.63 kWh and reduced primary outside-band room-hours by 36.
+The lowest higher-speed fraction rose to 80.55%. Raising all rooms to 23 °C
+required another 130.37 kWh relative to the targeted trial. Other room
+setpoints were unchanged in the targeted trial. Small variations remained in
+the simulated states, including one fewer passing primary hour in Z004.
+Reducing only the other six rooms to 22 °C gave two primary comfort failures.
+
 ## Reuse and replay
 
 The evaluator calls the existing [room survey](../../src/bsa/roomair/survey.py),
