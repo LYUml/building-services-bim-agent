@@ -70,10 +70,12 @@ class Inventory:
         if not partial:
             dump_json(root / INDEX, self._index(root))
 
-    def verify(self, root):
+    def _layout(self, root, *, indexed):
         if not workspace.allowed(root) or not root.is_dir() or _redirected(root):
             raise ValueError("Select a project candidate directory")
-        expected = {Path(name) for name in (*self.files, INDEX)}
+        expected = {Path(name) for name in self.files}
+        if indexed:
+            expected.add(Path(INDEX))
         folders = {p for n in expected for p in n.parents}
         for folder in sorted(folders, key=lambda p: len(p.parts)):
             entries = set()
@@ -87,6 +89,17 @@ class Inventory:
                     raise ValueError("Unexpected candidate evidence: " + p.name)
             if entries != {p for p in expected | folders if p != folder and p.parent == folder}:
                 raise ValueError("Missing candidate evidence")
+
+    def seal(self, root):
+        """Index a new, already written delivery only after checking every path."""
+        if not self.files or not workspace.intake_output(root):
+            raise ValueError("A nonempty project delivery under runs or the selected project is required")
+        self._layout(root, indexed=False)
+        dump_json(root / INDEX, self._index(root))
+        return self.verify(root)
+
+    def verify(self, root):
+        self._layout(root, indexed=True)
         if load_json(root / INDEX) != self._index(root):
             raise ValueError("Candidate evidence hash mismatch")
         return file_hash(root / INDEX)

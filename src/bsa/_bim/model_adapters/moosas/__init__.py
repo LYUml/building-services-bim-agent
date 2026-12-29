@@ -2,6 +2,7 @@
 
 from .comparison import compare
 from .reader import read
+from .rooms import companions
 from .writer import write
 
-__all__ = ["read", "write", "compare"]
+__all__ = ["read", "write", "compare", "companions"]

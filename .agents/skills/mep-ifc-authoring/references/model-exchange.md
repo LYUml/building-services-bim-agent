@@ -89,5 +89,16 @@ engine installed, pass `annual=true` to both tools. Check the separate
 `energyplus` completion, warning list, geometry, schedule differences and
 ideal thermal loads. Keep sizing and professional approval pending.
 
+## Deliver a dwelling candidate
+
+For a sealed annual room-air candidate follow `docs/energy/ROOMAIR_DELIVERY.md`.
+Use `bsa_issue_dwelling_model` with the original candidate, configuration,
+survey and EPW. Choose at least one engineering target. Select a saved
+model with `draw_from` and use a new `out` directory. Repeat exactly with
+`bsa_verify_dwelling_model` and `run_dir`. Check annual failures, warnings,
+sensitivity, each floor's missing tags and each target's circuit evidence.
+Keep the entire delivery tree intact. Place images and review notes outside
+it. Treat box clearances and project collars as coordination checks only.
+
 For a practice run with synthetic inputs see `examples/model-readback/`.
 Keep those values out of a project design.

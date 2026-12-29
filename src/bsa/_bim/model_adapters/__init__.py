@@ -84,6 +84,7 @@ ADAPTERS = MappingProxyType(
             ".moosas.json",
             moosas.write,
             projection=moosas.compare,
+            companions=moosas.companions,
             extra_inputs=(".xml",),
             xml_root="model",
             description="Closed rooms only. Keep the room folder or the companion GEO beside the native XML.",
@@ -107,6 +108,7 @@ ADAPTERS = MappingProxyType(
     }
 )
 TARGETS = tuple(key for key, adapter in ADAPTERS.items() if adapter.write)
+ENGINEERING_TARGETS = tuple(t for t in TARGETS if t != "exchange" and ADAPTERS[t].projection is None)
 
 
 def read_model(adapter: str, source, *, frame: str, host: Host | None = None) -> Observation:

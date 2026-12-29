@@ -284,6 +284,12 @@ inner ring, 3DM reservation or IFC railing failed the corresponding read.
 The [synthetic example](../examples/optimization/dwelling.json) can run
 the same checks without distributing survey or weather data.
 
+The [dwelling delivery](energy/ROOMAIR_DELIVERY.md) combines this mapping
+with the existing annual evaluator and shared file checks. A CLI issue of
+nine formats replayed through a separate MCP process with 179 matching
+files. A second test changed a return length and updated its SHA-256.
+Recomputation from the saved IFC rejected the altered check.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)

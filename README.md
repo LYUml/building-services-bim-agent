@@ -51,6 +51,7 @@ building-services-bim-agent/
 ├── src/bsa/                            Python implementation
 │   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
 │   ├── _workflow/                      Plan validation, execution and review
+│   │   └── dwelling_delivery/          Candidate replay, models and drawings
 │   ├── _air/                           Rooms, terminals and air distribution
 │   ├── _networks/                      Network sizing, pressure and routing
 │   ├── _optimization/                  Pareto search, coupled simulation and design replay
@@ -78,6 +79,11 @@ building-services-bim-agent/
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
 │   │   ├── model_details/              Key plans, duct tags and centre spacing
 │   │   └── model_schedules/            Plan references, A3 tables and CSVs
+│   ├── roomair/                        Survey-based indoor systems
+│   │   ├── optimization/               Sizing, annual replay and room comfort
+│   │   ├── projection/                 Building, circuits and saved-model checks
+│   │   ├── architecture.py             Measured walls, openings and context
+│   │   └── circuits.py                 Device allocations and branch geometry
 │   ├── engineering_data/               Project identity and shared results
 │   ├── knowledge/                      Source indexing and retrieval
 │   ├── changes/                        Change impact and selective reruns
@@ -159,6 +165,13 @@ The [optimization guide](docs/optimization/STUDIES.md) also covers uncertain
 pressure losses, annual EnergyPlus runs and a combined IFC, Radiance and
 thermal study. Supply the project targets and decision weights separately
 from measured inputs. The selected candidate needs engineering review.
+
+For one evaluated residential option use
+[`bsa readback dwelling`](docs/energy/ROOMAIR_DELIVERY.md). It reruns the
+annual simulation, reopens each requested model and checks both air paths.
+The selected saved model supplies the floor drawings. The
+[two-room example](examples/optimization/dwelling.json) includes two
+intentional comfort failures to exercise the review.
 
 ### Model exchange
 

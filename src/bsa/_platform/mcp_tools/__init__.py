@@ -7,6 +7,7 @@ from . import (
     delivery_checks,
     drawings,
     duct_networks,
+    dwelling,
     field_checks,
     floor_networks,
     ifc_openings,
@@ -30,6 +31,7 @@ from . import (
 GROUPS = (
     model_cases,
     model_exchange,
+    dwelling,
     moosas,
     optimization,
     storeys,

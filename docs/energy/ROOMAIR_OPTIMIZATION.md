@@ -27,6 +27,9 @@ only these seven rooms, excluding wet rooms, other unserved spaces and external
 systems. No installed HVAC equipment, measured consumption or as-built
 performance is inferred from the survey.
 
+For floor models, return and supply checks and A3 drawings after a trial,
+see [Deliver one evaluated candidate](ROOMAIR_DELIVERY.md).
+
 ## Run and verify
 
 Use the installed BSA environment and EnergyPlus 25.2.0 with ExpandObjects and

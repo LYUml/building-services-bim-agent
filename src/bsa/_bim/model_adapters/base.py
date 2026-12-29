@@ -1,6 +1,6 @@
 """Trusted reader/writer interface. Adapter choice is never loaded from a document."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -49,6 +49,7 @@ class Adapter:
     modules: tuple[str, ...] = ()
     host_check: Callable[[Host], Path] | None = None
     xml_root: str | None = None
+    companions: Callable[[Model], Iterable[str]] | None = None
 
     @property
     def inputs(self):

@@ -15,12 +15,20 @@ def artifact(root, name):
     return path
 
 
+def _files(holes):
+    return ("surfaces.geo", *PAIR, *(("outer-shell.geo",) if holes else ()))
+
+
+def companions(model):
+    """Names follow the writer's deterministic order. No paths are read from the document."""
+    for i, space in enumerate(sorted(model.spaces, key=lambda s: s.uid), 1):
+        for name in _files(len(space.loops_m) > 1):
+            yield f"rooms/{i}/{name}"
+
+
 def hashes(root, room_id, holes):
     folder = f"rooms/{room_id}/"
-    names = ["surfaces.geo", *PAIR]
-    if holes:
-        names.append("outer-shell.geo")
-    return {name: file_hash(artifact(root, folder + name)) for name in names}
+    return {name: file_hash(artifact(root, folder + name)) for name in _files(holes)}
 
 
 def polygon(space):
