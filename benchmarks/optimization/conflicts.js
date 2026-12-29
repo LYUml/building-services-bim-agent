@@ -25,6 +25,14 @@ function showConflict(screened,rules,bad){
    closest:rows=>rows[0].id+" · 可用 "+optionName(k,rows[0].choices[k])
   });
  }
+ for(const k of Object.keys(preference.allowed_choices||{}).sort()){
+  const ids=preference.allowed_choices[k];
+  tests.push({
+   label:variableName(k)+"仅可选 "+ids.map(v=>optionName(k,v)).join(" / "),
+   pass:r=>ids.includes(r.choices[k]),
+   closest:rows=>rows[0].id+" · 可用 "+optionName(k,rows[0].choices[k])
+  });
+ }
  for(const group of preference.equal_choices||[]){
   tests.push({
    label:equalLabel(group),

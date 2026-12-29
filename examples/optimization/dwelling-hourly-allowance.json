@@ -1,0 +1,38 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Maximize the number of sensitivity hours per room that still preserves the original comfort target, then minimize primary discomfort and electricity under the reference cap. Diagnostic on fixed temperatures and loads. No probability or fan-control response is assumed.",
+  "priority_order": [
+    "hourly_speed_allowance_h",
+    "awake_discomfort_h",
+    "electricity_kwh"
+  ],
+  "objectives": {
+    "hourly_speed_allowance_h": {
+      "sense": "max",
+      "unit": "h",
+      "scale": 1,
+      "weight": 1
+    },
+    "awake_discomfort_h": {
+      "sense": "min",
+      "unit": "h",
+      "scale": 1,
+      "weight": 1
+    },
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 1,
+      "weight": 1
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "electricity_kwh",
+      "op": "<=",
+      "value": 13573.064602630711,
+      "unit": "kWh",
+      "source": "Reference C00896 in seasonal-zones, 23 C heating and 24.5 C cooling with the same AC026 equipment, survey and weather."
+    }
+  ]
+}

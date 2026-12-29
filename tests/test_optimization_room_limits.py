@@ -24,7 +24,7 @@ def example(tmp_path, monkeypatch):
     goals = dict(electricity_kwh=dict(sense="min", unit="kWh", weight=1, scale=1))
     policy = dict(source="Example", search=dict(method="exact", max_evaluations=len(cases)),
                   objectives=goals, constraints=[])
-    config = dict(brief=dict(simulation=dict(awake_hours=[9], vr_ms=0.1, sensitivity_ms=0.2)))
+    config = dict(brief=dict(simulation=dict(awake_hours=[9], vr_ms=0.1, sensitivity_ms=0.2, comfort_fraction=0.92)))
     ids = {"Z001": "North", "Z002": "South"}
 
     def measurement(h, speed):
@@ -143,6 +143,48 @@ def test_compare_multiple_policies_reuses_evidence_without_sharing_exclusions(ex
     path.write_text(json.dumps(dict(prefs, ledger_sha256="wrong")))
     with pytest.raises(ValueError, match="different optimization ledger"):
         decision.reselect(root, also=[both, path])
+
+
+def test_only_requested_hourly_metrics_use_sql_and_share_observations(example, monkeypatch):
+    from bsa import workspace
+    from bsa.optimization import hourly_speed
+
+    root, _, _ = example
+    calls = []
+
+    def trace(folder, basis):
+        calls.append(folder.name)
+        assert basis["awake_h"] == 365
+        for k, record in load_json(folder / "annual.json")["base"]["zones"].items():
+            def series(speed):
+                passed = record[speed]["inside_hours"]
+                return "P" * passed + "C" * (364 - passed) + "?"
+            yield k, series("comfort"), series("sensitivity")[::-1]
+
+    monkeypatch.setattr(hourly_speed, "states", trace)
+    base = workspace.ROOT / "examples/optimization"
+    files = [base / f"dwelling-hourly-{k}.json" for k in ["maximin", "protection", "allowance", "comfort"]]
+    strict = load_json(files[1])
+    strict["additional_constraints"][-1].update(value=0.92, source="Illustrative fixture target")
+    bound = root.parent / "strict.json"
+    dump_json(bound, strict)
+    view = decision.reselect(root, also=[*files, base / "dwelling-speed.json", bound], benchmark_budget=4)
+    strongest, relaxed, reserve, comfort, annual, empty = view.pop("comparisons")
+    assert comfort["feasible_count"] == 3 and comfort["selected_id"] == "C00003"
+    assert comfort["selection"]["metrics"]["awake_discomfort_h"] == 29
+    assert relaxed["feasible_count"] == 3 and relaxed["selected_id"] == "C00002"
+    assert calls == [f"C{i:05d}" for i in range(1, 5)]
+    assert view == decision.reselect(root, benchmark_budget=4)
+    assert "hourly_speed" not in annual and "min_hourly_speed_comfort_fraction" not in annual["units"]
+    assert strongest["selected_id"] == "C00002" and strongest["original_feasible_count"] == 3
+    assert strongest["selection"]["metrics"]["min_hourly_speed_comfort_fraction"] == 333 / 365
+    assert strongest["selection"]["metrics"]["worst_hourly_speed_discomfort_h"] == 55
+    assert strongest["hourly_speed"]["maximum_deficit_h_per_room"] == 29
+    assert strongest["hourly_speed"]["selection"]["Z001"]["additional_at_sensitivity_h"] == 12
+    assert empty["selected_id"] is empty["hourly_speed"]["selection"] is None
+    assert empty["infeasibility"]["conflict"][0]["all_other_conditions"]["value"] == 333 / 365
+    assert reserve["selected_id"] == "C00003" and reserve["selection"]["metrics"]["hourly_speed_allowance_h"] == 10
+    assert reserve["benchmark"]["selected_id"] == "C00003"
 
 
 def test_worst_speed_hours_match_all_static_room_scenarios():

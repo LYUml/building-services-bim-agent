@@ -47,6 +47,51 @@ def test_half_degree_reference_and_catalogue_keep_original_physical_basis(tmp_pa
     assert brief["_room_heat_c"] == {"Z003": 22.5} and brief["_room_cool_c"] == {"Z005": 24., "Z007": 24.}
 
 
+def test_targeted_commands_and_independent_coverage(tmp_path, monkeypatch):
+    from bsa.roomair.optimization import choices, zones
+
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.syspath_prepend(str(BENCHMARK))
+    helpers = runpy.run_path(str(BENCHMARK / "zoned.py"))
+    folder = tmp_path / "targeted-inputs"
+    helpers["prepare"](folder, targeted=True)
+    with pytest.raises(ValueError, match="one control study series"):
+        helpers["prepare"](tmp_path / "invalid", controller=True, targeted=True)
+    study = load_json(folder / "targeted.json")
+    cfg = load_json(folder / "targeted-config.json")
+    choices.validate(cfg)
+    _, parent = helpers["catalogue"]("half-degree")
+    for key in ("baseline", "brief", "brief_sha256", "cooling_groups", "warning_policy"):
+        assert cfg[key] == parent[key]
+    options = zones.expand(cfg, cfg["options"])
+    assert set(options) == {"equipment", "heating.Z007", "heating.pair", "heating.remaining",
+                            "cooling.warm_limit", "cooling.remaining"}
+    assert study["policy"]["search"] == dict(method="exact", max_evaluations=432)
+    check = runpy.run_path(str(BENCHMARK / "controller.py"))["screen"]
+    monkeypatch.setitem(check.__globals__, "observe", lambda pair: pair[0])
+    trials = {}
+    for uid, values in enumerate(product(*options.values()), 1):
+        command = dict(zip(options, values, strict=True))
+        heat, cool = {}, {}
+        for key, value in command.items():
+            if key == "equipment":
+                continue
+            kind, group = key.split(".")
+            target = heat if kind == "heating" else cool
+            target.update(dict.fromkeys(cfg[kind + "_groups"][group], options[key][value]))
+        temps = tuple(tuple(t[k] for k in sorted(t)) for t in (heat, cool))
+        row = dict(id=f"C{uid:05d}", primary=uid, sensitivity=uid, electricity_kwh=10)
+        trials[temps] = row, dict(feasible=True)
+    assert check(trials, targeted=True)["steps"]["0.5"]["under_cap"] == len(trials) == 432
+    with pytest.raises(ValueError, match="incomplete controller"):
+        check(trials, half=True)
+    selected = zones.expand(cfg, cfg["baseline"])
+    selected.update({"heating.Z007": "h235", "heating.pair": "h225", "cooling.warm_limit": "c24"})
+    brief, _ = choices.resolve(cfg, selected)
+    assert brief["_room_heat_c"] == {"Z007": 23.5, "Z003": 22.5, "Z006": 22.5}
+    assert brief["_room_cool_c"] == {"Z005": 24., "Z007": 24.}
+
+
 def test_available_example_selects_only_already_observed_half_degree_commands():
     from bsa.optimization import option_rules
     from bsa.roomair.optimization import zones

@@ -673,4 +673,43 @@ equipment study. Replace the limits and reference for other studies. The
 [worked comparison](../../benchmarks/optimization/README.md#balancing-the-two-speed-outcomes)
 shows the selections, their losses and the effect of reimposing the cap.
 
+### Test independently varying speeds
+
+The optional [hourly analysis](SEARCH.md#variable-speed-in-each-awake-hour)
+reopens the EnergyPlus SQL for the same room-air study. It pairs the two
+comfort decisions hour by hour and asks what could happen if either of
+the stated speeds could occur in any room at any awake hour. The original
+study, power and airflow are unchanged. Select any of these metrics in a
+decision file to request the calculation.
+
+| Metric | Unit | Typical use |
+| --- | --- | --- |
+| `worst_hourly_speed_discomfort_h` | h | Minimize the largest possible total across all room-hours |
+| `min_hourly_speed_comfort_fraction` | 1 | Maximize the lowest room fraction or impose a minimum such as 0.8 |
+| `hourly_speed_allowance_h` | h | Maximize or bound the number of hours per room that may change to the alternate speed while protecting the original target |
+
+For example, run four questions in a single read of the 3,200 trials.
+
+```powershell
+$study = "$env:BSA_PROJECT_ROOT/seasonal-zones"
+$examples = 'examples/optimization'
+bsa reselect $study "$examples/dwelling-hourly-maximin.json" --also "$examples/dwelling-hourly-allowance.json" "$examples/dwelling-hourly-protection.json" "$examples/dwelling-hourly-comfort.json"
+```
+
+The first decision prioritizes the weakest room without an electricity
+cap. The other three use the C00896 annual electricity cap. The second maximizes
+the common allowance, then prioritizes primary comfort and electricity.
+The last two require 80% comfort in every room under unrestricted switching.
+The third minimizes annual electricity. The fourth prioritizes the primary
+comfort total and then electricity. Either can return an empty set. The
+[controller studies](../../benchmarks/optimization/README.md#controller-resolution-and-hourly-speed)
+show how to test this requirement again with a different set of commands.
+Any required target or energy ceiling must be declared explicitly.
+The original static speed metrics remain available in these decisions.
+Each `hourly_speed` record shows the selected and baseline hours, including
+the number of failures shared by both speed cases. The CLI and the MCP
+worker share computed profiles **within** the same request. Rechecking a
+large study can take minutes. Use the same supported engine outputs as
+the original study. This calculation uses no additional building simulation.
+
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

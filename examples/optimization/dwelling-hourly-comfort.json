@@ -1,0 +1,38 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Require at least 80 percent comfort in each room under any assignment of the two speeds to awake hours. At or below the reference electricity, first minimize primary discomfort and then annual electricity. Keep loads and air temperatures fixed for this sensitivity.",
+  "priority_order": [
+    "awake_discomfort_h",
+    "electricity_kwh"
+  ],
+  "objectives": {
+    "awake_discomfort_h": {
+      "sense": "min",
+      "unit": "h",
+      "scale": 100,
+      "weight": 1
+    },
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 500,
+      "weight": 1
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "electricity_kwh",
+      "op": "<=",
+      "value": 13573.064602630711,
+      "unit": "kWh",
+      "source": "Reference C00896 in seasonal-zones, 23 C heating and 24.5 C cooling with the same AC026 equipment, survey and weather."
+    },
+    {
+      "metric": "min_hourly_speed_comfort_fraction",
+      "op": ">=",
+      "value": 0.8,
+      "unit": "1",
+      "source": "Extend the example 80 percent target to an adverse choice between the two speeds for every room-hour. Additional sensitivity only."
+    }
+  ]
+}

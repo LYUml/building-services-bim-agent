@@ -101,7 +101,7 @@ needs a separate performance model or additional checks.
 Let `d(z,s)` count awake hours outside the comfort band or unavailable
 for room `z` at one of the two recorded relative air speeds `s`. The
 room-air evaluator uses the same annual temperature histories at both
-speeds. The decision fixes the speed for the year.
+speeds. The following two scenarios hold each chosen speed for the year.
 
 * One common speed gives a worst total of `max_s sum_z d(z,s)`.
 * Independent choices by room give `sum_z max_s d(z,s)`. Every assignment
@@ -115,6 +115,43 @@ uses integer counts after reconciling room identifiers, periods, air
 speeds and annual fractions. The original study keeps its recorded
 objectives. A [new decision](STUDIES.md#choose-a-comfort-objective-when-the-air-speed-is-uncertain)
 can use the derived counts as objectives or upper limits.
+
+### Variable speed in each awake hour
+
+An optional [hourly check](STUDIES.md#test-independently-varying-speeds)
+aligns the two comfort states for the same room and time. Let `A` and `B`
+be the sets of failed or unavailable awake hours at the primary and
+sensitivity speeds. Replacing the primary speed in up to `b` hours gives
+an exact worst deficit of
+
+```text
+|A| + min(b, |B minus A|)
+```
+
+Each substitution adds at most one deficit. Only hours in which the
+primary test passes and the alternate test fails can add a deficit.
+Choosing those hours first and then stopping attains the bound. With
+independent choices in each room, the worst total is the sum of the room
+bounds. With unrestricted switching, each bound equals the size of the
+union. The minimum room fraction follows from the largest deficit under
+the common awake calendar.
+
+Let `N` be the awake hours per room and `L` the largest integer deficit
+that still meets the study's comfort fraction. A room that passes for
+every assignment allows all `N` substitutions. Otherwise its allowance is
+`L - |A|`. A negative allowance identifies a primary shortfall. The smallest
+room allowance is the largest common budget each room can withstand
+independently. An allowance is a worst-case bound. A particular schedule
+can exceed it and still meet the target.
+
+The [history reader](../../src/bsa/_optimization/optimization/comfort_history.py)
+checks the native SQL digest, hourly column identities, units and calendar,
+then calls the existing room comfort function with both stated speeds.
+It reconciles inside, unavailable and total hours with the annual report.
+The [calculation](../../src/bsa/_optimization/optimization/hourly_speed.py)
+also checks the deficits against each room schedule. This test holds
+temperatures, humidity and electricity fixed. It gives no probability,
+airflow response, fan control law or guaranteed field performance.
 
 ## Diagnosing an empty intersection
 

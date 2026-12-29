@@ -186,7 +186,20 @@ def test_installed_sizes_survive_each_stress_case(project, monkeypatch):
     assert saved["cases"]["robust"]["digest"] == file_hash(project / "robust/search.json")
     assert "/* maps */" not in html
     packed = project / "reading.zip"
-    viewer["assemble"](packed, ["robust"], reading_copy=True)
+    companion = project / "project.html"
+    viewer["assemble"](packed, ["robust"], reading_copy=True, full_html=companion)
+    assert companion.read_bytes() == output.read_bytes()
+    with pytest.raises(FileExistsError):
+        viewer["assemble"](project / "another.zip", ["robust"], reading_copy=True, full_html=companion)
+    for other in (project / "brief.pdf", project / "elsewhere" / "page.html"):
+        with pytest.raises(ValueError, match="sibling HTML"):
+            viewer["assemble"](project / "another.zip", ["robust"], reading_copy=True, full_html=other)
+    with pytest.raises(ValueError, match="dwelling study"):
+        viewer["assemble"](project / "brief.html", ["robust"], building=MODEL, hourly=["robust"])
+    for hourly in (["robust", "robust"], ["unlisted"]):
+        with pytest.raises(ValueError, match="distinct"):
+            viewer["assemble"](project / "brief.html", ["robust"], building=MODEL, hourly=hourly)
+    assert not (project / "another.zip").exists() and not (project / "brief.html").exists()
     with ZipFile(packed) as archive:
         page = archive.read("Performance.html").decode()
         payload = json.loads(page.split('<script id="data" type="application/json">')[1].split("</script>")[0])

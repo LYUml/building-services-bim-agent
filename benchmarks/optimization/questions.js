@@ -8,6 +8,9 @@ function questions(){
   ["equipment","七室 · 选机组"],
   [best?best+"/comfort":"","七室 · 用电不增加，优先改善舒适"],
   [best?best+"/speed-regret":"","七室 · 兼顾两种风速"],
+  [cases["half-degree"]?.rooms?"half-degree/comfort":"","七室 · 半度设温"],
+  [best&&cases[best].hourly?best+"/hourly-capped":"","七室 · 逐时风速"],
+  [cases.targeted?.hourly?"targeted/hourly-comfort":"","七室 · 各室逐时最差舒适率 ≥ 80%"],
   ["robust","风管 · 三种工况"]
  ].filter(([key])=>Object.hasOwn(cases,key.split("/")[0]));
  list.hidden=entries.length<2;
@@ -36,6 +39,11 @@ function openCase(){
   else if(preset==="pressure"&&!$("pressureReserve").hidden)$("pressureReserve").click();
   else if(["protect-cost","protect-totals"].includes(preset)&&!$("zoning").hidden){
    $(preset==="protect-cost"?"protectPrimary":"protectTotals").click();
+  }else if(study.hourly&&uniformReference&&preset.startsWith("hourly-")&&
+     ["maximin","capped","total","allowance","protection","required","comfort"].includes(preset.slice(7))){
+   loadHours(preset.slice(7));
+  }else if(preset.startsWith("step-")&&!$("controller").hidden&&Object.hasOwn(stepChoices,preset.slice(5))){
+   useCap(false,false,preset.slice(5));
   }else if(preset==="regret"){$("mode").value="minimax_regret";compute()}
   else if(Object.hasOwn(measures,preset)&&uniformReference){
    $("comfortMeasure").value=measures[preset];$("comfortCap").click();

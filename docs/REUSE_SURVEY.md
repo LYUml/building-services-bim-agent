@@ -106,6 +106,17 @@ decisions for a shared speed and independent speeds. All eight viewer
 decisions agreed with the MCP worker, including the enumeration of the
 128 speed assignments for the selected designs with derived objectives.
 
+The [variable-speed check](optimization/SEARCH.md#variable-speed-in-each-awake-hour)
+uses the same EnergyPlus histories and the existing room-air PMV and PPD
+implementation. It aligns hourly pass and failure states at both speeds
+and counts how many primary passes a change could remove. This finite
+set calculation needs no new dependency. Direct enumeration of all
+switches on short histories matched the bound and included missing
+states. The 10-trial control study agreed in the local CLI, MCP and
+viewer. Restricting the original 3,200 trials to [controller increments](../benchmarks/optimization/controller.py)
+gave the same decisions in all nine viewer exports and both replay paths.
+New commanded temperatures require separate annual simulations.
+
 The [empty-decision diagnostic](optimization/SEARCH.md#diagnosing-an-empty-intersection)
 uses intersections over the existing verified rows. A new solver would
 add a dependency for a finite set operation. Independent all-row checks,

@@ -25,7 +25,7 @@ function drawRooms(holder){
  $("maptitle").textContent="各房间的"+(mode==="heat"?"供暖":"制冷")+"设定 · "+choice.id;
  const areas=surveys[study.inputs.model], current=study.rooms[choice.id],base=study.rooms[baseline.id];
  const byId=new Map(Object.keys(current).map(k=>[current[k].room,k]));
- const palette=mode==="heat"?{23:"#efb184",22.8:"#89cdc0",22:"#9cbce1"}:
+ const palette=mode==="heat"?{23.5:"#ef9874",23:"#efb184",22.8:"#89cdc0",22.5:"#89cdc0",22:"#9cbce1"}:
    {24:"#88b7dc",24.5:"#89cdc0",24.75:"#c2d99b",25:"#f3d887",25.5:"#efb184"};
  const uses={BEDROOM:"卧室",LIVING_ROOM:"客厅",DINING:"餐厅"};
  for(const t of [...new Set(Object.values(current).map(r=>r[mode]))].sort((a,b)=>a-b))swatch(palette[t],t+"°C");

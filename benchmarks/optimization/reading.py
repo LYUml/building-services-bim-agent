@@ -67,7 +67,15 @@ def guide(cases, rows, summary):
                       "Matthias Standfest et al., Archilyse AG, [Swiss Dwellings v3](https://zenodo.org/records/7788422), "
                       "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。",
                       "取建筑 14870，整理字段及平面几何，另加机电设计与模拟。层高可能采用默认值。",
-                      "采用 Zurich Affoltern TMYx 2009–2023 气象作比较。两种风速为全年固定的假设。", ""])
+                      "采用 Zurich Affoltern TMYx 2009–2023 气象作比较。原筛查分别假设两种全年固定的风速。", ""])
+    hourly = [name for name, study in cases.items() if study.get("hourly") and study.get("family") == "AC026"]
+    if hourly:
+        lines.extend(["## 风速逐时变化时能否守住每间房的舒适底线", "",
+                      "附加压力测试允许各房在每个清醒小时分别取两种风速中较差的结果。"
+                      "温湿度及用电保持原样，未重新模拟风机功率或气流组织。", ""])
+        for name in hourly:
+            lines.append(f"* [{name} · 用电不超参照，各室至少 80% 后比较主工况舒适](Performance.html#{name}/hourly-comfort)")
+        lines.append("")
     return "\n".join(lines).encode("utf8")
 
 

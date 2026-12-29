@@ -16,12 +16,13 @@ from bsa.source_refs import file_hash
 
 if __package__:
     from .links import deliveries, requested_books
-    from .zoned import CASES, LOW_STATIC, SEASONS, catalogue
+    from .zoned import CASES, CONTROLLER, LOW_STATIC, SEASONS, TARGETED, catalogue
 else:
     from links import deliveries, requested_books
-    from zoned import CASES, LOW_STATIC, SEASONS, catalogue
+    from zoned import CASES, CONTROLLER, LOW_STATIC, SEASONS, TARGETED, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
+AC026 = {*LOW_STATIC, *SEASONS, CONTROLLER, TARGETED}
 PROBLEMS = {"integrated": "coupled", "branches": "branches", "coupled-current": "coupled", "annual-current": "annual",
             "air-current": "air", "robust": "robust", "swiss": "roomair"}
 
@@ -42,7 +43,7 @@ def context(name, folder, saved):
         scope = json.loads((base / "result.json").read_bytes())["details"]["scope"]
         origin = json.loads((base / "source.json").read_bytes())
         original = json.loads((EXAMPLES / "optimization/roomair-config.json").read_bytes())
-        if name in CASES or name in LOW_STATIC or name in SEASONS:
+        if name in CASES or name in AC026:
             spec, original = catalogue(name)
             if saved["policy"] != spec["policy"]:
                 raise ValueError("Different zoning decision or search budget")
@@ -93,7 +94,7 @@ def floors(path, source):
     return outlines
 
 
-def room_values(folder, saved, outlines):
+def room_values(folder, saved, outlines, hourly_cache=None):
     from bsa.optimization.room_limits import read_rooms
 
     result = {}
@@ -106,6 +107,8 @@ def room_values(folder, saved, outlines):
             common = basis
         if basis != common or basis["speed_ms"] != {"primary": 0.1, "sensitivity": 0.2}:
             raise ValueError("Unexpected rooms or air speed assumptions for the example viewer")
+        if hourly_cache is not None:
+            hourly_cache[row["id"]] = basis, counts
         items = {}
         with (folder / row["id"] / "zones.csv").open(encoding="utf8", newline="") as file:
             for z in csv.DictReader(file):
@@ -138,6 +141,18 @@ def sensor_grids(folder, saved):
             raise ValueError("Inconsistent optical grid")
         result[layout] = rooms
     return result
+
+
+def hourly_results(folder, saved, domain, cache):
+    """Check native records for every row the viewer can select or display as a reference."""
+    from bsa.optimization import hourly_speed
+
+    subset = dict(saved, candidates=[r for r in saved["candidates"] if r["id"] in cache])
+    data, _, evidence, profiles = hourly_speed.augment(subset, domain, lambda uid: folder / uid, cache)
+    if evidence["comfort_target"] != 0.8 or evidence["awake_h_per_room"] != 3285:
+        raise ValueError("Expected the original awake period and target for this dwelling")
+    values = {row["id"]: {k: row["metrics"][k] for k in hourly_speed.UNITS} for row in data["candidates"]}
+    return dict(evidence=evidence, profiles=profiles, values=values, units=hourly_speed.UNITS)
 
 
 def check_sheets(folder, saved, *, energy_first=False):
@@ -275,7 +290,7 @@ def compare_equipment(parent, cases, name, building):
 
 
 def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_first_sheet=False, *,
-             reading_copy=False, summary_pdf=None):
+             reading_copy=False, summary_pdf=None, full_html=None, hourly=()):
     output = Path(output).resolve()
     suffix = ".zip" if reading_copy else ".html"
     if not workspace.intake_output(output) or output.suffix.lower() != suffix:
@@ -284,12 +299,20 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
         raise ValueError("A summary PDF requires a reading copy")
     if output.exists():
         raise FileExistsError(output)
+    if full_html is not None:
+        full_html = Path(full_html).resolve()
+        if not reading_copy or full_html.parent != output.parent or full_html.suffix.lower() != ".html":
+            raise ValueError("A simultaneous full viewer requires a new sibling HTML path and reading copy")
+        if full_html.exists():
+            raise FileExistsError(full_html)
+    if hourly and (not building or not set(hourly) <= set(studies) or len(set(hourly)) != len(hourly)):
+        raise ValueError("Supply a building and distinct included dwelling studies for hourly checks")
     cases, surveys = {}, {}
     if energy_first_sheet and "branches" not in studies:
         raise ValueError("The energy-first sheet requires the branches study")
     linked = requested_books(studies, dwellings)
     for name in studies:
-        if name not in {*PROBLEMS, *CASES, *LOW_STATIC, *SEASONS} or name in cases:
+        if name not in {*PROBLEMS, *CASES, *AC026} or name in cases:
             raise ValueError("Use unique documented example directory names")
         folder = output.parent / name
         if folder.resolve().parent != output.parent:
@@ -302,7 +325,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
         if saved["evaluator"] == "roomair":
             config = json.loads((folder / saved["baseline_id"] / "source.json").read_bytes())["configuration"]
             case["thermostats"] = {k: config["options"][k] for k in ("heating", "cooling")}
-            case["family"] = "AC026" if name in LOW_STATIC or name in SEASONS else "FDXM"
+            case["family"] = "AC026" if name in AC026 else "FDXM"
         if "optics" in saved["inputs"]:
             case["grids"] = sensor_grids(folder, saved)
         if name == "branches":
@@ -318,12 +341,17 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 case["energy_first"] = priority_sheet(folder, case, domain)
         if sheets and name in ("integrated", "robust", "branches"):
             case["drawing_digest"] = check_sheets(folder, saved)
+        if name in hourly and saved["evaluator"] != "roomair":
+            raise ValueError("Hourly speed analysis requires a dwelling study")
         if building and saved["evaluator"] == "roomair":
             case["height"], _ = mounting.screen(folder, saved, building)
             key = saved["inputs"]["model"]
             if key not in surveys:
                 surveys[key] = floors(building, key)
-            case["rooms"] = room_values(folder, saved, surveys[key])
+            cache = {} if name in hourly else None
+            case["rooms"] = room_values(folder, saved, surveys[key], cache)
+            if cache is not None:
+                case["hourly"] = hourly_results(folder, saved, domain, cache)
         if name in linked:
             case.update(deliveries(folder, saved, linked[name], case.get("height")))
         cases[name] = case
@@ -341,7 +369,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 cases = {first: cases[first], "equipment": comparison, **cases}
                 break
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
-    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions", "zoning", "comfort"):
+    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions", "zoning", "comfort", "controller", "hourly"):
         source = Path(__file__).with_name(module + ".js").read_text(encoding="utf8")
         template = template.replace(f"/* {module} */", source)
     if reading_copy:
@@ -350,7 +378,9 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
         else:
             from reading import write_copy
         write_copy(output, cases, surveys, template, summary_pdf)
-        return
+        if full_html is None:
+            return
+        output = full_html
     payload = json.dumps(dict(cases=cases, surveys=surveys), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     with output.open("x", encoding="utf8") as file:
         file.write(template.replace("<!--cases-->", payload.replace("<", r"\u003c")))
@@ -367,6 +397,9 @@ if __name__ == "__main__":
                         help="Link one checked delivery to the original choice or a specified candidate. Repeatable.")
     parser.add_argument("--reading-copy", action="store_true", help="Write a ZIP for offline viewing without native runs")
     parser.add_argument("--summary-pdf", type=Path, help="Optional sibling briefing PDF to include in the reading copy")
+    parser.add_argument("--full-html", type=Path, help="Also save the full project viewer alongside a reading copy")
+    parser.add_argument("--hourly", action="append", metavar="CASE", default=[],
+                        help="Reconstruct adverse hourly speeds from a dwelling study's SQL. Repeatable.")
     args = parser.parse_args()
     assemble(args.output, args.studies, args.building, args.sheets, args.dwelling, args.energy_first_sheet,
-             reading_copy=args.reading_copy, summary_pdf=args.summary_pdf)
+             reading_copy=args.reading_copy, summary_pdf=args.summary_pdf, full_html=args.full_html, hourly=args.hourly)

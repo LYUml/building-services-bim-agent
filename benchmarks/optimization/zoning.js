@@ -11,12 +11,14 @@ function linkedRows(rows){
  return rows.filter(r=>groups.every(keys=>equalSetting(r,keys)));
 }
 function clearLinks(){
+ $("step").value="";
  $("uniformHeating").checked=false;
  $("uniformCooling").checked=false;
 }
-function useCap(heat=false,cool=false){
+function useCap(heat=false,cool=false,step=""){
  if(!uniformReference)return;
  releaseChoices();
+ $("step").value=step;
  $("uniformHeating").checked=heat;
  $("uniformCooling").checked=cool;
  baseline=uniformReference;$("reference").value=baseline.id;
@@ -32,7 +34,7 @@ function controlStudy(){
  heatingKeys=Object.keys(study.variables).filter(k=>k.startsWith("heating.")).sort();
  coolingKeys=Object.keys(study.variables).filter(k=>k.startsWith("cooling.")).sort();
  $("uniformHeating").onchange=compute;$("uniformCooling").onchange=compute;
- $("equalSettings").hidden=!uniformReference||heatingKeys.length!==7;
+ $("equalSettings").hidden=!uniformReference||heatingKeys.length<2;
  $("uniformCoolLabel").hidden=coolingKeys.length!==2;
  const table=clear("zoningTable");
  $("zoning").hidden=folder!=="seasonal-zones"||!uniformReference||!study.search_complete;

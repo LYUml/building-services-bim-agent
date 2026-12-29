@@ -203,12 +203,12 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
         origin = origins[uid]
         return folders[sources[origin["system"]]["study"]] / origin["candidate_id"]
 
-    from . import comfort_scenarios
+    from . import comfort_scenarios, hourly_speed
 
-    room_evidence, augmented = {}, None
+    room_evidence, augmented, hourly = {}, None, None
 
     def decide(path, source):
-        nonlocal augmented
+        nonlocal augmented, hourly
         if path is None:
             original = saved["policy"]
             preferences = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
@@ -226,14 +226,22 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
             protection = protect(saved, ranking.pop("room_comfort"), locate, exclusions, cache=room_evidence)
             blocked = {**exclusions, **protection.exclusions}
         data, scope, review = saved, domain, None
-        if comfort_scenarios.requested(ranking):
+        varying = comfort_scenarios.requested(ranking, hourly_speed.UNITS)
+        if varying or comfort_scenarios.requested(ranking):
             if augmented is None:
                 augmented = comfort_scenarios.augment(saved, domain, locate, room_evidence)
             data, scope, review = augmented
+        if varying:
+            if hourly is None:
+                hourly = hourly_speed.augment(data, scope, locate, room_evidence)
+            data, scope, history, profiles = hourly
         result = _rank(data, ranking, scope, digest, benchmark_budget=benchmark_budget, exclusions=blocked,
                        compare_to=compare_to)
         if review is not None:
             result["comfort_scenarios"] = review
+        if varying:
+            result["hourly_speed"] = dict(history, selection=profiles.get(result["selected_id"]),
+                                          baseline=profiles[saved["baseline_id"]])
         if protection is not None:
             result.update(decision=preferences, room_comfort=protection.summary(result["selection"]))
         if screen is not None:

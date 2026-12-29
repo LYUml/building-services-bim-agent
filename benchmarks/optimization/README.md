@@ -540,6 +540,68 @@ All eight decisions exported for this study were checked with the MCP
 worker. For the derived comfort measures, an independent calculation
 enumerated the 128 room speed assignments of the returned designs.
 
+### Controller resolution and hourly speed
+
+The [command checker](controller.py) reads the simulated temperatures in
+each zone. First restrict the existing `seasonal-zones` results to grids
+with origin 0°C. Keep the C00896 electricity cap, even if the reference
+itself is unavailable. Choose the least primary discomfort and break ties
+by electricity. For the last column, minimize the larger gap to the two
+best comfort totals among the eligible trials for that row.
+
+| Step | Combinations | Passed | Within cap | Primary choice | kWh | Primary | Higher speed | Minimax gap choice |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
+| All options | 3,200 | 800 | 623 | C00743 | 13,565.14 | 1,866 | 2,762 | C01390 |
+| 0.1°C | 2,048 | 384 | 271 | C00743 | 13,565.14 | 1,866 | 2,762 | C00743 |
+| 0.25°C | 25 | 15 | 11 | C01408 | 13,540.93 | 2,085 | 2,647 | C00896 |
+| 0.5°C | 16 | 8 | 5 | C00896 | 13,573.06 | 2,170 | 2,511 | C00896 |
+| 1°C | 4 | 2 | 1 | C02048 | 13,456.55 | 2,300 | 2,791 | C02048 |
+
+The 0.1°C grid excludes 24.75°C. The 0.25°C and 0.5°C grids exclude
+22.8°C. The 1°C grid also excludes 24.5°C. No temperatures are rounded.
+The [half-degree filter](../../examples/optimization/dwelling-available.json)
+uses the original commands. New setpoints need a separate run. From the
+same survey, weather, equipment and engine, prepare these two studies.
+
+* `half-degree` varies seven independent heat controls over 22.5 and 23°C
+  and two cooling controls over 24 to 25.5°C in 0.5°C increments.
+* `targeted` adds 23.5°C to the heat choices. It keeps Z007 independent,
+  gives Z003 and Z006 a common command and groups the other four rooms.
+  It keeps the same two cooling groups. This test changes both the heat
+  grouping and available commands. Neither new grid contains the other.
+
+```powershell
+python benchmarks/optimization/zoned.py "$root/controller-study" --controller
+python benchmarks/optimization/zoned.py "$root/targeted-inputs" --targeted
+foreach ($case in 'half-degree','targeted') {
+    $src = if ($case -eq 'half-degree') { 'controller-study' } else { 'targeted-inputs' }
+    $job = @("$root/$src/$case.json", '--annual', "$root/$src/$case-config.json",
+             '--model', "$root/swiss-inputs/building.json", '--epw', "$root/swiss-inputs/Zurich.epw",
+             '--energyplus', $engine, '--workers', 4)
+    bsa optimize @job --out "$root/$case"
+    bsa optimize @job --verify "$root/$case"
+    python benchmarks/optimization/check.py "$root/$case" "$root/$src/$case.json"
+}
+python benchmarks/optimization/controller.py $root --targeted
+python benchmarks/optimization/compare.py "$root/Controllers.html" seasonal-zones half-degree targeted `
+    --building "$root/swiss-inputs/building.json" `
+    --hourly seasonal-zones --hourly half-degree --hourly targeted
+```
+
+Each new study uses a separate brief with 23°C as its heat reference.
+The checker compares resolved thermostat bindings, complete room schedules,
+plans and results wherever the same temperatures were simulated. The
+additional [hourly decisions](../../docs/optimization/STUDIES.md#test-independently-varying-speeds)
+use the original SQL temperature and humidity histories. The viewer
+reconstructs only eligible trials and the baseline for the requested
+`--hourly` cases. The CLI and MCP check the full recorded catalogue.
+For the common reference, 3,285 awake hours and an 80% target allow
+657 deficits per room. Passing both constant-speed tests can still leave
+more than 657 hours in which at least one of the two tests fails.
+These are hypothetical command and comfort scenarios. Verify available
+setpoints, minimum deadband, control granularity and measured air speeds
+before applying them to a building.
+
 ### Review drawings
 
 The optical selection C00014 and robust air selection C00023 were reopened
@@ -605,7 +667,9 @@ Extract the full ZIP before opening `Performance.html`. The interactive
 comparison includes the observations and any supplied survey outlines.
 Only bound coordination PDFs, associated room CSVs and installation
 records travel with it. A sibling PDF can be included with
-`--summary-pdf "$root/Decision.pdf"`. This briefing is supplied by the
+`--summary-pdf "$root/Decision.pdf"`. Add `--full-html "$root/Full.html"`
+to create the project view with original evidence links in the same pass.
+The briefing is supplied by the
 author and takes no part in scoring. Check the contents before sharing.
 `inventory.json` lists the study digests and the hash of every other
 file in the archive. To replay an exported decision, use the matching

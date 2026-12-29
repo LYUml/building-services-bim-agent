@@ -14,15 +14,15 @@ METRICS = {
 }
 
 
-def requested(preferences):
+def requested(preferences, metrics=METRICS):
     if not isinstance(preferences, dict):
         return False
     goals = preferences.get("objectives")
     constraints = preferences.get("additional_constraints")
-    if isinstance(goals, dict) and goals.keys() & METRICS.keys():
+    if isinstance(goals, dict) and goals.keys() & metrics.keys():
         return True
     return isinstance(constraints, list) and any(
-        isinstance(c, dict) and isinstance(c.get("metric"), str) and c["metric"] in METRICS for c in constraints
+        isinstance(c, dict) and isinstance(c.get("metric"), str) and c["metric"] in metrics for c in constraints
     )
 
 

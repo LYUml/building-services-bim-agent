@@ -76,7 +76,12 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #questions[hidden]{display:none}
 #questions a{color:#105c55;background:#fff;border:1px solid #ccdcd6;border-radius:6px;padding:5px 10px;text-decoration:none;font-size:14px}
 #questions a:hover,#questions a:focus-visible{background:#e0efe9;border-color:#08766c}
-#effects,#zoning{margin-top:16px}
+#effects,#zoning,#hourly{margin-top:16px}
+#hourly p{margin:9px 0;color:var(--weak);font-size:14px}
+#hourlyChoice b{display:block;margin-bottom:5px}
+#hourly table{min-width:760px}
+#hourly th{white-space:normal}
+#hourly button{color:var(--accent)}
 #equalSettings{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
 #equalSettings label{margin-top:5px}
 #zoning p{margin:9px 0;color:var(--weak);font-size:14px}
@@ -215,6 +220,17 @@ summary{cursor:pointer;color:var(--accent)}
 <button id="pressureReserve" class="secondary" hidden>试加 5 Pa 最低余压限制</button>
 <button id="conflictExample" class="secondary" hidden>改用三项互相冲突的示例条件</button>
 <p class="hint">留空即可保留原要求。每次调整只比较已算过且通过原检查的方案。</p>
+<div id="controllerLimit" hidden>
+<label for="step">设温步长限制</label>
+<select id="step">
+<option value="">保留原全部档位</option>
+<option value="10">0.1°C</option>
+<option value="25">0.25°C</option>
+<option value="50">0.5°C</option>
+<option value="100">1°C</option>
+</select>
+<p class="hint">只保留可直接下达的设定值。原选项不含 22.5°C。更换预设会清除步长限制。</p>
+</div>
 <div id="equalSettings" hidden>
 <h3>共用设定温度</h3>
 <label class="flex"><input type="checkbox" id="uniformHeating">七室供暖设定相同</label>
@@ -246,6 +262,31 @@ summary{cursor:pointer;color:var(--accent)}
 <p>表中各行共用同一批模拟，组合有重叠。点击编号将载入对应设定并清除其余附加限制。表格始终保留原来的四组对照，不随上方调整而变化。分区只表示能否单独设定温度，未计控制器和安装成本。</p>
 <h3>保留舒适改善、保护每间房，最低需要多少电？</h3>
 <p id="costBasis"></p><div class="scroll"><table id="costTable"></table></div><p id="costNote"></p>
+<div id="controller" hidden>
+<h3>控制器能下达这些温度吗？</h3>
+<p>沿用上方电量上限和主工况优先目标。假设供暖和制冷都只能设为从 0°C 起的步长整数倍。按实际指令筛选原组合，未对模拟结果四舍五入。</p>
+<div class="scroll"><table id="controllerTable"></table></div>
+<p>0.1°C 步长允许 22.8°C，但不含 24.75°C。0.5°C 步长在原供暖选项中仅保留 23°C。表中没有推测设备功能，也没有计算未模拟的温度。</p>
+<button class="secondary" id="toHalf" hidden>查看另行模拟的 22.5 / 23°C 供暖方案</button>
+</div>
+</section>
+<section id="hourly" hidden>
+<h2>若风速逐小时变化，还能保持舒适吗？</h2>
+<p>压力测试 · 每室全年有 3,285 个清醒小时。逐一对齐 0.1 和 0.2 m/s 的结果，同一小时任一风速未通过就记一次，缺测也计入。80% 的目标对应每室最多 657 个未通过小时。温湿度和用电沿用原模拟，未模拟风机变速。</p>
+<p id="hourlyChoice"></p>
+<div class="scroll"><table id="hourlyTable"></table></div>
+<p>可承受时长从 0.1 m/s 出发，只计算改为 0.2 m/s 后可能新增的不舒适小时。若最坏情形仍达标，表中记为全年 3,285 小时。该时长是保守的情景界限，实际排程可以不同。</p>
+<div id="hourlyActions">
+<p id="hourlyReference"></p>
+<div class="flex">
+<button class="secondary" data-key="maximin">不限电 · 保护最差房间</button>
+<button class="secondary" data-key="capped">限电 · 保护最差房间</button>
+<button class="secondary" data-key="total">限电 · 最小化总不舒适时间</button>
+<button class="secondary" data-key="allowance">限电 · 最大可承受时长</button>
+<button class="secondary" data-key="protection">限电 · 各室至少 80% 后比用电</button>
+<button class="secondary" data-key="comfort">限电 · 各室至少 80% 后比主工况舒适</button>
+<button class="secondary" data-key="required">不限电 · 各室至少 80%</button>
+</div></div>
 </section>
 <section id="spatial" hidden>
 <div class="flex between"><h2 id="maptitle"></h2>
@@ -307,6 +348,8 @@ const labels={
  "integrated":"三室联合设计 · 照明、风管与温控","binary":"住宅 · FDXM 七区供暖，双档穷举",
  "equipment":"住宅 · 两套机组与七区温控联合选择",
  "seasonal-zones":"住宅 · 七区供暖与两组制冷联合选择",
+ "half-degree":"住宅 · 0.5°C 步长下重新选择供暖与制冷",
+ "targeted":"住宅 · 三组供暖与两组制冷，增加 23.5°C 档位",
  "seasonal":"住宅 · 七区供暖与统一制冷",
  "cooling-check":"住宅 · 统一供暖和制冷的十组试算",
  "low-static":"住宅 · AC026 七区供暖，双档穷举",
@@ -321,6 +364,7 @@ const names={
  cooling_thermal_kwh:"全年供冷量",heating_thermal_kwh:"全年供热量",equipment_kwh:"室内设备用电",
  lighting_density_w_m2:"照明功率密度",lowest_room_average_lux:"各室平均照度中的最低值",warning_count:"仿真警告数",worst_fan_design_w:"最不利风机功率",
  electricity_kwh:"年用电量",occupied_discomfort_kh:"有人时温差积分",awake_discomfort_h:"主工况不舒适",installed_cooling_kw:"选用总制冷量",
+ min_hourly_speed_comfort_fraction:"逐时最差舒适率",worst_hourly_speed_discomfort_h:"逐时最差不舒适",hourly_speed_allowance_h:"可承受时长",
  sensitivity_discomfort_h:"高风速不舒适",worst_common_speed_discomfort_h:"统一风速最差值",worst_independent_speed_discomfort_h:"各室最差值之和",
  min_sensitivity_fraction:"较高风速最低通过率",min_comfort_fraction:"主要风速最低通过率",peak_electric_kw:"最大小时平均电功率",max_zone_unmet_h:"最差房间未满足时间",
  duct_surface_m2:"直风管表面积",minimum_lux:"最低照度",lighting_kwh:"照明用电",ptac_kwh:"末端空调用电",ventilation_fan_kwh:"新风机用电",
@@ -363,10 +407,12 @@ function describe(row){
  const byHeat={};
  for(const [key,v] of Object.entries(c)){
    if(!key.startsWith("heating."))continue;
-   const id=key.slice(8),z=({sensitive:"Z001",other_bedrooms:"其余卧室",shared:"客厅和餐厅",all:"全部房间"})[id]||id;
+   const id=key.slice(8),z=({sensitive:"Z001",other_bedrooms:"其余卧室",shared:"客厅和餐厅",all:"全部房间",
+     pair:"Z003、Z006",remaining:"Z001、Z002、Z004、Z005"})[id]||id;
    (byHeat[v]??=[]).push(z);
  }
- for(const v of ["warm","base","reference"])if(byHeat[v])parts.push(byHeat[v].join("、")+" 供暖 "+({warm:23,base:22.8,reference:22})[v]+"°C");
+ const heatValue=v=>study.thermostats?.heating[v]??({warm:23,base:22.8,reference:22})[v];
+ for(const v of Object.keys(byHeat).sort((a,b)=>heatValue(b)-heatValue(a)))parts.push(byHeat[v].join("、")+" 供暖 "+optionName("heating",v));
  for(const [k,v] of Object.entries(c)){
    if(k==="cooling"||k.startsWith("cooling."))parts.push(variableName(k)+" "+optionName(k,v));
  }
@@ -427,6 +473,8 @@ function init(){
  $("sub").textContent=air?"固定路径和送风量，比较管径与风压控制。分档电耗只覆盖给定运行时段。":
  room?"Swiss Dwellings 14870 · 两层，七个服务房间，共 109.23 m²。采用苏黎世气象和假设的机电系统。"+(folder==="swiss"?"较高风速只作敏感性分析。":"两种风速下每个房间的清醒时段舒适率都须达到 80%。"):
  "三间假设房间，共 102 m²。芝加哥气象，全年 8,760 小时。"+(study.inputs.optics?"每种布灯经过 102 个测点的人工照明模拟。":"照明采用假设的单位面积功率。");
+ if(folder==="targeted")$("sub").textContent+=" 供暖分三组，分别为 Z007、Z003 与 Z006、其余四室。各组选 22.5、23 或 23.5°C。制冷分两组，设定从 24 到 25.5°C，步长 0.5°C。分组与冷热设定间距均需现场核实。";
+ if(folder==="half-degree")$("sub").textContent+=" 假设步长 0.5°C，供暖选 22.5 或 23°C，制冷选 24 至 25.5°C，已分别模拟。请核实现场控制器和分区条件。";
  if(study.counts)$("sub").textContent+=" 逐一核对 "+fmt(study.counts.air_designs)+" 种管径组合，"+fmt(study.counts.air_passing)+" 种通过风管检查。全年模型输入完全相同的方案共用计算，共 "+fmt(study.counts.annual_requests)+" 种热工输入。";
  const mount=clear("mount");mount.hidden=!room;
  if(room){
@@ -474,12 +522,14 @@ function init(){
  }
  if(study.rooms)for(const k of speedMeasures)opt("mode","order/"+k+"/electricity_kwh","先比"+nameOf(k)+"，再比年用电量");
  setupSpeedModes();
+ setupHours();
  $("preset").hidden=!study.inputs.optics;
  $("conflictExample").hidden=folder!=="branches";
  clear("bounds");
  const limits=air?[["duct_surface_m2","<="],[study.units.worst_pressure_margin_pa?"worst_pressure_margin_pa":"pressure_margin_pa",">="]]:
  [[axes[1],"<="],[axes[0],"<="],["minimum_lux",">="],["min_sensitivity_fraction",">="],["duct_surface_m2","<="],["peak_electric_kw","<="],["min_spare_pa",">="]];
  if(study.rooms)limits.push(["sensitivity_discomfort_h","<="]);
+ if(study.hourly)limits.push([roomFloor,">="],[adverseTotal,"<="],[hourBudget,">="]);
  for(const [k,op] of limits){
    if(!Object.hasOwn(study.units,k))continue;
    const label=add($("bounds"),"label");
@@ -494,6 +544,7 @@ function init(){
  };
  setupChoices();
  controlStudy();
+ commandTable();
  switches();
  budgetAnalysis();
  compute();
@@ -555,6 +606,7 @@ function compute(){
    objectives[k]={...g,weight};output.textContent=weight+" ×";
  }
  speedObjectives(objectives,regret);
+ hourGoals(objectives,order);
  const bad=extra.some(({input})=>!input.validity.valid||input.value!==""&&(!Number.isFinite(input.valueAsNumber)||Math.abs(input.valueAsNumber)>1e100));
  if(order&&speedMeasures.includes(order[0])){
    objectives[order[0]]={...study.policy.objectives.awake_discomfort_h,weight:1};
@@ -574,13 +626,13 @@ function compute(){
       (mode==="sensitivity"||r.outside<=ref[k].outside)&&(mode==="primary"||r.alternate<=ref[k].alternate)));
  }
  const candidates=screened.filter(row=>rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
- eligible=applyChoices(linkedRows(candidates));
+ eligible=applyChoices(linkedRows(restrictSteps(candidates)));
  for(const row of eligible){
    row.vec=Object.keys(objectives).map(k=>row.metrics[k]*(objectives[k].sense==="min"?1:-1));
    row.total=!single&&settings.every(s=>+s.slider.value===0)?row.score:Object.values(objectives).reduce((v,g,i)=>v+row.vec[i]/g.scale*g.weight,0);
  }
  const sourceFront=new Set(study.pareto_ids);
- const pool=single||rules.length||preference.fixed_choices||preference.equal_choices||preference.room_comfort?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
+ const pool=single||rules.length||preference.fixed_choices||preference.allowed_choices||preference.equal_choices||preference.room_comfort?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
  if(regret&&pool.length){
    const goals=Object.values(objectives);
    const ideal=goals.map((_,i)=>Math.min(...pool.map(row=>row.vec[i])));
@@ -622,15 +674,17 @@ function compute(){
  const chips=clear("chips"),comparisons=clear("compare"),links=clear("links"),built=clear("built");
  $("note").hidden=true;
  if(choice){
-  const displayed=twoSpeeds()?["electricity_kwh",...comfortPair]:order&&speedMeasures.includes(order[0])?["electricity_kwh","awake_discomfort_h",order[0]]:[...axes,...goals.filter(k=>!axes.includes(k))];
+  const displayed=order&&hourlyKeys.includes(order[0])?order:twoSpeeds()?["electricity_kwh",...comfortPair]:order&&speedMeasures.includes(order[0])?["electricity_kwh","awake_discomfort_h",order[0]]:[...axes,...goals.filter(k=>!axes.includes(k))];
   for(const k of displayed){
-   const tile=add(chips,"div",null,"stat");add(tile,"div",nameOf(k));add(tile,"b",visible(choice,k));add(tile,"small",units(k)+"  ·  差值 "+delta(value(choice,k)-value(baseline,k)));
+   const tile=add(chips,"div",null,"stat");add(tile,"div",nameOf(k));add(tile,"b",visible(choice,k));
+   add(tile,"small",units(k)+"  ·  差值 "+delta(value(choice,k)-value(baseline,k))+(units(k)==="%"?" 个百分点":""));
   }
   const showing=room?["min_comfort_fraction","min_sensitivity_fraction","max_zone_unmet_h","peak_electric_kw","hvac_kwh","min_spare_pa","duct_length_m"]:
    air?["fan_pressure_pa","worst_pressure_margin_pa","pressure_margin_pa","peak_velocity_m_s","fan_design_w"]:
    ["minimum_lux","minimum_uniformity","lighting_kwh","ptac_kwh","ventilation_fan_kwh","peak_electric_kw","max_zone_unmet_h"];
   line(comparisons,["其他指标",baseline.id,choice.id,"差值"],"th");
   if(study.rooms)showing.unshift(...speedMeasures.filter(k=>!displayed.includes(k)));
+  if(study.hourly)showing.unshift(...[...hourlyKeys,...goals].filter(k=>!displayed.includes(k)));
   for(const k of showing)if(Object.hasOwn(study.units,k)){
    line(comparisons,[keyTitle(k),visible(baseline,k),visible(choice,k),delta(value(choice,k)-value(baseline,k))+(units(k)==="%"?" 个百分点":"")]);
   }
@@ -693,6 +747,7 @@ function compute(){
   $("note").hidden=!notes.length;$("note").textContent=notes.join(" ");
  }
  spatial();
+ showHours();
  showEffects(screened);
  const plotAxes=plotMetrics();
  draw(plotAxes);
@@ -705,6 +760,8 @@ function compute(){
 /* effects */
 /* zoning */
 /* comfort */
+/* controller */
+ /* hourly */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;
@@ -741,6 +798,7 @@ function inspect(row){
  add(info,"p",(twoSpeeds()?["electricity_kwh",...comfortPair]:goals).map(k=>nameOf(k)+" "+visible(row,k)+" "+units(k)).join(" · "));
  if(study.inputs.optics)add(info,"p","最低照度 "+visible(row,"minimum_lux")+" lx");
  if(room)add(info,"p","较高风速最低通过率 "+visible(row,"min_sensitivity_fraction")+"%");
+ if(study.hourly)add(info,"p",hourlyKeys.map(k=>nameOf(k)+" "+visible(row,k)+" "+units(k)).join(" · "));
  if(row!==baseline){
    const b=add(info,"button","用 "+row.id+" 作对照","secondary");
    b.onclick=()=>{

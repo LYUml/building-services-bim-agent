@@ -17,6 +17,7 @@ CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (
 LOW_STATIC = {"low-static": "binary", "low-static-full": "ternary"}
 SEASONS = ("cooling-check", "seasonal", "seasonal-zones")
 CONTROLLER = "half-degree"
+TARGETED = "targeted"
 COOLING_GROUPS = {"warm_limit": ["Z005", "Z007"], "remaining": ["Z001", "Z002", "Z003", "Z004", "Z006"]}
 
 
@@ -95,7 +96,30 @@ def half_degree():
     return study, config
 
 
+def targeted():
+    """Test an additional heating command in a small set of explicitly shared zones."""
+    study, config = half_degree()
+    config["heating_groups"] = {
+        "Z007": ["Z007"],
+        "pair": ["Z003", "Z006"],
+        "remaining": ["Z001", "Z002", "Z004", "Z005"],
+    }
+    config["options"]["heating"]["h235"] = 23.5
+    config["source"] = (
+        "Additional half-degree commands for a separate AC026 study of Swiss Dwellings 14870. "
+        "The uniform reference is 23 C heating and 24.5 C cooling. The hourly check indicated a "
+        "shortfall in Z007. Give Z007 a separate command. Link Z003 and Z006 as in the heating "
+        "changes of seasonal-zones C00878, with the other four rooms sharing a third command. "
+        "Test 22.5, 23 and 23.5 C heating, with the same two cooling groups as half-degree. "
+        "These are exploratory operating assumptions. Verify the deadband and grouping on site."
+    )
+    study["policy"]["search"] = dict(method="exact", max_evaluations=3 ** 3 * 4 ** 2)
+    return study, config
+
+
 def catalogue(name):
+    if name == TARGETED:
+        return targeted()
     if name == CONTROLLER:
         return half_degree()
     if name in SEASONS:
@@ -130,14 +154,16 @@ def catalogue(name):
     return study, config
 
 
-def prepare(folder, *, low_static=False, seasonal=False, controller=False):
+def prepare(folder, *, low_static=False, seasonal=False, controller=False, targeted=False):
     folder = Path(folder).resolve()
-    if sum((low_static, seasonal, controller)) > 1:
+    if sum((low_static, seasonal, controller, targeted)) > 1:
         raise ValueError("Choose one control study series")
     if not workspace.intake_output(folder):
         raise ValueError("Use a fresh directory in the selected project")
     folder.mkdir(parents=True, exist_ok=False)
-    selected = (CONTROLLER,) if controller else SEASONS if seasonal else LOW_STATIC if low_static else CASES
+    selected = SEASONS if seasonal else LOW_STATIC if low_static else CASES
+    if targeted or controller:
+        selected = (TARGETED if targeted else CONTROLLER,)
     for name in selected:
         study, config = catalogue(name)
         if name == "cooling-check":
@@ -157,5 +183,7 @@ if __name__ == "__main__":
     group.add_argument("--low-static", action="store_true", help="Prepare the AC026 two- and three-setting studies")
     group.add_argument("--seasonal", action="store_true", help="Prepare studies varying both heating and cooling")
     group.add_argument("--controller", action="store_true", help="Prepare the hypothetical half-degree controller study")
+    group.add_argument("--targeted", action="store_true", help="Prepare the three-group heating extension with 23.5 C")
     args = parser.parse_args()
-    prepare(args.folder, low_static=args.low_static, seasonal=args.seasonal, controller=args.controller)
+    prepare(args.folder, low_static=args.low_static, seasonal=args.seasonal,
+            controller=args.controller, targeted=args.targeted)

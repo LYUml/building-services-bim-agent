@@ -21,7 +21,11 @@ in every served room against a reference design. A
 can link or separate heating and cooling settings under the same annual
 electricity ceiling. The [two-speed comparison](optimization/STUDIES.md#balance-the-two-speeds-or-protect-every-room)
 can minimize the worst shortfall and calculate how much energy individual
-comfort requirements need. Recorded observations can also explain
+comfort requirements need. A separate [hourly check](optimization/STUDIES.md#test-independently-varying-speeds)
+uses aligned temperature histories to bound comfort if room air speed
+varies during the year. [Controller studies](../benchmarks/optimization/README.md#controller-resolution-and-hourly-speed)
+distinguish limiting available commands from simulating new setpoints.
+Recorded observations can also explain
 conflicting limits and the metric changes from a named reference. Search bounds apply
 to explicit finite catalogues. Site calibration, system topology, equipment
 availability and construction readiness still require project evidence.

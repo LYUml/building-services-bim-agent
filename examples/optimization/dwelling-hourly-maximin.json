@@ -1,0 +1,30 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Maximize the worst room comfort fraction with independent hourly speed choices. Use the worst building total and then annual electricity to break ties. Keep the original performance screens. Diagnostic on fixed temperatures and loads. No probability or fan-control response is assumed.",
+  "priority_order": [
+    "min_hourly_speed_comfort_fraction",
+    "worst_hourly_speed_discomfort_h",
+    "electricity_kwh"
+  ],
+  "objectives": {
+    "min_hourly_speed_comfort_fraction": {
+      "sense": "max",
+      "unit": "1",
+      "scale": 1,
+      "weight": 1
+    },
+    "worst_hourly_speed_discomfort_h": {
+      "sense": "min",
+      "unit": "h",
+      "scale": 1,
+      "weight": 1
+    },
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 1,
+      "weight": 1
+    }
+  },
+  "additional_constraints": []
+}
