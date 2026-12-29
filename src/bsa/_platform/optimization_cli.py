@@ -16,6 +16,8 @@ def configure(sub):
                           help="Check the product-specific mounting limits using the original roomair survey")
     decision.add_argument("--alternative-roomair", type=Path, metavar="OTHER_STUDY",
                           help="Pool matched FDXM and AC026 catalogues with both mounting checks")
+    decision.add_argument("--compare-to", metavar="CANDIDATE",
+                          help="Explain metric changes from an observed ID using every order of the changed choices")
     decision.set_defaults(project_handler=reselect)
     cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
     cmd.add_argument("problem", type=Path)
@@ -38,7 +40,8 @@ def reselect(args):
     try:
         report = decision.reselect(args.run_dir, args.preferences, benchmark_budget=args.benchmark_budget,
                                    indoor_height_model=args.indoor_height_model,
-                                   alternative_roomair=args.alternative_roomair, also=args.also)
+                                   alternative_roomair=args.alternative_roomair, also=args.also,
+                                   compare_to=args.compare_to)
     except (TypeError, KeyError) as exc:
         raise ValueError(f"Invalid optimization data: {exc}") from exc
     print(json.dumps(report, indent=2, allow_nan=False))

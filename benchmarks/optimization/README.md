@@ -131,6 +131,28 @@ fixed and all twelve lighting and thermostat combinations. Each agreed with
 its counterpart in the larger catalogue. Repeating the decision recovered
 the new baseline with zero incremental change. This check is outside the table.
 
+### Which changes reduced electricity?
+
+`bsa reselect runs/branches --compare-to C00001` compares the original
+weighted choice C06044 with C00001. The lighting arrangement and five
+duct diameters change. All 64 combinations pass the original checks.
+An independent enumeration of the 720 orders matched the CLI, which
+also matched the MCP worker. Results are signed changes in kWh, with
+the effects of interactions [averaged across the orders](../../docs/optimization/SEARCH.md#averaging-over-design-change-orders).
+
+| Changed settings | Lighting | PTAC | Intake fan | Total electricity |
+| --- | ---: | ---: | ---: | ---: |
+| Lighting layout | −1,845.52 | +515.57 | 0.00 | −1,329.95 |
+| Five duct sizes, summed | 0.00 | −2.32 | +8.41 | +6.10 |
+| Net change from C00001 | −1,845.52 | +513.26 | +8.41 | −1,323.85 |
+
+Rounding individual entries can change a sum by 0.01 kWh. The duct
+changes save 2.898 m² of straight surface. Their total electricity
+effect is positive. The lighting change accounts for the overall
+electricity saving in this model. The viewer can switch the decomposition
+to a different metric or reference. It reports incomplete combinations
+when a comparison lacks evidence.
+
 ### Conflicting requirements
 
 In the five-section study, try the viewer's three-limit example or run
@@ -267,6 +289,16 @@ constraints match the limited search. Exact enumeration requires 2,187
 annual simulations and about 44 GB of saved evidence on the example host.
 Allow similar execution time for a full replay. Use `--workers` to set
 the number of concurrent trials as described in the study guide.
+
+Append a local link fragment to open a preset, for example
+`Performance.html#branches/energy` or
+`Performance.html#seasonal-zones/comfort`. The first uses the
+energy-first decision, the second minimizes primary discomfort under
+the uniform design's electricity cap. The dwelling links also accept
+`common`, `independent`, `higher`, `primary` and `both` for the three
+air-speed objectives and two protection settings. The five-section
+example has a `conflict` preset. Use `regret` for uncertain priorities.
+These fixed entry points do not load arbitrary files or change any study.
 
 ### Matched equipment
 

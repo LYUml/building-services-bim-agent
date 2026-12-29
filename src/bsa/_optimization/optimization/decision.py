@@ -44,7 +44,7 @@ def _history(saved):
     return domain
 
 
-def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exclusions=None):
+def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exclusions=None, compare_to=None):
     fields = {"schema", "source", "objectives", "additional_constraints"}
     if isinstance(preferences, dict):
         fields.update({"fixed_choices", "priority_order", "criterion"} & preferences.keys())
@@ -75,7 +75,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         raise ValueError("Priority order must list every objective exactly once")
     goals = [(k, policy["objectives"][k]) for k in order or sorted(policy["objectives"])]
     front = Frontier()
-    admissible = 0
+    eligible = set()
     baseline, previous = saved["baseline_id"], saved["selected_id"]
     reasons = {}
     exclusions = dict(exclusions or {})
@@ -95,7 +95,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
             reasons[row["id"]] = dict(original=row["failures"], additional=problems)
         if not row["feasible"] or problems:
             continue
-        admissible += 1
+        eligible.add(row["id"])
         for key, counts in available.items():
             counts[row["choices"][key]] += 1
         values, score = objective_values(goals, row["metrics"], ordered=bool(order))
@@ -112,7 +112,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         baseline_id=baseline, original_selected_id=previous, reference_failures=reasons,
         search_complete=saved["search_complete"], space_size=saved["space_size"],
         evaluated_count=saved["evaluated_count"], original_feasible_count=saved["feasible_count"],
-        feasible_count=admissible, pareto_ids=[r["id"] for r in ranked],
+        feasible_count=len(eligible), pareto_ids=[r["id"] for r in ranked],
         eligible_by_option=available, additional_exclusion_counts=dict(sorted(blocked.items())),
         ranking=criterion,
         attainment=attainment(ranked, policy["objectives"], saved["search_complete"]),
@@ -123,7 +123,11 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )
-    if not admissible:
+    if compare_to is not None:
+        from .effects import explain
+
+        result["effects"] = explain(saved, compare_to, result["selected_id"], screened_out, eligible)
+    if not eligible:
         from .conflicts import diagnose
 
         result["infeasibility"] = diagnose(saved, screened_out, policy["constraints"], fixed)
@@ -166,7 +170,7 @@ def _preference(path):
 
 
 def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_height_model=None,
-             alternative_roomair=None, also=None):
+             alternative_roomair=None, also=None, compare_to=None):
     """Read each study once, then evaluate independent preferences over the same checked evidence."""
     if also is not None and (not isinstance(also, list) or not also or any(p is None for p in also)):
         raise ValueError("Supply a nonempty list of additional decision files")
@@ -222,7 +226,8 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
             if augmented is None:
                 augmented = comfort_scenarios.augment(saved, domain, locate, room_evidence)
             data, scope, review = augmented
-        result = _rank(data, ranking, scope, digest, benchmark_budget=benchmark_budget, exclusions=blocked)
+        result = _rank(data, ranking, scope, digest, benchmark_budget=benchmark_budget, exclusions=blocked,
+                       compare_to=compare_to)
         if review is not None:
             result["comfort_scenarios"] = review
         if protection is not None:
@@ -231,6 +236,9 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
             result["indoor_height"] = screen
         if alternative_roomair is not None:
             result["equipment_comparison"] = equipment.explain(result, sources, origins)
+            if compare_to is not None:
+                ids = {compare_to, *result["effects"].get("candidate_ids_by_mask", ())}
+                result["effects"]["origins"] = {uid: origins[uid] for uid in sorted(ids)}
         if result["selection"] and saved["policy"]["search"]["method"] == "factored":
             from .factored import evidence
 

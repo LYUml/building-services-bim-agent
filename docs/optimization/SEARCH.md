@@ -134,3 +134,34 @@ intersections. A second pass obtains witnesses for each omission from the
 reduced set and separately from the full request. The [tests](../../tests/test_optimization_conflicts.py)
 check counts, membership and gaps by direct enumeration over 100 generated
 decisions, including interacting limits and locks.
+
+## Averaging over design change orders
+
+A change to one variable can alter the benefit of the next change. For
+example, new lighting changes internal heat gains and the electricity
+needed by the thermal system. To explain the difference in one recorded
+metric, hold identical inputs fixed and average each changed variable's
+increment over every order. This is the
+[Shapley value](https://doi.org/10.1515/9781400881970-018) applied to
+the selected value minus the reference value. The
+[permutation definition](https://wwwold.iit.cnr.it/staff/bruno.codenotti/lecture6p.pdf#page=1)
+gives a direct calculation using only the saved observations.
+
+For `n` changes let `v(S)` be the recorded metric with just the changes
+in set `S` applied. For variable `i` and each set `S` excluding it, its
+increment is `v(S ∪ {i}) − v(S)`. Exactly `|S|! (n−|S|−1)!` of the
+`n!` orders put exactly those changes before `i`. Weight the increment by
+`1 / (n × binomial(n−1, |S|))`. Each complete order telescopes to the
+endpoint difference, so the averages reproduce that difference up to
+roundoff. The smallest and largest increments describe order dependence.
+They do not quantify weather, measurement or model uncertainty.
+
+The [implementation](../../src/bsa/_optimization/optimization/effects.py)
+scans the recorded choices, even if the theoretical product is large.
+In `candidate_ids_by_mask` bit zero corresponds to the first entry in
+`variables`. A set bit takes the selected option. Other bits retain the
+reference. Only a fully observed, admissible set receives an allocation.
+Results depend on how changes are grouped into variables. The calculation
+explains a model comparison between specified endpoints. It cannot establish
+measured savings or an installation sequence. [Tests](../../tests/test_optimization_effects.py)
+independently enumerate every order for one to six interacting changes.

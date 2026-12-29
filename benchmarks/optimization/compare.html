@@ -72,6 +72,23 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #conflict p,.counterexample{font-size:14px;line-height:1.55}
 .counterexample{display:grid;gap:3px;padding:10px 0;border-top:1px solid #e5d7c1}
 #conflictExample{margin-top:10px}
+#questions{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+#questions[hidden]{display:none}
+#questions a{color:#105c55;background:#fff;border:1px solid #ccdcd6;border-radius:6px;padding:5px 10px;text-decoration:none;font-size:14px}
+#questions a:hover,#questions a:focus-visible{background:#e0efe9;border-color:#08766c}
+#effects{margin-top:16px}
+#effectMetric{max-width:100%}
+#effectTitle{margin-top:10px}
+#effectStatus,#effectNote{font-size:14px;color:var(--weak);margin-top:7px}
+#effectSum:not(:empty){font-size:16px;font-weight:700;padding:10px 12px;background:#edf6f3;border-radius:6px;margin-top:10px}
+.effectRow{display:grid;grid-template-columns:minmax(240px,1fr) minmax(90px,1fr) minmax(280px,1fr);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #dce6e2}
+.effectRow small{display:block;margin-top:3px}
+.effectRange{grid-column:3;text-align:right}
+.effectTrack{height:6px;grid-column:2;grid-row:1;background:#ecf0ee;border-radius:4px;overflow:hidden}
+.effectTrack div{height:100%}
+.effectTrack .minus{background:#08766c}
+.effectTrack .plus{background:#b9521d}
+@media(max-width:800px){.effectRow{grid-template-columns:1fr;gap:8px}.effectRange,.effectTrack{grid-column:1;grid-row:auto;text-align:left}}
 .chip{background:var(--light);color:var(--accent);font-weight:650;border-radius:5px;padding:4px 8px;font-size:13px}
 h2 span{font-weight:500}
 #headline{font-size:25px;letter-spacing:-.03em}
@@ -149,6 +166,7 @@ summary{cursor:pointer;color:var(--accent)}
 <main>
 <nav><div class="brand"><b>BSA</b>建筑性能研究</div><div class="flex"><a id="study">原始报告</a><a id="json">数据明细</a></div></nav>
 <header><h1>建筑机电方案比较</h1><select id="case" aria-label="选择算例"></select></header>
+<div id="questions" aria-label="常用比较"></div>
 <p id="sub"></p><div id="mount" hidden></div><div id="info"></div>
 <div class="grid">
 <aside>
@@ -211,6 +229,11 @@ summary{cursor:pointer;color:var(--accent)}
 <div class="flex hint" id="maplegend"></div></div>
 <div id="maps"></div><p id="mapnote" class="hint"></p>
 </section>
+<section id="effects" hidden>
+<div class="flex between"><h2>哪些改动带来了差异？</h2><select id="effectMetric" aria-label="分解哪一项指标的变化"></select></div>
+<h3 id="effectTitle"></h3><p id="effectStatus"></p>
+<div id="effectSum"></div><div id="effectRows"></div><p id="effectNote"></p>
+</section>
 <section>
 <div class="flex between"><h2>还有哪些可选方案？</h2><small id="front"></small></div>
 <div id="lower"><div>
@@ -269,6 +292,8 @@ const labels={
  "coupled-current":"三室联合设计 · 风管与温控","annual-current":"三室全年能耗 · 固定通风"
 };
 const names={
+ cooling_thermal_kwh:"全年供冷量",heating_thermal_kwh:"全年供热量",equipment_kwh:"室内设备用电",
+ lighting_density_w_m2:"照明功率密度",lowest_room_average_lux:"各室平均照度中的最低值",warning_count:"仿真警告数",worst_fan_design_w:"最不利风机功率",
  electricity_kwh:"年用电量",occupied_discomfort_kh:"有人时温差积分",awake_discomfort_h:"主工况不舒适",installed_cooling_kw:"选用总制冷量",
  sensitivity_discomfort_h:"高风速不舒适",worst_common_speed_discomfort_h:"统一风速最差值",worst_independent_speed_discomfort_h:"各室最差值之和",
  min_sensitivity_fraction:"较高风速最低通过率",min_comfort_fraction:"主要风速最低通过率",peak_electric_kw:"最大小时平均电功率",max_zone_unmet_h:"最差房间未满足时间",
@@ -281,6 +306,10 @@ let study,folder,goals,axes,baseline,room,air,extra,settings,preference,front,ch
 const nameOf=k=>Object.hasOwn(names,k)?names[k]:k;
 function units(k){
  if(k.endsWith("_discomfort_h"))return "房间小时";
+ if(k.endsWith("_thermal_kwh"))return "kWh 热量";
+ if(k==="installed_cooling_kw")return "kW 冷量";
+ if(k==="lighting_density_w_m2")return "W/m²";
+ if(k==="warning_count")return "条";
  const u=study.units[k];
  return ({"m2":"m²","K.h":"K·h","count":"盏","1":"%","ratio":"%"})[u]||u;
 }
@@ -332,6 +361,7 @@ function addSpeedMeasures(){
 function init(){
  $("zoomFront").checked=false;
  $("setpointMap").value="heat";
+ clear("effectMetric");
  folder=$("case").value;study=cases[folder];room=study.evaluator==="roomair";air=study.evaluator==="air";
  $("comfortMeasure").value="awake_discomfort_h";
  addSpeedMeasures();
@@ -619,6 +649,7 @@ function compute(){
   $("note").hidden=!notes.length;$("note").textContent=notes.join(" ");
  }
  spatial();
+ showEffects(screened);
  const plotAxes=order||axes;
  draw(plotAxes);
  list(plotAxes);
@@ -627,6 +658,7 @@ function compute(){
 /* budget */
 /* choices */
 /* conflicts */
+/* effects */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;
@@ -731,12 +763,8 @@ $("save").onclick=()=>{
  a.download=folder+"-decision.json";a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
 for(const key of Object.keys(cases))opt("case",key,labels[key]||key);
-function openCase(){
- const key=location.hash.slice(1);
- if(Object.hasOwn(cases,key))$("case").value=key;
- init();
-}
-$("reset").onclick=init;$("case").onchange=()=>{history.replaceState(null,"","#"+$("case").value);init()};
+/* questions */
+$("reset").onclick=resetCase;$("case").onchange=resetCase;
 $("mode").onchange=compute;
 $("setpointMap").onchange=spatial;
 $("protection").onchange=compute;
@@ -774,7 +802,7 @@ $("energyFirst").onclick=()=>{
  compute();
 };
 window.onhashchange=openCase;
-openCase();
+questions();openCase();
 </script>
 </body>
 </html>

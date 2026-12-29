@@ -115,6 +115,15 @@ each limit also matched when the other two were held fixed. The viewer
 checks alternate drawing links against the exact source candidate.
 Both tested dwelling deliveries rejected an intentionally mismatched ID.
 
+The [order-averaged comparison](optimization/SEARCH.md#averaging-over-design-change-orders)
+uses the permutation definition of the Shapley value. The local calculation
+reads the simulated rows and counts orders for each predecessor set.
+It requires no additional library or solver run. Direct enumeration of
+all 720 orders for C00001 to C06044 matched the contributions, minima and
+maxima of 20 metrics. The API and CLI agreed across a second decision
+and an empty selection. The eight observations for the dwelling's
+uniform-cooling comparison also yielded matching order averages.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

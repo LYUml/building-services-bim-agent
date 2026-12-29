@@ -1,0 +1,49 @@
+// Only local, predefined questions are addressable. Links cannot supply paths or measurements.
+function questions(){
+ const list=clear("questions");
+ const best=["seasonal-zones","seasonal"].find(k=>cases[k]?.rooms);
+ const entries=[
+  ["branches/energy","三室 · 节电优先"],
+  ["branches","三室 · 综合权重"],
+  ["equipment","七室 · 选机组"],
+  [best?best+"/comfort":"","七室 · 用电不增加，优先改善舒适"],
+  ["robust","风管 · 三种工况"]
+ ].filter(([key])=>Object.hasOwn(cases,key.split("/")[0]));
+ list.hidden=entries.length<2;
+ if(list.hidden)return;
+ for(const [key,title] of entries){
+  const link=add(list,"a",title);
+  link.href="#"+key;
+  link.onclick=e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+   e.preventDefault();history.pushState(null,"","#"+key);openCase();
+  };
+ }
+}
+function openCase(){
+ const [key,preset="",...unknown]=location.hash.slice(1).split("/");
+ const valid=Object.hasOwn(cases,key);
+ if(valid)$("case").value=key;
+ init();
+ if(!key||!preset&&valid)return;
+ let applied=valid&&!unknown.length;
+ if(applied){
+  const measures={comfort:"awake_discomfort_h",common:"worst_common_speed_discomfort_h",
+   independent:"worst_independent_speed_discomfort_h",higher:"sensitivity_discomfort_h"};
+  if(preset==="energy"&&study.inputs.optics)$("energyFirst").click();
+  else if(preset==="conflict"&&folder==="branches")$("conflictExample").click();
+  else if(preset==="pressure"&&!$("pressureReserve").hidden)$("pressureReserve").click();
+  else if(preset==="regret"){$("mode").value="minimax_regret";compute()}
+  else if(Object.hasOwn(measures,preset)&&uniformReference){
+   $("comfortMeasure").value=measures[preset];$("comfortCap").click();
+  }else if(["primary","both"].includes(preset)&&uniformReference){
+   $("protectEnergy").click();$("protection").value=preset;compute();
+  }else applied=false;
+ }
+ if(!applied)add($("info"),"span","未识别这个预设，当前显示算例的原设置。","warn");
+ window.scrollTo(0,0);
+}
+function resetCase(){
+ history.replaceState(null,"","#"+$("case").value);
+ init();
+}

@@ -190,6 +190,35 @@ and C00002 used the least electricity. This epsilon-constraint approach
 can select points that a positive weighted sum misses on a nonconvex front.
 The two limits are illustrative and apply only to this study.
 
+### Explain a change in performance
+
+To compare the selected design with a recorded ID from the same study,
+use `--compare-to` or the MCP argument `compare_to`. This option also
+applies to every decision supplied through `--also`. It leaves the
+ranking, original baseline and hard checks intact.
+
+```powershell
+bsa reselect runs/branches --compare-to C00001 --also examples/optimization/energy-first.json
+bsa reselect runs/seasonal --compare-to C00256 --indoor-height-model inputs/building.json
+```
+
+For every changed variable, take either the reference setting or the
+selected setting. For six changes this gives 64 combinations. If all
+are present and pass the study checks, any required mounting screens
+and enabled room protections, `effects` gives the average contribution
+of each change over all orders. It also gives the smallest and largest
+change across those orders. If some combinations are missing or fail
+a check, the response reports the coverage and withholds the allocation.
+No intermediate result is interpolated.
+
+The `eligible_count` inside `effects` counts combinations that meet the
+additional limits and locks too. Others can help explain the difference
+but remain outside the choice set. For paired equipment use the ID of
+the combined study. The returned `origins` locate the contributing
+observations in their source studies. See the
+[method](SEARCH.md#averaging-over-design-change-orders) and
+[worked example](../../benchmarks/optimization/README.md#which-changes-reduced-electricity).
+
 ### Understand a decision with no feasible design
 
 ```powershell
