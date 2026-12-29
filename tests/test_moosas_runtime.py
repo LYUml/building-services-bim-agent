@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import zipfile
@@ -77,6 +78,61 @@ def test_receipt_covers_new_and_modified_files(tmp_path, monkeypatch):
     (root / host.RECEIPT).write_text(json.dumps(receipt))
     with pytest.raises(ValueError, match="differs"):
         host.verify(root)
+
+
+def test_bounded_reads_preserve_the_original_inventory_order(tmp_path):
+    root = tmp_path / "runtime"
+    nested = root / "engines"
+    nested.mkdir(parents=True)
+    (root / host.RECEIPT).write_bytes(b"outside the inventory")
+    (nested / host.RECEIPT).write_bytes(b"nested files stay covered")
+    for n in reversed(range(539)):
+        folder = root if n % 2 else nested
+        (folder / ("resource-" + str(n))).write_bytes(bytes([n % 251]))
+
+    def prior(folder):
+        for path in sorted(folder.iterdir(), key=lambda p: p.name):
+            if path.is_dir():
+                yield from prior(path)
+            elif path != root / host.RECEIPT:
+                yield path
+
+    digest = hashlib.sha256()
+    for path in prior(root):
+        digest.update(
+            path.relative_to(root).as_posix().encode("utf8")
+            + b"\0"
+            + hashlib.sha256(path.read_bytes()).digest()
+        )
+    expected = dict(files=540, sha256=digest.hexdigest())
+    assert host.inventory(root) == expected
+    (nested / host.RECEIPT).write_bytes(b"changed")
+    assert host.inventory(root) != expected
+
+
+def test_inventory_does_not_follow_directory_entries(tmp_path):
+    root = tmp_path / "runtime"
+    root.mkdir()
+    target = tmp_path / "external"
+    target.mkdir()
+    link = root / "linked"
+    if os.name == "nt":
+        # A Windows junction is a real reparse point without requiring
+        # symlink creation privileges or enabling developer mode.
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+    try:
+        with pytest.raises(ValueError, match="Linked"):
+            host.inventory(root)
+    finally:
+        if os.name == "nt":
+            link.rmdir()
+        else:
+            link.unlink()
+    assert target.is_dir()
 
 
 def test_missing_runtime_status_never_installs(tmp_path, monkeypatch):

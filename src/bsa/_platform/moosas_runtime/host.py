@@ -4,6 +4,8 @@ import hashlib
 import json
 import os
 import stat
+from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 from pathlib import Path
 
 from .. import work_area
@@ -30,7 +32,7 @@ def directory():
 
 
 def _plain(path):
-    info = path.lstat()
+    info = path.stat(follow_symlinks=False)
     if (
         stat.S_ISLNK(info.st_mode)
         or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
@@ -45,20 +47,31 @@ def inventory(root):
     count = 0
 
     def walk(folder):
-        for file in sorted(folder.iterdir(), key=lambda p: p.name):
-            info = _plain(file)
+        # Use each DirEntry's no-follow metadata. Traverse in the original
+        # depth-first order so existing installations keep the same receipt.
+        with os.scandir(folder) as stream:
+            entries = sorted(stream, key=lambda p: p.name)
+        for item in entries:
+            info = _plain(item)
+            path = Path(item.path)
             if stat.S_ISDIR(info.st_mode):
-                yield from walk(file)
+                yield from walk(path)
             elif stat.S_ISREG(info.st_mode):
-                if file != root / RECEIPT:
-                    yield file
+                if path != root / RECEIPT:
+                    yield path
             else:
                 raise ValueError("Unexpected MOOSAS runtime entry")
 
-    for file in walk(root):
-        name = file.relative_to(root).as_posix()
-        digest.update(name.encode("utf8") + b"\x00" + bytes.fromhex(file_hash(file)))
-        count += 1
+    _plain(root)
+    paths = walk(root)
+    # Read every file every time. Bound queued work and consume in path
+    # order, even when the native engines and small resources finish out of order.
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        while batch := list(islice(paths, 512)):
+            for file, checksum in zip(batch, pool.map(file_hash, batch), strict=True):
+                name = file.relative_to(root).as_posix()
+                digest.update(name.encode("utf8") + b"\x00" + bytes.fromhex(checksum))
+                count += 1
     return dict(files=count, sha256=digest.hexdigest())
 
 
