@@ -34,6 +34,14 @@ def test_common_and_separate_cooling_studies(tmp_path, monkeypatch):
         assert cfg["options"]["heating"] == dict(base=22.8, warm=23)
         assert cfg["baseline"] == dict(heating="base", cooling="base", equipment="minimum")
     assert cfg["cooling_groups"]["warm_limit"] == ["Z005", "Z007"]
+    decision = load_json(workspace.ROOT / "examples/optimization/dwelling-protect-totals.json")
+    ref = decision["room_comfort"]["reference"]
+    assert decision["room_comfort"]["checks"] == ["primary"]
+    assert set(ref) == set(expanded) and all(ref[k] in expanded[k] for k in ref)
+    assert {v for k, v in ref.items() if k.startswith("heating.")} == {"warm"}
+    assert {v for k, v in ref.items() if k.startswith("cooling.")} == {"base"}
+    assert [(r["metric"], r["op"], r["value"], r["unit"]) for r in decision["additional_constraints"]] == [
+        ("awake_discomfort_h", "<=", 1866, "h"), ("sensitivity_discomfort_h", "<=", 2762, "h")]
     assert len(expanded) == 10 and len(cfg["options"]["cooling"]) == 5
     selected = zones.expand(cfg, cfg["baseline"])
     selected["cooling.remaining"] = "relaxed"
@@ -70,25 +78,57 @@ def test_matched_controls_depend_on_recorded_temperatures_not_candidate_numbers(
         procedure(table)
 
 
-def test_matching_across_studies_requires_identical_observations_and_input_files(tmp_path):
+def test_minimum_energy_to_preserve_primary_room_totals_retains_the_requested_secondary_limit():
+    evaluate = runpy.run_path(str(BENCHMARK / "controls.py"))["price_of_protection"]
+
+    def row(uid, energy, a, b, sensitivity):
+        return dict(id=uid, electricity_kwh=energy, primary=a + b, sensitivity=sensitivity,
+                    by_room=[(a, sensitivity), (b, 0)])
+
+    reference = row("R", 100, 10, 10, 6)
+    # Total primary discomfort falls, but one room loses a comfortable hour.
+    target = row("T", 99, 11, 3, 7)
+    rows = [reference, target, row("A", 101, 10, 4, 8), row("B", 103, 9, 5, 7)]
+    results = evaluate(rows, reference, target)
+    assert results["primary"]["eligible"] == 2 and results["primary"]["change_kwh"] == 1
+    assert results["both_totals"]["selected"]["id"] == "B" and results["both_totals"]["change_kwh"] == 3
+    empty = evaluate(rows[:-1], reference, target)["both_totals"]
+    assert empty["eligible"] == 0 and empty["selected"] is empty["change_kwh"] is None
+
+
+def test_matching_across_studies_requires_identical_results_and_resolved_inputs(tmp_path):
     compare = runpy.run_path(str(BENCHMARK / "controls.py"))["compare"]
     record = dict(metrics={"load": 12.0}, failures=[], feasible=True, score=1.)
     left, right = tmp_path / "a", tmp_path / "b"
     for path in (left, right):
         (path / "base").mkdir(parents=True)
-        for name in ("base/in.idf", "plan.json", "zones.csv"):
+        for name in ("plan.json", "zones.csv"):
             (path / name).write_text("record")
+        (path / "source.json").write_text('{"heat_c": 23.0, "cool_c": 24.5}')
+        controls = "HVACTemplate:Thermostat,Control,,23.0,,24.5;\n"
+        equipment = "".join(f"HVACTemplate:Zone:PTHP,Z{i:03d},Control,0.133;\n" for i in range(1, 8))
+        (path / "base/in.idf").write_text(controls + equipment)
     key = ((23.,) * 7, (24.5,) * 7)
     first, second = {key: (left, record)}, {key: (right, deepcopy(record))}
-    assert compare(first, second, 1) == 1
+    assert compare(first, second, 1) == dict(matched=1, identical_idf=1, thermostat_aliases=0)
     with pytest.raises(ValueError, match="physical assignments"):
         compare(first, second, 2)
     second[key][1]["metrics"]["load"] += 1
     with pytest.raises(ValueError, match="metrics"):
         compare(first, second, 1)
     second[key][1]["metrics"]["load"] = 12.
-    (right / "base/in.idf").write_text("changed")
-    with pytest.raises(ValueError, match="in.idf"):
+    # Different shared setting plus explicit overrides on all rooms gives the same commands.
+    (right / "source.json").write_text('{"heat_c": 23.0, "cool_c": 24.0}')
+    local = controls.replace("24.5", "24.0") + "".join(
+        controls.replace("Control", f"Z{i:03d}Control") for i in range(1, 8))
+    local += "".join(f"HVACTemplate:Zone:PTHP,Z{i:03d},Z{i:03d}Control,0.133;\n" for i in range(1, 8))
+    (right / "base/in.idf").write_text(local)
+    assert compare(first, second, 1) == dict(matched=1, identical_idf=0, thermostat_aliases=1)
+    (right / "base/in.idf").write_text(local.replace("0.133", "0.132"))
+    with pytest.raises(ValueError, match="resolved simulation inputs"):
+        compare(first, second, 1)
+    (right / "base/in.idf").write_text(local.replace("Z001,Z001Control", "Z001,Control"))
+    with pytest.raises(ValueError, match="misbound"):
         compare(first, second, 1)
 
 

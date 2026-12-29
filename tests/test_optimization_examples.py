@@ -14,6 +14,36 @@ from bsa.readback.codec import dump_json, load_json
 EXAMPLES = workspace.ROOT / "benchmarks/optimization"
 
 
+def test_shared_and_explicit_controls_only_match_after_resolving_the_zone_binding():
+    resolve = runpy.run_path(str(EXAMPLES / "controls.py"))["resolved_idf"]
+    common = (b"HVACTemplate:Thermostat,Control,,22.8,,24.0;\n"
+              b"HVACTemplate:Zone:PTHP,Z001,Control,0.133;\n")
+    local = (b"HVACTemplate:Thermostat,Control,,22.8,,24.5;\n"
+             b"HVACTemplate:Thermostat,Z001Control,,22.8,,24.0;\n"
+             b"HVACTemplate:Zone:PTHP,Z001,Z001Control,0.133;\n")
+    actual = ((22.8,), (24.0,))
+    same = resolve(common, actual, (22.8, 24.0))
+    assert same == resolve(local, actual, (22.8, 24.5))
+    assert same != resolve(local.replace(b"0.133", b"0.132"), actual, (22.8, 24.5))
+    for invalid in (local.replace(b"Z001,Z001Control", b"Z001,Control"), local.replace(b"24.0", b"24.1"),
+                    local + local, local.replace(b"24.5", b"25.0"), local.split(b"HVACTemplate:Zone:")[0]):
+        with pytest.raises(ValueError):
+            resolve(invalid, actual, (22.8, 24.5))
+
+
+def test_speed_share_audit_retains_ties_and_finds_an_unsupported_minimax_design():
+    check = runpy.run_path(str(EXAMPLES / "controls.py"))["speed_tradeoff"]
+    rows = [dict(id=uid, primary=a, sensitivity=b) for uid, a, b in
+            [("A", 1, 10), ("B", 7, 7), ("C", 10, 1), ("D", 7, 8), ("E", 1, 10)]]
+    answer = check(rows)
+    assert answer["unsupported"] == ["B"]
+    assert answer["intervals"] == {"A": ["0", "1/2"], "E": ["0", "1/2"], "C": ["1/2", "1"]}
+    assert answer["minimax"] == "B" and answer["worst_gaps"]["B"] == 6
+    assert "D" not in answer["worst_gaps"]
+    rows.append(dict(id="F", primary=4, sensitivity=7))
+    assert check(rows)["intervals"]["F"] == ["1/2", "1/2"]
+
+
 def test_dwelling_links_resolve_an_alternative_only_with_its_exact_source(monkeypatch, tmp_path):
     code = runpy.run_path(str(EXAMPLES / "links.py"))
     parse, bind = code["requested_books"], code["deliveries"]

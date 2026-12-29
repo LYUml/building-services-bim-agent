@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from fractions import Fraction
 from hashlib import sha256
 from itertools import product
 import json
@@ -32,17 +33,56 @@ def read_grid(path, count):
     return table, inputs, sha256(raw).hexdigest()
 
 
+def resolved_idf(raw, temperatures, baseline):
+    """Verify and inline only the constant thermostat aliases emitted by these examples."""
+    zones = {f"Z{i:03d}": pair for i, pair in enumerate(zip(*temperatures, strict=True), 1)}
+    controls = {"Control": baseline}
+    links = {}
+    for zone, values in zones.items():
+        label = "Control" if values == baseline else zone + "Control"
+        controls[label] = values
+        links[zone] = label
+    expected = [f"HVACTemplate:Thermostat,{label},,{h},,{c};".encode("ascii")
+                for label, (h, c) in controls.items()]
+    definitions, content, seen = [], [], set()
+    for line in raw.splitlines(keepends=True):
+        if line.startswith(b"HVACTemplate:Thermostat,"):
+            definitions.append(line.rstrip(b"\r\n"))
+            continue
+        if line.startswith(b"HVACTemplate:Zone:PTHP,"):
+            obj, key, ref, remainder = line.split(b",", 3)
+            zone = key.decode("ascii")
+            require(zone not in seen and zone in links and ref.decode("ascii") == links[zone],
+                    "Missing, duplicate or misbound zone control")
+            seen.add(zone)
+            h, c = controls[links[zone]]
+            line = b",".join((obj, key, f"{h}/{c}".encode("ascii"), remainder))
+        content.append(line)
+    require(definitions == expected and seen == zones.keys(), "Invalid thermostat definitions or zone coverage")
+    return b"".join(content)
+
+
+def control_signature(folder, raw, key):
+    source = json.loads((folder / "source.json").read_bytes())
+    return resolved_idf(raw, key, (source["heat_c"], source["cool_c"]))
+
+
 def compare(main, other, count):
     shared = main.keys() & other.keys()
     require(len(shared) == count, "Different number of shared physical assignments")
+    identical = 0
     for key in shared:
         a, u = main[key]
         b, v = other[key]
         for field in ("metrics", "failures", "feasible", "score"):
             require(u[field] == v[field], f"Different {field} in {a} and {b}")
-        for name in ("base/in.idf", "plan.json", "zones.csv"):
+        left, right = ((folder / "base/in.idf").read_bytes() for folder in (a, b))
+        identical += left == right
+        require(control_signature(a, left, key) == control_signature(b, right, key),
+                f"Different resolved simulation inputs in {a} and {b}")
+        for name in ("plan.json", "zones.csv"):
             require((a / name).read_bytes() == (b / name).read_bytes(), f"Different {name} in {a} and {b}")
-    return len(shared)
+    return dict(matched=len(shared), identical_idf=identical, thermostat_aliases=len(shared) - identical)
 
 
 def observe(row):
@@ -63,6 +103,46 @@ def observe(row):
 
 def best(rows, metric):
     return min(rows, key=lambda r: (r[metric], r["electricity_kwh"], r["id"]))
+
+
+def speed_tradeoff(rows):
+    """Intersect all pairwise inequalities on the higher-speed share w in (0, 1)."""
+    front = [r for r in rows if not any(
+        s["primary"] <= r["primary"] and s["sensitivity"] <= r["sensitivity"]
+        and (s["primary"], s["sensitivity"]) != (r["primary"], r["sensitivity"]) for s in rows)]
+    ideals = {k: min(r[k] for r in rows) for k in ("primary", "sensitivity")}
+    ranges = {}
+    regret = {}
+    for r in front:
+        a, b = r["primary"], r["sensitivity"]
+        regret[r["id"]] = max(r[k] - v for k, v in ideals.items())
+        lower, upper = Fraction(0), Fraction(1)
+        for s in rows:
+            c, d = s["primary"], s["sensitivity"]
+            slope = (b - a) - (d - c)
+            if slope < 0:
+                lower = max(lower, Fraction(c - a, slope))
+            elif slope > 0:
+                upper = min(upper, Fraction(c - a, slope))
+            else:
+                require(a <= c, "Dominated line on front")
+        if lower <= upper and lower < 1 and upper > 0:
+            ranges[r["id"]] = [str(lower), str(upper)]
+    return dict(ideals=ideals, intervals=ranges, worst_gaps=regret,
+                minimax=min(regret, key=lambda uid: (regret[uid], uid)),
+                unsupported=sorted(regret.keys() - ranges.keys()))
+
+
+def price_of_protection(rows, reference, target):
+    """Fix the aggregate improvement and measure how much electricity the room floors require."""
+    results = {}
+    for name, metrics in (("primary", ("primary",)), ("both_totals", ("primary", "sensitivity"))):
+        possible = [r for r in rows if all(r[k] <= target[k] for k in metrics)
+                    and all(a[0] <= b[0] for a, b in zip(r["by_room"], reference["by_room"], strict=True))]
+        pick = best(possible, "electricity_kwh") if possible else None
+        results[name] = dict(limits={k: target[k] for k in metrics}, eligible=len(possible), selected=pick,
+                             change_kwh=pick["electricity_kwh"] - reference["electricity_kwh"] if pick else None)
+    return results
 
 
 def compare_partitions(table):
@@ -90,6 +170,8 @@ def compare_partitions(table):
         protection[name] = dict(count=len(protected), under_cap=sum(r["electricity_kwh"] <= cap for r in protected),
                                 selected=best(protected, "electricity_kwh"))
     return dict(reference=reference, matched=comparison, comfort_under_cap=sensitivity,
+                speed_tradeoff=speed_tradeoff(under_cap),
+                protection_cost=price_of_protection(list(values.values()), reference, sensitivity["primary"]),
                 no_room_worse=protection, lowest_energy=best(list(values.values()), "electricity_kwh"))
 
 
@@ -104,7 +186,7 @@ def check(root):
                                  ("low-static", 128, 128), ("low-static-full", 2187, 128)]:
         other, sources, data = read_grid(root / name, count)
         require(sources == inputs, f"Building, weather or engine changed in {name}")
-        shared[name] = dict(ledger_sha256=data, matched=compare(main, other, overlap))
+        shared[name] = dict(ledger_sha256=data, **compare(main, other, overlap))
     return dict(ledger_sha256=digest, shared=shared, **compare_partitions(main))
 
 

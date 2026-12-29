@@ -1,0 +1,26 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Seven-room AC026 seasonal-zones example. Find the lowest annual electricity that protects every primary room against C00896 and retains the two whole-building discomfort totals of C00743 or better. Release the original example electricity ceiling for this comparison.",
+  "objectives": {
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "scale": 500, "weight": 1}
+  },
+  "additional_constraints": [
+    {"metric": "awake_discomfort_h", "op": "<=", "value": 1866, "unit": "h", "source": "C00743 primary room-hours in the example. Recompute for a different building or weather file."},
+    {"metric": "sensitivity_discomfort_h", "op": "<=", "value": 2762, "unit": "h", "source": "C00743 higher-speed room-hours in the example. This bound applies to the sum across rooms."}
+  ],
+  "room_comfort": {
+    "reference": {
+      "equipment": "minimum",
+      "cooling.remaining": "base",
+      "cooling.warm_limit": "base",
+      "heating.Z001": "warm",
+      "heating.Z002": "warm",
+      "heating.Z003": "warm",
+      "heating.Z004": "warm",
+      "heating.Z005": "warm",
+      "heating.Z006": "warm",
+      "heating.Z007": "warm"
+    },
+    "checks": ["primary"]
+  }
+}

@@ -134,6 +134,17 @@ MCP and direct inspection agreed. The separate [control checker](../benchmarks/o
 uses zone temperatures to compare matched studies independently of the
 optimizer's option IDs.
 
+The 3,200-choice control grid reuses this evidence and the existing
+[regret calculation](optimization/SEARCH.md#regret-under-uncertain-priorities).
+A separate calculation intersected rational weight intervals for all
+623 eligible outcomes under the example cap. Two of the eight efficient
+designs can win by weighting. The remaining six include the choice with the
+smallest worst gap. Browser checks covered all 99 interior integer weights,
+and the CLI and MCP both returned the 196 room-hour gap. For 650 matched
+observations across studies, the checker resolves constant thermostat
+references and checks all other IDF inputs, ratings and zone results.
+It requires no new engine or mathematical programming package.
+
 The [annual room schedule](energy/ROOMAIR_DELIVERY.md) reuses the existing
 drawing and verification workflow. It now prints the recorded control
 values without rounding a quarter-degree setpoint to one decimal place.

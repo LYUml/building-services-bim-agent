@@ -1,0 +1,12 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Illustrative seven-room AC026 comparison. Minimize the larger of the two room-hour gaps from the separate best outcomes at fixed 0.1 and 0.2 m/s. Both speeds apply to every room for a full year.",
+  "criterion": "minimax_regret",
+  "objectives": {
+    "awake_discomfort_h": {"sense": "min", "unit": "h", "scale": 1, "weight": 1},
+    "sensitivity_discomfort_h": {"sense": "min", "unit": "h", "scale": 1, "weight": 1}
+  },
+  "additional_constraints": [
+    {"metric": "electricity_kwh", "op": "<=", "value": 13573.064602630711, "unit": "kWh", "source": "AC026 seasonal-zones C00896 at 23 and 24.5 degrees in this survey and weather file. Replace the limit for other studies."}
+  ]
+}

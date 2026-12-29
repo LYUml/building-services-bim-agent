@@ -194,6 +194,34 @@ def test_speed_objectives_constraints_and_protection_share_an_immutable_source(e
         decision.reselect(root, bound)
 
 
+def test_two_speed_gaps_use_the_same_eligible_designs_and_units(example):
+    from bsa import workspace
+
+    root, path, _ = example
+    template = load_json(workspace.ROOT / "examples/optimization/dwelling-speed-regret.json")
+    dump_json(path, template)
+    study_result = decision.reselect(root, path)
+    assert study_result["selected_id"] == "C00002"
+    assert study_result["selection"]["score"] == 1
+    assert study_result["regret"]["scaled_gaps"] == {"awake_discomfort_h": 1, "sensitivity_discomfort_h": 0}
+    assert set(study_result["pareto_ids"]) == {"C00002", "C00003"}
+    assert study_result["feasible_count"] == 3
+    # Only B passes both the original screen and the tighter cap. Recompute both benchmarks.
+    template["additional_constraints"][0]["value"] = 7
+    capped = path.parent / "capped.json"
+    dump_json(capped, template)
+    narrowed = decision.reselect(root, capped)
+    assert narrowed["feasible_count"] == 1 and narrowed["selection"]["score"] == 0
+    assert narrowed["attainment"]["joint_best_ids"] == ["C00002"]
+    # Higher relative priority on the primary-speed hours should recover C.
+    template.pop("criterion")
+    template["additional_constraints"][0]["value"] = 10
+    template["objectives"]["awake_discomfort_h"]["weight"] = 6
+    weighted = path.parent / "weighted.json"
+    dump_json(weighted, template)
+    assert decision.reselect(root, weighted)["selected_id"] == "C00003"
+
+
 def test_changed_room_assignments_and_missing_hours_are_rejected(example):
     root, path, prefs = example
     path.write_text(json.dumps(prefs))
