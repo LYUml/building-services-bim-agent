@@ -32,16 +32,17 @@ The checker assumes trusted local run directories.
 | Three rooms, fixed ventilation and thermal options | 8 | 8 | 4 | C00002 |
 | IFC, pressure and annual controls | 32 | 24 | 12 | C00010 |
 | IFC, pressure, annual controls and optical layouts | 48 | 36 | 24 | C00014 |
+| Same three rooms, five independently sized sections | 12,288 | 9,216 | 607 | C06044 |
 | Swiss Dwellings, seven served rooms | 12 | 2 | 2 | C00008 |
 | Three heating groups, extra comfort constraint | 27 | 4 | 3 | C00003 |
 | Individual heating, three temperatures, limited search | 36 of 2,187 | 17 | 6 | C00034 |
 | Individual heating, two temperatures, exact search | 128 | 64 | 8 | C00110 |
 
-Eight grids were exhausted. Only the 36-trial search stopped at its budget.
-The nine studies have 435 evaluations, including overlaps. Baseline and
-selected trials were recalculated during each run. Full replay subsequently
-recalculated all 435 evaluations. The separate checker agreed on all nine
-fronts.
+Nine grids were exhausted. Only the 36-trial search stopped at its budget.
+The ten studies have 12,723 logical evaluations, including overlaps. Baseline
+and selected trials were recalculated during each run. Full replay
+subsequently recalculated every decision. The separate checker agreed on
+all ten fronts. IDs apply only within a study.
 The search and replay used the local Windows host with IfcOpenShell 0.8.5,
 fluids 1.3.1, OpenStudio 3.11.0, EnergyPlus 25.2.0 and Radiance 6 as applicable.
 The example weights are illustrative. No installable system or field saving
@@ -86,6 +87,49 @@ is certified.
   failed three room comfort checks. Oversizing alternatives retained the
   coil airflow warnings and were excluded by the stipulated warning policy.
 
+## Five independently sized sections
+
+The [expanded catalogue](../../docs/optimization/STUDIES.md) gives each of
+five straight sections four diameter options on the same paths. Combining
+1,024 IFC networks with two heating schedules, two cooling schedules and
+three lighting layouts yields 12,288 decisions. A total of 768 networks
+passed the pressure and velocity checks. There were 960 distinct annual
+inputs and three Radiance layouts with 102 points each. The verification
+reconstructed the assignment of every decision to its native results and
+checked separate full runs for the baseline and C06044. All 48 earlier
+combinations matched the expanded study by physical schedule.
+
+| Design in this catalogue | Electricity (kWh) | Straight duct area (m²) | Fan pressure (Pa) | Sampled minimum (lx) |
+| --- | ---: | ---: | ---: | ---: |
+| C00001, original baseline | 12,838.40 | 8.899 | 126.17 | 1,170.80 |
+| C04094, best under the original bundled sizes | 11,511.37 | 6.778 | 142.75 | 531.74 |
+| C06044, original weights | 11,514.55 | 6.000 | 162.63 | 531.74 |
+| C00008, energy first with added limits | 11,508.72 | 8.804 | 126.17 | 531.74 |
+
+The weighted selection reduces annual electricity by 10.31% and straight
+duct area by 32.57% relative to C00001. Lighting falls by 1,845.52 kWh
+while PTAC and intake fan use rise by 513.26 and 8.41 kWh respectively.
+Only the two mains and three branches are sized here. Their selected
+diameters are 160/100 and 90/80/80 mm, in office, east room and annex order
+for the branches. The model keeps 24, 15 and 12 L/s at the terminals.
+Straight duct area excludes fittings, insulation, cost and embodied carbon.
+
+Minimizing electricity alone would allow 10,153.30 kWh with 13,753.52
+occupied zone-degree-hours of discomfort. The [energy-first decision](../../examples/optimization/energy-first.json)
+limits this integral to 1 K·h and requires 500 lx at every sampled point.
+This leaves 1,536 designs with a 35-design electricity and area front.
+C00002 and C00008 tie at the lowest annual use. The latter reduces the
+office branch from 140 to 125 mm. Its mains are 200/160 mm and all branches
+are 125 mm. No feasible design attains both individual bounds at once.
+Compared with C00008, C06044 saves 2.804 m² at an extra 5.83 kWh per year.
+Both use 17 distributed lights and 20/24°C heating and cooling setpoints.
+The two integrals below 0.001 K·h are close to numerical precision.
+
+A separate direct study started from the selected C00008 IFC with diameters
+fixed and all twelve lighting and thermostat combinations. Each agreed with
+its counterpart in the larger catalogue. Repeating the decision recovered
+the new baseline with zero incremental change. This check is outside the table.
+
 ## Search budgets
 
 The [budget comparison](../../docs/optimization/STUDIES.md#how-many-simulations-did-the-search-need)
@@ -100,6 +144,12 @@ adaptive choices on recorded observations without simulating new buildings.
 
 The uniform comparison includes the same mandatory baseline and allows
 all tied optima. These fractions describe the specified catalogues only.
+For the expanded three-room case, the original weighted optimum first
+appeared after 127 logical trials. The first 48 recovered one of 607 front
+designs. All 607 had been seen by trial 9,489. With the separate energy-first
+priorities the first 48 trials found the optimum at trial 24 and recovered
+five of 35 front designs. Each budget counts logical combinations, including
+those sharing identical inputs.
 
 ## Zoned controls and a decision that weights alone miss
 
@@ -160,9 +210,11 @@ python benchmarks/optimization/compare.py "$root/compare.html" binary grouped in
 ```
 
 The offline Chinese viewer reads completed sibling directories. It also
-accepts `integrated`, `swiss`, `robust`, `air-current`, `coupled-current` and
-`annual-current` for the other examples. Supply the matching original survey
-to include its room polygons. The integrated view reads the actual lighting
+accepts `integrated`, `branches`, `ternary`, `swiss`, `robust`, `air-current`,
+`coupled-current` and `annual-current` for the other examples. Supply the
+matching original survey to include its room polygons and the independent
+mounting-height screen. On this survey every fixed-axis FDXM is on hold.
+The original performance ranking remains available for study. The integrated view reads the actual lighting
 points and fixtures. All diagrams are for comparison. The viewer embeds
 local results and any supplied geometry. Keep it with the project. Export
 the current decision to a file outside the completed run directory. Use
@@ -176,6 +228,16 @@ slider shows how many reference-front designs the adaptive search finds.
 The dashed line is expected front coverage after the mandatory baseline
 and uniform sampling without replacement. An incomplete study cannot
 provide this reference.
+
+Use the optional choice controls to fix existing diameters or setpoints.
+Each option shows the count that would remain with the other restrictions
+held fixed. Use the energy-first preset for the illustrative 1 K·h and
+500 lx limits. It gives priority to electricity, then duct surface area.
+The preset clears other user restrictions and zooms the chart to the front.
+The plot toggle restores the full eligible range without changing the ranking.
+Neither mode can waive exclusions
+from the original calculation. Include the [height constraint](../../docs/optimization/STUDIES.md#check-mounting-height-before-using-a-performance-preference)
+explicitly when assessing the installation of a dwelling plan.
 
 The generated `ternary.json` and `ternary-config.json` allow a full
 cross-check of the 36-trial search. Use the same commands with
@@ -205,3 +267,22 @@ study with `bsa readback plan ... --adapter ifc --details`. Use
 extracted brief. Run `bsa readback verify-plan` with matching inputs
 and options. Then add `--sheets` when generating the viewer. The links
 are suppressed if the interactive preference selects a different trial.
+
+For `branches`, use the same convention with `review/branches`. To include
+the second [energy-first decision](../../examples/optimization/energy-first.json),
+take the IFC path from `selection_evidence.paths.model` relative to the study.
+Use the same brief in `review/energy-first-brief.json`, issue and replay the
+plan under `review/energy-first`, then add `--energy-first-sheet`. The viewer
+checks both drawings against the corresponding measured models.
+Each of the two independently sized selections was checked on four A3
+pages and replayed from its own bound IFC with the plan verifier.
+
+Link checked two-floor IFC, SketchUp and Blender deliveries from
+[the dwelling workflow](../../docs/energy/ROOMAIR_DELIVERY.md) using
+`--dwelling ternary dwelling-ternary`. The first name is the study and
+the second a sibling directory containing the completed delivery. A
+different assignment, room schedule, flow, pressure or mounting verdict
+prevents the link. Supply `--building` with the original survey.
+When a delivery includes `--book`, the viewer also checks the combined
+PDF inventory, zone values, installation decisions and section references
+before linking the equipment schedules, sections and room CSV.

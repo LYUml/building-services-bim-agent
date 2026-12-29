@@ -26,3 +26,17 @@ For new priorities on the same observations use `bsa_reselect_design` or
 Report any additional limits, the original and new selections and the coverage.
 This command does not run the engineering solvers. A new physical scenario,
 changed input or relaxation of original requirements needs a separate study.
+
+Inspect `attainment` for a simultaneous optimum and the gap to each
+individual best in its own unit. Use `priority_order` if one objective
+must take precedence and `fixed_choices` to retain specific option IDs.
+For factored studies distinguish logical trials from native jobs. Follow
+`selection_evidence` to the correct ducts, lighting and annual artifacts
+after re-selection. A previous drawing may describe a different decision.
+
+For fixed-axis FDXM dwelling studies, apply the installation bound using
+`bsa reselect RUN --indoor-height-model SURVEY` or the MCP
+`indoor_height_model` field. Distinguish thermal performance from available
+mounting space. Check the chosen room circuit against the saved native model
+with `bsa readback dwelling`. Retain every hold, including those shown in
+the optional `--book` schedules and sections.

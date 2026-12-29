@@ -162,11 +162,20 @@ bsa optimize examples/optimization/air.json --model examples/model-readback/mode
 Open `runs/air-study/report.html` to inspect trade-offs and rejected choices.
 Use `bsa reselect runs/air-study` to see where a change in priority switches
 the preferred design. Supply a decision JSON as the second argument for new
-objectives or tighter limits on the same observations.
+objectives, fixed choices or tighter limits on the same observations.
+The `attainment` result shows whether any evaluated design can attain every
+individual objective optimum and the gap to each bound in its own unit.
 The [optimization guide](docs/optimization/STUDIES.md) also covers uncertain
 pressure losses, annual EnergyPlus runs and a combined IFC, Radiance and
 thermal study. Supply the project targets and decision weights separately
 from measured inputs. The selected candidate needs engineering review.
+
+For an [end-to-end comparison](benchmarks/optimization/README.md), the
+three-room example sizes five ducts independently and varies lighting
+and thermostat controls. Compare its weighted selection with an
+[energy-first decision](examples/optimization/energy-first.json). A
+separate surveyed dwelling example tests seven room controls and shows
+how adding a mounting constraint can exclude every performance option.
 
 For one evaluated residential option use
 [`bsa readback dwelling`](docs/energy/ROOMAIR_DELIVERY.md). It reruns the

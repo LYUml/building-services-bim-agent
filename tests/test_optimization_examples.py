@@ -14,6 +14,54 @@ from bsa.readback.codec import dump_json, load_json
 EXAMPLES = workspace.ROOT / "benchmarks/optimization"
 
 
+def test_model_transfer_tolerance_never_changes_a_height_decision():
+    pytest.importorskip("shapely")
+    check_model = runpy.run_path(str(EXAMPLES / "links.py"))["_mounting"]
+    summary = dict(file="installation.json", construction_approved=False, field_verified=False, status="hold",
+                   decision_disagreements={}, height_failures=["Z001"])
+    limits = dict(unit="U001", source_room="room 1", status="fail", axis_mm=2380.,
+                  upper_bound_mm=2380., margin_mm=-120.)
+    check = dict(circuits={"Z001": dict(limits, products=["FDXM25F9"])})
+    zone = dict(mounting=dict(limits, indoor="FDXM25F9"))
+    native = dict(margin_mm=-119.9996, status="hold")
+    level = dict(units={"Z001": zone}, by_target={"blender": {"Z001": native}})
+    report = dict(schema="bsa.dwelling-installation/1", summary=summary, floors=[level])
+    check_model(report, summary, check, ["blender"])
+    native.update(status="review")
+    with pytest.raises(ValueError, match="native model"):
+        check_model(report, summary, check, ["blender"])
+    native.update(status="hold", margin_mm=-119.)
+    with pytest.raises(ValueError, match="native model"):
+        check_model(report, summary, check, ["blender"])
+    native.update(margin_mm=.0005)
+    check["circuits"]["Z001"]["margin_mm"] = zone["mounting"]["margin_mm"] = -.0005
+    with pytest.raises(ValueError, match="native model"):
+        check_model(report, summary, check, ["blender"])
+
+
+def test_book_links_need_matching_performance_height_and_section(tmp_path):
+    check = runpy.run_path(str(EXAMPLES / "links.py"))["_book"]
+    summary = dict(pages=1, links=0, sections=1, construction_approved=False,
+                   file="drawings.pdf", rooms_csv="book/rooms.csv")
+    (tmp_path / "book").mkdir()
+    table = tmp_path / "book/rooms.csv"
+    table.write_text("zone,heat_c,held_any_target,section_pdf_page,section_drawing\nZ001,23,True,1,M-301\n")
+    hashed = {"drawings.pdf": "pdf", "book/rooms.csv": "csv", "book/section-001.pdf": "page"}
+    page = dict(number="M-301", position=1, pdf="book/section-001.pdf", sha256="page")
+    dump_json(tmp_path / "book/index.json", dict(schema="bsa.dwelling-book/1", files=hashed,
+                                                summary=summary, references=[], pages=[page]))
+    zones = {"Z001": {"heat_c": 23}}
+    hold = dict(held_zones=["Z001"])
+    assert check(tmp_path, hashed, summary, zones, hold)["pages"] == 1
+    with pytest.raises(ValueError, match="installation"):
+        check(tmp_path, hashed, summary, zones, dict(held_zones=[]))
+    with pytest.raises(ValueError, match="performance"):
+        check(tmp_path, hashed, summary, {"Z001": {"heat_c": 22}}, hold)
+    table.write_text(table.read_text().replace("M-301", "M-302"))
+    with pytest.raises(ValueError, match="sheet index"):
+        check(tmp_path, hashed, summary, zones, hold)
+
+
 def test_control_catalogues(tmp_path, monkeypatch):
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     script = runpy.run_path(str(EXAMPLES / "zoned.py"))

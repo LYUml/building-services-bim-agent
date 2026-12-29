@@ -107,6 +107,28 @@ def test_fixed_choices_apply_to_full_and_limited_search(saved):
         decision.reselect(root, indoor_height_model=path)
 
 
+def test_ideal_values_include_ties_and_maximization(saved):
+    root, path = saved
+    goals = objective("energy") | objective("margin", "max")
+    path.write_text(json.dumps(dict(preferences(), objectives=goals)))
+    audit = decision.reselect(root, path)["attainment"]
+    assert audit["scope"] == "finite_catalogue" and audit["status"] == "trade_off"
+    assert audit["joint_best_ids"] == []
+    assert audit["objectives"]["energy"] == dict(sense="min", unit="kWh", best_value=3, witness_id="C00001",
+                                                 selected_shortfall=1)
+    assert audit["objectives"]["margin"] == dict(sense="max", unit="Pa", best_value=8, witness_id="C00003",
+                                                 selected_shortfall=2)
+    path.write_text(json.dumps(preferences()))
+    audit = decision.reselect(root, path)["attainment"]
+    assert audit["status"] == "joint_best" and audit["joint_best_ids"] == ["C00002", "C00003"]
+    path.write_text(json.dumps(preferences(10)))
+    assert decision.reselect(root, path)["attainment"]["status"] == "no_eligible_design"
+    data = ledger(Model(), "adaptive", 1)
+    partial = decision._rank(data, dict(preferences(), objectives=goals), decision._history(data))
+    assert partial["attainment"]["status"] == "joint_best"
+    assert partial["attainment"]["scope"] == "evaluated_candidates_only"
+
+
 def test_lexicographic_priorities_and_budget_feedback(saved):
     root, path = saved
     # B and C tie on cost. Use the larger margin as the second priority.

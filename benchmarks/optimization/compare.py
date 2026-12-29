@@ -5,21 +5,24 @@ import csv
 import json
 import math
 from pathlib import Path
+import re
 
 from bsa import workspace
-from bsa.optimization import benchmark
+from bsa.optimization import benchmark, mounting
 from bsa.optimization.decision import read_study
 from bsa.optimization.search import Frontier, objective_values
 from bsa.optimization.tradeoffs import exchange_rates
 from bsa.source_refs import file_hash
 
 if __package__:
+    from .links import dwelling
     from .zoned import CASES, catalogue
 else:
+    from links import dwelling
     from zoned import CASES, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
-PROBLEMS = {"integrated": "coupled", "coupled-current": "coupled", "annual-current": "annual",
+PROBLEMS = {"integrated": "coupled", "branches": "branches", "coupled-current": "coupled", "annual-current": "annual",
             "air-current": "air", "robust": "robust", "swiss": "roomair"}
 
 
@@ -28,7 +31,7 @@ def context(name, folder, saved):
     sources = saved["inputs"]
     if name not in PROBLEMS and saved["evaluator"] != "roomair":
         raise ValueError("Expected a zoned residential study")
-    if ("optics" in sources) != (name == "integrated"):
+    if ("optics" in sources) != (name in ("integrated", "branches")):
         raise ValueError("Unexpected optical layout study")
     if name in PROBLEMS:
         problem = EXAMPLES / "optimization" / (PROBLEMS[name] + ".json")
@@ -58,7 +61,7 @@ def context(name, folder, saved):
         required["epw"] = "annual-energy/USA_IL_Chicago-OHare.Intl.AP.725300_TMY3.epw.gz"
         if saved["evaluator"] == "coupled":
             required["model"] = "optimization/supply.json"
-        if name == "integrated":
+        if "optics" in sources:
             required.update(optics="optimization/optics.json", ies="lighting/synthetic-1000cd.ies")
     if any(sources[k] != file_hash(EXAMPLES / p) for k, p in required.items()):
         raise ValueError(f"Different example inputs for {name}")
@@ -129,12 +132,16 @@ def sensor_grids(folder, saved):
     return result
 
 
-def check_sheets(folder, saved):
+def check_sheets(folder, saved, *, energy_first=False):
     """Accept only a PDF bound to the selected model and original schedule."""
-    location = folder.parent / "review" / folder.name
+    tag = "energy-first" if energy_first else folder.name
+    location = folder.parent / "review" / tag
     if not location.resolve().is_relative_to(folder.parent):
         raise ValueError("Expected drawing folder inside the project")
     selected = folder / saved["selected_id"]
+    if energy_first:
+        reference = saved["shared"][saved["selected_id"]]
+        selected = folder / "air" / reference["air"]
     report = json.loads((location / "plan-report.json").read_bytes())
     inspection = json.loads((location / "inspection/report.json").read_bytes())
     for name in ("drawings.pdf", "plan.dxf", "inspection/report.json", "duct-inlets.csv", "terminal-points.csv"):
@@ -142,7 +149,7 @@ def check_sheets(folder, saved):
             raise ValueError("Changed air coordination set")
     observation = location / "inspection/observation.json"
     problem = EXAMPLES / "optimization" / (PROBLEMS[folder.name] + ".json")
-    brief = location.parent / (folder.name + "-brief.json")
+    brief = location.parent / (tag + "-brief.json")
     if (inspection["air"] != "pass" or report["air"] != "pass"
             or file_hash(observation) != inspection["files"]["observation.json"]
             or json.loads(observation.read_bytes()) != json.loads((selected / "model.json").read_bytes())
@@ -191,11 +198,53 @@ def compare_trials(full, limited):
     return len(order)
 
 
-def assemble(output, studies, building=None, sheets=False):
+def compare_schedules(expanded, bundled):
+    """Reconcile each physically identical combination by its five measured bore selections."""
+    def unchanged(case):
+        return {k: v for k, v in case["inputs"].items() if k != "problem"}
+
+    if unchanged(expanded) != unchanged(bundled):
+        raise ValueError("Different physical studies")
+    spec = json.loads((EXAMPLES / "optimization/coupled.json").read_bytes())
+    options = spec["air"]["sizes"]["supply"]["options"]
+    full = {tuple(sorted(r["choices"].items())): r for r in expanded["candidates"]}
+    crosswalk = {}
+    for row in bundled["candidates"]:
+        x = row["choices"].copy()
+        sizes = options[x.pop("duct.supply")]
+        x.update({"duct." + k: "D" + str(round(1000 * v)) for k, v in sizes.items()})
+        other = full[tuple(sorted(x.items()))]
+        if any(row[k] != other[k] for k in ("metrics", "failures", "score")):
+            raise ValueError("Physical results changed for a bundled schedule")
+        crosswalk[row["id"]] = other["id"]
+    return dict(count=len(crosswalk), bundled_id=bundled["selected_id"],
+                expanded_id=crosswalk[bundled["selected_id"]])
+
+
+def priority_sheet(folder, saved, domain):
+    """Reconstruct the example decision to identify the alternate drawing, independent of the browser."""
+    from bsa.optimization.decision import _rank
+    from bsa.optimization.factored import evidence
+
+    prefs = json.loads((EXAMPLES / "optimization/energy-first.json").read_bytes())
+    chosen = _rank(saved, prefs, domain)
+    uid = chosen["selected_id"]
+    if not uid or not evidence(folder, saved, chosen["selection"])["shared"]:
+        raise ValueError("Expected an independently sized alternative with a shared annual request")
+    digest = check_sheets(folder, dict(saved, selected_id=uid), energy_first=True)
+    return dict(id=uid, drawing_digest=digest)
+
+
+def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_first_sheet=False):
     output = Path(output).resolve()
     if not workspace.intake_output(output) or output.suffix.lower() != ".html":
         raise ValueError("Select a new HTML file in the host study workspace")
     cases, surveys = {}, {}
+    if energy_first_sheet and "branches" not in studies:
+        raise ValueError("The energy-first sheet requires the branches study")
+    linked = dict(dwellings)
+    if len(linked) != len(dwellings) or not linked.keys() <= set(studies):
+        raise ValueError("Specify each linked dwelling study once")
     for name in studies:
         if name not in {*PROBLEMS, *CASES} or name in cases:
             raise ValueError("Use unique documented example directory names")
@@ -207,23 +256,40 @@ def assemble(output, studies, building=None, sheets=False):
         rates = exchange_rates([index[k] for k in saved["pareto_ids"]], saved["policy"]["objectives"])
         case = dict(saved, digest=digest, exchange_rates=rates, credit=context(name, folder, saved),
                     trace=progression(saved, index, domain))
-        if name == "integrated":
+        if "optics" in saved["inputs"]:
             case["grids"] = sensor_grids(folder, saved)
-        if sheets and name in ("integrated", "robust"):
+        if name == "branches":
+            mapping = json.loads((folder / "factorization.json").read_bytes())
+            shared = mapping["assignments"]
+            if set(shared) != set(index) or any(
+                set(v) != {"air", "annual"} or not all(re.fullmatch(r"C[0-9]{5}", j) for j in v.values())
+                for v in shared.values()
+            ):
+                raise ValueError("Unrecognized shared job mapping")
+            case.update(shared=shared, counts=mapping["counts"])
+            if energy_first_sheet:
+                case["energy_first"] = priority_sheet(folder, case, domain)
+        if sheets and name in ("integrated", "robust", "branches"):
             case["drawing_digest"] = check_sheets(folder, saved)
         if building and saved["evaluator"] == "roomair":
+            case["height"], _ = mounting.screen(folder, saved, building)
             key = saved["inputs"]["model"]
             if key not in surveys:
                 surveys[key] = floors(building, key)
             case["rooms"] = room_values(folder, saved, surveys[key])
+        if name in linked:
+            case["dwelling"] = dwelling(folder, saved, linked[name], case.get("height"))
         cases[name] = case
     if not cases:
         raise ValueError("Choose at least one completed study")
     if "ternary" in cases and "independent" in cases:
         cases["ternary"]["live_trials"] = compare_trials(cases["ternary"], cases["independent"])
+    if "branches" in cases and "integrated" in cases:
+        cases["branches"]["bundled"] = compare_schedules(cases["branches"], cases["integrated"])
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
     template = template.replace("/* maps */", Path(__file__).with_name("maps.js").read_text(encoding="utf8"))
     template = template.replace("/* budget */", Path(__file__).with_name("budget.js").read_text(encoding="utf8"))
+    template = template.replace("/* choices */", Path(__file__).with_name("choices.js").read_text(encoding="utf8"))
     payload = json.dumps(dict(cases=cases, surveys=surveys), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     with output.open("x", encoding="utf8") as file:
         file.write(template.replace("<!--cases-->", payload.replace("<", r"\u003c")))
@@ -235,5 +301,8 @@ if __name__ == "__main__":
     parser.add_argument("studies", nargs="+")
     parser.add_argument("--building", type=Path, help="Optional original survey to display room polygons")
     parser.add_argument("--sheets", action="store_true", help="Bind the original air coordination sets in review/")
+    parser.add_argument("--energy-first-sheet", action="store_true", help="Also bind review/energy-first to branches")
+    parser.add_argument("--dwelling", nargs=2, metavar=("CASE", "DIRECTORY"), action="append", default=[],
+                        help="Link one verified sibling model directory to the matching dwelling selection")
     args = parser.parse_args()
-    assemble(args.output, args.studies, args.building, args.sheets)
+    assemble(args.output, args.studies, args.building, args.sheets, args.dwelling, args.energy_first_sheet)

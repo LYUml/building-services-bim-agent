@@ -11,7 +11,7 @@ from . import benchmark
 from .policy import assess, keys, validate
 from .search import Frontier, objective_values, solve
 from .study import _manifest, _same
-from .tradeoffs import exchange_rates
+from .tradeoffs import attainment, exchange_rates
 
 
 def _history(saved):
@@ -104,6 +104,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         feasible_count=admissible, pareto_ids=[r["id"] for r in ranked],
         eligible_by_option=available, additional_exclusion_counts=dict(sorted(blocked.items())),
         ranking="lexicographic" if order else "weighted_sum",
+        attainment=attainment(ranked, policy["objectives"], saved["search_complete"]),
         exchange_rates=None if order else exchange_rates(ranked, policy["objectives"]),
         selected_id=best["id"] if best else None, selection=dict(best, score=None) if order and best else best,
         units=domain.units,

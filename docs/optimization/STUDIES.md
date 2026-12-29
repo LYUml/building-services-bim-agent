@@ -158,6 +158,16 @@ Use `--verify` to check solver evidence. A recorded decision alone does not
 recreate the engineering calculations. A new objective can also give a
 different adaptive search path if evaluated from scratch.
 
+Read `attainment` to see whether one feasible design achieves the best
+value in every objective at once. The best value in each coordinate must
+occur somewhere on a finite Pareto front. Each objective reports one such
+witness, its value and the nonnegative gap from the selection in the original
+unit. A minimized objective uses selected minus best. A maximized objective
+uses best minus selected. The joint list retains ties. `trade_off` means
+the individual optima cannot all be attained together in the indicated
+scope. For a partial search, that scope is only the observed alternatives.
+The comparisons use unrounded results, even near solver precision.
+
 The example minimizes electricity with additional limits of 1 K·h on occupied
 degree-hours and 500 lx minimum at the sampled points. Six trials remained
 and C00002 used the least electricity. This epsilon-constraint approach

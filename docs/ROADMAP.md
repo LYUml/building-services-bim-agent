@@ -11,6 +11,11 @@ algorithms, external engines and the evidence behind each integration.
 [Design optimization](optimization/STUDIES.md) connects finite design choices,
 pressure controls and building performance. The selected point depends on
 the supplied objectives, constraints, candidate catalogue and operating cases.
+The [worked studies](../benchmarks/optimization/README.md) cover independent
+duct sizing with lighting and HVAC, room-by-room controls, pressure uncertainty,
+strict priorities and a separate mounting check. Current search bounds apply
+to explicit finite catalogues. Site calibration, system topology, equipment
+availability and construction readiness still require project evidence.
 
 ## Full goal
 

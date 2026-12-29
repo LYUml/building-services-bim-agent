@@ -1,7 +1,27 @@
-"""Switching rates for a finite Pareto set with two varying objectives."""
+"""Individual objective bounds, joint attainment and switching rates on a finite Pareto set."""
 
 from decimal import Decimal, localcontext
 from fractions import Fraction
+
+
+def attainment(ranked, objectives, complete):
+    """A dominated alternative cannot improve a single-coordinate bound on the front."""
+    scope = "finite_catalogue" if complete else "evaluated_candidates_only"
+    if not ranked:
+        return dict(scope=scope, status="no_eligible_design", objectives={}, joint_best_ids=[])
+    selected = ranked[0]["metrics"]
+    bounds = {}
+    for name, goal in sorted(objectives.items()):
+        sign = 1 if goal["sense"] == "min" else -1
+        witness = min(ranked, key=lambda r: sign * r["metrics"][name])
+        optimum = witness["metrics"][name]
+        bounds[name] = dict(
+            sense=goal["sense"], unit=goal["unit"], best_value=optimum, witness_id=witness["id"],
+            selected_shortfall=sign * (selected[name] - optimum) or 0,
+        )
+    joint = [r["id"] for r in ranked
+             if all(r["metrics"][k] == v["best_value"] for k, v in bounds.items())]
+    return dict(scope=scope, status="joint_best" if joint else "trade_off", objectives=bounds, joint_best_ids=joint)
 
 
 def _number(x):

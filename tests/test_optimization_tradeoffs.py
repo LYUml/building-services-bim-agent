@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from bsa.optimization.tradeoffs import exchange_rates
+from bsa.optimization.tradeoffs import attainment, exchange_rates
 
 
 def objectives(x="min", y="min"):
@@ -15,6 +15,27 @@ def objectives(x="min", y="min"):
 
 def rows(points):
     return [dict(id=str(i), metrics=dict(a=x, b=y, fixed=20)) for i, (x, y) in enumerate(points)]
+
+
+def test_individual_bounds_on_the_front_match_full_catalogue_in_both_directions():
+    rng = random.Random(1901)
+    for _ in range(75):
+        data = rows([(rng.randrange(6), rng.randrange(6)) for _ in range(rng.randrange(1, 25))])
+        front = [r for r in data if not any(
+            x["metrics"] != r["metrics"] and x["metrics"]["a"] <= r["metrics"]["a"]
+            and x["metrics"]["b"] >= r["metrics"]["b"] for x in data)]
+        goal = {k: dict(v, unit="m") for k, v in objectives(y="max").items()}
+        report = attainment(front, goal, True)
+        a = min(r["metrics"]["a"] for r in data)
+        b = max(r["metrics"]["b"] for r in data)
+        matches = [r["id"] for r in data if r["metrics"]["a"] == a and r["metrics"]["b"] == b]
+        assert report["joint_best_ids"] == matches
+        assert report["status"] == ("joint_best" if matches else "trade_off")
+        for k, value in (("a", a), ("b", b), ("fixed", 20)):
+            bound = report["objectives"][k]
+            assert bound["best_value"] == value
+            assert data[int(bound["witness_id"])]["metrics"][k] == value
+            assert bound["selected_shortfall"] == abs(value - front[0]["metrics"][k])
 
 
 def test_unsupported_ties_constant_goals_and_direction():

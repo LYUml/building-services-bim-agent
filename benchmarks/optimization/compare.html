@@ -23,6 +23,8 @@ h1,h2,h3,p{margin:0}
 h1{font-size:clamp(27px,3.2vw,40px);letter-spacing:-.04em;font-weight:700}
 h2{font-size:19px}h3{font-size:15px}
 #sub{color:var(--weak);margin:6px 0 16px}
+#mount{margin:0 0 14px;background:#fff0da;padding:12px 16px;border-left:4px solid #b76124;color:#75340f;font-size:14px}
+#mount b{display:block;margin-bottom:3px}
 #info{display:flex;gap:10px 24px;align-items:center;flex-wrap:wrap;background:#e5eae5;padding:10px 16px;border-radius:7px;font-size:14px}
 #info b{font-weight:700}
 button,select,input{font:inherit;color:inherit;max-width:100%;min-width:0}
@@ -46,6 +48,15 @@ hr{border:0;border-top:1px solid var(--line);width:100%;margin:0}
 #bounds label{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:8px;font-size:14px}
 input[type=number]{text-align:right;width:100%;padding:6px}
 #bounds input:invalid{border-color:var(--orange)}
+#choices{display:grid;gap:7px;margin:10px 0}
+#choices label{display:grid;grid-template-columns:minmax(74px,1fr) minmax(135px,1.6fr);gap:6px;align-items:center;font-size:13px}
+#choices select{font-size:13px;width:100%}
+#lockPanel{border-top:1px solid var(--line);padding-top:10px}
+#lockPanel p{margin:7px 0}
+#forced:empty{display:none}
+#forced{font-size:13px;color:var(--accent)}
+#preset{padding:12px;background:#edf6f3;border-radius:7px}
+#preset button{margin:0 0 5px;width:100%}
 #save{align-self:start;font-size:14px}
 #status{font-size:13px;line-height:1.7}
 #reference{font-size:13px;max-width:100%;flex:1;padding:5px 8px}
@@ -70,6 +81,13 @@ td:first-child,th:first-child{text-align:left;padding-left:2px}
 td button{font-size:13px;padding:3px 8px}
 tr.selected{background:var(--light)}
 #links{padding-top:14px;font-size:14px;gap:16px}
+#ideals{margin:13px 0 5px;padding:12px 14px;border-radius:8px;background:#f3f5ef}
+#ideals h3{margin:0 0 6px}
+#ideals button{background:transparent;padding:0;border:0;font-weight:600;text-decoration:underline}
+#ideals button:hover{color:var(--accent)}
+#built .flex{gap:8px 14px;margin-top:10px;font-size:14px}
+#built b{font-size:13px}
+#built small{display:block;margin-top:8px}
 #note{margin:14px 0 0;padding:10px 12px;background:#f9f2e8;border-radius:6px;color:#694225;font-size:13px}
 #lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:23px;margin-top:15px}
 svg{width:100%;height:auto;display:block;margin:6px 0 0}
@@ -77,6 +95,8 @@ svg text{font-family:inherit;fill:var(--weak);font-size:13px}
 svg g[role=button]{cursor:pointer;outline-offset:4px}
 svg g[role=button]:hover circle{stroke:#142f34;stroke-width:2}
 .legend{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%}
+#zoomLabel{display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--accent)}
+#zoomFront{accent-color:var(--accent)}
 #spatial{margin-bottom:16px}
 #maps{display:grid;align-items:center;gap:16px;margin-top:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 #maps.optical{grid-template-columns:8fr 5fr 4fr}
@@ -120,10 +140,12 @@ summary{cursor:pointer;color:var(--accent)}
 <main>
 <nav><div class="brand"><b>BSA</b>建筑性能研究</div><div class="flex"><a id="study">原始报告</a><a id="json">数据明细</a></div></nav>
 <header><h1>建筑机电方案比较</h1><select id="case" aria-label="选择算例"></select></header>
-<p id="sub"></p><div id="info"></div>
+<p id="sub"></p><div id="mount" hidden></div><div id="info"></div>
 <div class="grid">
 <aside>
 <div class="flex between"><h2>调整取舍</h2><button id="reset" class="secondary">恢复原设置</button></div>
+<div id="preset" hidden><button class="green" id="energyFirst">先省电，同耗电时选直管面积较小的方案</button>
+<p class="hint">载入示例条件，最低照度 500 lx，有人时温差积分 ≤ 1 K·h。将清除现有附加限制和固定项。</p></div>
 <select id="mode" aria-label="选择优化目标"></select>
 <div id="knobs"></div>
 <p class="hint" id="explain"></p>
@@ -131,16 +153,22 @@ summary{cursor:pointer;color:var(--accent)}
 <h3>附加限制</h3>
 <div id="bounds"></div>
 <p class="hint">留空即可保留原要求。每次调整只比较已算过且通过原检查的方案。</p>
+<details id="lockPanel"><summary id="lockTitle">固定部分设计</summary>
+<p class="hint">每个选项后的数字是保留其余条件时，可选的方案数。</p>
+<div id="choices"></div>
+<div class="flex"><button class="secondary" id="keepDucts">沿用对照管径</button><button class="secondary" id="release">清除固定项</button></div>
+</details><p id="forced"></p>
 <button class="green" id="save">导出决策条件 ↓</button>
 </aside>
 <section aria-live="polite">
 <div class="flex between"><h2 id="headline"></h2><div class="chip" id="tag"></div></div>
 <p id="design"></p>
 <div id="chips"></div>
+<div id="ideals" hidden></div>
 <div class="flex between"><label id="referenceName" for="reference">差值对照</label><select id="reference"></select><small id="status"></small></div>
 <p id="referenceNote"></p>
 <div class="scroll"><table id="compare"></table></div>
-<div id="links" class="flex"></div><p id="note" hidden></p>
+<div id="links" class="flex"></div><div id="built"></div><p id="note" hidden></p>
 </section>
 </div>
 <section id="spatial" hidden>
@@ -150,7 +178,8 @@ summary{cursor:pointer;color:var(--accent)}
 <section>
 <div class="flex between"><h2>还有哪些可选方案？</h2><small id="front"></small></div>
 <div id="lower"><div>
-<div class="flex" id="legend"></div>
+<div class="flex between"><div class="flex" id="legend"></div>
+<label class="hint" id="zoomLabel"><input type="checkbox" id="zoomFront" aria-controls="plot">只看前沿并放大</label></div>
 <svg id="plot" viewBox="0 0 525 306" role="group" aria-label="符合要求的方案散点图"></svg>
 <p class="hint">各点代表通过筛选的方案，坐标相同的点会重合。前沿按当前全部目标计算。点击点或表格中的编号可比较方案。</p>
 </div><div>
@@ -191,6 +220,7 @@ function fmt(n){return n===0?"0":Math.abs(n)<0.01?n.toPrecision(3):n.toLocaleStr
 const delta=v=>(v>0?"+":"")+fmt(v);
 const labels={
  "integrated":"三室联合设计 · 照明、风管与温控","binary":"住宅 · 七个房间分别调温，双档穷举",
+ "branches":"三室联合设计 · 五段风管独立选径、照明与温控",
  "ternary":"住宅 · 七个房间分别调温，三档穷举",
  "grouped":"住宅 · 三组独立供暖","independent":"住宅 · 七区三档，限次搜索","swiss":"住宅 · 设备选型与统一温控",
  "robust":"风管 · 三种运行条件","air-current":"风管 · 名义工况",
@@ -217,12 +247,16 @@ const visible=(row,k)=>fmt(value(row,k));
 function describe(row){
  const c=row.choices,parts=[];
  if(c["duct.supply"])parts.push(({base:"基准管径",compact:"紧凑管径",medium:"中等管径",small:"小管径"})[c["duct.supply"]]||c["duct.supply"]);
+ if(c["duct.oa1"]){
+   const d=k=>c["duct."+k].slice(1);
+   parts.push("两段主风管 "+d("oa1")+" / "+d("oa2")+" mm","办公室、东室、附室支管 "+["west","east","annex"].map(d).join(" / ")+" mm");
+ }
  if(air){
   parts.push("主干 / 北支 / 南支管径 "+["trunk","north","south"].map(k=>c["duct."+k].replace(/^D/,"")).join(" / ")+" mm");
   parts.push(c.fan_control==="reset"?"风压重设":"定压控制");
  }
  if(c.lighting)parts.push(({dense:"34 盏密布",distributed:"17 盏分散布置",linear:"17 盏线性布置",base:"照明 12 W/m²",efficient:"照明 6 W/m²"})[c.lighting]||c.lighting);
- if(room)parts.push(c.equipment==="minimum"?"最低合格容量档":"放大一档");
+ if(room)parts.push(c.equipment==="minimum"?"按负荷选的容量档":"放大一档");
  if(c.heating)parts.push("供暖 "+(room?({warm:23,base:22.8,reference:22})[c.heating]:(c.heating==="base"?20:18))+"°C");
  const byHeat={};
  for(const [key,v] of Object.entries(c)){
@@ -235,25 +269,41 @@ function describe(row){
  return parts.join(" · ");
 }
 function init(){
+ $("zoomFront").checked=false;
  folder=$("case").value;study=cases[folder];room=study.evaluator==="roomair";air=study.evaluator==="air";
  goals=Object.keys(study.policy.objectives);baseline=study.candidates[0];extra=[];settings=[];
  axes=air?[goals.find(k=>k.includes("kwh")),"duct_surface_m2"]:["electricity_kwh",room?"awake_discomfort_h":"occupied_discomfort_kh"];
- clear("reference");
+ const ref=clear("reference");
+ const shortcut=study.bundled?.expanded_id;
  for(const row of study.candidates){
    const initial=row===baseline;
    if(!row.feasible&&!initial)continue;
    const heat=Object.entries(row.choices).filter(([k])=>k.startsWith("heating."));
    const uniform=heat.length&&heat.every(([,v])=>v==="warm");
-   const label=initial?"原基准":uniform?"七区供暖 23°C":row.id===study.selected_id?"原首选":visible(row,axes[0])+" "+units(axes[0])+" · "+visible(row,axes[1])+" "+units(axes[1]);
-   opt("reference",row.id,row.id+" · "+label);
+   if(study.candidates.length>500&&!initial&&!uniform&&row.id!==shortcut&&row.id!==study.selected_id&&!study.pareto_ids.includes(row.id))continue;
+   const label=initial?"原基准":uniform?"七区供暖 23°C":row.id===shortcut?"整套选径的首选":row.id===study.selected_id?"原首选":visible(row,axes[0])+" "+units(axes[0])+" · "+visible(row,axes[1])+" "+units(axes[1]);
+   const option=add(ref,"option",row.id+" · "+label);option.value=row.id;
+   if((uniform||row.id===shortcut||row.id===study.selected_id)&&!initial)ref.insertBefore(option,ref.children[1]||null);
  }
+ ref.selectedIndex=0;
  $("reference").onchange=()=>{baseline=study.candidates.find(r=>r.id===$("reference").value);compute()};
  $("study").href=folder+"/report.html";$("json").href=folder+"/search.json";
  $("sub").textContent=air?"固定路径和送风量，比较管径与风压控制。分档电耗只覆盖给定运行时段。":
  room?"Swiss Dwellings 14870 · 两层，七个服务房间，共 109.23 m²。采用苏黎世气象和假设的机电系统。"+(folder==="swiss"?"较高风速只作敏感性分析。":"两种风速下每个房间的清醒时段舒适率都须达到 80%。"):
  "三间假设房间，共 102 m²。芝加哥气象，全年 8,760 小时。"+(study.inputs.optics?"每种布灯经过 102 个测点的人工照明模拟。":"照明采用假设的单位面积功率。");
+ if(study.counts)$("sub").textContent+=" 逐一核对 "+fmt(study.counts.air_designs)+" 种管径组合，"+fmt(study.counts.air_passing)+" 种通过风管检查。全年模型输入完全相同的方案共用计算，共 "+fmt(study.counts.annual_requests)+" 种热工输入。";
+ const mount=clear("mount");mount.hidden=!room;
+ if(room){
+   const check=study.height;
+   if(check?.status==="fail"){
+     const bad=Object.values(check.circuits).filter(c=>c.status==="fail");
+     const bound=Math.max(...bad.map(c=>c.upper_bound_mm));
+     add(mount,"b","安装受阻 · 在原性能筛查基础上加入安装高度限制后，已评估方案中剩余 "+check.remaining_count+" 个");
+     add(mount,"span",bad.length+" 个房间的室内机底面最高只能到 "+fmt(bound)+" mm，低于厂家要求的 "+fmt(check.minimum_base_mm)+" mm。原始层高可能含默认值，吊顶上方空间未经现场核实。下方仅比较运行性能，不能据此安装。依据为 Daikin 4P550955-1D 第 21 页。");
+   }else add(mount,"b",check?"安装高度仅做了必要条件筛查，仍需现场复核。":"尚未检查室内机安装高度，下方仅比较运行性能。");
+ }
  $("hash").textContent="search.json SHA-256  "+study.digest;$("source").textContent=study.policy.source+" "+study.credit;
- $("formula").textContent="每个目标值先除以参考尺度，再乘以权重。最大化目标取负值。仅对满足约束的非支配方案求加权和，分数越小越优，同分按计算顺序选取。改变优先级不改变已模拟的样本，也不会预测未算过的方案。";
+ $("formula").textContent="加权模式先将各目标值除以参考尺度，再乘以权重。最大化目标取负值。仅对满足约束的非支配方案求加权和，分数越小越优。顺序模式按所列目标逐项比较原始值。仍相同时按计算顺序选取。调整优先级只影响现有样本，不预测未模拟的方案。";
  clear("mode");opt("mode","","多目标加权");
  clear("knobs");
  for(const k of goals){
@@ -268,6 +318,10 @@ function init(){
    add(label,"small","参考尺度 "+fmt(g.scale*factor(k))+" "+units(k)+(fixed?" · 所有原可行方案相同":""));
    settings.push({k,g,slider,output});
  }
+ for(const first of goals)for(const next of goals){
+   if(first!==next)opt("mode","order/"+first+"/"+next,"先比"+nameOf(first)+"，再比"+nameOf(next));
+ }
+ $("preset").hidden=!study.inputs.optics;
  clear("bounds");
  const limits=air?[["duct_surface_m2","<="],[study.units.worst_pressure_margin_pa?"worst_pressure_margin_pa":"pressure_margin_pa",">="]]:
  [[axes[1],"<="],[axes[0],"<="],["minimum_lux",">="],["min_sensitivity_fraction",">="],["duct_surface_m2","<="],["peak_electric_kw","<="]];
@@ -278,6 +332,7 @@ function init(){
    const input=add(label,"input");input.type="number";input.placeholder="不限";input.step="any";input.oninput=compute;
    extra.push({k,op,input});
  }
+ setupChoices();
  switches();
  budgetAnalysis();
  compute();
@@ -300,7 +355,7 @@ function switches(){
  for(const id of r.unsupported_ids){
   const r0=study.candidates.find(v=>v.id===id);
   add(buttons,"button",id+" · ≤ "+visible(r0,"awake_discomfort_h")+" 房间小时").onclick=()=>{
-    $("mode").value="electricity_kwh";
+    $("mode").value="electricity_kwh";releaseChoices();
     for(const {k,input} of extra)input.value=k==="awake_discomfort_h"?r0.metrics[k]:"";
     compute();$("headline").scrollIntoView({block:"center"});
   };
@@ -311,13 +366,29 @@ function dominates(a,b){
  for(let i=0;i<a.length;i++){if(a[i]>b[i])return false;if(a[i]<b[i])strict=true}
  return strict;
 }
+function nondominated(rows){
+ const unique=new Map();
+ for(const r of rows){
+  const key=JSON.stringify(r.vec);
+  if(!unique.has(key))unique.set(key,[]);
+  unique.get(key).push(r);
+ }
+ let groups=[];
+ for(const g of unique.values()){
+  if(groups.some(b=>dominates(b[0].vec,g[0].vec)))continue;
+  groups=groups.filter(b=>!dominates(g[0].vec,b[0].vec));
+  groups.push(g);
+ }
+ return groups.flat();
+}
 function compute(){
  const single=$("mode").value,objectives={},rules=[];
+ const order=single.startsWith("order/")?single.split("/").slice(1):null;
  $("knobs").hidden=!!single;
  $("knobs").style.display=single?"none":"";
- $("explain").textContent=single?"其他目标仍在对照表中，可以为它们增加限制。":"权重越高，越看重这个目标。参考尺度用于比较不同单位的变化。";
+ $("explain").textContent=order?"第一项完全相同时才比较第二项。按未舍入的数值排序。":single?"其他目标仍在对照表中，可以为它们增加限制。":"权重越高，越看重这个目标。参考尺度用于比较不同单位的变化。";
  for(const {k,g,slider,output} of settings){
-   if(single&&k!==single)continue;
+   if(order?!order.includes(k):single&&k!==single)continue;
    const weight=single?1:+(g.weight*10**Number(slider.value)).toPrecision(4);
    objectives[k]={...g,weight};output.textContent=weight+" ×";
  }
@@ -326,26 +397,38 @@ function compute(){
    if(input.value!=="")rules.push({metric:k,op,value:input.valueAsNumber/factor(k),unit:study.units[k],source:"Illustrative decision view on "+folder+". User-adjusted limit."});
  }
  preference={schema:"bsa.decision/1",ledger_sha256:study.digest,source:"Interactive sensitivity for "+folder+". Preserve every original exclusion.",objectives,additional_constraints:rules};
- eligible=bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
+ if(order)preference.priority_order=order;
+ eligible=applyChoices(bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value)));
  for(const row of eligible){
    row.vec=Object.keys(objectives).map(k=>row.metrics[k]*(objectives[k].sense==="min"?1:-1));
-   row.total=Object.values(objectives).reduce((v,g,i)=>v+row.vec[i]/g.scale*g.weight,0);
+   row.total=!single&&settings.every(s=>+s.slider.value===0)?row.score:Object.values(objectives).reduce((v,g,i)=>v+row.vec[i]/g.scale*g.weight,0);
  }
- front=eligible.filter(a=>!eligible.some(b=>dominates(b.vec,a.vec))).sort((a,b)=>a.total-b.total||a.id.localeCompare(b.id));
+ const sourceFront=new Set(study.pareto_ids);
+ const pool=single||rules.length||preference.fixed_choices?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
+ function rank(a,b){
+   if(!order)return a.total-b.total;
+   for(const k of order){
+     const diff=a.metrics[k]-b.metrics[k];
+     if(diff)return objectives[k].sense==="min"?diff:-diff;
+   }
+   return 0;
+ }
+ front=pool.sort((a,b)=>rank(a,b)||a.id.localeCompare(b.id));
  choice=front[0];$("save").disabled=bad;
+ showIdeals(objectives,order);
  const info=clear("info");
  add(info,"b",study.search_complete?"已穷举规定选项":"仅比较已评估样本",""+(study.search_complete?"":"warn"));
  add(info,"span","已算 "+study.evaluated_count+" / "+fmt(study.space_size));
- add(info,"span","原有可行方案 "+study.feasible_count);
- add(info,"span","当前可选 "+eligible.length);add(info,"span","前沿 "+front.length);
+ add(info,"span","通过原性能筛查 "+study.feasible_count);
+ add(info,"span",(room?"当前性能筛选剩余 ":"当前可选 ")+eligible.length);add(info,"span","前沿 "+front.length);
  add(info,"span","原首选 "+(study.selected_id||"无"));
  $("headline").textContent=bad?"请检查输入的限制":choice?"当前首选  "+choice.id:"没有满足条件的方案";
  $("tag").textContent=choice?choice.id===study.selected_id?"与原首选相同":"选择已改变":"未选出";
  $("design").textContent=choice?describe(choice):"可以放宽附加限制或恢复原设置。原算例的检查始终保留。";
- $("status").textContent=baseline.feasible?"通过原检查":"未通过原检查";
+ $("status").textContent=baseline.feasible?"通过原性能检查":"未通过原性能检查";
  $("status").className=baseline.feasible?"":"warn";
  $("referenceNote").textContent=baseline.id===study.baseline_id?"差值为当前首选减去原基准。可切换对照方案，排序和导出条件保持不变。":"对照方案 · "+describe(baseline)+"。仅改变页面差值。";
- const chips=clear("chips"),comparisons=clear("compare"),links=clear("links");
+ const chips=clear("chips"),comparisons=clear("compare"),links=clear("links"),built=clear("built");
  $("note").hidden=true;
  if(choice){
   for(const k of [...axes,...goals.filter(k=>!axes.includes(k))]){
@@ -360,17 +443,39 @@ function compute(){
   }
   const link=(name,path)=>{add(links,"a",name).href=folder+"/"+choice.id+"/"+path};
   if(room){link("分房间结果","zones.csv");link("布置与设备","plan.json")}
-  if(air||study.evaluator==="coupled"){link("打开 IFC","model.ifc");link("风压计算","pressure.json")}
-  if(study.drawing_digest&&choice.id===study.selected_id){
-    add(links,"a","A3 协调图册").href="review/"+folder+"/drawings.pdf";
-    add(links,"a","DXF 平面图").href="review/"+folder+"/plan.dxf";
+  const shared=study.shared&&![study.baseline_id,study.selected_id].includes(choice.id)?study.shared[choice.id]:null;
+  if(shared){
+   add(links,"a","打开 IFC").href=folder+"/air/"+shared.air+"/model.ifc";
+   add(links,"a","风压计算").href=folder+"/air/"+shared.air+"/pressure.json";
+   add(links,"a","共用的全年指标").href=folder+"/annual/"+shared.annual+"/result.json";
+  }else if(air||study.evaluator==="coupled"){link("打开 IFC","model.ifc");link("风压计算","pressure.json")}
+  const drawing=study.energy_first?.id===choice.id?"energy-first":study.drawing_digest&&choice.id===study.selected_id?folder:null;
+  if(drawing){
+    add(links,"a","A3 协调图册").href="review/"+drawing+"/drawings.pdf";
+    add(links,"a","DXF 平面图").href="review/"+drawing+"/plan.dxf";
   }
-  if(!air)link("全年指标",study.evaluator==="coupled"?"annual/result.json":"result.json");
+  if(!air&&!shared)link("全年指标",study.evaluator==="coupled"?"annual/result.json":"result.json");
+  if(study.dwelling&&choice.id===study.selected_id){
+   if(study.dwelling.installation_sha256)add(links,"a","核对安装限制").href=study.dwelling.directory+"/installation.json";
+   if(study.dwelling.book){
+     add(links,"a","选型、平面与剖面 · "+study.dwelling.book.pages+" 页").href=study.dwelling.directory+"/drawings.pdf";
+     add(links,"a","房间明细与安装检查").href=study.dwelling.directory+"/book/rooms.csv";
+   }
+   for(const f of study.dwelling.floors){
+    const row=add(built,"div",null,"flex"),dir=study.dwelling.directory+"/"+f.folder+"/";
+    add(row,"b","楼层 "+f.label);
+    add(row,"a","A3 图册 · "+f.pages+" 页").href=dir+"drawings/drawings.pdf";
+    for(const [text,k,ext] of [["IFC","ifc","ifc"],["SketchUp","sketchup","skp"],["Blender","blender","blend"]])
+      add(row,"a",text).href=dir+"models/"+k+"/model."+ext;
+   }
+   add(built,"small","室内机和送回风短管的协调图。室外机、冷媒管、排水、电源和检修空间仍需另行核对。");
+  }
   const notes=[];
+  if(study.bundled)notes.push("整套选径的 "+study.bundled.count+" 组结果均已对上。选择 "+study.bundled.expanded_id+" 作对照，可比较原整套选径的首选。");
   if(!baseline.feasible)notes.push("原基准未满足全部检查，差值仅用于比较。");
   else if(!eligible.includes(baseline))notes.push("对照方案不符合本次附加限制。");
   if(!study.search_complete)notes.push("本次搜索达到预算上限，仍有未评估的组合。");
-  const ties=front.filter(row=>row!==choice&&row.total===choice.total);
+  const ties=front.filter(row=>row!==choice&&rank(row,choice)===0);
   if(ties.length)notes.push("另有 "+ties.length+" 个同分方案，按原计算顺序选取。");
   if(study.inputs.optics)notes.push("照明、空调和新风用电已计入总电量。合成灯具未做眩光和日光评估。");
   if(!room&&!air&&value(choice,"occupied_discomfort_kh")<0.01)notes.push("低于 0.01 K·h 的积分接近零，微小差异不宜解读为舒适性改善。");
@@ -378,11 +483,34 @@ function compute(){
   $("note").hidden=!notes.length;$("note").textContent=notes.join(" ");
  }
  spatial();
- draw();
- list();
+ const plotAxes=order||axes;
+ draw(plotAxes);
+ list(plotAxes);
 }
 /* maps */
 /* budget */
+/* choices */
+function showIdeals(objectives,order){
+ const panel=clear("ideals"),keys=order||Object.keys(objectives);
+ panel.hidden=!choice||keys.length<2;
+ if(panel.hidden)return;
+ const rows=keys.map(k=>{
+   const sign=objectives[k].sense==="min"?1:-1;
+   const best=front.reduce((a,b)=>sign*b.metrics[k]<sign*a.metrics[k]?b:a);
+   return {k,best,gap:sign*(choice.metrics[k]-best.metrics[k])*factor(k)};
+ });
+ const together=rows.every(r=>r.gap===0);
+ const scope=study.search_complete?"当前可选范围内":"已评估样本中";
+ add(panel,"h3",scope+(together?"，同一方案能同时达到各项最优值":"，没有一个方案能同时达到各项最优值"));
+ const table=add(add(panel,"div",null,"scroll"),"table");
+ line(table,["优化目标","单项最优值","首选差距","示例编号"],"th");
+ for(const {k,best,gap} of rows){
+   const tr=line(table,[keyTitle(k),visible(best,k),fmt(gap)+(gap&&units(k)==="%"?" 个百分点":""),""]);
+   const button=add(tr.children[3],"button",best.id);
+   button.onclick=()=>{inspect(best);$("detail").scrollIntoView({block:"center"})};
+ }
+ add(panel,"small","差距越小越好。按未舍入值判断。点击编号可核对该方案在其他目标上的表现。");
+}
 function line(table,values,cell="td"){
  const tr=add(table,"tr");
  for(const v of values)add(tr,cell,v);
@@ -397,10 +525,14 @@ function inspect(row){
  if(room)add(info,"p","较高风速最低通过率 "+visible(row,"min_sensitivity_fraction")+"%");
  if(row!==baseline){
    const b=add(info,"button","用 "+row.id+" 作对照","secondary");
-   b.onclick=()=>{$("reference").value=row.id;$("reference").onchange();$("reference").scrollIntoView({block:"center"})};
+   b.onclick=()=>{
+    const r=$("reference");r.value=row.id;
+    if(!r.value){opt("reference",row.id,row.id+" · 手选对照");r.value=row.id}
+    r.onchange();r.scrollIntoView({block:"center"});
+   };
  }
 }
-function list(){
+function list(axes){
  const t=clear("table");
  $("front").textContent="当前非支配方案 "+front.length+" 个 · 按偏好排序";
  line(t,["前沿编号",...axes.map(keyTitle),...goals.filter(k=>!axes.includes(k)).map(keyTitle)],"th");
@@ -411,9 +543,12 @@ function list(){
  }
  inspect(choice);
 }
-function draw(){
+function draw(axes){
  const legend=clear("legend"),plot=clear("plot");
+ const zoom=$("zoomFront").checked,points=zoom?front:eligible;
+ plot.setAttribute("aria-label",zoom?"非支配方案散点图":"符合要求的方案散点图");
  for(const [color,title] of [["#b9521d","首选"],["#08766c","其他前沿"],["#96a8a6","其余可选"]]){
+  if(zoom&&title==="其余可选")continue;
   const l=add(legend,"small");add(l,"i","","legend").style.background=color;add(l,"span",title);
  }
  const svg=(parent,tag,attr,text)=>{
@@ -422,9 +557,9 @@ function draw(){
   if(text!=null)e.textContent=text;parent.append(e);return e;
  };
  const txt=(x,y,t,anchor="middle")=>svg(plot,"text",{x,y,"text-anchor":anchor},t);
- if(!eligible.length){txt(262,140,"没有满足条件的点");return}
+ if(!points.length){txt(262,140,"没有满足条件的点");return}
  const spans=axes.map(k=>{
-   const v=eligible.map(r=>value(r,k)),lo=Math.min(...v),hi=Math.max(...v);
+   const v=points.map(r=>value(r,k)),lo=Math.min(...v),hi=Math.max(...v);
    const pad=(hi-lo||Math.abs(hi)*.05||1)*.06;
    return [Math.max(0,lo-pad),hi+pad];
  });
@@ -438,8 +573,13 @@ function draw(){
   txt(67,py+5,fmt(sample(1,j)),"end");
   txt(px,265,fmt(sample(0,j)));
  }
- const tier=r=>r===choice?2:front.includes(r)?1:0;
- for(const row of [...eligible].sort((a,b)=>tier(a)-tier(b))){
+ const leading=new Set(front),tier=r=>r===choice?2:leading.has(r)?1:0;
+ const markers=new Map();
+ for(const row of points){
+  const key=axes.map(k=>value(row,k)).join("+");
+  if(!markers.has(key)||tier(row)>tier(markers.get(key)))markers.set(key,row);
+ }
+ for(const row of [...markers.values()].sort((a,b)=>tier(a)-tier(b))){
   const n=tier(row),label=[row.id,...axes.map(k=>visible(row,k)+" "+units(k))].join(" · ");
   const g=svg(plot,"g",{tabindex:0,role:"button","aria-label":label});
   svg(g,"title",{},label);
@@ -459,6 +599,14 @@ function openCase(){
 }
 $("reset").onclick=init;$("case").onchange=()=>{history.replaceState(null,"","#"+$("case").value);init()};
 $("mode").onchange=compute;
+$("zoomFront").onchange=()=>draw(preference.priority_order||axes);
+$("energyFirst").onclick=()=>{
+ releaseChoices();
+ $("zoomFront").checked=true;
+ $("mode").value="order/electricity_kwh/duct_surface_m2";
+ for(const {k,input} of extra)input.value=k==="occupied_discomfort_kh"?1:k==="minimum_lux"?500:"";
+ compute();
+};
 window.onhashchange=openCase;
 openCase();
 </script>
