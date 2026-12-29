@@ -44,7 +44,11 @@ def compare_spaces(source, reopened, *, measure, length_limit, area_limit):
         differences=differences,
         rooms=metrics,
         limits=dict(length_m=length_limit, area_m2=area_limit),
-        omitted=dict(elements=len(source.elements), ports=sum(len(e.ports) for e in source.elements)),
+        omitted=dict(
+            elements=len(source.elements),
+            ports=sum(len(e.ports) for e in source.elements),
+            **({"architecture": len(source.architecture)} if source.architecture else {}),
+        ),
         terminal_locations=locate_terminals(source, footprints, boundary_m=length_limit),
         simulation_executed=False,
         design_accepted=False,

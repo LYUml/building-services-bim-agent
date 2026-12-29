@@ -39,7 +39,7 @@ def _register(path, frame):
 
 
 def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context, schedules, details):
-    from .model_plan import compose
+    from .model_plan import compose, cut
     from .model_plan.page import LAYERS
 
     register, register_hash = _register(sheet, frame)
@@ -83,7 +83,7 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         "plan.json": record(root, "plan.json", spec, verify),
     }
     drawing, plot, artifacts = plan_files.draw(
-        root, "plan", spec, bar, schedule["labels"], verify, layers=LAYERS
+        root, "plan", spec, bar, schedule["labels"], verify, layers=cut.layers(model, LAYERS)
     )
     files.update(artifacts)
     summary = dict(

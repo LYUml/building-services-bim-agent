@@ -4,8 +4,11 @@ from ...readback import envelopes
 from ...readback.model import identifier, point
 
 APP = "BSA_MODEL_1"
+BUILDING = "BSA architectural profiles"
 TEXT = {
     *envelopes.TEXT,
+    "source_uid",
+    "part_kind",
     "kind",
     "frame",
     "uid",

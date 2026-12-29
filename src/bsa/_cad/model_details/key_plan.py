@@ -21,6 +21,12 @@ def draw(sheet, model, view, issues):
     def p(v):
         return (375 + unit * (v[0] - (x0 + x1) / 2), 258 + unit * (v[1] - (y0 + y1) / 2))
 
+    if model.architecture:
+        from ..model_plan.cut import visible
+
+        for part in visible(model):
+            if part.kind == "wall":
+                sheet.path([p(v) for v in part.loops_m[0]], "A-KEY", part.uid, closed=True)
     for room in sorted(model.spaces, key=lambda r: r.uid):
         for ring in room.loops_m:
             sheet.path([p(v) for v in ring], "A-KEY", room.uid, closed=True)

@@ -73,6 +73,7 @@ def compare(before: Model, after: Model, *, precision=None):
     result.compare((), "frame", before.frame, after.frame)
     result.objects((), "elements", before.elements, after.elements)
     result.objects((), "spaces", before.spaces, after.spaces)
+    result.objects((), "architecture", before.architecture, after.architecture)
     return dict(
         status="changed" if result.changes else "preserved",
         precision=result.precision,

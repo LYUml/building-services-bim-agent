@@ -2,7 +2,16 @@
 
 from collections import defaultdict
 
-from ...readback import SCHEMA, Element, Model, Port, Space, envelopes, to_document
+from ...readback import (
+    SCHEMA,
+    ArchitecturalPart,
+    Element,
+    Model,
+    Port,
+    Space,
+    envelopes,
+    to_document,
+)
 from ...readback.model import number
 from .inspection import (
     check_envelope,
@@ -88,12 +97,12 @@ def read_scene(scene):
             if kind == "port" and obj.type != "EMPTY":
                 raise ValueError("Expected an empty connector object")
             children[obj.parent][kind].append(obj)
-        elif kind not in ("element", "space") or obj.parent:
+        elif kind not in ("element", "space", "architecture") or obj.parent:
             raise ValueError("Unknown or nested Blender root object: " + obj.name)
-    elements, rooms = [], []
+    elements, rooms, parts = [], [], []
     native = {}
     for obj, kind in tags.items():
-        if kind not in ("element", "space"):
+        if kind not in ("element", "space", "architecture"):
             continue
         info = dict(object=obj.name, kind=kind)
         native[obj["bsa_uid"]] = info
@@ -101,10 +110,22 @@ def read_scene(scene):
             elements.append(_element(obj, children[obj], scale, tags, info))
         else:
             loops, height = read_profile(obj, scale)
-            rooms.append(
-                Space(**_values(obj, "uid", "name", "number", "area_m2"), loops_m=loops, height_m=height)
+            profile = Space(
+                **_values(obj, "uid", "name", "number", "area_m2"), loops_m=loops, height_m=height
             )
-    model = Model(frame=scene["bsa_frame"], elements=tuple(elements), spaces=tuple(rooms))
+            if kind == "architecture":
+                parts.append(
+                    ArchitecturalPart.from_profile(
+                        profile, kind=obj["bsa_part_kind"], source_uid=obj["bsa_source_uid"]
+                    )
+                )
+            else:
+                rooms.append(profile)
+    if scene.get("bsa_architecture_count", 0) != len(parts):
+        raise ValueError("Missing or unexpected Blender architectural profiles")
+    model = Model(
+        frame=scene["bsa_frame"], elements=tuple(elements), spaces=tuple(rooms), architecture=tuple(parts)
+    )
     return dict(
         model=to_document(model),
         native=native,

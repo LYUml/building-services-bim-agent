@@ -85,6 +85,11 @@ def diffuser(q_lps, mm, table):
 
 
 def hydraulic(device, span, b, *, terminal="TMRA"):
+    return hydraulic_path(device, span - 0.52 - 0.9, b, terminal=terminal)
+
+
+def hydraulic_path(device, length, b, *, terminal="TMRA"):
+    """Use the complete clear duct length of both legs of a room circuit."""
     limits = b["limits"]
     q = device[5]
     d = device[8] * 0.001
@@ -99,7 +104,6 @@ def hydraulic(device, span, b, *, terminal="TMRA"):
     elif terminal != "TMRA":
         raise ValueError("Alternative terminal requires a split-system brief")
     t50, terminal_pa = diffuser(q, device[8], table)
-    length = span - 0.52 - 0.9
     v = q * 0.001 / (math.pi * d * d / 4)
     pressure = (
         (limits["friction_factor"] * length / d + limits["k"])

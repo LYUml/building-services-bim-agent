@@ -8,7 +8,7 @@ from .tables import STATE, quantity, tables
 TITLE = "AIR DISTRIBUTION PLAN"
 
 
-def _legend(sheet, floor):
+def _legend(sheet, floor, cut=None):
     t = sheet.text
     t(339.5, 284.5, "LEGEND", 2.65, bold=True)
     sheet.line((337, 282), (413, 282))
@@ -24,7 +24,9 @@ def _legend(sheet, floor):
         ("UNRESOLVED INTERFACE", "pending"),
         ("JOINT FAULT", "fail"),
     ]
-    if floor and floor["openings"]:
+    if cut:
+        rows.extend([("DOOR OPENING", "door"), ("WINDOW OPENING", "window")])
+    elif floor and floor["openings"]:
         rows.extend([("DOOR   /   NOMINAL WIDTH", "door"), ("WINDOW   /   NOMINAL WIDTH", "window")])
     # Keep a gap between the two larger point symbols at the head of the key.
     step = 49 / (len(rows) - 2)
@@ -56,17 +58,28 @@ def _notes(sheet, schedule, geometry, review, counts):
     checked = sum(r["status"] != "unscoped" for r in schedule["terminals"])
     centre = sum(r["reason"] == "centreline_only" for r in geometry["issues"])
     entries = len(schedule["terminals"])
+    coverage = f"{checked} OF {entries} TERMINALS SCHEDULED." if review else "DESIGN DUTIES NOT PROVIDED."
+    circuits = schedule.get("room_circuits")
+    if circuits and {r["supply"] for r in circuits} == {
+        r["uid"] for r in schedule["terminals"] if r["status"] != "unscoped"
+    }:
+        coverage = "TARGET FLOWS APPLY TO SUPPLY ONLY."
     note = f"{centre} DUCTS SHOWN BY AXIS ONLY." if centre else "REFER TO THE MODEL SCHEDULE."
-    nominal = bool(schedule.get("floor", {}).get("openings"))
+    cut = schedule.get("architectural_cut")
+    nominal = bool(cut or schedule.get("floor", {}).get("openings"))
     if any(row.get("box") for group in ("terminals", "equipment") for row in schedule[group]):
         note = "DEVICE BOXES ARE SPACE ALLOWANCES."
     lines = (
         "DIMENSIONS IN mm. DO NOT SCALE.",
         "Z IN m ABOVE PROJECT DATUM.",
         "AIR QUANTITIES IN L/s.",
-        "OUTLINES SHOW SPACE BOUNDARIES.",
+        (
+            f"WALL CUT AT {cut['above_floor_m']:.2f} m ABOVE FLOOR."
+            if cut
+            else "OUTLINES SHOW SPACE BOUNDARIES."
+        ),
         "FITTINGS AND OPENINGS SCHEMATIC." if nominal else "FITTINGS AND SYMBOLS SCHEMATIC.",
-        f"{checked} OF {entries} TERMINALS SCHEDULED." if review else "DESIGN DUTIES NOT PROVIDED.",
+        coverage,
         f"{len(counts['open_ports'])} OPEN PORTS IN SOURCE MODEL.",
         note,
     )
@@ -118,7 +131,7 @@ def _view(sheet, review, geometry, floor):
 def decorate(sheet, schedule, geometry, review, counts, register, source, *, pages=1):
     draw_border(sheet)
     tables(sheet, schedule, geometry, review)
-    _legend(sheet, schedule.get("floor"))
+    _legend(sheet, schedule.get("floor"), schedule.get("architectural_cut"))
     _notes(sheet, schedule, geometry, review, counts)
     draw_title_block(sheet, register, source, discipline="MECHANICAL SERVICES", title=TITLE, pages=pages)
     _view(sheet, review, geometry, schedule.get("floor"))

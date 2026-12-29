@@ -5,7 +5,7 @@ from uuid import uuid4
 from ...readback import envelopes
 from ...readback.primitives import body_spec, ensure_writable
 from . import rooms
-from .attributes import DOCUMENT, ELEMENT, FRAME, PORT, PROFILE, engine, tag
+from .attributes import BUILDING, DOCUMENT, ELEMENT, FRAME, PORT, PROFILE, engine, tag
 from .geometry import curve, envelope, validate_solid
 
 
@@ -13,6 +13,8 @@ def _layers(r, doc):
     layers = {}
     for name, color in (
         ("A-ROOM", (155, 165, 181)),
+        ("A-BUILDING", (184, 182, 173)),
+        ("A-REFERENCE", (162, 180, 197)),
         ("BSA-OBJECT", (10, 60, 80)),
         ("M-AXIS", (41, 80, 120)),
         ("M-PORT", (226, 130, 22)),
@@ -21,7 +23,7 @@ def _layers(r, doc):
     ):
         layer = r.Layer()
         layer.Name = name
-        layer.Visible = name != "BSA-UNPLACED"
+        layer.Visible = name not in ("BSA-UNPLACED", "A-REFERENCE")
         layer.Color = (*color, 255)
         layers[name] = doc.Layers.Add(layer)
     return layers
@@ -37,6 +39,8 @@ def write(model, target, *, host):
     doc.Settings.ModelUnitSystem = r.UnitSystem.Meters
     doc.Strings[DOCUMENT] = PROFILE
     doc.Strings[FRAME] = model.frame
+    if model.architecture:
+        doc.Strings[BUILDING] = str(len(model.architecture))
     layers = _layers(r, doc)
 
     def attrs(layer, name):
@@ -87,6 +91,9 @@ def write(model, target, *, host):
             )
             if doc.Objects.AddPoint(*(p.origin_m or (0, 0, 0)), a) != ids[key]:
                 raise ValueError("Could not retain 3DM port identifier")
+    for p in model.architecture:
+        layer = "A-REFERENCE" if p.is_reference else "A-BUILDING"
+        rooms.write(r, doc, attrs(layer, p.uid), p.profile(), p)
     for s in model.spaces:
         rooms.write(r, doc, attrs("A-ROOM", s.number or s.uid), s)
     if not doc.Write(str(target), 8):

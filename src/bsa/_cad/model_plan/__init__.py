@@ -3,6 +3,7 @@
 from dataclasses import asdict
 
 from ..sheet_templates.canvas import Sheet
+from . import circuit_key, cut
 from .geometry import draw
 from .interfaces import markers
 from .layout import TITLE, decorate
@@ -23,14 +24,18 @@ def compose(
     schedules=False,
     details=False,
 ):
-    sheet = Sheet(fit(model), identity, brief_hash, LAYERS)
+    sheet = Sheet(fit(model), identity, brief_hash, cut.layers(model, LAYERS))
     review = assessment["air"]
     schedule = table(model, review)
     schedule["interfaces"] = markers(model, review)
     if floor is not None:
+        if model.architecture:
+            raise ValueError("Choose one architectural source for the plan")
         from .architecture import register_floor
 
         register_floor(schedule, floor, floor_hash, assessment["floor"])
+    if details:
+        sheet.frame = circuit_key.prepare(model, sheet.frame, schedule)
     geometry = draw(sheet, model, schedule)
     schedule.update(geometry)
     schedule.update(
@@ -52,6 +57,7 @@ def compose(
             from ..model_details import index
 
             pages += index(model, schedule, pages + 1)
+            circuit_key.draw(sheet, schedule)
         schedule["sheets"]["total"] = pages
     length, bar = decorate(
         sheet, schedule, geometry, review, assessment["inventory"], register, register_hash, pages=pages

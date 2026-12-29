@@ -31,6 +31,7 @@ def fit(model):
     levels = {round(v[2], 3) for v in positions}
     if len(levels) > 1:
         raise ValueError("Select a single storey with horizontal room boundaries for the plan")
+    positions.extend(v for part in model.architecture for loop in part.loops_m for v in loop)
     for e in model.elements:
         positions.extend(e.axis_m)
         positions.extend(corners(e))

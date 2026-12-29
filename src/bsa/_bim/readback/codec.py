@@ -4,7 +4,16 @@ import json
 from dataclasses import fields
 from pathlib import Path
 
-from .model import CoordinationBox, Element, Model, Port, Space, optional_point, point
+from .model import (
+    ArchitecturalPart,
+    CoordinationBox,
+    Element,
+    Model,
+    Port,
+    Space,
+    optional_point,
+    point,
+)
 
 SCHEMA = "bsa.model-readback/1"
 UNITS = {"length": "m", "flow": "L/s"}
@@ -56,6 +65,11 @@ def to_document(model: Model) -> dict:
         units=UNITS.copy(),
         frame=model.frame,
         elements=elements,
+        **(
+            {"architecture": [_row(p) for p in sorted(model.architecture, key=lambda p: p.uid)]}
+            if model.architecture
+            else {}
+        ),
         spaces=[_row(r) for r in sorted(model.spaces, key=lambda r: r.uid)],
     )
 
@@ -95,17 +109,23 @@ def _element(data):
     )
 
 
-def _space(data):
+def _space(data, cls=Space):
     if not isinstance(data, dict):
         raise ValueError("Space record required")
-    return Space(
+    return cls(
         **dict(data, loops_m=tuple(tuple(point(x) for x in _array(loop)) for loop in _array(data["loops_m"])))
     )
 
 
 def from_document(data) -> Model:
-    if not isinstance(data, dict) or set(data) != {"schema", "units", "frame", "elements", "spaces"}:
-        raise ValueError("Expected model schema, units, frame, elements and spaces only")
+    if not isinstance(data, dict) or set(data) - {"architecture"} != {
+        "schema",
+        "units",
+        "frame",
+        "elements",
+        "spaces",
+    }:
+        raise ValueError("Expected model schema, units, frame, elements, spaces and optional architecture")
     if data["schema"] != SCHEMA or data["units"] != UNITS:
         raise ValueError(f"Expected {SCHEMA} with metres and L/s")
     try:
@@ -113,6 +133,7 @@ def from_document(data) -> Model:
             frame=data["frame"],
             elements=tuple(_element(e) for e in _array(data["elements"])),
             spaces=tuple(_space(s) for s in _array(data["spaces"])),
+            architecture=tuple(_space(p, ArchitecturalPart) for p in _array(data.get("architecture", ()))),
         )
     except (KeyError, TypeError, OverflowError) as exc:
         raise ValueError(f"Invalid model record: {exc}") from exc

@@ -3,7 +3,7 @@
 import ctypes as c
 from collections import defaultdict
 
-from ...readback import CoordinationBox, Element, Model, to_document
+from ...readback import ArchitecturalPart, CoordinationBox, Element, Model, to_document
 from ...readback.footprints import polygon, require_separate
 from . import entities as ent
 from . import mesh, ports, rooms, runs, scene
@@ -88,6 +88,7 @@ def inspect(api, document, *, frame):
     native = {}
     pending = []
     spaces = []
+    parts = []
     ignored = 0
     for group in api.collect(root, "Entities", "Groups"):
         data = ent.record(api, group)
@@ -117,9 +118,16 @@ def inspect(api, document, *, frame):
         if data["kind"] == "element":
             children = _children(api, group, pose, data, identities)
             pending.append((pose, data, children, info))
-        elif data["kind"] == "space":
+        elif data["kind"] in ("space", "architecture"):
             space, metrics = _room(api, group, pose, data)
-            spaces.append(space)
+            if data["kind"] == "architecture":
+                parts.append(
+                    ArchitecturalPart.from_profile(
+                        space, kind=data["part_kind"], source_uid=data["source_uid"]
+                    )
+                )
+            else:
+                spaces.append(space)
             info.update(metrics)
         else:
             raise ValueError("Unexpected SketchUp engineering root")
@@ -130,7 +138,7 @@ def inspect(api, document, *, frame):
     elif profile["roots"] != {uid: i["pid"] for uid, i in native.items()}:
         raise ValueError("SketchUp root group membership changed")
     elements = tuple(_element(api, p, d, g, identities, i) for p, d, g, i in pending)
-    model = Model(frame=frame, elements=elements, spaces=tuple(spaces))
+    model = Model(frame=frame, elements=elements, spaces=tuple(spaces), architecture=tuple(parts))
     return dict(
         model=to_document(model),
         native=native,
@@ -145,6 +153,9 @@ def inspect(api, document, *, frame):
             ignored_root_edges=api.scalar("EntitiesGetNumEdges", root, c.c_bool(True)),
             connectors=len(identities),
             swept_envelopes_checked=sum(bool(i.get("envelope")) for i in native.values()),
-            native_room_volumes_checked=sum(i.get("native_volume_m3") is not None for i in native.values()),
+            native_room_volumes_checked=sum(
+                i.get("kind") == "space" and i.get("native_volume_m3") is not None for i in native.values()
+            ),
+            **({"architectural_volumes_checked": len(parts)} if parts else {}),
         ),
     )

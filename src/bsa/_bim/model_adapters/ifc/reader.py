@@ -3,7 +3,7 @@
 from ...ifc_port_inventory import inspect_model
 from ...readback import SCHEMA, Element, Model, Space, envelopes
 from ..base import Observation
-from . import shapes
+from . import architecture, shapes
 from .ports import Ports
 from .properties import CLASSES, properties
 
@@ -107,6 +107,7 @@ def read(source, *, frame, host):
             )
         else:
             elements.append(_element(item, uid, props, ports, native[uid], scale, strict))
+    parts = architecture.read(model, metadata, scale, native) if strict else ()
     evidence = {key: report[key] for key in ("source_sha256", "schema", "counts", "preprocessor")}
     evidence.update(
         length_scale_m=scale,
@@ -119,6 +120,10 @@ def read(source, *, frame, host):
         "IFC projection covers distribution elements, explicit ports and supported vertical space extrusions in project coordinates.",
         "Straight round or rectangular runs with proved end frames can carry swept envelopes. Equipment, fittings and flexible runs have no inferred body. No wall thickness, family detail or drawing views are transferred.",
     ]
+    if parts:
+        limitations.append(
+            "Tagged architectural envelopes are coordination references. Opening and stair volumes are virtual. No host family or voiding relations inferred."
+        )
     if not strict:
         limitations.append(
             "External IFC. Unknown service, section orientation, duties and unsupported bodies stay unverified."
@@ -126,7 +131,7 @@ def read(source, *, frame, host):
     if scale is None:
         limitations.append("Missing length unit. Placed geometry is unavailable.")
     return Observation(
-        Model(frame=frame, elements=tuple(elements), spaces=tuple(spaces)),
+        Model(frame=frame, elements=tuple(elements), spaces=tuple(spaces), architecture=parts),
         evidence,
         native,
         tuple(limitations),

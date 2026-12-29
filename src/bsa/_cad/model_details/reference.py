@@ -39,6 +39,10 @@ def _label(room, shape):
 
 def floor(sheet, model, schedule, obstacles):
     crop = box(*CROP)
+    if model.architecture:
+        from ..model_plan import cut
+
+        cut.draw(sheet, model, obstacles, region=CROP)
     labels = []
     for room in sorted(model.spaces, key=lambda r: r.uid):
         if not room.loops_m:

@@ -3,11 +3,11 @@
 from collections import defaultdict
 from math import dist
 
-from ...readback import Element, Model, Port, envelopes
+from ...readback import ArchitecturalPart, Element, Model, Port, envelopes
 from ...source_refs import file_hash
 from ..base import Observation
 from .rooms import external, ring, room
-from .tags import APP, engine, read_tags
+from .tags import APP, BUILDING, engine, read_tags
 
 
 def _position(entity, data, scale):
@@ -54,6 +54,7 @@ def _tagged(doc, layout, source, frame, scale):
     bodies = {}
     ports = defaultdict(list)
     rings = defaultdict(list)
+    outlines = defaultdict(list)
     handles = {}
     owners = {}
     ignored = 0
@@ -64,7 +65,7 @@ def _tagged(doc, layout, source, frame, scale):
         data = read_tags(entity)
         kind = data.pop("kind")
         uid = data.pop("uid")
-        if kind in ("element", "space") and data.pop("frame") != frame:
+        if kind in ("element", "space", "architecture") and data.pop("frame") != frame:
             raise ValueError("DXF frame differs from selection")
         if kind == "element" and uid not in owners:
             owners[uid] = (entity, data)
@@ -75,6 +76,8 @@ def _tagged(doc, layout, source, frame, scale):
             axes[uid] = entity
         elif kind == "envelope" and uid not in bodies and not data:
             bodies[uid] = entity
+        elif kind == "architecture":
+            outlines[uid].append((entity, data))
         elif kind == "space":
             rings[uid].append((entity, data))
         else:
@@ -83,6 +86,18 @@ def _tagged(doc, layout, source, frame, scale):
         raise ValueError("Orphan DXF ports or axes")
     native = {}
     spaces = tuple(room(uid, rows, scale, native) for uid, rows in rings.items())
+    declared = [v for k, v in doc.header.custom_vars if k == BUILDING]
+    count = sum(map(len, outlines.values()))
+    if declared != ([f"{len(outlines)} / {count}"] if outlines else []):
+        raise ValueError("Missing or unexpected DXF architectural profiles")
+    parts = []
+    for uid, rows in outlines.items():
+        identities = {(d.pop("source_uid"), d.pop("part_kind")) for _, d in rows}
+        if len(identities) != 1:
+            raise ValueError("DXF architectural profiles disagree on identity")
+        source_uid, kind = identities.pop()
+        profile = room(uid, rows, scale, native)
+        parts.append(ArchitecturalPart.from_profile(profile, kind=kind, source_uid=source_uid))
     elements = []
     for uid, (item, data) in owners.items():
         info = dict(handle=item.dxf.handle, ports={}, axis=axes[uid].dxf.handle if uid in axes else None)
@@ -111,7 +126,7 @@ def _tagged(doc, layout, source, frame, scale):
             info["envelope"] = bodies[uid].dxf.handle
         elements.append(element)
     return Observation(
-        Model(frame=frame, elements=tuple(elements), spaces=spaces),
+        Model(frame=frame, elements=tuple(elements), spaces=spaces, architecture=tuple(parts)),
         dict(
             source_sha256=file_hash(source),
             length_scale_m=scale,

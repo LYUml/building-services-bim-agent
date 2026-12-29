@@ -8,6 +8,7 @@ from uuid import NAMESPACE_URL, uuid5
 from ...readback import envelopes
 from ...readback.primitives import ensure_writable
 from ...readback.sections import delta
+from . import architecture
 from .geometry import ORIGIN, Geometry
 from .properties import AIR, CLASSES, FLOW, assign_port, attributes
 
@@ -36,7 +37,7 @@ def _units(m):
 
 
 class Writer:
-    def __init__(self, frame):
+    def __init__(self, frame, count=0):
         import ifcopenshell
 
         self.m = ifcopenshell.file(schema="IFC4")
@@ -56,7 +57,14 @@ class Writer:
             [self.geom.context],
             _units(self.m),
         )
-        attributes(self.m, self.project, dict(Frame=frame, Schema="bsa.model-readback/1"), gid=self.gid)
+        attributes(
+            self.m,
+            self.project,
+            dict(
+                Frame=frame, Schema="bsa.model-readback/1", **({"ArchitecturalParts": count} if count else {})
+            ),
+            gid=self.gid,
+        )
         self.building = self.m.create_entity(
             "IfcBuilding",
             GlobalId=self.gid("building"),
@@ -166,6 +174,7 @@ class Writer:
 
     def build(self, model, index):
         items = [self.element(e) for e in model.elements]
+        items.extend(architecture.make(self, p) for p in model.architecture)
         if items:
             self.m.createIfcRelContainedInSpatialStructure(
                 self.gid("containment"), None, None, None, items, self.building
@@ -191,6 +200,6 @@ def write(model, target, *, host):
     if version("ifcopenshell") != "0.8.5":
         raise ValueError("Pinned IfcOpenShell 0.8.5 required")
     index = ensure_writable(model)
-    writer = Writer(model.frame)
+    writer = Writer(model.frame, len(model.architecture))
     writer.build(model, index)
     writer.m.write(str(target))

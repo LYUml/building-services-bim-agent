@@ -2,11 +2,13 @@
 
 from ...readback import envelopes
 from ...readback.primitives import ensure_writable
-from .tags import APP, attach, engine, fields
+from .tags import APP, BUILDING, attach, engine, fields
 
 LAYERS = {
     "A-ROOM": (8, 25),
     "A-VOID": (8, 13),
+    "A-BUILDING": (8, 18),
+    "A-REFERENCE": (9, 13),
     "M-DUCT-AXIS": (5, 35),
     "M-FLEX-AXIS": (4, 25),
     "P-PIPE-AXIS": (3, 35),
@@ -28,7 +30,7 @@ def _marker(layout, position, layer):
     )
 
 
-def _room(layout, space, frame):
+def _room(layout, space, frame, part=None):
     if not space.loops_m:
         raise ValueError("DXF room export needs an observed boundary: " + space.uid)
     z = space.loops_m[0][0][2]
@@ -40,12 +42,25 @@ def _room(layout, space, frame):
             format="xy",
             close=True,
             dxfattribs={
-                "layer": "A-VOID" if i else "A-ROOM",
+                "layer": ("A-REFERENCE" if part.is_reference else "A-BUILDING")
+                if part
+                else ("A-VOID" if i else "A-ROOM"),
                 "elevation": z * 1000,
                 "thickness": (space.height_m or 0) * 1000,
             },
         )
-        attach(profile, "space", frame=frame, ring=i, **fields(space, "uid", "number", "name", "area_m2"))
+        if part:
+            attach(
+                profile,
+                "architecture",
+                frame=frame,
+                ring=i,
+                uid=part.uid,
+                part_kind=part.kind,
+                source_uid=part.source_uid,
+            )
+        else:
+            attach(profile, "space", frame=frame, ring=i, **fields(space, "uid", "number", "name", "area_m2"))
 
 
 def write(model, target, *, host):
@@ -58,11 +73,18 @@ def write(model, target, *, host):
     doc.header["$PDMODE"] = 35
     doc.header["$PDSIZE"] = 65.0
     doc.appids.new(APP)
+    if model.architecture:
+        count = sum(len(p.loops_m) for p in model.architecture)
+        doc.header.custom_vars.append(BUILDING, f"{len(model.architecture)} / {count}")
+
     for name, (colour, weight) in LAYERS.items():
         doc.layers.new(name, dxfattribs=dict(color=colour, lineweight=weight))
     doc.layers.get("BSA-UNPLACED").off()
+    doc.layers.get("A-REFERENCE").off()
     layout = doc.modelspace()
     ports = {}
+    for part in model.architecture:
+        _room(layout, part.profile(), model.frame, part)
     for space in model.spaces:
         _room(layout, space, model.frame)
     for e in model.elements:

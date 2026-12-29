@@ -9,6 +9,7 @@ PROFILE = "bsa.3dm/1"
 PREFIX = "BSA."
 DOCUMENT = "BSA:Profile"
 FRAME = "BSA:Frame"
+BUILDING = "BSA:ArchitecturalParts"
 ELEMENT = ("mark", "role", "fitting", "flow_l_s", "length_m")
 PORT = (
     "id",
@@ -26,6 +27,8 @@ PORT = (
 ROOM = ("number", "name", "area_m2")
 TEXT = {
     *envelopes.TEXT,
+    "part_kind",
+    "source_uid",
     "kind",
     "uid",
     "owner",
@@ -70,6 +73,8 @@ def read_tags(attributes):
         if name in fields or name not in {
             *ELEMENT,
             *envelopes.FIELDS,
+            "part_kind",
+            "source_uid",
             *PORT,
             *ROOM,
             "kind",

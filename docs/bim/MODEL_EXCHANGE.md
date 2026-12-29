@@ -172,6 +172,57 @@ on `M-ENVELOPE`. Each reader checks the native geometry against the recorded
 volume. The plan and enlarged views draw the outline at scale around the
 location symbol. Space-only projections omit both the element and its box.
 
+### Architectural parts
+
+Use the optional `architecture` array for measured floor context that must
+travel with the model. Each part has its own `uid`, a `source_uid` shared
+by all pieces of a survey object, a `kind`, horizontal `loops_m` and a
+positive extrusion `height_m`. Part IDs, element IDs and space IDs are
+unique within one model. Do not duplicate the context with `--context` on
+the same plan.
+
+```json
+{
+  "uid": "W12-head",
+  "source_uid": "W12",
+  "kind": "wall",
+  "loops_m": [[[1.0, 0.0, 2.1], [1.9, 0.0, 2.1], [1.9, 0.2, 2.1], [1.0, 0.2, 2.1]]],
+  "height_m": 0.5
+}
+```
+
+This example represents the wall above a door. The portable survey mapper
+cuts wall prisms at each opening elevation with a 2 mm planar allowance for
+cutting. It retains the measured door and window polygons separately.
+`wall`, `column` and `railing` are physical coordination envelopes.
+`window_opening`, `door_opening` and `stair_zone` describe reserved volumes.
+They carry no frame section, door handing, stair flight or product claim.
+
+| File | Stored geometry and scope |
+| --- | --- |
+| IFC4 | Swept solids in IfcWall, IfcColumn, IfcRailing and IfcVirtualElement. The opening is already cut in the wall geometry. |
+| SKP | Closed groups with native volume checks, persistent IDs and separate reference tags. |
+| BLEND | Extruded profile curves. Reference extents are excluded from rendering. |
+| 3DM | Capped extrusions on separate building and reference layers. |
+| DXF | Elevated closed polylines with thickness and source identity on each ring. |
+| gbXML, MOOSAS XML/GEO and MOOSAS Turtle | Served rooms only. The comparison counts omitted architectural parts, elements and ports. |
+
+A single-storey drawing cuts walls and columns at 1.20 m above its floor.
+It shows nominal opening strokes and projects rails and stair reservations.
+The schedule maps every visible part back to its source. With `--details`
+and a suitable viewport, up to eight complete indoor circuits can share an
+index. Each needs one unit, two terminals, two ducts, reciprocal links and
+one enclosing room. Enlarged views retain individual component IDs. If a
+circuit cannot be assigned unambiguously the normal labels remain active.
+
+The [two-room survey](../../examples/optimization/dwelling.json) exercises
+the mapping in `bsa.roomair.projection`. The same equipment allocations
+feed the native writer and the neutral model. `bsa.readback.clearance`
+checks horizontal round runs and upright boxes by plan projection and
+elevation. A matching end face verifies a project collar. Service access,
+fittings, insulation and the actual manufacturer's connection still need
+their own dimensions.
+
 ### Blender
 
 Use a trusted local Blender executable. The host checks the standard Blender 5.2

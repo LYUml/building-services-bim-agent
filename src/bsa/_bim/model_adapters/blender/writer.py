@@ -31,6 +31,8 @@ class Scene:
         self.scene.unit_settings.scale_length = 1.0
         self.scene["bsa_frame"] = model.frame
         self.scene["bsa_profile"] = SCHEMA
+        if model.architecture:
+            self.scene["bsa_architecture_count"] = len(model.architecture)
         self.groups = {}
         self.ports = {}
         self.materials = {}
@@ -40,6 +42,8 @@ class Scene:
             ("envelope", "03  Coordination envelopes", (0.13, 0.51, 0.65, 1.0)),
             ("port", "04  Connectors", (0.95, 0.48, 0.10, 1.0)),
             ("space", "05  Spaces", (0.34, 0.66, 0.53, 0.12)),
+            ("building", "09  Walls columns and railings", (0.74, 0.72, 0.66, 1.0)),
+            ("reference", "10  Opening and stair extents", (0.48, 0.64, 0.76, 0.15)),
             ("unit", "06  Equipment envelopes", (0.12, 0.23, 0.38, 1.0)),
             ("terminal", "07  Terminal envelopes", (0.27, 0.59, 0.74, 1.0)),
             ("return", "08  Return terminal envelopes", (0.58, 0.31, 0.17, 1.0)),
@@ -117,10 +121,10 @@ class Scene:
         for p in e.ports:
             self.port(obj, e.uid, base, p)
 
-    def space(self, s):
+    def space(self, s, part=None):
         import bpy
 
-        label = "Space " + (s.number or s.uid)
+        label = part.uid if part else "Space " + (s.number or s.uid)
         curve = None
         base = (0.0, 0.0, 0.0)
         if s.loops_m:
@@ -139,8 +143,18 @@ class Scene:
                     pt.co = (x, y, 0.0, 1.0)
                 spline.use_cyclic_u = True
             base = (base[0], base[1], base[2] + (s.height_m or 0) / 2)
-        obj = self.add("space", label, base, data=curve)
-        obj.display_type = "WIRE"
+        if part:
+            style = "reference" if part.is_reference else "building"
+            obj = self.add("architecture", label, base, data=curve, style=style)
+            obj["bsa_part_kind"] = part.kind
+            obj["bsa_source_uid"] = part.source_uid
+            if part.is_reference:
+                obj.display_type = "WIRE"
+                obj.hide_render = True
+        else:
+            obj = self.add("space", label, base, data=curve)
+            obj.display_type = "WIRE"
+            obj.hide_render = True
         _fields(obj, s, "uid", "number", "name", "area_m2")
         if curve is None:
             _fields(obj, s, "height_m")
@@ -158,4 +172,6 @@ def create_scene(model):
                 scene.ports[e.uid, p.id]["bsa_peer"] = scene.ports[p.peers[0]]
     for s in model.spaces:
         scene.space(s)
+    for p in model.architecture:
+        scene.space(p.profile(), p)
     bpy.context.view_layer.update()

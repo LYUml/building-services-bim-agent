@@ -228,16 +228,62 @@ class Space:
                 _check_point(p)
 
 
+ARCHITECTURE = ("wall", "column", "railing", "window_opening", "door_opening", "stair_zone")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ArchitecturalPart:
+    """Upright reference prism with its own identity and a traceable survey object."""
+
+    uid: str
+    source_uid: str
+    kind: str
+    loops_m: tuple[tuple[Point, ...], ...]
+    height_m: float
+
+    def __post_init__(self):
+        identifier(self.source_uid, "survey object")
+        if self.kind not in ARCHITECTURE or not self.loops_m:
+            raise ValueError("Expected a supported architectural part with a profile")
+        number(self.height_m, positive=True)
+        profile = self.profile()
+        z = profile.loops_m[0][0][2]
+        if any(abs(p[2] - z) > 1e-6 for r in profile.loops_m for p in r):
+            raise ValueError("Expected horizontal architectural loops")
+
+    @property
+    def is_reference(self):
+        return self.kind in ("window_opening", "door_opening", "stair_zone")
+
+    def profile(self):
+        """Reuse the geometric readers. A reference never enters the room schedule."""
+        return Space(uid=self.uid, number=None, loops_m=self.loops_m, height_m=self.height_m)
+
+    @classmethod
+    def from_profile(cls, profile, *, kind, source_uid):
+        if any(v is not None for v in (profile.name, profile.number, profile.area_m2)):
+            raise ValueError("An architectural profile cannot carry room attributes")
+        return cls(
+            uid=profile.uid,
+            kind=kind,
+            source_uid=source_uid,
+            loops_m=profile.loops_m,
+            height_m=profile.height_m,
+        )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Model:
     frame: str
     elements: tuple[Element, ...]
     spaces: tuple[Space, ...] = ()
+    architecture: tuple[ArchitecturalPart, ...] = ()
 
     def __post_init__(self):
         identifier(self.frame, "coordinate frame")
         _sequence(self.elements, Element)
         _sequence(self.spaces, Space)
+        _sequence(self.architecture, ArchitecturalPart)
         if not (self.elements or self.spaces):
             raise ValueError("No supported elements or spaces in the model")
-        _unique((e.uid for e in (*self.elements, *self.spaces)), "object uid")
+        _unique((e.uid for e in (*self.elements, *self.spaces, *self.architecture)), "object uid")

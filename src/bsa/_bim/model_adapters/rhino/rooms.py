@@ -8,7 +8,7 @@ from .attributes import ROOM, coords, tag, vertices
 from .geometry import LIMIT, curve, plane, validate_solid
 
 
-def write(r, doc, attributes, space):
+def write(r, doc, attributes, space, part=None):
     shape, order = polygon(space)
     z = space.loops_m[0][0][2]
     rings = [space.loops_m[i] for i in order]
@@ -32,11 +32,12 @@ def write(r, doc, attributes, space):
     flags = [(i == 0) != boundary.is_ccw for i, boundary in enumerate([shape.exterior, *shape.interiors])]
     data = tag(
         attributes,
-        "room",
+        "architecture" if part else "room",
         space,
         ROOM,
         uid=space.uid,
         order=order,
+        **(dict(source_uid=part.source_uid, part_kind=part.kind) if part else {}),
         reversed=flags,
         repeated=[ring[0] == ring[-1] for ring in rings],
     )

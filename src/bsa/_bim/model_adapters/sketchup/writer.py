@@ -9,17 +9,18 @@ from . import mesh, ports, rooms, scene
 from .coordinates import local_axis
 
 
-def _room(api, view, root, space):
+def _room(api, view, root, space, part=None):
     base = space.loops_m[0][0] if space.loops_m else ent.ZERO
     points, faces, order = rooms.construct(space)
     obj = ent.group(api, root, space.number or space.name or space.uid, base)
-    view.style(obj, "space")
+    view.style(obj, ("reference" if part.is_reference else "building") if part else "space")
     mesh.fill(api, ent.items(api, obj), local_axis(points, base), faces=faces)
     ent.tag(
         api,
         obj,
         dict(
-            kind="space",
+            kind="architecture" if part else "space",
+            **(dict(part_kind=part.kind, source_uid=part.source_uid) if part else {}),
             uid=space.uid,
             number=space.number,
             name=space.name,
@@ -88,6 +89,8 @@ def populate(api, document, model):
         peer = index.neighbour.get(key)
         peer_id = ent.persistent(api, connectors[peer]) if peer else None
         ent.tag(api, obj, ports.attributes(index.ports[key], peer_id))
+    for part in model.architecture:
+        groups[part.uid] = _room(api, view, root, part.profile(), part)
     for space in model.spaces:
         groups[space.uid] = _room(api, view, root, space)
     ent.tag(

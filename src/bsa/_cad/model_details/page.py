@@ -1,5 +1,6 @@
 """Compose a formal duct reference plan and two eight-row keys."""
 
+from ..model_plan import cut
 from ..model_plan.layout import graphic_scale
 from ..model_plan.page import LAYERS as PLAN_LAYERS
 from ..model_schedules.values import size, value
@@ -71,7 +72,12 @@ def _caption(sheet, view, report):
 
 
 def compose(model, schedule, register, view):
-    sheet = Sheet(regions.frame(view), schedule["observation_sha256"], schedule["brief_sha256"], LAYERS)
+    sheet = Sheet(
+        regions.frame(view),
+        schedule["observation_sha256"],
+        schedule["brief_sha256"],
+        cut.layers(model, LAYERS),
+    )
     report, ducts, devices = profile.draw(sheet, model, schedule, view)
     draw_border(sheet)
     draw_title_block(

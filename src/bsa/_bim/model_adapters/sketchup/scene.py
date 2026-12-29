@@ -50,6 +50,8 @@ class View:
             ("unit", "07 BSA Equipment envelopes", True, (69, 92, 117)),
             ("terminal", "08 BSA Terminal envelopes", True, (105, 163, 187)),
             ("return", "09 BSA Return terminal envelopes", True, (172, 128, 94)),
+            ("building", "10 BSA Walls columns and railings", True, (225, 223, 217)),
+            ("reference", "11 BSA Opening and stair extents", False, (187, 205, 214)),
         ):
             self.tags[key] = _layer(api, document, label, visible)
             if colour:
@@ -78,7 +80,7 @@ def _points(model):
         for p in e.ports:
             if p.origin_m:
                 yield p.origin_m
-    for room in model.spaces:
+    for room in (*model.spaces, *model.architecture):
         for ring in room.loops_m:
             for point in ring:
                 yield point

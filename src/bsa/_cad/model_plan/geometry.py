@@ -49,6 +49,10 @@ def _dimension(sheet):
 
 def draw(sheet, model, schedule):
     obstacles, issues, entries, sections = [], [], [], []
+    if model.architecture:
+        from . import cut
+
+        schedule["architectural_cut"] = cut.draw(sheet, model, obstacles)
     rooms = _rooms(sheet, model, obstacles, issues)
     if "floor" in schedule:
         from .architecture import draw_floor
@@ -69,6 +73,12 @@ def draw(sheet, model, schedule):
                 continue
             markers.append(marker(sheet, row, owners[row["uid"]], obstacles))
     draw_markers(sheet, schedule["interfaces"], obstacles, issues)
+    if schedule.get("room_circuits"):
+        # Each equipment and terminal number is keyed to its own enlarged view.
+        markers = []
+        from shapely.geometry import box
+
+        obstacles.append(box(231, 96, 327, 272))
     labels = Labels(sheet, obstacles)
     for row, p, colour, outline in markers:
         labels.place(row["uid"], p, row["ref"], layer=colour, priority=True, outline=outline)
@@ -82,6 +92,9 @@ def draw(sheet, model, schedule):
         else:
             labels.gaps.append(dict(uid=uid, label=label, reason="no_clear_label_position"))
     for uid, p, label, name, shape in rooms:
+        if schedule.get("room_circuits"):
+            labels.place(uid, p, label.removeprefix("R "), layer="BSA-INK", h=2.30, priority=True, room=shape)
+            continue
         if name and printable(name) and len(name) <= 36:
             if labels.place(uid, p, label + "\n" + name.upper(), layer="A-TAG", h=2.05, room=shape):
                 continue

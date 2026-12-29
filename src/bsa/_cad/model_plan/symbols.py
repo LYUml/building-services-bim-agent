@@ -32,8 +32,23 @@ def marker(sheet, row, item, obstacles):
         sheet.path(pts, "M-SEGMENT", item.uid, closed=True)
         outline = Polygon(pts)
         obstacles.append(outline)
-    symbol(sheet, p, item.role == "terminal", item.uid, colour)
-    obstacles.append(Point(p).buffer(3.1))
+    if item.box and sheet.frame.scale >= 75:
+        if item.role == "terminal":
+            sheet.line(pts[0], pts[2], colour, item.uid)
+            sheet.line(pts[1], pts[3], colour, item.uid)
+        else:
+            radius = min(1.8, min(item.box.size_m[:2]) * 320 / sheet.frame.scale)
+            x, y = p
+            sheet.path(
+                [(x - radius, y), (x, y + radius), (x + radius, y), (x, y - radius)],
+                colour,
+                item.uid,
+                closed=True,
+            )
+            sheet.circle(p, radius * 0.30, colour, item.uid)
+    else:
+        symbol(sheet, p, item.role == "terminal", item.uid, colour)
+        obstacles.append(Point(p).buffer(3.1))
     return row, p, colour, outline
 
 

@@ -2,13 +2,22 @@
 
 from collections import defaultdict
 
-from ...readback import Element, Model, Port, envelopes
+from ...readback import ArchitecturalPart, Element, Model, Port, envelopes
 from ...readback.footprints import require_separate
 from ...readback.primitives import body_spec, ensure_writable
 from ...source_refs import file_hash
 from ..base import Observation
 from . import rooms
-from .attributes import DOCUMENT, FRAME, PROFILE, coords, engine, read_tags, vertices
+from .attributes import (
+    BUILDING,
+    DOCUMENT,
+    FRAME,
+    PROFILE,
+    coords,
+    engine,
+    read_tags,
+    vertices,
+)
 from .geometry import check_envelope
 
 
@@ -85,7 +94,7 @@ def _components(r, doc, groups, native, scale):
 
 def _objects(r, doc, tagged, scale):
     groups = defaultdict(dict)
-    native, spaces, shapes = {}, {}, []
+    native, spaces, shapes, parts = {}, {}, [], []
     ignored = 0
     for obj in doc.Objects:
         attr = obj.Attributes
@@ -120,6 +129,14 @@ def _objects(r, doc, tagged, scale):
                     raise ValueError("Duplicate or malformed 3DM axis or envelope")
                 groups[kind][owner] = obj
                 continue
+            if kind == "architecture":
+                source_uid = fields.pop("source_uid")
+                part_kind = fields.pop("part_kind")
+                uid = fields.pop("uid")
+                profile, shape = rooms.read(r, obj.Geometry, uid, scale, kind="room", data=fields)
+                parts.append(ArchitecturalPart.from_profile(profile, kind=part_kind, source_uid=source_uid))
+                native[uid] = dict(id=guid, geometric_area_m2=shape.area)
+                continue
             if kind not in ("room", "outline"):
                 raise ValueError("Unknown 3DM object type")
             uid = fields.pop("uid")
@@ -133,7 +150,7 @@ def _objects(r, doc, tagged, scale):
         if not spaces:
             raise ValueError("Expected a BSA 3DM or closed linear A-ROOM profiles")
         require_separate(list(spaces.values()), shapes)
-    return groups, native, tuple(spaces.values()), ignored
+    return groups, native, tuple(spaces.values()), tuple(parts), ignored
 
 
 def read(source, *, frame, host):
@@ -154,9 +171,11 @@ def read(source, *, frame, host):
     profile = doc.Strings[DOCUMENT]
     if profile and (profile != PROFILE or doc.Strings[FRAME] != frame):
         raise ValueError("Unexpected 3DM profile or coordinate frame")
-    groups, native, spaces, ignored = _objects(r, doc, bool(profile), scale)
+    groups, native, spaces, parts, ignored = _objects(r, doc, bool(profile), scale)
+    if (doc.Strings[BUILDING] or "0") != str(len(parts)):
+        raise ValueError("Missing or unexpected 3DM architectural profiles")
     elements = _components(r, doc, groups, native, scale)
-    model = Model(frame=frame, elements=elements, spaces=spaces)
+    model = Model(frame=frame, elements=elements, spaces=spaces, architecture=parts)
     ensure_writable(model)
     return Observation(
         model,

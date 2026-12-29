@@ -256,6 +256,34 @@ This measures numerical transfer of coordinates. Survey accuracy remains
 unknown. Six branches fit on the lower A3 plan and all 14 duct references
 were placed on the enlarged views from the saved SKP files.
 
+### Survey context and indoor circuit transfer
+
+The [architectural profile](bim/MODEL_EXCHANGE.md#architectural-parts)
+reuses the existing wall slicer, directed port index, swept geometry and
+A3 drawing modules. The IFC writer selects
+[virtual elements](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcVirtualElement.htm)
+for opening and stair reservations. A dual-use room object would have
+increased the simulated floor area. No new geometry engine was added.
+The [Daikin installer guide, pp. 23 and 24](https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/fdxm-f3/FDXM-F3.FDXM-F9_Installer%20reference%20guide_4PEN550955-1D_English.pdf#page=24)
+requires inlet and outlet flange coordination. The current round duct end
+is a project allowance. The [Titus data](https://www.titus-hvac.com/file/827/TMRAperf_diffusers_2017.pdf)
+support an isothermal throw screen. Heating throw, actual transition losses,
+access and comfort in a particular occupied location remain open.
+
+Two floors from [Swiss Dwellings](energy/ROOMAIR_OPTIMIZATION.md) gave
+315 parts from 206 survey sources. The 7 served rooms and 35 service
+objects stayed separate. IFC4 EXPRESS reported no findings in either
+file. Recreating 357 shapes with IfcOpenShell at 0.005 mm linear and
+0.01 rad angular mesh deflection gave a maximum relative volume error
+below 0.000005. The coarser default mesh had about 0.51% error on round
+ducts. Both saved SKP plans placed all 14 runs on 7 enlarged views.
+Reopened IFC, SKP, BLEND, DXF and 3DM records each recovered 28 paired
+interfaces. The closest wall was about 176 mm from the Z003 return
+allocation. The check covers model interference only. Removing a DXF
+inner ring, 3DM reservation or IFC railing failed the corresponding read.
+The [synthetic example](../examples/optimization/dwelling.json) can run
+the same checks without distributing survey or weather data.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)

@@ -47,6 +47,11 @@ def inventory(model):
         elements=len(model.elements),
         spaces=len(model.spaces),
         roles=dict(sorted(roles.items())),
+        **(
+            {"architecture": dict(sorted(Counter(p.kind for p in model.architecture).items()))}
+            if model.architecture
+            else {}
+        ),
         ports=len(index.ports),
         reciprocal_pairs=len(pairs),
         joints=pairs,

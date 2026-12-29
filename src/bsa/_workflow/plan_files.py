@@ -96,6 +96,7 @@ def _bind(root, stems, register, verify, files):
 
 def _details(root, model, schedule, register, verify, files, stems):
     from .model_details.page import LAYERS, compose
+    from .model_plan import cut
 
     items = []
     for view in schedule.get("details", []):
@@ -107,7 +108,9 @@ def _details(root, model, schedule, register, verify, files, stems):
         stems.append(stem)
         files[stem + ".json"] = record(root, stem + ".json", spec, verify)
         files[stem + "-index.json"] = record(root, stem + "-index.json", proof, verify)
-        dxf, plot, artifacts = draw(root, stem, spec, bar, proof["labels"], verify, layers=LAYERS)
+        dxf, plot, artifacts = draw(
+            root, stem, spec, bar, proof["labels"], verify, layers=cut.layers(model, LAYERS)
+        )
         files.update(artifacts)
         items.append(
             dict(
