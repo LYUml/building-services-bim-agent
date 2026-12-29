@@ -65,7 +65,7 @@ def _execute(source, folder, *, frame, sheet, study, scenario, annual, epw, blen
     selection = select(path, adapter=adapter, frame=frame, brief=None, host=Host(blender))
     model = selection.observation.model
     schedule = measure(model)
-    data = checked(
+    data, warning = checked(
         path,
         model,
         schedule,
@@ -75,6 +75,7 @@ def _execute(source, folder, *, frame, sheet, study, scenario, annual, epw, blen
         annual=annual,
         epw=epw,
         blender=blender,
+        replay_only=verify,
     )
     if data and register.north_clockwise_deg is None:
         register = replace(register, north_clockwise_deg=0, north_basis="Study assumption: project +Y")
@@ -94,6 +95,8 @@ def _execute(source, folder, *, frame, sheet, study, scenario, annual, epw, blen
 
     if verify:
         summary, _ = issue(root)
+        if warning:
+            summary["legacy_geometry_warning"] = warning
         return summary
     with work_area.scratch() as job:
         draft = job / "drawings"

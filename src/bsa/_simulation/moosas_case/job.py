@@ -36,7 +36,26 @@ def stage(folder, model, geometry, scenario, epw, *, inspect_weather=weather.ins
     return request
 
 
+def _thermal_geometry(geometry):
+    """Supply the worker with the same outward-facing patches as the geometry adapter."""
+    from shapely import from_wkt
+
+    from ..readback.prism_faces import surfaces
+
+    base = geometry["floor_m"]
+    prism = surfaces(from_wkt(geometry["boundary"]), base, base + geometry["height_m"])
+    return dict(
+        geometry,
+        idf_faces={
+            f"Space-1-face-Space-1-{i}": ("roof" if kind == "ceiling" else kind, vertices)
+            for i, (kind, vertices) in enumerate(prism)
+        },
+    )
+
+
 def invoke(folder, action, request, epw, *, environment=None, timeout=180):
+    if action == "run":
+        request = dict(request, geometry=_thermal_geometry(request["geometry"]))
     dump_json(folder / "request.json", request)
     command = moosas_runtime.command(Path(__file__).with_name("engine.py"), action)
     extra = dict(MPLCONFIGDIR=str(folder / "plots"), OMP_NUM_THREADS="1")

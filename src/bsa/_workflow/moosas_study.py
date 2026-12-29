@@ -1,11 +1,16 @@
 """Run or independently replay a one-room scenario against one model adapter."""
 
 from . import moosas_inputs, moosas_runtime, work_area
-from .exchange_files import record
+from .exchange_files import artifact, record
 from .exchange_session import directory
 from .moosas_case import job, products
 from .readback import to_document
+from .readback.codec import load_json
 from .source_refs import file_hash
+
+SCHEMA = "bsa.moosas-results/2"
+PREVIOUS = "bsa.moosas-results/1"
+LEGACY_NOTE = "Historical IDF replay. The template ceiling height was not reconciled with the surveyed prism. Run a fresh study before using the loads."
 
 IDF_ONLY = "The IDF was exported and reopened. EnergyPlus execution requires separate evidence."
 LIMITS = (
@@ -24,6 +29,16 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
     case, digest, data = moosas_inputs.document(scenario)
     selection = moosas_inputs.bind(source, data, frame=frame, epw=epw, blender=blender)
     obs, geometry = selection.observation, selection.geometry
+    schema = SCHEMA
+    if verify:
+        receipt = load_json(artifact(root, "study.json"))
+        schema = receipt.get("schema") if isinstance(receipt, dict) else None
+        if schema not in (SCHEMA, PREVIOUS):
+            raise ValueError("Unsupported MOOSAS study receipt")
+    if schema == SCHEMA:
+        geometry = dict(geometry, idf_zone_origin_z_m=-geometry["floor_m"] or 0.0)
+    elif geometry["floor_m"] != 0:
+        raise ValueError("A non-zero ground elevation requires a new study")
     with work_area.scratch() as folder:
         request, results = job.execute(folder, obs.model, geometry, data, epw)
         selection.unchanged()
@@ -43,7 +58,7 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
 
             extra = moosas_annual.execute(folder, root, request, files, verify)
     summary = dict(
-        schema="bsa.moosas-results/1",
+        schema=schema,
         adapter=selection.adapter,
         frame=frame,
         room=geometry["room_uid"],
@@ -80,6 +95,8 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
             "The independently simulated ideal loads are thermal energy. Compare transferred schedules separately.",
         )
     record(root, "study.json", dict(**summary, files=files), verify)
+    if schema == PREVIOUS:
+        summary["legacy_geometry_warning"] = LEGACY_NOTE
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "study.json"]))
 
 

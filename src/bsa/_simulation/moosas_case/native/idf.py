@@ -5,7 +5,7 @@ from math import dist, isclose
 from eppy.modeleditor import IDF
 from MoosasPy.model.io.idf.version import configure_idd, require_idf_version
 
-from . import loads
+from . import envelope, loads
 from .geometry import same_points
 from .outputs import OUTPUTS
 
@@ -106,6 +106,7 @@ def export(model, case, geometry, site, output, zone):
     model.save(raw)
     configure_idd()
     idf = IDF(str(require_idf_version(raw)))
+    zone_fields = envelope.bind(idf, geometry)
     openings = geometry["openings"]
     windows = _window_map(idf, openings)
     original = {uid: _restore(w, openings[uid]["polygon_m"]) for uid, w in windows.items()}
@@ -118,13 +119,14 @@ def export(model, case, geometry, site, output, zone):
     (control,) = final.idfobjects[CONTROL]
     if any(getattr(control, k) != v for k, v in FLAGS.items()) or final.idfobjects["SIZINGPERIOD:DESIGNDAY"]:
         raise ValueError("Expected annual-only IDF")
+    envelope.check(final, geometry)
     (ground,) = final.idfobjects[GROUND]
     if list(map(float, ground.obj[1:])) != case["idf_ground_c"]:
         raise ValueError("IDF ground boundary changed")
     areas = {}
     for uid, w in _window_map(final, openings).items():
         corners = list(w.coords)
-        if not same_points(corners, openings[uid]["polygon_m"]):
+        if not envelope.oriented(corners, openings[uid]["polygon_m"]):
             raise ValueError("Saved net glass polygon differs from scenario")
         areas[uid] = dist(corners[0], corners[1]) * dist(corners[1], corners[2])
     return dict(
@@ -133,4 +135,5 @@ def export(model, case, geometry, site, output, zone):
         net_window_m2=areas,
         annual_only=True,
         solver_executed=False,
+        **zone_fields,
     )

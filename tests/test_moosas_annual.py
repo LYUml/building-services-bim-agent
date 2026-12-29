@@ -77,6 +77,49 @@ def test_native_receiving_geometry_is_checked_not_just_total_glass(surfaces, cha
         geometry.measure(db, shape)
 
 
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "UPDATE Zones SET CeilingHeight=4",
+        "UPDATE Zones SET OriginZ=0",
+        "UPDATE Zones SET MinimumZ=3,MaximumZ=6,CentroidZ=4.5",
+        "UPDATE Zones SET Multiplier=2",
+        "UPDATE Zones SET MaximumX=7",
+        "UPDATE Surfaces SET ExtSolar=1 WHERE ClassName='Floor'",
+        "UPDATE Surfaces SET ExtBoundCond=0 WHERE ClassName='Floor'",
+        "UPDATE Surfaces SET ExtWind=0 WHERE ClassName='Window'",
+    ],
+)
+def test_ground_contact_in_solver_sql_keeps_zone_and_exposures(surfaces, fault):
+    db, shape = surfaces
+    shape = dict(shape, floor_m=3, idf_zone_origin_z_m=-3)
+    db.executescript("""
+        ALTER TABLE Zones ADD OriginX REAL DEFAULT 0;
+        ALTER TABLE Zones ADD OriginY REAL DEFAULT 0;
+        ALTER TABLE Zones ADD OriginZ REAL DEFAULT -3;
+        ALTER TABLE Zones ADD MinimumX REAL DEFAULT 0;
+        ALTER TABLE Zones ADD MaximumX REAL DEFAULT 8;
+        ALTER TABLE Zones ADD MinimumY REAL DEFAULT 0;
+        ALTER TABLE Zones ADD MaximumY REAL DEFAULT 6;
+        ALTER TABLE Zones ADD MinimumZ REAL DEFAULT 0;
+        ALTER TABLE Zones ADD MaximumZ REAL DEFAULT 3;
+        ALTER TABLE Zones ADD CentroidZ REAL DEFAULT 1.5;
+        ALTER TABLE Zones ADD CeilingHeight REAL DEFAULT 3;
+        ALTER TABLE Zones ADD Multiplier REAL DEFAULT 1;
+        ALTER TABLE Zones ADD ListMultiplier REAL DEFAULT 1;
+        ALTER TABLE Zones ADD RelNorth REAL DEFAULT 0;
+        ALTER TABLE Surfaces ADD ExtWind INTEGER DEFAULT 1;
+        ALTER TABLE Surfaces ADD ExtSolar INTEGER DEFAULT 1;
+        ALTER TABLE Surfaces ADD ExtBoundCond INTEGER DEFAULT 0;
+        UPDATE Surfaces SET ExtWind=0,ExtSolar=0,ExtBoundCond=-1 WHERE ClassName='Floor';
+    """)
+    report = geometry.measure(db, shape)
+    assert report["ceiling_height_m"] == 3 and report["zone_origin_z_m"] == -3
+    db.execute(fault)
+    with pytest.raises(ValueError, match="EnergyPlus"):
+        geometry.measure(db, shape)
+
+
 def test_hourly_mismatch_hidden_by_equal_annual_totals(tmp_path):
     csv_path = tmp_path / "hourly.csv"
     data = {"lighting_kwh": [0.0, 1.0] * 4380, "equipment_kwh": [0.125] * 8760}

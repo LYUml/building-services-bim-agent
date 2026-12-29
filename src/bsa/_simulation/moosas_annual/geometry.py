@@ -24,10 +24,48 @@ def _check(s, kind, area, net, tilt, azimuth=None):
         _equal((s["Azimuth"] - azimuth + 180) % 360, 180, kind + " azimuth")
 
 
+def _datum(zone, rows, shape, geometry):
+    # Match zone coordinates reported by the receiving solver, not just IDF inputs.
+    xmin, ymin, xmax, ymax = shape.bounds
+    height = geometry["height_m"]
+    expected = dict(
+        OriginX=0,
+        OriginY=0,
+        OriginZ=-geometry["floor_m"],
+        MinimumX=xmin,
+        MaximumX=xmax,
+        MinimumY=ymin,
+        MaximumY=ymax,
+        MinimumZ=0,
+        MaximumZ=height,
+        CentroidZ=height / 2,
+        CeilingHeight=height,
+        Multiplier=1,
+        ListMultiplier=1,
+        RelNorth=0,
+    )
+    for field, target in expected.items():
+        value = zone[field]
+        if not isinstance(value, (float, int)) or not isclose(value, target, abs_tol=1e-5, rel_tol=0):
+            raise ValueError("EnergyPlus zone differs in " + field)
+    for surface in rows:
+        actual = tuple(surface[key] for key in ("ExtBoundCond", "ExtSolar", "ExtWind"))
+        exposure = (-1, 0, 0) if surface["ClassName"] == "Floor" else (0, 1, 1)
+        if actual != exposure:
+            raise ValueError("EnergyPlus boundary mismatch for " + surface["SurfaceName"])
+    return dict(
+        zone_origin_z_m=zone["OriginZ"],
+        ceiling_height_m=zone["CeilingHeight"],
+        floor_z_m=zone["MinimumZ"],
+        roof_z_m=zone["MaximumZ"],
+        centroid_z_m=zone["CentroidZ"],
+    )
+
+
 def measure(db, geometry):
     from shapely import from_wkt
 
-    zones = db.execute("SELECT ZoneIndex, ZoneName, FloorArea, Volume FROM Zones").fetchall()
+    zones = db.execute("SELECT * FROM Zones").fetchall()
     if len(zones) != 1 or zones[0]["ZoneName"] != "SPACE-1":
         raise ValueError("Expected one thermal zone in the native SQL")
     zone = zones[0]
@@ -38,6 +76,7 @@ def measure(db, geometry):
     if len(rows) != len(inventory) or any(r["ZoneIndex"] != zone["ZoneIndex"] for r in rows):
         raise ValueError("Duplicate surface or unexpected thermal zone")
     shape = from_wkt(geometry["boundary"])
+    datum = _datum(zone, rows, shape, geometry) if "idf_zone_origin_z_m" in geometry else {}
     floor = geometry["floor_m"]
     window_checks = {}
     wall_area = 0.0
@@ -70,5 +109,9 @@ def measure(db, geometry):
     if inventory or window_checks.keys() != geometry["openings"].keys():
         raise ValueError("Unexpected EnergyPlus envelope or window inventory")
     return dict(
-        floor_m2=zone["FloorArea"], volume_m3=zone["Volume"], net_wall_m2=wall_area, windows=window_checks
+        floor_m2=zone["FloorArea"],
+        volume_m3=zone["Volume"],
+        net_wall_m2=wall_area,
+        windows=window_checks,
+        **datum,
     )

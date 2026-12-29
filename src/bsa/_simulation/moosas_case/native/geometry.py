@@ -39,9 +39,13 @@ def _inspect(model, geometry):
     return windows
 
 
-def prepare(job, scenario, geometry, output):
+def prepare(job, scenario, geometry, output, *, thermal=False):
     model = load_model(job / "geometry.ttl")
     windows = _inspect(model, geometry)
+    if thermal:
+        from . import datum
+
+        datum.apply(model, job / "geometry.ttl", scenario, geometry)
     apply_building_template(model, scenario["template"])
     for spec in scenario["windows"]:
         # The native converter scales both dimensions of a dor_pl2 opening.

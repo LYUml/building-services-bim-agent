@@ -19,7 +19,7 @@ def main():
     output.mkdir()
     data = json.loads((job / "request.json").read_text(encoding="utf8"))
     inputs, case, site = data["geometry"], data["scenario"], data["weather"]
-    model = geometry.prepare(job, case, inputs, output)
+    model = geometry.prepare(job, case, inputs, output, thermal=sys.argv[1] == "run")
     if sys.argv[1] == "daylight-year":
         from native import annual_light
 

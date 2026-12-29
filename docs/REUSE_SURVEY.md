@@ -956,3 +956,28 @@ See the [study and limitations](simulation/DAYLIGHT_YEAR.md),
 [metric tests](../tests/test_annual_daylight.py),
 [matrix checks](../tests/test_daylight_matrices.py) and
 [host replay](../tests/test_moosas_daylight_year.py).
+
+## Ground and ceiling in the annual copy
+
+The pinned [gbXML importer](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/model/io/gbxml/__init__.py#L781-L798)
+creates a zero storey. The [IDF exporter](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/model/io/idf/input.py#L66-L79)
+classifies an exterior floor at the first level as ground. The independent
+[energy request](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/energy/input.py#L634-L639)
+uses a separate ground level. Keep both engines external. BSA checks the
+private graph before removing an unused lower datum and explicitly supplies
+the assumed ground elevation. The raw IDF remains available. The annual
+copy applies the [EnergyPlus zone origin](https://bigladdersoftware.com/epx/docs/26-1/input-output-reference/group-thermal-zone-description-geometry.html)
+to preserve [height above ground](https://bigladdersoftware.com/epx/docs/26-1/input-output-reference/group-location-climate-weather-file-access.html#siteheightvariation).
+No solver source was copied.
+
+With the same 48 m² ground-contact test room, the upstream template recorded
+a 4 m ceiling for a 3 m prism. Even after fixing floor exposure, leaving
+the zone origin unchanged at a +3 m drawing datum shifted annual cooling by
+8.20 kWh thermal. With the measured height and corrected origin, Ubuntu
+EnergyPlus 26.1 produced 2,831.03 kWh heating and 1,548.33 kWh cooling
+at −3, 0 and +3 m. The largest absolute annual difference was below
+0.000001 kWh. SQL returned 0, 1.5 and 3 m for the floor, centroid and roof.
+The wet-bulb iteration warning on 25 February remains. These are synthetic
+ideal loads. See [scope and replay](simulation/MOOSAS_STUDY.md#project-elevation-and-thermal-ground),
+[height and winding tests](../tests/test_moosas_datum.py) and
+[receiving SQL checks](../tests/test_moosas_annual.py).

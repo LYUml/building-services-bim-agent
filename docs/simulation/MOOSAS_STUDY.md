@@ -101,6 +101,36 @@ the study. Issuing and verifying the set each rerun the analysis.
   Celsius. The constant 18 °C is a synthetic example. A ground-contact
   boundary and undisturbed EPW soil readings represent different conditions.
 
+## Project elevation and thermal ground
+
+The only supported thermal scope here is an explicitly isolated room
+with its floor on the ground. A room at a project elevation of +3 m
+may use that scope only if +3 m is the assumed ground datum. A storey
+above another room needs a different boundary model. Extracting a room
+does not establish that exposure.
+
+Keep all model vertices in the project frame. BSA passes the measured floor
+elevation to the MOOSAS energy request. Its gbXML converter always inserts a
+zero storey. On the private thermal copy, BSA removes that entry only when
+it lies below the declared ground and the generated graph shows exactly the
+unused datum with no faces, openings or spaces. Otherwise an unresolved datum
+stops the study. The adapter keeps the original `geometry.ttl`.
+
+The annual IDF uses relative geometry. Each zone Z origin cancels its project
+floor elevation so the solver sees the ground at 0 m. Ceiling height comes
+from the measured prism. Check `metrics.idf` for the raw template height,
+corrected height, datum and offset. The annual copy reopens with matching
+room vertices, outward normals, exposure conditions and windows. For
+`--annual`, inspect `energyplus.geometry` for the solver's floor, roof,
+centroid and ceiling heights. This matters because [outdoor conditions depend
+on height above ground](https://bigladdersoftware.com/epx/docs/26-1/input-output-reference/group-location-climate-weather-file-access.html#siteheightvariation).
+
+New studies use `bsa.moosas-results/2`. Verification can reproduce previous
+zero-datum studies and their drawings, returning `legacy_geometry_warning`.
+Use a fresh study directory to issue new performance sheets. An old template
+may have declared a 4 m ceiling over a 3 m room even with correct area and
+volume. A successful historical replay confirms reproducibility only.
+
 ## What to inspect
 
 | Files | Evidence |
@@ -195,6 +225,8 @@ src/bsa/
     ├── engine.py                   Enter the verified embedded environment
     └── native/
         ├── geometry.py             Reopen and measure the native zone and glazing
+        ├── datum.py                Check the isolated ground-contact reference
+        ├── envelope.py             Bind IDF height and check every outward vertex loop
         ├── thermal.py              Reconcile hourly input energy and envelope areas
         ├── daylight.py             Inspect the actual Radiance grid
         ├── airflow.py, contam.py   Run and check the written steady flow network

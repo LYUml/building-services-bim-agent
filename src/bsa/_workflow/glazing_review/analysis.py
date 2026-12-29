@@ -85,11 +85,13 @@ def _data(root, digest, schedule, report):
     )
 
 
-def checked(source, model, schedule, source_hash, *, study, scenario, annual, epw, blender):
+def checked(
+    source, model, schedule, source_hash, *, study, scenario, annual, epw, blender, replay_only=False
+):
     if type(annual) is not bool:
         raise ValueError("Annual check must be true or false")
     if study is None and scenario is None and epw is None and not annual:
-        return None
+        return None, None
     if study is None or scenario is None:
         raise ValueError("Provide both the saved study folder and the original scenario")
     root = Path(study).resolve()
@@ -100,6 +102,8 @@ def checked(source, model, schedule, source_hash, *, study, scenario, annual, ep
     replay = moosas_study.verify(
         source, scenario, root, frame=model.frame, annual=annual, blender=blender, epw=epw
     )
+    if replay.get("legacy_geometry_warning") and not replay_only:
+        raise ValueError(replay["legacy_geometry_warning"])
     if replay["source_sha256"] != source_hash:
         raise ValueError("Original model differs from the study")
     report = load_json(manifest)
@@ -108,4 +112,4 @@ def checked(source, model, schedule, source_hash, *, study, scenario, annual, ep
     _evidence(root, hashes)
     data = _data(root, digest, schedule, report)
     _evidence(root, hashes)
-    return data
+    return data, replay.get("legacy_geometry_warning")

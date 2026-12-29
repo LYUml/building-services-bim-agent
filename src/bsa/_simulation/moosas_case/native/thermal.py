@@ -42,7 +42,13 @@ def _surfaces(zone, geometry):
 
 def run(model, weather, geometry, output):
     result = EnergyRunner(
-        model, weather, temporal_scale="hourly", spatial_scale="zone", timeout_seconds=65
+        model,
+        weather,
+        # The only accepted scenario declares a ground-contact floor. Keep its project datum.
+        ground_level_m=geometry["floor_m"],
+        temporal_scale="hourly",
+        spatial_scale="zone",
+        timeout_seconds=65,
     ).run()
     (zone,) = result.request.zones
     (energy,) = result.zone_hourly_energy_kwh
