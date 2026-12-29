@@ -1,0 +1,34 @@
+"""Horizontal room polygons for neutral CAD profiles and geometry checks."""
+
+
+def polygon(space, *, z_tolerance_m=1e-8):
+    from shapely.geometry import Polygon
+
+    if not space.loops_m:
+        raise ValueError("Room boundary required: " + space.uid)
+    z = space.loops_m[0][0][2]
+    if any(abs(p[2] - z) > z_tolerance_m for ring in space.loops_m for p in ring):
+        raise ValueError("Sloping room boundary: " + space.uid)
+    loops = [[p[:2] for p in ring] for ring in space.loops_m]
+    order = sorted(range(len(loops)), key=lambda i: Polygon(loops[i]).area, reverse=True)
+    shape = Polygon(loops[order[0]], [loops[i] for i in order[1:]])
+    if not shape.is_valid or shape.area <= 0:
+        raise ValueError("Invalid room boundary: " + space.uid)
+    return shape, order
+
+
+def require_separate(spaces, footprints):
+    """Reject multiple interpretations of one untagged floor boundary."""
+    from shapely import STRtree
+
+    tree = STRtree(footprints)
+    for i, shape in enumerate(footprints):
+        for j in tree.query(shape, predicate="intersects"):
+            if (
+                j > i
+                and abs(spaces[j].loops_m[0][0][2] - spaces[i].loops_m[0][0][2]) <= 1e-8
+                and shape.intersection(footprints[j]).area > 0
+            ):
+                raise ValueError(
+                    "Overlapping or nested A-ROOM outlines require explicit room and void identities"
+                )

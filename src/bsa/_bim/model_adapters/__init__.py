@@ -6,7 +6,7 @@ from types import MappingProxyType
 from .. import workspace
 from ..readback.model import identifier
 from ..source_refs import file_hash
-from . import blender, dxf, exchange, ifc, moosas, revit
+from . import blender, dxf, exchange, ifc, moosas, revit, rhino
 from .base import Adapter, Host, Observation
 
 ADAPTERS = MappingProxyType(
@@ -24,6 +24,14 @@ ADAPTERS = MappingProxyType(
             dxf.PRECISION,
             modules=("ezdxf", "shapely"),
             description="Tagged 3D CAD model. Untagged linear A-ROOM outlines carry space geometry only.",
+        ),
+        "rhino": Adapter(
+            rhino.read,
+            ".3dm",
+            rhino.write,
+            rhino.PRECISION,
+            modules=("rhino3dm", "shapely"),
+            description="3DM version 8 with native extrusions, curves and connector UUIDs. Untagged A-ROOM profiles provide only rooms.",
         ),
         "blender": Adapter(
             blender.read,

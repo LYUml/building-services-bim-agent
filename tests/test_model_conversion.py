@@ -29,6 +29,7 @@ def test_detect_before_open(project):
         ("floor.JSON", "exchange"),
         ("source.ifc", "ifc"),
         ("scene.BLEND", "blender"),
+        ("wing.3DM", "rhino"),
     ):
         p = project / name
         p.touch()

@@ -38,6 +38,7 @@ ids = ["ifctester==0.8.5", "ifcopenshell==0.8.5"]
 preview = ["ifcopenshell==0.8.5", "matplotlib==3.11.2", "numpy==2.5.4"]
 gis = ["shapely==2.2.0", "matplotlib==3.11.2", "numpy==2.5.4"]
 spatial = ["shapely==2.2.0", "numpy==2.5.4"]
+rhino = ["rhino3dm==8.32.1", "shapely==2.2.0"]
 rooms = ["networkx==3.7", "scipy==1.18.1", "shapely==2.2.0", "numpy==2.5.4", "defusedxml==0.7.1"]
 section = ["trimesh==5.2.0", "shapely==2.2.0", "ifcopenshell==0.8.5", "numpy==2.5.4", "pypdf==7.0.0"]
 

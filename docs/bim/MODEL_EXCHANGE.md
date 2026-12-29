@@ -9,8 +9,8 @@ Always keep the original files.
 
 ```powershell
 bsa readback formats
-bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports
-bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/exports
 ```
 
 Put all desired formats after `--to`. Add `blender` when Blender is installed.
@@ -25,6 +25,7 @@ exports/
 ├── quality.json            Inventory and optional source air checks
 ├── ifc/model.ifc           IFC4 exchange
 ├── dxf/model.dxf           3D CAD model
+├── rhino/model.3dm         Rhino 8 model with native points, curves and extrusions
 ├── moosas/
 │   ├── model.moosas.json   Room manifest
 │   └── rooms/              Associated geometry and recognized pairs
@@ -145,6 +146,31 @@ Linked libraries, animated or modified objects, nonrigid transforms and damaged
 envelopes need a new export. The comparison allows 1e-5 m for stored positions
 and heights and 2e-6 for unit direction vectors. Large coordinate offsets may
 exceed that precision. Inspect the reported errors before further use.
+
+### Rhino 3DM
+
+Use `rhino` for a version 8 3DM. The pinned `rhino` extra uses OpenNURBS
+through rhino3dm. It works without running the Rhino application.
+
+```powershell
+bsa convert runs/exports/rhino/model.3dm --to ifc dxf --frame office-local --brief examples/model-readback/duties.json --out runs/rhino-return
+```
+
+The adapter reads component and port positions from points, run axes from
+polylines and space boundaries from profiles. Supported straight runs and
+rooms with measured heights have solid extrusions. Unknown locations stay
+on a hidden layer. User strings carry identifiers, duties and connector axes.
+Update these fields after rotating equipment. Moving a point alone does
+not change its recorded flow. Connector links use reciprocal object UUIDs.
+Both end profiles of each duct or pipe solid are checked against its ports.
+
+For an untagged file, use a model-space layer named `A-ROOM` with closed
+linear polylines or capped, vertical linear extrusions. Use inner extrusion
+profiles for shafts. A polyline provides no ceiling height. Accepted model
+units are metres, millimetres, centimetres, feet and inches. Inspect ignored
+object counts before reuse. Block definitions, curved rooms and arbitrary
+equipment solids do not provide service connectivity. Inspect 3DM document
+author metadata before sharing. File replay does not certify a desktop session.
 
 ### MOOSAS
 

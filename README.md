@@ -131,13 +131,13 @@ Run `bsa readback formats` to check the adapters available on this machine. Expo
 one or more formats from a single model and replay the saved outputs.
 
 ```powershell
-bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office
-bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/office
 ```
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,
-IFC, tagged DXF and Blender files and portable JSON use the same
+IFC, tagged DXF, Rhino 3DM and Blender files, and portable JSON use the same
 [air checks](src/bsa/_air/observed_air.py).
 The [example](examples/model-readback/) includes a separate terminal schedule.
 Conversions reopen the saved file and report field differences and check results.

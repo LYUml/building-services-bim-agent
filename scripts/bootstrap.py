@@ -12,7 +12,7 @@ ORIGIN = 'https://github.com/LYUml/building-services-bim-agent.git'
 PROFILES = {
     'cad': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts'],
     'hvac': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts',
-             'network', 'spatial', 'rooms', 'clash', 'ids', 'bcf', 'section', 'energy'],
+             'network', 'spatial', 'rooms', 'clash', 'rhino', 'ids', 'bcf', 'section', 'energy'],
 }
 
 

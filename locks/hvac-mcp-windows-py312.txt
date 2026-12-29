@@ -58,6 +58,7 @@ pywin32==312
 referencing==0.37.0
 reportlab==4.4.9
 requests==2.34.2
+rhino3dm==8.32.1
 rpds-py==2026.9.1
 scipy==1.18.1
 shapely==2.2.0

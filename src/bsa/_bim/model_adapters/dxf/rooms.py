@@ -43,8 +43,9 @@ def room(uid, rows, scale, native):
 
 def external(source, layout, frame, scale):
     """A named room layer is the sole untagged intake. Reject nested or overlapping outlines."""
-    from shapely import STRtree
     from shapely.geometry import Polygon
+
+    from ...readback.footprints import require_separate
 
     spaces = []
     native = {}
@@ -62,17 +63,7 @@ def external(source, layout, frame, scale):
         spaces.append(Space(uid=uid, number=None, loops_m=(coords,), height_m=height))
     if not spaces:
         raise ValueError("Expected BSA exchange data or closed linear room polylines on A-ROOM")
-    tree = STRtree(footprints)
-    for i, shape in enumerate(footprints):
-        for j in tree.query(shape, predicate="intersects"):
-            if (
-                j > i
-                and spaces[j].loops_m[0][0][2] == spaces[i].loops_m[0][0][2]
-                and shape.intersection(footprints[j]).area > 0
-            ):
-                raise ValueError(
-                    "Overlapping or nested A-ROOM outlines require explicit room and void identities"
-                )
+    require_separate(spaces, footprints)
     return Observation(
         Model(frame=frame, elements=(), spaces=tuple(spaces)),
         dict(

@@ -1,5 +1,10 @@
 # Attribution and upstream integration register
 
+[rhino3dm 8.32.1](https://github.com/mcneel/rhino3dm/tree/8.32.1)
+by Robert McNeel & Associates is an optional MIT-licensed file I/O dependency.
+It provides OpenNURBS bindings for [3DM exchange](docs/bim/MODEL_EXCHANGE.md#rhino-3dm).
+BSA installs the wheel from PyPI and maintains its own reader and writer.
+
 [Ifc2Graph](src/bsa/knowledge/ifc2graph/upstream.json) by Jakob Bjørnskov
 (BSD-2-Clause) supplies the adapted storey and space mesh traversal.
 The opt-in [BSI (2020) "Medical-Dental Test Files," buildingSMART International](https://github.com/buildingsmart-community/Community-Sample-Test-Files/tree/31eb1dd0a0406fb9ebf0ebd823b48e1ec95afc08/IFC%202.3.0.1%20%28IFC%202x3%29/Medical-Dental%20Clinic),

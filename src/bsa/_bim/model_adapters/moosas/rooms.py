@@ -24,20 +24,11 @@ def hashes(root, room_id, holes):
 
 
 def polygon(space):
-    from shapely.geometry import Polygon
+    from ...readback.footprints import polygon as footprint
 
     if not space.loops_m or space.height_m is None:
         raise ValueError("Room boundary and recorded height required: " + space.uid)
-    z = space.loops_m[0][0][2]
-    if any(abs(p[2] - z) > 0.0001 for ring in space.loops_m for p in ring):
-        raise ValueError("Sloping room boundary: " + space.uid)
-    rings = [[(x, y) for x, y, _ in ring] for ring in space.loops_m]
-    # Revit loop enumeration may start with a shaft rather than the outer boundary.
-    rings.sort(key=lambda r: Polygon(r).area, reverse=True)
-    shape = Polygon(rings[0], rings[1:])
-    if not shape.is_valid or shape.area <= 0:
-        raise ValueError("Invalid room boundary: " + space.uid)
-    return shape
+    return footprint(space, z_tolerance_m=0.0001)[0]
 
 
 def source_room(index, space):

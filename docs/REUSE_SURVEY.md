@@ -67,6 +67,20 @@ decisions on DXF reopen. Native-entity tests include a changed point, orphan
 records, peer handles, two length units and rejected ambiguous footprints.
 No AutoCAD plot or DWG approval is implied.
 
+The [3DM bindings](https://github.com/mcneel/rhino3dm/blob/8.32.1/src/bindings/bnd_extensions.cpp)
+at rhino3dm 8.32.1 (MIT, Git blob `c819997cc78b37af3eab10a6da29daac56c205ad`)
+provide the OpenNURBS model table and extrusion API. The CPython 3.12 Windows x64
+[wheel](https://pypi.org/project/rhino3dm/8.32.1/) used here has SHA-256
+`3dfe4059d9a0c4bd06c64bd667155341f832fb6fff39f0ec667dfb4b5b345a67`.
+The distribution pin follows PyPI metadata. The binding itself reports 8.32.2.
+BSA shares its footprint validation with DXF and MOOSAS, and its section rules
+with IFC and Blender. No upstream code was copied. All five saved Revit cases
+retained the same geometry and branch decisions after native file replay.
+The baseline reopened with 66 element points, 124 connectors, 26 axes, 12
+run solids and 16 rooms. Tests moved a terminal point by 20 mm, moved a solid
+independently, broke references and recovered a 47 m2 floor with a shaft.
+Rhino desktop and Grasshopper operation remain unverified.
+
 The coordination plan uses the existing drawing document and PDF line inspection
 modules. It reuses the attributed [Shapely label algorithm](../src/bsa/_cad/room_label/upstream.json)
 for room anchors, Shapely 2.2.0 for collision checks, ezdxf 1.4.5 for editable
