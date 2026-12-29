@@ -85,7 +85,7 @@ def validate(spec):
             text(e['id']);text(e['source'])
             if e['id'] in ids: raise ValueError('Globally unique drawing entity IDs required')
             ids.add(e['id'])
-            if e['layer'] not in spec['layers'] or e['classification'] not in ('given', 'assumed', 'design_target', 'secondary_transcription'):
+            if e['layer'] not in spec['layers'] or e['classification'] not in ('given', 'assumed', 'design_target', 'secondary_transcription', 'calculated'):
                 raise ValueError('Declared layer and explicit fact classification required')
             if block and kind in ('insert', 'dimension'):
                 raise ValueError('Nested blocks and dimensions inside symbol definitions are not supported')

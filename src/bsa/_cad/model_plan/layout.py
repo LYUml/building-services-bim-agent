@@ -113,11 +113,14 @@ def _view(sheet, review, geometry, floor):
         sheet.text(128, 78, str(len(geometry["issues"])) + " PLAN NOTES IN THE MODEL SCHEDULE.", 1.87)
 
 
-def decorate(sheet, schedule, geometry, review, counts, register, source):
+def decorate(sheet, schedule, geometry, review, counts, register, source, *, pages=1):
     draw_border(sheet)
     tables(sheet, schedule, geometry, review)
     _legend(sheet, schedule.get("floor"))
     _notes(sheet, schedule, geometry, review, counts)
-    draw_title_block(sheet, register, source, discipline="MECHANICAL SERVICES", title=TITLE)
+    draw_title_block(sheet, register, source, discipline="MECHANICAL SERVICES", title=TITLE, pages=pages)
     _view(sheet, review, geometry, schedule.get("floor"))
+    if pages > 1:
+        message = "SCHEDULE ON SHEET 2" if pages == 2 else f"SCHEDULES ON SHEETS 2 - {pages}"
+        sheet.fit_text(30, 77, message, 79, 1.92, minimum=1.85, bold=True)
     return _scale(sheet)

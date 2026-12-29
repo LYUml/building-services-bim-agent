@@ -38,7 +38,20 @@ class Grid:
             sheet.line((x, y - self.step * row), (end, y - self.step * row))
         return y
 
-    def cell(self, top, row, col, text, *, source=None, bold=False, target=False, align="center", h=2.05):
+    def cell(
+        self,
+        top,
+        row,
+        col,
+        text,
+        *,
+        source=None,
+        bold=False,
+        target=False,
+        calculated=False,
+        align="center",
+        h=2.05,
+    ):
         if not 0 <= row < self.rows:
             raise ValueError("Schedule cell outside table")
         width = self.widths[col]
@@ -46,5 +59,15 @@ class Grid:
         x = self.x + sum(self.widths[:col]) + pos
         y = top - self.step * (row + 0.5) - h * 0.45
         return self.sheet.fit_text(
-            x, y, text, width - 2.5, h, minimum=1.8, align=align, source=source, bold=bold, target=target
+            x,
+            y,
+            text,
+            width - 2.5,
+            h,
+            minimum=1.8,
+            align=align,
+            source=source,
+            bold=bold,
+            target=target,
+            calculated=calculated,
         )

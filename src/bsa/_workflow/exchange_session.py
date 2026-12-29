@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import exchange_context, workspace
+from . import exchange_context, inlet_sections, workspace
 from .exchange_files import artifact, record
 from .model_adapters import ADAPTERS, Host, Observation, read_model
 from .observed_air import review
@@ -48,6 +48,7 @@ class Selection:
             },
             limitations=self.observation.limitations,
             **exchange_context.describe(assessment),
+            **inlet_sections.summary(assessment.get("inlet_sections")),
             design_accepted=False,
         )
 
@@ -108,6 +109,9 @@ def _assess(observation, brief, floor):
     )
     if floor:
         result["floor"] = floor_review.check(observation.model, floor)
+    sections = inlet_sections.calculate(observation.model)
+    if sections:
+        result["inlet_sections"] = sections
     return result
 
 
@@ -150,6 +154,8 @@ def convert(root, target, selection, verify, files):
         if not changes["same_air_decisions"]:
             changes["status"] = "changed"
     exchange_context.compare(assessment, evaluated, changes, spaces_only=bool(adapter.projection))
+    if assessment.get("inlet_sections") and not adapter.projection:
+        inlet_sections.compare(assessment["inlet_sections"], evaluated.get("inlet_sections"), changes)
     files["comparison.json"] = record(root, "comparison.json", changes, verify)
     return dict(
         file=name,

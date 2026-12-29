@@ -62,7 +62,18 @@ class Sheet:
         )
 
     def text(
-        self, x, y, value, h=2.25, layer="BSA-INK", source=None, *, bold=False, align="left", target=False
+        self,
+        x,
+        y,
+        value,
+        h=2.25,
+        layer="BSA-INK",
+        source=None,
+        *,
+        bold=False,
+        align="left",
+        target=False,
+        calculated=False,
     ):
         width = text_width(value, h, bold)
         if align == "center":
@@ -73,11 +84,13 @@ class Sheet:
             raise ValueError("Text does not fit the PDF review sheet: " + str(value)[:100])
         if target and not self.brief_hash:
             raise ValueError("Design targets require a separate duty schedule")
+        if calculated and (target or not source):
+            raise ValueError("Calculated sheet values need their own source")
         return self._add(
             "text",
             layer,
             self.brief_hash if target else source,
-            classification="design_target" if target else "given",
+            classification="design_target" if target else "calculated" if calculated else "given",
             insert=self.frame.model((x, y)),
             height=h * self.frame.scale,
             text=value,

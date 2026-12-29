@@ -360,6 +360,45 @@ The DXF references `DWG to PDF.pc3` and `monochrome.ctb` on the CAD host.
 Native DWG plotting, visual review and professional sign-off remain separate.
 See the [template sources and checks](../REUSE_SURVEY.md#coordination-sheet-template).
 
+## Drawing set and tables
+
+Add `--schedules` to **both** plan commands above, using a fresh output path.
+The corresponding Codex argument is `schedules=true`. This creates a drawing
+set with a common register. Use a PDF viewer at actual size on A3 landscape.
+
+![Synthetic office schedules in the same A3 register](../evidence/model-readback/office-schedule.png)
+
+| Output | Purpose |
+| --- | --- |
+| `drawings.pdf` | Plan first, then the complete paginated tables with repeated headings. Check the 50 mm reference on the table pages. |
+| `schedule-02.dxf`, `schedule-02.pdf`, `schedule-02.json`, … | Editable entities, vector proof and source references for each additional sheet. |
+| `duct-inlets.csv` | Run and peer identities, section and axis data, unrounded flow, area, nominal velocity and any reason for withholding it. |
+| `terminal-points.csv` | Terminal positions, unique room locations where known, ceiling evidence and comparison with independent design duties. |
+| `plan-report.json` → `sheet_set` | Page count, row counts, cells referred to the index, CAD readback and printed dimensions. |
+
+Only tables with observations are written. The plan grid runs from A to H
+left to right and 1 to 5 top to bottom. Each row records an inlet, an insertion
+or an interior room point. A terminal inside a single vertical room envelope
+counts as a located point. Its service to that room still needs evidence.
+Unknown heights prevent a complete volume and location review. Refer to
+`schedule.json` for full marks, identifiers, less common characters and cells
+marked INDEX. CSV export quotes text that could be read as a spreadsheet formula.
+
+The shared [inlet check](../../src/bsa/_air/inlet_sections.py) takes one inlet
+at a run endpoint within 0.01 mm. It requires a reciprocal outlet connection,
+consistent recorded service, section and joint evidence, and a nonnegative
+observed inlet flow. For a round or rectangular section, nominal mean speed
+in m/s is `Q / (1000 × A)` using L/s and m². Rotation does not change nominal
+area. A missing rectangular roll can still put a geometry check on hold.
+The CSV retains the peer reading separately. The calculation makes no
+allowance for lining, pressure loss, velocity limits or flow beyond a side
+takeoff. An absent value is distinct from measured zero. The same calculations
+run on reopened network files and are compared before reporting preservation.
+
+Verification regenerates the tables, checks every drawing and compares the
+bound PDF page by page. It uses the supplied source, brief, context and
+register. A changed CSV, an edited DXF cell or a missing page invalidates replay.
+
 ## Read the evidence
 
 - `observation.json` is the source projection in metres and L/s. It can be reused as an exchange input.

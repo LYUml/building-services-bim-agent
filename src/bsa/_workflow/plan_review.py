@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from . import model_exchange, workspace
+from . import model_exchange, plan_files, workspace
 from .exchange_files import artifact, record
 from .readback import read
 from .readback.codec import load_json
@@ -23,40 +23,6 @@ def _prepare(root, verify):
         raise ValueError("Select a fresh plan folder in project outputs")
 
 
-def _draw(root, spec, bar, placements, verify):
-    import ezdxf
-
-    from . import drawing_document
-    from .model_plan import pdf
-    from .sheet_templates import cad as paperspace
-
-    document = drawing_document.editable_content(spec)
-    paperspace.setup(document, spec["sheet"])
-    expected = pdf.render(spec)
-    if verify:
-        cad = artifact(root, "plan.dxf")
-        proof = artifact(root, "plan.pdf")
-        if expected != proof.read_bytes():
-            raise ValueError("PDF differs from regenerated source plan")
-    else:
-        from ezdxf import zoom
-
-        cad = root / "plan.dxf"
-        proof = root / "plan.pdf"
-        zoom.extents(document.modelspace(), factor=1.05)
-        document.saveas(cad)
-        with proof.open("xb") as stream:
-            stream.write(expected)
-    saved = ezdxf.readfile(cad)
-    audit = saved.audit()
-    if audit.errors or audit.fixes:
-        raise ValueError("DXF audit failed on the saved model plan")
-    native = drawing_document.compare_documents(document, saved)
-    native["paper_space"] = paperspace.inspect(saved, spec["sheet"])
-    plot = pdf.inspect(proof, bar, spec, placements)
-    return native, plot, {"plan.dxf": file_hash(cad), "plan.pdf": file_hash(proof)}
-
-
 def _register(path, frame):
     from .sheet_templates import Register
 
@@ -72,8 +38,9 @@ def _register(path, frame):
     return result, digest
 
 
-def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context):
+def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context, schedules):
     from .model_plan import compose
+    from .model_plan.page import LAYERS
 
     register, register_hash = _register(sheet, frame)
     root = Path(output).resolve()
@@ -104,6 +71,7 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         register,
         register_hash,
         result["brief_sha256"],
+        schedules=schedules,
         floor=floor,
         floor_hash=hashes.get("floor-context.json"),
     )
@@ -112,7 +80,9 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         "schedule.json": record(root, "schedule.json", schedule, verify),
         "plan.json": record(root, "plan.json", spec, verify),
     }
-    drawing, plot, artifacts = _draw(root, spec, bar, schedule["labels"], verify)
+    drawing, plot, artifacts = plan_files.draw(
+        root, "plan", spec, bar, schedule["labels"], verify, layers=LAYERS
+    )
     files.update(artifacts)
     summary = dict(
         schema="bsa.model-plan/1",
@@ -124,6 +94,7 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         counts=result["counts"],
         air=result["air"],
         air_checks=result["air_checks"],
+        **({"inlet_sections": result["inlet_sections"]} if "inlet_sections" in result else {}),
         labels_placed=len(schedule["labels"]),
         notes=len(schedule["issues"]),
         **({"floor": dict(result["floor"], file="inspection/floor-context.json")} if floor else {}),
@@ -132,11 +103,13 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         design_accepted=False,
         scope="Single-storey plan review. Source measurements and label notes are retained. No DWG or construction approval.",
     )
+    if schedules:
+        summary["sheet_set"] = plan_files.draw_set(root, schedule, register, verify, files)
     record(root, "plan-report.json", dict(summary, files=files), verify)
     return dict(summary, artifacts=sorted([*files, "plan-report.json"]), replayed=verify)
 
 
-def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None, context=None):
+def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None, context=None, schedules=False):
     return _execute(
         source,
         out,
@@ -146,11 +119,14 @@ def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None, co
         sheet=sheet,
         blender=blender,
         context=context,
+        schedules=schedules,
         verify=False,
     )
 
 
-def verify(source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=None, context=None):
+def verify(
+    source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=None, context=None, schedules=False
+):
     return _execute(
         source,
         run_dir,
@@ -160,5 +136,6 @@ def verify(source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=N
         sheet=sheet,
         blender=blender,
         context=context,
+        schedules=schedules,
         verify=True,
     )

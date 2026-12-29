@@ -68,12 +68,13 @@ def _north(sheet, angle, source):
     sheet.text(a, b - 1.17, "N", 2.45, source=source, align="center", bold=True)
 
 
-def draw_title_block(sheet, r, source, *, discipline, title):
+def draw_title_block(sheet, r, source, *, discipline, title, page=1, pages=1, scaled=True):
     t = sheet.text
     for y in (REGISTER_TOP, 137, 116, 105, 80, 53, 38, 18):
         sheet.line((STRIP, y), (RIGHT, y), "BSA-RULE")
     _revisions(sheet, r, source)
-    _north(sheet, r.north_clockwise_deg, source)
+    if scaled:
+        _north(sheet, r.north_clockwise_deg, source)
     for x in (362, 387):
         sheet.line((x, 116), (x, 137))
     for x, value in ((339, "PREPARED BY"), (364, "CHECKED BY"), (389, "APPROVED BY")):
@@ -97,10 +98,10 @@ def draw_title_block(sheet, r, source, *, discipline, title):
         sheet.line((x, 38), (x, 53))
     for x, value in ((339, "SCALE"), (371, "DATE"), (397, "SHEET")):
         t(x, 48.5, value, 1.85)
-    t(339, 41, "1:" + str(sheet.frame.scale) + " @ A3", 2.55, bold=True)
+    t(339, 41, "1:" + str(sheet.frame.scale) + " @ A3" if scaled else "NTS", 2.55, bold=True)
     if r.date:
         sheet.fit_text(371, 41, r.date, 22, 2.35, source=source)
-    t(397, 41, "1 OF 1", 2.3)
+    sheet.fit_text(397, 41, f"{page} OF {pages}", 14, 2.3, minimum=1.72)
     for x in (360, 401):
         sheet.line((x, 18), (x, 38))
     for x, value in ((339, "PROJECT NO."), (362, "DRAWING NO."), (403, "REV.")):

@@ -193,6 +193,29 @@ through text and altered the register. The [public preview](evidence/model-readb
 is the synthetic office at 1:40. These checks cover DXF and PDF, with no DWG
 acceptance or claim of official approval.
 
+### Paged air and space schedules
+
+Compared the existing air calculations, floor location checks, CAD table
+primitives and [ASHRAE duct design chapter](https://handbook.ashrae.org/Handbooks/F21/SI/f21_Ch21_si.aspx).
+The [MIT SI functions](../src/bsa/_air/section_duty/upstream.json) already retain
+round and rectangular area and mean velocity from
+[hvac-fitting-loss at 5158848](https://github.com/JeremySimonneau/hvac-fitting-loss/blob/5158848247c35fb0a45b97a60c392829fac6b6d2/hvac_pressure/core.py).
+Reused these unchanged. The new local code selects a measured inlet at an
+axis end, checks a reciprocal joint and separates tap flows. No upstream
+fitting tables or pressure coefficients enter the calculation. A measured
+area supports a nominal speed even if rectangular roll is still under review.
+
+The plan and schedule sheets share the existing A3 template. The PDF renderer
+accepts the discipline palette, with line weights from the same records used by
+the DXF writer. Five saved inspections were exported and replayed in seven
+formats each. All five network targets per case reproduced the inlet decisions.
+One disconnected inlet lost its velocity. The two room-only targets omit
+ducts by design. The baseline IFC produced three sheets with 26 ducts, four
+devices, 12 terminals, 16 rooms and two scoped branch reviews. PDF readback
+checked 1,123 text positions. A separate synthetic test paginated 70 terminals.
+Tests changed an editable cell, an individual PDF, the bound set and CSVs.
+Each edit failed independent replay.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

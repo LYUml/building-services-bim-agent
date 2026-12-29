@@ -70,7 +70,8 @@ building-services-bim-agent/
 │   │   └── readback/                   Shared model, ports and comparison
 │   ├── _cad/                           Drawings, sheets and native CAD checks
 │   │   ├── sheet_templates/            Paper layout, title block and checks
-│   │   └── model_plan/                 MVAC geometry, labels and schedules
+│   │   ├── model_plan/                 MVAC geometry, labels and symbols
+│   │   └── model_schedules/            Plan references, A3 tables and CSVs
 │   ├── engineering_data/               Project identity and shared results
 │   ├── knowledge/                      Source indexing and retrieval
 │   ├── changes/                        Change impact and selective reruns
@@ -136,7 +137,7 @@ A passing integrity check alone cannot approve a design.
 ### Model exchange
 
 On a current checkout, run `.\Setup.cmd --profile exchange` in PowerShell.
-Setup reopens six file formats and draws an A3 coordination sheet from the
+Setup reopens six file formats and draws an A3 plan and schedules from the
 saved IFC. The paths appear under `model_exchange` in `.bsa/setup-result.json`.
 Use `.\.bsa\venv\Scripts\bsa.exe` for the commands below, or activate that
 environment. Blender needs a separate installation.
@@ -164,7 +165,15 @@ Generate an [A3 air distribution plan](docs/bim/MODEL_EXCHANGE.md#coordination-p
 as editable 2D DXF and vector PDF. The plan links observed duties to the same model
 and distinguishes design targets from readings. Open the
 [synthetic office sample](docs/evidence/model-readback/office-plan.png) to see the
-title block, legend, branch checks and schedules.
+title block, legend, branch checks and schedules. Add `--schedules` to bind the
+plan and the [full tables](docs/bim/MODEL_EXCHANGE.md#drawing-set-and-tables)
+in `drawings.pdf`. Each page has an editable DXF. The CSVs retain unrounded
+inlet velocities and terminal readings for further analysis.
+
+```powershell
+bsa readback plan runs/office/ifc/model.ifc --adapter ifc --frame office-local --brief examples/model-readback/duties.json --context runs/office/floor-context.json --sheet examples/model-readback/sheet.json --schedules --out runs/office-drawings
+bsa readback verify-plan runs/office/ifc/model.ifc runs/office-drawings --adapter ifc --frame office-local --brief examples/model-readback/duties.json --context runs/office/floor-context.json --sheet examples/model-readback/sheet.json --schedules
+```
 
 [Module guide in Chinese](docs/platform/MODULARITY.md) · [Supported workflows](docs/workflow/CANDIDATE_SUPPORT.md) · [HVAC review criteria](.agents/skills/mep-delivery-check/references/air-design.md) · [Upstream source records](docs/REUSE_SURVEY.md)
 

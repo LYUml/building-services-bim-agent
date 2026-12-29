@@ -1,9 +1,7 @@
-"""Portable vector proof of an A3 model plan. Never a native DWG plot."""
+"""A3 vector proof with explicit discipline colours. Native plotting is a separate check."""
 
 from io import BytesIO
 from math import atan2, degrees, dist, hypot
-
-from .page import LAYERS
 
 
 def _dimension(canvas, a, b, distance, height, scale):
@@ -23,7 +21,7 @@ def _dimension(canvas, a, b, distance, height, scale):
     canvas.restoreState()
 
 
-def render(spec):
+def render(spec, layers):
     from reportlab.lib.colors import HexColor
     from reportlab.lib.units import mm
     from reportlab.pdfgen.canvas import Canvas
@@ -42,7 +40,8 @@ def render(spec):
         return ((p[0] - x0) / scale, (p[1] - y0) / scale)
 
     for item in spec["entities"]:
-        _, weight, colour = LAYERS[item["layer"]]
+        colour = layers[item["layer"]][2]
+        weight = spec["layers"][item["layer"]]["lineweight"]
         c.setStrokeColor(HexColor(colour))
         c.setFillColor(HexColor(colour))
         c.setLineWidth(weight / 100)
@@ -84,7 +83,7 @@ def inspect(path, reference, spec, placements):
     from pypdf import PdfReader
 
     from ..cad_sheet import pdf_lines
-    from ..sheet_templates.proof import inspect_text
+    from .proof import inspect_text
 
     size, segments = pdf_lines(path)
     a, b = reference

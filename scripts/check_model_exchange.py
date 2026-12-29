@@ -39,7 +39,11 @@ def check(out):
     # Start the drawing from the reopened IFC rather than the authoring input.
     converted = models / "ifc/model.ifc"
     options = dict(
-        adapter="ifc", sheet=example / "sheet.json", context=models / "floor-context.json", **common
+        adapter="ifc",
+        schedules=True,
+        sheet=example / "sheet.json",
+        context=models / "floor-context.json",
+        **common,
     )
     plan_review.run(converted, plan, **options)
     checked = plan_review.verify(converted, plan, **options)
@@ -47,6 +51,8 @@ def check(out):
         checked["counts"] != COUNTS
         or checked["air"] != "pass"
         or checked["notes"]
+        or checked["sheet_set"]["pages"] != 2
+        or checked["sheet_set"]["index_only"]
         or checked["floor"]["alignment"] != {"aligned": 2}
         or not checked["drawing"]["paper_space"]["locked"]
         or not checked["drawing"]["editable_entity_correspondence"]
@@ -59,6 +65,7 @@ def check(out):
         floor_context=str(models / "floor-context.json"),
         example_dxf=str(plan / "plan.dxf"),
         example_pdf=str(plan / "plan.pdf"),
+        example_set=str(plan / "drawings.pdf"),
         plan_report=str(plan / "plan-report.json"),
         paper_mm=checked["pdf"]["paper_mm"],
         scale_denominator=checked["pdf"]["scale_denominator"],

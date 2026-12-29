@@ -55,11 +55,15 @@ Revit 通过留存的原生检查记录接入。IFC、Blender、Rhino 3DM、DXF 
 和[图纸符号](../../src/bsa/_cad/model_plan/architecture.py)分别处理计算与表达。
 
 生成[单层送风协调图](../bim/MODEL_EXCHANGE.md#coordination-plan)时，`plan_review`
-读取同一份模型和复核结果，`model_plan` 分别负责图元、避让、明细表和 PDF。
+读取同一份模型和复核结果，`model_plan` 负责图元、标注避让和图上简表。
 图纸上的设计值关联独立设计表，模型读数保留构件编号。
 通用[图框模块](../../src/bsa/_cad/sheet_templates/)管理纸张、标题栏、修订栏、
-表格、视口和 PDF 文字核查。[专业模块](../../src/bsa/_cad/model_plan/)管理风管、
-房间、图例和风量表。更换图框不需要改模型读取、气流计算或 CAD 软件接口。
+表格、视口、PDF 绘制和文字核查。更换图框不需要改模型读取、气流计算或 CAD 软件接口。
+
+[风管入口](../../src/bsa/_air/inlet_sections.py)和[房间几何](../../src/bsa/_bim/readback/room_metrics.py)
+直接读取中立模型。入口风速采用已定位的端口风量和截面积，房间的模型面积和边界实算面积分列。
+[明细表](../../src/bsa/_cad/model_schedules/)只处理定位、索引、分页、表格和 CSV 输出。
+[图册校验](../../src/bsa/_workflow/plan_files.py)负责回读每张 DXF、PDF 及合并图册。
 
 ## 开发时去哪里改
 

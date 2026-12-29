@@ -32,7 +32,8 @@ job, provision EnergyPlus or require a Rhino installation.
 | `exchange` | DXF, six reopened model formats and an A3 DXF/PDF from the IFC | For .blend install Blender separately |
 | `hvac` (default) | Exchange checks and the eligible native floor example | Use `--skip-floor` to skip the native job |
 
-Open `.bsa/setup-result.json` and follow `model_exchange.example_pdf`,
+Open `.bsa/setup-result.json` and follow `model_exchange.example_set` for the
+plan and schedule pages in a single PDF. The other paths include `model_exchange.example_pdf`,
 `model_exchange.example_dxf` and `model_exchange.model_set`. The example
 uses synthetic inputs. The IFC, DXF, Rhino 3DM and JSON files retain the
 service observations. The MOOSAS and gbXML outputs cover rooms only.

@@ -35,6 +35,11 @@ def configure(sub):
         parser.add_argument("--context", type=Path, help="Optional bound floor context JSON")
         parser.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
         if action in ("plan", "verify-plan"):
+            parser.add_argument(
+                "--schedules",
+                action="store_true",
+                help="Include paged A3 schedules, a drawing set and analysis tables",
+            )
             parser.add_argument("--sheet", type=Path, help="Optional project drawing register")
         parser.add_argument(
             "--blender", type=Path, help="Trusted absolute Blender executable, also settable as BSA_BLENDER"
@@ -83,7 +88,11 @@ def dispatch(args):
         brief=args.brief,
         context=args.context,
         blender=args.blender,
-        **({"sheet": args.sheet} if plan else {"target": getattr(args, "target", None)}),
+        **(
+            {"sheet": args.sheet, "schedules": args.schedules}
+            if plan
+            else {"target": getattr(args, "target", None)}
+        ),
     )
     print(json.dumps(result, indent=2))
     return 0
