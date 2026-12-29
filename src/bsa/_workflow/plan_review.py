@@ -23,13 +23,15 @@ def _prepare(root, verify):
         raise ValueError("Select a fresh plan folder in project outputs")
 
 
-def _draw(root, spec, bar, verify):
+def _draw(root, spec, bar, placements, verify):
     import ezdxf
 
     from . import drawing_document
     from .model_plan import pdf
+    from .sheet_templates import cad as paperspace
 
     document = drawing_document.editable_content(spec)
+    paperspace.setup(document, spec["sheet"])
     expected = pdf.render(spec)
     if verify:
         cad = artifact(root, "plan.dxf")
@@ -50,13 +52,30 @@ def _draw(root, spec, bar, verify):
     if audit.errors or audit.fixes:
         raise ValueError("DXF audit failed on the saved model plan")
     native = drawing_document.compare_documents(document, saved)
-    plot = pdf.inspect(proof, bar, spec["sheet"]["scale"])
+    native["paper_space"] = paperspace.inspect(saved, spec["sheet"])
+    plot = pdf.inspect(proof, bar, spec, placements)
     return native, plot, {"plan.dxf": file_hash(cad), "plan.pdf": file_hash(proof)}
 
 
-def _execute(source, output, *, adapter, frame, brief, blender, verify):
+def _register(path, frame):
+    from .sheet_templates import Register
+
+    if path is None:
+        return Register(drawing_no="M-01"), None
+    path = Path(path).resolve()
+    if not workspace.allowed(path) or not path.is_file():
+        raise ValueError("Select a sheet register in the project")
+    digest = file_hash(path)
+    result = Register.parse(load_json(path), frame)
+    if file_hash(path) != digest:
+        raise ValueError("Sheet register changed while reading")
+    return result, digest
+
+
+def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify):
     from .model_plan import compose
 
+    register, register_hash = _register(sheet, frame)
     root = Path(output).resolve()
     _prepare(root, verify)
     inspect = model_exchange.verify if verify else model_exchange.run
@@ -69,19 +88,27 @@ def _execute(source, output, *, adapter, frame, brief, blender, verify):
     if file_hash(observation) != hashes["observation.json"] or file_hash(quality) != hashes["quality.json"]:
         raise ValueError("Changed plan inputs")
     spec, schedule, bar = compose(
-        read(observation), load_json(quality), hashes["observation.json"], adapter, result["brief_sha256"]
+        read(observation),
+        load_json(quality),
+        hashes["observation.json"],
+        register,
+        register_hash,
+        result["brief_sha256"],
     )
     files = {
         "inspection/report.json": file_hash(report),
         "schedule.json": record(root, "schedule.json", schedule, verify),
         "plan.json": record(root, "plan.json", spec, verify),
     }
-    drawing, plot, artifacts = _draw(root, spec, bar, verify)
+    drawing, plot, artifacts = _draw(root, spec, bar, schedule["labels"], verify)
     files.update(artifacts)
     summary = dict(
         schema="bsa.model-plan/1",
         adapter=adapter,
         frame=frame,
+        drawing_no=register.drawing_no,
+        sheet_sha256=register_hash,
+        construction_issue=False,
         counts=result["counts"],
         air=result["air"],
         air_checks=result["air_checks"],
@@ -96,9 +123,13 @@ def _execute(source, output, *, adapter, frame, brief, blender, verify):
     return dict(summary, artifacts=sorted([*files, "plan-report.json"]), replayed=verify)
 
 
-def run(source, out, *, adapter, frame, brief=None, blender=None):
-    return _execute(source, out, adapter=adapter, frame=frame, brief=brief, blender=blender, verify=False)
+def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None):
+    return _execute(
+        source, out, adapter=adapter, frame=frame, brief=brief, sheet=sheet, blender=blender, verify=False
+    )
 
 
-def verify(source, run_dir, *, adapter, frame, brief=None, blender=None):
-    return _execute(source, run_dir, adapter=adapter, frame=frame, brief=brief, blender=blender, verify=True)
+def verify(source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=None):
+    return _execute(
+        source, run_dir, adapter=adapter, frame=frame, brief=brief, sheet=sheet, blender=blender, verify=True
+    )

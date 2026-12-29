@@ -90,6 +90,33 @@ missing roll. Three schedules and their paths passed with geometry pending.
 The disconnected and redistributed controls still failed. These more specific
 results supersede the earlier aggregate verdicts on the same captures.
 
+### Coordination sheet template
+
+Reviewed the [ArchSD BIM Guide for Building Services Installation, version 3.1](https://www.archsd.gov.hk/media/reports/practices-and-guidelines/BIM-guides/BIM_Guide_for_BS_Installation_Version_3.1_FINAL.pdf),
+sections 4.9 and 4.10 and Annex B. The model supplies dimensions and duties.
+An independent register supplies project details absent from the model. Supply,
+return and exhaust ducts use separate continuous 0.35 mm layers. This is a
+project review convention. Contract conventions and native issue checks remain
+project-specific.
+
+Inspected the original government-hosted sheets for
+[23 Coombe Road, BSP-006, PDF page 94](https://www.heritage.gov.hk/filemanager/heritage/sc/content_1300/Coombe23_RK_CHI.pdf#page=94)
+and [Luen Wo Market, existing MVAC, PDF page 63](https://www.heritage.gov.hk/filemanager/heritage/en/content_207/LuenWoMarket_Resource_Kit-Eng_R1.pdf#page=63).
+The BSA template uses an original right-hand register and a separate bottom
+strip for the terminal and branch schedules. It incorporates no government
+artwork, signatures, logos or project data. Checked the maintained
+[ezdxf paper layout API](https://ezdxf.readthedocs.io/en/stable/layouts/layouts.html)
+and local 1.4.5 `layouts/layout.py`, SHA-256
+`da0306a8dbcf821c55cf43ab0f9e38095256563e4c384e325fe996143c8ec3ab`.
+The local code reuses BSA drawing entities and the PDF segment parser.
+
+The reopened 1:100 floor viewport matched the paper window. The PDF contained
+234 text objects including dimension text. All 36 placed labels remained in
+their reserved areas. Tests changed the viewport scale, inserted a segment
+through text and altered the register. The [public preview](evidence/model-readback/office-plan.png)
+is the synthetic office at 1:40. These checks cover DXF and PDF, with no DWG
+acceptance or claim of official approval.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

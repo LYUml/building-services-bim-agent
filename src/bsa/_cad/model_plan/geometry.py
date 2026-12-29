@@ -7,9 +7,9 @@ from shapely.geometry import LineString, Point, Polygon
 from ..readback.primitives import straight
 from ..readback.sections import cross, dot
 from ..room_label import polylabel
+from ..sheet_templates import printable
 from .interfaces import draw_markers
 from .labels import Labels
-from .page import printable
 from .schedule import AIR
 
 
@@ -38,7 +38,7 @@ def _rooms(sheet, model, obstacles, issues):
                 issues.append(dict(uid=room.uid, reason="room_label_in_schedule_only"))
                 continue
             anchor = polylabel(shape, tolerance=0.2)
-            labels.append((room.uid, (anchor.x, anchor.y), label, shape))
+            labels.append((room.uid, (anchor.x, anchor.y), label, room.name, shape))
     return labels
 
 
@@ -90,13 +90,17 @@ def _run(sheet, item, obstacles, issues, labels, entries):
         issues.append(dict(uid=item.uid, reason="vertical_or_missing_axis"))
         return
     service = {p.service for p in item.ports}
-    layer = (
-        "M-SUPPLY"
-        if service == {"supply_air"}
-        else "M-RETURN"
-        if service and service <= {"return_air", "exhaust_air"}
-        else "M-SEGMENT"
+    code = (
+        {"supply_air": "SAD", "return_air": "RAD", "exhaust_air": "EAD"}.get(next(iter(service)))
+        if len(service) == 1
+        else None
     )
+    layer = "M-" + code if code else "M-SEGMENT"
+    row["service"] = code
+
+    def callout(section):
+        return (code + "  " if code else "") + section
+
     if item.role == "flex_duct":
         layer = "M-FLEX"
     line = LineString(pts)
@@ -108,7 +112,7 @@ def _run(sheet, item, obstacles, issues, labels, entries):
             sizes = {(p.shape, p.size_m) for p in item.ports}
             if len(sizes) == 1 and item.ports[0].size_m and line.length >= 20:
                 row["section_mm"] = _size(*next(iter(sizes)))
-                labels.append((item.uid, line, row["section_mm"], 0.35))
+                labels.append((item.uid, line, callout(row["section_mm"]), 0.35))
         obstacles.append(line.buffer(0.32))
         return
     a, b = pts
@@ -128,7 +132,7 @@ def _run(sheet, item, obstacles, issues, labels, entries):
         sheet.line((a[0] + x, a[1] + y), (b[0] + x, b[1] + y), layer, item.uid)
     obstacles.append(line.buffer(radius + 0.16, cap_style="flat"))
     if length >= 18:
-        labels.append((item.uid, line, _size(spec.shape, spec.size), radius))
+        labels.append((item.uid, line, callout(_size(spec.shape, spec.size)), radius))
 
 
 def _connection_symbols(sheet, item, obstacles):
@@ -185,12 +189,24 @@ def draw(sheet, model, schedule):
     for row, p, colour in markers:
         labels.place(row["uid"], p, row["ref"], layer=colour, priority=True)
     for uid, line, label, radius in sections:
-        for ratio in (0.5, 0.35, 0.65, 0.2, 0.8):
-            p = tuple(line.interpolate(ratio, normalized=True).coords[0])
-            if labels.place(uid, p, label, layer="M-DIM", h=2.05, offset=radius):
+        for value in dict.fromkeys([label, label.replace("  ", "\n", 1)]):
+            if _section_label(labels, uid, line, value, radius):
                 break
-            if ratio != 0.8:
-                labels.gaps.pop()
-    for uid, p, label, shape in rooms:
+        else:
+            labels.gaps.append(dict(uid=uid, label=label, reason="no_clear_label_position"))
+    for uid, p, label, name, shape in rooms:
+        if name and printable(name) and len(name) <= 36:
+            if labels.place(uid, p, label + "\n" + name.upper(), layer="A-TAG", h=2.05, room=shape):
+                continue
+            labels.gaps.pop()
         labels.place(uid, p, label, layer="A-TAG", h=2.15, room=shape)
     return dict(labels=labels.placed, issues=issues + labels.gaps, runs=entries)
+
+
+def _section_label(labels, uid, line, label, radius):
+    for ratio in (0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9):
+        p = tuple(line.interpolate(ratio, normalized=True).coords[0])
+        if labels.place(uid, p, label, layer="M-DIM", h=2.05, offset=radius):
+            return True
+        labels.gaps.pop()
+    return False

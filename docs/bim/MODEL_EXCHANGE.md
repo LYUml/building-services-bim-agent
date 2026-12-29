@@ -171,29 +171,48 @@ Use the same adapter and schedule to produce an A3 air distribution sheet for
 one storey. The sheet requires the drawing, reports and spatial dependencies.
 
 ```powershell
-bsa readback plan examples/model-readback/model.json --adapter exchange --frame office-local --brief examples/model-readback/duties.json --out runs/office-plan
-bsa readback verify-plan examples/model-readback/model.json runs/office-plan --adapter exchange --frame office-local --brief examples/model-readback/duties.json
+bsa readback plan examples/model-readback/model.json --adapter exchange --frame office-local --brief examples/model-readback/duties.json --sheet examples/model-readback/sheet.json --out runs/office-plan
+bsa readback verify-plan examples/model-readback/model.json runs/office-plan --adapter exchange --frame office-local --brief examples/model-readback/duties.json --sheet examples/model-readback/sheet.json
 ```
+
+![Synthetic office on the A3 coordination template](../evidence/model-readback/office-plan.png)
 
 Codex can call `bsa_create_model_plan` and `bsa_verify_model_plan`. The workflow
 rereads the original source and keeps its observation and findings under
 `inspection/`. Use a separate fresh directory for each revision.
 
+Supply a [drawing register](../../examples/model-readback/sheet.json) with the
+same frame as the model. Its [schema](../../contracts/plan-sheet-v1.json) accepts
+project and drawing identifiers, level, date, one revision entry and an optional
+north direction clockwise from project +Y. North requires a stated basis. A
+revision requires a date and description. No signature or approval input is
+accepted. Without a register the sheet uses the example number M-01 and leaves
+unknown fields blank. The original register is required for replay.
+
 | Output | What to check |
 | --- | --- |
-| `plan.dxf` | 2D CAD entities in model millimetres, including native aligned dimensions, text, layer names and entity references. For 3D interchange use `convert --target dxf`. |
+| `plan.dxf` | 2D CAD entities in model millimetres, including native aligned dimensions, text and entity references. A locked viewport on the A3 paper layout shows the model at the recorded scale. For 3D interchange use `convert --target dxf`. |
 | `plan.pdf` | A3 vector sheet, scale bar, room and terminal references, available duct sections, insertion elevations and air quantities. Print at actual size. |
 | `schedule.json` | Full identifiers, measured routes, marks, label locations and explicit notes about omitted geometry, text and table rows. |
 | `plan.json` | Declarative entities. Design target values reference the separate schedule digest. The observed values retain model references. |
-| `plan-report.json` | File hashes, CAD readback, measured PDF size and reference length. Replay regenerates the sheet and compares the saved evidence. |
+| `plan-report.json` | File hashes, CAD and viewport readback, PDF size, scale reference and text checks. Replay regenerates the sheet and compares the saved evidence. |
 
 The dimensions cover projected model points. Room boundaries describe observed
 spaces. Walls, doors, fitting bodies and clearances require separate evidence.
 Symbols and interface links are schematic. A missing section or roll can leave a
 centreline only. Only the scheduled branches are reviewed. Check open ports,
 unplaced labels and the per-branch findings even when a printed duty reads OK.
-The sheet uses a limited Latin character set and retains full text in the index.
+The sheet uses printable ASCII and retains the full native marks in the index.
+The bottom strip can show 16 terminals, three branch summaries and eight
+equipment entries. For up to eight terminals the second table shows up to
+eight ducts. Read the full schedule and inspection records for overflow.
+The open circle, triangle and cross locate open, unresolved and faulty
+interfaces. These symbols have distinct shapes in a monochrome print.
+The PDF check measures text and compares its bounds with reserved labels,
+other text and straight segments. Curves and symbols still need visual review.
+The DXF references `DWG to PDF.pc3` and `monochrome.ctb` on the CAD host.
 Native DWG plotting, visual review and professional sign-off remain separate.
+See the [template sources and checks](../REUSE_SURVEY.md#coordination-sheet-template).
 
 ## Read the evidence
 

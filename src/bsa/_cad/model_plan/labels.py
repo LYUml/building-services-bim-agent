@@ -4,7 +4,8 @@ from shapely import STRtree
 from shapely.geometry import LineString, box
 from shapely.ops import nearest_points
 
-from .page import text_width
+from ..sheet_templates.a3 import LABEL_REGION
+from ..sheet_templates.canvas import text_width
 
 
 class Labels:
@@ -14,16 +15,18 @@ class Labels:
         self.used = []
         self.gaps = []
         self.placed = []
-        self.viewport = box(19, 52, 286, 249)
+        self.viewport = box(*LABEL_REGION)
 
     def place(self, uid, point, text, *, layer="BSA-INK", h=2.25, room=None, priority=False, offset=0.0):
         from shapely.geometry import Point
 
-        width = text_width(text, h, priority)
+        lines = text.split("\n")
+        width = max(text_width(value, h, priority) for value in lines)
         x, y = point
         # Width and descender padding also reserve space for the corresponding CAD label.
         w = (width * 1.07 + 2) / 2
-        hh = (h * 1.4 + 1.8) / 2
+        line_height = h * 1.7
+        hh = (h * 1.4 + 1.8 + line_height * (len(lines) - 1)) / 2
         anchor = Point(point)
         offsets = [(0, 0)] if room is not None else []
         for step in [4, 8, 12, 16, 20] if room is not None else [4, 7, 11, 15]:
@@ -56,8 +59,13 @@ class Labels:
                 self.sheet.line(tuple(leader.coords[0]), tuple(leader.coords[-1]), "M-LEADER", uid)
                 self.used.append(leader.buffer(0.22))
             self.used.append(area)
-            self.sheet.text(cx, cy - h * 0.40, text, h, layer, uid, bold=priority, align="center")
-            self.placed.append(dict(uid=uid, text=text, bounds_mm=area.bounds))
+            entities = []
+            for i, value in enumerate(lines):
+                baseline = cy - h * 0.40 + line_height * ((len(lines) - 1) * 0.5 - i)
+                entities.append(
+                    self.sheet.text(cx, baseline, value, h, layer, uid, bold=priority, align="center")
+                )
+            self.placed.append(dict(uid=uid, text=text, bounds_mm=area.bounds, entities=entities))
             return True
         self.gaps.append(dict(uid=uid, label=text, reason="no_clear_label_position"))
         return False

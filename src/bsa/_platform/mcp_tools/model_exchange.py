@@ -71,13 +71,14 @@ def register(server, host: Session):
 
     @server.tool(annotations=WRITE)
     def bsa_create_model_plan(
-        source: str, out: str, adapter: Source, frame: str, brief: str | None = None
+        source: str, out: str, adapter: Source, frame: str, brief: str | None = None, sheet: str | None = None
     ) -> dict[str, Any]:
         """Draw an A3 air coordination plan and schedule from saved observations. No issue approval."""
         return invoke(
             "bsa.plan_review.run",
             local(source),
             local(out),
+            sheet=local(sheet) if sheet is not None else None,
             adapter=adapter,
             frame=frame,
             brief=local(brief) if brief is not None else None,
@@ -85,13 +86,19 @@ def register(server, host: Session):
 
     @server.tool(annotations=READ)
     def bsa_verify_model_plan(
-        source: str, run_dir: str, adapter: Source, frame: str, brief: str | None = None
+        source: str,
+        run_dir: str,
+        adapter: Source,
+        frame: str,
+        brief: str | None = None,
+        sheet: str | None = None,
     ) -> dict[str, Any]:
         """Regenerate the air plan from source and check CAD entities, scale, PDF and duty schedule."""
         return invoke(
             "bsa.plan_review.verify",
             local(source),
             local(run_dir),
+            sheet=local(sheet) if sheet is not None else None,
             adapter=adapter,
             frame=frame,
             brief=local(brief) if brief is not None else None,

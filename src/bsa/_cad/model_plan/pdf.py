@@ -30,7 +30,7 @@ def render(spec):
 
     data = BytesIO()
     c = Canvas(data, pagesize=(420 * mm, 297 * mm), invariant=1, pageCompression=1)
-    c.setTitle("Air distribution | Model coordination plan")
+    c.setTitle(spec["sheet"]["number"] + " - " + spec["sheet"]["title"])
     c.setAuthor("Building Services Agent")
     c.scale(mm, mm)
     c.setLineJoin(1)
@@ -80,10 +80,11 @@ def render(spec):
     return data.getvalue()
 
 
-def inspect(path, reference, scale):
+def inspect(path, reference, spec, placements):
     from pypdf import PdfReader
 
     from ..cad_sheet import pdf_lines
+    from ..sheet_templates.proof import inspect_text
 
     size, segments = pdf_lines(path)
     a, b = reference
@@ -91,12 +92,11 @@ def inspect(path, reference, scale):
     if dist(size, (420, 297)) > 0.01 or not errors or min(errors) > 0.01:
         raise ValueError("Printed A3 scale reference or media box verification failed")
     start, end = segments[errors.index(min(errors))]
-    extracted = PdfReader(path).pages[0].extract_text()
-    if not all(label in extracted for label in ("Air distribution", "Model coordination", "M-01")):
-        raise ValueError("Missing plan title or sheet identification")
+    page = PdfReader(path).pages[0]
     return dict(
         paper_mm=size,
-        scale_denominator=scale,
+        scale_denominator=spec["sheet"]["scale"],
+        text=inspect_text(page, spec, segments, placements),
         reference_expected_mm=dist(a, b),
         reference_measured_mm=dist(start, end),
         reference_endpoint_error_mm=min(errors),

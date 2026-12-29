@@ -16,7 +16,7 @@ from bsa import workspace
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    for name in ("model.json", "duties.json"):
+    for name in ("model.json", "duties.json", "sheet.json"):
         shutil.copyfile(workspace.ROOT / "examples/model-readback" / name, tmp_path / name)
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     return tmp_path
@@ -73,8 +73,8 @@ def test_live_mcp_worker(project):
             if all(importlib.util.find_spec(pkg) for pkg in ("shapely", "reportlab", "pypdf")):
                 operations.extend(
                     [
-                        ("bsa_create_model_plan", dict(out="plan")),
-                        ("bsa_verify_model_plan", dict(run_dir="plan")),
+                        ("bsa_create_model_plan", dict(out="plan", sheet="sheet.json")),
+                        ("bsa_verify_model_plan", dict(run_dir="plan", sheet="sheet.json")),
                     ]
                 )
             for name, options in operations:

@@ -61,7 +61,8 @@ building-services-bim-agent/
 │   │   ├── model_adapters/             Application readers and file writers
 │   │   └── readback/                   Shared model, ports and comparison
 │   ├── _cad/                           Drawings, sheets and native CAD checks
-│   │   └── model_plan/                 Plan geometry, labels and schedules
+│   │   ├── sheet_templates/            Paper layout, title block and checks
+│   │   └── model_plan/                 MVAC geometry, labels and schedules
 │   ├── engineering_data/               Project identity and shared results
 │   ├── knowledge/                      Source indexing and retrieval
 │   ├── changes/                        Change impact and selective reruns
@@ -136,7 +137,9 @@ Use the MOOSAS adapter to exchange closed room envelopes, check floor geometry
 and locate terminal insertion points. A room export reports the MEP data it omits.
 Generate an [A3 air distribution plan](docs/bim/MODEL_EXCHANGE.md#coordination-plan)
 as editable 2D DXF and vector PDF. The plan links observed duties to the same model
-and distinguishes design targets from readings.
+and distinguishes design targets from readings. Open the
+[synthetic office sample](docs/evidence/model-readback/office-plan.png) to see the
+title block, legend, branch checks and schedules.
 
 [Module guide in Chinese](docs/platform/MODULARITY.md) · [Supported workflows](docs/workflow/CANDIDATE_SUPPORT.md) · [HVAC review criteria](.agents/skills/mep-delivery-check/references/air-design.md) · [Upstream source records](docs/REUSE_SURVEY.md)
 

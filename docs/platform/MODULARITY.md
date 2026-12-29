@@ -41,6 +41,9 @@ assert status(rows) == "fail"
 生成[单层送风协调图](../bim/MODEL_EXCHANGE.md#coordination-plan)时，`plan_review`
 读取同一份模型和复核结果，`model_plan` 分别负责图元、避让、明细表和 PDF。
 图纸上的设计值关联独立设计表，模型读数保留构件编号。
+通用[图框模块](../../src/bsa/_cad/sheet_templates/)管理纸张、标题栏、修订栏、
+表格、视口和 PDF 文字核查。[专业模块](../../src/bsa/_cad/model_plan/)管理风管、
+房间、图例和风量表。更换图框不需要改模型读取、气流计算或 CAD 软件接口。
 
 ## 开发时去哪里改
 
