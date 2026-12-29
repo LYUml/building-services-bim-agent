@@ -11,6 +11,7 @@ from bsa import project_skills, work_area, workspace
 
 SKILLS = workspace.ROOT / ".agents/skills"
 AIR_REVIEW = "mep-delivery-check/references/air-design.md"
+EXCHANGE = "mep-ifc-authoring/references/model-exchange.md"
 TASK_GUIDES = ("building-services-design", "mep-ifc-authoring", "mep-network-analysis")
 SOURCE_PATH = re.compile(r"`((?:docs|scripts|examples|adapters|sources)/[\w./-]+)`")
 
@@ -19,7 +20,13 @@ SOURCE_PATH = re.compile(r"`((?:docs|scripts|examples|adapters|sources)/[\w./-]+
 def references():
     files = {p.relative_to(SKILLS).as_posix(): p for p in SKILLS.glob("*/references/*.md")}
     assert AIR_REVIEW in files
+    assert EXCHANGE in files
     return files
+
+
+def test_cross_application_guides_point_to_the_same_exchange_method():
+    for name in ("mep-ifc-authoring","mep-revit","mep-delivery-check","building-services-design"):
+        assert (SKILLS / EXCHANGE).resolve() in local_links(SKILLS / name / "SKILL.md")
 
 
 @pytest.fixture

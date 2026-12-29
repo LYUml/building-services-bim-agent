@@ -1,6 +1,6 @@
 ---
 name: mep-ifc-authoring
-description: Create and revise source-linked IFC4 MEP envelopes, straight circular or rectangular duct walls, finite elbows and scoped tee assemblies with spaces, systems, ports, native geometry checks and scoped CAD drawings. Use for open BIM authoring and saved IFC drawing workflows.
+description: Create and revise source-linked IFC4 MEP envelopes, straight circular or rectangular duct walls, finite elbows and scoped tee assemblies with spaces, systems, ports, native geometry checks and scoped CAD drawings. Use for open BIM, model conversion, Revit readback, IFC, Blender, Rhino 3DM, DXF, gbXML, MOOSAS and air coordination drawings.
 ---
 
 # IFC MEP authoring
@@ -18,6 +18,7 @@ affected pressure and clash checks.
 
 | Task | Reference |
 | --- | --- |
+| Convert models, compare saved geometry and duties, or draw a coordination plan | [Model exchange](references/model-exchange.md) |
 | Create IFC4, bind ports, inspect a saved model or check clashes | [Model and coordination](references/model-and-coordination.md) |
 | Cut service openings, read MOOSAS rooms or produce concept facades and sections | [Spaces and openings](references/spaces-and-openings.md) |
 | Place round walls, finite elbows or a single equal-bore tee | [Circular components](references/circular-components.md) |

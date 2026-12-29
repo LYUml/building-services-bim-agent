@@ -59,6 +59,14 @@ building-services-bim-agent/
 │   ├── _simulation/                    Simulation runs and result checks
 │   ├── _bim/                           Model authoring and readback
 │   │   ├── model_adapters/             Application readers and file writers
+│   │   │   ├── revit.py                Saved host observations and linked rooms
+│   │   │   ├── ifc/                    Objects, service ports and space geometry
+│   │   │   ├── blender/                Static scenes and native mesh inspection
+│   │   │   ├── dxf/                    Tagged CAD entities and room outlines
+│   │   │   ├── rhino/                  3DM points, curves and solid extrusions
+│   │   │   ├── gbxml/                  Closed room shells and reported quantities
+│   │   │   ├── moosas/                 Recognized XML and GEO room pairs
+│   │   │   └── exchange.py             Portable observation JSON
 │   │   └── readback/                   Shared model, ports and comparison
 │   ├── _cad/                           Drawings, sheets and native CAD checks
 │   │   ├── sheet_templates/            Paper layout, title block and checks
@@ -120,12 +128,18 @@ A passing integrity check alone cannot approve a design.
 
 | What changes | Where to work |
 | --- | --- |
-| A different application supplies the same engineering inputs | Put its native API calls in an [adapter](adapters/). Preserve object IDs, units, coordinate frames and source evidence. Reuse the existing calculation. |
+| A different application supplies the same engineering inputs | Register a [model format](src/bsa/_bim/model_adapters/) or place native host calls in a [bridge](adapters/). Preserve object IDs, units, coordinate frames and source evidence. Reuse the existing calculation. |
 | A different engine implements an existing capability | Implement its [contract](contracts/modules/) and register the [provider](src/bsa/providers/__init__.py). The host selects the implementation. |
 | A new task needs its own plan inputs and results | Add validation rules and an execution handler in the matching discipline files. Add a receipt check when evidence needs replay. Test both valid and rejected inputs. |
 | Codex needs access to a new operation | Expose it in the relevant [MCP tool group](src/bsa/_platform/mcp_tools/) and link the procedure from the appropriate Skill. |
 
 ### Model exchange
+
+On a current checkout, run `.\Setup.cmd --profile exchange` in PowerShell.
+Setup reopens six file formats and draws an A3 coordination sheet from the
+saved IFC. The paths appear under `model_exchange` in `.bsa/setup-result.json`.
+Use `.\.bsa\venv\Scripts\bsa.exe` for the commands below, or activate that
+environment. Blender needs a separate installation.
 
 Run `bsa readback formats` to check the adapters available on this machine. Export
 one or more formats from a single model and replay the saved outputs.
@@ -158,8 +172,9 @@ title block, legend, branch checks and schedules.
 2. Extract it into a writable folder and run `Setup.cmd` with internet access. For tools only, run `.\Setup.cmd --skip-floor` in PowerShell.
 3. To run the included HVAC floor example, use activated Revit 2027 and AutoCAD with Core Console. Setup records the model and sheet paths in `.bsa/setup-result.json`.
 
-For the current development tree, clone this repository and run
-`.\Setup.cmd --profile cad --skip-floor` for the lighter drawing and MCP setup.
+For the current development tree, clone this repository. Use the [exchange
+profile](#model-exchange) for model conversion and coordination drawings, or
+`.\Setup.cmd --profile cad` for the lighter drawing and MCP setup.
 Use a Git clone or the named release asset to retain source references.
 If your desktop is redirected, [select a physical work directory](docs/workflow/STORAGE.md#after-moving-a-checkout) first.
 

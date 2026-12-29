@@ -5,6 +5,9 @@ description: Develop and validate native Revit MEP adapters, inspect saved pipe 
 
 # Revit MEP integration
 
+For cross-software work use the [model exchange guide](../mep-ifc-authoring/references/model-exchange.md)
+with a saved inspection folder. Preserve the original model and any links.
+
 For design work on documented open junctions use `bsa_connect_hvac` with a
 `bsa.hvac-joints/1` record in the project folder. See
 `docs/workflow/HVAC_JOINTS.md` for the input and limits. Check the held rows,

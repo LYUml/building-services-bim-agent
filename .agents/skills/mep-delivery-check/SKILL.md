@@ -5,6 +5,10 @@ description: Audit building services models, drawings, calculations, CFD evidenc
 
 # mep-delivery-check
 
+For IFC, DXF, Blender, Rhino, MOOSAS, gbXML or a coordination sheet,
+follow [model exchange and sheet replay](../mep-ifc-authoring/references/model-exchange.md).
+Report conversion fidelity and engineering findings separately.
+
 For a supply-air design review, start with the source room schedule, ordered terminal
 marks, named supply and discharge ports, and project service dimensions. Use
 `bsa_capture_air_design` on the saved mechanical model and link, then

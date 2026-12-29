@@ -1,4 +1,4 @@
-# Windows x64 HVAC and drawing profiles, CPython 3.12. The isolated CadQuery worker uses adapters/cadquery/requirements.lock.
+# Windows x64 HVAC, exchange and drawing profiles, CPython 3.12. The isolated CadQuery worker uses adapters/cadquery/requirements.lock.
 annotated-types==0.8.0
 anyio==4.16.0
 attrs==26.1.0

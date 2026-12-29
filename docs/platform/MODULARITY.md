@@ -42,6 +42,13 @@ assert status(rows) == "fail"
 能写的内容和依赖。命令行、MCP 和格式清单都使用这个注册表。
 [`bsa convert`](../bim/MODEL_EXCHANGE.md#file-converter) 对一个输入只读一次，
 每种输出单独保存、重开和核对。单文件复核与多格式转换共享 `exchange_session`。
+Revit 通过留存的原生检查记录接入。IFC、Blender、Rhino 3DM、DXF 和 JSON
+可以交换支持的机电记录。gbXML 与 MOOSAS 共享房间轮廓、竖井、标高和风口
+定位复核。分段天花保留实测体积和分段标高，不把最高点当作统一层高。
+每种软件只管理自身文件的读取、写出和格式约束。见
+[Codex 模型交换操作页](../../.agents/skills/mep-ifc-authoring/references/model-exchange.md)
+和[独立安装选项](../workflow/INSTALL.md#file-conversion-and-coordination-plans)。
+
 生成[单层送风协调图](../bim/MODEL_EXCHANGE.md#coordination-plan)时，`plan_review`
 读取同一份模型和复核结果，`model_plan` 分别负责图元、避让、明细表和 PDF。
 图纸上的设计值关联独立设计表，模型读数保留构件编号。

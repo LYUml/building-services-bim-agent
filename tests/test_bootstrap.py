@@ -15,6 +15,20 @@ SPEC.loader.exec_module(setup)
 
 
 class BootstrapTests(unittest.TestCase):
+    def test_exchange_profile_installs_only_pinned_file_adapter_dependencies(self):
+        import tomllib
+        requirements = tomllib.loads((setup.ROOT / 'pyproject.toml').read_text(encoding='utf8'))
+        groups = requirements['project']['optional-dependencies']
+        lock = set((setup.ROOT / 'locks/hvac-mcp-windows-py312.txt').read_text().lower().splitlines())
+        profile = setup.PROFILES['exchange']
+        self.assertEqual(len(profile), len(set(profile)))
+        self.assertLess(set(setup.PROFILES['cad']), set(profile))
+        self.assertLess(set(profile), set(setup.PROFILES['hvac']))
+        self.assertTrue({'clash', 'rooms', 'spatial', 'rhino'} <= set(profile))
+        self.assertFalse({'energy', 'ids', 'bcf'} & set(profile))
+        for extra in profile:
+            self.assertTrue({r.lower() for r in groups[extra]} <= lock, extra)
+
     def test_annual_dependency_is_pinned_for_default_hvac_only(self):
         import tomllib
         pyproject = tomllib.loads((setup.ROOT / "pyproject.toml").read_text(encoding="utf8"))

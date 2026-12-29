@@ -18,6 +18,31 @@ and immutable reference library. You can install it on a PC without Git.
 .\Setup.cmd --profile hvac --project-root "C:\Projects\My building" --autocad "C:\Program Files\Autodesk\AutoCAD 2027\accoreconsole.exe"
 ```
 
+## File conversion and coordination plans
+
+For a current checkout or source archive containing this profile, run
+`.\Setup.cmd --profile exchange`. Add `--project-root` to install the Codex
+configuration and skills in an existing project. Setup keeps the test files in
+its own example directory. It does not invoke the Revit or AutoCAD floor
+job, provision EnergyPlus or require a Rhino installation.
+
+| Profile | Local example check | Other requirements |
+| --- | --- | --- |
+| `cad` | Editable DXF | Native CAD work requires a configured host |
+| `exchange` | DXF, six reopened model formats and an A3 DXF/PDF from the IFC | For .blend install Blender separately |
+| `hvac` (default) | Exchange checks and the eligible native floor example | Use `--skip-floor` to skip the native job |
+
+Open `.bsa/setup-result.json` and follow `model_exchange.example_pdf`,
+`model_exchange.example_dxf` and `model_exchange.model_set`. The example
+uses synthetic inputs. The IFC, DXF, Rhino 3DM and JSON files retain the
+service observations. The MOOSAS and gbXML outputs cover rooms only.
+Review `model_exchange.sample_air_checks` separately from the conversion
+results. Run `.\.bsa\venv\Scripts\bsa.exe readback formats` to inspect the
+available adapters. See [model exchange](../bim/MODEL_EXCHANGE.md) for the
+supported file types and the [Codex task page](../../.agents/skills/mep-ifc-authoring/references/model-exchange.md).
+
+## Native HVAC profile
+
 The HVAC profile installs the room engine, drawing tools, MCP server, project skills and a
 private, pinned pyRevit runner. With an activated Revit 2027 and AutoCAD Core Console,
 Setup checks the installed Golden Nugget sample pair by SHA-256. When present, it issues the
@@ -49,9 +74,9 @@ review checks the branch duty, physical ports, clearance and critical pressure b
 export. The enlarged Sales 010 and 011 detail carries the setting-out dimensions,
 equipment marks and primary supply interfaces.
 
-Use `--skip-floor` to install the tools only, `--profile cad` for the drawing profile, and
+Use `--skip-floor` to skip the native floor example, `--profile cad` for the drawing profile, and
 `--revit` for an existing Revit 2027 executable outside its usual location.
-Both setup profiles install the manufacturer-report and vector-chart dependencies. BSA includes the GRD verifier, DIALux room-summary reader, CAD inventory/editor, fan-curve calibration, view packing and label placement code.
+All profiles install the manufacturer-report and vector-chart dependencies. BSA includes the GRD verifier, DIALux room-summary reader, CAD inventory/editor, fan-curve calibration, view packing and label placement code.
 [Floor workflow and host settings](COORDINATION_TOOLS.md)
 The HVAC profile also installs a private CadQuery worker and a hash-verified Node/web-ifc reader, plus IFC, IDS and BCF packages. These are larger downloads on first setup. Other simulation solvers remain opt-in; see [capabilities](CANDIDATE_SUPPORT.md).
 Only one detected AutoCAD installation is selected automatically. With multiple

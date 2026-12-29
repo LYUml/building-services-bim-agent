@@ -7,6 +7,11 @@ Always keep the original files.
 
 ## File converter
 
+For this source tree install the [exchange profile](../workflow/INSTALL.md#file-conversion-and-coordination-plans).
+In Codex, the [model exchange task](../../.agents/skills/mep-ifc-authoring/references/model-exchange.md)
+links input selection, scoped checks and drawing replay. For CLI commands,
+activate the installed environment or use `.\.bsa\venv\Scripts\bsa.exe`.
+
 ```powershell
 bsa readback formats
 bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports

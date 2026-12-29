@@ -37,6 +37,7 @@ adapters by the requested output and the evidence they can return.
 | Electrical design and drawing overlays | [mep-electrical](../mep-electrical/SKILL.md) |
 | Thermal and energy analysis | [building-energy](../building-energy/SKILL.md) |
 | Lighting and photometry | [mep-lighting-analysis](../mep-lighting-analysis/SKILL.md) |
+| Model conversion, readback checks and A3 coordination plans | [Model exchange](../mep-ifc-authoring/references/model-exchange.md) |
 | Native Revit models, host checks and revised connections | [mep-revit](../mep-revit/SKILL.md) |
 | IFC geometry, service topology or metadata | [mep-ifc-authoring](../mep-ifc-authoring/SKILL.md) or [mep-ifc-mcp](../mep-ifc-mcp/SKILL.md) |
 | Pump changes and electrical input, water, IFC, daylight and fire analysis | [Discipline workflows](references/discipline-workflows.md) |

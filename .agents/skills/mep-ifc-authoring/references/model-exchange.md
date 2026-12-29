@@ -1,0 +1,56 @@
+# Exchange and review a saved model
+
+Use this page for a model conversion, comparison or air coordination sheet.
+Keep each original, its host files, the project coordinate frame and a separate
+design schedule. Choose a fresh output folder in the selected project. See
+`docs/bim/MODEL_EXCHANGE.md` for the field contract and supported geometry.
+
+## Select the input
+
+1. Call `bsa_model_formats` for input extensions, dependencies, projection
+   limits and writable formats. Use the host's configured executable. A document
+   cannot name an executable or install a new adapter.
+2. For Revit, select a saved `bsa_capture_air_design` or `bsa_reopen_hvac`
+   receipt folder with its source files. Follow [mep-revit](../../mep-revit/SKILL.md)
+   for a new native capture. A raw RVT or a screenshot cannot stand in for one.
+3. Check the actual origin, axes and units. Name the established coordinate
+   frame, using the same name for the source, brief and sheet. Renaming a frame
+   does not transform coordinates. Use `bsa_read_model` for a scoped inspection.
+4. For air checks, use a separate `bsa.air-readback/1` brief. Supply the
+   actual source marks, discharge ports, measured joint tolerances or stated
+   design limits, terminal duties and basis. Keep missing readings unresolved.
+
+## Convert and reopen
+
+Pass `source`, `frame`, `targets`, a fresh `out` and optional `adapter` and
+`brief` to `bsa_export_model_set`. Compare the source inventory and each
+target. Use `bsa_verify_model_set` with the same inputs and `run_dir` in
+place of `out`. For a single format, use `bsa_convert_model` and
+`bsa_verify_model_exchange`. Inspect file hashes and native field differences.
+
+- Exchange JSON retains unresolved links. IFC, tagged DXF, Rhino 3DM and
+  tagged Blender scenes carry the supported service observations. External
+  A-ROOM outlines can provide boundaries alone. Always check ignored objects.
+- MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,
+  ceiling levels and declared quantity conflicts. Keep the entire MOOSAS bundle.
+  Leave unknown heights unresolved. A terminal point in a room does not prove
+  the branch serves it. Simulation requires independent boundary and load data.
+- `complete` grades the selected transfers. A preserved disconnected supply
+  still fails its engineering check. Inspect `air_checks`, missing fields,
+  reciprocal connections, end dimensions and rectangular orientation. Retain
+  failed targets and retry in a fresh folder after correcting evidence.
+
+## Prepare the sheet
+
+Use `bsa_create_model_plan` for a single-storey supply plan. Provide the
+selected adapter, frame, source, optional brief and project-approved
+`bsa.plan-sheet/1` register. Check the drawing number, scale, title block,
+revision, legend, leaders, joint symbols, measured and design values and
+any geometry notes. Keep approvals blank. Reopen the editable DXF and
+inspect the plotted PDF. Use `bsa_verify_model_plan` with the same inputs.
+Follow [mep-delivery-check](../../mep-delivery-check/SKILL.md) for handover.
+Only report native DWG acceptance after AutoCAD reopening and visual review
+of that native plot.
+
+For a practice run with synthetic inputs see `examples/model-readback/`.
+Keep those values out of a project design.

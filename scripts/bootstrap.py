@@ -9,10 +9,12 @@ import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://github.com/LYUml/building-services-bim-agent.git'
+CAD_EXTRAS = ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts']
+EXCHANGE_EXTRAS = [*CAD_EXTRAS, 'spatial', 'rooms', 'clash', 'rhino']
 PROFILES = {
-    'cad': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts'],
-    'hvac': ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts',
-             'network', 'spatial', 'rooms', 'clash', 'rhino', 'ids', 'bcf', 'section', 'energy'],
+    'cad': CAD_EXTRAS,
+    'exchange': EXCHANGE_EXTRAS,
+    'hvac': [*EXCHANGE_EXTRAS, 'network', 'ids', 'bcf', 'section', 'energy'],
 }
 
 
@@ -74,7 +76,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--profile', choices=PROFILES, default='hvac')
     parser.add_argument('--revit', type=Path, help='Existing Revit 2027 executable for the public floor')
-    parser.add_argument('--skip-floor', action='store_true', help='Install the profile and draw only the small CAD example')
+    parser.add_argument('--skip-floor', action='store_true', help='Skip the native Revit and AutoCAD floor example')
     parser.add_argument('--project-root', type=Path, help='Existing user project; defaults to this source checkout')
     parser.add_argument('--autocad', type=Path, help='Existing accoreconsole.exe; no native software is installed')
     parser.add_argument('--dwg-dotnet', type=Path, help='Absolute .NET host path for an existing DWG worker')
@@ -188,6 +190,12 @@ def main(argv=None):
                    native_execution_verified=False,
                    host_connection_verified=False, design_accepted=False)
     receipt['annual_engine'] = engine
+    if args.profile in ('exchange', 'hvac'):
+        print('Reopening file conversions and checking the A3 plan from IFC', flush=True)
+        checked = run([python, '-I', ROOT / 'scripts/check_model_exchange.py', '--out', sample / 'exchange'],
+                      env={**os.environ, 'BSA_PROJECT_ROOT': str(owned)}, stdout=subprocess.PIPE)
+        receipt['model_exchange'] = json.loads(checked.stdout.splitlines()[-1])
+        print('Coordination example: ' + receipt['model_exchange']['example_pdf'])
     receipt['revit_mcp'] = revit_mcp
     receipt['revit_batch_runner'] = str(runner) if runner else None
     receipt['revit_path_present'] = bool(revit)
