@@ -54,7 +54,7 @@ ADAPTERS = MappingProxyType(
             sketchup.PRECISION,
             net_glazing=True,
             modules=("shapely",),
-            description="SKP groups, connector profiles, room faces and net glazing. Requires the signed standalone SketchUp C API on Windows.",
+            description="SKP connector groups and nested A-ROOM or A-GLAZ occurrences. Requires the signed standalone SketchUp C API on Windows.",
             host_check=sketchup.library,
         ),
         "blender": Adapter(

@@ -1,0 +1,119 @@
+{
+  "elements": [],
+  "frame": "office-local",
+  "glazing": [
+    {
+      "height_m": 1.2000000000000002,
+      "sill_center_m": [
+        37.0,
+        18.0,
+        4.1
+      ],
+      "space_uid": "skp-room-74.75.72",
+      "uid": "W-East_74_75",
+      "width_m": 1.5999999999999943
+    },
+    {
+      "height_m": 1.2000000000000002,
+      "sill_center_m": [
+        37.0,
+        28.0,
+        4.1
+      ],
+      "space_uid": "skp-room-74.76.72",
+      "uid": "W-East_74_76",
+      "width_m": 1.5999999999999943
+    },
+    {
+      "height_m": 1.2000000000000002,
+      "sill_center_m": [
+        37.0,
+        10.0,
+        4.1
+      ],
+      "space_uid": "skp-room-74.75.72",
+      "uid": "W-West_74_75",
+      "width_m": 1.5999999999999943
+    },
+    {
+      "height_m": 1.2000000000000002,
+      "sill_center_m": [
+        37.0,
+        20.0,
+        4.1
+      ],
+      "space_uid": "skp-room-74.76.72",
+      "uid": "W-West_74_76",
+      "width_m": 1.5999999999999943
+    }
+  ],
+  "schema": "bsa.model-readback/1",
+  "spaces": [
+    {
+      "area_m2": null,
+      "height_m": 3.0,
+      "loops_m": [
+        [
+          [
+            34.0,
+            10.0,
+            3.0
+          ],
+          [
+            34.0,
+            18.0,
+            3.0
+          ],
+          [
+            40.0,
+            18.0,
+            3.0
+          ],
+          [
+            40.0,
+            10.0,
+            3.0
+          ]
+        ]
+      ],
+      "name": "Office",
+      "number": null,
+      "uid": "skp-room-74.75.72"
+    },
+    {
+      "area_m2": null,
+      "height_m": 3.0,
+      "loops_m": [
+        [
+          [
+            34.0,
+            20.0,
+            3.0
+          ],
+          [
+            34.0,
+            28.0,
+            3.0
+          ],
+          [
+            40.0,
+            28.0,
+            3.0
+          ],
+          [
+            40.0,
+            20.0,
+            3.0
+          ]
+        ]
+      ],
+      "name": "Office",
+      "number": null,
+      "uid": "skp-room-74.76.72"
+    }
+  ],
+  "units": {
+    "flow": "L/s",
+    "length": "m"
+  }
+}

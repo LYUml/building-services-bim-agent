@@ -20,8 +20,8 @@ def write(api, view, root, model):
             yield uid, group
 
 
-def read(api, group, spaces, *, uid, space_uid):
-    body = entities.items(api, group)
+def read(api, group, spaces, *, uid, space_uid, pose=None, kind="Group"):
+    body = entities.items(api, group, kind)
     faces = list(mesh.faces(api, body))
     if (
         len(faces) != 1
@@ -31,6 +31,7 @@ def read(api, group, spaces, *, uid, space_uid):
         or api.scalar("EntitiesGetNumInstances", body)
     ):
         raise ValueError("Each SketchUp glazing group must contain one face without holes or other geometry")
-    pose = Pose().child(api, group)
+    if pose is None:
+        pose = Pose().child(api, group, kind)
     world = [pose.point(p) for p in faces[0][0]]
     return Glazing.measured(uid, world, spaces, space_uid=space_uid)

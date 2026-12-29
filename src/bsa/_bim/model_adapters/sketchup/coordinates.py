@@ -22,9 +22,12 @@ class Pose:
         origin, axes = placement(api, ref, kind)
         if not all(isfinite(x) for x in origin):
             raise ValueError("Non-finite SketchUp group location")
-        axes = connector_axes(axes)
+        try:
+            axes = connector_axes(axes)
+        except ValueError as error:
+            raise ValueError("Scaled or skewed SketchUp placement axes") from error
         if dist(cross(axes[0], axes[1]), axes[2]) > 2e-6:
-            raise ValueError("Mirrored, scaled or skewed SketchUp group")
+            raise ValueError("Mirrored, scaled or skewed SketchUp placement")
         return Pose(self.point(origin), tuple(self.vector(v) for v in axes))
 
 

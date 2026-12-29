@@ -52,6 +52,82 @@ The corresponding Codex tools are `bsa_model_formats`, `bsa_export_model_set`
 and `bsa_verify_model_set`. The CLI and MCP obtain format choices from the same
 registry. An input document cannot install a reader or select an executable.
 
+## Select rooms before conversion
+
+Use `--rooms` to keep one or more exact space UIDs and their measured
+net glass. The same operation works with each reader, including saved
+Revit inspections. For a new building, first use `bsa readback inspect`
+with the matching adapter. Copy UIDs from `observation.json`. Two rooms can
+share a name or a number. Room order in the output follows the source.
+
+The [sample SKP](../../examples/model-readback/office-pair.skp) places two
+copies of a component under a rotated parent. Both occurrences have the
+same local faces. Their world positions and glass hosts differ. The matching
+[exchange JSON](../../examples/model-readback/office-pair.json) works
+without SketchUp. Use the following PowerShell commands to keep the first
+office, convert it and check the saved models.
+
+```powershell
+$demo = 'examples/model-readback'
+$source = "$demo/office-pair.json"
+$room = 'skp-room-74.75.72'
+bsa convert $source --frame office-local --rooms $room --to ifc exchange --out runs/one
+bsa convert $source --frame office-local --rooms $room --to ifc exchange --verify runs/one
+```
+
+To use the original assembly on a [SketchUp host](#sketchup), set
+`$source = "$demo/office-pair.skp"` and choose a fresh output directory.
+Use the second UID `skp-room-74.76.72` to select the other copy, or pass both
+after `--rooms`. The supplied study describes the **first** office only.
+
+| Evidence | What to check |
+| --- | --- |
+| `observation.json`, `quality.json` | Full source, original quantities, air checks and any native conflicts |
+| `floor-context.json` when present | Architecture tied to the source only |
+| `rooms.json` | Measured selected boundaries, heights and panes in the original coordinate frame |
+| `room-selection.json` | Retained hosts, missing measurements, excluded UIDs, element and port pairs, source and selection digests |
+| `conversion.json` | Counts for the selection, original results under `room_selection.source`, per-format omissions and replay evidence |
+
+This is a geometry extract. Service networks and architectural objects stay
+with the source. The original duty check, including a failed check, remains
+visible. A target's `complete` flag covers its declared conversion scope.
+An omitted room does not turn a shared wall into an exterior wall.
+Review unresolved quantities, doors, unmeasured windows, skylights,
+adjacency and shade before analysis. An unknown room height stays unknown.
+
+### Continue from the saved IFC
+
+The first office measures 6 by 8 m, with a 3 m ceiling and 3.84 m² of
+net glass. The parent rotates the original local east and west marks onto
+north and south walls. The [test scenario](../../examples/model-readback/office-pair-study.json)
+assumes an isolated ground-contact room at project Z = +3 m. It deliberately
+excludes the other copy. Do not transfer those assumptions to an upper floor.
+
+With the [MOOSAS runtime and optional Ubuntu engine](../simulation/MOOSAS_STUDY.md)
+installed, continue from the IFC. Omit `--annual` throughout if using only
+the MOOSAS engine. Use fresh directories for each configuration.
+
+```powershell
+$model = 'runs/one/ifc/model.ifc'
+$case = "$demo/office-pair-study.json"
+$sheet = "$demo/office-pair-sheet.json"
+bsa moosas study $model --frame office-local --scenario $case --annual --out runs/one-study
+bsa moosas study $model --frame office-local --scenario $case --annual --verify runs/one-study
+bsa readback glazing $model --frame office-local --sheet $sheet --scenario $case --study runs/one-study --annual --out runs/one-sheets
+bsa readback glazing $model --frame office-local --sheet $sheet --scenario $case --study runs/one-study --annual --verify runs/one-sheets
+```
+
+Check the linked plan, two elevations, daylight and airflow sheet, and
+monthly energy sheet in `runs/one-sheets/drawings.pdf`. Review the warnings
+in `analysis.json`. Use the measured glass retained by IFC, SketchUp, Blender,
+3DM, DXF, MOOSAS RDF or exchange JSON. The current gbXML and MOOSAS XML/GEO
+writers export rooms only. A study that requires measured windows rejects
+these two outputs.
+
+In Codex, supply `rooms` as a list to `bsa_export_model_set` and
+`bsa_verify_model_set`. Use the same source and UIDs for replay. Omitting
+the list preserves the full-model conversion.
+
 ## Try the example
 
 From the repository root with BSA installed, use fresh output directories.
@@ -80,7 +156,7 @@ runtimes and adapter code are configured by the host.
 | `exchange` | [Model JSON](../../contracts/model-readback-v1.json) | `model.json` | External observations. A JSON file alone provides no native reopen evidence. |
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
-| `sketchup` | Tagged SKP or top-level room groups on `A-ROOM` | `model.skp` | Native groups, measured geometry and persistent connector IDs. Requires the signed Windows C API. |
+| `sketchup` | Tagged SKP or groups and component instances on `A-ROOM` | `model.skp` | Native groups, measured geometry and persistent connector IDs. Requires the signed Windows C API. |
 | `blender` | Tagged metric BSA scene or named survey collections | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
 | `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) | Measured spaces only. Stepped ceilings retain evidence without a single height. Export requires uniform height per room. |
@@ -121,7 +197,7 @@ a pane with a hole and a sloping roof light cannot supply this measurement.
 
 | Saved input | Geometry used for the check |
 | --- | --- |
-| SketchUp | A separate group per pane, with a single four-corner face. The reader applies the group transform and converts inches to metres. |
+| SketchUp | A separate group or instance per pane, with a single four-corner face. The reader applies all parent transforms and converts inches to metres. |
 | IFC4 | An `IfcAnnotation` contains a planar patch and belongs to an `IfcSpace`. Both the local placement and spatial relationship are checked for BSA exports. External survey files can use `ObjectType=A-GLAZ`, a distinct name and a single `IfcCurveBoundedPlane` in an annotation geometric set. An ordinary `IfcWindow` alone supplies no net glass measurement. |
 | Blender | One quad per pane. A tagged pane is a child of the room. In an independent survey use the `A-GLAZ` and `A-ROOM` collections. |
 | Rhino | One named quad mesh per pane on `A-GLAZ`. BSA associates the room extrusion by UUID. |
@@ -335,22 +411,34 @@ two measured diameters. Unlocated or unoriented sections stay hidden and
 missing measurements stay unknown. Check current joints before relying on
 retained service names, role, connection labels, reported lengths or flows.
 
-For an independent architectural SKP, put each room in one top-level **group**
-on tag `A-ROOM`. Give the group a name. Use one horizontal face, or one closed
-vertical prism with outward faces. Inner loops represent voids. Leave geometry
-inside the group unscaled. A face alone carries no height. The reader excludes
-other root groups except the optional glass groups below, loose geometry and component instances. Review their counts
-before using the room set. This path supplies no MEP connections. For models
-with equipment or nested assembly semantics, retain the source and use a
-supported tagged export. Use `BSA_TEST_SKETCHUP=1` for the
-[native regression tests](../../tests/test_readback_sketchup.py).
+For an independent architectural SKP, put each room in a **group or
+component instance** on tag `A-ROOM`. Name the occurrence. Use one horizontal
+face, or one closed vertical prism with outward faces. Inner loops represent
+voids. A face alone carries no height. Each marked object needs its own
+geometry. For [net glass](#net-glass), place one four-corner face in a
+separate named group or instance on tag `A-GLAZ`. Draw just the clear
+rectangle on its supporting wall and leave the room prism closed.
+Leave gaps between panes. Glass on a shared wall needs an explicit
+host in a tagged export.
 
-For [net glass](#net-glass), create a separate, named, top-level group
-on tag `A-GLAZ` for each pane. Keep the room prism closed. Draw just the clear
-rectangle on its supporting wall in the new group. Use a name such as `W-East`
-and keep the group unscaled. Leave a gap between adjacent panes. A shared wall
-between two rooms requires an explicit host in a tagged export. Inspect a copy
-first and take the native room ID from `observation.json`.
+You can put the room and its windows in a parent component and place
+multiple copies. Tag the room and pane occurrences, leaving their assembly
+containers unmarked. Translation and rotation are supported. Keep the
+vertical axis upright. Mirroring, scaling or shearing a measured path will
+stop the read. Room footprints may touch. Measured prisms may stack but
+must not interpenetrate. Loose geometry, visibility and unrelated context
+do not select rooms. Inspect ignored root counts in `quality.json`.
+
+The room UID uses the persistent path to that occurrence. For repeated
+pane marks, BSA appends parent IDs. Duplicate marks within one parent
+need distinct names. The reader checks the full native path down to a
+face against separately composed transforms. It rejects a pane that moved
+from its own assembly onto a neighbouring copy. Inspect the identity and
+world placement of each copy under `quality.json` → `native`.
+
+See the [two-office example](#select-rooms-before-conversion).
+Use `BSA_TEST_SKETCHUP=1` for the [native regression tests](../../tests/test_readback_sketchup.py)
+and [component checks](../../tests/test_sketchup_assemblies.py).
 
 ```sh
 bsa readback inspect office.skp --adapter sketchup --frame office-local --out runs/inspect-office

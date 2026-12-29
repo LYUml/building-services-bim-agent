@@ -90,6 +90,38 @@ def select(source, *, adapter, frame, brief, host, context=None):
     return Selection(adapter, observation, assessment, host, criteria, brief_hash, floor)
 
 
+def _source_warnings(observation, model):
+    """Keep losses visible even when a downstream file cannot represent them."""
+    from collections import Counter
+
+    if observation.evidence.get("quantity_conflicts"):
+        yield "Source quantities conflict with geometry. Review the original quality.json before analysis."
+    counts = Counter(p.space_uid for p in model.glazing)
+    for room in model.spaces:
+        row = observation.native.get(room.uid, {})
+        if row.get("skylights"):
+            yield f"{room.uid} has skylights outside this geometry projection."
+        if row.get("glazing", counts[room.uid]) != counts[room.uid]:
+            yield f"{room.uid} has windows without matched net glass. Resolve them in the original model."
+
+
+def select_rooms(source, rooms):
+    """Keep the complete source checks separate from the requested geometry only."""
+    from .readback.room_selection import project
+
+    model, report = project(source.observation.model, rooms)
+    report["limitations"].extend(_source_warnings(source.observation, model))
+    observed = Observation(
+        model,
+        dict(source_adapter=source.adapter, room_uids=report["room_uids"]),
+        limitations=(*source.observation.limitations, *report["limitations"]),
+    )
+    selected = Selection(
+        source.adapter, observed, _assess(observed, None, None), source.host, None, None, None
+    )
+    return selected, report
+
+
 def _criteria(path):
     if path is None:
         return None, None

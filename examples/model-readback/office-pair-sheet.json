@@ -1,0 +1,9 @@
+{
+  "schema": "bsa.plan-sheet/1",
+  "frame": "office-local",
+  "drawing_no": "G",
+  "project": "ROTATED OFFICE TEST",
+  "level": "ISOLATED ROOM AT +3 M",
+  "north_clockwise_deg": 0,
+  "north_basis": "Test geometry assumes project +Y is north."
+}

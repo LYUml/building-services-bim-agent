@@ -51,6 +51,8 @@ building-services-bim-agent/
 ├── src/bsa/                            Python implementation
 │   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
 │   ├── _workflow/                      Plan validation, execution and review
+│   │   ├── exchange_session.py         Source checks and each model conversion
+│   │   ├── model_conversion.py         Select rooms, export formats and replay
 │   │   ├── daylight_cases.py           Shared model and evidence checks
 │   │   ├── moosas_daylight.py          Overcast comparisons and drawings
 │   │   ├── daylight_year.py            Annual comparisons and independent replay
@@ -81,6 +83,8 @@ building-services-bim-agent/
 │   │   │   ├── ifc/                    Objects, service ports and space geometry
 │   │   │   ├── blender/                Static scenes and native mesh inspection
 │   │   │   ├── sketchup/               SKP faces, centrelines and connector groups
+│   │   │   │   ├── paths.py            Native instance paths and transforms
+│   │   │   │   └── survey.py           Repeated rooms and attached glass
 │   │   │   ├── dxf/                    Tagged CAD entities and room outlines
 │   │   │   ├── rhino/                  3DM points, curves and solid extrusions
 │   │   │   ├── gbxml/                  Closed room shells and reported quantities
@@ -88,6 +92,8 @@ building-services-bim-agent/
 │   │   │   ├── moosas_rdf/             Standalone Turtle model and measured shells
 │   │   │   └── exchange.py             Portable observation JSON
 │   │   └── readback/                   Shared model, ports and comparison
+│   │       ├── room_selection.py       Coordinate-preserving room extracts
+│   │       └── glazing.py              Measured panes and host walls
 │   ├── _cad/                           Drawings, sheets and native CAD checks
 │   │   ├── sheet_templates/            Paper layout, title block and checks
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
@@ -247,6 +253,22 @@ one or more formats from a single model and replay the saved outputs.
 bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --out runs/office
 bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --verify runs/office
 ```
+
+For a [two-room walkthrough](docs/bim/MODEL_EXCHANGE.md#select-rooms-before-conversion),
+start with the [SketchUp assembly](examples/model-readback/office-pair.skp)
+or its [portable observation](examples/model-readback/office-pair.json).
+`--rooms` selects exact room UIDs and attached net glass in project coordinates.
+The source observation, omitted objects and original air checks remain available.
+
+```powershell
+bsa convert examples/model-readback/office-pair.json --frame office-local --rooms skp-room-74.75.72 --to ifc exchange --out runs/one
+bsa convert examples/model-readback/office-pair.json --frame office-local --rooms skp-room-74.75.72 --to ifc exchange --verify runs/one
+```
+
+[Continue from the saved IFC](docs/bim/MODEL_EXCHANGE.md#continue-from-the-saved-ifc)
+to check the annual model and draw the plan, two elevations and performance
+sheets. IFC, SketchUp, Blender, DXF, 3DM, MOOSAS RDF and exchange JSON retain
+net panes in this example. The gbXML and MOOSAS XML/GEO paths carry room shells.
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,

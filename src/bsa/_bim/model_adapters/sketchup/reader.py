@@ -4,9 +4,8 @@ import ctypes as c
 from collections import defaultdict
 
 from ...readback import ArchitecturalPart, CoordinationBox, Element, Model, to_document
-from ...readback.footprints import polygon, require_separate
 from . import entities as ent
-from . import glazing, mesh, ports, rooms, runs, scene
+from . import glazing, mesh, ports, rooms, runs, survey
 from .coordinates import Pose
 from .native import INCH
 
@@ -90,30 +89,10 @@ def inspect(api, document, *, frame):
     spaces = []
     windows = []
     parts = []
-    ignored = 0
-    for group in api.collect(root, "Entities", "Groups"):
-        data = ent.record(api, group)
+    scan = survey.scan(api, root, tagged=profile is not None)
+    for group, data in scan.engineering:
         pid = ent.persistent(api, group)
         name = api.text("GroupGetName", group)
-        if data is None:
-            tag = scene.tag_name(api, group)
-            if tag not in ("A-ROOM", glazing.TAG):
-                ignored += 1
-                continue
-            if profile is not None:
-                raise ValueError("Do not mix " + tag + " with tagged SketchUp models")
-            if tag == glazing.TAG:
-                windows.append((group, name, None, pid))
-                continue
-            uid = f"skp-room-{pid}"
-            space, metrics = rooms.read(
-                api, group, Pose().child(api, group), uid=uid, name=name or None, number=None
-            )
-            native[uid] = dict(kind="space", pid=pid, **metrics)
-            spaces.append(space)
-            continue
-        if profile is None:
-            raise ValueError("SketchUp engineering groups require a model dictionary")
         uid = data["uid"]
         pose = Pose().child(api, group)
         info = dict(kind=data["kind"], pid=pid, group=name)
@@ -140,14 +119,12 @@ def inspect(api, document, *, frame):
             info.update(metrics)
         else:
             raise ValueError("Unexpected SketchUp engineering root")
+    panes = []
     if profile is None:
-        if not spaces:
-            raise ValueError("Select a BSA SketchUp exchange file or group flat room geometry on tag A-ROOM")
-        require_separate(spaces, [polygon(s)[0] for s in spaces])
+        spaces, panes, native = survey.measure(api, scan)
     elif profile["roots"] != {uid: i["pid"] for uid, i in native.items()}:
         raise ValueError("SketchUp root group membership changed")
     elements = tuple(_element(api, p, d, g, identities, i) for p, d, g, i in pending)
-    panes = []
     for group, uid, host, pid in windows:
         pane = glazing.read(api, group, spaces, uid=uid, space_uid=host)
         panes.append(pane)
@@ -164,8 +141,7 @@ def inspect(api, document, *, frame):
             length_scale_m=INCH,
             profile=ent.PROFILE if profile else "A-ROOM",
             **({"measured_glazing_faces": len(panes)} if panes else {}),
-            ignored_root_groups=ignored,
-            ignored_root_instances=api.scalar("EntitiesGetNumInstances", root),
+            **scan.evidence(),
             ignored_root_faces=api.scalar("EntitiesGetNumFaces", root),
             ignored_root_edges=api.scalar("EntitiesGetNumEdges", root, c.c_bool(True)),
             connectors=len(identities),

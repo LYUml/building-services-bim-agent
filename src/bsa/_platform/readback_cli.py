@@ -16,6 +16,12 @@ def configure(sub):
     )
     conversion.add_argument("--to", dest="targets", nargs="+", choices=TARGETS, required=True)
     conversion.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
+    conversion.add_argument(
+        "--rooms",
+        nargs="+",
+        metavar="UID",
+        help="Export only the named room UIDs and their net glass in the original frame",
+    )
     conversion.add_argument("--context", type=Path, help="Optional bound floor context JSON")
     conversion.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
     conversion.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
@@ -60,7 +66,9 @@ def configure(sub):
 
 
 def _glazing(actions):
-    cmd = actions.add_parser("glazing", help="Draw measured glass plans and elevations with optional analysis")
+    cmd = actions.add_parser(
+        "glazing", help="Draw measured glass plans and elevations with optional analysis"
+    )
     cmd.add_argument("source", type=Path, help="Model with measured net glass")
     cmd.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
     cmd.add_argument("--sheet", type=Path, help="Project drawing register JSON")
@@ -80,7 +88,9 @@ def _dwelling(actions, targets):
     )
     layout.add_argument("model", type=Path, help="Normalized residential survey JSON")
     layout.add_argument("--config", type=Path, required=True, help="Sourced RoomAir options JSON")
-    layout.add_argument("--settings", type=Path, help="Option IDs as JSON. Defaults to the declared baseline.")
+    layout.add_argument(
+        "--settings", type=Path, help="Option IDs as JSON. Defaults to the declared baseline."
+    )
     _outputs(layout, targets)
     cmd = actions.add_parser(
         "dwelling", help="Replay one room-air candidate and issue checked floor models and A3 drawings"
@@ -108,7 +118,9 @@ def _outputs(cmd, targets):
     )
     cmd.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
     cmd.add_argument("--date", help="Optional drawing register date YYYY-MM-DD")
-    cmd.add_argument("--book", action="store_true", help="Include linked equipment, installation and section sheets")
+    cmd.add_argument(
+        "--book", action="store_true", help="Include linked equipment, installation and section sheets"
+    )
     output = cmd.add_mutually_exclusive_group(required=True)
     output.add_argument("--out", type=Path, help="New project delivery directory")
     output.add_argument(
@@ -127,6 +139,7 @@ def dispatch(args):
             adapter=args.adapter,
             targets=args.targets,
             frame=args.frame,
+            rooms=args.rooms,
             brief=args.brief,
             context=args.context,
             blender=args.blender,

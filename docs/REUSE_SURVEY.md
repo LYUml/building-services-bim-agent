@@ -1006,3 +1006,39 @@ The wet-bulb iteration warning on 25 February remains. These are synthetic
 ideal loads. See [scope and replay](simulation/MOOSAS_STUDY.md#project-elevation-and-thermal-ground),
 [height and winding tests](../tests/test_moosas_datum.py) and
 [receiving SQL checks](../tests/test_moosas_annual.py).
+
+## SketchUp occurrences and room extracts
+
+The earlier SKP survey path read root groups. The independent reader now
+uses Trimble's [entity collections](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_entities_ref.html),
+[component instances](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_component_instance_ref.html)
+and [instance paths](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_instance_path_ref.html).
+For nested groups and component instances it adds a real face as the leaf.
+On the installed C API 11.0 a path without the leaf did not return the final
+instance ID. Checking the entire path and its native transform against the
+traversed instances distinguished two placements of the same definition.
+BSA uses the installed signed API only. The [small test SKP](../examples/model-readback/office-pair.skp)
+was created with the [independent fixture](../tests/fixtures/sketchup_assemblies.py).
+No desktop process, extension or Trimble binaries are included.
+
+IfcOpenShell's [ExtractElements](https://github.com/IfcOpenShell/IfcOpenShell/blob/v0.8.0/src/ifcpatch/ifcpatch/recipes/ExtractElements.py)
+copies IFC entities with spatial parents. It does not address selection from
+other hosts. Reuse the common BSA model, pane-to-room identities and registered
+writers. No new package or imported implementation is required.
+
+Four independent assemblies reopened in all nine targets, including stacked
+and rotated occurrences. Five saved Revit inspections supplied two-room
+extracts while retaining the full observed networks. These were recorded
+inspections, with no new RVT session. See [selection tests](../tests/test_room_selection.py)
+and [native invalid geometry cases](../tests/test_sketchup_assemblies.py).
+
+The [two-office walkthrough](bim/MODEL_EXCHANGE.md#select-rooms-before-conversion)
+produced identical five-page PDFs via the selected SKP and the portable
+observation through IFC. The seven glass-preserving routes each supplied
+8,760 hours of independently verified EnergyPlus results. Across the seven,
+the largest hourly differences from SKP were 0.00000136 °C or less and
+0.00000043 kWh or less. The largest annual ideal-load difference was under
+0.0002 kWh. Blender stored a 1.6 m width as 1.5999984741 m, consistent with
+its two single-precision vertices. Both shell-only outputs were rejected by
+the measured-window scenario. This checks a synthetic assembly, without
+certifying a building, the application UI or a construction issue.

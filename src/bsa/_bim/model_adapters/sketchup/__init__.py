@@ -52,6 +52,15 @@ def read(source, *, frame, host):
             "Measured room faces, port profiles and supported straight runs do not establish equipment, fitting or flexible duct bodies.",
         ),
     )
+    if obs.evidence.get("native_instance_paths_checked"):
+        return replace(
+            obs,
+            limitations=(
+                "Only explicit A-ROOM and A-GLAZ occurrences supply independent geometry. Untagged context and display visibility do not define engineering scope.",
+                "Rigid paths and measured faces do not establish frame area, operability or performance ratings.",
+                *obs.limitations[1:],
+            ),
+        )
     if obs.model.glazing:
         return replace(
             obs,

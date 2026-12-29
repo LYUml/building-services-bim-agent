@@ -102,8 +102,8 @@ def check_faces(observed, points, faces):
         raise ValueError("Unexpected faces in a SketchUp solid")
 
 
-def read(api, group, pose, *, uid, number, name, order=None, area_m2=None):
-    body = api.ref("GroupGetEntities", group)
+def read(api, group, pose, *, uid, number, name, order=None, area_m2=None, kind="Group"):
+    body = entities.items(api, group, kind)
     faces = list(mesh.faces(api, body))
     if (
         not faces
@@ -128,7 +128,7 @@ def read(api, group, pose, *, uid, number, name, order=None, area_m2=None):
     if height is not None:
         points, expected, _ = construct(room)
         check_faces(world, points, expected)
-        volume = entities.volume(api, group)
+        volume = entities.volume(api, group, kind)
         if not isclose(volume, shape.area * height, rel_tol=1e-6, abs_tol=1e-6):
             raise ValueError("SketchUp native volume differs from the measured space")
     elif len(faces) != 1:

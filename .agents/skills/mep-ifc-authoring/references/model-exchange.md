@@ -28,13 +28,26 @@ target. Use `bsa_verify_model_set` with the same inputs and `run_dir` in
 place of `out`. For a single format, use `bsa_convert_model` and
 `bsa_verify_model_exchange`. Inspect file hashes and native field differences.
 
+For selected geometry, take exact space UIDs from the source observation.
+Pass `rooms` to both model-set tools. Review `room-selection.json`, the
+full source air decision and the quantities in each reopened target. Only
+the selected boundaries and their measured glass travel together. Keep
+ports, services, architecture and missing measurements in the source review.
+An omitted neighbour establishes no thermal exposure or shade. For an
+explicit isolated ground case, verify `metrics.idf` and the receiving
+`energyplus.geometry` datum, floor, centroid and ceiling height. A
+`legacy_geometry_warning` requires a new study for new performance sheets.
+Use the two-office example in docs/bim/MODEL_EXCHANGE.md.
+
 - Exchange JSON retains unresolved links. IFC, tagged DXF, Rhino 3DM,
   Blender scenes and SketchUp groups carry the supported service observations.
   For SKP, use the installed signed standalone C API without starting the
   desktop or loading plugins. Inspect the recorded group, face and port checks.
-  Independent top-level A-ROOM groups provide flat profiles or vertical prisms
-  only. Require one named A-GLAZ top-level group per net glass face and one
-  unambiguous full-height room. Always check ignored objects and incomplete
+  For an independent SKP, select A-ROOM groups or component instances with
+  a horizontal face or closed vertical prism. Use a separate named A-GLAZ
+  group or instance per net glass face. Repeated components need rigid upright
+  transforms and a unique host for each pane. Inspect the native instance and
+  face paths. Always check ignored objects and incomplete
   measurement flags. Check formats[target].net_glazing in bsa_model_formats.
   SKP, IFC, exchange JSON, native MOOSAS Turtle, Blender, 3DM and DXF
   support net faces. Inspect omitted.glazing for the remaining projections.

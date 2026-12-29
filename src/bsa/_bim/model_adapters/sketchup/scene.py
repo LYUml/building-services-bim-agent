@@ -72,8 +72,8 @@ class View:
             self.api.call("DrawingElementSetMaterial", obj, self.colours[kind])
 
 
-def tag_name(api, ref):
-    return api.text("LayerGetName", api.ref("DrawingElementGetLayer", drawing(api, ref)))
+def tag_name(api, ref, kind="Group"):
+    return api.text("LayerGetName", api.ref("DrawingElementGetLayer", drawing(api, ref, kind)))
 
 
 def _points(model):

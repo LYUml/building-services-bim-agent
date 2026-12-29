@@ -22,10 +22,10 @@ def tag(api, group, data, *, model=False):
         api.call("AttributeDictionarySetValue", dictionary, KEY, typed)
 
 
-def record(api, group, *, model=False):
+def record(api, group, *, model=False, kind="Group"):
     from ...readback.codec import parse_json
 
-    owner, ref = ("Model", group) if model else ("Entity", api.cast("GroupToEntity", group))
+    owner, ref = ("Model", group) if model else ("Entity", api.cast(kind + "ToEntity", group))
     # Getting a nonexistent dictionary by name would create it in the open model.
     for d in api.collect(ref, owner, "AttributeDictionaries"):
         if api.text("AttributeDictionaryGetName", d) == DICTIONARY.decode():
@@ -66,22 +66,29 @@ def placement(api, ref, kind="Group"):
     return tuple(x * INCH for x in v[12:15]), tuple(v[4 * i : 4 * i + 3] for i in range(3))
 
 
-def persistent(api, group):
-    entity = api.cast("GroupToEntity", group)
+def persistent(api, group, kind="Group"):
+    entity = api.cast(kind + "ToEntity", group)
     return api.scalar("EntityGetPersistentID", entity, kind=c.c_int64)
 
 
-def volume(api, group):
-    instance = api.cast("GroupToComponentInstance", group)
-    return api.scalar("ComponentInstanceComputeVolume", instance, None, kind=c.c_double) * INCH**3
+def instance(api, ref, kind):
+    return api.cast("GroupToComponentInstance", ref) if kind == "Group" else ref
 
 
-def items(api, g):
+def volume(api, group, kind="Group"):
+    component = instance(api, group, kind)
+    return api.scalar("ComponentInstanceComputeVolume", component, None, kind=c.c_double) * INCH**3
+
+
+def items(api, g, kind="Group"):
+    if kind == "ComponentInstance":
+        definition = api.ref("ComponentInstanceGetDefinition", g)
+        return api.ref("ComponentDefinitionGetEntities", definition)
     return api.ref("GroupGetEntities", g)
 
 
-def drawing(api, g):
-    return api.cast("GroupToDrawingElement", g)
+def drawing(api, g, kind="Group"):
+    return api.cast(kind + "ToDrawingElement", g)
 
 
 def flag(data, key):

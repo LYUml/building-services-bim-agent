@@ -17,8 +17,17 @@ def polygon(space, *, z_tolerance_m=1e-8):
     return shape, order
 
 
+def _same_level_or_overlap(a, b):
+    za, zb = a.loops_m[0][0][2], b.loops_m[0][0][2]
+    if abs(za - zb) <= 1e-8:
+        return True
+    if a.height_m is None or b.height_m is None:
+        return False
+    return min(za + a.height_m, zb + b.height_m) - max(za, zb) > 1e-8
+
+
 def require_separate(spaces, footprints):
-    """Reject multiple interpretations of one untagged floor boundary."""
+    """Reject overlapping floor outlines or intersecting measured vertical prisms."""
     from shapely import STRtree
 
     tree = STRtree(footprints)
@@ -26,7 +35,7 @@ def require_separate(spaces, footprints):
         for j in tree.query(shape, predicate="intersects"):
             if (
                 j > i
-                and abs(spaces[j].loops_m[0][0][2] - spaces[i].loops_m[0][0][2]) <= 1e-8
+                and _same_level_or_overlap(spaces[i], spaces[j])
                 and shape.intersection(footprints[j]).area > 0
             ):
                 raise ValueError(

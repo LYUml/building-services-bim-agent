@@ -26,13 +26,15 @@ def register(server, host: Session):
         adapter: Source | None = None,
         brief: str | None = None,
         context: str | None = None,
+        rooms: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Read one selected model once and verify each requested output. Check complete and individual results."""
+        """Read and convert a model once. Optional rooms selects exact room UIDs and their net glazing only. Review source checks and omissions."""
         return invoke(
             "bsa.model_conversion.run",
             local(source),
             local(out),
             targets=targets,
+            rooms=rooms,
             frame=frame,
             adapter=adapter,
             brief=local(brief) if brief is not None else None,
@@ -48,13 +50,15 @@ def register(server, host: Session):
         adapter: Source | None = None,
         brief: str | None = None,
         context: str | None = None,
+        rooms: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Reopen and verify a complete model conversion set from the original selected inputs."""
+        """Reopen and verify each model output. Repeat the original room UIDs if only room geometry was selected."""
         return invoke(
             "bsa.model_conversion.verify",
             local(source),
             local(run_dir),
             targets=targets,
+            rooms=rooms,
             frame=frame,
             adapter=adapter,
             brief=local(brief) if brief is not None else None,
