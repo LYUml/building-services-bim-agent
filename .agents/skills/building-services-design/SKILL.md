@@ -33,6 +33,7 @@ adapters by the requested output and the evidence they can return.
 
 | Task | Read when needed |
 | --- | --- |
+| Compare and optimize design and operation across disciplines | [Performance optimization](references/optimization.md) |
 | Air or water networks, fans, pumps and terminal duties | [mep-network-analysis](../mep-network-analysis/SKILL.md) |
 | Electrical design and drawing overlays | [mep-electrical](../mep-electrical/SKILL.md) |
 | Thermal and energy analysis | [building-energy](../building-energy/SKILL.md) |

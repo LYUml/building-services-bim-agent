@@ -6,6 +6,7 @@ I built this becuz my BIM course made me draw BIM models by hand and I hated it.
 
 - Reads the project brief and drawings, then flags missing dimensions and design assumptions.
 - Runs building services calculations for HVAC, electrical, lighting, water and energy.
+- Searches design and control alternatives, checks constraints, and replays the selected design against the baseline.
 - Creates editable models and sheets, tracks revisions and checks the drawings against the calculations.
 
 ## Inputs and outputs
@@ -52,6 +53,7 @@ building-services-bim-agent/
 │   ├── _workflow/                      Plan validation, execution and review
 │   ├── _air/                           Rooms, terminals and air distribution
 │   ├── _networks/                      Network sizing, pressure and routing
+│   ├── _optimization/                  Pareto search, coupled simulation and design replay
 │   ├── _water/                         Water systems and drainage
 │   ├── _power/                         Electrical calculations and drawings
 │   ├── _lighting/                      Lighting calculations
@@ -137,6 +139,23 @@ A passing integrity check alone cannot approve a design.
 | A different engine implements an existing capability | Implement its [contract](contracts/modules/) and register the [provider](src/bsa/providers/__init__.py). The host selects the implementation. |
 | A new task needs its own plan inputs and results | Add validation rules and an execution handler in the matching discipline files. Add a receipt check when evidence needs replay. Test both valid and rejected inputs. |
 | Codex needs access to a new operation | Expose it in the relevant [MCP tool group](src/bsa/_platform/mcp_tools/) and link the procedure from the appropriate Skill. |
+
+### Optimize a design
+
+With the HVAC environment active, try the synthetic air distribution study.
+The first command evaluates 72 combinations of duct sizes and pressure controls.
+The second reopens each IFC and recalculates the entire search.
+
+```powershell
+bsa optimize examples/optimization/air.json --model examples/model-readback/model.json --out runs/air-study
+bsa optimize examples/optimization/air.json --model examples/model-readback/model.json --verify runs/air-study
+```
+
+Open `runs/air-study/report.html` to inspect trade-offs and rejected choices.
+The [optimization guide](docs/optimization/STUDIES.md) also covers uncertain
+pressure losses, annual EnergyPlus runs and a combined IFC, Radiance and
+thermal study. Supply the project targets and decision weights separately
+from measured inputs. The selected candidate needs engineering review.
 
 ### Model exchange
 

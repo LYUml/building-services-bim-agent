@@ -8,6 +8,10 @@ Each guide describes its input requirements, supported design changes and
 remaining checks. Use the [reuse survey](REUSE_SURVEY.md) to find maintained
 algorithms, external engines and the evidence behind each integration.
 
+[Design optimization](optimization/STUDIES.md) connects finite design choices,
+pressure controls and building performance. The selected point depends on
+the supplied objectives, constraints, candidate catalogue and operating cases.
+
 ## Full goal
 
 Preserve an end-to-end building-services workflow:

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BSA · Design alternatives</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5f5;color:#173141;margin:0;font:15px/1.45 system-ui,sans-serif}
+main{max-width:1360px;margin:auto;padding:3vw}header,nav,.row,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(29px,4vw,46px);letter-spacing:-1.4px;margin:5px 0}
+h2{font-size:19px;margin:0 0 12px}small,label{font-size:13px;color:#486171}a{color:#076b69}
+section{background:white;border:1px solid #dbe3e3;border-radius:13px;padding:20px;margin:10px 0;min-width:0}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}strong{color:#076b69}
+button,select{background:#fff;border:1px solid #b6c7ca;color:#193649;padding:7px;border-radius:6px;font:inherit;cursor:pointer;max-width:100%}
+button:hover,tr:hover,button.active{background:#e3f4f0}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:6px 8px;border-bottom:1px solid #e6eeee}td:first-child,th:first-child{text-align:left}
+th{position:sticky;top:0;background:white}svg{width:100%}circle{cursor:pointer}circle:hover{stroke:#111;stroke-width:3}
+.scroll{overflow:auto;max-height:660px}p{margin:10px 0}#limits,#choices{font-size:14px}
+.tag{color:#076b69;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;font-size:12px}
+@media(max-width:930px){.grid{grid-template-columns:100%;gap:0}section{padding:12px}td,th{padding:5px}}
+</style>
+<main>
+<header><div><div class="tag">BSA / Performance study</div><h1>Design alternatives</h1></div>
+<nav><button id="reset">Show selection</button><a href="search.json">Search ledger</a></nav></header>
+<div id="summary"></div>
+<div class="grid"><section><h2>Trade-offs</h2>
+<div class="row"><label>X <select id="x"></select></label><label>Y <select id="y"></select></label></div>
+<svg viewBox="0 0 620 365" id="chart" role="img" aria-label="Candidate performance scatter plot"></svg>
+<div class="legend" id="legend"></div>
+<p><small>Choose a point or a row to compare it with the baseline. The front uses all objectives, including those outside this view. Points can overlap.</small></p>
+<p id="basis"></p><div id="limits"></div></section>
+<section><h2 id="inspect"></h2><p id="choices"></p><div class="scroll"><table id="metrics"></table></div>
+<p id="errors"></p><nav id="artifacts"></nav></section></div>
+<section><div class="row"><h2>Candidate ledger</h2>
+<select id="filter" aria-label="Candidate filter"><option>All</option><option>Front</option><option>Feasible</option><option>Rejected</option></select>
+</div><div class="scroll"><table id="ledger"></table></div></section>
+<small id="scope"></small>
+<noscript>Enable local JavaScript for this view or open search.json for the complete ledger.</noscript>
+</main>
+<script id="data" type="application/json"><!--study--></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), r=JSON.parse($("data").textContent);
+const rows=r.candidates, front=new Set(r.pareto_ids), goals=Object.keys(r.policy.objectives);
+const names=[...new Set([...goals,...Object.keys(r.units)])], base=rows[0];
+const fmt=n=>Number(n.toPrecision(6)).toLocaleString("en-US",{maximumSignificantDigits:6});
+const unit=k=>k.replace(/_(kwh|w_m2|m2|lx|lux|pa|kw|m_s|w|kh|h|m)$/,"").replaceAll("_"," ")+" ("+r.units[k]+")";
+const choice=row=>Object.entries(row.choices).map(([k,v])=>k+" = "+v).join(" · ");
+const status=row=>!row.feasible?"Rejected":front.has(row.id)?"Front":"Feasible";
+const colors={Front:"#007e75",Feasible:"#7c96a7",Rejected:"#d8b8a5",Baseline:"#223b69",Selected:"#c35612"};
+const selected=rows.find(row=>row.id===r.selected_id);
+let focus=selected||base;
+function node(parent,tag,text){
+ const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+}
+function line(table,values,tag="td"){
+ const tr=node(table,"tr","");return values.map(v=>node(tr,tag,v))
+}
+$("summary").textContent=[r.evaluator.toUpperCase(),rows.length+" / "+r.space_size+" evaluated",r.feasible_count+" feasible",front.size+" on front",r.search_complete?"Complete finite catalogue":"Budget reached · sampled front only",selected?"Selected "+selected.id:"No feasible design found"].join("   ·   ");
+$("basis").textContent=r.policy.source;
+for(const [k,g] of Object.entries(r.policy.objectives))node($("limits"),"div",g.sense+" "+unit(k)+" · weight "+g.weight+" / scale "+g.scale);
+for(const c of r.policy.constraints)node($("limits"),"div",c.metric+" "+c.op+" "+c.value+" "+c.unit+" · "+c.source);
+$("scope").textContent="Engineering review required. "+(r.evaluator==="air"?"Fan electricity covers only declared operating bins. ":"Annual results depend on supplied weather, geometry, controls and equipment. ")+(["air","coupled"].includes(r.evaluator)?"Duct area excludes fittings and insulation. The fan budget does not establish a product operating point. ":"")+(r.inputs.optics?"Illuminance covers sampled electric light only. Glare, daylight and obstructions require separate checks. ":"")+"See the input sources for assumptions and limits.";
+for(const [k,c] of Object.entries(colors))node($("legend"),"span","● "+k).style.color=k==="Rejected"?"#956446":c;
+for(const axis of ["x","y"]){
+ for(const k of names)node($(axis),"option",unit(k)).value=k;
+ $(axis).onchange=plot;
+}
+$("x").value=goals[0];$("y").value=goals[1]||names[1]||names[0];
+function plot(){
+ const svg=$("chart");svg.replaceChildren();
+ function shape(tag,attrs,text=""){
+  const el=document.createElementNS(svg.namespaceURI,tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+  el.textContent=text;svg.append(el);return el;
+ }
+ function scale(axis){
+  const key=$(axis).value, values=rows.map(row=>row.metrics[key]), lo=Math.min(...values), hi=Math.max(...values);
+  const d=hi-lo||Math.max(1,Math.abs(lo)*.01), start=hi===lo?lo-d/2:lo;
+  const horiz=axis==="x", pos=f=>horiz?102+f*475:313-f*277;
+  for(let i=0;i<=4;i++){
+   const p=pos(i/4), a=horiz?{x1:p,x2:p,y1:29,y2:322}:{x1:92,x2:590,y1:p,y2:p};
+   shape("line",{...a,stroke:"#dbe4e8"});
+   shape("text",{x:horiz?p:85,y:horiz?345:p+5,"text-anchor":horiz?"middle":"end","font-size":13,fill:"#40576b"},fmt(start+d*i/4));
+  }
+  return row=>pos((row.metrics[key]-start)/d);
+ }
+ const x=scale("x"), y=scale("y");
+ for(const row of [...rows,base,...(selected?[selected]:[]),focus]){
+  const c=row===selected?"Selected":row===base?"Baseline":status(row);
+  const dot=shape("circle",{cx:x(row),cy:y(row),r:row===focus?8:c==="Rejected"?4:6,fill:colors[c],stroke:row===focus?"#142e41":"white","stroke-width":row===focus?3:1});
+  const title=document.createElementNS(svg.namespaceURI,"title");
+  title.textContent=row.id+" · "+choice(row);dot.append(title);dot.onclick=()=>show(row);
+ }
+}
+function show(row){
+ focus=row;plot();
+ $("inspect").textContent=row.id+" · "+status(row)+(row===selected?" · Selected":"");
+ $("choices").textContent=choice(row);
+ const table=$("metrics");table.replaceChildren();
+ line(table,["Metric","Baseline",row.id,"Change"],"th");
+ for(const k of names){
+  const n=row.metrics[k],b=base.metrics[k];
+  line(table,[unit(k),fmt(b),fmt(n),fmt(n-b)]);
+ }
+ $("errors").textContent=row.failures.join(" · ");
+ const files=$("artifacts");files.replaceChildren();
+ function link(name,path){node(files,"a",name).href=row.id+"/"+path}
+ if(["air","coupled"].includes(r.evaluator)){link("IFC","model.ifc");link("Pressure","pressure.json")}
+ if(["annual","coupled"].includes(r.evaluator)){const prefix=r.evaluator==="annual"?"":"annual/";link("Annual results",prefix+"result.json");link("Hourly CSV",prefix+"hourly.csv")}
+ if(r.evaluator==="roomair"){link("Room design","plan.json");link("Zone results","zones.csv");link("Annual results","result.json")}
+ if(r.inputs.optics){
+  const i=r.variables.lighting.indexOf(row.choices.lighting)+1;
+  node(files,"a","Lighting checks").href="lighting/L"+String(i).padStart(3,"0")+"/summary.json";
+ }
+}
+function ledger(){
+ const table=$("ledger");table.replaceChildren();
+ line(table,["Design","Status",...goals.map(unit),"Preference score","Parent","Choices","Failed checks"],"th");
+ for(const row of rows){
+  const filter=$("filter").value;
+  if(filter!=="All" && !(filter==="Feasible"?row.feasible:status(row)===filter))continue;
+  const cells=line(table,["",status(row),...goals.map(k=>fmt(row.metrics[k])),row.feasible?fmt(row.score):"—",row.parent||"—",choice(row),row.failures.join(" · ")]);
+  node(cells[0],"button",row.id).onclick=()=>{show(row);$("inspect").scrollIntoView({block:"center"})};
+ }
+}
+$("filter").onchange=ledger;$("reset").onclick=()=>show(selected||base);ledger();show(focus);
+</script></html>

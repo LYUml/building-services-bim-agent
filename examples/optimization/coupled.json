@@ -1,0 +1,156 @@
+{
+  "schema": "bsa.optimization/1",
+  "evaluator": "coupled",
+  "policy": {
+    "source": "Synthetic study. Equal importance per 500 kWh, 1000 occupied zone-degree-hours and 5 m2 of straight duct skin. Review all three axes.",
+    "search": {
+      "method": "exact",
+      "max_evaluations": 48
+    },
+    "objectives": {
+      "electricity_kwh": {
+        "sense": "min",
+        "unit": "kWh",
+        "scale": 500,
+        "weight": 1
+      },
+      "occupied_discomfort_kh": {
+        "sense": "min",
+        "unit": "K.h",
+        "scale": 1000,
+        "weight": 1
+      },
+      "duct_surface_m2": {
+        "sense": "min",
+        "unit": "m2",
+        "scale": 5,
+        "weight": 1
+      }
+    },
+    "constraints": [
+      {
+        "metric": "max_zone_unmet_h",
+        "op": "<=",
+        "value": 20,
+        "unit": "h",
+        "source": "Illustrative annual limit for the worst zone and operating mode."
+      }
+    ]
+  },
+  "air": {
+    "brief": {
+      "schema": "bsa.air-readback/1",
+      "basis": "Synthetic three-room outdoor supply at 0.5 L/s per m2 of the thermal example. All port, geometry and tolerance values are regression assumptions.",
+      "frame": "three-room-local",
+      "flow_tolerance_l_s": 0.000001,
+      "joint_tolerance_m": 0.001,
+      "size_tolerance_m": 0.0001,
+      "branches": [
+        {
+          "supply": {
+            "mark": "outdoor",
+            "port": "out-oa1"
+          },
+          "terminal_duties_l_s": {
+            "supply1": 24,
+            "supply2": 15,
+            "supply3": 12
+          }
+        }
+      ],
+      "passages": []
+    },
+    "source": "Synthetic test assumptions only. Fixed routes, level dry air at constant properties. Lumped K referenced to local duct velocity, including adjoining fitting losses, unchanged with size. Terminal residuals in total Pa. Simultaneous operating bins are illustrative.",
+    "fluid": {
+      "density_kg_m3": 1.2,
+      "dynamic_viscosity_pa_s": 0.0000181
+    },
+    "segments": {
+      "oa1": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      },
+      "oa2": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      },
+      "west": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      },
+      "east": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      },
+      "annex": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      }
+    },
+    "terminal_pa": {
+      "supply1": 110,
+      "supply2": 110,
+      "supply3": 110
+    },
+    "fan": {
+      "efficiency": 0.6,
+      "available_pa": 175,
+      "source": "Illustrative design total pressure limit and constant total efficiency for both control policies. No manufacturer curve.",
+      "baseline": "fixed",
+      "controls": {
+        "fixed": {
+          "mode": "fixed",
+          "reserve_pa": 8
+        }
+      }
+    },
+    "sizes": {
+      "supply": {
+        "baseline": "base",
+        "source": "Four illustrative coordinated bare nominal bore schedules. Fixed centre lines and equal adjoining port sizes.",
+        "options": {
+          "base": {
+            "oa1": 0.2,
+            "oa2": 0.16,
+            "west": 0.14,
+            "east": 0.125,
+            "annex": 0.125
+          },
+          "medium": {
+            "oa1": 0.18,
+            "oa2": 0.14,
+            "west": 0.125,
+            "east": 0.1,
+            "annex": 0.1
+          },
+          "compact": {
+            "oa1": 0.16,
+            "oa2": 0.125,
+            "west": 0.1,
+            "east": 0.09,
+            "annex": 0.09
+          },
+          "small": {
+            "oa1": 0.125,
+            "oa2": 0.1,
+            "west": 0.09,
+            "east": 0.08,
+            "annex": 0.08
+          }
+        }
+      }
+    },
+    "operation": "annual_schedule"
+  },
+  "terminal_zones": {
+    "supply1": "Office",
+    "supply2": "East",
+    "supply3": "Annex"
+  },
+  "coupling_source": "Synthetic extension of examples/optimization/annual-config.json. Match terminal duties to zone outdoor intake. Replace the template fan rise with the saved duct tree requirement plus fixed reserve. Use the same efficiency once. Zone IDs are IFC space numbers."
+}

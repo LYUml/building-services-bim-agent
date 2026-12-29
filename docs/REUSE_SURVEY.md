@@ -5,6 +5,35 @@ capabilities BSA maintains and which need a host. The records below give the sou
 revision or hash, integration decision, checks run and limits of each result.
 See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
+## Performance optimization
+
+The [decision layer](optimization/SEARCH.md) generalizes the finite catalogue
+search in `network_design` and the problem-specific frontiers in
+`plant.pressure.surface_frontier` and `split_system.layout.optimize`. Their
+pressure-path and sound pruning rules do not preserve arbitrary energy and
+comfort objectives. The new finite-grid traversal, dominance comparisons and
+evidence bindings are local code. They require no third-party optimizer.
+
+The [coupled studies](optimization/STUDIES.md) reuse the existing air duty
+and path checks, IFC4 writer and swept-body reader (IfcOpenShell 0.8.5),
+`network.calculate` with the installed fluids 1.3.1 Colebrook implementation,
+the pinned OpenStudio/EnergyPlus annual adapter and the IES-backed Radiance
+host workflow. Each engine retains its source and licence records. No copies
+of their solvers or executable paths enter input documents. Existing pinned
+HVAC dependencies cover the air study. The optional optical study also
+requires the [Radiance setup](lighting/LIGHTING.md).
+
+An independent all-pairs calculation agreed on 30 small randomized catalogues.
+Native replay of all 72 air designs found 30 feasible candidates and seven on
+the front. Repeating the search under two additional pressure and efficiency
+scenarios retained 14 feasible candidates and three on the front. Each result
+is specific to the example assumptions.
+
+The [surveyed dwelling evaluator](energy/ROOMAIR_OPTIMIZATION.md) applies the
+same search contract to real building polygons, a fixed catalogue and
+illustrative controls. The [independent checks](../benchmarks/optimization/README.md)
+read native electricity meters and recompute dominance without importing BSA.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

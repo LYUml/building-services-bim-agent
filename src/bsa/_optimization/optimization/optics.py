@@ -1,0 +1,135 @@
+"""Bind each lighting alternative to a Radiance scene and an electrical power density."""
+
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from math import isclose
+from shutil import copyfile
+
+from .. import lighting, work_area
+from ..readback.codec import dump_json, load_json
+from ..source_refs import file_hash
+from .policy import identifier, keys, number, table
+
+UNITS = dict(lighting_density_w_m2="W/m2", luminaire_count="count",
+             lowest_room_average_lux="lx", minimum_lux="lx", minimum_uniformity="ratio")
+
+
+def _grid(grid, size, z, prefix):
+    if (not isinstance(grid, list) or len(grid) != 2
+            or any(type(n) is not int or not 1 <= n <= 32 for n in grid)):
+        raise ValueError("Expected integer grid counts from 1 to 32")
+    nx, ny = grid
+    if nx * ny > 128 and prefix == "L":
+        raise ValueError("At most 128 luminaires per room in this adapter")
+    return [dict(id=f"{prefix}{i}-{j}", source="design",
+                 position_m=[(i + .5) * size[0] / nx, (j + .5) * size[1] / ny, z])
+            for i in range(nx) for j in range(ny)]
+
+
+def _scene(spec, room, grid):
+    name, size = room["id"], room["size_m"]
+    fixtures = _grid(grid, size, spec["mounting_m"], "L")
+    for item in fixtures:
+        item.update(yaw_deg=0, maintenance_factor=spec["maintenance_factor"], ies="fixture.ies")
+    return dict(
+        name=name, sources={"design": spec["source"]},
+        room=dict(spec["surfaces"], size_m=size, source="design"),
+        luminaires=fixtures,
+        sensors=_grid(spec["sensors"][name], size, spec["sensor_m"], "S"),
+        targets=dict(spec["targets"], source="design"),
+        simulation=dict(spec["simulation"], source="design"),
+    )
+
+
+def _run(scene, root, ies, radiance):
+    root.mkdir(parents=True, exist_ok=False)
+    copyfile(ies, root / "fixture.ies")
+    dump_json(root / "scene.json", scene)
+    return lighting.run(root / "scene.json", root / "simulation", radiance)
+
+
+def _verify(scene, root, ies, radiance):
+    saved = load_json(root / "simulation/lighting.json")
+    if load_json(root / "scene.json") != scene or file_hash(ies) != file_hash(root / "fixture.ies"):
+        raise ValueError("Changed lighting inputs")
+    with work_area.scratch() as job:
+        fresh = _run(scene, job / "optics", ies, radiance)
+    for key in ("sensors", "photometry", "checks", "average_lux", "minimum_lux", "maximum_lux",
+                "minimum_over_average", "numerical_stability", "executable_sha256", "support_cal_sha256"):
+        if saved[key] != fresh[key]:
+            raise ValueError(f"Changed Radiance {key}")
+    return fresh
+
+
+class Optics:
+    """Isolated rooms share a fixed layout across HVAC trials. Cache only within one invocation."""
+
+    def __init__(self, spec, annual, ies, radiance):
+        keys(spec, ("source", "power_basis", "surfaces", "sensor_m", "mounting_m", "sensors",
+                    "maintenance_factor", "targets", "simulation", "layouts", "baseline"), "Optics")
+        identifier(spec["source"], "lighting basis")
+        if spec["power_basis"] != "replace_template_lpd_from_ies_input_watts":
+            raise ValueError("Explicit replacement of template lighting density required")
+        keys(spec["surfaces"], ("wall_reflectance", "floor_reflectance", "ceiling_reflectance"), "Surfaces")
+        keys(spec["targets"], ("average_lux", "minimum_lux", "minimum_over_average"), "Illuminance")
+        keys(spec["simulation"], ("ambient_bounces", "ambient_divisions", "verification_bounces",
+                                  "verification_divisions", "relative_tolerance"), "Radiance settings")
+        self.ies, self.radiance = ies, radiance
+        self.config = deepcopy(annual)
+        building = self.config["project"]["building"]
+        rooms = building["spaces"]
+        names = [r["id"] for r in rooms]
+        keys(spec["sensors"], names, "Sensor grids")
+        layouts = table(spec["layouts"], "lighting layouts")
+        baseline = identifier(spec["baseline"], "baseline lighting")
+        if baseline not in layouts:
+            raise ValueError("Missing baseline lighting layout")
+        watts = number(lighting.ies_metadata(ies)["input_watts"], "fixture input W", positive=True)
+        self.scenes, powers = {}, {}
+        for key, layout in layouts.items():
+            keys(layout, names, "Luminaire grids")
+            scenes = [_scene(spec, room, layout[room["id"]]) for room in rooms]
+            densities = []
+            for scene in scenes:
+                w, d, _ = scene["room"]["size_m"]
+                densities.append(watts * len(scene["luminaires"]) / (w * d))
+            if not all(isclose(densities[0], value, rel_tol=1e-10) for value in densities):
+                raise ValueError("The annual adapter requires a common lighting W/m2 across rooms")
+            self.scenes[key] = scenes
+            powers[key] = densities[0]
+        self.config["options"]["lighting"] = powers
+        self.config["baseline"]["lighting"] = baseline
+        building["baseline_lighting_w_m2"] = building["variant_lighting_w_m2"] = powers[baseline]
+        building["source"] += " " + spec["source"]
+        self.cache = {}
+
+    def check(self, key, study_root, verify):
+        folder = study_root / "lighting" / f"L{list(self.scenes).index(key) + 1:03d}"
+        cache_key = (folder, verify)
+        if cache_key in self.cache:
+            return self.cache[cache_key]
+        def room(pair):
+            i, scene = pair
+            path = folder / f"R{i:03d}"
+            return (_verify if verify else _run)(scene, path, self.ies, self.radiance)
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            reports = list(pool.map(room, enumerate(self.scenes[key], 1)))
+        failures = []
+        for scene, report in zip(self.scenes[key], reports, strict=True):
+            failures.extend(f"{scene['name']}: lighting {k}" for k, ok in report["checks"].items() if not ok)
+        metrics = dict(
+            lighting_density_w_m2=self.config["options"]["lighting"][key],
+            luminaire_count=sum(len(s["luminaires"]) for s in self.scenes[key]),
+            lowest_room_average_lux=min(r["average_lux"] for r in reports),
+            minimum_lux=min(r["minimum_lux"] for r in reports),
+            minimum_uniformity=min(r["minimum_over_average"] for r in reports),
+        )
+        result = dict(metrics=metrics, failures=failures, layout=key)
+        if verify:
+            if load_json(folder / "summary.json") != result:
+                raise ValueError("Lighting summary differs from Radiance replay")
+        else:
+            dump_json(folder / "summary.json", result)
+        self.cache[cache_key] = result
+        return result

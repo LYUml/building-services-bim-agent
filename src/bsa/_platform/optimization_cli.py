@@ -1,0 +1,30 @@
+"""Host entry point. A study never chooses an executable."""
+
+import json
+from pathlib import Path
+
+
+def configure(sub):
+    cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
+    cmd.add_argument("problem", type=Path)
+    cmd.add_argument("--model", type=Path, help="Supply tree, bound thermal model or roomair building")
+    cmd.add_argument("--annual", type=Path, help="Annual design catalogue JSON")
+    cmd.add_argument("--epw", type=Path, help="Annual weather input")
+    cmd.add_argument("--energyplus", type=Path, help="Host EnergyPlus executable for annual studies")
+    cmd.add_argument("--optics", type=Path, help="Replace template LPD with checked fixture layouts")
+    cmd.add_argument("--ies", type=Path, help="Supply the fixture photometry for --optics")
+    cmd.add_argument("--radiance-bin", type=Path, help="Host Radiance binaries for --optics")
+    target = cmd.add_mutually_exclusive_group(required=True)
+    target.add_argument("--out", type=Path, help="New directory for candidate evidence")
+    target.add_argument("--verify", type=Path, help="Recompute every candidate of a saved study")
+
+
+def dispatch(args):
+    from .optimization import study
+
+    action = study.verify if args.verify else study.run
+    report = action(args.problem, args.verify or args.out, model=args.model,
+                    annual=args.annual, epw=args.epw, energyplus=args.energyplus,
+                    optics=args.optics, ies=args.ies, radiance_bin=args.radiance_bin)
+    print(json.dumps(report, indent=2, allow_nan=False))
+    return 0 if report["selected_id"] or args.verify else 2

@@ -1,0 +1,847 @@
+{
+  "schema": "bsa.model-readback/1",
+  "units": {
+    "length": "m",
+    "flow": "L/s"
+  },
+  "frame": "three-room-local",
+  "elements": [
+    {
+      "uid": "outdoor",
+      "role": "equipment",
+      "mark": "outdoor",
+      "origin_m": [
+        0.5,
+        1,
+        2.6
+      ],
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            0.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 51,
+          "shape": "round",
+          "size_m": [
+            0.2
+          ],
+          "connected": true,
+          "id": "out-oa1",
+          "direction": "out",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "oa1",
+              "in"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "tee1",
+      "role": "fitting",
+      "mark": "tee1",
+      "origin_m": [
+        4,
+        1,
+        2.6
+      ],
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            1,
+            2.6
+          ],
+          "flow_l_s": 51,
+          "shape": "round",
+          "size_m": [
+            0.2
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "oa1",
+              "out"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            1,
+            2.6
+          ],
+          "flow_l_s": 27,
+          "shape": "round",
+          "size_m": [
+            0.16
+          ],
+          "connected": true,
+          "id": "out-oa2",
+          "direction": "out",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "oa2",
+              "in"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            1,
+            2.6
+          ],
+          "flow_l_s": 24,
+          "shape": "round",
+          "size_m": [
+            0.14
+          ],
+          "connected": true,
+          "id": "out-west",
+          "direction": "out",
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "peers": [
+            [
+              "west",
+              "in"
+            ]
+          ]
+        }
+      ],
+      "fitting": "tee"
+    },
+    {
+      "uid": "tee2",
+      "role": "fitting",
+      "mark": "tee2",
+      "origin_m": [
+        10.5,
+        1,
+        2.6
+      ],
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 27,
+          "shape": "round",
+          "size_m": [
+            0.16
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "oa2",
+              "out"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 15,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "out-east",
+          "direction": "out",
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "peers": [
+            [
+              "east",
+              "in"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 12,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "out-annex",
+          "direction": "out",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "annex",
+              "in"
+            ]
+          ]
+        }
+      ],
+      "fitting": "tee"
+    },
+    {
+      "uid": "supply1",
+      "role": "terminal",
+      "mark": "supply1",
+      "origin_m": [
+        4,
+        3,
+        2.6
+      ],
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            3,
+            2.6
+          ],
+          "flow_l_s": 24,
+          "shape": "round",
+          "size_m": [
+            0.14
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "peers": [
+            [
+              "west",
+              "out"
+            ]
+          ]
+        }
+      ],
+      "flow_l_s": 24
+    },
+    {
+      "uid": "supply2",
+      "role": "terminal",
+      "mark": "supply2",
+      "origin_m": [
+        10.5,
+        3,
+        2.6
+      ],
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            3,
+            2.6
+          ],
+          "flow_l_s": 15,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "peers": [
+            [
+              "east",
+              "out"
+            ]
+          ]
+        }
+      ],
+      "flow_l_s": 15
+    },
+    {
+      "uid": "supply3",
+      "role": "terminal",
+      "mark": "supply3",
+      "origin_m": [
+        15,
+        1,
+        2.6
+      ],
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            15,
+            1,
+            2.6
+          ],
+          "flow_l_s": 12,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "annex",
+              "out"
+            ]
+          ]
+        }
+      ],
+      "flow_l_s": 12
+    },
+    {
+      "uid": "oa1",
+      "role": "duct",
+      "mark": "oa1",
+      "axis_m": [
+        [
+          0.5,
+          1,
+          2.6
+        ],
+        [
+          4,
+          1,
+          2.6
+        ]
+      ],
+      "length_m": 3.5,
+      "flow_l_s": 51,
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            0.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 51,
+          "shape": "round",
+          "size_m": [
+            0.2
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "outdoor",
+              "out-oa1"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            1,
+            2.6
+          ],
+          "flow_l_s": 51,
+          "shape": "round",
+          "size_m": [
+            0.2
+          ],
+          "connected": true,
+          "id": "out",
+          "direction": "out",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "tee1",
+              "in"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "oa2",
+      "role": "duct",
+      "mark": "oa2",
+      "axis_m": [
+        [
+          4,
+          1,
+          2.6
+        ],
+        [
+          10.5,
+          1,
+          2.6
+        ]
+      ],
+      "length_m": 6.5,
+      "flow_l_s": 27,
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            1,
+            2.6
+          ],
+          "flow_l_s": 27,
+          "shape": "round",
+          "size_m": [
+            0.16
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "tee1",
+              "out-oa2"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 27,
+          "shape": "round",
+          "size_m": [
+            0.16
+          ],
+          "connected": true,
+          "id": "out",
+          "direction": "out",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "tee2",
+              "in"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "west",
+      "role": "duct",
+      "mark": "west",
+      "axis_m": [
+        [
+          4,
+          1,
+          2.6
+        ],
+        [
+          4,
+          3,
+          2.6
+        ]
+      ],
+      "length_m": 2,
+      "flow_l_s": 24,
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            1,
+            2.6
+          ],
+          "flow_l_s": 24,
+          "shape": "round",
+          "size_m": [
+            0.14
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "peers": [
+            [
+              "tee1",
+              "out-west"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            4,
+            3,
+            2.6
+          ],
+          "flow_l_s": 24,
+          "shape": "round",
+          "size_m": [
+            0.14
+          ],
+          "connected": true,
+          "id": "out",
+          "direction": "out",
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "peers": [
+            [
+              "supply1",
+              "in"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "east",
+      "role": "duct",
+      "mark": "east",
+      "axis_m": [
+        [
+          10.5,
+          1,
+          2.6
+        ],
+        [
+          10.5,
+          3,
+          2.6
+        ]
+      ],
+      "length_m": 2,
+      "flow_l_s": 15,
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 15,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "peers": [
+            [
+              "tee2",
+              "out-east"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            3,
+            2.6
+          ],
+          "flow_l_s": 15,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "out",
+          "direction": "out",
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "peers": [
+            [
+              "supply2",
+              "in"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "uid": "annex",
+      "role": "duct",
+      "mark": "annex",
+      "axis_m": [
+        [
+          10.5,
+          1,
+          2.6
+        ],
+        [
+          15,
+          1,
+          2.6
+        ]
+      ],
+      "length_m": 4.5,
+      "flow_l_s": 12,
+      "ports": [
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            10.5,
+            1,
+            2.6
+          ],
+          "flow_l_s": 12,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "in",
+          "direction": "in",
+          "normal": [
+            -1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "tee2",
+              "out-annex"
+            ]
+          ]
+        },
+        {
+          "service": "supply_air",
+          "system": "Outdoor supply",
+          "origin_m": [
+            15,
+            1,
+            2.6
+          ],
+          "flow_l_s": 12,
+          "shape": "round",
+          "size_m": [
+            0.125
+          ],
+          "connected": true,
+          "id": "out",
+          "direction": "out",
+          "normal": [
+            1,
+            0,
+            0
+          ],
+          "peers": [
+            [
+              "supply3",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "spaces": [
+    {
+      "uid": "space-Office",
+      "number": "Office",
+      "name": "Office",
+      "height_m": 3,
+      "area_m2": 48,
+      "loops_m": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "uid": "space-East",
+      "number": "East",
+      "name": "East",
+      "height_m": 3,
+      "area_m2": 30,
+      "loops_m": [
+        [
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            13,
+            6,
+            0
+          ],
+          [
+            8,
+            6,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "uid": "space-Annex",
+      "number": "Annex",
+      "name": "Annex",
+      "height_m": 3,
+      "area_m2": 24,
+      "loops_m": [
+        [
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            0
+          ],
+          [
+            17,
+            6,
+            0
+          ],
+          [
+            13,
+            6,
+            0
+          ]
+        ]
+      ]
+    }
+  ]
+}

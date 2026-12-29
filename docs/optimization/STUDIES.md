@@ -1,0 +1,154 @@
+# Optimize building performance
+
+Choose a performance model, define a common baseline and declare priorities
+before evaluating designs. Start with the [finite search contract](SEARCH.md).
+This is an engineering study. Its feasible set covers only the checks shown.
+
+## Run and replay
+
+Use the HVAC environment with the pinned [Windows dependencies](../../locks/hvac-mcp-windows-py312.txt).
+In a moved checkout, select a physical [work directory](../workflow/STORAGE.md).
+Keep inputs and outputs in the host-selected project. The following examples
+use repository sources and new directories under `runs`.
+
+```powershell
+$air = @('examples/optimization/air.json', '--model', 'examples/model-readback/model.json')
+bsa optimize @air --out runs/air-study
+bsa optimize @air --verify runs/air-study
+bsa optimize examples/optimization/robust.json --model examples/model-readback/model.json --out runs/robust
+```
+
+For annual runs install [OpenStudio and EnergyPlus](../energy/ANNUAL_ENERGY.md)
+and select the matching 25.2.0 executable. The optical variant also needs
+[Radiance](../lighting/LIGHTING.md). For example, on the repository Windows host:
+
+```powershell
+$engine = (Get-Item tools/energyplus-25.2/*/energyplus.exe).FullName
+$weather = (Get-Item examples/annual-energy/*.epw.gz).FullName
+$annual = @('--annual','examples/optimization/annual-config.json','--epw',$weather,'--energyplus',$engine)
+bsa optimize examples/optimization/annual.json @annual --out runs/annual-study
+$joint = @('examples/optimization/coupled.json','--model','examples/optimization/supply.json')
+bsa optimize @joint @annual --out runs/joint
+$light = @('--optics','examples/optimization/optics.json','--ies','examples/lighting/synthetic-1000cd.ies','--radiance-bin','tools/radiance-6/bin')
+bsa optimize @joint @annual @light --out runs/integrated
+bsa optimize @joint @annual @light --verify runs/integrated
+```
+
+Replay takes the same input files and replaces `--out` with `--verify`.
+MCP clients use `bsa_optimize_design(problem, out, ...)` or
+`bsa_verify_optimization(problem, run_dir, ...)`. Paths are relative to the
+selected project. The optional model, annual, epw, optics and ies fields
+correspond to CLI inputs. Only the host can configure executables.
+Restart an existing server after updating the installation.
+
+## Inspect a result
+
+* Open `report.html` locally. Select a point or table row, change axes and
+  filter by feasibility. The displayed change is candidate minus baseline.
+  A negative value benefits a minimization goal and harms a maximization goal.
+* `search.json` contains every decision, adaptive parent, raw metric, unit,
+  failure, Pareto ID and ranking policy. An infeasible baseline is still shown.
+  A change against a failed baseline is not evidence of a compliant saving.
+* `C00001` is always the baseline. The selected ID points to its own artifacts.
+  Open the matching IFC, pressure ledger, native annual files or room plan.
+  A report is not an approval, procurement recommendation or drawing issue.
+* Each new run rechecks the baseline and the selected point, once if identical.
+  Verification recomputes **every** evaluated candidate, the search path, front
+  and report. It checks the entire file inventory against `manifest.json`.
+  Use the same software revision, solver builds, input files and numerical
+  environment. Hashes detect changes and do not authenticate provenance.
+* CLI search exits 2 if nothing is feasible. A replay can verify that outcome.
+  A solver, input or evidence error stops the study. Keep any partial directory
+  for diagnosis. A complete run needs the final manifest.
+
+## Which quantities change?
+
+### Air distribution and pressure control
+
+[Air input](../../examples/optimization/air.json) and
+[stress cases](../../examples/optimization/robust.json) use a separate duty
+schedule and a [model exchange](../bim/MODEL_EXCHANGE.md) or a readable
+IFC. Use a single level, one directed round-duct supply tree, one straight
+segment between nodes and complete reciprocal ports. Group IDs may control
+one or many ducts. Each baseline diameter must agree with the observed bore.
+A trial resizes duct and adjacent ports, leaving centre lines, duties and
+connectivity fixed. BSA writes and reopens the IFC, compares it to the intended
+exchange, checks each straight sweep and reconciles intermediate flows.
+Equipment and fitting bodies, fabrication, insulation, wall openings and
+clearances require separate design.
+
+The existing circular network solver evaluates prescribed flows. Straight
+duct area is the sum of πDL. Supply total pressure covers the critical path,
+local losses referenced to segment velocity, terminal residual and the
+specified reserve. Pressure margin is the source ceiling minus the command.
+Fixed control holds the design command in each bin. Reset recalculates it
+at the stated flow fraction. Electrical power in W is flow in m³/s times
+total pressure in Pa divided by total efficiency. Bin kWh use only declared
+hours. No fan curve or flow redistribution is inferred.
+
+Optional `stress` cases keep the same installed sizes and policy. Each declares
+a multiplier on aggregate local K, total efficiency and available fan pressure.
+A fixed command cannot adapt to the scenario. Reset can respond up to the
+scenario ceiling. Network and control checks must pass in every case. Use
+`worst_fan_bin_kwh`, `worst_fan_design_w` and `worst_pressure_margin_pa` for
+bounds over nominal and stressed conditions. Nominal metrics retain their
+original meaning. This is finite-scenario robustness, without probabilities.
+
+### Annual and coupled performance
+
+[Annual input](../../examples/optimization/annual.json) varies the electrical
+lighting density and heating and cooling setpoints of a [finite PTAC model](../energy/ANNUAL_EVALUATOR.md).
+The three-room example uses the supplied Chicago TMY3 weather and an independent
+occupied temperature band. Occupied degree-hours are summed across zones.
+Keep them distinct from thermostat unmet hours, comfort survey data and PMV.
+Treat small differences near solver precision with caution. Heating and
+cooling thermal kWh are never added to the facility electricity meter.
+
+[Coupled input](../../examples/optimization/coupled.json) adds supply sizes.
+Every outdoor terminal must lie in its assigned box room and the zone totals
+must match the scheduled intake design flow. Room numbers match thermal IDs.
+BSA reopens the candidate IFC, binds its complete space solids to EnergyPlus,
+and passes the pressure ledger's design command and efficiency into the intake
+fan model. These replace template fan inputs even for the joint baseline.
+The fan uses the annual schedule at fixed rise. Its energy is already metered.
+PTAC recirculation remains separate. A standalone air bin model, reset policy
+or additional stress set cannot silently replace this annual operating model.
+
+With [optics](../../examples/optimization/optics.json), the declared layouts
+**replace** both template lighting options and their reference density.
+The baseline changes. Compare against the baseline in the same study.
+Each local array occupies the centres of equal grid cells. Fixture count
+times IES input watts divided by floor area must produce the same W/m² in
+every room for each option. Radiance uses the actual angular distribution,
+not watts, for direct and reflected illuminance. Every room must pass the
+mean, minimum, uniformity and numerical stability screens. Layouts are
+independent of HVAC choices here, so each optical result is calculated once
+per layout and replayed separately. Inspect the per-room scenes, sensor CSVs,
+raw engine outputs and checks below `lighting/L*/R*/`.
+
+The test IES is synthetic. Closed diffuse rooms have no daylight or obstacles.
+Optical grids do not certify glare, code compliance or maintained lighting in
+a real installation. The IFC projects rooms and the air network. Luminaire
+positions are in optical scenes and the thermal equipment is in OSM and IDF.
+
+### Surveyed dwelling
+
+Use [the residential evaluator](../energy/ROOMAIR_OPTIMIZATION.md) for an
+eligible normalized survey, with its own catalogue, loads and comfort
+criteria. Supply the original project inputs in a separate workspace. The
+raw survey and EPW are not part of the repository.
+
+```powershell
+$rooms = @('examples/optimization/roomair.json','--annual','examples/optimization/roomair-config.json')
+$local = @('--model',"$env:BSA_PROJECT_ROOT/building.json",'--epw',"$env:BSA_PROJECT_ROOT/Zurich.epw")
+bsa optimize @rooms @local --energyplus $engine --out "$env:BSA_PROJECT_ROOT/trials"
+bsa optimize @rooms @local --energyplus $engine --verify "$env:BSA_PROJECT_ROOT/trials"
+```
+
+The example evaluates a global thermostat pair and equipment rank for each
+trial. A lower temperature can save electricity and still fail the per-room
+comfort criterion. The separate air-speed sensitivity remains visible even
+when it is outside the primary constraints. The served-room electricity and
+awake room-hours do not represent unserved spaces or measured utility bills.
+
+See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

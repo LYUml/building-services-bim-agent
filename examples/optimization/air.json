@@ -1,0 +1,159 @@
+{
+  "schema": "bsa.optimization/1",
+  "evaluator": "air",
+  "policy": {
+    "source": "Synthetic preference. Trade 1 m2 of sheet area against 10 kWh in the stated bins. No cost or compliance inference.",
+    "search": {
+      "method": "exact",
+      "max_evaluations": 72
+    },
+    "objectives": {
+      "duct_surface_m2": {
+        "sense": "min",
+        "unit": "m2",
+        "scale": 1,
+        "weight": 1
+      },
+      "fan_bin_kwh": {
+        "sense": "min",
+        "unit": "kWh",
+        "scale": 10,
+        "weight": 1
+      }
+    },
+    "constraints": [
+      {
+        "metric": "pressure_margin_pa",
+        "op": ">=",
+        "value": 4,
+        "unit": "Pa",
+        "source": "Synthetic study reserve beyond the command."
+      }
+    ]
+  },
+  "air": {
+    "brief": {
+      "schema": "bsa.air-readback/1",
+      "basis": "Synthetic two-terminal regression fixture. Values and tolerances are test inputs only.",
+      "frame": "office-local",
+      "flow_tolerance_l_s": 0.5,
+      "joint_tolerance_m": 0.001,
+      "size_tolerance_m": 0.0001,
+      "branches": [
+        {
+          "supply": {
+            "mark": "AHU-A",
+            "port": "out"
+          },
+          "terminal_duties_l_s": {
+            "SA-01": 45,
+            "SA-02": 55
+          }
+        }
+      ],
+      "passages": []
+    },
+    "source": "Synthetic test assumptions only. Fixed routes, level dry air at constant properties. Lumped K referenced to local duct velocity, including adjoining fitting losses, unchanged with size. Terminal residuals in total Pa. Simultaneous operating bins are illustrative.",
+    "fluid": {
+      "density_kg_m3": 1.2,
+      "dynamic_viscosity_pa_s": 0.0000181
+    },
+    "segments": {
+      "north": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      },
+      "south": {
+        "minor_k": 1.6,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      },
+      "trunk": {
+        "minor_k": 1,
+        "roughness_m": 0.00009,
+        "max_velocity_m_s": 4
+      }
+    },
+    "terminal_pa": {
+      "terminal-north": 75,
+      "terminal-south": 70
+    },
+    "fan": {
+      "efficiency": 0.6,
+      "available_pa": 100,
+      "source": "Illustrative design total pressure limit and constant total efficiency for both control policies. No manufacturer curve.",
+      "baseline": "fixed",
+      "controls": {
+        "fixed": {
+          "mode": "fixed",
+          "reserve_pa": 8
+        },
+        "reset": {
+          "mode": "reset",
+          "reserve_pa": 2
+        }
+      }
+    },
+    "sizes": {
+      "trunk": {
+        "source": "Synthetic internal diameter options for search regression. Connections follow nominal size.",
+        "baseline": "D300",
+        "options": {
+          "D300": {
+            "trunk": 0.3
+          },
+          "D250": {
+            "trunk": 0.25
+          },
+          "D200": {
+            "trunk": 0.2
+          },
+          "D160": {
+            "trunk": 0.16
+          }
+        }
+      },
+      "north": {
+        "source": "Synthetic internal diameter options for search regression. Connections follow nominal size.",
+        "baseline": "D200",
+        "options": {
+          "D200": {
+            "north": 0.2
+          },
+          "D160": {
+            "north": 0.16
+          },
+          "D125": {
+            "north": 0.125
+          }
+        }
+      },
+      "south": {
+        "source": "Synthetic internal diameter options for search regression. Connections follow nominal size.",
+        "baseline": "D200",
+        "options": {
+          "D200": {
+            "south": 0.2
+          },
+          "D160": {
+            "south": 0.16
+          },
+          "D125": {
+            "south": 0.125
+          }
+        }
+      }
+    },
+    "operation": {
+      "full": {
+        "fraction": 1,
+        "hours": 700
+      },
+      "partial": {
+        "fraction": 0.55,
+        "hours": 3400
+      }
+    }
+  }
+}

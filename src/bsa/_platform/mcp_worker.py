@@ -69,6 +69,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'model_exchange':'run verify',
     'moosas_runtime':'status',
     'moosas_study':'run verify',
+    'optimization.study':'run verify',
     'model_adapters.catalogue':'formats',
     'model_conversion':'run verify',
     'plan_review':'run verify',

@@ -193,7 +193,8 @@ def _main(stack):
         s=sub.add_parser(command);s.add_argument("project",type=Path)
         if command=="run": s.add_argument("--out",type=Path,required=True)
     project_cli.configure_workflow(sub)
-    from . import moosas_cli, readback_cli
+    from . import moosas_cli, optimization_cli, readback_cli
+    optimization_cli.configure(sub)
     readback_cli.configure(sub)
     moosas_cli.configure(sub)
     a=parser.parse_args()
@@ -209,6 +210,8 @@ def _main(stack):
             from . import upstream_tests
             return upstream_tests.run(a.suite, a.source)
         stack.enter_context(work_area.command())
+        if a.command == "optimize":
+            return optimization_cli.dispatch(a)
         if a.command == "moosas":
             return moosas_cli.dispatch(a)
         if a.command in ("readback", "convert"):
@@ -438,6 +441,8 @@ def _main(stack):
         from .cli_errors import missing_dependency
         parser.exit(2,missing_dependency(e)['message']+'\n')
     except (KeyError,TypeError) as e:
+        if a.command == "optimize":
+            parser.exit(2, "Invalid optimization data: " + str(e) + "\n")
         if a.command in ('openfoam-history-review','openfoam-history-verify'):
             parser.exit(2,'Invalid OpenFOAM history evidence structure: '+str(e)+'\n')
         if a.command in ('revit-verify-automation-reopen', 'revit-prepare-hvac-placement'):
