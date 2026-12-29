@@ -13,7 +13,10 @@ pressure controls and building performance. The selected point depends on
 the supplied objectives, constraints, candidate catalogue and operating cases.
 The [worked studies](../benchmarks/optimization/README.md) cover independent
 duct sizing with lighting and HVAC, room-by-room controls, pressure uncertainty,
-strict priorities and a separate mounting check. Current search bounds apply
+strict priorities and regret under uncertain weights. The
+[equipment comparison](optimization/STUDIES.md#compare-equipment-and-controls-together)
+keeps product-specific mounting limits and can protect comfortable hours
+in every served room against a reference design. Current search bounds apply
 to explicit finite catalogues. Site calibration, system topology, equipment
 availability and construction readiness still require project evidence.
 

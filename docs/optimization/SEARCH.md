@@ -49,6 +49,14 @@ the objective list can change it. Rebuild the front from all admissible
 observations under the new decision. Never infer a missing observation or
 discard the original exclusions.
 
+For the optional [per-room condition](STUDIES.md#protect-each-room-against-a-reference-design),
+let `H(z,s,x)` be awake hours minus comfortable hours for room `z`, speed
+case `s` and design `x`. For each room and requested speed require
+`H(z,s,x) ≤ H(z,s,reference)`. Missing observations remain in the deficit.
+A difference of one hour counts at full precision. This intersection can
+exclude a design that meets an aggregate bound by offsetting a loss in one
+room against improvements in others.
+
 When only two signed objectives vary on that front, write their weighted
 sum, up to positive scaling and a constant, as `r x + y`. Here `r` is the
 ratio of weight per reference unit for x to that for y. Increasing x strictly

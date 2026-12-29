@@ -104,10 +104,13 @@ def explain(result, sources, origins):
         source = origins[uid]
         return dict(**source, study=sources[source["system"]]["study"])
 
-    return dict(
+    info = dict(
         schema="bsa.roomair-comparison/1", sources=sources, baseline=locate(result["baseline_id"]),
         before_mounting=locate(result["original_selected_id"]), selection=locate(result["selected_id"]),
         front={uid: locate(uid) for uid in result["pareto_ids"]},
         bounds={k: locate(goal["witness_id"]) for k, goal in result["attainment"]["objectives"].items()},
         installation_verified=False, field_verified=False, construction_approved=False,
     )
+    if "room_comfort" in result:
+        info["comfort_reference"] = locate(result["room_comfort"]["reference_id"])
+    return info

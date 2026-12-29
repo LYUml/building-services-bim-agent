@@ -57,8 +57,10 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #lockPanel p{margin:7px 0}
 #forced:empty{display:none}
 #forced{font-size:13px;color:var(--accent)}
-#preset{padding:12px;background:#edf6f3;border-radius:7px}
-#preset button{margin:0 0 5px;width:100%}
+#preset,#roomPreset{padding:12px;background:#edf6f3;border-radius:7px}
+#preset button,#roomPreset button{margin:0 0 5px;width:100%}
+#protection{display:block;margin:6px 0;width:100%}
+#roomPreset label{font-size:14px}
 #save{align-self:start;font-size:14px}
 #status{font-size:13px;line-height:1.7}
 #reference{font-size:13px;max-width:100%;flex:1;padding:5px 8px}
@@ -100,7 +102,7 @@ svg g[role=button]:hover circle{stroke:#142f34;stroke-width:2}
 #zoomLabel{display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--accent)}
 #zoomFront{accent-color:var(--accent)}
 #spatial{margin-bottom:16px}
-#maps{display:grid;align-items:center;gap:16px;margin-top:12px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+#maps{display:grid;align-items:center;gap:16px;margin-top:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
 #maps.optical{grid-template-columns:8fr 5fr 4fr}
 #maps figure{margin:0;min-width:0}
 #maps figcaption{text-align:center;font-size:13px;color:var(--weak)}
@@ -148,6 +150,17 @@ summary{cursor:pointer;color:var(--accent)}
 <div class="flex between"><h2>调整取舍</h2><button id="reset" class="secondary">恢复原设置</button></div>
 <div id="preset" hidden><button class="green" id="energyFirst">先省电，同耗电时选直管面积较小的方案</button>
 <p class="hint">载入示例条件，最低照度 500 lx，有人时温差积分 ≤ 1 K·h。将清除现有附加限制和固定项。</p></div>
+<div id="roomPreset" hidden>
+<button class="green" id="protectEnergy">每间房主工况都不变差，再选最省电的方案</button>
+<p class="hint">按钮会清除其余附加限制和固定项。下方可单独调整保护条件。</p>
+<label for="protection">逐房间对比统一供暖 23°C</label>
+<select id="protection">
+<option value="">只保留原有舒适要求</option>
+<option value="primary">主工况 0.1 m/s 各房均不变差</option>
+<option value="both">两种风速下各房均不变差</option>
+</select>
+<p class="hint" id="protectBasis"></p>
+</div>
 <select id="mode" aria-label="选择优化目标"></select>
 <div id="knobs"></div>
 <p class="hint" id="explain"></p>
@@ -240,7 +253,7 @@ const names={
  pressure_margin_pa:"可用风压余量",worst_pressure_margin_pa:"最小风压余量",peak_velocity_m_s:"最高风速",hvac_kwh:"空调用电",luminaire_count:"灯具数",
  min_spare_pa:"最小风压余量",duct_length_m:"直管总长",min_coverage_fraction:"最低覆盖率"
 };
-let study,folder,goals,axes,baseline,room,air,extra,settings,preference,front,choice,eligible;
+let study,folder,goals,axes,baseline,room,air,extra,settings,preference,front,choice,eligible,uniformReference;
 const nameOf=k=>Object.hasOwn(names,k)?names[k]:k;
 function units(k){
  if(k==="awake_discomfort_h")return "房间小时";
@@ -284,18 +297,24 @@ function init(){
  goals=Object.keys(study.policy.objectives);baseline=study.candidates[0];extra=[];settings=[];
  axes=air?[goals.find(k=>k.includes("kwh")),"duct_surface_m2"]:["electricity_kwh",room?"awake_discomfort_h":"occupied_discomfort_kh"];
  const ref=clear("reference");
+ uniformReference=null;
  const shortcut=study.bundled?.expanded_id;
  for(const row of study.candidates){
    const initial=row===baseline;
    if(!row.feasible&&!initial)continue;
    const heat=Object.entries(row.choices).filter(([k])=>k.startsWith("heating."));
    const uniform=heat.length&&heat.every(([,v])=>v==="warm");
+   if(uniform&&row.feasible&&study.rooms&&(row.choices.system==="AC026"||folder.startsWith("low-static")))uniformReference=row;
    if(study.candidates.length>500&&!initial&&!uniform&&row.id!==shortcut&&row.id!==study.selected_id&&!study.pareto_ids.includes(row.id))continue;
    const label=initial?"原基准":uniform?"七区供暖 23°C":row.id===shortcut?"整套选径的首选":row.id===study.selected_id?"原首选":visible(row,axes[0])+" "+units(axes[0])+" · "+visible(row,axes[1])+" "+units(axes[1]);
    const option=add(ref,"option",row.id+" · "+label);option.value=row.id;
    if((uniform||row.id===shortcut||row.id===study.selected_id)&&!initial)ref.insertBefore(option,ref.children[1]||null);
  }
- ref.selectedIndex=0;
+ if(uniformReference)baseline=uniformReference;
+ ref.value=baseline.id;
+ $("roomPreset").hidden=!uniformReference;
+ $("protection").value="";
+ $("protectBasis").textContent=uniformReference?"固定参照为 AC026 的 "+uniformReference.id+"。逐房核对清醒时段不舒适或缺失的小时数。切换右侧差值对照不会改变该限制。":"";
  $("reference").onchange=()=>{baseline=study.candidates.find(r=>r.id===$("reference").value);compute()};
  $("study").href=(study.paired?.folders.FDXM||folder)+"/report.html";
  $("json").href=study.paired?study.paired.folders.AC026+"/report.html":folder+"/search.json";
@@ -387,7 +406,7 @@ function switches(){
  for(const id of r.unsupported_ids){
   const r0=study.candidates.find(v=>v.id===id);
   add(buttons,"button",id+" · ≤ "+visible(r0,"awake_discomfort_h")+" 房间小时").onclick=()=>{
-    $("mode").value="electricity_kwh";releaseChoices();
+    $("mode").value="electricity_kwh";releaseChoices();$("protection").value="";
     for(const {k,input} of extra)input.value=k==="awake_discomfort_h"?r0.metrics[k]:"";
     compute();$("headline").scrollIntoView({block:"center"});
   };
@@ -432,13 +451,20 @@ function compute(){
  preference={schema:"bsa.decision/1",ledger_sha256:study.digest,source:"Interactive sensitivity for "+folder+". Preserve every original exclusion.",objectives,additional_constraints:rules};
  if(order)preference.priority_order=order;
  if(regret)preference.criterion="minimax_regret";
- eligible=applyChoices(bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value)));
+ let candidates=bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
+ if(uniformReference&&$("protection").value){
+   const both=$("protection").value==="both",ref=study.rooms[uniformReference.id];
+   preference.room_comfort={reference:uniformReference.choices,checks:both?["primary","sensitivity"]:["primary"]};
+   candidates=candidates.filter(row=>Object.entries(study.rooms[row.id]).every(([k,r])=>
+      r.outside<=ref[k].outside&&(!both||r.alternate<=ref[k].alternate)));
+ }
+ eligible=applyChoices(candidates);
  for(const row of eligible){
    row.vec=Object.keys(objectives).map(k=>row.metrics[k]*(objectives[k].sense==="min"?1:-1));
    row.total=!single&&settings.every(s=>+s.slider.value===0)?row.score:Object.values(objectives).reduce((v,g,i)=>v+row.vec[i]/g.scale*g.weight,0);
  }
  const sourceFront=new Set(study.pareto_ids);
- const pool=single||rules.length||preference.fixed_choices?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
+ const pool=single||rules.length||preference.fixed_choices||preference.room_comfort?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
  if(regret&&pool.length){
    const goals=Object.values(objectives);
    const ideal=goals.map((_,i)=>Math.min(...pool.map(row=>row.vec[i])));
@@ -473,7 +499,7 @@ function compute(){
      if(reserve.value>best)$("design").textContent="原筛查保留的方案中，最小风压余量最高约为 "+Number(best.toPrecision(7))+" Pa，按未舍入值判断，低于要求的 "+reserve.value+" Pa。该限制针对设定风量下的设计点，现场风机性能仍需核实。";
    }
  }
- $("status").textContent=baseline.feasible?"通过原性能检查":"未通过原性能检查";
+ $("status").textContent=study.paired?(baseline.feasible?"通过联合筛查":"未通过联合筛查"):(baseline.feasible?"通过原性能检查":"未通过原性能检查");
  $("status").className=baseline.feasible?"":"warn";
  $("referenceNote").textContent=baseline.id===study.baseline_id?"差值为当前首选减去原基准。可切换对照方案，排序和导出条件保持不变。":"对照方案 · "+describe(baseline)+"。仅改变页面差值。";
  const chips=clear("chips"),comparisons=clear("compare"),links=clear("links"),built=clear("built");
@@ -530,6 +556,13 @@ function compute(){
   if(study.inputs.optics)notes.push("照明、空调和新风用电已计入总电量。合成灯具未做眩光和日光评估。");
   if(!room&&!air&&value(choice,"occupied_discomfort_kh")<0.01)notes.push("低于 0.01 K·h 的积分接近零，微小差异不宜解读为舒适性改善。");
   if(room)notes.push("不舒适时间按房间累加，含缺失时段，不代表人数。");
+  if(room&&study.rooms){
+    const prior=study.rooms[baseline.id],current=Object.entries(study.rooms[choice.id]);
+    for(const [field,title] of [["outside","主工况"],["alternate","较高风速"]]){
+      const worse=current.filter(([key,r])=>r[field]>prior[key][field]);
+      if(worse.length)notes.push(title+"下，相比 "+baseline.id+" 不舒适小时数增加的房间为 "+worse.map(([k,r])=>k+" +"+fmt(r[field]-prior[k][field])+" h").join("、")+"。");
+    }
+  }
   $("note").hidden=!notes.length;$("note").textContent=notes.join(" ");
  }
  spatial();
@@ -651,9 +684,19 @@ function openCase(){
 }
 $("reset").onclick=init;$("case").onchange=()=>{history.replaceState(null,"","#"+$("case").value);init()};
 $("mode").onchange=compute;
+$("protection").onchange=compute;
+$("protectEnergy").onclick=()=>{
+ if(!uniformReference)return;
+ releaseChoices();
+ baseline=uniformReference;$("reference").value=baseline.id;
+ $("mode").value="electricity_kwh";$("protection").value="primary";
+ for(const {input} of extra)input.value="";
+ compute();$("headline").scrollIntoView({block:"center"});
+};
 $("zoomFront").onchange=()=>draw(preference.priority_order||axes);
 $("energyFirst").onclick=()=>{
  releaseChoices();
+ $("protection").value="";
  $("zoomFront").checked=true;
  $("mode").value="order/electricity_kwh/duct_surface_m2";
  for(const {k,input} of extra)input.value=k==="occupied_discomfort_kh"?1:k==="minimum_lux"?500:"";

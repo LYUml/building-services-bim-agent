@@ -281,6 +281,30 @@ minimum spare was 4.365 Pa at the assumed 25 Pa design point. See the
 before interpreting these results. The viewer links to separate original
 runs and shows the paired study when both catalogues and the survey are supplied.
 
+### Protecting individual rooms
+
+Use the same `$pair` with
+`bsa reselect "$root/binary" examples/optimization/dwelling-protect.json @pair`.
+The viewer also exports the [per-room condition](../../docs/optimization/STUDIES.md#protect-each-room-against-a-reference-design).
+For the joint and AC026 examples the displayed differences initially use
+uniform heating at 23°C, C00128 in the AC026 study. Changing the display
+reference leaves the protection reference fixed. All rooms keep the
+original 80% minimum comfort fraction at both speeds.
+
+| Added condition while minimizing electricity | Eligible | AC026 ID | Annual kWh | Primary outside or unavailable room-hours |
+| --- | ---: | --- | ---: | ---: |
+| Primary total at most 2,170 | 5 | C00106 | 13,512.60 | 2,170 |
+| Every room at least as comfortable at 0.1 m/s | 4 | C00110 | 13,535.31 | 2,158 |
+| Every room at least as comfortable at both speeds | 1 | C00128 | 13,573.06 | 2,170 |
+
+In C00106, Z005 loses 13 comfortable hours, offset by gains of 4 and 9
+in Z003 and Z006. C00110 saves 37.75 kWh relative to uniform heating and
+reduces primary discomfort by 4 and 8 hours in Z003 and Z006. The other
+five rooms retain their primary counts. At 0.2 m/s, Z003 and Z006 lose 19
+and 24 comfortable hours. The stricter two-speed condition thus changes
+the decision. The exported viewer conditions and read-only MCP decisions
+agreed on all three rows.
+
 ### Review drawings
 
 The optical selection C00014 and robust air selection C00023 were reopened

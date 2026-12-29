@@ -426,4 +426,38 @@ generic heat-pump curves cannot establish a brand efficiency advantage.
 The survey lacks confirmed ceiling, access, refrigerant and commissioning
 data. A passing candidate still requires field review.
 
+### Protect each room against a reference design
+
+An upper limit on total discomfort can still let one bedroom get worse.
+In a room-air decision, use the optional
+[`room_comfort` condition](../../examples/optimization/dwelling-protect.json)
+to impose separate upper limits by room and air speed. For instance, with
+the two complete studies above, minimize electricity subject to each room
+retaining at least its comfortable hours under uniform heating at 23°C.
+
+```powershell
+bsa reselect runs/binary examples/optimization/dwelling-protect.json @pair
+```
+
+Set `room_comfort.reference` to the full choice mapping of one evaluated
+design that passes the original constraints and any requested mounting
+checks. Include `system` only for paired studies. Set `checks` to
+`["primary"]`, `["sensitivity"]` or `["primary", "sensitivity"]`. These
+scenarios use the relative air speeds in the study, 0.1 and 0.2 m/s in
+this example. They are independent comfort calculations for each room.
+
+For every requested room and speed the new design must have no more hours
+outside the comfort limits or unavailable than the reference. Room
+assignments, periods and performance totals are checked against the plan,
+zone schedule and annual results. The reference remains fixed under new
+weights, option locks and other additional limits. Those further conditions
+can exclude the reference and even leave no selection.
+
+The result's `room_comfort` record includes the original counts and the
+selected changes at **both** speeds, even if only one speed is protected.
+The comparison counts apply after original failures and mounting screens,
+before further decision conditions. See `feasible_count` for the final
+intersection. The reference may be known in advance for a budget test.
+The test assumes its performance is already available.
+
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

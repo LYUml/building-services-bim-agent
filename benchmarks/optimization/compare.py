@@ -94,10 +94,18 @@ def floors(path, source):
 
 
 def room_values(folder, saved, outlines):
+    from bsa.optimization.room_limits import read_rooms
+
     result = {}
+    common = None
     for row in saved["candidates"]:
         if not row["feasible"] and row["id"] != saved["baseline_id"]:
             continue
+        basis, counts = read_rooms(folder / row["id"], row)
+        if common is None:
+            common = basis
+        if basis != common or basis["speed_ms"] != {"primary": 0.1, "sensitivity": 0.2}:
+            raise ValueError("Unexpected rooms or air speed assumptions for the example viewer")
         items = {}
         with (folder / row["id"] / "zones.csv").open(encoding="utf8", newline="") as file:
             for z in csv.DictReader(file):
@@ -106,7 +114,7 @@ def room_values(folder, saved, outlines):
                     raise ValueError("Inconsistent zone key or usage")
                 items[z["zone"]] = dict(room=z["room_id"], heat=float(z["heat_c"]),
                     primary=float(z["comfort_fraction"]), sensitivity=float(z["sensitivity_fraction"]),
-                    outside=int(z["outside_or_unavailable_h"]))
+                    outside=counts[z["zone"]]["primary"], alternate=counts[z["zone"]]["sensitivity"])
         if len(items) != 7 or sum(x["outside"] for x in items.values()) != row["metrics"]["awake_discomfort_h"]:
             raise ValueError("Inconsistent comfort table")
         result[row["id"]] = items

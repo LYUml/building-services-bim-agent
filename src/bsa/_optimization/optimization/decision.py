@@ -180,7 +180,27 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
     else:
         preferences = load_json(path)
         _same(file_hash(path), source, "preferences during decision")
-    result = _rank(saved, preferences, domain, digest, benchmark_budget=benchmark_budget, exclusions=exclusions)
+    ranking = preferences
+    protection = None
+    if isinstance(preferences, dict) and "room_comfort" in preferences:
+        from .room_limits import protect
+
+        root = Path(run_dir).resolve()
+        if alternative_roomair is not None:
+            folders = {"primary": root, "alternative": Path(alternative_roomair).resolve()}
+
+        def locate(uid):
+            if alternative_roomair is None:
+                return root / uid
+            origin = origins[uid]
+            return folders[sources[origin["system"]]["study"]] / origin["candidate_id"]
+
+        ranking = dict(preferences)
+        protection = protect(saved, ranking.pop("room_comfort"), locate, exclusions or {})
+        exclusions = {**(exclusions or {}), **protection.exclusions}
+    result = _rank(saved, ranking, domain, digest, benchmark_budget=benchmark_budget, exclusions=exclusions)
+    if protection is not None:
+        result.update(decision=preferences, room_comfort=protection.summary(result["selection"]))
     if screen is not None:
         result["indoor_height"] = screen
     if alternative_roomair is not None:

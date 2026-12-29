@@ -181,9 +181,12 @@ from measured inputs. The selected candidate needs engineering review.
 For an [end-to-end comparison](benchmarks/optimization/README.md), the
 three-room example sizes five ducts independently and varies lighting
 and thermostat controls. Compare its weighted selection with an
-[energy-first decision](examples/optimization/energy-first.json). A
-separate surveyed dwelling example tests seven room controls and shows
-how adding a mounting constraint can exclude every performance option.
+[energy-first decision](examples/optimization/energy-first.json).
+The [surveyed dwelling study](benchmarks/optimization/README.md#matched-equipment)
+compares two equipment families with seven independent heating controls.
+Mounting checks can remove every option in one family. Try the
+[per-room protection rule](examples/optimization/dwelling-protect.json)
+to see how a building-wide comfort target can hide losses in one bedroom.
 
 Start with [`bsa readback layout`](docs/energy/ROOMAIR_DELIVERY.md#design-before-annual-analysis)
 to size rooms, reopen the models and issue a design load schedule without

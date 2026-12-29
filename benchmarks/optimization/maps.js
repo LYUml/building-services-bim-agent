@@ -29,12 +29,15 @@ function drawRooms(holder){
  swatch("#e1e6e1","未纳入服务范围");
  const levels=add(holder,"div",null,"levels"),list=add(holder,"div",null,"scroll");
  const table=add(list,"table");
- line(table,["房间","供暖","0.1 m/s","0.2 m/s","不舒适 h","差值 h"],"th");
+ line(table,["房间","供暖","0.1 m/s","0.2 m/s","主工况 h","差值 h","高风速差值 h"],"th");
  const entries={};
  for(const [key,r] of Object.entries(current)){
-  const tr=line(table,[key+" "+uses[areas[r.room].use],r.heat+"°C",fmt(r.primary*100)+"%",fmt(r.sensitivity*100)+"%",fmt(r.outside),delta(r.outside-base[key].outside)]);
+  const change=r.outside-base[key].outside,alt=r.alternate-base[key].alternate;
+  const tr=line(table,[key+" "+uses[areas[r.room].use],r.heat+"°C",fmt(r.primary*100)+"%",fmt(r.sensitivity*100)+"%",fmt(r.outside),delta(change),delta(alt)]);
   tr.children[0].style.borderLeft="4px solid "+palette[r.heat];
   if(r.sensitivity<.8)tr.children[3].className="warn";
+  if(change>0)tr.children[5].className="warn";
+  if(alt>0)tr.children[6].className="warn";
   entries[key]=tr;
  }
  const xy=Object.values(areas).flatMap(a=>a.rings.flat());
@@ -68,7 +71,7 @@ function drawRooms(holder){
   element(svg,"text",{x:w-15-5*scale,y:300},"5 m");
   add(fig,"figcaption",caption);
  }
- $("mapnote").textContent="按调查图形绘制，北向朝上。百分比是各房间在两种风速假设下的清醒时段舒适率。差值按当前方案减 "+baseline.id+" 计算。灰色区域不参与本次空调能耗比较。";
+ $("mapnote").textContent="按调查图形绘制，北向朝上。灰色区域不计入本次空调能耗。百分比为清醒时段舒适率。右侧三列依次为主工况不舒适小时数、主工况变化和较高风速下的变化。与 "+baseline.id+" 相比，正值表示不舒适或缺失小时数增加。";
 }
 function drawLux(holder){
  const layout=choice.choices.lighting,rooms=study.grids[layout];

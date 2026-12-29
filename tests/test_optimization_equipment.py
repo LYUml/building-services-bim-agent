@@ -28,7 +28,8 @@ def _run(root, model, ac026):
     options["equipment"].pop("reserve", None)
     options["cooling"].pop("relaxed", None)
     domain = SimpleNamespace(variables={k: list(v) for k, v in options.items()}, baseline=config["baseline"],
-                             units={"electricity_kwh": "kWh", "min_spare_pa": "Pa"})
+                             units={"electricity_kwh": "kWh", "min_spare_pa": "Pa", "awake_discomfort_h": "h",
+                                    "min_comfort_fraction": "1", "min_sensitivity_fraction": "1"})
     native = dict(model=file_hash(model), epw="same", engine="test", expand="same", idd="same")
     inputs = dict(model=file_hash(model), epw="same", energyplus="test", annual=choices.canonical_hash(config))
     policy = dict(source="Synthetic cost on measured plans", search=dict(method="exact", max_evaluations=2),
@@ -42,12 +43,21 @@ def _run(root, model, ac026):
         dump_json(path / "source.json", dict(schema="bsa.roomair-inputs/1", configuration=config,
                                             choices=selection, inputs=native))
         dump_json(path / "plan.json", plan)
+        hours = len(brief["simulation"]["awake_hours"]) * 365
+
+        def complete(speed):
+            return dict(vr_ms=speed, hours=hours, inside_hours=hours, fraction=1, unavailable_hours=0)
+
+        zones = {r["key"]: dict(comfort=complete(.1), sensitivity=complete(.2)) for r in plan["rooms"]}
+        dump_json(path / "annual.json", dict(base=dict(hours=8760, zones=zones)))
         with (path / "zones.csv").open("w", encoding="utf8", newline="") as stream:
             writer = csv.writer(stream)
-            writer.writerow(["zone", "room_id", "indoor", "outdoor", "height_m"])
+            writer.writerow(["zone", "room_id", "indoor", "outdoor", "height_m", "awake_h", "comfort_fraction",
+                             "sensitivity_fraction", "comfort_unavailable_h", "outside_or_unavailable_h"])
             for r in plan["rooms"]:
-                writer.writerow([r["key"], r["room"], r["indoor"], r["outdoor"], 2.6])
+                writer.writerow([r["key"], r["room"], r["indoor"], r["outdoor"], 2.6, hours, 1, 1, 0, 0])
         metrics = dict(electricity_kwh=(7 if ac026 else 4) + int(selection["heating"] == "warm"),
+                       awake_discomfort_h=0, min_comfort_fraction=1, min_sensitivity_fraction=1,
                        min_spare_pa=min(r["spare_pa"] for r in plan["rooms"]))
         return dict(metrics=metrics, failures=["unmet"] if selection["heating"] == "base" else [], details={})
 
@@ -128,6 +138,26 @@ def test_reject_unmatched_inputs_and_rebuilt_guard_disagreements(pair):
     (b / "manifest.json").write_text(json.dumps(receipt))
     with pytest.raises(ValueError, match="product evidence"):
         decision.reselect(a, alternative_roomair=b, indoor_height_model=survey)
+
+
+def test_room_comparison_resolves_joint_ids_and_keeps_height_exclusions(pair):
+    a, b, survey = pair
+    kwargs = dict(alternative_roomair=b, indoor_height_model=survey)
+    result = decision.reselect(a, **kwargs)
+    reference = result["selection"]["choices"]
+    rule = dict(reference=reference, checks=["primary", "sensitivity"])
+    pref = survey.parent / "comfort.json"
+    dump_json(pref, dict(result["decision"], room_comfort=rule))
+    decision_result = decision.reselect(a, pref, **kwargs)
+    info = decision_result["equipment_comparison"]
+    assert info["comfort_reference"] == info["selection"] == result["equipment_comparison"]["selection"]
+    assert decision_result["room_comfort"]["compared_count"] == 1
+    assert decision_result["room_comfort"]["reference_id"] == result["selected_id"]
+    assert decision_result["room_comfort"]["selection_minus_reference"]["electricity_kwh"] == 0
+    rule["reference"] = dict(reference, system="FDXM")
+    pref.write_text(json.dumps(dict(result["decision"], room_comfort=rule)))
+    with pytest.raises(ValueError, match="passing"):
+        decision.reselect(a, pref, **kwargs)
 
 
 def test_read_only_worker_returns_candidate_in_its_original_study(pair):

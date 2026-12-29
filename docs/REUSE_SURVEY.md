@@ -81,6 +81,14 @@ trials. The paired search retained 64 of 256 choices after mounting checks.
 The illustrative additional 5 Pa reserve excluded all 64 at the specified
 design point. Operational performance still uses generic PTHP models.
 
+The [per-room constraint](optimization/STUDIES.md#protect-each-room-against-a-reference-design)
+uses the existing annual comfort counts, planned room identities and zone
+schedules. It compares integer deficits including unavailable periods.
+With the 23°C reference, a total-hours ceiling retained five choices,
+separate primary room limits retained four and limits at both speeds
+retained one. Decisions exported from the example viewer reproduced all
+three selections in the read-only MCP worker.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

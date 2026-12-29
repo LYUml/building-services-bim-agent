@@ -1,0 +1,23 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Minimize annual electricity subject to the original screens and no loss of primary comfortable hours in any served room against the uniform AC026 heating example at 23 C.",
+  "objectives": {
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "scale": 500, "weight": 1}
+  },
+  "additional_constraints": [],
+  "room_comfort": {
+    "reference": {
+      "system": "AC026",
+      "equipment": "minimum",
+      "cooling": "base",
+      "heating.Z001": "warm",
+      "heating.Z002": "warm",
+      "heating.Z003": "warm",
+      "heating.Z004": "warm",
+      "heating.Z005": "warm",
+      "heating.Z006": "warm",
+      "heating.Z007": "warm"
+    },
+    "checks": ["primary"]
+  }
+}
