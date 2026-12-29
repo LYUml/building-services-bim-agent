@@ -190,9 +190,12 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
         origin = origins[uid]
         return folders[sources[origin["system"]]["study"]] / origin["candidate_id"]
 
-    room_evidence = {}
+    from . import comfort_scenarios
+
+    room_evidence, augmented = {}, None
 
     def decide(path, source):
+        nonlocal augmented
         if path is None:
             original = saved["policy"]
             preferences = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
@@ -209,7 +212,14 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
             ranking = dict(preferences)
             protection = protect(saved, ranking.pop("room_comfort"), locate, exclusions, cache=room_evidence)
             blocked = {**exclusions, **protection.exclusions}
-        result = _rank(saved, ranking, domain, digest, benchmark_budget=benchmark_budget, exclusions=blocked)
+        data, scope, review = saved, domain, None
+        if comfort_scenarios.requested(ranking):
+            if augmented is None:
+                augmented = comfort_scenarios.augment(saved, domain, locate, room_evidence)
+            data, scope, review = augmented
+        result = _rank(data, ranking, scope, digest, benchmark_budget=benchmark_budget, exclusions=blocked)
+        if review is not None:
+            result["comfort_scenarios"] = review
         if protection is not None:
             result.update(decision=preferences, room_comfort=protection.summary(result["selection"]))
         if screen is not None:

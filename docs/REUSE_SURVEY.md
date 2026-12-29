@@ -98,6 +98,14 @@ through `--also` shares the checked inventory within one read-only call.
 The 256-choice equipment comparison reproduced the four separate outputs
 for original weights, regret, pressure reserve and per-room protection.
 
+The [air speed decisions](optimization/SEARCH.md#air-speed-scenarios)
+reuse the two comfort counts on each room's annual trajectory. Independent
+room assignments separate into a sum of maxima. No additional solver or
+probability model is needed. The checked 384-choice study gave different
+decisions for a shared speed and independent speeds. All eight viewer
+decisions agreed with the MCP worker, including the enumeration of the
+128 speed assignments for the selected designs with derived objectives.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

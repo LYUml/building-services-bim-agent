@@ -59,7 +59,7 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #forced{font-size:13px;color:var(--accent)}
 #preset,#roomPreset{padding:12px;background:#edf6f3;border-radius:7px}
 #preset button,#roomPreset button{margin:0 0 5px;width:100%}
-#protection{display:block;margin:6px 0;width:100%}
+#protection,#comfortMeasure{display:block;margin:6px 0;width:100%}
 #roomPreset label{font-size:14px}
 #save{align-self:start;font-size:14px}
 #status{font-size:13px;line-height:1.7}
@@ -152,7 +152,14 @@ summary{cursor:pointer;color:var(--accent)}
 <p class="hint">载入示例条件，最低照度 500 lx，有人时温差积分 ≤ 1 K·h。将清除现有附加限制和固定项。</p></div>
 <div id="roomPreset" hidden>
 <button class="green" id="protectEnergy">每间房主工况都不变差，再选最省电的方案</button>
-<button class="secondary" id="comfortCap">保持用电上限，优先减少不舒适时间</button>
+<label for="comfortMeasure">不增加用电时，想减少哪种不舒适时间？</label>
+<select id="comfortMeasure">
+<option value="awake_discomfort_h">主工况 · 0.1 m/s</option>
+<option value="sensitivity_discomfort_h">较高风速 · 0.2 m/s</option>
+<option value="worst_common_speed_discomfort_h">全楼同一风速 · 取较差的总数</option>
+<option value="worst_independent_speed_discomfort_h">各室风速独立 · 逐室取较差值再相加</option>
+</select>
+<button class="secondary" id="comfortCap">按上面的目标优化，年用电不超参照</button>
 <p class="hint">两项预设均以统一供暖 23°C、制冷 24.5°C 为参照，清除其余附加限制和固定项。可单独修改下方条件。</p>
 <label for="protection">逐房间保护条件</label>
 <select id="protection">
@@ -255,7 +262,8 @@ const labels={
  "coupled-current":"三室联合设计 · 风管与温控","annual-current":"三室全年能耗 · 固定通风"
 };
 const names={
- electricity_kwh:"年用电量",occupied_discomfort_kh:"有人时温差积分",awake_discomfort_h:"清醒时段不舒适",installed_cooling_kw:"选用总制冷量",
+ electricity_kwh:"年用电量",occupied_discomfort_kh:"有人时温差积分",awake_discomfort_h:"主工况不舒适",installed_cooling_kw:"选用总制冷量",
+ sensitivity_discomfort_h:"高风速不舒适",worst_common_speed_discomfort_h:"统一风速最差值",worst_independent_speed_discomfort_h:"各室最差值之和",
  min_sensitivity_fraction:"较高风速最低通过率",min_comfort_fraction:"主要风速最低通过率",peak_electric_kw:"最大小时平均电功率",max_zone_unmet_h:"最差房间未满足时间",
  duct_surface_m2:"直风管表面积",minimum_lux:"最低照度",lighting_kwh:"照明用电",ptac_kwh:"末端空调用电",ventilation_fan_kwh:"新风机用电",
  minimum_uniformity:"最低均匀度",fan_bin_kwh:"风机分档电耗",worst_fan_bin_kwh:"最不利分档电耗",fan_design_w:"设计风机功率",fan_pressure_pa:"设定风压",
@@ -265,7 +273,7 @@ const names={
 let study,folder,goals,axes,baseline,room,air,extra,settings,preference,front,choice,eligible,uniformReference;
 const nameOf=k=>Object.hasOwn(names,k)?names[k]:k;
 function units(k){
- if(k==="awake_discomfort_h")return "房间小时";
+ if(k.endsWith("_discomfort_h"))return "房间小时";
  const u=study.units[k];
  return ({"m2":"m²","K.h":"K·h","count":"盏","1":"%","ratio":"%"})[u]||u;
 }
@@ -302,10 +310,24 @@ function describe(row){
  }
  return parts.join(" · ");
 }
+const speedMeasures=["sensitivity_discomfort_h","worst_common_speed_discomfort_h","worst_independent_speed_discomfort_h"];
+function addSpeedMeasures(){
+ if(!study.rooms)return;
+ for(const k of speedMeasures)study.units[k]="h";
+ for(const row of study.candidates){
+   if(!study.rooms[row.id])continue;
+   const rooms=Object.values(study.rooms[row.id]),m=row.metrics;
+   m.sensitivity_discomfort_h=rooms.reduce((total,r)=>total+r.alternate,0);
+   m.worst_common_speed_discomfort_h=Math.max(m.awake_discomfort_h,m.sensitivity_discomfort_h);
+   m.worst_independent_speed_discomfort_h=rooms.reduce((total,r)=>total+Math.max(r.outside,r.alternate),0);
+ }
+}
 function init(){
  $("zoomFront").checked=false;
  $("setpointMap").value="heat";
  folder=$("case").value;study=cases[folder];room=study.evaluator==="roomair";air=study.evaluator==="air";
+ $("comfortMeasure").value="awake_discomfort_h";
+ addSpeedMeasures();
  goals=Object.keys(study.policy.objectives);baseline=study.candidates[0];extra=[];settings=[];
  axes=air?[goals.find(k=>k.includes("kwh")),"duct_surface_m2"]:["electricity_kwh",room?"awake_discomfort_h":"occupied_discomfort_kh"];
  const ref=clear("reference");
@@ -380,6 +402,7 @@ function init(){
  for(const first of goals)for(const next of goals){
    if(first!==next)opt("mode","order/"+first+"/"+next,"先比"+nameOf(first)+"，再比"+nameOf(next));
  }
+ if(study.rooms)for(const k of speedMeasures)opt("mode","order/"+k+"/electricity_kwh","先比"+nameOf(k)+"，再比年用电量");
  $("preset").hidden=!study.inputs.optics;
  clear("bounds");
  const limits=air?[["duct_surface_m2","<="],[study.units.worst_pressure_margin_pa?"worst_pressure_margin_pa":"pressure_margin_pa",">="]]:
@@ -458,6 +481,10 @@ function compute(){
    objectives[k]={...g,weight};output.textContent=weight+" ×";
  }
  const bad=extra.some(({input})=>!input.validity.valid||input.value!==""&&(!Number.isFinite(input.valueAsNumber)||Math.abs(input.valueAsNumber)>1e100));
+ if(order&&speedMeasures.includes(order[0])){
+   objectives[order[0]]={...study.policy.objectives.awake_discomfort_h,weight:1};
+   $("explain").textContent+=" 风速只取 0.1 或 0.2 m/s，每间房整年固定。统一风速比较两个全楼总数。各室独立时，先取每间房较差的结果再累加。";
+ }
  for(const {k,op,input} of extra){
    if(input.value!=="")rules.push({metric:k,op,value:input.valueAsNumber/factor(k),unit:study.units[k],source:"Illustrative decision view on "+folder+". User-adjusted limit."});
  }
@@ -518,13 +545,15 @@ function compute(){
  const chips=clear("chips"),comparisons=clear("compare"),links=clear("links"),built=clear("built");
  $("note").hidden=true;
  if(choice){
-  for(const k of [...axes,...goals.filter(k=>!axes.includes(k))]){
+  const displayed=order&&speedMeasures.includes(order[0])?["electricity_kwh","awake_discomfort_h",order[0]]:[...axes,...goals.filter(k=>!axes.includes(k))];
+  for(const k of displayed){
    const tile=add(chips,"div",null,"stat");add(tile,"div",nameOf(k));add(tile,"b",visible(choice,k));add(tile,"small",units(k)+"  ·  差值 "+delta(value(choice,k)-value(baseline,k)));
   }
   const showing=room?["min_comfort_fraction","min_sensitivity_fraction","max_zone_unmet_h","peak_electric_kw","hvac_kwh","min_spare_pa","duct_length_m"]:
    air?["fan_pressure_pa","worst_pressure_margin_pa","pressure_margin_pa","peak_velocity_m_s","fan_design_w"]:
    ["minimum_lux","minimum_uniformity","lighting_kwh","ptac_kwh","ventilation_fan_kwh","peak_electric_kw","max_zone_unmet_h"];
   line(comparisons,["其他指标",baseline.id,choice.id,"差值"],"th");
+  if(study.rooms)showing.unshift(...speedMeasures.filter(k=>!displayed.includes(k)));
   for(const k of showing)if(Object.hasOwn(study.units,k)){
    line(comparisons,[keyTitle(k),visible(baseline,k),visible(choice,k),delta(value(choice,k)-value(baseline,k))+(units(k)==="%"?" 个百分点":"")]);
   }
@@ -703,7 +732,7 @@ $("comfortCap").onclick=()=>{
  if(!uniformReference)return;
  releaseChoices();
  baseline=uniformReference;$("reference").value=baseline.id;
- $("mode").value="order/awake_discomfort_h/electricity_kwh";$("protection").value="";
+ $("mode").value="order/"+$("comfortMeasure").value+"/electricity_kwh";$("protection").value="";
  for(const {k,input} of extra)input.value=k==="electricity_kwh"?baseline.metrics.electricity_kwh:"";
  compute();$("headline").scrollIntoView({block:"center"});
 };

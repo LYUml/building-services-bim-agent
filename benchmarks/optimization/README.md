@@ -350,6 +350,27 @@ and maximum of all 8,760 hourly native SQL values per room and mode.
 The thermostat examples assume these setpoints can be implemented. Actual
 controller resolution, sensor accuracy and deadbands require confirmation.
 
+### Air speed and comfort
+
+The 384-choice study admitted 160 designs, including 24 on the original
+front. In the viewer, cap electricity at the exact consumption of C00256
+(23°C heating and 24.5°C cooling throughout, 13,573.06 kWh displayed).
+Of 128 remaining choices, the following minimize the specified total,
+then electricity. All totals include unavailable awake hours.
+
+| Speed assumption | Choice | kWh | Room-hours at 0.1 m/s | At 0.2 m/s | Sum of room maxima |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Primary, 0.1 m/s | C00238 | 13,535.31 | 2,158 | 2,554 | 2,763 |
+| One common speed, worse total | C00256 | 13,573.06 | 2,170 | 2,511 | 2,775 |
+| Independent speed in each room, worse total | C00238 | 13,535.31 | 2,158 | 2,554 | 2,763 |
+
+The direction of the choice changes with the [speed assumption](../../docs/optimization/SEARCH.md#air-speed-scenarios).
+Protecting each room individually against C00256 leaves 36 choices at
+the primary speed and just C00256 at both speeds under the same cap.
+All eight decisions exported for this study were checked with the MCP
+worker. For the derived comfort measures, an independent calculation
+enumerated the 128 room speed assignments of the returned designs.
+
 ### Review drawings
 
 The optical selection C00014 and robust air selection C00023 were reopened

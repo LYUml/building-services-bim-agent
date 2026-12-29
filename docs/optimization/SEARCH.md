@@ -95,3 +95,23 @@ compares rational values of the recorded decimals before formatting scores.
 The gap is dimensionless. It depends on the scales and the admitted set.
 This calculation models priority uncertainty only. Physical uncertainty
 needs a separate performance model or additional checks.
+
+## Air speed scenarios
+
+Let `d(z,s)` count awake hours outside the comfort band or unavailable
+for room `z` at one of the two recorded relative air speeds `s`. The
+room-air evaluator uses the same annual temperature histories at both
+speeds. The decision fixes the speed for the year.
+
+* One common speed gives a worst total of `max_s sum_z d(z,s)`.
+* Independent choices by room give `sum_z max_s d(z,s)`. Every assignment
+  is bounded by this sum, and choosing a worse speed in every room attains
+  it. This covers all 128 assignments for seven rooms with two speeds.
+
+The second value is at least the first. Neither models hourly switching,
+probabilities, altered airflows or changes to fan power. The
+[calculation](../../src/bsa/_optimization/optimization/comfort_scenarios.py)
+uses integer counts after reconciling room identifiers, periods, air
+speeds and annual fractions. The original study keeps its recorded
+objectives. A [new decision](STUDIES.md#choose-a-comfort-objective-when-the-air-speed-is-uncertain)
+can use the derived counts as objectives or upper limits.

@@ -1,0 +1,10 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Each room may experience either of the two modelled relative air speeds over the full year. Minimize the worst sum of awake hours outside the comfort band or unavailable, breaking ties by electricity.",
+  "priority_order": ["worst_independent_speed_discomfort_h", "electricity_kwh"],
+  "objectives": {
+    "worst_independent_speed_discomfort_h": {"sense": "min", "unit": "h", "scale": 100, "weight": 1},
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "scale": 500, "weight": 1}
+  },
+  "additional_constraints": []
+}

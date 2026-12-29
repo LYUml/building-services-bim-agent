@@ -145,6 +145,55 @@ def test_compare_multiple_policies_reuses_evidence_without_sharing_exclusions(ex
         decision.reselect(root, also=[both, path])
 
 
+def test_worst_speed_hours_match_all_static_room_scenarios():
+    from itertools import product
+    from random import Random
+    from bsa.optimization.comfort_scenarios import totals
+
+    rng = Random(713)
+    for _ in range(32):
+        rooms = {z: {"primary": rng.randrange(3286), "sensitivity": rng.randrange(3286)} for z in range(7)}
+        measures = totals(rooms)
+        names = ("primary", "sensitivity")
+        losses = [sum(rooms[z][k] for z, k in enumerate(options)) for options in product(names, repeat=7)]
+        assert measures["sensitivity_discomfort_h"] == losses[-1]
+        assert measures["worst_common_speed_discomfort_h"] == max(losses[0], losses[-1])
+        assert measures["worst_independent_speed_discomfort_h"] == max(losses)
+        assert measures["worst_independent_speed_discomfort_h"] >= measures["worst_common_speed_discomfort_h"]
+
+
+def test_speed_objectives_constraints_and_protection_share_an_immutable_source(example):
+    from bsa import workspace
+
+    root, path, prefs = example
+    original = load_json(root / "search.json")
+    template = load_json(workspace.ROOT / "examples/optimization/dwelling-speed.json")
+    dump_json(path, template)
+    common = path.parent / "common.json"
+    bound = path.parent / "bound.json"
+    k = "worst_independent_speed_discomfort_h"
+    other = "worst_common_speed_discomfort_h"
+    dump_json(common, json.loads(json.dumps(template).replace(k, other)))
+    rule = dict(metric="sensitivity_discomfort_h", op="<=", value=26, source="Test", unit="h")
+    dump_json(bound, dict(prefs, additional_constraints=[rule]))
+    first = decision.reselect(root, also=[path, common, bound], benchmark_budget=4)
+    independent, shared, empty = first.pop("comparisons")
+    assert first == decision.reselect(root, benchmark_budget=4)
+    assert "comfort_scenarios" not in first and k not in first["units"]
+    assert independent["comfort_scenarios"]["speed_ms"] == {"primary": 0.1, "sensitivity": 0.2}
+    assert independent["benchmark"]["selected_id"] == independent["selected_id"] == "C00002"
+    assert shared["attainment"]["objectives"][other]["best_value"] == 30
+    assert independent["attainment"]["objectives"][k]["best_value"] == 33
+    assert independent["selected_minus_baseline"][k] == -2
+    assert independent["units"][k] == "h"
+    assert empty["selected_id"] is None and empty["room_comfort"]["remaining_count"] == 2
+    assert load_json(root / "search.json") == original
+    rule["unit"] = "kWh"
+    bound.write_text(json.dumps(dict(prefs, additional_constraints=[rule])))
+    with pytest.raises(ValueError, match="unit"):
+        decision.reselect(root, bound)
+
+
 def test_changed_room_assignments_and_missing_hours_are_rejected(example):
     root, path, prefs = example
     path.write_text(json.dumps(prefs))

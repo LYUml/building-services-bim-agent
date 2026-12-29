@@ -496,4 +496,32 @@ electricity. The cap applies to that study alone. This preset allows changes
 in the distribution of comfort within the original room limits. Check both
 air-speed columns and each room's change before using the selection.
 
+### Choose a comfort objective when the air speed is uncertain
+
+In the viewer, select how to count outside or unavailable room-hours
+before applying the electricity cap. In the CLI or MCP, use any of the
+following metrics as an objective or an additional limit. The unit is
+`h`, summed over served rooms.
+
+| Metric | What it counts |
+| --- | --- |
+| `awake_discomfort_h` | Primary speed in every room |
+| `sensitivity_discomfort_h` | Second speed in every room |
+| `worst_common_speed_discomfort_h` | Larger of the two building totals |
+| `worst_independent_speed_discomfort_h` | Larger count in each room, summed across rooms |
+
+```powershell
+bsa reselect runs/seasonal examples/optimization/dwelling-speed.json --indoor-height-model inputs/building.json
+```
+
+The [example](../../examples/optimization/dwelling-speed.json) prioritizes
+the last measure and breaks ties by annual electricity. It has no energy
+cap. To reproduce a capped decision, export it from the viewer. That file
+includes the simulated reference consumption and the original study digest.
+The two speeds are fixed for the year. Each draws on the same temperature
+histories. Each room's original minimum comfort requirement still applies.
+Use `room_comfort` as well if no room may lose comfortable hours against a
+specific design. The [calculation](SEARCH.md#air-speed-scenarios) distinguishes
+uncertain room conditions from uncertainty about priorities.
+
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).
