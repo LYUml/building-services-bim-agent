@@ -6,6 +6,8 @@ from ...source_refs import file_hash
 from ..base import Observation
 from ..xml_root import inspect_xml
 from .profile import (
+    ENVELOPE,
+    ENVELOPE_VERSION,
     FRAME,
     LIMIT_AREA,
     LIMIT_VOLUME,
@@ -13,6 +15,7 @@ from .profile import (
     PROFILE,
     ROOT,
     VERSION,
+    coordinates,
     one,
     q,
     scale,
@@ -23,18 +26,7 @@ from .profile import (
 
 def _loops(shell, factor):
     for face in shell:
-        if face.tag != q("PolyLoop"):
-            raise ValueError("Expected gbXML PolyLoop")
-        points = []
-        for point in face:
-            if (
-                point.tag != q("CartesianPoint")
-                or len(point) != 3
-                or any(n.tag != q("Coordinate") for n in point)
-            ):
-                raise ValueError("Expected three gbXML coordinates per point")
-            points.append(tuple(value(n, factor) for n in point))
-        yield points
+        yield coordinates(face, factor)
 
 
 def _quantity(root, room, label, dimension, tagged):
@@ -102,9 +94,11 @@ def read(source, *, frame, host):
     root = inspect_xml(source)
     if root.tag != ROOT:
         raise ValueError("Expected a gbXML document in the standard namespace")
-    tagged = root.get("id") == PROFILE
+    envelope = root.get("id") == ENVELOPE
+    tagged = envelope or root.get("id") == PROFILE
+    version = ENVELOPE_VERSION if envelope else VERSION
     campus = one(root, "Campus", required=True)
-    if tagged and (root.get("version") != VERSION or text(campus, "Description") != FRAME + frame):
+    if tagged and (root.get("version") != version or text(campus, "Description") != FRAME + frame):
         raise ValueError("Unexpected gbXML profile or coordinate frame")
     rooms = campus.findall(q("Building") + "/" + q("Space"))
     if not rooms or len(rooms) != len(list(root.iter(q("Space")))):
@@ -145,8 +139,13 @@ def read(source, *, frame, host):
         stepped_ceilings=stepped,
         quantity_conflicts=conflicts,
         limits=dict(area_m2=LIMIT_AREA, volume_m3=LIMIT_VOLUME),
-        exchange_profile=PROFILE if tagged else None,
+        exchange_profile=root.get("id") if tagged else None,
         simulation_executed=False,
         design_accepted=False,
     )
-    return Observation(Model(frame=frame, elements=(), spaces=tuple(spaces)), evidence, native, tuple(limits))
+    model = Model(frame=frame, elements=(), spaces=tuple(spaces))
+    if envelope:
+        from .envelope.read import observe
+
+        return observe(root, model, evidence, native)
+    return Observation(model, evidence, native, tuple(limits))

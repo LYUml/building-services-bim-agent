@@ -56,6 +56,12 @@ Use the two-office example in docs/bim/MODEL_EXCHANGE.md.
   counts, area and parent walls on reopening.
   Use moosas-glazing.json for model-derived dimensions and controls by window
   ID. Do not combine it with scenario geometry or infer glass from openings.
+- For an isolated study with clear panes, use `target_options` on both
+  model-set calls with gbxml selected. See office-pair-envelope.json for
+  explicit +Y north, ground, thermal layers and glass. Check each property
+  source, frame and host. The 7.03 output is gbxml/model.xml. Review
+  reopened-quality.json and comparison.json. A plain 6.01 shell drops glass.
+  MOOSAS uses the separately chosen study template for materials.
 - MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,
   ceiling levels and declared quantity conflicts. Keep the entire XML and GEO
   bundle for `moosas`. For a single Turtle file, check `bsa_moosas_status`

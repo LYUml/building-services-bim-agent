@@ -87,7 +87,8 @@ building-services-bim-agent/
 │   │   │   │   └── survey.py           Repeated rooms and attached glass
 │   │   │   ├── dxf/                    Tagged CAD entities and room outlines
 │   │   │   ├── rhino/                  3DM points, curves and solid extrusions
-│   │   │   ├── gbxml/                  Closed room shells and reported quantities
+│   │   │   ├── gbxml/                  Room shells and optional 7.03 envelope
+│   │   │   │   └── envelope/           Surface hosts, openings and layer properties
 │   │   │   ├── moosas/                 Recognized XML and GEO room pairs
 │   │   │   ├── moosas_rdf/             Standalone Turtle model and measured shells
 │   │   │   └── exchange.py             Portable observation JSON
@@ -268,7 +269,11 @@ bsa convert examples/model-readback/office-pair.json --frame office-local --room
 [Continue from the saved IFC](docs/bim/MODEL_EXCHANGE.md#continue-from-the-saved-ifc)
 to check the annual model and draw the plan, two elevations and performance
 sheets. IFC, SketchUp, Blender, DXF, 3DM, MOOSAS RDF and exchange JSON retain
-net panes in this example. The gbXML and MOOSAS XML/GEO paths carry room shells.
+net panes in this example. The default gbXML and MOOSAS XML/GEO paths carry
+room shells. For [gbXML 7.03 with windows and construction layers](docs/bim/GBXML_ENVELOPE.md),
+include `gbxml` in `--to` and pass
+`--target-options examples/model-readback/office-pair-envelope.json`.
+The separate file records which thermal properties and exposures you assumed.
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,

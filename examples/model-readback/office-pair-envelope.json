@@ -1,0 +1,99 @@
+{
+  "schema": "bsa.target-options/1",
+  "frame": "office-local",
+  "targets": {
+    "gbxml": {
+      "schema": "bsa.gbxml-envelope/1",
+      "basis": "Synthetic isolated office at project Z = 3 m. Test materials follow the MOOSAS 1.3.5 office export. Treat the measured clear glass as unframed operable openings. Ignore the neighbouring copy, shading and thermal bridges. These are study inputs only.",
+      "space_uid": "skp-room-74.75.72",
+      "scope": "isolated_ground_floor",
+      "north": "+Y",
+      "ground_elevation_m": 3,
+      "opaque_constructions": {
+        "floor": {
+          "source": "Generic Ground Slab in the synthetic IDF, outside to inside.",
+          "layers": [
+            {
+              "name": "Generic 50mm Insulation",
+              "source": "MOOSAS 1.3.5 CN/GB55015-2021/3A/Office IDF. Synthetic reference layer.",
+              "type": "massive",
+              "roughness": "MediumRough",
+              "thickness_m": 0.05,
+              "conductivity_w_mk": 0.03,
+              "density_kg_m3": 43,
+              "specific_heat_j_kgk": 1210,
+              "thermal_absorptance": 0.9,
+              "solar_absorptance": 0.7,
+              "visible_absorptance": 0.7
+            },
+            {
+              "name": "Generic HW Concrete",
+              "source": "MOOSAS 1.3.5 CN/GB55015-2021/3A/Office IDF. Synthetic reference layer.",
+              "type": "massive",
+              "roughness": "MediumRough",
+              "thickness_m": 0.2,
+              "conductivity_w_mk": 1.95,
+              "density_kg_m3": 2240,
+              "specific_heat_j_kgk": 900,
+              "thermal_absorptance": 0.9,
+              "solar_absorptance": 0.8,
+              "visible_absorptance": 0.8
+            }
+          ]
+        },
+        "roof": {
+          "source": "MOOSAS opaque reference construction in the synthetic IDF.",
+          "layers": [
+            {
+              "name": "Generic opaque roof",
+              "source": "MOOSAS 1.3.5 CN/GB55015-2021/3A/Office IDF. Synthetic reference layer.",
+              "type": "massive",
+              "roughness": "Rough",
+              "thickness_m": 0.1,
+              "conductivity_w_mk": 0.05,
+              "density_kg_m3": 2400,
+              "specific_heat_j_kgk": 1400,
+              "thermal_absorptance": 0.9,
+              "solar_absorptance": 0.6,
+              "visible_absorptance": 0.6
+            }
+          ]
+        },
+        "exterior_wall": {
+          "source": "MOOSAS opaque reference construction in the synthetic IDF.",
+          "layers": [
+            {
+              "name": "Generic opaque exterior_wall",
+              "source": "MOOSAS 1.3.5 CN/GB55015-2021/3A/Office IDF. Synthetic reference layer.",
+              "type": "massive",
+              "roughness": "Rough",
+              "thickness_m": 0.1,
+              "conductivity_w_mk": 0.05,
+              "density_kg_m3": 2400,
+              "specific_heat_j_kgk": 1400,
+              "thermal_absorptance": 0.9,
+              "solar_absorptance": 0.6,
+              "visible_absorptance": 0.6
+            }
+          ]
+        }
+      },
+      "windows": {
+        "W-East_74_75": {
+          "source": "MOOSAS synthetic simple glazing. Operability is a test assumption.",
+          "opening_type": "OperableWindow",
+          "u_factor_w_m2k": 2.4,
+          "solar_heat_gain_coefficient": 0.6,
+          "visible_transmittance": 0.744
+        },
+        "W-West_74_75": {
+          "source": "MOOSAS synthetic simple glazing. Operability is a test assumption.",
+          "opening_type": "OperableWindow",
+          "u_factor_w_m2k": 2.4,
+          "solar_heat_gain_coefficient": 0.6,
+          "visible_transmittance": 0.744
+        }
+      }
+    }
+  }
+}

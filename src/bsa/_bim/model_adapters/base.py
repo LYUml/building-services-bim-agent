@@ -38,6 +38,16 @@ class Projection(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class TargetOptions:
+    """Optional measured projection with a separately validated property set."""
+
+    schema: str
+    prepare: Callable[[Model, dict], tuple[Writer, Projection]]
+    net_glazing: bool = False
+    extension: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Adapter:
     read: Reader
     extension: str | None
@@ -49,6 +59,7 @@ class Adapter:
     description: str = field(kw_only=True)
     modules: tuple[str, ...] = ()
     host_check: Callable[[Host], Path] | None = None
+    options: TargetOptions | None = field(default=None, kw_only=True)
     xml_root: str | None = None
     companions: Callable[[Model], Iterable[str]] | None = None
 

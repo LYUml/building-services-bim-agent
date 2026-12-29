@@ -165,10 +165,10 @@ def _decisions(assessment):
     ]
 
 
-def convert(root, target, selection, verify, files):
+def convert(root, target, selection, verify, files, *, configured=None):
     source, assessment = selection.observation, selection.assessment
     brief, host = selection.criteria, selection.host
-    adapter = ADAPTERS[target]
+    adapter = configured or ADAPTERS[target]
     name = "model" + adapter.extension
     if not verify:
         adapter.write(source.model, root / name, host=host)

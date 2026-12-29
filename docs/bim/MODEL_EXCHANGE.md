@@ -120,9 +120,9 @@ bsa readback glazing $model --frame office-local --sheet $sheet --scenario $case
 Check the linked plan, two elevations, daylight and airflow sheet, and
 monthly energy sheet in `runs/one-sheets/drawings.pdf`. Review the warnings
 in `analysis.json`. Use the measured glass retained by IFC, SketchUp, Blender,
-3DM, DXF, MOOSAS RDF or exchange JSON. The current gbXML and MOOSAS XML/GEO
-writers export rooms only. A study that requires measured windows rejects
-these two outputs.
+3DM, DXF, MOOSAS RDF or exchange JSON. The [optional gbXML envelope](GBXML_ENVELOPE.md)
+also carries the selected panes. The default gbXML and MOOSAS XML/GEO files
+omit glass and fail a study that requires measured windows.
 
 In Codex, supply `rooms` as a list to `bsa_export_model_set` and
 `bsa_verify_model_set`. Use the same source and UIDs for replay. Omitting
@@ -159,7 +159,7 @@ runtimes and adapter code are configured by the host.
 | `sketchup` | Tagged SKP or groups and component instances on `A-ROOM` | `model.skp` | Native groups, measured geometry and persistent connector IDs. Requires the signed Windows C API. |
 | `blender` | Tagged metric BSA scene or named survey collections | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
-| `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) | Measured spaces only. Stepped ceilings retain evidence without a single height. Export requires uniform height per room. |
+| `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) or `model.xml` (7.03) | Uniform-height shell export. [Optional envelope](GBXML_ENVELOPE.md) adds exact window hosts and separate properties for one isolated room. |
 | `moosas_rdf` | Native MOOSAS Turtle | `model.ttl` | Closed room geometry and BSA identity. Uses the [optional Windows runtime](MOOSAS.md). |
 | `moosas` | Paired XML and GEO, or `model.moosas.json` | Room bundle and XML/GEO pairs | Closed vertical spaces. The host retains the original network separately. |
 | `dxf` | BSA DXF, or linear `A-ROOM` outlines | `model.dxf` | Editable model coordinates in CAD world space. Only the tagged profile carries MEP identities and connections. |
@@ -203,13 +203,15 @@ a pane with a hole and a sloping roof light cannot supply this measurement.
 | Rhino | One named quad mesh per pane on `A-GLAZ`. BSA associates the room extrusion by UUID. |
 | DXF | One four-corner `3DFACE` per pane on `A-GLAZ`. BSA links the room by the first ring's native handle. |
 | MOOSAS Turtle | Identified `MoosasGlazing` polygons, measured areas and parent walls. Unidentified openings stay in the native count. |
+| [gbXML 7.03](GBXML_ENVELOPE.md) | Absolute net polygons in tagged unframed openings. The declaration file supplies glazing properties and material layers. |
 | Exchange JSON | Explicit observations. Retain the native file as the geometric source. |
 
 Check `net_glazing` for each target in `bsa readback formats` or
 `bsa_model_formats`. Review the `glazing` count, `net_glass_m2` and reported
 differences. A target with `omitted.glazing` has dropped those panes. Room-only
 exports identify omitted observations in `omitted`. A `spaces_only` result
-can include glass in MOOSAS Turtle. A room boundary or architectural
+can include glass in MOOSAS Turtle and the optional gbXML profile. For the latter, check
+`formats.gbxml.target_options.net_glazing`. A room boundary or architectural
 `window_opening` reference alone cannot establish clear area, operability,
 air leakage or solar and thermal properties.
 
@@ -497,13 +499,17 @@ which volume to use in a load calculation. With stepped ceilings the common
 space retains the footprint, leaving uniform height unset. Keep the native
 source for the shape and the evidence for the measured volume.
 
-Writing requires one measured height per room. Files declare gbXML 6.01
+Writing requires one measured height per room. Default files declare gbXML 6.01
 and use SI units. `Area` on the container sums the selected room footprints.
 The writer splits caps around shafts and preserves the room UID in
 `CADObjectId`. The [upstream checks](../REUSE_SURVEY.md#gbxml-room-shells)
 cover two official sample files and two published schemas. The result is
 `spaces_only`. No interzone surfaces, constructions, openings, zone loads,
-schedules, HVAC networks or simulation results are created.
+schedules, HVAC networks or simulation results are created by this default.
+
+Use the [7.03 envelope workflow](GBXML_ENVELOPE.md) for one isolated room
+with measured glass, outdoor walls, roof, slab and declared thermal properties.
+Keep the project frame and the selected assumptions with the native file.
 
 ### MOOSAS
 

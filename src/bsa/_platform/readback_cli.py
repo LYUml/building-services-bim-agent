@@ -22,6 +22,7 @@ def configure(sub):
         metavar="UID",
         help="Export only the named room UIDs and their net glass in the original frame",
     )
+    conversion.add_argument("--target-options", type=Path, help="Optional properties for selected writers")
     conversion.add_argument("--context", type=Path, help="Optional bound floor context JSON")
     conversion.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
     conversion.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
@@ -140,6 +141,7 @@ def dispatch(args):
             targets=args.targets,
             frame=args.frame,
             rooms=args.rooms,
+            target_options=args.target_options,
             brief=args.brief,
             context=args.context,
             blender=args.blender,

@@ -1042,3 +1042,41 @@ the largest hourly differences from SKP were 0.00000136 °C or less and
 its two single-precision vertices. Both shell-only outputs were rejected by
 the measured-window scenario. This checks a synthetic assembly, without
 certifying a building, the application UI or a construction issue.
+
+## gbXML room envelope
+
+The [7.03 schema documentation](https://www.gbxml.org/schema_doc/7.03/GreenBuildingXML_Ver7.03.html)
+defines the separate gross surfaces, openings, zone links and SI construction
+fields used in this [optional transfer](bim/GBXML_ENVELOPE.md).
+Checked the [official XSD](https://github.com/GreenBuildingXML/gbXML_Schemas/blob/master/GreenBuildingXML_Ver7.03.xsd)
+at Git blob `d4cd02bf98db335ad0482e570c965d60a3a5a214`, SHA-256
+`74d29fcd38d31dfa1906518c1cbfcc8a9999f2b88e4808d021a92b3e0a9c03ea`.
+Only a local test copy was used, with external resolution disabled. No
+downloaded schema or translator source is required by the exchange writer.
+
+Checked OpenStudio 3.11.0 upstream [version and geometry handling](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/gbxml/ReverseTranslator.cpp)
+and [construction and glazing translation](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/gbxml/MapEnvelope.cpp)
+at blobs `836e8e69ab404b5dca297fb181016d1b941de7ab` and
+`e131aea9bdd71419680b88419929f7f59ba3e4a4`. The initial 6.01 test passed
+its own XSD but the SDK skipped its schema check. The SDK validator rejected
+the 7.03 file with extension `.gbxml`. Using `.xml` for that profile
+produced a valid document and imported one space, one thermal zone, six
+surfaces, two operable windows, the four ordered opaque layers and two
+simple glazing materials with zero translator errors or warnings.
+The historical 6.01 shell writer keeps its original file and defaults.
+
+BSA supplies the [profile and strict native checks](../src/bsa/_bim/model_adapters/gbxml/envelope/).
+It shares wall numbering, pane measurements and opaque layer validation
+with the existing geometry and energy modules. The material example uses
+the synthetic office template from the pinned MOOSAS 1.3.5 run. It makes
+no material or regulatory inference from geometry. See
+[malformed data and replay tests](../tests/test_gbxml_envelope.py).
+
+Both SKP and JSON produced the same 7.03 bytes. The saved XML returned
+through IFC, SKP, Blender, Rhino, DXF, neutral JSON, MOOSAS RDF and gbXML.
+The largest clear dimension difference was under 0.00000153 m in Blender.
+Using the same separate MOOSAS study assumptions, all seven EnergyPlus
+series matched the direct SKP case for 8,760 hours, including checks against
+both SQLite outputs. The linked five-sheet PDF also matched byte for byte.
+These tests check geometry transfer. They do not establish that an
+independent simulation has applied the XML material properties.

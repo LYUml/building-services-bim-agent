@@ -2,6 +2,7 @@
 
 from subprocess import SubprocessError
 
+from . import exchange_options
 from .exchange_files import record
 from .exchange_session import convert, directory, select, select_rooms
 from .model_adapters import TARGETS, Host
@@ -17,7 +18,7 @@ def _targets(names):
     return sorted(names)
 
 
-def _one(root, name, selection, verify):
+def _one(root, name, selection, verify, options):
     folder = root / name
     if verify:
         if not folder.is_dir() or folder.resolve() != folder:
@@ -25,7 +26,8 @@ def _one(root, name, selection, verify):
     else:
         folder.mkdir(exist_ok=False)
     files = {}
-    item = convert(folder, name, selection, verify, files)
+    configured = options.prepared.get(name) if options else None
+    item = convert(folder, name, selection, verify, files, configured=configured)
     return dict(item, file=name + "/" + item["file"]), {name + "/" + p: d for p, d in files.items()}
 
 
@@ -50,7 +52,9 @@ def _save_projection(root, full, selection, details, files, verify):
     return projection
 
 
-def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify, context, rooms):
+def _execute(
+    source, folder, *, adapter, targets, frame, brief, blender, verify, context, rooms, target_options
+):
     names = _targets(targets)
     root = directory(folder, verify)
     if rooms is not None:
@@ -58,6 +62,7 @@ def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify,
     selected = detect(source) if adapter is None else adapter
     full = select(source, adapter=selected, frame=frame, brief=brief, host=Host(blender), context=context)
     selection, details = select_rooms(full, rooms) if rooms is not None else (full, None)
+    options = exchange_options.bind(target_options, names, selection.observation.model)
     if not verify:
         root.mkdir(parents=True, exist_ok=False)
     files = full.save_source(root, verify)
@@ -65,7 +70,7 @@ def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify,
     results = {}
     for name in names:
         try:
-            results[name], artifacts = _one(root, name, selection, verify)
+            results[name], artifacts = _one(root, name, selection, verify, options)
         except (ValueError, ImportError, OSError, RuntimeError, SubprocessError) as exc:
             if verify:
                 raise ValueError(f"Cannot verify {name} conversion: {exc}") from exc
@@ -77,6 +82,7 @@ def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify,
         schema="bsa.model-conversion/1",
         **selection.summary(),
         **projection,
+        **(options.receipt(root, files, verify) if options else {}),
         targets=results,
         complete=all(r["status"] not in ("failed", "changed") for r in results.values()),
         scope=(
@@ -89,7 +95,19 @@ def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify,
     return dict(summary, replayed=verify, artifacts=sorted([*files, "conversion.json"]))
 
 
-def run(source, out, *, targets, frame, adapter=None, brief=None, blender=None, context=None, rooms=None):
+def run(
+    source,
+    out,
+    *,
+    targets,
+    frame,
+    adapter=None,
+    brief=None,
+    blender=None,
+    context=None,
+    rooms=None,
+    target_options=None,
+):
     return _execute(
         source,
         out,
@@ -100,12 +118,23 @@ def run(source, out, *, targets, frame, adapter=None, brief=None, blender=None, 
         blender=blender,
         context=context,
         rooms=rooms,
+        target_options=target_options,
         verify=False,
     )
 
 
 def verify(
-    source, run_dir, *, targets, frame, adapter=None, brief=None, blender=None, context=None, rooms=None
+    source,
+    run_dir,
+    *,
+    targets,
+    frame,
+    adapter=None,
+    brief=None,
+    blender=None,
+    context=None,
+    rooms=None,
+    target_options=None,
 ):
     return _execute(
         source,
@@ -117,5 +146,6 @@ def verify(
         blender=blender,
         context=context,
         rooms=rooms,
+        target_options=target_options,
         verify=True,
     )

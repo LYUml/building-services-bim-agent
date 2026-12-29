@@ -24,6 +24,17 @@ def formats(*, blender=None):
             filename="model" + adapter.extension if name in TARGETS else None,
             projection=adapter.projection is not None,
             net_glazing=adapter.net_glazing,
+            **(
+                {
+                    "target_options": dict(
+                        schema=adapter.options.schema,
+                        net_glazing=adapter.options.net_glazing,
+                        filename="model" + (adapter.options.extension or adapter.extension),
+                    )
+                }
+                if adapter.options
+                else {}
+            ),
             description=adapter.description,
             missing_modules=missing,
             host_requirement=requirement,

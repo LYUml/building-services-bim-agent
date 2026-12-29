@@ -1,10 +1,11 @@
 """Explicit opaque layer authoring and saved-OSM source reconciliation."""
 import math
 from .engine import ProjectError
+from . import opaque_assembly
 
 ROLES=('exterior_wall','roof','floor','interzone')
-ROUGHNESS={'VeryRough','Rough','MediumRough','MediumSmooth','Smooth','VerySmooth'}
-COMMON={'name','source','type','roughness','thermal_absorptance','solar_absorptance','visible_absorptance'}
+ROUGHNESS=opaque_assembly.ROUGHNESS
+COMMON=opaque_assembly.COMMON
 MASSIVE={'thickness_m':'Thickness','conductivity_w_mk':'Conductivity','density_kg_m3':'Density','specific_heat_j_kgk':'SpecificHeat'}
 RESISTANCE={'resistance_m2k_w':'ThermalResistance'}
 OPTICAL={'thermal_absorptance':'ThermalAbsorptance','solar_absorptance':'SolarAbsorptance','visible_absorptance':'VisibleAbsorptance'}
@@ -13,25 +14,11 @@ VALIDATION_BASIS=dict(engine='EnergyPlus 25.2.0-cf7368216c',file='Energy+.idd',s
 
 def validate(config):
     if not isinstance(config,dict) or set(config)!=set(ROLES):raise ProjectError('four explicit opaque construction roles required')
-    for role,assembly in config.items():
-        if not isinstance(assembly,dict) or set(assembly)!={'source','layers'} or not isinstance(assembly['source'],str) or not assembly['source'].strip():raise ProjectError('opaque construction source and layers required')
-        layers=assembly['layers']
-        if not isinstance(layers,list) or not 1<=len(layers)<=10:raise ProjectError('one to ten outside-to-inside opaque layers required')
-        for layer in layers:
-            if not isinstance(layer,dict) or layer.get('type') not in ('massive','resistance'):raise ProjectError('explicit massive or resistance opaque layer required')
-            physical=MASSIVE if layer['type']=='massive' else RESISTANCE
-            if set(layer)!=COMMON|set(physical):raise ProjectError('exact opaque material fields required')
-            if any(not isinstance(layer[key],str) or not layer[key].strip() for key in ('name','source')) or not isinstance(layer['roughness'],str) or layer['roughness'] not in ROUGHNESS:raise ProjectError('opaque material name/source/roughness required')
-            for key in set(physical)|set(OPTICAL):
-                v=layer[key]
-                if type(v) not in (int,float) or not math.isfinite(v):raise ProjectError('finite opaque material properties required')
-                if key in physical and (v<=0 or key=='specific_heat_j_kgk' and v<100 or key=='resistance_m2k_w' and v<.001):raise ProjectError('invalid opaque material physical property')
-                if key in OPTICAL and (not 0<=v<=1 or key=='thermal_absorptance' and not 0<v<=.99999):raise ProjectError('invalid opaque material absorptance')
-        try:
-            resistance=math.fsum(l['thickness_m']/l['conductivity_w_mk'] if l['type']=='massive' else l['resistance_m2k_w'] for l in layers)
-            capacity=math.fsum(l['thickness_m']*l['density_kg_m3']*l['specific_heat_j_kgk'] for l in layers if l['type']=='massive')
-            if not math.isfinite(resistance) or resistance<=0 or not math.isfinite(1/resistance) or not math.isfinite(capacity):raise ValueError()
-        except (ValueError,OverflowError,ZeroDivisionError) as exc:raise ProjectError('nonfinite opaque assembly properties') from exc
+    try:
+        for assembly in config.values():
+            opaque_assembly.validate(assembly)
+    except ValueError as exc:
+        raise ProjectError(str(exc)) from exc
     return config
 
 
@@ -81,8 +68,7 @@ def audit(model,config):
     validate(config);surface_rows=[];assemblies={}
     for role,assembly in config.items():
         layers=assembly['layers']
-        resistance=math.fsum(l['thickness_m']/l['conductivity_w_mk'] if l['type']=='massive' else l['resistance_m2k_w'] for l in layers)
-        capacity=math.fsum(l['thickness_m']*l['density_kg_m3']*l['specific_heat_j_kgk'] for l in layers if l['type']=='massive')
+        resistance,capacity=opaque_assembly.properties(layers)
         assemblies[role]=dict(source=assembly['source'],layers=layers,layer_resistance_m2k_w=resistance,layer_conductance_w_m2k=1/resistance,areal_heat_capacity_j_m2k=capacity,scope='layers only; excludes surface films, thermal bridges and moisture')
     for surface in model.getSurfaces():
         role,reverse=role_for(surface);expected=config[role]['layers'][::-1] if reverse else config[role]['layers']

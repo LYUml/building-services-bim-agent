@@ -1,13 +1,15 @@
-"""gbXML 6.01 room geometry only. No assumptions on zone operation or climate."""
+"""Common namespace, profile names and dimensional checks."""
 
 from math import isfinite
 
 NS = "http://www.gbxml.org/schema"
 ROOT = "{" + NS + "}gbXML"
 PROFILE = "BSA-RoomShell-1"
+ENVELOPE = "BSA-RoomEnvelope-1"
 FRAME = "Coordinate frame = "
 NUMBER = "Room number = "
 VERSION = "6.01"
+ENVELOPE_VERSION = "7.03"
 LIMIT_AREA = 0.02
 LIMIT_VOLUME = 0.02
 UNITS = {
@@ -20,6 +22,12 @@ UNITS = {
     "Feet": 0.3048,
     "Inches": 0.0254,
 }
+
+
+def measure(index, space, native):
+    from ...readback.footprints import polygon
+
+    return polygon(space)[0], space.loops_m[0][0][2], space.height_m
 
 
 def q(name):
@@ -55,3 +63,18 @@ def value(node, factor):
     if not isfinite(x):
         raise ValueError("Non-finite gbXML number")
     return x
+
+
+def coordinates(face, factor):
+    if face.tag != q("PolyLoop"):
+        raise ValueError("Expected gbXML PolyLoop")
+    points = []
+    for point in face:
+        if (
+            point.tag != q("CartesianPoint")
+            or len(point) != 3
+            or any(n.tag != q("Coordinate") for n in point)
+        ):
+            raise ValueError("Expected three gbXML coordinates per point")
+        points.append(tuple(value(n, factor) for n in point))
+    return points

@@ -80,9 +80,10 @@ ADAPTERS = MappingProxyType(
             ".gbxml",
             gbxml.write,
             projection=gbxml.compare,
+            options=gbxml.OPTIONS,
             extra_inputs=(".xml",),
             xml_root=gbxml.ROOT,
-            description="Measured flat-floor room shells only. Write gbXML 6.01 with uniform ceiling heights.",
+            description="Measured gbXML 6.01 room shells. Optional 7.03 isolated envelope with explicit layers and net glass.",
             modules=("defusedxml", "shapely"),
         ),
         "moosas": Adapter(
