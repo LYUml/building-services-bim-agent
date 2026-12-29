@@ -1,6 +1,7 @@
 """Build a review drawing from host-neutral observations and independently checked duties."""
 
 from .geometry import draw
+from .interfaces import markers
 from .layout import decorate
 from .page import Sheet, fit
 from .schedule import table
@@ -10,6 +11,7 @@ def compose(model, assessment, identity, adapter, brief_hash):
     sheet = Sheet(fit(model), identity, brief_hash)
     review = assessment["air"]
     schedule = table(model, review)
+    schedule["interfaces"] = markers(model, review)
     geometry = draw(sheet, model, schedule)
     length, bar = decorate(sheet, schedule, geometry, review, model, assessment["inventory"], adapter)
     schedule.update(geometry)

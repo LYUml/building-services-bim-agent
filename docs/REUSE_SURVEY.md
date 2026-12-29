@@ -80,6 +80,16 @@ Two separate AutoCAD Core Console regressions timed out at startup. Two new
 Revit starts did not reach document open. The plan evidence covers saved
 observations, DXF and vector PDF only.
 
+For run geometry, compared BSA's native Revit connector basis capture,
+air supply route checks and plant joint logic with the common readback model.
+The adapters now share basis validation with the route checks. The new
+host-independent end, length and section checks use recorded fields and the
+supplied joint and size tolerances. No added runtime or upstream source.
+Regrading the earlier five cases held four rectangular joints in each for
+missing roll. Three schedules and their paths passed with geometry pending.
+The disconnected and redistributed controls still failed. These more specific
+results supersede the earlier aggregate verdicts on the same captures.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

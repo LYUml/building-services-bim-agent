@@ -1,7 +1,10 @@
 """Sheet identification, keyed equipment and terminal schedules and scale reference."""
 
 from .geometry import symbol
+from .interfaces import indicator
 from .page import printable, text_width
+
+_STATE = {"pass": "OK", "fail": "FAIL", "pending": "HOLD", "unscoped": "-"}
 
 
 def _format(value):
@@ -52,7 +55,7 @@ def _tables(sheet, schedule, issues):
         z = row["origin_m"][2] if row["origin_m"] else None
         for x, value in ((355, z), (373, row["flow_l_s"]), (391, row["target_l_s"])):
             t(x, y, _format(value), 2.1, "BSA-INK", src, align="right", target=x == 391 and value is not None)
-        state = {"pass": "OK", "fail": "FAIL", "pending": "HOLD", "unscoped": "-"}[row["status"]]
+        state = _STATE[row["status"]]
         t(407, y, state, 2.1, style, src, bold=True, align="right")
         y -= 7.3
     if len(schedule["terminals"]) > 15:
@@ -109,7 +112,7 @@ def _balance(sheet, top, review, issues):
             (389, total.get("observed_l_s")),
         ):
             t(x, y, _format(v), 2.1, align="right", target=x == 350 and v is not None)
-        state = {"pass": "OK", "fail": "FAIL", "pending": "HOLD"}[branch["status"]]
+        state = _STATE[branch["status"]]
         t(407, y, state, 2.1, "M-NODE" if state == "OK" else "BSA-ALERT", bold=True, align="right")
 
 
@@ -144,8 +147,16 @@ def decorate(sheet, schedule, geometry, review, model, counts, adapter):
         if issues
         else "All planned labels placed.",
     ]
+    if review:
+        for x, label, key in (
+            (301, "Duties", "duties"),
+            (333, "Links", "connectivity"),
+            (363, "Geometry", "geometry"),
+        ):
+            state = _STATE[review["checks"][key]]
+            t(x, 74.5, label + "   " + state, 2.15, "M-NODE" if state == "OK" else "BSA-ALERT", bold=True)
     for i, note in enumerate(notes):
-        t(301, 74 - 5.3 * i, note, 2.15, "BSA-ALERT" if i == 4 and issues else "BSA-NOTE")
+        t(301, 69.5 - 4.65 * i, note, 2.15, "BSA-ALERT" if i == 4 and issues else "BSA-NOTE")
     # A printed calibration line is checked again in PDF coordinates.
     length = next(v for v in (50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100) if v / scale <= 54)
     a, b = (15.0, 17.0), (15.0 + length / scale, 17.0)
@@ -172,6 +183,13 @@ def decorate(sheet, schedule, geometry, review, model, counts, adapter):
         else:
             sheet.line((193, yy), (203, yy), layer)
         t(207, yy - 1, name, 2.25)
+    for y, name, state in (
+        (34, "Open port", "open"),
+        (25, "Unresolved", "pending"),
+        (16, "Joint fault", "fail"),
+    ):
+        indicator(sheet, (252, y + 0.9), state)
+        t(257, y, name, 2.25)
     t(301, 34, "Model review only", 2.6, bold=True)
     rooms = "1 space" if len(model.spaces) == 1 else f"{len(model.spaces)} spaces"
     t(

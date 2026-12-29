@@ -4,6 +4,7 @@ import math
 from .air_checks import finite
 from .air_design_paths import DUCTS, FITTINGS
 from .air_floor_duties import index, supply, TERMINAL
+from .readback.sections import connector_axes
 
 
 def dot(a, b):
@@ -12,16 +13,7 @@ def dot(a, b):
 
 def axes(port):
     basis = port.get("axes", [])
-    if (
-        len(basis) != 3
-        or any(len(axis) != 3 or not all(map(finite, axis)) for axis in basis)
-        or any(
-            abs(dot(u, v) - int(i == j)) > 1e-6
-            for i, u in enumerate(basis)
-            for j, v in enumerate(basis)
-        )
-    ):
-        raise ValueError("Missing or invalid connector axes")
+    connector_axes(basis)
     return basis
 
 

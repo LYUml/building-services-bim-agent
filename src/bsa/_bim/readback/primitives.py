@@ -47,7 +47,7 @@ def straight(element: Element):
         or not b.size_m
     ):
         return None
-    if any(p.normal and abs(dot(unit(p.normal), tangent)) < 0.999999 for p in (a, b)):
+    if any(p.normal and sign * dot(unit(p.normal), tangent) < 0.999999 for p, sign in ((a, -1), (b, 1))):
         return None
     dims = b.size_m
     if a.shape == "rectangular":

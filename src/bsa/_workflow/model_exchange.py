@@ -78,6 +78,7 @@ def _convert(root, target, source, assessment, brief, host, verify, files):
         status=changes["status"],
         differences=len(changes["differences"]),
         air="not_applicable" if adapter.projection else _status(evaluated),
+        air_checks=(evaluated["air"] or {}).get("checks"),
         limitations=reopened.limitations,
     )
 
@@ -111,6 +112,7 @@ def _execute(source, root, *, adapter, frame, brief, target, host, verify):
         target=target,
         brief_sha256=brief_hash,
         air=_status(assessment),
+        air_checks=(assessment["air"] or {}).get("checks"),
         conversion=converted,
         counts={k: counts[k] for k in ("elements", "ports", "spaces", "reciprocal_pairs")},
         gaps={

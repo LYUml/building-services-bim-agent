@@ -7,6 +7,7 @@ from shapely.geometry import LineString, Point, Polygon
 from ..readback.primitives import straight
 from ..readback.sections import cross, dot
 from ..room_label import polylabel
+from .interfaces import draw_markers
 from .labels import Labels
 from .page import printable
 from .schedule import AIR
@@ -179,6 +180,7 @@ def draw(sheet, model, schedule):
             symbol(sheet, p, key == "terminals", row["uid"], colour)
             obstacles.append(Point(p).buffer(3.1))
             markers.append((row, p, colour))
+    draw_markers(sheet, schedule["interfaces"], obstacles, issues)
     labels = Labels(sheet, obstacles)
     for row, p, colour in markers:
         labels.place(row["uid"], p, row["ref"], layer=colour, priority=True)

@@ -211,6 +211,11 @@ Native DWG plotting, visual review and professional sign-off remain separate.
   may be preserved exactly. Check `air`, `conversion.air`, evidence gaps and adapter
   limitations separately. A successful CLI exit indicates completed processing.
   No result approves engineering delivery.
+- `air_checks` separates `duties`, `geometry` and `connectivity`. Each is limited
+  to declared supplies and observed components. The overall result remains pending
+  when the quantities match but a joint lacks its section orientation. A failed
+  connection can leave a downstream run outside the observed component. Always
+  check connectivity before interpreting the geometry result.
 
 ## Checks and extension points
 
@@ -220,10 +225,16 @@ duties. A missing reading is pending even when an assigned flow exists. Traversa
 requires reciprocal owner and port identities. A spatial coincidence cannot supply a
 missing relationship. Through equipment and accessories require explicit inlet and
 outlet pairs. The review checks branch connectivity, direction, joint position,
-section dimensions, individual duties, the sum and discharge. Rectangular roll can
-only be checked with both width axes. Side taps on a straight duct use an interior
+section dimensions, individual duties, the sum and discharge. The Revit reader
+uses captured connector bases where available. Older captures may establish
+the width axis from a uniquely matching straight duct box. Rectangular and oval
+joints with missing roll evidence remain pending. Side taps on a straight duct use an interior
 station and the appropriate face offset. Missing axes or unsupported takeoff geometry
-are reported. These checks do not establish available pressure, complete physical
+are reported. Run checks independently match each end of a recorded axis to
+one port within the project joint tolerance. A measured length shorter than
+the end chord by more than the two endpoint allowances fails. For a straight
+rigid run the same upper bound applies. A flexible run may exceed its chord.
+These checks do not establish available pressure, complete physical
 geometry, clearances, installed performance or drawing quality.
 
 For another application, first export the [example format](../../examples/model-readback/model.json).

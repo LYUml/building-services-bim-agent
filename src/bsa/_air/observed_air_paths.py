@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from .air_checks import finding
 from .port_paths.index import PortRoutes
+from .readback.run_geometry import inspect_run
 from .readback.topology import Index, joint
 
 SERVICE = "supply_air"
@@ -105,6 +106,13 @@ class AirPaths:
             evidence = joint(self.index, key, other, **tolerances)
             result = "fail" if evidence["failures"] else "pending" if evidence["pending"] else "pass"
             rows.append(finding("joint", result, [key[0], other[0]], ports=[key, other], **evidence))
+        for uid in sorted({key[0] for key in observed}):
+            item = self.index.elements[uid]
+            if item.role not in THROUGH:
+                continue
+            evidence = inspect_run(item, **tolerances)
+            result = "fail" if evidence["failures"] else "pending" if evidence["pending"] else "pass"
+            rows.append(finding("run_geometry", result, [uid], **evidence))
         return rows
 
     def trace(self, start, mark, paths):

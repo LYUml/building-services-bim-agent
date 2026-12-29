@@ -84,6 +84,7 @@ def _execute(source, output, *, adapter, frame, brief, blender, verify):
         frame=frame,
         counts=result["counts"],
         air=result["air"],
+        air_checks=result["air_checks"],
         labels_placed=len(schedule["labels"]),
         notes=len(schedule["issues"]),
         drawing=drawing,

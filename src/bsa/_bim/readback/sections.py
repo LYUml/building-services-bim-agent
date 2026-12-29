@@ -2,6 +2,8 @@
 
 from math import dist, hypot
 
+from .model import point
+
 
 def delta(a, b):
     return tuple(x - y for x, y in zip(a, b, strict=True))
@@ -9,6 +11,16 @@ def delta(a, b):
 
 def dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def connector_axes(basis):
+    """Validate an orthonormal host basis without guessing the section roll."""
+    if not isinstance(basis, (list, tuple)) or len(basis) != 3:
+        raise ValueError("Missing or invalid connector axes")
+    axes = tuple(point(axis) for axis in basis)
+    if any(abs(dot(a, b) - int(i == j)) > 1e-6 for i, a in enumerate(axes) for j, b in enumerate(axes)):
+        raise ValueError("Missing or invalid connector axes")
+    return axes
 
 
 def cross(a, b):
@@ -27,6 +39,11 @@ def check_end_faces(a, b, tolerance, failures, pending):
         pending.append("missing_face_normal")
     elif dot(unit(a.normal), unit(b.normal)) > -0.999999:
         failures.append("normals_not_opposed")
+    check_section(a, b, tolerance, failures, pending)
+
+
+def check_section(a, b, tolerance, failures, pending, *, check_roll=True):
+    """Compare end dimensions in the same frame, or record an unresolved roll."""
     if a.shape and b.shape and a.shape != b.shape:
         failures.append("incompatible_shape")
         return
@@ -34,7 +51,13 @@ def check_end_faces(a, b, tolerance, failures, pending):
         pending.append("missing_section")
         return
     dimensions = b.size_m
-    if a.shape in ("rectangular", "oval") and a.width_axis and b.width_axis:
+    if a.shape in ("rectangular", "oval"):
+        if not check_roll or not a.width_axis or not b.width_axis:
+            if check_roll:
+                pending.append("missing_section_orientation")
+            if any(abs(x - y) > tolerance for x, y in zip(sorted(a.size_m), sorted(dimensions), strict=True)):
+                failures.append("different_section")
+            return
         alignment = abs(dot(unit(a.width_axis), unit(b.width_axis)))
         if alignment < 0.000001:
             dimensions = dimensions[::-1]

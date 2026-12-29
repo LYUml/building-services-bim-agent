@@ -1,9 +1,11 @@
 """Project two independently captured Revit formats into one model readback."""
 
+from math import dist
 from pathlib import Path
 
 from ..readback import Element, Model, Port, Space
 from ..readback.model import number, optional_point, point
+from ..readback.sections import connector_axes, dot
 from .base import Observation
 from .revit_receipts import read_receipt
 
@@ -78,11 +80,22 @@ def _width_axis(element, port):
 
 def _port(p, owners, element):
     shape = _SHAPES.get(p.get("shape"))
+    normal = optional_point(p.get("axis"))
+    width = _width_axis(element, p) if shape == "rectangular" else None
+    if "axes" in p:
+        x, _, z = connector_axes(p["axes"])
+        if normal and dist(normal, z) > 1e-6:
+            raise ValueError("Revit connector basis contradicts the recorded normal")
+        normal = z
+        if shape in ("rectangular", "oval"):
+            if width and abs(dot(width, x)) < 0.999999:
+                raise ValueError("Revit connector width axis contradicts the duct extents")
+            width = x
     return Port(
         id=_port_id(p["id"]),
         origin_m=_metres(p.get("xyz_mm")),
-        normal=optional_point(p.get("axis")),
-        width_axis=_width_axis(element, p) if shape == "rectangular" else None,
+        normal=normal,
+        width_axis=width,
         direction=_DIRECTIONS.get(p.get("direction")),
         service=_service(p.get("system_type")),
         shape=shape,

@@ -115,6 +115,18 @@ def _branch(paths, branch, brief):
     return rows
 
 
+_DUTIES = {"terminal_duty", "supply_discharge", "terminal_sum", "terminal_and_port_disagree"}
+_GEOMETRY = {"joint", "run_geometry"}
+
+
+def _breakdown(rows):
+    return dict(
+        duties=status(r for r in rows if r["check"] in _DUTIES),
+        geometry=status(r for r in rows if r["check"] in _GEOMETRY),
+        connectivity=status(r for r in rows if r["check"] not in _DUTIES | _GEOMETRY),
+    )
+
+
 def review(model: Model, brief: dict):
     check_brief(brief)
     if brief["frame"] != model.frame:
@@ -123,13 +135,18 @@ def review(model: Model, brief: dict):
     results = []
     for branch in brief["branches"]:
         rows = _branch(paths, branch, brief)
-        results.append(dict(supply=branch["supply"], status=status(rows), findings=rows))
+        results.append(
+            dict(supply=branch["supply"], status=status(rows), checks=_breakdown(rows), findings=rows)
+        )
     return dict(
         schema="bsa.air-readback-result/1",
         basis=brief["basis"],
         status=status(results),
+        checks={
+            key: status([dict(status=r["checks"][key]) for r in results]) for key in results[0]["checks"]
+        },
         branches=results,
         design_accepted=False,
-        scope="Declared supply branches, reciprocal model links, joint geometry and model duties only. "
+        scope="Declared supply branches, reciprocal links, observed joints, runs and model duties only. "
         "Field airflow, available pressure, installation and model delivery need separate evidence.",
     )
