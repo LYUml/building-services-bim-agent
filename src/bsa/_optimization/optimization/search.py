@@ -11,9 +11,11 @@ def _dominates(a, b):
     return a != b and all(x <= y for x, y in zip(a, b, strict=True))
 
 
-def objective_values(goals, metrics):
-    """The same signed objectives and scaling apply to search and later decisions."""
+def objective_values(goals, metrics, *, ordered=False):
+    """Compare signed goals in priority order when requested, else apply the recorded scales."""
     values = tuple(metrics[k] if goal["sense"] == "min" else -metrics[k] for k, goal in goals)
+    if ordered:
+        return values, values
     score = math.fsum(v / goal["scale"] * goal["weight"]
                       for v, (_, goal) in zip(values, goals, strict=True))
     if not math.isfinite(score):
@@ -124,9 +126,9 @@ def solve(policy, evaluator, evaluate=None):
     return _sweep(policy, evaluator, evaluate, size, search["max_evaluations"], search["method"] == "adaptive")
 
 
-def _sweep(policy, evaluator, evaluate, size, budget, adaptive):
+def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_order=None):
     """Shared traversal for validated new runs and bounded, already-recorded observations."""
-    goals = sorted(policy["objectives"].items())
+    goals = [(k, policy["objectives"][k]) for k in priority_order or sorted(policy["objectives"])]
     stream, schedule, variables = _schedule(evaluator, len(goals) if adaptive else None)
     rows, front = [], Frontier()
     limit = min(size, budget)
@@ -135,7 +137,7 @@ def _sweep(policy, evaluator, evaluate, size, budget, adaptive):
                   else evaluator.evaluate(choices.copy()))
         failures = assess(policy, evaluator.units, result)
         metrics = result["metrics"].copy()
-        values, score = objective_values(goals, metrics)
+        values, score = objective_values(goals, metrics, ordered=bool(priority_order))
         row = dict(id=uid, parent=parent, choices=choices, metrics=metrics, score=score,
                    failures=failures, feasible=not failures)
         if not failures:

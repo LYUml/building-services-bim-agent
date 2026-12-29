@@ -1,5 +1,6 @@
 """Read-only decisions over previously evaluated alternatives without running a solver."""
 
+from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -42,8 +43,10 @@ def _history(saved):
     return domain
 
 
-def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None):
+def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exclusions=None):
     fields = {"schema", "source", "objectives", "additional_constraints"}
+    if isinstance(preferences, dict):
+        fields.update({"fixed_choices", "priority_order"} & preferences.keys())
     if isinstance(preferences, dict) and "ledger_sha256" in preferences:
         fields.add("ledger_sha256")
         if not digest or preferences["ledger_sha256"] != digest:
@@ -51,22 +54,44 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None):
     keys(preferences, fields, "Decision")
     if preferences["schema"] != "bsa.decision/1":
         raise ValueError("Expected bsa.decision/1")
+    fixed = preferences.get("fixed_choices", {})
+    if not isinstance(fixed, dict) or any(k not in domain.variables or v not in domain.variables[k]
+                                          for k, v in fixed.items()):
+        raise ValueError("Fixed choices must use declared variable and option IDs")
     policy = dict(search=saved["policy"]["search"], source=preferences["source"],
                   objectives=preferences["objectives"], constraints=preferences["additional_constraints"])
     validate(policy, domain)
-    goals = sorted(policy["objectives"].items())
+    order = preferences.get("priority_order")
+    if "priority_order" in preferences and (
+        not isinstance(order, list) or not all(isinstance(k, str) for k in order)
+        or sorted(order) != sorted(policy["objectives"])
+    ):
+        raise ValueError("Priority order must list every objective exactly once")
+    goals = [(k, policy["objectives"][k]) for k in order or sorted(policy["objectives"])]
     front = Frontier()
     admissible = 0
     baseline, previous = saved["baseline_id"], saved["selected_id"]
     reasons = {}
+    exclusions = dict(exclusions or {})
+    available = {k: {option: 0 for option in options} for k, options in domain.variables.items() if len(options) > 1}
+    blocked = Counter()
     for row in saved["candidates"]:
+        conflicts = [f"fixed choice {k} = {option}" for k, option in sorted(fixed.items())
+                     if row["choices"][k] != option]
+        if conflicts:
+            exclusions[row["id"]] = exclusions.get(row["id"], []) + conflicts
         problems = assess(policy, domain.units, dict(metrics=row["metrics"], failures=[], details={}))
+        problems.extend(exclusions.get(row["id"], ()))
+        if row["feasible"]:
+            blocked.update(set(problems))
         if row["id"] in (baseline, previous):
             reasons[row["id"]] = dict(original=row["failures"], additional=problems)
         if not row["feasible"] or problems:
             continue
         admissible += 1
-        values, score = objective_values(goals, row["metrics"])
+        for key, counts in available.items():
+            counts[row["choices"][key]] += 1
+        values, score = objective_values(goals, row["metrics"], ordered=bool(order))
         front.add(values, dict(id=row["id"], choices=row["choices"], metrics=row["metrics"], score=score))
     ranked = front.ranked()
     best = ranked[0] if ranked else None
@@ -77,14 +102,23 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None):
         search_complete=saved["search_complete"], space_size=saved["space_size"],
         evaluated_count=saved["evaluated_count"], original_feasible_count=saved["feasible_count"],
         feasible_count=admissible, pareto_ids=[r["id"] for r in ranked],
-        exchange_rates=exchange_rates(ranked, policy["objectives"]),
-        selected_id=best["id"] if best else None, selection=best, units=domain.units,
+        eligible_by_option=available, additional_exclusion_counts=dict(sorted(blocked.items())),
+        ranking="lexicographic" if order else "weighted_sum",
+        exchange_rates=None if order else exchange_rates(ranked, policy["objectives"]),
+        selected_id=best["id"] if best else None, selection=dict(best, score=None) if order and best else best,
+        units=domain.units,
         selected_minus_baseline=({k: best["metrics"][k] - v for k, v in original.items()} if best else None),
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )
     if benchmark_budget is not None:
-        result["benchmark"] = benchmark.compare(saved, domain, policy, ranked, benchmark_budget)
+        observations = saved
+        if exclusions:
+            observations = dict(saved, candidates=[
+                dict(r, failures=r["failures"] + exclusions.get(r["id"], [])) for r in saved["candidates"]
+            ])
+        result["benchmark"] = benchmark.compare(observations, domain, policy, ranked, benchmark_budget,
+                                                priority_order=order)
     return result
 
 
@@ -104,20 +138,31 @@ def read_study(run_dir):
     return saved, inventory["search.json"], domain
 
 
-def reselect(run_dir, preference_file=None, *, benchmark_budget=None):
+def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_height_model=None):
     """Validate inventory and search, retain original exclusions, then apply a new policy."""
-    if preference_file is None:
-        saved, digest, domain = read_study(run_dir)
-        original = saved["policy"]
-        same = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
-                    objectives=original["objectives"], additional_constraints=[])
-        result = _rank(saved, same, domain, digest, benchmark_budget=benchmark_budget)
-        return dict(result, ledger_sha256=digest, preferences_sha256=None)
-    path = Path(preference_file).resolve()
-    if not workspace.allowed(path) or not path.is_file():
-        raise ValueError("Expected preference file in a permitted workspace")
-    source = file_hash(path)
+    screen, exclusions, source = None, None, None
+    if preference_file is not None:
+        path = Path(preference_file).resolve()
+        if not workspace.allowed(path) or not path.is_file():
+            raise ValueError("Expected preference file in a permitted workspace")
+        source = file_hash(path)
     saved, digest, domain = read_study(run_dir)
-    result = _rank(saved, load_json(path), domain, digest, benchmark_budget=benchmark_budget)
-    _same(file_hash(path), source, "preferences during decision")
+    if indoor_height_model is not None:
+        from .mounting import screen as check_height
+
+        screen, exclusions = check_height(Path(run_dir).resolve(), saved, indoor_height_model)
+    if preference_file is None:
+        original = saved["policy"]
+        preferences = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
+                           objectives=original["objectives"], additional_constraints=[])
+    else:
+        preferences = load_json(path)
+        _same(file_hash(path), source, "preferences during decision")
+    result = _rank(saved, preferences, domain, digest, benchmark_budget=benchmark_budget, exclusions=exclusions)
+    if screen is not None:
+        result["indoor_height"] = screen
+    if result["selection"] and saved["policy"]["search"]["method"] == "factored":
+        from .factored import evidence
+
+        result["selection_evidence"] = evidence(Path(run_dir).resolve(), saved, result["selection"])
     return dict(result, ledger_sha256=digest, preferences_sha256=source)

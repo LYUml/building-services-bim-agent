@@ -4,6 +4,8 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 from math import prod
+import re
+from types import SimpleNamespace
 
 from .. import annual_evaluator
 from ..annual_evaluator import options
@@ -21,6 +23,45 @@ def validate(kind, joint):
         raise ValueError("Factored search requires the fixed-intake coupled evaluator")
     if prod(len(v) for v in joint.air.variables.values()) > MAX_JOBS:
         raise ValueError("Too many independent air designs for factored search")
+
+
+def evidence(root, saved, selected):
+    """Resolve read-only evidence paths for a re-ranked joint decision."""
+    uid, choices = selected["id"], selected["choices"]
+    mapping = load_json(root / "factorization.json")
+    pair = mapping["assignments"][uid]
+    if (mapping["schema"] != "bsa.factored/1" or set(pair) != {"air", "annual"}
+            or any(not re.fullmatch(r"C[0-9]{5}", k) for k in pair.values())):
+        raise ValueError("Invalid shared evidence mapping")
+    # The physical air design must be the one addressed by the chosen bores,
+    # even where two different layouts give the same total pressure and area.
+    variables = {k: v for k, v in saved["variables"].items() if k.startswith("duct.") or k == "fan_control"}
+    baseline = saved["candidates"][0]["choices"]
+    domain = SimpleNamespace(variables=variables, baseline={k: baseline[k] for k in variables})
+    air_choice = {k: choices[k] for k in variables}
+    if not any(k == pair["air"] and x == air_choice for k, x in exact_trials(domain)):
+        raise ValueError("Shared air design differs from selected duct options")
+    direct = uid in (saved["baseline_id"], saved["selected_id"])
+    supply = uid if direct else "air/" + pair["air"]
+    annual = uid + "/annual" if direct else "annual/" + pair["annual"]
+    paths = dict(assignment="factorization.json", model=supply + "/model.ifc", pressure=supply + "/pressure.json",
+                 annual=annual + "/result.json", hourly=annual + "/hourly.csv")
+    metrics = {}
+    for path in (paths["pressure"], paths["annual"]):
+        item = load_json(root / path)
+        if item["failures"]:
+            raise ValueError("Selected shared evidence has exclusions")
+        metrics.update(item["metrics"])
+    if "optics" in saved["inputs"]:
+        index = saved["variables"]["lighting"].index(choices["lighting"]) + 1
+        paths["lighting"] = f"lighting/L{index:03d}/summary.json"
+        item = load_json(root / paths["lighting"])
+        if item["layout"] != choices["lighting"] or item["failures"]:
+            raise ValueError("Incorrect lighting evidence")
+        metrics.update(item["metrics"])
+    if metrics != selected["metrics"] or not all((root / path).is_file() for path in paths.values()):
+        raise ValueError("Selected evidence does not match the combined metrics")
+    return dict(shared=not direct, paths=paths)
 
 
 def thermal_key(project, geometry, band, engine, weather):

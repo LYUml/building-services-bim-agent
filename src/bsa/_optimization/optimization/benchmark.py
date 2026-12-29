@@ -17,7 +17,7 @@ def _chance(total, count, successes):
     return (ways - comb(n - successes, k)) / ways
 
 
-def compare(saved, domain, policy, ranked, budget):
+def compare(saved, domain, policy, ranked, budget, *, priority_order=None):
     """Reveal one result per request. The full front is used only for scoring afterwards."""
     if not saved["search_complete"]:
         raise ValueError("A complete catalogue is required to measure a limited search")
@@ -41,7 +41,7 @@ def compare(saved, domain, policy, ranked, budget):
         # current policy adds only the new constraints, including in feedback.
         return dict(metrics=row["metrics"], failures=row["failures"], details={})
 
-    limited = _sweep(policy, domain, observe, total, budget, adaptive=True)
+    limited = _sweep(policy, domain, observe, total, budget, adaptive=True, priority_order=priority_order)
     front = {row["id"] for row in ranked}
     best = ranked[0] if ranked else None
     optimal = {row["id"] for row in ranked if row["score"] == best["score"]}
@@ -64,7 +64,9 @@ def compare(saved, domain, policy, ranked, budget):
         selected_minus_reference=(
             {k: v - best["metrics"][k] for k, v in sampled["metrics"].items()} if sampled else None
         ),
-        score_gap=sampled["score"] - best["score"] if sampled else None,
+        score_gap=sampled["score"] - best["score"] if sampled and not priority_order else None,
+        first_differing_priority=next((k for k in priority_order or ()
+                                      if sampled and sampled["metrics"][k] != best["metrics"][k]), None),
         pareto_ids=[visited[uid] for uid in limited["pareto_ids"]],
         reference_pareto_count=len(front), recovered_pareto_ids=found,
         uniform_optimum_probability=chance, recalculated_count=0,

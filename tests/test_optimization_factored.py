@@ -115,7 +115,14 @@ def test_direct_vs_shared_native(tmp_path, monkeypatch):
     assert result["recalculated_count"] == 2
     assert result["factorization"] == dict(annual_requests=1, joint_trials=2, air_designs=2,
                                            air_passing=2, optical_layouts=0)
-    assert decision.reselect(root)["selected_id"] == result["selected_id"]
+    answer = decision.reselect(root)
+    assert answer["selected_id"] == result["selected_id"]
+    assert answer["selection_evidence"]["paths"]["model"] == "C00002/model.ifc"
+    from bsa.optimization.factored import evidence
+
+    links = evidence(root, dict(full, selected_id="C00001"), answer["selection"])
+    assert links["shared"] and links["paths"]["model"] == "air/C00002/model.ifc"
+    assert links["paths"]["annual"] == "annual/C00001/result.json"
     checker = runpy.run_path(str(workspace.ROOT / "benchmarks/optimization/check.py"))
     assert checker["check"](root, problem)["selected"] == "C00002"
     # Repairing the file list after changing the shared result binding must not pass replay.
@@ -126,5 +133,7 @@ def test_direct_vs_shared_native(tmp_path, monkeypatch):
     manifest = load_json(root / "manifest.json")
     manifest["artifacts"][folder.name] = file_hash(folder)
     (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf8")
+    with pytest.raises(ValueError, match="air design"):
+        decision.reselect(root)
     with pytest.raises(ValueError, match="factorization"):
         study.verify(problem, root, **opts)

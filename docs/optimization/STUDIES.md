@@ -130,6 +130,23 @@ specifies a source, one or more objectives and a list of additional constraints.
 Use metric names and units from the ledger. Optionally bind the decision to one
 run with `ledger_sha256`, the SHA-256 of the original `search.json`.
 
+Use the optional `fixed_choices` mapping to keep a design decision unchanged
+and optimize the remaining choices. For example, add
+`"fixed_choices": {"duct.oa1": "D200", "duct.west": "D140"}` to a decision
+for the independent sizing example. Keys and option IDs must exactly match
+`variables` in the ledger. This filter also affects the feedback in budget
+comparisons, with every visit still counting toward the budget. The response
+gives the number of remaining trials per variable option (`eligible_by_option`)
+and the number of originally admissible trials rejected by each extra condition
+(`additional_exclusion_counts`). One trial can fail several checks. A zero
+count in an incomplete search does not rule out untested combinations.
+
+For a factored study, the `selection_evidence` paths locate the actual IFC,
+pressure ledger, lighting summary when applicable, annual metrics and hourly
+series relative to the study. Results obtained through a shared annual job
+carry `shared: true`. The original drawing package still represents its
+original selection. Check the new choice against its own evidence.
+
 This command checks the artifact inventory and reconstructs the original
 search order, exclusions, scores and front from the recorded values. It then
 reconsiders **every originally feasible trial**, including those dominated
@@ -146,6 +163,28 @@ degree-hours and 500 lx minimum at the sampled points. Six trials remained
 and C00002 used the least electricity. This epsilon-constraint approach
 can select points that a positive weighted sum misses on a nonconvex front.
 The two limits are illustrative and apply only to this study.
+
+### Decide which goal takes precedence
+
+For a strict order, add `priority_order` listing every objective once.
+For example, the [energy-first decision](../../examples/optimization/energy-first.json)
+minimizes annual electricity first. Only designs with **equal unrounded
+electricity** compete on straight duct surface area. It keeps the two
+illustrative limits above. Use a metric limit instead if a small loss on
+the first objective would be acceptable.
+
+```powershell
+bsa reselect runs/branches examples/optimization/energy-first.json --benchmark-budget 48
+```
+
+This is a lexicographic comparison over the new feasible front. Each
+objective retains its declared unit and min/max direction. The positive
+weight and scale fields remain part of the common input schema but have no
+effect on this ordering. Exact ties after the last priority use the original
+trial order. The result has no scalar score, gap or exchange rate. A budget
+test uses the same priority order for feedback and reports the first differing
+priority and raw changes. Final rankings may still depend on the chosen goals,
+assumptions and numerically small differences in simulated quantities.
 
 ### How sensitive is the selection?
 
@@ -285,5 +324,35 @@ trial. A lower temperature can save electricity and still fail the per-room
 comfort criterion. The separate air-speed sensitivity remains visible even
 when it is outside the primary constraints. The served-room electricity and
 awake room-hours do not represent unserved spaces or measured utility bills.
+
+### Check mounting height before using a performance preference
+
+For the fixed-axis FDXM layout add the original normalized survey to a
+read-only decision. The same option is available through MCP as
+`bsa_reselect_design(run_dir, indoor_height_model="building.json")`.
+
+```powershell
+bsa reselect "$env:BSA_PROJECT_ROOT/trials" --indoor-height-model "$env:BSA_PROJECT_ROOT/building.json"
+```
+
+This checks the input hash, room IDs, heights and selected products, then
+rebuilds the air axis for every saved plan. The additional condition is
+applied to the ranking and any budget benchmark. Prior failures remain.
+The `indoor_height` record lists products, margins and the manufacturer
+source per study. Its remaining count precedes any extra user bounds.
+A negative margin excludes the trial. A nonnegative upper bound still
+requires review of the actual casing datum, structure, access and services.
+An unknown product or variable mounting geometry stops this fixed-axis check.
+
+On the seven-room Swiss Dwellings example, the model assumes a 2,600 mm
+room height, which can come from defaults. The air axis is 2,380 mm above
+the room floor. Even the upper bound for the casing underside is only
+min(2,380, 2,600 − 200) = 2,380 mm. The [Daikin FDXM guide, page 21](https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/fdxm-f3/FDXM-F3.FDXM-F9_Installer%20reference%20guide_4PEN550955-1D_English.pdf#page=21)
+gives a 2,500 mm minimum. The shortfall is at least 120 mm in all seven
+rooms. Every tested FDXM on these axes is excluded. There is no verified
+overhead space. A thermostat change cannot make this installation fit.
+Keep the original performance comparison separate and use the
+[model and drawing checks](../energy/ROOMAIR_DELIVERY.md) for the chosen
+candidate. Do not issue the current layout for installation.
 
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

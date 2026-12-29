@@ -90,6 +90,47 @@ def test_reject_tampering_even_if_someone_updates_inventory(saved):
         decision.reselect(root, path)
 
 
+def test_fixed_choices_apply_to_full_and_limited_search(saved):
+    root, path = saved
+    for size, expected in (("A", "C00001"), ("B", "C00002"), ("C", "C00003"), ("D", None), ("E", None)):
+        path.write_text(json.dumps(dict(preferences(), fixed_choices={"size": size})))
+        r = decision.reselect(root, path, benchmark_budget=5)
+        assert r["selected_id"] == r["benchmark"]["selected_id"] == expected
+        assert r["feasible_count"] == r["benchmark"]["feasible_count"] == int(bool(expected))
+        assert r["eligible_by_option"]["size"] == {k: int(k == size and bool(expected)) for k in "ABCDE"}
+        assert r["additional_exclusion_counts"]["fixed choice size = " + size] == (2 if expected else 3)
+    for invalid in (None, [], {"other": "A"}, {"size": ["A"]}, {"size": "X"}, {"size": 1}):
+        path.write_text(json.dumps(dict(preferences(), fixed_choices=invalid)))
+        with pytest.raises(ValueError, match="Fixed choices"):
+            decision.reselect(root, path)
+    with pytest.raises(ValueError, match="roomair"):
+        decision.reselect(root, indoor_height_model=path)
+
+
+def test_lexicographic_priorities_and_budget_feedback(saved):
+    root, path = saved
+    # B and C tie on cost. Use the larger margin as the second priority.
+    goals = objective("cost") | objective("margin", "max")
+    goals["cost"]["weight"] = 1e-8
+    prefs = dict(preferences(), objectives=goals, priority_order=["cost", "margin"])
+    path.write_text(json.dumps(prefs))
+    for n, uid, gap in [(1, "C00001", "cost"), (2, "C00002", "margin"), (5, "C00003", None)]:
+        r = decision.reselect(root, path, benchmark_budget=n)
+        assert r["ranking"] == "lexicographic" and r["selected_id"] == "C00003"
+        assert r["exchange_rates"] is None and r["selection"]["score"] is None
+        assert r["benchmark"]["selected_id"] == uid
+        assert r["benchmark"]["score_gap"] is None and r["benchmark"]["first_differing_priority"] == gap
+    goals["margin"]["sense"] = "min"
+    path.write_text(json.dumps(prefs))
+    assert decision.reselect(root, path)["selected_id"] == "C00002"
+    path.write_text(json.dumps(dict(prefs, priority_order=["margin", "cost"])))
+    assert decision.reselect(root, path)["selected_id"] == "C00001"
+    for invalid in (None, [], "cost", ["cost"], ["cost", "cost"], ["cost", "new"], ["cost", {}]):
+        path.write_text(json.dumps(dict(prefs, priority_order=invalid)))
+        with pytest.raises(ValueError, match="Priority order"):
+            decision.reselect(root, path)
+
+
 def test_exported_preferences_are_bound_to_source_ledger(saved):
     root, path = saved
     digest = file_hash(root / "search.json")

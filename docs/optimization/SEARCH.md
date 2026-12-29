@@ -38,6 +38,12 @@ constraints, mixed objective senses, adaptive feedback and incomplete searches.
 
 ## Sensitivity at a fixed set of observations
 
+The [decision workflow](STUDIES.md#decide-which-goal-takes-precedence)
+can fix discrete choices, impose additional metric bounds and rank by strict
+priority order. The latter minimizes the tuple of signed objective values
+in the specified order. Only the first differing component decides a pair.
+The original study always retains its declared weighted objective.
+
 Changing positive weights alone preserves the front. Changing a limit or
 the objective list can change it. Rebuild the front from all admissible
 observations under the new decision. Never infer a missing observation or

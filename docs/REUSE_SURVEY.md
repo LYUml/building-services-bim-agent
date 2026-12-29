@@ -48,6 +48,22 @@ replay recovered all 48 coupled designs, including the optical checks.
 Comparing the uniform-sampling formula with every subset for catalogues
 of up to nine alternatives reproduced each probability.
 
+For fixed outdoor air, the [factored search](optimization/STUDIES.md#sharing-identical-annual-inputs)
+uses the existing thermal binding and complete resolved annual input. It
+compares canonical request bytes after separating the IFC identity. This
+allows exact sharing without a surrogate or a new dependency. An independent
+check of 12,288 combinations traced 1,024 air designs, three optical layouts
+and 960 distinct annual inputs. All 48 prior bundled cases reproduced their
+metrics and failures. Two native direct trials also matched the corresponding
+shared results in the automated regression.
+
+The optional post-processing height constraint reuses the room-air survey,
+circuit layout and `split_system.indoor_height` manufacturer bounds. The
+[selected dwelling drawings](energy/ROOMAIR_DELIVERY.md) provide an
+independent comparison with reopened model elevations. All seven rooms
+failed the fixed-axis height bound across all 2,187 thermostat combinations.
+The constraint excludes them without rewriting the annual evidence.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

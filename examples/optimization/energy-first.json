@@ -1,0 +1,35 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Illustrative three-room sensitivity. Minimize annual electricity first and use the straight duct area only to break exact energy ties. Scales and weights play no role in this order.",
+  "priority_order": ["electricity_kwh", "duct_surface_m2"],
+  "objectives": {
+    "electricity_kwh": {
+      "sense": "min",
+      "scale": 1,
+      "weight": 1,
+      "unit": "kWh"
+    },
+    "duct_surface_m2": {
+      "sense": "min",
+      "scale": 1,
+      "weight": 1,
+      "unit": "m2"
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "occupied_discomfort_kh",
+      "op": "<=",
+      "value": 1,
+      "unit": "K.h",
+      "source": "Illustrative whole-study cap on occupied zone-degree-hours."
+    },
+    {
+      "metric": "minimum_lux",
+      "op": ">=",
+      "value": 500,
+      "unit": "lx",
+      "source": "Illustrative point minimum on the original electric-lighting grid."
+    }
+  ]
+}

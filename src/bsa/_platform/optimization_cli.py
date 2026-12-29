@@ -10,6 +10,8 @@ def configure(sub):
     decision.add_argument("preferences", type=Path, nargs="?", help="Decision JSON, defaults to existing priorities")
     decision.add_argument("--benchmark-budget", type=int,
                           help="Measure this many adaptive trials against a fully evaluated catalogue")
+    decision.add_argument("--indoor-height-model", type=Path, metavar="SURVEY",
+                          help="Require the current FDXM mounting-height bound using the original roomair survey")
     decision.set_defaults(project_handler=reselect)
     cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
     cmd.add_argument("problem", type=Path)
@@ -30,7 +32,8 @@ def reselect(args):
     from .optimization import decision
 
     try:
-        report = decision.reselect(args.run_dir, args.preferences, benchmark_budget=args.benchmark_budget)
+        report = decision.reselect(args.run_dir, args.preferences, benchmark_budget=args.benchmark_budget,
+                                   indoor_height_model=args.indoor_height_model)
     except (TypeError, KeyError) as exc:
         raise ValueError(f"Invalid optimization data: {exc}") from exc
     print(json.dumps(report, indent=2, allow_nan=False))
