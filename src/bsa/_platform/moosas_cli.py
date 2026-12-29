@@ -25,6 +25,9 @@ def configure(sub):
     daylight = actions.add_parser("daylight", help="Audit overcast light levels and compare measured glazing")
     daylight.add_argument("--settings", type=Path, required=True, help="Numerical review settings JSON")
     daylight.add_argument("--compare", type=Path, help="An alternative model with the same room and panes")
+    daylight.add_argument(
+        "--sheet", type=Path, help="Issue or verify A3 daylight plans using a sheet register"
+    )
     for command in (study, daylight):
         command.add_argument("source", type=Path)
         command.add_argument("--scenario", required=True, type=Path, help="Separate study assumptions JSON")
@@ -53,6 +56,7 @@ def dispatch(args):
             epw=args.epw,
             blender=args.blender,
             compare=args.compare,
+            sheet=args.sheet,
         )
         print(json.dumps(report, indent=2))
         return 0

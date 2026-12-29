@@ -71,3 +71,15 @@ def strip(sheet, y, title, lines, *, step=5.1, source=None):
     sheet.line((337, y - 8), (413, y - 8))
     for i, line in enumerate(lines):
         sheet.fit_text(340, y - 13.2 - step * i, line, 70, 2.08, minimum=1.84, source=source)
+
+
+def fit(bounds, *, width=256, height=150, centre=(172, 185)):
+    from .canvas import Frame
+
+    x0, y0, x1, y1 = bounds
+    for scale in (5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500):
+        if (x1 - x0) * 1000 <= width * scale and (y1 - y0) * 1000 <= height * scale:
+            return Frame(
+                scale, (x1 + x0) * 500 - centre[0] * scale, (y1 + y0) * 500 - centre[1] * scale, bounds
+            )
+    raise ValueError("Survey geometry exceeds the supported A3 plotting scales")

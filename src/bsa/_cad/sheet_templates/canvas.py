@@ -55,18 +55,35 @@ class Sheet:
         )
         return ref
 
-    def line(self, a, b, layer="BSA-GRID", source=None):
+    def line(self, a, b, layer="BSA-GRID", source=None, *, classification="given"):
         if a != b:
-            return self._add("line", layer, source, start=self.frame.model(a), end=self.frame.model(b))
+            return self._add(
+                "line",
+                layer,
+                source,
+                classification=classification,
+                start=self.frame.model(a),
+                end=self.frame.model(b),
+            )
 
-    def path(self, points, layer, source=None, *, closed=False):
+    def path(self, points, layer, source=None, *, closed=False, classification="given"):
         return self._add(
-            "polyline", layer, source, points=[self.frame.model(p) for p in points], closed=closed
+            "polyline",
+            layer,
+            source,
+            classification=classification,
+            points=[self.frame.model(p) for p in points],
+            closed=closed,
         )
 
-    def circle(self, centre, radius, layer, source=None):
+    def circle(self, centre, radius, layer, source=None, *, classification="given"):
         return self._add(
-            "circle", layer, source, center=self.frame.model(centre), radius=radius * self.frame.scale
+            "circle",
+            layer,
+            source,
+            classification=classification,
+            center=self.frame.model(centre),
+            radius=radius * self.frame.scale,
         )
 
     def text(

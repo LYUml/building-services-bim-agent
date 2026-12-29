@@ -17,8 +17,9 @@ def register(server, host: Session):
         out: str,
         compare: str | None = None,
         epw: str | None = None,
+        sheet: str | None = None,
     ) -> dict[str, Any]:
-        """Check a room's overcast daylight with nested sensors. Optionally compare a measured glazing alternative. Retain HOLD results."""
+        """Check a room's overcast daylight with nested sensors. Optionally compare a measured glazing alternative. Supply a sheet register for A3 plans. Preserve HOLD results."""
         return invoke(
             "bsa.moosas_daylight.run",
             local(source),
@@ -28,6 +29,7 @@ def register(server, host: Session):
             frame=frame,
             compare=local(compare) if compare is not None else None,
             epw=local(epw) if epw is not None else None,
+            sheet=local(sheet) if sheet is not None else None,
         )
 
     @server.tool(annotations=READ)
@@ -39,8 +41,9 @@ def register(server, host: Session):
         run_dir: str,
         compare: str | None = None,
         epw: str | None = None,
+        sheet: str | None = None,
     ) -> dict[str, Any]:
-        """Regenerate daylight scenes, sensors and traces from the original sources and check all saved evidence."""
+        """Regenerate daylight scenes, sensors and traces from the original sources and check saved evidence. Repeat the sheet register to verify the drawings."""
         return invoke(
             "bsa.moosas_daylight.verify",
             local(source),
@@ -50,4 +53,5 @@ def register(server, host: Session):
             frame=frame,
             compare=local(compare) if compare is not None else None,
             epw=local(epw) if epw is not None else None,
+            sheet=local(sheet) if sheet is not None else None,
         )

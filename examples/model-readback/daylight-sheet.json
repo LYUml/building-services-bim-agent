@@ -1,0 +1,9 @@
+{
+  "schema": "bsa.plan-sheet/1",
+  "frame": "office-local",
+  "drawing_no": "DL",
+  "project": "OFFICE DAYLIGHT STUDY",
+  "level": "SYNTHETIC OFFICE",
+  "north_clockwise_deg": 0,
+  "north_basis": "Test geometry assumes project +Y is north."
+}

@@ -12,9 +12,10 @@ from ..sheet_templates import (
     printable,
 )
 from ..sheet_templates.binding import Jump
-from ..sheet_templates.canvas import Frame, Sheet, text_width
+from ..sheet_templates.canvas import Sheet, text_width
 from ..sheet_templates.grid import Grid
 from ..sheet_templates.views import finish
+from ..sheet_templates.views import fit as fit
 
 LAYERS = {
     **FRAME_LAYERS,
@@ -100,16 +101,6 @@ class DrawingSet:
             sheet, view.title, self.number(view.key), view.key.split("-")[0], note, scaled=scaled
         )
         return spec, bar, links
-
-
-def fit(bounds, *, width=256, height=150, centre=(172, 185)):
-    x0, y0, x1, y1 = bounds
-    for scale in (5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500):
-        if (x1 - x0) * 1000 <= width * scale and (y1 - y0) * 1000 <= height * scale:
-            return Frame(
-                scale, (x1 + x0) * 500 - centre[0] * scale, (y1 + y0) * 500 - centre[1] * scale, bounds
-            )
-    raise ValueError("Survey geometry exceeds the supported A3 plotting scales")
 
 
 def label(value, backup, width, h=2.1):

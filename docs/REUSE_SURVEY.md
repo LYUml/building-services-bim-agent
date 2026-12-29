@@ -885,3 +885,27 @@ recomputed and verified them from the two original models and study inputs.
 A separate finer diagnostic with 3,072 cell centres, 32,768 divisions
 and eight bounces returned 334.69 and 334.60 lx. The mean difference
 remained too small to support a placement decision.
+
+## Daylight plan, difference map and numerical register
+
+The [Berkeley Lab daylight distribution study](https://eta-publications.lbl.gov/sites/default/files/daylighting-nytimes-final.pdf#page=221)
+describes comparing plan illuminance at a common scale. The
+[Luen Wo Market record drawings](https://www.heritage.gov.hk/filemanager/heritage/en/content_207/LuenWoMarket_Resource_Kit-Eng_R1.pdf#page=71)
+informed the shared reference and drawing conventions. The original
+[BSA views](../src/bsa/_cad/daylight_sheets/) use existing A3 borders,
+scale references, linked sheet numbers and measured glass marks.
+Clipped strokes and circles use the same editable DXF primitives,
+Shapely and vector PDF renderer as other plans. No external drawing,
+template or graphics code was copied.
+
+Eight model inputs across seven adapters reproduced the same 768
+fine-grid values at the screen settings and each passed independent
+replay. At the review settings, the CLI produced [four A3 pages](evidence/model-readback/daylight.pdf)
+from the two public JSON models and an identical PDF from the two
+independently authored SKPs. An additional check recovered 2,304 DXF
+points and bands per set, six overall dimensions, 12 PDF destinations
+and 48 m² on each plan. All pages and a grayscale rendering of the
+difference map were reviewed. [Tests](../tests/test_daylight_plots.py)
+cover both the two-page and four-page paths, one-millimetre point
+changes, wrong layers and a changed index. Two separate AutoCAD Core
+Console tests timed out at startup. No native DWG approval is claimed.

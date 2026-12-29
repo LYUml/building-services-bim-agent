@@ -106,6 +106,9 @@ Read `docs/simulation/DAYLIGHT_REVIEW.md`. Use `compare` for another
 measured model of the same room. Inspect optical coverage, raw channels,
 cell areas, changes in both point orders and the reason for each HOLD.
 Keep single-sky results separate from annual and electric-lighting claims.
+Repeat the same optional `sheet` on review and verification to issue A3
+plans. Inspect the last sheet and trace flagged sensors through `bands.csv`,
+`change.csv` for paired models and the reopened DXF layers.
 
 ## From measured panes to drawings
 

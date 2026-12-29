@@ -35,6 +35,51 @@ it has no recorded glazing. The study supports one horizontal floor with
 a single perimeter, vertical walls, net rectangular panes and no internal
 obstructions. Inspect omitted services and original model limitations.
 
+## Issue a daylight drawing set
+
+[Open the four A3 sheets](../evidence/model-readback/daylight.pdf).
+The example uses the two public room files above. Add
+`--sheet examples/model-readback/daylight-sheet.json` to both commands
+and choose a fresh output directory. In Codex pass the same `sheet`
+path to the two MCP tools. The [register](../../examples/model-readback/daylight-sheet.json)
+must declare the actual frame and positive Y as north. Choose this case
+only when that assumption fits the project.
+
+```sh
+bsa moosas daylight examples/model-readback/glazed-office.json --compare examples/model-readback/glazed-office-shift.json --frame office-local --scenario examples/model-readback/moosas-glazing.json --settings examples/model-readback/daylight-review.json --sheet examples/model-readback/daylight-sheet.json --out runs/daylight-plans
+bsa moosas daylight examples/model-readback/glazed-office.json --compare examples/model-readback/glazed-office-shift.json --frame office-local --scenario examples/model-readback/moosas-glazing.json --settings examples/model-readback/daylight-review.json --sheet examples/model-readback/daylight-sheet.json --verify runs/daylight-plans
+```
+
+Read the checks on the last sheet before interpreting the maps. Use the
+sheet numbers above each plan to navigate the PDF. A single case gives
+a map and a numerical register. The paired case adds the alternative
+and a signed change plan.
+
+| Sample sheet | Drawing check |
+| --- | --- |
+| DL-01 and DL-02 | Compare the same scale, bands, north, sill coordinates and workplane height. Hatching follows cell edges. The areas use the full, unrounded support polygons. |
+| DL-03 | Compare the new net span to the dashed original span. Rising strokes show gains and falling strokes show losses. A and B locate the smallest and largest original-order changes. |
+| DL-04 | Check both point orders, ray settings, the native sample and both spatial resolutions. Each HOLD applies to the indicated comparison. The limits come from the numerical review settings. |
+
+The change map treats differences below 10 lx in both point orders as
+small for display. Other locations receive a cross when the signs differ,
+either magnitude falls below 10 lx, or the smaller magnitude does not
+exceed the combined local variation after reversing the order. Remaining
+cells use the first pass for the hatch interval. These are plotting rules.
+They neither remove values from the tables nor clear a HOLD.
+In the example 378 of 768 cells fell into the small-change group and 255
+received crosses. Of the remaining 135 cells, 69 showed an increase and
+66 showed a decrease. Assess any important workstation separately.
+
+Use `bands.csv` to find a plotted point by sheet and sensor ID, check its
+support area and unrounded value, then locate the matching layer and
+centre in `sheet-*.dxf`. Geometry in the DXF uses millimetres. Sensor
+coordinates in the CSV use metres. The DXF checks reopen each sheet,
+recover the sensor positions, verify the value layers and account for
+the floor area. The PDF checks cover the A3 scale bar, text and internal
+destinations. A native AutoCAD review and a site-specific design check
+remain separate.
+
 ## What the audit measures
 
 1. The common reader measures the room and the net pane locations.

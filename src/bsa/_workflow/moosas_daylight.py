@@ -47,11 +47,15 @@ def _save(root, key, selection, calc, files, verify):
     )
 
 
-def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, verify):
+def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, sheet, verify):
     root = directory(out, verify)
     case, digest, data = moosas_inputs.document(scenario)
     config, key, options = moosas_inputs.document(settings, "daylight review")
     profiles.validate(options)
+    if sheet is not None:
+        from . import daylight_plots
+
+        register = daylight_plots.register(sheet, frame)
     selected = {"baseline": source}
     if compare is not None:
         selected["alternative"] = compare
@@ -81,6 +85,8 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, ver
     weather = file_hash(job.climate(epw))
     if any(r.records["inputs.json"]["weather_sha256"] != weather for r in results.values()):
         raise ValueError("Daylight weather file changed")
+    if sheet is not None and file_hash(sheet) != register[1]:
+        raise ValueError("Sheet register changed during the daylight calculation")
     if not verify:
         root.mkdir(parents=True, exist_ok=False)
     files = {"settings.json": record(root, "settings.json", options, verify)}
@@ -103,17 +109,28 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, ver
         comparison={k: v for k, v in pair.items() if k != "changes"} if pair is not None else None,
         status=pair["status"] if pair is not None else runs["baseline"]["status"],
     )
+    if sheet is not None:
+        summary["sheet_set"] = daylight_plots.issue(root, register, results, options, pair, files, verify)
     record(root, "daylight.json", dict(**summary, files=files), verify)
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "daylight.json"]))
 
 
-def run(source, scenario, settings, out, *, frame, compare=None, epw=None, blender=None):
+def run(source, scenario, settings, out, *, frame, compare=None, epw=None, blender=None, sheet=None):
     return _audit(
-        source, scenario, settings, out, frame=frame, compare=compare, epw=epw, blender=blender, verify=False
+        source,
+        scenario,
+        settings,
+        out,
+        frame=frame,
+        compare=compare,
+        epw=epw,
+        blender=blender,
+        sheet=sheet,
+        verify=False,
     )
 
 
-def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None, blender=None):
+def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None, blender=None, sheet=None):
     return _audit(
         source,
         scenario,
@@ -123,5 +140,6 @@ def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None
         compare=compare,
         epw=epw,
         blender=blender,
+        sheet=sheet,
         verify=True,
     )

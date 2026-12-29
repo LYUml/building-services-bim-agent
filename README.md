@@ -90,6 +90,7 @@ building-services-bim-agent/
 │   │   ├── model_details/              Key plans, duct tags and centre spacing
 │   │   ├── model_schedules/            Plan references, A3 tables and CSVs
 │   │   ├── glazing_sheets/             Wall elevations and optional analysis sheets
+│   │   ├── daylight_sheets/            Workplane maps and sampling checks
 │   │   └── dwelling_sheets/            Room sections, access plans and air duty
 │   ├── roomair/                        Survey-based indoor systems
 │   │   ├── optimization/               Sizing, annual replay and room comfort
@@ -263,6 +264,8 @@ The synthetic example verifies against the selected source and scenario.
 Before ranking window options, [check the daylight calculation](docs/simulation/DAYLIGHT_REVIEW.md).
 Use `bsa moosas daylight` to verify the actual optical mesh, refine the rays
 and grid, and compare two saved models at the same workplane positions.
+Add a [sheet register](docs/simulation/DAYLIGHT_REVIEW.md#issue-a-daylight-drawing-set) for
+[linked A3 plans](docs/evidence/model-readback/daylight.pdf), DXFs and a point index.
 For [independent EnergyPlus checks](docs/simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation),
 run `bsa moosas install-annual` on a host with Ubuntu 24.04 in WSL.
 Include `--annual` on both commands below to check the actual window geometry,
