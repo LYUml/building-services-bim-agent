@@ -43,6 +43,55 @@ def test_common_and_separate_cooling_studies(tmp_path, monkeypatch):
     assert brief["_room_cool_c"] == {f"Z00{i}": 25.5 for i in (1, 2, 3, 4, 6)}
 
 
+def test_matched_controls_depend_on_recorded_temperatures_not_candidate_numbers(monkeypatch):
+    from itertools import product
+
+    procedure = runpy.run_path(str(BENCHMARK / "controls.py"))["compare_partitions"]
+    heat, cool = (22.8, 23.), (24., 24.5, 24.75, 25., 25.5)
+    table = {}
+    for h in product(heat, repeat=7):
+        for a, b in product(cool, repeat=2):
+            # Reward both independent groups. A warmer setting in room 1 is compulsory.
+            h_score = sum(x != target for x, target in zip(h, (23., *([22.8] * 6))))
+            c_score = int(a != 24.5) + int(b != 24.)
+            loss = h_score + 10 * c_score
+            reading = dict(id=str(len(table)), electricity_kwh=100, primary=loss, sensitivity=0,
+                           independent=loss, common=loss, by_room=[(loss, 0)] + [(0, 0)] * 6)
+            table[h, (a, a, a, a, b, a, b)] = reading, dict(feasible=h[0] == 23.)
+    monkeypatch.setitem(procedure.__globals__, "observe", lambda pair: pair[0])
+    report = procedure(table)
+    rows = report["matched"]
+    assert [r["total"] for r in rows] == [10, 640, 50, 3200]
+    assert [r["feasible"] for r in rows] == [5, 320, 25, 1600]
+    assert [r["selected"]["primary"] for r in rows] == [16, 10, 6, 0]
+    assert report["comfort_under_cap"]["primary"] == rows[-1]["selected"]
+    table.popitem()
+    with pytest.raises(ValueError, match="partition"):
+        procedure(table)
+
+
+def test_matching_across_studies_requires_identical_observations_and_input_files(tmp_path):
+    compare = runpy.run_path(str(BENCHMARK / "controls.py"))["compare"]
+    record = dict(metrics={"load": 12.0}, failures=[], feasible=True, score=1.)
+    left, right = tmp_path / "a", tmp_path / "b"
+    for path in (left, right):
+        (path / "base").mkdir(parents=True)
+        for name in ("base/in.idf", "plan.json", "zones.csv"):
+            (path / name).write_text("record")
+    key = ((23.,) * 7, (24.5,) * 7)
+    first, second = {key: (left, record)}, {key: (right, deepcopy(record))}
+    assert compare(first, second, 1) == 1
+    with pytest.raises(ValueError, match="physical assignments"):
+        compare(first, second, 2)
+    second[key][1]["metrics"]["load"] += 1
+    with pytest.raises(ValueError, match="metrics"):
+        compare(first, second, 1)
+    second[key][1]["metrics"]["load"] = 12.
+    (right / "base/in.idf").write_text("changed")
+    with pytest.raises(ValueError, match="in.idf"):
+        compare(first, second, 1)
+
+
 def test_evidence_uses_each_declared_control_once():
     targets = runpy.run_path(str(BENCHMARK / "check.py"))["setpoints"]
     source = dict(

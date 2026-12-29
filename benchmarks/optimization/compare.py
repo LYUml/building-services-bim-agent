@@ -335,7 +335,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 cases = {first: cases[first], "equipment": comparison, **cases}
                 break
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
-    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions"):
+    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions", "zoning"):
         source = Path(__file__).with_name(module + ".js").read_text(encoding="utf8")
         template = template.replace(f"/* {module} */", source)
     payload = json.dumps(dict(cases=cases, surveys=surveys), ensure_ascii=True, allow_nan=False, separators=(",", ":"))

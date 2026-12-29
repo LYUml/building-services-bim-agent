@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from .. import workspace
 from ..readback.codec import load_json
 from ..source_refs import file_hash
-from . import benchmark
+from . import benchmark, option_rules
 from .policy import assess, keys, validate
 from .regret import Regret
 from .search import Frontier, objective_values, solve
@@ -47,7 +47,7 @@ def _history(saved):
 def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exclusions=None, compare_to=None):
     fields = {"schema", "source", "objectives", "additional_constraints"}
     if isinstance(preferences, dict):
-        fields.update({"fixed_choices", "priority_order", "criterion"} & preferences.keys())
+        fields.update({"fixed_choices", "equal_choices", "priority_order", "criterion"} & preferences.keys())
     if isinstance(preferences, dict) and "ledger_sha256" in preferences:
         fields.add("ledger_sha256")
         if not digest or preferences["ledger_sha256"] != digest:
@@ -55,10 +55,8 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
     keys(preferences, fields, "Decision")
     if preferences["schema"] != "bsa.decision/1":
         raise ValueError("Expected bsa.decision/1")
-    fixed = preferences.get("fixed_choices", {})
-    if not isinstance(fixed, dict) or any(k not in domain.variables or v not in domain.variables[k]
-                                          for k, v in fixed.items()):
-        raise ValueError("Fixed choices must use declared variable and option IDs")
+    required = option_rules.rules(preferences, domain.variables)
+    matched = screened = 0
     policy = dict(search=saved["policy"]["search"], source=preferences["source"],
                   objectives=preferences["objectives"], constraints=preferences["additional_constraints"])
     validate(policy, domain)
@@ -83,8 +81,10 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
     available = {k: {option: 0 for option in options} for k, options in domain.variables.items() if len(options) > 1}
     blocked = Counter()
     for row in saved["candidates"]:
-        conflicts = [f"fixed choice {k} = {option}" for k, option in sorted(fixed.items())
-                     if row["choices"][k] != option]
+        conflicts = [option_rules.reason(rule) for rule in required if not option_rules.matches(row["choices"], rule)]
+        if not conflicts:
+            matched += 1
+            screened += int(row["feasible"] and row["id"] not in screened_out)
         if conflicts:
             exclusions[row["id"]] = exclusions.get(row["id"], []) + conflicts
         problems = assess(policy, domain.units, dict(metrics=row["metrics"], failures=[], details={}))
@@ -123,6 +123,10 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )
+    if required:
+        size = option_rules.space_size(domain.variables, required)
+        result["choice_filter"] = dict(space_size=size, evaluated_count=matched, all_observed=size == matched,
+                                       screened_count=screened)
     if compare_to is not None:
         from .effects import explain
 
@@ -130,7 +134,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
     if not eligible:
         from .conflicts import diagnose
 
-        result["infeasibility"] = diagnose(saved, screened_out, policy["constraints"], fixed)
+        result["infeasibility"] = diagnose(saved, screened_out, policy["constraints"], required)
     if regret is not None:
         result["regret"] = regret.summary(ranked)
     if benchmark_budget is not None:

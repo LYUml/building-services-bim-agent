@@ -38,6 +38,7 @@ function setupChoices(){
  $("release").onclick=()=>{releaseChoices();compute()};
 }
 function releaseChoices(){
+ clearLinks();
  for(const {select} of locks)select.value="";
 }
 function applyChoices(rows){
@@ -58,6 +59,6 @@ function applyChoices(rows){
  }
  $("lockTitle").textContent="固定部分设计"+(fixed.length?" · 已固定 "+fixed.length+" 项":"");
  $("forced").textContent=forced.length?(study.search_complete?"满足当前条件的方案都采用":"已评估的可选方案都采用")+forced.join("、")+"。":"";
- $("release").disabled=!fixed.length;
+ $("release").disabled=!fixed.length&&!preference.equal_choices;
  return allowed;
 }

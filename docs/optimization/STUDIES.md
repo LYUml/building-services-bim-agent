@@ -190,6 +190,41 @@ and C00002 used the least electricity. This epsilon-constraint approach
 can select points that a positive weighted sum misses on a nonconvex front.
 The two limits are illustrative and apply only to this study.
 
+### Compare common and independent setpoints
+
+Use `equal_choices` to make a set of variables take the same option ID
+while leaving the common setting open to optimization. For example, the
+[common cooling decision](../../examples/optimization/dwelling-uniform-cooling.json)
+adds this field to compare both groups at a shared cooling temperature.
+
+```json
+{"equal_choices": [["cooling.remaining", "cooling.warm_limit"]]}
+```
+
+```powershell
+bsa reselect runs/seasonal-zones examples/optimization/dwelling-uniform-cooling.json --compare-to C00896 --indoor-height-model inputs/building.json
+```
+
+The example binds the electricity ceiling to the recorded C00896 value on
+this grid. Recalculate the reference for any other study. Option IDs must
+have the same meaning in the variables you choose to link. Equality compares
+IDs directly, regardless of their position in the options list. It does
+not infer equivalence from a dimension, label or unit. Linked variables
+may still take different values from other groups.
+
+For an existing system, combine `equal_choices` with `fixed_choices`
+to hold one of the shared options. The `choice_filter` record counts
+the possible assignments after both restrictions, the number evaluated
+and the remaining number after original checks, requested mounting screens
+and room protection. The decision's `feasible_count` includes additional
+metric limits too. Groups can overlap. The size calculation intersects
+the allowed IDs across each connected group and multiplies the resulting
+counts. A contradictory lock can give an empty set. None of these
+restrictions modifies the original search history.
+
+See the [matched control comparison](../../benchmarks/optimization/README.md#value-of-separate-controls)
+for a comparison with the same temperature options in all four cases.
+
 ### Explain a change in performance
 
 To compare the selected design with a recorded ID from the same study,

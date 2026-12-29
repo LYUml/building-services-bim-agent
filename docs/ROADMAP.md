@@ -16,7 +16,11 @@ duct sizing with lighting and HVAC, room-by-room controls, pressure uncertainty,
 strict priorities and regret under uncertain weights. The
 [equipment comparison](optimization/STUDIES.md#compare-equipment-and-controls-together)
 keeps product-specific mounting limits and can protect comfortable hours
-in every served room against a reference design. Current search bounds apply
+in every served room against a reference design. A
+[matched control study](../benchmarks/optimization/README.md#value-of-separate-controls)
+can link or separate heating and cooling settings under the same annual
+electricity ceiling. Recorded observations can also explain conflicting
+limits and the metric changes from a named reference. Search bounds apply
 to explicit finite catalogues. Site calibration, system topology, equipment
 availability and construction readiness still require project evidence.
 

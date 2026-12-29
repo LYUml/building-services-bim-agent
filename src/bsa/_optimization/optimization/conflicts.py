@@ -1,9 +1,12 @@
 """Explain an empty decision on the observed rows, with original screens held fixed."""
 
 
+from . import option_rules
+
+
 def _matches(rule, row):
-    if "variable" in rule:
-        return row["choices"][rule["variable"]] == rule["option"]
+    if "metric" not in rule:
+        return option_rules.matches(row["choices"], rule)
     value = row["metrics"][rule["metric"]]
     return value <= rule["value"] if rule["op"] == "<=" else value >= rule["value"]
 
@@ -26,9 +29,12 @@ def _witness(rows, mask, rule):
     """A witness is only evidence of a limit, never a selection or an accepted design."""
     if not mask:
         return None
-    if "variable" in rule:
+    if "metric" not in rule:
         first = rows[(mask & -mask).bit_length() - 1]
-        return dict(count=mask.bit_count(), candidate_id=first["id"], option=first["choices"][rule["variable"]])
+        witness = dict(count=mask.bit_count(), candidate_id=first["id"])
+        if "variable" in rule:
+            return dict(witness, option=first["choices"][rule["variable"]])
+        return dict(witness, options={k: first["choices"][k] for k in rule["variables"]})
     # Retain evaluation order on exact ties. Compare the observed values directly.
     metric = rule["metric"]
     best = min if rule["op"] == "<=" else max
@@ -39,7 +45,7 @@ def _witness(rows, mask, rule):
                 gap=abs(observed - rule["value"]))
 
 
-def diagnose(saved, screened_out, limits, fixed):
+def diagnose(saved, screened_out, limits, required):
     """Find one inclusion-minimal conflict, without modifying any decision or study."""
     rows = [r for r in saved["candidates"] if r["feasible"] and r["id"] not in screened_out]
     status = "decision_conditions" if rows else "required_screens" if saved["feasible_count"] else "original_checks"
@@ -49,7 +55,7 @@ def diagnose(saved, screened_out, limits, fixed):
         return report
 
     rules = [dict(constraint_index=i, **rule) for i, rule in enumerate(limits)]
-    rules.extend(dict(variable=k, option=v) for k, v in sorted(fixed.items()))
+    rules.extend(required)
     # Bit i identifies row i. A limit is redundant if removing it leaves the
     # intersection empty. The witness for any retained limit survives all
     # subsequent removals, so one pass suffices for inclusion minimality.

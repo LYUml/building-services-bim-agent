@@ -402,6 +402,30 @@ and maximum of all 8,760 hourly native SQL values per room and mode.
 The thermostat examples assume these setpoints can be implemented. Actual
 controller resolution, sensor accuracy and deadbands require confirmation.
 
+### Value of separate controls
+
+The 384-choice example uses three cooling temperatures. To isolate the
+value of separate setpoints with all five cooling temperatures available,
+start from the 3,200-choice study and impose only equality of the recorded
+option IDs. The viewer has controls to link the seven heating variables,
+the two cooling variables, or both. The four comparison buttons minimize
+primary outside or unavailable room-hours under the recorded electricity
+of C00896. Ties use electricity. The reference uses 23°C heating and 24.5°C
+cooling throughout. No installation costs enter this comparison.
+
+```powershell
+bsa reselect "$root/seasonal-zones" examples/optimization/dwelling-uniform-cooling.json --compare-to C00896 --indoor-height-model "$root/swiss-inputs/building.json"
+python benchmarks/optimization/controls.py "$root"
+```
+
+The [independent check](controls.py) reads the actual zone schedules,
+groups them by temperature and recomputes each selection. It needs all five
+completed AC026 studies under the same parent, with `cooling-check`,
+`seasonal`, `seasonal-zones`, `low-static` and `low-static-full` as
+directory names. It also compares the input IDF, plan, zone rows, failures
+and complete recorded metrics wherever control settings coincide.
+Run the per-study checker and full engine replay as well.
+
 ### Air speed and comfort
 
 The 384-choice study admitted 160 designs, including 24 on the original

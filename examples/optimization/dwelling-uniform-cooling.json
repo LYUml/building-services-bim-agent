@@ -1,0 +1,13 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Keep one common cooling option across both groups. Retain seven independent heating controls. Minimize primary discomfort at or below the simulated annual electricity of the uniform 23 and 24.5 degree reference for this example only.",
+  "equal_choices": [["cooling.remaining", "cooling.warm_limit"]],
+  "priority_order": ["awake_discomfort_h", "electricity_kwh"],
+  "objectives": {
+    "awake_discomfort_h": {"sense": "min", "unit": "h", "weight": 1, "scale": 100},
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "weight": 1, "scale": 500}
+  },
+  "additional_constraints": [
+    {"metric": "electricity_kwh", "op": "<=", "value": 13573.064602630711, "unit": "kWh", "source": "AC026 seasonal-zones C00896 in the documented Swiss Dwellings example. Use a fresh project-specific bound for another model or weather file."}
+  ]
+}

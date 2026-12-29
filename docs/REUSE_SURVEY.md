@@ -124,6 +124,16 @@ maxima of 20 metrics. The API and CLI agreed across a second decision
 and an empty selection. The eight observations for the dwelling's
 uniform-cooling comparison also yielded matching order averages.
 
+The [shared control checks](optimization/STUDIES.md#compare-common-and-independent-setpoints)
+use existing option IDs and intersect sets in connected groups of variables.
+The local counting algorithm matched explicit enumeration in 100 tests of
+overlapping groups and fixed options. A common heating restriction on the
+384-choice grid left six combinations. Three passed the original screens
+and two remained under the reference electricity cap. The viewer, local
+MCP and direct inspection agreed. The separate [control checker](../benchmarks/optimization/controls.py)
+uses zone temperatures to compare matched studies independently of the
+optimizer's option IDs.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

@@ -76,7 +76,13 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #questions[hidden]{display:none}
 #questions a{color:#105c55;background:#fff;border:1px solid #ccdcd6;border-radius:6px;padding:5px 10px;text-decoration:none;font-size:14px}
 #questions a:hover,#questions a:focus-visible{background:#e0efe9;border-color:#08766c}
-#effects{margin-top:16px}
+#effects,#zoning{margin-top:16px}
+#equalSettings{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+#equalSettings label{margin-top:5px}
+#zoning p{margin:9px 0;color:var(--weak);font-size:14px}
+#zoningTable{min-width:830px}
+#zoningTable th,#zoningTable td{white-space:normal}
+#zoningTable button{white-space:nowrap;color:var(--accent)}
 #effectMetric{max-width:100%}
 #effectTitle{margin-top:10px}
 #effectStatus,#effectNote{font-size:14px;color:var(--weak);margin-top:7px}
@@ -202,6 +208,11 @@ summary{cursor:pointer;color:var(--accent)}
 <button id="pressureReserve" class="secondary" hidden>试加 5 Pa 最低余压限制</button>
 <button id="conflictExample" class="secondary" hidden>改用三项互相冲突的示例条件</button>
 <p class="hint">留空即可保留原要求。每次调整只比较已算过且通过原检查的方案。</p>
+<div id="equalSettings" hidden>
+<h3>共用设定温度</h3>
+<label class="flex"><input type="checkbox" id="uniformHeating">七室供暖设定相同</label>
+<div id="uniformCoolLabel"><label class="flex"><input type="checkbox" id="uniformCooling">两组制冷设定相同</label></div>
+</div>
 <details id="lockPanel"><summary id="lockTitle">固定部分设计</summary>
 <p class="hint">每个选项后的数字是保留其余条件时，可选的方案数。</p>
 <div id="choices"></div>
@@ -221,6 +232,12 @@ summary{cursor:pointer;color:var(--accent)}
 <div id="links" class="flex"></div><div id="built"></div><p id="note" hidden></p>
 </section>
 </div>
+<section id="zoning" hidden>
+<h2>分区控制能改善多少？</h2>
+<p id="zoningBasis"></p>
+<div class="scroll"><table id="zoningTable"></table></div>
+<p>表中各行共用同一批模拟，组合有重叠。点击编号将载入对应设定并清除其余附加限制。表格始终保留原来的四组对照，不随上方调整而变化。分区只表示能否单独设定温度，未计控制器和安装成本。</p>
+</section>
 <section id="spatial" hidden>
 <div class="flex between"><h2 id="maptitle"></h2>
 <select id="setpointMap" aria-label="着色所用的设定温度" hidden>
@@ -458,6 +475,7 @@ function init(){
    if(pressure){pressure.input.value=5;compute();$("headline").scrollIntoView({block:"center"})}
  };
  setupChoices();
+ controlStudy();
  switches();
  budgetAnalysis();
  compute();
@@ -537,13 +555,13 @@ function compute(){
       (mode==="sensitivity"||r.outside<=ref[k].outside)&&(mode==="primary"||r.alternate<=ref[k].alternate)));
  }
  const candidates=screened.filter(row=>rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
- eligible=applyChoices(candidates);
+ eligible=applyChoices(linkedRows(candidates));
  for(const row of eligible){
    row.vec=Object.keys(objectives).map(k=>row.metrics[k]*(objectives[k].sense==="min"?1:-1));
    row.total=!single&&settings.every(s=>+s.slider.value===0)?row.score:Object.values(objectives).reduce((v,g,i)=>v+row.vec[i]/g.scale*g.weight,0);
  }
  const sourceFront=new Set(study.pareto_ids);
- const pool=single||rules.length||preference.fixed_choices||preference.room_comfort?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
+ const pool=single||rules.length||preference.fixed_choices||preference.equal_choices||preference.room_comfort?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
  if(regret&&pool.length){
    const goals=Object.values(objectives);
    const ideal=goals.map((_,i)=>Math.min(...pool.map(row=>row.vec[i])));
@@ -659,6 +677,7 @@ function compute(){
 /* choices */
 /* conflicts */
 /* effects */
+/* zoning */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;
@@ -768,14 +787,7 @@ $("reset").onclick=resetCase;$("case").onchange=resetCase;
 $("mode").onchange=compute;
 $("setpointMap").onchange=spatial;
 $("protection").onchange=compute;
-$("comfortCap").onclick=()=>{
- if(!uniformReference)return;
- releaseChoices();
- baseline=uniformReference;$("reference").value=baseline.id;
- $("mode").value="order/"+$("comfortMeasure").value+"/electricity_kwh";$("protection").value="";
- for(const {k,input} of extra)input.value=k==="electricity_kwh"?baseline.metrics.electricity_kwh:"";
- compute();$("headline").scrollIntoView({block:"center"});
-};
+$("comfortCap").onclick=()=>useCap();
 $("protectEnergy").onclick=()=>{
  if(!uniformReference)return;
  releaseChoices();

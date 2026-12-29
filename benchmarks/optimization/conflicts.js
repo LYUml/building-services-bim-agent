@@ -25,6 +25,13 @@ function showConflict(screened,rules,bad){
    closest:rows=>rows[0].id+" · 可用 "+optionName(k,rows[0].choices[k])
   });
  }
+ for(const group of preference.equal_choices||[]){
+  tests.push({
+   label:equalLabel(group),
+   pass:r=>equalSetting(r,group),
+   closest:rows=>rows[0].id+" · "+[...new Set(group.map(k=>optionName(k,rows[0].choices[k])))].join(" / ")
+  });
+ }
  const without=(set,item)=>screened.filter(r=>set.every(t=>t===item||t.pass(r)));
  let core=tests.slice();
  for(const t of tests)if(!without(core,t).length)core=core.filter(x=>x!==t);

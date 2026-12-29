@@ -187,6 +187,13 @@ compares two equipment families with seven independent heating controls.
 Mounting checks can remove every option in one family. Try the
 [per-room protection rule](examples/optimization/dwelling-protect.json)
 to see how a building-wide comfort target can hide losses in one bedroom.
+The [matched control study](benchmarks/optimization/README.md#value-of-separate-controls)
+compares four ways to share heating and cooling setpoints under one electricity
+ceiling. Use [equal choices](docs/optimization/STUDIES.md#compare-common-and-independent-setpoints)
+for controls that have to move together. When no option survives,
+`bsa reselect` can show a conflicting set of limits. For a selected design,
+`--compare-to C00001` explains the contribution of each changed variable
+when all intermediate combinations have been evaluated and pass the required checks.
 
 Start with [`bsa readback layout`](docs/energy/ROOMAIR_DELIVERY.md#design-before-annual-analysis)
 to size rooms, reopen the models and issue a design load schedule without

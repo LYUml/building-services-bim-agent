@@ -120,7 +120,8 @@ can use the derived counts as objectives or upper limits.
 
 After all required checks, each added bound and each option lock describes
 a subset of the remaining candidate IDs. If their intersection is empty,
-visit the bounds in input order and then the locks in variable-name order.
+visit the bounds in input order, the locks in variable-name order and the
+shared settings in the order of their groups.
 Discard a condition whenever the remaining intersection is still empty.
 Otherwise at least one row satisfies all the other remaining conditions.
 That row continues to satisfy them as more conditions are discarded. At
