@@ -130,6 +130,22 @@ specifies a source, one or more objectives and a list of additional constraints.
 Use metric names and units from the ledger. Optionally bind the decision to one
 run with `ledger_sha256`, the SHA-256 of the original `search.json`.
 
+When comparing several decisions, check the same inventory once.
+
+```powershell
+bsa reselect runs/ternary --also examples/optimization/dwelling-regret.json examples/optimization/dwelling-pressure.json
+```
+
+The first result uses the original policy or the optional positional decision
+file. Each extra file produces its own result in `comparisons`, in argument
+order. The first result determines the CLI exit code. Inspect `selected_id`
+in every result. A valid decision with no eligible choice can appear alongside
+successful ones. All decisions share the inventory, requested mounting checks
+and optional benchmark budget. Each decision starts with its own priorities
+and additional conditions. MCP accepts `also` as a list of relative paths
+on `bsa_reselect_design`. Evidence is reused only within this request. A
+changed file or a mismatched ledger prevents returning the comparison.
+
 Use the optional `fixed_choices` mapping to keep a design decision unchanged
 and optimize the remaining choices. For example, add
 `"fixed_choices": {"duct.oa1": "D200", "duct.west": "D140"}` to a decision
@@ -459,5 +475,25 @@ The comparison counts apply after original failures and mounting screens,
 before further decision conditions. See `feasible_count` for the final
 intersection. The reference may be known in advance for a budget test.
 The test assumes its performance is already available.
+
+### Vary both heating and cooling
+
+The [seasonal examples](../../benchmarks/optimization/README.md#heating-and-cooling-together)
+keep the building, AC026 system, weather and hard comfort requirements
+fixed. In the most detailed example, each of seven rooms can choose its
+heating temperature. Two separate groups can each choose a cooling
+temperature. The group assignments are explicit. Changing any thermostat
+requires a fresh annual calculation with that combination. The two group
+partitions may differ. See the
+[room-air evaluator](../energy/ROOMAIR_OPTIMIZATION.md) for the underlying
+load and setpoint checks.
+
+The viewer offers two useful decisions on a completed study. One minimizes
+electricity with per-room protection. The other caps annual electricity at
+the exact simulated use for uniform heating at 23°C and cooling at 24.5°C,
+then minimizes primary outside or unavailable room-hours, breaking ties by
+electricity. The cap applies to that study alone. This preset allows changes
+in the distribution of comfort within the original room limits. Check both
+air-speed columns and each room's change before using the selection.
 
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

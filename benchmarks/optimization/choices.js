@@ -5,10 +5,13 @@ function variableName(key){
   "duct.supply":"成套风管","duct.north":"北支管","duct.south":"南支管","duct.trunk":"主风管",
   "duct.oa1":"第一段主风管","duct.oa2":"第二段主风管","duct.west":"办公室支管","duct.east":"东室支管",
   "duct.annex":"附室支管","heating.sensitive":"Z001 供暖","heating.other_bedrooms":"其余卧室供暖","heating.shared":"客厅及餐厅供暖"};
- return labels[key]||(key.startsWith("heating.")?key.slice(8)+" 供暖":key);
+ const extra={"heating.all":"统一供暖","cooling.warm_limit":"Z005、Z007 制冷","cooling.remaining":"其余五室制冷"};
+ return labels[key]||extra[key]||(key.startsWith("heating.")?key.slice(8)+" 供暖":key);
 }
 function optionName(k,v){
  if(k.startsWith("duct.")&&/^D[0-9]+$/.test(v))return v.slice(1)+" mm";
+ const kind=k.split(".")[0];
+ if(study.thermostats?.[kind]?.[v]!=null)return study.thermostats[kind][v]+"°C";
  if(k.startsWith("heating"))return (room?({warm:23,base:22.8,reference:22})[v]:(v==="base"?20:18))+"°C";
  if(k==="cooling")return (room?(v==="base"?24.5:25.5):(v==="base"?24:26))+"°C";
  const lookup={"duct.supply":{base:"基准",compact:"紧凑",medium:"中等",small:"小管径"},

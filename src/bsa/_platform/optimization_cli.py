@@ -8,6 +8,8 @@ def configure(sub):
     decision = sub.add_parser("reselect", help="Apply new priorities to admissible trials of a saved study")
     decision.add_argument("run_dir", type=Path)
     decision.add_argument("preferences", type=Path, nargs="?", help="Decision JSON, defaults to existing priorities")
+    decision.add_argument("--also", type=Path, nargs="+", metavar="DECISION",
+                          help="Compare additional independent decisions using the same checked inventory")
     decision.add_argument("--benchmark-budget", type=int,
                           help="Measure this many adaptive trials against a fully evaluated catalogue")
     decision.add_argument("--indoor-height-model", type=Path, metavar="SURVEY",
@@ -36,7 +38,7 @@ def reselect(args):
     try:
         report = decision.reselect(args.run_dir, args.preferences, benchmark_budget=args.benchmark_budget,
                                    indoor_height_model=args.indoor_height_model,
-                                   alternative_roomair=args.alternative_roomair)
+                                   alternative_roomair=args.alternative_roomair, also=args.also)
     except (TypeError, KeyError) as exc:
         raise ValueError(f"Invalid optimization data: {exc}") from exc
     print(json.dumps(report, indent=2, allow_nan=False))

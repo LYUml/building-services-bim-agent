@@ -152,11 +152,13 @@ summary{cursor:pointer;color:var(--accent)}
 <p class="hint">载入示例条件，最低照度 500 lx，有人时温差积分 ≤ 1 K·h。将清除现有附加限制和固定项。</p></div>
 <div id="roomPreset" hidden>
 <button class="green" id="protectEnergy">每间房主工况都不变差，再选最省电的方案</button>
-<p class="hint">按钮会清除其余附加限制和固定项。下方可单独调整保护条件。</p>
-<label for="protection">逐房间对比统一供暖 23°C</label>
+<button class="secondary" id="comfortCap">保持用电上限，优先减少不舒适时间</button>
+<p class="hint">两项预设均以统一供暖 23°C、制冷 24.5°C 为参照，清除其余附加限制和固定项。可单独修改下方条件。</p>
+<label for="protection">逐房间保护条件</label>
 <select id="protection">
 <option value="">只保留原有舒适要求</option>
 <option value="primary">主工况 0.1 m/s 各房均不变差</option>
+<option value="sensitivity">较高风速 0.2 m/s 各房均不变差</option>
 <option value="both">两种风速下各房均不变差</option>
 </select>
 <p class="hint" id="protectBasis"></p>
@@ -188,7 +190,11 @@ summary{cursor:pointer;color:var(--accent)}
 </section>
 </div>
 <section id="spatial" hidden>
-<div class="flex between"><h2 id="maptitle"></h2><div class="flex hint" id="maplegend"></div></div>
+<div class="flex between"><h2 id="maptitle"></h2>
+<select id="setpointMap" aria-label="着色所用的设定温度" hidden>
+<option value="heat">按供暖温度着色</option><option value="cool">按制冷温度着色</option>
+</select>
+<div class="flex hint" id="maplegend"></div></div>
 <div id="maps"></div><p id="mapnote" class="hint"></p>
 </section>
 <section>
@@ -237,6 +243,9 @@ const delta=v=>(v>0?"+":"")+fmt(v);
 const labels={
  "integrated":"三室联合设计 · 照明、风管与温控","binary":"住宅 · FDXM 七区供暖，双档穷举",
  "equipment":"住宅 · 两套机组与七区温控联合选择",
+ "seasonal-zones":"住宅 · 七区供暖与两组制冷联合选择",
+ "seasonal":"住宅 · 七区供暖与统一制冷",
+ "cooling-check":"住宅 · 统一供暖和制冷的十组试算",
  "low-static":"住宅 · AC026 七区供暖，双档穷举",
  "low-static-full":"住宅 · AC026 七区供暖，三档穷举",
  "branches":"三室联合设计 · 五段风管独立选径、照明与温控",
@@ -277,22 +286,25 @@ function describe(row){
  }
  if(c.lighting)parts.push(({dense:"34 盏密布",distributed:"17 盏分散布置",linear:"17 盏线性布置",base:"照明 12 W/m²",efficient:"照明 6 W/m²"})[c.lighting]||c.lighting);
  if(room){
-   const family=c.system||(folder.startsWith("low-static")?"AC026":"FDXM");
+   const family=c.system||study.family;
    parts.push(family+" · "+(c.equipment==="minimum"?"按负荷选的容量档":"放大一档"));
  }
  if(c.heating)parts.push("供暖 "+(room?({warm:23,base:22.8,reference:22})[c.heating]:(c.heating==="base"?20:18))+"°C");
  const byHeat={};
  for(const [key,v] of Object.entries(c)){
    if(!key.startsWith("heating."))continue;
-   const id=key.slice(8),z=({sensitive:"Z001",other_bedrooms:"其余卧室",shared:"客厅和餐厅"})[id]||id;
+   const id=key.slice(8),z=({sensitive:"Z001",other_bedrooms:"其余卧室",shared:"客厅和餐厅",all:"全部房间"})[id]||id;
    (byHeat[v]??=[]).push(z);
  }
  for(const v of ["warm","base","reference"])if(byHeat[v])parts.push(byHeat[v].join("、")+" 供暖 "+({warm:23,base:22.8,reference:22})[v]+"°C");
- if(c.cooling)parts.push("制冷 "+(room?(c.cooling==="base"?24.5:25.5):(c.cooling==="base"?24:26))+"°C");
+ for(const [k,v] of Object.entries(c)){
+   if(k==="cooling"||k.startsWith("cooling."))parts.push(variableName(k)+" "+optionName(k,v));
+ }
  return parts.join(" · ");
 }
 function init(){
  $("zoomFront").checked=false;
+ $("setpointMap").value="heat";
  folder=$("case").value;study=cases[folder];room=study.evaluator==="roomair";air=study.evaluator==="air";
  goals=Object.keys(study.policy.objectives);baseline=study.candidates[0];extra=[];settings=[];
  axes=air?[goals.find(k=>k.includes("kwh")),"duct_surface_m2"]:["electricity_kwh",room?"awake_discomfort_h":"occupied_discomfort_kh"];
@@ -303,8 +315,9 @@ function init(){
    const initial=row===baseline;
    if(!row.feasible&&!initial)continue;
    const heat=Object.entries(row.choices).filter(([k])=>k.startsWith("heating."));
-   const uniform=heat.length&&heat.every(([,v])=>v==="warm");
-   if(uniform&&row.feasible&&study.rooms&&(row.choices.system==="AC026"||folder.startsWith("low-static")))uniformReference=row;
+   const uniform=heat.length&&heat.every(([,v])=>v==="warm")&&Object.entries(row.choices)
+      .every(([k,v])=>!k.startsWith("cooling")||v==="base");
+   if(uniform&&row.feasible&&study.rooms&&(row.choices.system==="AC026"||study.family==="AC026"))uniformReference=row;
    if(study.candidates.length>500&&!initial&&!uniform&&row.id!==shortcut&&row.id!==study.selected_id&&!study.pareto_ids.includes(row.id))continue;
    const label=initial?"原基准":uniform?"七区供暖 23°C":row.id===shortcut?"整套选径的首选":row.id===study.selected_id?"原首选":visible(row,axes[0])+" "+units(axes[0])+" · "+visible(row,axes[1])+" "+units(axes[1]);
    const option=add(ref,"option",row.id+" · "+label);option.value=row.id;
@@ -453,10 +466,10 @@ function compute(){
  if(regret)preference.criterion="minimax_regret";
  let candidates=bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
  if(uniformReference&&$("protection").value){
-   const both=$("protection").value==="both",ref=study.rooms[uniformReference.id];
-   preference.room_comfort={reference:uniformReference.choices,checks:both?["primary","sensitivity"]:["primary"]};
+   const mode=$("protection").value,ref=study.rooms[uniformReference.id];
+   preference.room_comfort={reference:uniformReference.choices,checks:mode==="both"?["primary","sensitivity"]:[mode]};
    candidates=candidates.filter(row=>Object.entries(study.rooms[row.id]).every(([k,r])=>
-      r.outside<=ref[k].outside&&(!both||r.alternate<=ref[k].alternate)));
+      (mode==="sensitivity"||r.outside<=ref[k].outside)&&(mode==="primary"||r.alternate<=ref[k].alternate)));
  }
  eligible=applyChoices(candidates);
  for(const row of eligible){
@@ -684,7 +697,16 @@ function openCase(){
 }
 $("reset").onclick=init;$("case").onchange=()=>{history.replaceState(null,"","#"+$("case").value);init()};
 $("mode").onchange=compute;
+$("setpointMap").onchange=spatial;
 $("protection").onchange=compute;
+$("comfortCap").onclick=()=>{
+ if(!uniformReference)return;
+ releaseChoices();
+ baseline=uniformReference;$("reference").value=baseline.id;
+ $("mode").value="order/awake_discomfort_h/electricity_kwh";$("protection").value="";
+ for(const {k,input} of extra)input.value=k==="electricity_kwh"?baseline.metrics.electricity_kwh:"";
+ compute();$("headline").scrollIntoView({block:"center"});
+};
 $("protectEnergy").onclick=()=>{
  if(!uniformReference)return;
  releaseChoices();

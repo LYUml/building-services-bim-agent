@@ -36,10 +36,12 @@ def register(server, host: Session):
     def bsa_reselect_design(
         run_dir: str, preferences: str | None = None, benchmark_budget: int | None = None,
         indoor_height_model: str | None = None, alternative_roomair: str | None = None,
+        also: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Revise priorities or compare two matched dwelling equipment studies using the original survey."""
+        """Rank a study or two matched room-air studies. Pass also for independent decisions on one inventory."""
         return host.invoke("bsa.optimization.decision.reselect", host.local(run_dir),
                            host.local(preferences) if preferences is not None else None,
+                           also=[host.local(p) for p in also] if also is not None else None,
                            benchmark_budget=benchmark_budget,
                            alternative_roomair=host.local(alternative_roomair) if alternative_roomair is not None else None,
                            indoor_height_model=host.local(indoor_height_model) if indoor_height_model is not None else None)

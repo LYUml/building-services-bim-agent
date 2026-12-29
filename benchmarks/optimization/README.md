@@ -305,6 +305,51 @@ and 24 comfortable hours. The stricter two-speed condition thus changes
 the decision. The exported viewer conditions and read-only MCP decisions
 agreed on all three rows.
 
+### Heating and cooling together
+
+Generate the separate AC026 studies once and run each in its own new
+directory. The commands below use the original building, EPW and engine from
+the [matched comparison](#matched-equipment). They can require several
+hours and about 70 GB of local evidence. Reduce the worker count for hosts
+with limited memory.
+
+```powershell
+python benchmarks/optimization/zoned.py "$root/seasonal-groups" --seasonal
+foreach ($case in 'cooling-check','seasonal','seasonal-zones') {
+  $study = @("$root/seasonal-groups/$case.json", '--annual', "$root/seasonal-groups/$case-config.json",
+             '--model', "$root/swiss-inputs/building.json", '--epw', "$root/swiss-inputs/Zurich.epw",
+             '--energyplus', $engine, '--workers', 8)
+  bsa optimize @study --out "$root/$case"
+  bsa optimize @study --verify "$root/$case"
+  python benchmarks/optimization/check.py "$root/$case" "$root/seasonal-groups/$case.json"
+}
+python benchmarks/optimization/compare.py "$root/seasonal.html" seasonal-zones seasonal cooling-check --building "$root/swiss-inputs/building.json"
+```
+
+All three use 22.8 or 23°C heating. The initial ten trials used uniform
+heating and uniform cooling at 24, 24.5, 24.75, 25 and 25.5°C. Three met
+both speed checks. With heating at 23°C, moving cooling from 24.5 to 24°C
+reduced primary outside or unavailable room-hours from 2,170 to 1,429
+and increased electricity from 13,573.06 to 13,829.56 kWh. With cooling
+at 25.5°C, Z005 and Z007 failed the primary comfort floor. Their performance
+motivated the next group assignment.
+
+* `seasonal` permits individual heating and one cooling setpoint chosen
+  among the three temperatures that kept a feasible uniform trial. It
+  covers 384 choices.
+* `seasonal-zones` gives Z005 and Z007 a shared cooling control and the
+  other five rooms a second control. Both groups can use any of the
+  original **five** cooling temperatures, including the two excluded
+  from the narrower test. With seven binary heating decisions, this
+  gives 2⁷ × 5² = 3,200 choices. Other room partitions and intermediate
+  controller settings remain outside this grid.
+
+The independent checker reconstructs the setpoints from the variable
+mapping, joins each room to the schedule and checks the number, minimum
+and maximum of all 8,760 hourly native SQL values per room and mode.
+The thermostat examples assume these setpoints can be implemented. Actual
+controller resolution, sensor accuracy and deadbands require confirmation.
+
 ### Review drawings
 
 The optical selection C00014 and robust air selection C00023 were reopened

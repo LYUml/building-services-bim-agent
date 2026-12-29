@@ -91,7 +91,7 @@ class Protection:
         )
 
 
-def protect(saved, rule, locate, blocked):
+def protect(saved, rule, locate, blocked, *, cache=None):
     """Keep the comparison independent of additional user bounds, weights and locks."""
     if saved["evaluator"] != "roomair":
         raise ValueError("Per-room comfort requires a roomair study")
@@ -106,13 +106,21 @@ def protect(saved, rule, locate, blocked):
     if len(matches) != 1:
         raise ValueError("Reference must identify one evaluated choice passing the study and mounting screens")
     reference, = matches
-    basis, limits = read_rooms(locate(reference["id"]), reference)
+    data = {} if cache is None else cache
+
+    def evidence(row):
+        uid = row["id"]
+        if uid not in data:
+            data[uid] = read_rooms(locate(uid), row)
+        return data[uid]
+
+    basis, limits = evidence(reference)
     report = Protection(reference, checks, basis, {reference["id"]: limits}, {}, Counter())
     for row in rows:
         uid = row["id"]
         if uid == reference["id"]:
             continue
-        current, actual = read_rooms(locate(uid), row)
+        current, actual = evidence(row)
         if current != basis:
             raise ValueError("Different rooms, inputs or comfort assumptions in the same decision")
         report.observations[uid] = actual

@@ -16,10 +16,10 @@ from bsa.source_refs import file_hash
 
 if __package__:
     from .links import dwelling
-    from .zoned import CASES, LOW_STATIC, catalogue
+    from .zoned import CASES, LOW_STATIC, SEASONS, catalogue
 else:
     from links import dwelling
-    from zoned import CASES, LOW_STATIC, catalogue
+    from zoned import CASES, LOW_STATIC, SEASONS, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
 PROBLEMS = {"integrated": "coupled", "branches": "branches", "coupled-current": "coupled", "annual-current": "annual",
@@ -42,7 +42,7 @@ def context(name, folder, saved):
         scope = json.loads((base / "result.json").read_bytes())["details"]["scope"]
         origin = json.loads((base / "source.json").read_bytes())
         original = json.loads((EXAMPLES / "optimization/roomair-config.json").read_bytes())
-        if name in CASES or name in LOW_STATIC:
+        if name in CASES or name in LOW_STATIC or name in SEASONS:
             spec, original = catalogue(name)
             if saved["policy"] != spec["policy"]:
                 raise ValueError("Different zoning decision or search budget")
@@ -112,7 +112,7 @@ def room_values(folder, saved, outlines):
                 item = outlines[z["room_id"]]
                 if z["floor"] != item["floor"] or z["use"] != item["use"] or z["zone"] in items:
                     raise ValueError("Inconsistent zone key or usage")
-                items[z["zone"]] = dict(room=z["room_id"], heat=float(z["heat_c"]),
+                items[z["zone"]] = dict(room=z["room_id"], heat=float(z["heat_c"]), cool=float(z["cool_c"]),
                     primary=float(z["comfort_fraction"]), sensitivity=float(z["sensitivity_fraction"]),
                     outside=counts[z["zone"]]["primary"], alternate=counts[z["zone"]]["sensitivity"])
         if len(items) != 7 or sum(x["outside"] for x in items.values()) != row["metrics"]["awake_discomfort_h"]:
@@ -285,7 +285,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
     if len(linked) != len(dwellings) or not linked.keys() <= set(studies):
         raise ValueError("Specify each linked dwelling study once")
     for name in studies:
-        if name not in {*PROBLEMS, *CASES, *LOW_STATIC} or name in cases:
+        if name not in {*PROBLEMS, *CASES, *LOW_STATIC, *SEASONS} or name in cases:
             raise ValueError("Use unique documented example directory names")
         folder = output.parent / name
         if folder.resolve().parent != output.parent:
@@ -295,6 +295,10 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
         rates = exchange_rates([index[k] for k in saved["pareto_ids"]], saved["policy"]["objectives"])
         case = dict(saved, digest=digest, exchange_rates=rates, credit=context(name, folder, saved),
                     trace=progression(saved, index, domain))
+        if saved["evaluator"] == "roomair":
+            config = json.loads((folder / saved["baseline_id"] / "source.json").read_bytes())["configuration"]
+            case["thermostats"] = {k: config["options"][k] for k in ("heating", "cooling")}
+            case["family"] = "AC026" if name in LOW_STATIC or name in SEASONS else "FDXM"
         if "optics" in saved["inputs"]:
             case["grids"] = sensor_grids(folder, saved)
         if name == "branches":

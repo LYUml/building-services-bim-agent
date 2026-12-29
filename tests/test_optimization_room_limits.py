@@ -107,6 +107,44 @@ def test_explicit_evaluated_reference_and_recognized_speeds_required(example):
         room_limits.protect(load_json(root / "search.json"), rule, None, {"C00001": ["height"]})
 
 
+def test_compare_multiple_policies_reuses_evidence_without_sharing_exclusions(example, monkeypatch):
+    root, path, prefs = example
+    both = path.parent / "both.json"
+    empty = path.parent / "locked.json"
+    dump_json(path, prefs)
+    strict = dict(prefs, room_comfort=dict(prefs["room_comfort"], checks=["primary", "sensitivity"]))
+    dump_json(both, strict)
+    dump_json(empty, dict(strict, fixed_choices={"heating": "B"}))
+    options = [None, both, empty, path]
+    expected = [decision.reselect(root, p, benchmark_budget=4) for p in options]
+    assert [r["selected_id"] for r in expected] == ["C00002", "C00001", None, "C00003"]
+    scanned, inspected = [], []
+    inventory, rooms = decision._manifest, room_limits.read_rooms
+
+    def record_inventory(directory):
+        scanned.append(directory)
+        return inventory(directory)
+
+    def record_zone(folder, row):
+        inspected.append(row["id"])
+        return rooms(folder, row)
+
+    monkeypatch.setattr(decision, "_manifest", record_inventory)
+    monkeypatch.setattr(room_limits, "read_rooms", record_zone)
+    result = decision.reselect(root, also=options[1:], benchmark_budget=4)
+    comparisons = result.pop("comparisons")
+    assert [result, *comparisons] == expected
+    assert scanned == [root.resolve()] and sorted(inspected) == ["C00001", "C00002", "C00003"]
+    for invalid in ([], "path", [None], {}):
+        with pytest.raises(ValueError, match="nonempty list"):
+            decision.reselect(root, also=invalid)
+    with pytest.raises(ValueError, match="permitted workspace"):
+        decision.reselect(root, also=[root.parent / "missing.json"])
+    path.write_text(json.dumps(dict(prefs, ledger_sha256="wrong")))
+    with pytest.raises(ValueError, match="different optimization ledger"):
+        decision.reselect(root, also=[both, path])
+
+
 def test_changed_room_assignments_and_missing_hours_are_rejected(example):
     root, path, prefs = example
     path.write_text(json.dumps(prefs))

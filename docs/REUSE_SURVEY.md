@@ -89,6 +89,15 @@ separate primary room limits retained four and limits at both speeds
 retained one. Decisions exported from the example viewer reproduced all
 three selections in the read-only MCP worker.
 
+The [seasonal study](../benchmarks/optimization/README.md#heating-and-cooling-together)
+reuses the room-air evaluator's separate heating and cooling partitions.
+The independent verifier expands both control mappings and reads the native
+SQL temperature extrema and hour counts. All ten uniform trials and two
+additional checks with separate controls matched. Supplying multiple decisions
+through `--also` shares the checked inventory within one read-only call.
+The 256-choice equipment comparison reproduced the four separate outputs
+for original weights, regret, pressure reserve and per-room protection.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

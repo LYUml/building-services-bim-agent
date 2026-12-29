@@ -15,6 +15,40 @@ SEPARATE = {f"Z{i:03d}": [f"Z{i:03d}"] for i in range(1, 8)}
 CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (SEPARATE, 128),
          "ternary": (SEPARATE, 3 ** len(SEPARATE))}
 LOW_STATIC = {"low-static": "binary", "low-static-full": "ternary"}
+SEASONS = ("cooling-check", "seasonal", "seasonal-zones")
+COOLING_GROUPS = {"warm_limit": ["Z005", "Z007"], "remaining": ["Z001", "Z002", "Z003", "Z004", "Z006"]}
+
+
+def seasons(name):
+    """Compare common cooling with separate controls for rooms sensitive to warm settings."""
+    study, config = alternative("low-static")
+    if name == "cooling-check":
+        config["heating_groups"] = {"all": list(SEPARATE)}
+        config["options"]["cooling"] = dict(base=24.5, c24=24., c2475=24.75, c25=25., relaxed=25.5)
+        config["source"] = (
+            "Exploratory uniform cooling sensitivity for seven rooms at 24, 24.5, 24.75, 25 and 25.5 C, "
+            "with uniform 22.8 or 23 C heating. The original design targets, equipment and room screens "
+            "apply. Thermostat settings remain assumptions."
+        )
+    elif name == "seasonal":
+        config["options"]["cooling"] = dict(c24=24., base=24.5, c2475=24.75)
+        config["source"] += (
+            " Compare 24, 24.5 and 24.75 C cooling as study assumptions. These setpoints retained at least "
+            "one choice in the uniform screening run. Other setpoints remain outside this catalogue."
+        )
+    else:
+        config["options"]["cooling"] = dict(c24=24., base=24.5, c2475=24.75, c25=25., relaxed=25.5)
+        config["cooling_groups"] = deepcopy(COOLING_GROUPS)
+        config["source"] += (
+            " The exploratory uniform run at 23 C heat and 25.5 C cool missed the primary comfort floor "
+            "in Z005 and Z007. Give those two rooms a common cooling control and the other five a second "
+            "control. Test all five exploratory cooling settings in both groups, including those that "
+            "failed in the uniform run. This is one assumed partition."
+        )
+    heating = len(config["options"]["heating"]) ** len(config["heating_groups"])
+    cooling = len(config["options"]["cooling"]) ** len(config.get("cooling_groups", ["all"]))
+    study["policy"]["search"] = dict(method="exact", max_evaluations=heating * cooling)
+    return study, config
 
 
 def alternative(name):
@@ -37,6 +71,8 @@ def alternative(name):
 
 
 def catalogue(name):
+    if name in SEASONS:
+        return seasons(name)
     if name in LOW_STATIC:
         return alternative(name)
     groups, budget = CASES[name]
@@ -67,13 +103,20 @@ def catalogue(name):
     return study, config
 
 
-def prepare(folder, *, low_static=False):
+def prepare(folder, *, low_static=False, seasonal=False):
     folder = Path(folder).resolve()
+    if low_static and seasonal:
+        raise ValueError("Choose one control study series")
     if not workspace.intake_output(folder):
         raise ValueError("Use a fresh directory in the selected project")
     folder.mkdir(parents=True, exist_ok=False)
-    for name in (LOW_STATIC if low_static else CASES):
+    selected = SEASONS if seasonal else LOW_STATIC if low_static else CASES
+    for name in selected:
         study, config = catalogue(name)
+        if name == "cooling-check":
+            dump_json(folder / (name + "-config.json"), config)
+            dump_json(folder / (name + ".json"), study)
+            continue
         # Keep the physical neighbour order used by the adaptive solver.
         with (folder / (name + "-config.json")).open("x", encoding="utf8") as stream:
             json.dump(config, stream, indent=2, allow_nan=False)
@@ -83,6 +126,8 @@ def prepare(folder, *, low_static=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--low-static", action="store_true", help="Prepare the AC026 two- and three-setting studies")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--low-static", action="store_true", help="Prepare the AC026 two- and three-setting studies")
+    group.add_argument("--seasonal", action="store_true", help="Prepare studies varying both heating and cooling")
     args = parser.parse_args()
-    prepare(args.folder, low_static=args.low_static)
+    prepare(args.folder, low_static=args.low_static, seasonal=args.seasonal)

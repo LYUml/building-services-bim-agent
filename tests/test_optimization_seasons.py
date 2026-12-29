@@ -1,0 +1,93 @@
+"""Test an explicit two-season decision space and independent native thermostat checks."""
+
+from copy import deepcopy
+from math import prod
+import runpy
+import sqlite3
+
+import pytest
+
+from bsa import workspace
+from bsa.readback.codec import load_json
+
+BENCHMARK = workspace.ROOT / "benchmarks" / "optimization"
+
+
+def test_common_and_separate_cooling_studies(tmp_path, monkeypatch):
+    from bsa.roomair.optimization import choices, zones
+
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    prepare = runpy.run_path(str(BENCHMARK / "zoned.py"))["prepare"]
+    folder = tmp_path / "seasonal"
+    prepare(folder, seasonal=True)
+    with pytest.raises(ValueError, match="one control study series"):
+        prepare(tmp_path / "invalid", seasonal=True, low_static=True)
+    for name, size in [("cooling-check", 10), ("seasonal", 384), ("seasonal-zones", 3200)]:
+        study = load_json(folder / f"{name}.json")
+        cfg = load_json(folder / f"{name}-config.json")
+        choices.validate(cfg)
+        rooms = [dict(key=f"Z{j:03d}") for j in range(1, 8)]
+        zones.validate(cfg, rooms)
+        expanded = zones.expand(cfg, cfg["options"])
+        assert prod(len(options) for options in expanded.values()) == size
+        assert study["policy"]["search"] == dict(method="exact", max_evaluations=size)
+        assert cfg["options"]["heating"] == dict(base=22.8, warm=23)
+        assert cfg["baseline"] == dict(heating="base", cooling="base", equipment="minimum")
+    assert cfg["cooling_groups"]["warm_limit"] == ["Z005", "Z007"]
+    assert len(expanded) == 10 and len(cfg["options"]["cooling"]) == 5
+    selected = zones.expand(cfg, cfg["baseline"])
+    selected["cooling.remaining"] = "relaxed"
+    selected["heating.Z005"] = "warm"
+    brief, rank = choices.resolve(cfg, selected)
+    assert rank == 0 and brief["_room_heat_c"] == {"Z005": 23}
+    assert brief["_room_cool_c"] == {f"Z00{i}": 25.5 for i in (1, 2, 3, 4, 6)}
+
+
+def test_evidence_uses_each_declared_control_once():
+    targets = runpy.run_path(str(BENCHMARK / "check.py"))["setpoints"]
+    source = dict(
+        configuration=dict(options=dict(cooling=dict(high=25.5, base=24.5), heating=dict(base=23.0)),
+                           cooling_groups={"small": ["Z001"], "other": ["Z002"]}),
+        zone_ids=dict(Z001="101", Z002="102"), heat_c=23., cool_c=24.5,
+        cooling_c_by_zone=dict(Z001=25.5, Z002=24.5),
+        choices={"cooling.small": "high", "cooling.other": "base", "heating": "base"},
+    )
+    zones = [dict(room_id="101", zone="Z001", heat_c=23, cool_c=25.5),
+             dict(room_id="102", zone="Z002", heat_c=23, cool_c=24.5)]
+    values = targets(source, zones)
+    assert len(values) == 4
+    assert values["Z001", "Zone Thermostat Cooling Setpoint Temperature"] == 25.5
+    with pytest.raises(ValueError, match="Z001 cooling"):
+        targets(source, [dict(zones[0], cool_c=24.5), zones[1]])
+    changed = deepcopy(source)
+    changed["configuration"]["cooling_groups"]["other"].append("Z001")
+    with pytest.raises(ValueError, match="group rooms"):
+        targets(changed, zones)
+    with pytest.raises(ValueError, match="group temperatures"):
+        targets(dict(source, cooling_c_by_zone={"Z001": 25.5}), zones)
+
+
+def test_native_thermostat_requires_each_hour_and_rejects_one_mismatched_value():
+    check = runpy.run_path(str(BENCHMARK / "check.py"))["thermostat_series"]
+    db = sqlite3.connect(":memory:")
+    try:
+        db.executescript("""
+            CREATE TABLE ReportDataDictionary(ReportDataDictionaryIndex, KeyValue, Name, Units, ReportingFrequency);
+            CREATE TABLE ReportData(ReportDataDictionaryIndex, TimeIndex, Value);
+            CREATE TABLE Time(TimeIndex, Interval, WarmupFlag, EnvironmentPeriodIndex);
+            CREATE TABLE EnvironmentPeriods(EnvironmentPeriodIndex, EnvironmentType);
+            INSERT INTO EnvironmentPeriods VALUES(1,3);
+            INSERT INTO ReportDataDictionary VALUES(1,'Z001','Zone Thermostat Cooling Setpoint Temperature','C','Hourly');
+        """)
+        db.executemany("INSERT INTO Time VALUES(?,60,0,1)", ((h,) for h in range(8760)))
+        db.execute("INSERT INTO ReportData SELECT 1,TimeIndex,24.5 FROM Time")
+        expected = {("Z001", "Zone Thermostat Cooling Setpoint Temperature"): 24.5}
+        check(db, expected)
+        db.execute("UPDATE ReportData SET Value=25.5 WHERE TimeIndex=4")
+        with pytest.raises(ValueError, match="maximum"):
+            check(db, expected)
+        db.execute("UPDATE ReportData SET Value=24.5,TimeIndex=5 WHERE TimeIndex=4")
+        with pytest.raises(ValueError, match="Incomplete"):
+            check(db, expected)
+    finally:
+        db.close()

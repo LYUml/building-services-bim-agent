@@ -151,62 +151,81 @@ def read_study(run_dir):
     return saved, inventory["search.json"], domain
 
 
+def _preference(path):
+    if path is None:
+        return None, None
+    path = Path(path).resolve()
+    if not workspace.allowed(path) or not path.is_file():
+        raise ValueError("Expected preference file in a permitted workspace")
+    return path, file_hash(path)
+
+
 def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_height_model=None,
-             alternative_roomair=None):
-    """Validate inventory and search, retain original exclusions, then apply a new policy."""
-    screen, exclusions, source = None, None, None
-    if preference_file is not None:
-        path = Path(preference_file).resolve()
-        if not workspace.allowed(path) or not path.is_file():
-            raise ValueError("Expected preference file in a permitted workspace")
-        source = file_hash(path)
+             alternative_roomair=None, also=None):
+    """Read each study once, then evaluate independent preferences over the same checked evidence."""
+    if also is not None and (not isinstance(also, list) or not also or any(p is None for p in also)):
+        raise ValueError("Supply a nonempty list of additional decision files")
+    requests = [_preference(p) for p in [preference_file, *(also or [])]]
     if alternative_roomair is not None and indoor_height_model is None:
         raise ValueError("Supply the original survey for both equipment mounting checks")
-    saved, digest, domain = read_study(run_dir)
+    root = Path(run_dir).resolve()
+    saved, digest, domain = read_study(root)
+    screen, exclusions = None, {}
     if alternative_roomair is not None:
         from . import equipment
 
-        other, other_digest, _ = read_study(alternative_roomair)
-        studies = [(Path(run_dir).resolve(), saved, digest), (Path(alternative_roomair).resolve(), other, other_digest)]
+        alternate = Path(alternative_roomair).resolve()
+        other, other_digest, _ = read_study(alternate)
+        studies = [(root, saved, digest), (alternate, other, other_digest)]
         saved, domain, digest, sources, origins, exclusions = equipment.combine(studies, indoor_height_model)
+        folders = {"primary": root, "alternative": alternate}
     elif indoor_height_model is not None:
         from .mounting import screen as check_height
 
-        screen, exclusions = check_height(Path(run_dir).resolve(), saved, indoor_height_model)
-    if preference_file is None:
-        original = saved["policy"]
-        preferences = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
-                           objectives=original["objectives"], additional_constraints=[])
-    else:
-        preferences = load_json(path)
-        _same(file_hash(path), source, "preferences during decision")
-    ranking = preferences
-    protection = None
-    if isinstance(preferences, dict) and "room_comfort" in preferences:
-        from .room_limits import protect
+        screen, exclusions = check_height(root, saved, indoor_height_model)
 
-        root = Path(run_dir).resolve()
+    def locate(uid):
+        if alternative_roomair is None:
+            return root / uid
+        origin = origins[uid]
+        return folders[sources[origin["system"]]["study"]] / origin["candidate_id"]
+
+    room_evidence = {}
+
+    def decide(path, source):
+        if path is None:
+            original = saved["policy"]
+            preferences = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
+                               objectives=original["objectives"], additional_constraints=[])
+        else:
+            preferences = load_json(path)
+            _same(file_hash(path), source, "preferences during decision")
+        ranking = preferences
+        protection = None
+        blocked = exclusions
+        if isinstance(preferences, dict) and "room_comfort" in preferences:
+            from .room_limits import protect
+
+            ranking = dict(preferences)
+            protection = protect(saved, ranking.pop("room_comfort"), locate, exclusions, cache=room_evidence)
+            blocked = {**exclusions, **protection.exclusions}
+        result = _rank(saved, ranking, domain, digest, benchmark_budget=benchmark_budget, exclusions=blocked)
+        if protection is not None:
+            result.update(decision=preferences, room_comfort=protection.summary(result["selection"]))
+        if screen is not None:
+            result["indoor_height"] = screen
         if alternative_roomair is not None:
-            folders = {"primary": root, "alternative": Path(alternative_roomair).resolve()}
+            result["equipment_comparison"] = equipment.explain(result, sources, origins)
+        if result["selection"] and saved["policy"]["search"]["method"] == "factored":
+            from .factored import evidence
 
-        def locate(uid):
-            if alternative_roomair is None:
-                return root / uid
-            origin = origins[uid]
-            return folders[sources[origin["system"]]["study"]] / origin["candidate_id"]
+            result["selection_evidence"] = evidence(root, saved, result["selection"])
+        return dict(result, ledger_sha256=digest, preferences_sha256=source)
 
-        ranking = dict(preferences)
-        protection = protect(saved, ranking.pop("room_comfort"), locate, exclusions or {})
-        exclusions = {**(exclusions or {}), **protection.exclusions}
-    result = _rank(saved, ranking, domain, digest, benchmark_budget=benchmark_budget, exclusions=exclusions)
-    if protection is not None:
-        result.update(decision=preferences, room_comfort=protection.summary(result["selection"]))
-    if screen is not None:
-        result["indoor_height"] = screen
-    if alternative_roomair is not None:
-        result["equipment_comparison"] = equipment.explain(result, sources, origins)
-    if result["selection"] and saved["policy"]["search"]["method"] == "factored":
-        from .factored import evidence
-
-        result["selection_evidence"] = evidence(Path(run_dir).resolve(), saved, result["selection"])
-    return dict(result, ledger_sha256=digest, preferences_sha256=source)
+    first, *comparisons = [decide(*request) for request in requests]
+    if comparisons:
+        first["comparisons"] = comparisons
+    for path, source in requests:
+        if path is not None:
+            _same(file_hash(path), source, "preferences during decision")
+    return first

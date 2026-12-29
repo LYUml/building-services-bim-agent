@@ -156,10 +156,62 @@ def dwelling(folder, row, sources):
     return failed
 
 
+def setpoints(source, zones):
+    """Expand each declared partition independently and check the recorded zone schedule."""
+    cfg = source["configuration"]
+    assigned = {z["zone"]: z["room_id"] for z in zones}
+    require(len(assigned) == len(zones) == len(set(assigned.values())), "Ambiguous zone or room")
+    targets = {}
+    for mode, key in (("heating", "heat_c"), ("cooling", "cool_c")):
+        options = cfg["options"][mode]
+        groups = cfg.get(mode + "_groups")
+        if groups is None:
+            common = options[source["choices"][mode]]
+            near(common, source[key], "common " + mode)
+            values = dict.fromkeys(assigned, common)
+        else:
+            members = [zone for group in groups.values() for zone in group]
+            require(sorted(members) == sorted(assigned) and source["zone_ids"] == assigned, "Wrong group rooms")
+            values = {zone: options[source["choices"][mode + "." + group]]
+                      for group, items in groups.items() for zone in items}
+            require(values == source[mode + "_c_by_zone"], "Wrong " + mode + " group temperatures")
+        for row in zones:
+            zone = row["zone"]
+            near(float(row[key]), values[zone], zone + " " + mode)
+            targets[zone, "Zone Thermostat " + mode.title() + " Setpoint Temperature"] = values[zone]
+    return targets
+
+
+def thermostat_series(db, targets):
+    """Each of the 8,760 observations must lie between its checked minimum and maximum."""
+    records = db.execute("""
+        SELECT v.KeyValue, v.Name, count(d.Value), count(DISTINCT d.TimeIndex), min(d.Value), max(d.Value)
+        FROM ReportData d JOIN ReportDataDictionary v USING(ReportDataDictionaryIndex)
+        JOIN Time t USING(TimeIndex)
+        JOIN EnvironmentPeriods e USING(EnvironmentPeriodIndex)
+        WHERE d.ReportDataDictionaryIndex IN (
+            SELECT ReportDataDictionaryIndex FROM ReportDataDictionary
+            WHERE Name IN ('Zone Thermostat Heating Setpoint Temperature',
+                           'Zone Thermostat Cooling Setpoint Temperature')
+              AND Units = 'C' AND ReportingFrequency = 'Hourly'
+        ) AND e.EnvironmentType = 3 AND t.Interval = 60 AND COALESCE(t.WarmupFlag, 0) = 0
+        GROUP BY v.KeyValue, v.Name
+    """).fetchall()
+    require({(z, name) for z, name, *_ in records} == set(targets), "Wrong native thermostat coverage")
+    for zone, name, count, unique, low, high in records:
+        require(count == unique == 8760, "Incomplete hourly thermostat data")
+        near(low, targets[zone, name], zone + " minimum " + name)
+        near(high, targets[zone, name], zone + " maximum " + name)
+
+
 def annual(folder, metrics, *, residential):
     # Check the native meter independently of both the optimizer and its energy adapter.
     path = (folder / "eplusout.sql").resolve()
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        if residential:
+            zones = rows(folder.parent / "zones.csv")
+            source = read(folder.parent / "source.json")
+            thermostat_series(db, setpoints(source, zones))
         series = db.execute("""
             SELECT t.Month, t.Day, t.Hour, d.Value
             FROM ReportData d JOIN ReportDataDictionary v USING(ReportDataDictionaryIndex)
@@ -174,19 +226,6 @@ def annual(folder, metrics, *, residential):
     near(math.fsum(s[3] for s in series) / 3600000, metrics["electricity_kwh"], "native electricity")
     near(max(s[3] for s in series) / 3600000, metrics["peak_electric_kw"], "hourly electrical peak")
     if residential:
-        zones = rows(folder.parent / "zones.csv")
-        source = read(folder.parent / "source.json")
-        cfg = source["configuration"]
-        if "heating_groups" in cfg:
-            room_heat = {zone: cfg["options"]["heating"][source["choices"]["heating." + group]]
-                         for group, members in cfg["heating_groups"].items() for zone in members}
-            require(room_heat == source["heating_c_by_zone"], "Wrong group temperatures")
-            require(source["zone_ids"] == {z["zone"]: z["room_id"] for z in zones}, "Wrong group rooms")
-        else:
-            room_heat = {z["zone"]: source["heat_c"] for z in zones}
-        for z in zones:
-            near(float(z["heat_c"]), room_heat[z["zone"]], "zone heating")
-            near(float(z["cool_c"]), source["cool_c"], "zone cooling")
         for key in ("comfort_fraction", "sensitivity_fraction"):
             near(min(float(z[key]) for z in zones), metrics["min_" + key], key)
         near(max(float(z["unmet_heating_h"]) + float(z["unmet_cooling_h"]) for z in zones),

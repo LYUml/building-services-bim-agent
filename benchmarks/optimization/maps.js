@@ -14,27 +14,30 @@ function swatch(color,label){
 function spatial(){
  const holder=clear("maps");
  clear("maplegend");
+ $("setpointMap").hidden=!room;
  $("spatial").hidden=!choice||(!study.rooms&&!study.grids);
  if($("spatial").hidden)return;
  holder.className=room?"":"optical";
  if(room)drawRooms(holder);else drawLux(holder);
 }
 function drawRooms(holder){
- $("maptitle").textContent="各房间的供暖设定 · "+choice.id;
+ const mode=$("setpointMap").value;
+ $("maptitle").textContent="各房间的"+(mode==="heat"?"供暖":"制冷")+"设定 · "+choice.id;
  const areas=surveys[study.inputs.model], current=study.rooms[choice.id],base=study.rooms[baseline.id];
  const byId=new Map(Object.keys(current).map(k=>[current[k].room,k]));
- const palette={23:"#efb184",22.8:"#89cdc0",22:"#9cbce1"};
+ const palette=mode==="heat"?{23:"#efb184",22.8:"#89cdc0",22:"#9cbce1"}:
+   {24:"#88b7dc",24.5:"#89cdc0",24.75:"#c2d99b",25:"#f3d887",25.5:"#efb184"};
  const uses={BEDROOM:"卧室",LIVING_ROOM:"客厅",DINING:"餐厅"};
- for(const t of [23,22.8,22])if(Object.values(current).some(v=>v.heat===t))swatch(palette[t],t+"°C");
+ for(const t of [...new Set(Object.values(current).map(r=>r[mode]))].sort((a,b)=>a-b))swatch(palette[t],t+"°C");
  swatch("#e1e6e1","未纳入服务范围");
  const levels=add(holder,"div",null,"levels"),list=add(holder,"div",null,"scroll");
  const table=add(list,"table");
- line(table,["房间","供暖","0.1 m/s","0.2 m/s","主工况 h","差值 h","高风速差值 h"],"th");
+ line(table,["房间","供暖 / 制冷 °C","0.1 m/s","0.2 m/s","主工况 h","差值 h","高风速差值 h"],"th");
  const entries={};
  for(const [key,r] of Object.entries(current)){
   const change=r.outside-base[key].outside,alt=r.alternate-base[key].alternate;
-  const tr=line(table,[key+" "+uses[areas[r.room].use],r.heat+"°C",fmt(r.primary*100)+"%",fmt(r.sensitivity*100)+"%",fmt(r.outside),delta(change),delta(alt)]);
-  tr.children[0].style.borderLeft="4px solid "+palette[r.heat];
+  const tr=line(table,[key+" "+uses[areas[r.room].use],r.heat+" / "+r.cool,fmt(r.primary*100)+"%",fmt(r.sensitivity*100)+"%",fmt(r.outside),delta(change),delta(alt)]);
+  tr.children[0].style.borderLeft="4px solid "+palette[r[mode]];
   if(r.sensitivity<.8)tr.children[3].className="warn";
   if(change>0)tr.children[5].className="warn";
   if(alt>0)tr.children[6].className="warn";
@@ -52,12 +55,12 @@ function drawRooms(holder){
   for(const [id,area] of Object.entries(areas).sort(([a],[b])=>Number(byId.has(a))-Number(byId.has(b)))){
    if(area.level!==z)continue;
    const k=byId.get(id),r=current[k];
-   const g=element(svg,"g",k?{tabindex:0,class:"selectable",role:"img","aria-label":k+" "+r.heat+" 度"}:{});
+   const g=element(svg,"g",k?{tabindex:0,class:"selectable",role:"img","aria-label":k+" 供暖 "+r.heat+" 度 制冷 "+r.cool+" 度"}:{});
    const d=area.rings.map(ring=>"M"+ring.map(p=>project(p).join(",")).join("L")+"Z").join(" ");
-   element(g,"path",{d,fill:k?palette[r.heat]:"#e1e6e1","fill-rule":"evenodd",stroke:k?"#34574f":"#aabcb5","stroke-width":k?1.1:.6});
+   element(g,"path",{d,fill:k?palette[r[mode]]:"#e1e6e1","fill-rule":"evenodd",stroke:k?"#34574f":"#aabcb5","stroke-width":k?1.1:.6});
    if(!k)continue;
    const [x,y]=project(area.center);
-   element(g,"title",{},k+" "+uses[area.use]+" · "+r.heat+"°C · "+r.outside+" h");
+   element(g,"title",{},k+" "+uses[area.use]+" · 供暖 "+r.heat+"°C · 制冷 "+r.cool+"°C · "+r.outside+" h");
    const text=element(g,"text",{x,y:y+4,"text-anchor":"middle",style:"font-weight:650;fill:#152f33;font-size:12.5px"},k);
    text.style.pointerEvents="none";
    g.onmouseenter=g.onfocus=()=>entries[k].classList.add("hover");

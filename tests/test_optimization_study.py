@@ -286,6 +286,18 @@ def test_cli_and_real_worker(project):
         for key in ("selection", "attainment", "regret", "pareto_ids"):
             assert revised[key] == json.loads(comparison.stdout)[key]
         _, original = await server.call_tool("bsa_reselect_design", dict(run_dir="worker"))
+        _, batch = await server.call_tool("bsa_reselect_design", dict(
+            run_dir="worker", also=["preferences.json", "regret.json"]))
+        changed, uncertain = batch.pop("comparisons")
+        assert batch == original and changed["selection"] == decision["selection"]
+        assert uncertain == revised
+        with pytest.raises(Exception, match="escapes selected project"):
+            await server.call_tool("bsa_reselect_design", dict(run_dir="worker", also=["../outside.json"]))
+        batch_cli = subprocess.run([sys.executable, "-B", "-m", "bsa.cli", "reselect", "cli",
+                                    "--also", "preferences.json", "regret.json"],
+                                   cwd=project, capture_output=True, text=True, timeout=60)
+        assert batch_cli.returncode == 0, batch_cli.stderr
+        assert json.loads(batch_cli.stdout)["comparisons"] == [changed, uncertain]
         assert original["selected_id"] == cli["selected_id"]
         assert original["preferences_sha256"] is None
         with pytest.raises(Exception, match="escapes selected project"):
