@@ -44,6 +44,17 @@ cases was below 1.1e-6 m. The branch decisions matched. The opt-in tests
 a 141 m³ room with a void and completed IFC to Blender to IFC on the public case.
 They also rejected a generic untagged scene. Only the tagged exchange is covered.
 
+The [MOOSAS](https://github.com/KLEGB/MOOSAS/tree/dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c/MoosasPy)
+room adapter reuses the existing Apache-2.0 geometry implementation, its
+[revision and file hashes](../src/bsa/_bim/moosas/upstream.json), BSA storey
+envelopes and XML/GEO reload checks. It adds portable room identity, explicit
+loss reporting, a separate void boundary check and point location using Shapely.
+XML inputs are checked with defusedxml 0.7.1. No new upstream sources were copied.
+Three projections of the same floor from a Revit receipt, IFC and a Blender scene
+each reopened 16 rooms, located 12 terminal points and returned room geometry to
+IFC4. Tests also covered a relocated bundle, changed GEO, a shaft with 46 m²
+net area versus 48 m² gross and overlapping rooms. No energy or airflow solver ran.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

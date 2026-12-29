@@ -34,6 +34,7 @@ runtimes and adapter code are configured by the host.
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
 | `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
+| `moosas` | Paired XML and GEO, or `model.moosas.json` | Room bundle and XML/GEO pairs | Closed vertical spaces. The host retains the original network separately. |
 
 Use the folder containing exactly one `capture.json` or `reopen.json` with the retained
 files. A bare RVT requires a separate Revit capture. The adapter reads either the air
@@ -104,6 +105,41 @@ Linked libraries, animated or modified objects, nonrigid transforms and damaged
 envelopes need a new export. The comparison allows 1e-5 m for stored positions
 and heights and 2e-6 for unit direction vectors. Large coordinate offsets may
 exceed that precision. Inspect the reported errors before further use.
+
+### MOOSAS
+
+The HVAC setup and the `rooms` extra include the pinned geometry dependencies.
+Use one of the supported input adapters with `--target moosas`. To import a
+standalone MOOSAS model, select the XML and keep the GEO of the same name beside it.
+
+```powershell
+bsa readback convert examples/model-readback/model.json --adapter exchange --target moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office-rooms
+bsa readback verify examples/model-readback/model.json runs/office-rooms --adapter exchange --target moosas --frame office-local --brief examples/model-readback/duties.json
+bsa readback convert runs/office-rooms/model.moosas.json --adapter moosas --target ifc --frame office-local --out runs/room-solids
+bsa readback inspect runs/office-rooms/rooms/1/recognition/recognized.xml --adapter moosas --frame office-local --out runs/native-room
+```
+
+Keep `model.moosas.json` and its `rooms/` folder together. Each numbered folder
+has a source `surfaces.geo` and a recognized `recognition/recognized.xml` and
+`recognition/recognized.geo`. The manifest binds these files and the source IDs.
+For a shaft, MOOSAS recognizes `outer-shell.geo`. BSA checks and restores closed
+void boundaries from the full source surfaces. Opening only the XML of such a
+room gives the gross enclosure. Use the bundle for the net area. Private
+`probe.json` and worker logs are diagnostic files and are unnecessary for transfer.
+
+The reader independently reopens the recognized pairs. `comparison.json` records
+footprint symmetric difference, boundary distance, floor and height errors, net
+areas, gross omissions and terminal point locations. The room adapter retains
+the storey workflow's 0.001 m geometry and 0.02 m² area limits. Missing boundary
+or height prevents export. If no native area was recorded, the report identifies
+the value derived from geometry. Points in voids, outside the room, on shared
+edges or in overlapping rooms are never silently assigned. A point location
+alone cannot establish the served zone.
+
+`spaces_only` means the room comparison met those limits. The target has no
+MEP graph, so target air review is `not_applicable`. Each pair is a distinct
+enclosure. Further work is needed to determine interzone surfaces, openings,
+constructions, loads and simulation inputs. This command does not run a solver.
 
 ## Read the evidence
 

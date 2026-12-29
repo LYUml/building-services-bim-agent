@@ -28,9 +28,17 @@ class Writer(Protocol):
     def __call__(self, model: Model, target: Path, *, host: Host) -> None: ...
 
 
+class Projection(Protocol):
+    """Compare a partial format against its supported subset and declare omissions."""
+
+    def __call__(self, source: Model, reopened: Observation) -> dict: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Adapter:
     read: Reader
     extension: str | None
     write: Writer | None = None
     precision: dict[str, float] = field(default_factory=dict)
+    projection: Projection | None = None
+    extra_inputs: tuple[str, ...] = ()

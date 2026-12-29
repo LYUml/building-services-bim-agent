@@ -131,6 +131,8 @@ IFC, tagged Blender scenes and portable JSON use the same
 [air checks](src/bsa/_air/observed_air.py).
 The [example](examples/model-readback/) includes a separate terminal schedule.
 Conversions reopen the saved file and report field differences and check results.
+Use the MOOSAS adapter to exchange closed room envelopes, check floor geometry
+and locate terminal insertion points. A room export reports the MEP data it omits.
 
 [Module guide in Chinese](docs/platform/MODULARITY.md) · [Supported workflows](docs/workflow/CANDIDATE_SUPPORT.md) · [HVAC review criteria](.agents/skills/mep-delivery-check/references/air-design.md) · [Upstream source records](docs/REUSE_SURVEY.md)
 

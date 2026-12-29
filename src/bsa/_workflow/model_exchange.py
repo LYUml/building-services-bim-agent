@@ -84,11 +84,15 @@ def _convert(root, target, source, assessment, brief, host, verify, files):
     reopened = read_model(target, path, frame=source.model.frame, host=host)
     if file_hash(path) != files[name]:
         raise ValueError("Converted file changed during inspection")
-    evaluated = _assess(reopened, brief)
+    evaluated = _assess(reopened, None if adapter.projection else brief)
     files["reopened.json"] = _record(root, "reopened.json", to_document(reopened.model), verify)
     files["reopened-quality.json"] = _record(root, "reopened-quality.json", evaluated, verify)
-    changes = compare(source.model, reopened.model, precision=adapter.precision)
-    if brief is not None:
+    changes = (
+        adapter.projection(source.model, reopened)
+        if adapter.projection
+        else compare(source.model, reopened.model, precision=adapter.precision)
+    )
+    if brief is not None and not adapter.projection:
         changes["same_air_decisions"] = _decisions(assessment) == _decisions(evaluated)
         if not changes["same_air_decisions"]:
             changes["status"] = "changed"
@@ -97,7 +101,7 @@ def _convert(root, target, source, assessment, brief, host, verify, files):
         file=name,
         status=changes["status"],
         differences=len(changes["differences"]),
-        air=_status(evaluated),
+        air="not_applicable" if adapter.projection else _status(evaluated),
         limitations=reopened.limitations,
     )
 
