@@ -205,6 +205,12 @@ for controls that have to move together. When no option survives,
 `--compare-to C00001` explains the contribution of each changed variable
 when all intermediate combinations have been evaluated and pass the required checks.
 
+The [hourly comfort check](docs/optimization/STUDIES.md#test-independently-varying-speeds)
+also tests a change in air speed at any awake hour. In one seven-room
+example, the [shared setpoint comparison](benchmarks/optimization/README.md#how-many-common-setpoints-retain-all-three-choices)
+finds the fewest groups of cooling commands that preserve three different
+priority choices. Rooms keep their individual sensing and control.
+
 Start with [`bsa readback layout`](docs/energy/ROOMAIR_DELIVERY.md#design-before-annual-analysis)
 to size rooms, reopen the models and issue a design load schedule without
 weather data. This uses the same room geometry, equipment and air checks

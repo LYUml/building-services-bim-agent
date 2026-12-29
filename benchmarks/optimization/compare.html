@@ -241,6 +241,11 @@ summary{cursor:pointer;color:var(--accent)}
 <label class="flex"><input type="checkbox" id="uniformHeating">七室供暖设定相同</label>
 <div id="uniformCoolLabel"><label class="flex"><input type="checkbox" id="uniformCooling">各组制冷设定相同</label></div>
 <div id="linkFiveLabel"><label class="flex"><input type="checkbox" id="linkFive">Z001、Z002、Z003、Z004、Z006 共用一个制冷设定</label></div>
+<div id="distributionLabel" hidden>
+<label for="distribution">五室部分共用制冷设定</label>
+<select id="distribution"></select>
+<p class="hint">数字对应房间编号。加号表示同组，斜线分隔不同组。可在逐时舒适表下查看能保留三种首选的分组。</p>
+</div>
 </div>
 <details id="lockPanel"><summary id="lockTitle">固定部分设计</summary>
 <p class="hint">每个选项后的数字是保留其余条件时，可选的方案数。</p>
@@ -295,6 +300,15 @@ summary{cursor:pointer;color:var(--accent)}
 <button class="secondary" data-key="improve">不限电 · 各室至少 80% 且主工况不舒适总数下降</button>
 <button class="secondary" data-key="gains">不限电 · 各室至少 80% 且两种风速的不舒适总数都下降</button>
 </div></div>
+<details id="sharing" hidden>
+<summary>哪些房间可以共用制冷设定？</summary>
+<p id="groupBasis"></p>
+<p>下表独立求解三种目标，均要求逐时变化下每室至少 80% 舒适。只在第一行限制用电。点击编号会套用表中的共同分组及目标，替换当前附加条件。</p>
+<div class="scroll"><table id="sharedPlans"></table></div>
+<p>比较五室全部 52 种分组。每一列表示有多少种分法仍允许对应方案的全部设定。末列要求同一分组能在三个目标之间分别切换。</p>
+<div class="scroll"><table id="groupCounts"></table></div>
+<p>这里只合并相同的设温指令。各室保留原有传感与独立调节。实际分区、接线、控制器成本及响应仍需核实。</p>
+</details>
 <details id="duration" hidden>
 <summary>多保留一些风速变化的余地，需要多少用电？</summary>
 <p>从原筛查通过且年用电不超过统一参照的方案中选择。每室在任意时段换用较高风速，累计不超过指定小时数时仍须达到 80%。表内列出每个时长区间的最低年用电，若相同则选主工况不舒适时间更少的方案。</p>
@@ -568,6 +582,7 @@ function init(){
  controlStudy();
  commandTable();
  durationTable();
+ sharingTable();
  switches();
  budgetAnalysis();
  compute();
@@ -787,6 +802,7 @@ function compute(){
 /* controller */
  /* hourly */
  /* duration */
+ /* sharing */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;

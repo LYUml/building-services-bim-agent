@@ -1,0 +1,31 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Find the lowest electricity that protects every room under adverse speed switching and reduces aggregate primary discomfort from the uniform reference. Leave electricity unrestricted to measure any additional cost.",
+  "priority_order": [
+    "electricity_kwh"
+  ],
+  "objectives": {
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 1,
+      "weight": 1
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "min_hourly_speed_comfort_fraction",
+      "op": ">=",
+      "value": 0.8,
+      "unit": "1",
+      "source": "Extend the example 80 percent target to an adverse choice between the two speeds for every room-hour. Additional sensitivity only."
+    },
+    {
+      "metric": "awake_discomfort_h",
+      "op": "<=",
+      "value": 2169,
+      "unit": "h",
+      "source": "Improve on 2170 awake room-hours measured at 23 C heating and 24.5 C cooling in seasonal-zones C00896 by at least one whole room-hour."
+    }
+  ]
+}

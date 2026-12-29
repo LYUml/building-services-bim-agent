@@ -25,7 +25,9 @@ comfort requirements need. A separate [hourly check](optimization/STUDIES.md#tes
 uses aligned temperature histories to bound comfort if room air speed
 varies during the year. [Controller studies](../benchmarks/optimization/README.md#controller-resolution-and-hourly-speed)
 distinguish limiting available commands from simulating new setpoints.
-Recorded observations can also explain
+The [shared setpoint check](optimization/SEARCH.md#shared-setpoints-across-several-decisions)
+finds how many commands preserve several preferred designs while retaining
+the original room controls. Recorded observations can also explain
 conflicting limits and the metric changes from a named reference. Search bounds apply
 to explicit finite catalogues. Site calibration, system topology, equipment
 availability and construction readiness still require project evidence.

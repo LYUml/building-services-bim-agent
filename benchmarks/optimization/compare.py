@@ -370,7 +370,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 break
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
     for module in ("maps", "budget", "choices", "conflicts", "effects", "questions",
-                   "zoning", "comfort", "controller", "hourly", "duration"):
+                   "zoning", "comfort", "controller", "hourly", "duration", "sharing"):
         source = Path(__file__).with_name(module + ".js").read_text(encoding="utf8")
         template = template.replace(f"/* {module} */", source)
     if reading_copy:

@@ -117,6 +117,31 @@ viewer. Restricting the original 3,200 trials to [controller increments](../benc
 gave the same decisions in all nine viewer exports and both replay paths.
 New commanded temperatures require separate annual simulations.
 
+The [per-group option limits](energy/ROOMAIR_OPTIMIZATION.md#restrict-commands-by-thermostat-group)
+reuse the room-air controller partition and the existing baseline and
+device checks. Catalogue expansion and candidate validation share one
+set of option filters. The 256 generated assignments matched a separate
+enumeration of physical setpoints. The [hourly audit](../benchmarks/optimization/speed_audit.py)
+loads simulated readings by calendar date and variable, reuses
+the PMV and PPD kernel, and sorts marginal hourly losses. This independently
+checks the allowance calculation for every possible integer hour budget.
+In the 3,200-choice grid it covered all 800 performance passes plus the
+original reference row. The CLI and the separate calculation agreed on
+the best allowance of 285 hours per room.
+
+The [shared cooling comparison](../benchmarks/optimization/sharing.js)
+enumerates the 52 partitions of five rooms and reuses the existing
+`equal_choices` filter and decision export. The seven thermal zones
+and individual feedback loops stay in place. The browser and
+`bsa reselect` agreed on the admissible counts, selected IDs and full
+Pareto lists for all 156 partition and priority combinations. MCP
+replayed the same results. A separate enumeration assigned consecutive
+labels to groups as each first appeared. It checked both the count
+of options and the equalities in the actual thermostat inputs.
+Of 25 ways to divide the five rooms into three groups, only one
+retained the same three preferred designs under their respective
+priorities. None of the 15 two-group partitions did.
+
 The [empty-decision diagnostic](optimization/SEARCH.md#diagnosing-an-empty-intersection)
 uses intersections over the existing verified rows. A new solver would
 add a dependency for a finite set operation. Independent all-row checks,

@@ -1,12 +1,13 @@
 // A matched comparison uses one set of thermostat options and one reference meter.
 let heatingKeys=[],coolingKeys=[];
 const equalSetting=(row,keys)=>keys.every(k=>row.choices[k]===row.choices[keys[0]]);
-const equalLabel=keys=>keys[0].startsWith("heating.")?"七室供暖设定相同":keys.length===5?"其余五室共用一个制冷设定":"各组制冷设定相同";
+const equalLabel=keys=>keys[0].startsWith("heating.")?"七室供暖设定相同":keys.length===coolingKeys.length?"各组制冷设定相同":groupTitle([keys])+" 制冷设定相同";
 function linkedRows(rows){
  const groups=[];
  if($("uniformHeating").checked)groups.push(heatingKeys);
  if($("uniformCooling").checked)groups.push(coolingKeys);
  else if($("linkFive").checked)groups.push(coolingKeys.filter(k=>k!=="cooling.warm_limit"));
+ else if($("distribution").value)groups.push(...roomGroups[Number($("distribution").value)].filter(g=>g.length>1));
  if(!groups.length)return rows;
  preference.equal_choices=groups;
  return rows.filter(r=>groups.every(keys=>equalSetting(r,keys)));
@@ -16,6 +17,7 @@ function clearLinks(){
  $("uniformHeating").checked=false;
  $("uniformCooling").checked=false;
  $("linkFive").checked=false;
+ $("distribution").value="";
 }
 function useCap(heat=false,cool=false,step=""){
  if(!uniformReference)return;
@@ -36,8 +38,8 @@ function controlStudy(){
  heatingKeys=Object.keys(study.variables).filter(k=>k.startsWith("heating.")).sort();
  coolingKeys=Object.keys(study.variables).filter(k=>k.startsWith("cooling.")).sort();
  $("uniformHeating").onchange=compute;
- $("uniformCooling").onchange=()=>{if($("uniformCooling").checked)$("linkFive").checked=false;compute()};
- $("linkFive").onchange=()=>{if($("linkFive").checked)$("uniformCooling").checked=false;compute()};
+ $("uniformCooling").onchange=()=>{if($("uniformCooling").checked){$("linkFive").checked=false;$("distribution").value=""}compute()};
+ $("linkFive").onchange=()=>{if($("linkFive").checked){$("uniformCooling").checked=false;$("distribution").value=""}compute()};
  $("equalSettings").hidden=!uniformReference||heatingKeys.length<2;
  $("uniformCoolLabel").hidden=coolingKeys.length<2;
  $("linkFiveLabel").hidden=folder!=="room-cooling";

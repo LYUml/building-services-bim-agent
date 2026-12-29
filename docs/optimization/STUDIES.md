@@ -712,6 +712,14 @@ and both fixed-speed totals decrease by at least one room-hour relative
 to the uniform reference. It has no electricity cap. Adjust these values
 to your project's reference. Any required target or energy ceiling must
 be declared explicitly.
+The [primary-only improvement](../../examples/optimization/dwelling-hourly-improve.json)
+keeps the hourly floor but only requires the primary total to improve
+before minimizing electricity. To test how much independent control
+each of these priorities requires, use the [fixed grouping comparison](../../benchmarks/optimization/README.md#how-many-common-setpoints-retain-all-three-choices).
+Choose a partition in the viewer to bind physically compatible setpoints
+with `equal_choices`. Export and replay the decision against its original
+study. Rooms still have separate sensors and control loops.
+
 The original static speed metrics remain available in these decisions.
 Each `hourly_speed` record shows the selected and baseline hours, including
 the number of failures shared by both speed cases. The CLI and the MCP

@@ -1,5 +1,6 @@
 """Check per-group controller choices at search, sizing and readback boundaries."""
 
+from collections import Counter
 from copy import deepcopy
 from itertools import product
 from math import prod
@@ -8,6 +9,7 @@ import runpy
 import pytest
 
 from bsa import workspace
+from bsa.optimization import option_rules
 from bsa.readback.codec import load_json
 from bsa.roomair.optimization import choices, zones
 
@@ -81,3 +83,28 @@ def test_restriction_order_does_not_reorder_or_mutate_the_catalogue():
     cfg["cooling_groups"] = None
     with pytest.raises(ValueError, match="named cooling groups"):
         choices.validate(cfg)
+
+
+def test_all_cooling_partitions_preserve_exactly_their_common_commands():
+    cfg = runpy.run_path(str(BENCHMARK / "zoned.py"))["room_cooling"]()[1]
+    options = zones.available(cfg)
+    keys = sorted(k for k in options if k.startswith("cooling.Z"))
+    assert len(keys) == 5
+    rows = [dict(zip(options, row, strict=True)) for row in product(*options.values())]
+    counts = Counter()
+    for code in product(range(5), repeat=5):
+        if code[0] or any(v > max(code[:i]) + 1 for i, v in enumerate(code) if i):
+            continue
+        # Label blocks by first appearance, independently of the browser's insertion order.
+        groups = [[keys[i] for i, block in enumerate(code) if block == j] for j in range(max(code) + 1)]
+        counts[len(groups)] += 1
+        restrictions = [g for g in groups if len(g) > 1]
+        rules = option_rules.rules(dict(equal_choices=restrictions), options)
+        actual = [row for row in rows if all(option_rules.matches(row, r) for r in rules)]
+        assert len(actual) == option_rules.space_size(options, rules) == 2 ** (len(groups) + 3)
+        for row in actual:
+            brief, _ = choices.resolve(cfg, row)
+            by_zone = brief.get("_room_cool_c", {})
+            for group in restrictions:
+                assert len({by_zone.get(k.split(".")[1], brief["loads"]["cool_c"]) for k in group}) == 1
+    assert counts == {1: 1, 2: 15, 3: 25, 4: 10, 5: 1}

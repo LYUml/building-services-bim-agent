@@ -153,6 +153,32 @@ also checks the deficits against each room schedule. This test holds
 temperatures, humidity and electricity fixed. It gives no probability,
 airflow response, fan control law or guaranteed field performance.
 
+## Shared setpoints across several decisions
+
+For each priority rule, solve the constrained problem first. Suppose
+the same set of rooms has compatible control modes and option IDs across
+those decisions. For each room, list its selected setpoint in every
+decision, in the same order. Within a shared group the resulting lists
+must be identical. If two lists differ at any position, one common
+command cannot reproduce both settings in that decision. Conversely,
+one command per distinct list suffices to reproduce every chosen setting.
+This proves the minimum number of command groups for the specified
+selections when the only new restriction is equality.
+
+If the original winners remain feasible and the ranking is fixed, no
+remaining alternative can outrank them. For rules that recompute an
+ideal point or regret after applying a constraint, rerank explicitly.
+If optimal designs tie, retaining the chosen IDs can require more groups
+than retaining their objective values. A sampled search can likewise
+miss a better candidate. The argument does not determine a minimum
+sensor count, an installation cost or a physical actuator layout.
+
+The [seven-room example](../../benchmarks/optimization/README.md#how-many-common-setpoints-retain-all-three-choices)
+uses a complete catalogue and three unique winners. The browser tests
+each partition of five rooms, counting the partitions that preserve
+each of the selected designs. Independent replay enforces equality
+on the original candidates and recalculates feasibility and ranking.
+
 ## Diagnosing an empty intersection
 
 After all required checks, each added bound and each option lock describes

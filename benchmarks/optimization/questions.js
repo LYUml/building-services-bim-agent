@@ -42,6 +42,8 @@ function openCase(){
    $(preset==="protect-cost"?"protectPrimary":"protectTotals").click();
   }else if(folder==="room-cooling"&&study.hourly&&uniformReference&&preset==="shared-five"){
    loadHours("comfort");$("linkFive").checked=true;compute();
+  }else if(retainedGroup!==null&&/^groups-(comfort|improve|gains)$/.test(preset)){
+   useGroups(preset.slice(7));
   }else if(study.hourly&&uniformReference&&/^hours-(0|[1-9][0-9]{0,3})$/.test(preset)&&
      Number(preset.slice(6))<=study.hourly.evidence.awake_h_per_room){
    loadDuration(Number(preset.slice(6)));

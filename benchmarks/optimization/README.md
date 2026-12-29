@@ -43,9 +43,12 @@ The checker assumes trusted local run directories.
 | AC026, common heating and cooling | 10 | 3 | 3 | C00004 |
 | AC026, seven heating groups and shared cooling | 384 | 160 | 24 | C00111 |
 | AC026, seven heating groups and two cooling groups | 3,200 | 800 | 53 | C00111 |
+| AC026, new half-degree heating and cooling commands | 2,048 | 32 | 11 | C00111 |
+| AC026, three heating groups with a 23.5°C option | 432 | 96 | 22 | C00028 |
+| AC026, five separate cooling commands and one pair | 256 | 256 | 18 | C00004 |
 
-Fifteen grids were exhausted. Only the 36-trial search stopped at its budget.
-The sixteen studies have 20,819 logical evaluations, including overlaps.
+Eighteen grids were exhausted. Only the 36-trial search stopped at its budget.
+The nineteen studies have 23,555 logical evaluations, including overlaps.
 Identical physical inputs can share calculations within a run. The joint
 equipment comparison reuses two of these studies and adds no simulations.
 Each run recalculated its baseline and selected trial. IDs apply only within
@@ -659,6 +662,138 @@ then sorts hourly increases and sums each prefix to check all 3,286 budgets
 for each room. With `--viewer`, it compares every selectable trial and the
 baseline. Run the full simulation and `check.py` checks separately.
 To open a time limit directly, use `Controllers.html#seasonal-zones/hours-285`.
+
+### New half-degree commands
+
+The new grid yielded 32 original passes, including 21 under the annual
+reference electricity. The best primary result under the cap was C00623.
+It used 13,539.66 kWh with 1,825 and 2,826 room-hours of discomfort.
+Against the reference this saved 33.40 kWh and 345 primary room-hours,
+with 315 additional higher-speed room-hours. The minimax regret choice
+C00751 used 13,481.94 kWh with 2,135 and 2,755 room-hours. Its largest
+gap was 310 room-hours. Both heat Z003 and Z006 to 22.5°C and the other
+rooms to 23°C. Only C00623 lowers Z005 and Z007 cooling to 24°C.
+Neither the new grid nor the original one could guarantee 80% in every
+room under unrestricted hourly switching.
+
+The independent check of the four grids compared 188 pairs of matching
+physical assignments, counting overlaps across pairs of studies.
+For 152 pairs the input IDF files were identical. In the remaining
+36 pairs, expanding the constant thermostat names produced identical
+inputs. Room tables, plans, metrics, scores, failures and feasibility
+agreed on every pair. The counts come from `controller.py --room-cooling`.
+
+### Limiting the effect of a shared cooling command
+
+In `targeted`, 96 of the 432 choices passed the original tests. Eighteen
+also met the 80% threshold under arbitrary switching, and two remained
+under the annual reference energy. The peak demand and annual electric
+meter came from the original temperature simulations in each case.
+The hourly speed check reused those histories.
+
+| Objective under the new room threshold | Choice | kWh | Primary | Higher speed | Worst room |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Minimize primary discomfort under the cap | C00236 | 13,417.12 | 2,204 | 2,874 | 81.31% |
+| Reduce primary discomfort and minimize electricity | C00129 | 13,583.68 | 1,776 | 2,682 | 81.28% |
+| Reduce both totals and minimize electricity | C00132 | 13,674.81 | 1,811 | 2,438 | 81.28% |
+
+The last two rows remove the electricity cap. Each requested improvement
+must reduce the corresponding fixed-speed total by at least one room-hour
+relative to the uniform 23/24.5°C reference at 13,573.0646 kWh and
+2,170 / 2,511 room-hours. The primary-only result used 10.62 kWh above
+the cap. Requiring both totals to decrease took 101.74 kWh above it.
+The 24.5°C and 25°C shared commands for five rooms put the annual meter
+on opposite sides of the cap. This motivated the separate commands in
+`room-cooling`.
+
+```powershell
+$e = 'examples/optimization'
+bsa reselect "$root/room-cooling" "$e/dwelling-hourly-comfort.json" `
+    --also "$e/dwelling-hourly-gains.json" --compare-to C00001
+```
+
+For the matched comparison, open
+`Controllers.html#room-cooling/shared-five` and
+`Controllers.html#room-cooling/hourly-comfort`. Both require a minimum
+room fraction of 0.8 under adverse switching and the same electricity cap.
+Only the equality restriction on the five cooling commands changes.
+
+In `room-cooling`, all 256 passed the original tests. Sixty-four also
+met the hourly floor and 42 kept the electricity cap. The two search
+spaces differ. To isolate the effect of separating cooling commands,
+compare the 16 tied choices with the full 256 within this study.
+
+| Objective under the new room threshold | Choice | kWh | Primary | Higher speed | Worst room |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Shared command, primary under cap | C00251 | 13,417.12 | 2,204 | 2,874 | 81.31% |
+| Separate commands, primary under cap | C00131 | 13,561.99 | 1,814 | 2,672 | 81.28% |
+| Reduce primary discomfort and minimize electricity | C00123 | 13,438.80 | 2,169 | 2,885 | 81.31% |
+| Reduce both totals and minimize electricity | C00148 | 13,608.56 | 1,935 | 2,478 | 81.28% |
+
+The shared case had two choices left. Separating the commands lowered
+the best primary total under the cap by 390 room-hours at a cost of
+144.87 kWh relative to C00251. Against the **uniform reference**, C00131
+reduced primary discomfort by 356 room-hours (16.4%) and used 11.07 kWh
+less (0.08%). Its higher-speed total rose by 161 room-hours. C00123
+improved the primary total by just one room-hour. Both differences
+warrant caution when applying simulated results to the field.
+
+With both fixed-speed totals required to improve, the minimum was
+**35.50 kWh above the reference**. Holding the five commands equal in
+this grid requires 101.74 kWh above it. Compare the unrounded values
+when calculating the difference of 66.25 kWh.
+
+### How many common setpoints retain all three choices?
+
+Use the three independent decisions below. In the viewer,
+`Controllers.html#room-cooling/groups-comfort`, `groups-improve` and
+`groups-gains` apply the same partition to each respective priority.
+The individual decisions can also be loaded with the prefix
+`hourly-` instead of `groups-`.
+
+```powershell
+$e = 'examples/optimization'
+bsa reselect "$root/room-cooling" "$e/dwelling-hourly-comfort.json" `
+    --also "$e/dwelling-hourly-improve.json" "$e/dwelling-hourly-gains.json"
+```
+
+| Choice | Z001 | Z004 | Z002, Z003 and Z006 | Z005 and Z007 |
+| --- | ---: | ---: | ---: | ---: |
+| C00131 | 25 | 24.5 | 24.5 | 24 |
+| C00123 | 24.5 | 25 | 25 | 24 |
+| C00148 | 25 | 25 | 24.5 | 24 |
+
+Entries are cooling setpoints in °C. The last pair had its own shared
+command throughout. Of the other five rooms, only Z002, Z003 and Z006
+have identical temperatures in every row. Three distinct sequences
+therefore require at least three groups among the five. These three
+groups suffice. Adding the existing pair gives **four cooling command
+groups** for all seven rooms. The three rows are alternative annual
+settings. They do not describe a time schedule. Heating still varies
+independently of these groups.
+
+The viewer enumerates all partitions of the five rooms and counts the
+partitions retaining each selected ID. We checked all 156 decisions
+against CLI and MCP replay with `equal_choices` and against a separate
+enumeration on the actual temperatures. Each priority had a unique
+optimum. The only three-group partition retaining all three worked with
+this additional entry in each of the decision files.
+
+```json
+{"equal_choices": [["cooling.Z002", "cooling.Z003", "cooling.Z006"]]}
+```
+
+| Groups among the five | Partitions | Keep C00131 | Keep C00123 | Keep C00148 | Keep all |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 0 | 0 | 0 | 0 |
+| 2 | 15 | 1 | 1 | 1 | 0 |
+| 3 | 25 | 7 | 7 | 4 | 1 |
+| 4 | 10 | 6 | 6 | 4 | 3 |
+| 5 | 1 | 1 | 1 | 1 | 1 |
+
+This concerns command values. It leaves thermal zones, individual room
+sensing, thermostatic response, capacity and ductwork unchanged. Check
+controller compatibility, installed cost and real operation separately.
 
 ### Review drawings
 
