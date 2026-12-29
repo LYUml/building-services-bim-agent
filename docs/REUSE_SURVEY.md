@@ -33,6 +33,21 @@ from the captured room area and area times height across 80 reopened room solids
 were below 5e-9 m² and 1.4e-8 m³ respectively. These are repeated cases on one
 floor. A separate test checks a void and conflicting edited properties and solids.
 
+The SketchUp adapter uses Trimble's installed
+[standalone C API](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/index.html)
+for native SKP groups, faces, loops and persistent IDs. Tested API 11.0 on
+Windows, library SHA-256 `1e19c19ce1c6881a657bcd5912144d4f9885984aa224ec514bed6c46cdd75b10`.
+No SDK, SketchUp application or Ruby code is distributed. Blender and SketchUp
+share [sweep topology](../src/bsa/_bim/readback/sweep_mesh.py) and isolated
+job handling. Five saved Revit observations transferred to SKP and replayed
+with unchanged air decisions and inlet sections. The baseline reopened 16
+native room volumes, 124 connector groups and 12 straight run bodies. All five
+drawing sets reopened with six A3 pages and 26 detail references each.
+[Native tests](../tests/test_readback_sketchup.py) include a 141 cubic metre
+room with a shaft, a separate rotated A-ROOM solid, moved terminal, missing
+peer, altered body and scaled axis, and SKP to IFC to SKP. Desktop extension
+activation and interactive visual acceptance remain separate.
+
 The Blender adapter uses the installed application as a maintained host.
 [Blender file loading](https://github.com/blender/blender/blob/e13b728c6880/source/blender/windowmanager/intern/wm_files.cc)
 was inspected at the tested build `e13b728c6880` (5.2.3 LTS, source blob

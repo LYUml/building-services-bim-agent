@@ -2,8 +2,8 @@
 
 from math import cos, sin, tau
 
-from ...readback.primitives import straight
-from ...readback.sections import cross, delta, unit
+from .primitives import straight
+from .sections import cross, delta, unit
 
 SIDES = 48
 
@@ -24,17 +24,16 @@ def faces(count):
     ]
 
 
-def envelope(element, base):
+def envelope(element, base, *, round_width=None):
     spec = straight(element)
     if spec is None:
         return None
     loop = polygon(spec.shape, spec.size)
-    height = unit(cross(spec.axis, spec.width))
+    width = round_width if round_width and spec.shape == "round" else spec.width
+    height = unit(cross(spec.axis, width))
     vertices = []
     for p in element.axis_m:
         local = delta(p, base)
         for x, y in loop:
-            vertices.append(
-                tuple(v + x * w + y * h for v, w, h in zip(local, spec.width, height, strict=True))
-            )
+            vertices.append(tuple(v + x * w + y * h for v, w, h in zip(local, width, height, strict=True)))
     return vertices, faces(len(loop))

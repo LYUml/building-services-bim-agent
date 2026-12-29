@@ -6,7 +6,7 @@ from types import MappingProxyType
 from .. import workspace
 from ..readback.model import identifier
 from ..source_refs import file_hash
-from . import blender, dxf, exchange, gbxml, ifc, moosas, revit, rhino
+from . import blender, dxf, exchange, gbxml, ifc, moosas, revit, rhino, sketchup
 from .base import Adapter, Host, Observation
 
 ADAPTERS = MappingProxyType(
@@ -32,6 +32,15 @@ ADAPTERS = MappingProxyType(
             rhino.PRECISION,
             modules=("rhino3dm", "shapely"),
             description="3DM version 8 with native extrusions, curves and connector UUIDs. Untagged A-ROOM profiles provide only rooms.",
+        ),
+        "sketchup": Adapter(
+            sketchup.read,
+            ".skp",
+            sketchup.write,
+            sketchup.PRECISION,
+            modules=("shapely",),
+            description="SKP groups, connector profiles and room faces. Requires the signed standalone SketchUp C API on Windows.",
+            host_check=sketchup.library,
         ),
         "blender": Adapter(
             blender.read,

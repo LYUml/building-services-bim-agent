@@ -4,7 +4,7 @@ from math import dist, isclose
 
 from ...readback.primitives import straight
 from ...readback.sections import cross, delta, dot, unit
-from .geometry import faces, polygon
+from ...readback.sweep_mesh import faces, polygon
 
 GRID = 1e-5
 

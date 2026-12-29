@@ -18,7 +18,7 @@ bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas -
 bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --verify runs/exports
 ```
 
-Put all desired formats after `--to`. Add `blender` when Blender is installed.
+Put all desired formats after `--to`. Add `blender` or `sketchup` for installed hosts.
 Shared `.xml` inputs are distinguished by their root element and namespace.
 The converter selects other sources by the longest registered file suffix or by
 a single Revit receipt in a folder. Override it with `--from` when needed. The
@@ -81,6 +81,7 @@ runtimes and adapter code are configured by the host.
 | `exchange` | [Model JSON](../../contracts/model-readback-v1.json) | `model.json` | External observations. A JSON file alone provides no native reopen evidence. |
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
+| `sketchup` | Tagged SKP or top-level room groups on `A-ROOM` | `model.skp` | Native groups, measured geometry and persistent connector IDs. Requires the signed Windows C API. |
 | `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
 | `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) | Measured spaces only. Stepped ceilings retain evidence without a single height. Export requires uniform height per room. |
@@ -160,6 +161,45 @@ Linked libraries, animated or modified objects, nonrigid transforms and damaged
 envelopes need a new export. The comparison allows 1e-5 m for stored positions
 and heights and 2e-6 for unit direction vectors. Large coordinate offsets may
 exceed that precision. Inspect the reported errors before further use.
+
+### SketchUp
+
+The [adapter](../../src/bsa/_bim/model_adapters/sketchup/) works directly with
+the installed [SketchUp C API](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/index.html).
+It runs each operation in a separate process without opening SketchUp, running
+Ruby extensions or changing a user session. Use trusted local model files.
+The Windows host looks for the 2023 through 2026 installation folders, newest
+first. Set `BSA_SKETCHUP_API` to an absolute installed `SketchUpAPI.dll` to
+select another location. The host checks Trimble signatures on the API and
+its companion preferences library. The worker checks both hashes before
+loading. API 11.0 was tested on Windows. Discovery alone cannot establish
+support for a particular file version.
+
+```sh
+bsa convert examples/model-readback/model.json --to sketchup --frame office-local --brief examples/model-readback/duties.json --out runs/to-skp
+bsa convert runs/to-skp/sketchup/model.skp --to ifc moosas gbxml --frame office-local --brief examples/model-readback/duties.json --out runs/from-skp
+```
+
+In a BSA file, use the SketchUp Tags panel to show rooms and hide centrelines
+or connector profiles. Rooms default to hidden when services are present.
+The exchange stores references to actual SketchUp groups. It measures edges,
+native transforms, directions, section wires, room rings, height and volumes
+again on reopen. View units are millimetres. The reader converts internal
+inches to metres. Round profiles have 48 chords. Straight runs with conflicting
+or incomplete end sections retain a centreline alone. Oval wires show only
+two measured diameters. Unlocated or unoriented sections stay hidden and
+missing measurements stay unknown. Check current joints before relying on
+retained service names, role, connection labels, reported lengths or flows.
+
+For an independent architectural SKP, put each room in one top-level **group**
+on tag `A-ROOM`. Give the group a name. Use one horizontal face, or one closed
+vertical prism with outward faces. Inner loops represent voids. Leave geometry
+inside the group unscaled. A face alone carries no height. The reader excludes
+other root groups, loose geometry and component instances. Review their counts
+before using the room set. This path supplies no MEP connections. For models
+with equipment or nested assembly semantics, retain the source and use a
+supported tagged export. Use `BSA_TEST_SKETCHUP=1` for the
+[native regression tests](../../tests/test_readback_sketchup.py).
 
 ### Rhino 3DM
 

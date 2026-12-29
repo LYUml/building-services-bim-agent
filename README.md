@@ -62,6 +62,7 @@ building-services-bim-agent/
 │   │   │   ├── revit.py                Saved host observations and linked rooms
 │   │   │   ├── ifc/                    Objects, service ports and space geometry
 │   │   │   ├── blender/                Static scenes and native mesh inspection
+│   │   │   ├── sketchup/               SKP faces, centrelines and connector groups
 │   │   │   ├── dxf/                    Tagged CAD entities and room outlines
 │   │   │   ├── rhino/                  3DM points, curves and solid extrusions
 │   │   │   ├── gbxml/                  Closed room shells and reported quantities
@@ -141,7 +142,8 @@ On a current checkout, run `.\Setup.cmd --profile exchange` in PowerShell.
 Setup reopens six file formats and draws an A3 plan and schedules from the
 saved IFC. The paths appear under `model_exchange` in `.bsa/setup-result.json`.
 Use `.\.bsa\venv\Scripts\bsa.exe` for the commands below, or activate that
-environment. Blender needs a separate installation.
+environment. Blender and [SketchUp for Windows](docs/bim/MODEL_EXCHANGE.md#sketchup)
+use separate host installations.
 
 Run `bsa readback formats` to check the adapters available on this machine. Export
 one or more formats from a single model and replay the saved outputs.
@@ -153,7 +155,7 @@ bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas -
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,
-IFC, tagged DXF, Rhino 3DM and Blender files, and portable JSON use the same
+IFC, tagged DXF, Rhino 3DM, Blender and SketchUp files, and portable JSON use the same
 [air checks](src/bsa/_air/observed_air.py).
 The [example](examples/model-readback/) includes a separate terminal schedule
 and [floor context](docs/bim/MODEL_EXCHANGE.md#architectural-reference) for opening

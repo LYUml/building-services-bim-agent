@@ -28,9 +28,12 @@ target. Use `bsa_verify_model_set` with the same inputs and `run_dir` in
 place of `out`. For a single format, use `bsa_convert_model` and
 `bsa_verify_model_exchange`. Inspect file hashes and native field differences.
 
-- Exchange JSON retains unresolved links. IFC, tagged DXF, Rhino 3DM and
-  tagged Blender scenes carry the supported service observations. External
-  A-ROOM outlines can provide boundaries alone. Always check ignored objects.
+- Exchange JSON retains unresolved links. IFC, tagged DXF, Rhino 3DM,
+  Blender scenes and SketchUp groups carry the supported service observations.
+  For SKP, use the installed signed standalone C API without starting the
+  desktop or loading plugins. Inspect the recorded group, face and port checks.
+  Independent top-level A-ROOM groups provide flat profiles or vertical prisms
+  only. Always check ignored objects and incomplete measurement flags.
 - MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,
   ceiling levels and declared quantity conflicts. Keep the entire MOOSAS bundle.
   Leave unknown heights unresolved. A terminal point in a room does not prove

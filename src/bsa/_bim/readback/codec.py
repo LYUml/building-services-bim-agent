@@ -23,10 +23,12 @@ def _reject(value):
     raise ValueError(f"Nonfinite JSON number: {value}")
 
 
+def parse_json(text):
+    return json.loads(text, object_pairs_hook=_distinct, parse_constant=_reject)
+
+
 def load_json(path):
-    return json.loads(
-        Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=_distinct, parse_constant=_reject
-    )
+    return parse_json(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def dump_json(path, data):

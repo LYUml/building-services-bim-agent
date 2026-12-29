@@ -3,7 +3,7 @@
 from ...readback import SCHEMA
 from ...readback.primitives import transverse
 from ...readback.sections import cross, delta, unit
-from .geometry import envelope
+from ...readback.sweep_mesh import envelope
 
 
 def _fields(obj, record, *keys):
