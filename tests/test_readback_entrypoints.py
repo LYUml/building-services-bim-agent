@@ -1,6 +1,7 @@
 """Smoke the public adapters through the actual CLI and typed MCP worker."""
 
 import asyncio
+import importlib.util
 import json
 import os
 import shutil
@@ -64,11 +65,19 @@ def test_live_mcp_worker(project):
                 )
                 assert rejected.isError
             assert not (project / "rejected").exists()
-            for name, options in (
+            operations = [
                 ("bsa_read_model", dict(out="observed")),
                 (tool, dict(out="converted", target="exchange")),
                 ("bsa_verify_model_exchange", dict(run_dir="converted", target="exchange")),
-            ):
+            ]
+            if all(importlib.util.find_spec(pkg) for pkg in ("shapely", "reportlab", "pypdf")):
+                operations.extend(
+                    [
+                        ("bsa_create_model_plan", dict(out="plan")),
+                        ("bsa_verify_model_plan", dict(run_dir="plan")),
+                    ]
+                )
+            for name, options in operations:
                 response = await session.call_tool(name, dict(args, **options))
                 assert not response.isError, response.content
                 data = response.structuredContent

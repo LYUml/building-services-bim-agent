@@ -38,6 +38,9 @@ assert status(rows) == "fail"
 `model_adapters` 负责软件格式，`readback` 负责单位、连接和几何比较，
 `observed_air` 用独立的设计表复核风量，`model_exchange` 负责写出、重开和复查。
 缺失读数仍为 `pending`。转换保真度和工程判断分开记录。
+生成[单层送风协调图](../bim/MODEL_EXCHANGE.md#coordination-plan)时，`plan_review`
+读取同一份模型和复核结果，`model_plan` 分别负责图元、避让、明细表和 PDF。
+图纸上的设计值关联独立设计表，模型读数保留构件编号。
 
 ## 开发时去哪里改
 

@@ -122,7 +122,8 @@ def validate(spec):
     return spec
 
 
-def author(spec):
+def editable_content(spec):
+    """Author validated editable entities before applying a particular sheet frame."""
     validate(spec)
     if ezdxf.__version__ != '1.4.5': raise ValueError('Pinned ezdxf1.4.5 required')
     doc = ezdxf.new('R2018', setup=True);doc.units = 4 if spec['units'] == 'mm' else 6
@@ -155,6 +156,12 @@ def author(spec):
         layout=doc.blocks.new(name)
         for e in rows: add(layout,e)
     for e in spec['entities']: add(doc.modelspace(),e)
+    return doc
+
+
+def author(spec):
+    doc=editable_content(spec)
+    body_style,title_style=('BSA_BODY','BSA_HEADING') if spec['sheet'].get('typeface')=='sans' else ('Standard','Standard')
     # Model-space frame: paper dimensions converted to explicit model units.
     s=spec['sheet'];factor=s['scale']*(1 if spec['units']=='mm' else .001)
     x0,y0,x1,y1=s['window'];margin=5*factor;h=2.5*factor

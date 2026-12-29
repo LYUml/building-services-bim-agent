@@ -1,0 +1,63 @@
+"""Place paper labels using actual printed widths and model-space obstacles."""
+
+from shapely import STRtree
+from shapely.geometry import LineString, box
+from shapely.ops import nearest_points
+
+from .page import text_width
+
+
+class Labels:
+    def __init__(self, sheet, obstacles):
+        self.sheet = sheet
+        self.tree = STRtree(obstacles)
+        self.used = []
+        self.gaps = []
+        self.placed = []
+        self.viewport = box(19, 52, 286, 249)
+
+    def place(self, uid, point, text, *, layer="BSA-INK", h=2.25, room=None, priority=False, offset=0.0):
+        from shapely.geometry import Point
+
+        width = text_width(text, h, priority)
+        x, y = point
+        # Width and descender padding also reserve space for the corresponding CAD label.
+        w = (width * 1.07 + 2) / 2
+        hh = (h * 1.4 + 1.8) / 2
+        anchor = Point(point)
+        offsets = [(0, 0)] if room is not None else []
+        for step in [4, 8, 12, 16, 20] if room is not None else [4, 7, 11, 15]:
+            dx = w + step + offset
+            dy = hh + step + offset
+            offsets.extend([(dx, dy), (-dx, dy), (dx, -dy), (-dx, -dy), (dx, 0), (-dx, 0), (0, dy), (0, -dy)])
+        for ox, oy in offsets:
+            cx, cy = x + ox, y + oy
+            area = box(cx - w, cy - hh, cx + w, cy + hh)
+            if (
+                not self.viewport.contains(area)
+                or (room is not None and not room.contains(area))
+                or len(self.tree.query(area, predicate="intersects"))
+                or any(a.intersects(area) for a in self.used)
+            ):
+                continue
+            if room is None:
+                goal = nearest_points(area, anchor)[0]
+                segment = LineString([anchor, goal])
+                if any(segment.intersects(a) for a in self.used):
+                    continue
+                # Crossings at the symbol or actual line anchor are intentional.
+                end = segment.length
+                start = 3.15 if priority else offset + 0.22
+                if end <= start:
+                    continue
+                leader = LineString([segment.interpolate(start), goal])
+                if len(self.tree.query(leader, predicate="crosses")):
+                    continue
+                self.sheet.line(tuple(leader.coords[0]), tuple(leader.coords[-1]), "M-LEADER", uid)
+                self.used.append(leader.buffer(0.22))
+            self.used.append(area)
+            self.sheet.text(cx, cy - h * 0.40, text, h, layer, uid, bold=priority, align="center")
+            self.placed.append(dict(uid=uid, text=text, bounds_mm=area.bounds))
+            return True
+        self.gaps.append(dict(uid=uid, label=text, reason="no_clear_label_position"))
+        return False

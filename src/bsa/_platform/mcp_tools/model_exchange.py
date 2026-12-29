@@ -4,6 +4,9 @@ from typing import Any, Literal
 
 from .session import READ, WRITE, Session
 
+Source = Literal["exchange", "dxf", "moosas", "blender", "ifc", "revit"]
+Target = Literal["exchange", "dxf", "moosas", "blender", "ifc"]
+
 
 def register(server, host: Session):
     local, invoke = host.local, host.invoke
@@ -12,7 +15,7 @@ def register(server, host: Session):
     def bsa_read_model(
         source: str,
         out: str,
-        adapter: Literal["exchange", "dxf", "moosas", "blender", "ifc", "revit"],
+        adapter: Source,
         frame: str,
         brief: str | None = None,
     ) -> dict[str, Any]:
@@ -30,8 +33,8 @@ def register(server, host: Session):
     def bsa_convert_model(
         source: str,
         out: str,
-        adapter: Literal["exchange", "dxf", "moosas", "blender", "ifc", "revit"],
-        target: Literal["exchange", "dxf", "moosas", "blender", "ifc"],
+        adapter: Source,
+        target: Target,
         frame: str,
         brief: str | None = None,
     ) -> dict[str, Any]:
@@ -50,9 +53,9 @@ def register(server, host: Session):
     def bsa_verify_model_exchange(
         source: str,
         run_dir: str,
-        adapter: Literal["exchange", "dxf", "moosas", "blender", "ifc", "revit"],
+        adapter: Source,
         frame: str,
-        target: Literal["exchange", "dxf", "moosas", "blender", "ifc"] | None = None,
+        target: Target | None = None,
         brief: str | None = None,
     ) -> dict[str, Any]:
         """Reread both files and replay an inspection or conversion using the original selected inputs."""
@@ -62,6 +65,34 @@ def register(server, host: Session):
             local(run_dir),
             adapter=adapter,
             target=target,
+            frame=frame,
+            brief=local(brief) if brief is not None else None,
+        )
+
+    @server.tool(annotations=WRITE)
+    def bsa_create_model_plan(
+        source: str, out: str, adapter: Source, frame: str, brief: str | None = None
+    ) -> dict[str, Any]:
+        """Draw an A3 air coordination plan and schedule from saved observations. No issue approval."""
+        return invoke(
+            "bsa.plan_review.run",
+            local(source),
+            local(out),
+            adapter=adapter,
+            frame=frame,
+            brief=local(brief) if brief is not None else None,
+        )
+
+    @server.tool(annotations=READ)
+    def bsa_verify_model_plan(
+        source: str, run_dir: str, adapter: Source, frame: str, brief: str | None = None
+    ) -> dict[str, Any]:
+        """Regenerate the air plan from source and check CAD entities, scale, PDF and duty schedule."""
+        return invoke(
+            "bsa.plan_review.verify",
+            local(source),
+            local(run_dir),
+            adapter=adapter,
             frame=frame,
             brief=local(brief) if brief is not None else None,
         )

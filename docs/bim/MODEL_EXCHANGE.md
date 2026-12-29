@@ -165,6 +165,36 @@ height unknown for zero thickness. Text and other entities are ignored.
 Open outlines, arcs, widths, unresolved `A-VOID` geometry and overlapping rings
 at the same elevation are rejected. Check the reported space count before use.
 
+## Coordination plan
+
+Use the same adapter and schedule to produce an A3 air distribution sheet for
+one storey. The sheet requires the drawing, reports and spatial dependencies.
+
+```powershell
+bsa readback plan examples/model-readback/model.json --adapter exchange --frame office-local --brief examples/model-readback/duties.json --out runs/office-plan
+bsa readback verify-plan examples/model-readback/model.json runs/office-plan --adapter exchange --frame office-local --brief examples/model-readback/duties.json
+```
+
+Codex can call `bsa_create_model_plan` and `bsa_verify_model_plan`. The workflow
+rereads the original source and keeps its observation and findings under
+`inspection/`. Use a separate fresh directory for each revision.
+
+| Output | What to check |
+| --- | --- |
+| `plan.dxf` | 2D CAD entities in model millimetres, including native aligned dimensions, text, layer names and entity references. For 3D interchange use `convert --target dxf`. |
+| `plan.pdf` | A3 vector sheet, scale bar, room and terminal references, available duct sections, insertion elevations and air quantities. Print at actual size. |
+| `schedule.json` | Full identifiers, measured routes, marks, label locations and explicit notes about omitted geometry, text and table rows. |
+| `plan.json` | Declarative entities. Design target values reference the separate schedule digest. The observed values retain model references. |
+| `plan-report.json` | File hashes, CAD readback, measured PDF size and reference length. Replay regenerates the sheet and compares the saved evidence. |
+
+The dimensions cover projected model points. Room boundaries describe observed
+spaces. Walls, doors, fitting bodies and clearances require separate evidence.
+Symbols and interface links are schematic. A missing section or roll can leave a
+centreline only. Only the scheduled branches are reviewed. Check open ports,
+unplaced labels and the per-branch findings even when a printed duty reads OK.
+The sheet uses a limited Latin character set and retains full text in the index.
+Native DWG plotting, visual review and professional sign-off remain separate.
+
 ## Read the evidence
 
 - `observation.json` is the source projection in metres and L/s. It can be reused as an exchange input.

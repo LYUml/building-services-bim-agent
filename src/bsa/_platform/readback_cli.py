@@ -9,7 +9,7 @@ def configure(sub):
 
     group = sub.add_parser("readback", help="Inspect, convert and replay saved model evidence")
     actions = group.add_subparsers(dest="readback_command", required=True)
-    for action in ("inspect", "convert", "verify"):
+    for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
         parser = actions.add_parser(action)
         parser.add_argument("source", type=Path)
         parser.add_argument("--adapter", choices=list(ADAPTERS), required=True)
@@ -18,29 +18,31 @@ def configure(sub):
         parser.add_argument(
             "--blender", type=Path, help="Trusted absolute Blender executable, also settable as BSA_BLENDER"
         )
-        if action != "inspect":
+        if action in ("convert", "verify"):
             parser.add_argument(
                 "--target", choices=[k for k, v in ADAPTERS.items() if v.write], required=action == "convert"
             )
-        if action == "verify":
+        if action in ("verify", "verify-plan"):
             parser.add_argument("run_dir", type=Path)
         else:
             parser.add_argument("--out", type=Path, required=True)
 
 
 def dispatch(args):
-    from . import model_exchange
+    from . import model_exchange, plan_review
 
-    replay = args.readback_command == "verify"
-    operation = model_exchange.verify if replay else model_exchange.run
+    plan = args.readback_command in ("plan", "verify-plan")
+    module = plan_review if plan else model_exchange
+    replay = args.readback_command in ("verify", "verify-plan")
+    operation = module.verify if replay else module.run
     result = operation(
         args.source,
         args.run_dir if replay else args.out,
         adapter=args.adapter,
         frame=args.frame,
         brief=args.brief,
-        target=getattr(args, "target", None),
         blender=args.blender,
+        **({} if plan else {"target": getattr(args, "target", None)}),
     )
     print(json.dumps(result, indent=2))
     return 0

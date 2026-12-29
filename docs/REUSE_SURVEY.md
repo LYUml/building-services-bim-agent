@@ -67,6 +67,19 @@ decisions on DXF reopen. Native-entity tests include a changed point, orphan
 records, peer handles, two length units and rejected ambiguous footprints.
 No AutoCAD plot or DWG approval is implied.
 
+The coordination plan uses the existing drawing document and PDF line inspection
+modules. It reuses the attributed [Shapely label algorithm](../src/bsa/_cad/room_label/upstream.json)
+for room anchors, Shapely 2.2.0 for collision checks, ezdxf 1.4.5 for editable
+entities, ReportLab 4.4.9 for vector output and pypdf 7.0.0 for measurement.
+The layout and schedule code is local. The synthetic office reopened with native
+DXF measurements of 6000 and 8000 mm. The captured floor via IFC produced 36
+labels at 1:100 and four centreline-only notes. Its A3 PDF was rendered for
+visual inspection. A 50 mm reference measured 50.000006 mm in the PDF. Changes
+to CAD text, the PDF, the schedule and inspection records failed replay.
+Two separate AutoCAD Core Console regressions timed out at startup. Two new
+Revit starts did not reach document open. The plan evidence covers saved
+observations, DXF and vector PDF only.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |
