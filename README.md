@@ -79,9 +79,11 @@ building-services-bim-agent/
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
 │   │   ├── model_details/              Key plans, duct tags and centre spacing
 │   │   ├── model_schedules/            Plan references, A3 tables and CSVs
-│   │   └── dwelling_sheets/            Room sections, equipment and air duty
+│   │   └── dwelling_sheets/            Room sections, access plans and air duty
 │   ├── roomair/                        Survey-based indoor systems
 │   │   ├── optimization/               Sizing, annual replay and room comfort
+│   │   ├── products/                   Paired ratings and product-specific limits
+│   │   ├── placement.py                Search space and room layout ranking
 │   │   ├── projection/                 Building, circuits and saved-model checks
 │   │   ├── installation/               Catalogue limits and measured sections
 │   │   ├── architecture.py             Measured walls, openings and context
@@ -185,7 +187,9 @@ The selected saved model supplies the floor drawings. Add
 A3 sections, equipment and installation schedules, and a room-level CSV.
 Read the installation holds separately from annual performance. The
 [two-room example](examples/optimization/dwelling.json) includes two
-intentional comfort failures to exercise the review.
+intentional comfort failures to exercise the review. The independent
+[low static pressure case](docs/energy/LOW_STATIC.md) adds a service
+opening plan and a separate duct length check on each side of the unit.
 
 ### Model exchange
 

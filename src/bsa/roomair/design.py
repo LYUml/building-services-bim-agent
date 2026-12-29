@@ -10,7 +10,8 @@ from fluids.numerics import interp
 from bsa.field import spaces
 from bsa.field.design import files
 from .survey import prepare, flatten
-from . import capacity
+from . import capacity, placement, products
+from .placement import positions as positions
 
 
 def duty(r, b, *, central_outdoor=False):
@@ -130,46 +131,6 @@ def hydraulic_path(device, length, b, *, terminal="TMRA"):
     raise ValueError("Duct, fan or clearance out of range")
 
 
-def positions(p, radius, span):
-    # Screen a complete service strip including the access envelope on both sides.
-    a, b, c, d = p.bounds
-    step = max(0.18, max(c - a, d - b) / 39)
-    x, y = np.meshgrid(np.arange(a, c, step), np.arange(b, d, step))
-    mid = spaces.seed(p)
-    x = np.r_[x.ravel(), p.centroid.x, mid.x]
-    y = np.r_[y.ravel(), p.centroid.y, mid.y]
-    room = p.buffer(-radius, quad_segs=12)
-    sh.prepare(room)
-    ok = sh.contains_xy(room, x, y)
-    x = x[ok]
-    y = y[ok]
-    if not len(x):
-        return
-    length, width, ux, uy = spaces.frame(p)
-    theta = math.atan2(uy, ux)
-    verts = sh.get_coordinates(p)
-    for j in range(16):
-        w = theta + j * math.pi / 8
-        u, v = math.cos(w), math.sin(w)
-        a = x - u * span
-        b = y - v * span
-        valid = sh.contains_xy(room, a, b)
-        if not valid.any():
-            continue
-        sx, sy, rx, ry = x[valid], y[valid], a[valid], b[valid]
-        far = np.maximum.reduce([np.hypot(sx - px, sy - py) for px, py in verts])
-        score = far + 0.08 * np.hypot(sx - p.centroid.x, sy - p.centroid.y)
-        for i in np.argsort(score, kind="stable")[:16]:
-            route = sh.LineString([(sx[i], sy[i]), (rx[i], ry[i])])
-            if not room.covers(route):
-                continue
-            yield (
-                float(score[i]),
-                [float(round(t, 6)) for t in (sx[i], sy[i], rx[i], ry[i])],
-            )
-            break
-
-
 def throw_grid(p):
     a, bottom, x, y = p.bounds
     u, v = np.meshgrid(np.arange(a + 0.06, x, 0.12), np.arange(bottom + 0.06, y, 0.12))
@@ -278,45 +239,18 @@ def solve(r, b, obstacles=()):
     load = duty(r, b)
     device = choose(load, b, r)
     p = spaces.polygon(r)
-    # Ceiling-level columns or wall offsets can cut through a survey room.
-    low = r["z"] + r["h"] - 0.44
-    keepouts = [
-        e
-        for e in obstacles
-        if e["kind"] in {"WALL", "COLUMN", "WINDOW", "DOOR", "ENTRANCE_DOOR", "WALL_VOID"}
-        and e["z"] + e["h"] > low
-        and e["z"] < low + 0.44
-        and e["p"].intersection(p).area > 1e-6
-    ]
-    free = p.difference(sh.union_all([e["p"] for e in keepouts])) if keepouts else p
-    if free.is_empty or free.area < 1:
-        raise ValueError("No free ceiling area")
+    profile = products.for_indoor(device[0])
+    free, avoided = placement.available(p, r, obstacles)
+    sight = SightGrid(p)
     plans = []
-    for span in (1.72, 1.94, 2.20):
-        for cost, coords in sorted(
-            positions(
-                free,
-                max(0.51, b["limits"]["terminal_wall_m"], device[7] / 2000 + 0.075)
-                + 0.012,
-                span,
-            )
-        )[:3]:
-            result = performance(r, b, device, coords)
-            score = (
-                cost
-                + 0.25 * span
-                + 8 * (1 - result["coverage"])
-                + 5 * (not result["geometry_screen"])
-                + sum(
-                    0.25 * (q["status"] != "pass") + 0.5 * (1 - q.get("coverage", 0))
-                    for q in result["speed_checks"]
-                )
-            )
-            plans.append(dict(score=score, coords=coords, **result))
+    for cost, span, coords, access in placement.trials(free, device, b["limits"], profile):
+        result = performance(r, b, device, coords, sight=sight)
+        score = placement.score(cost, span, result)
+        plans.append(dict(score=score, coords=coords, **access, **result))
     if not plans:
         raise ValueError("No valid installation strip")
-    plans.sort(key=lambda v: v["score"])
-    return dict(
+    plans.sort(key=lambda v: (not v.get("access_both_hands", True), v["score"]))
+    row = dict(
         key=r["key"],
         room=r["id"],
         indoor=device[0],
@@ -326,8 +260,12 @@ def solve(r, b, obstacles=()):
         **load,
         **plans[0],
         alternatives=plans[1:3],
-        avoided_obstacles=sorted(t["id"] for t in keepouts),
+        avoided_obstacles=avoided,
     )
+    if profile:
+        required = capacity.targets(load, b["loads"]["margin"])
+        row["product_screen"] = profile.proposal(r, b, row, required)
+    return row
 
 
 def validate(b):
@@ -336,6 +274,7 @@ def validate(b):
     from .electricity import validate as validate_electricity
 
     zone_steps(b)
+    products.validate(b)
     winter.validate(b)
     validate_electricity(b.get("simulation", {}))
     if "sanitary_exhaust" in (b.get("split") or {}):

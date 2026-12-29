@@ -49,7 +49,9 @@ def _data(sheet, room):
             (
                 ("BASE IF CENTRED", f"{mount['centred_base_mm']:g} ABOVE FLOOR"),
                 ("REQUIRED BASE", f"{body['minimum_base_mm']} MIN."),
-                ("BEST BASE MARGIN", f"{mount['margin_mm']:+g}   /   UPPER BOUND"),
+                ("BASE MARGIN", f"{unit['centred_base_margin_mm']:+g}   /   IF CENTRED")
+                if room.access_no
+                else ("BEST BASE MARGIN", f"{mount['margin_mm']:+g}   /   UPPER BOUND"),
             )
         )
     else:
@@ -86,13 +88,20 @@ def _mounting(sheet, room, base):
         left, y = p((-body["depth_mm"] / 2000, v["axis_z_m"] - body["height_mm"] / 2000))
         if sheet.frame.scale <= 25:
             sheet.dim(
-                (left, base), (left, y), 2.8, decimals=0, source=mount["unit"], classification="assumed"
+                (left, base),
+                (left, y),
+                2.8,
+                decimals=1 if room.access_no else 0,
+                source=mount["unit"],
+                classification="assumed",
             )
         margin = mount["margin_mm"]
         if margin < 0:
             note = f"UNIT BASE AT LEAST {-margin:g} BELOW MINIMUM"
         else:
             note = "CONFIRM ACTUAL BASE AND SOFFIT"
+    if room.access_no:
+        note = "SEE " + room.access_no + " FOR DUCT LENGTHS AND ACCESS. VERIFY BASE AND GUARD ON SITE."
     if room.disagreement:
         note = "HOST CHECKS DIFFER. SEE INSTALLATION RECORD."
     # Keep the drawing note outside extension lines and leaders.
@@ -112,7 +121,10 @@ def _mounting(sheet, room, base):
 
 def compose(room):
     title = "SECTION   " + room.zone
-    sheet = start(cut.frame(room.view), room.plan, room.section_no, title, room.model_hash, scaled=True)
+    # The access series can use the two extra millimetres at each side
+    # while keeping 28.5 mm clear of the frame for the level dimensions.
+    frame = cut.frame(room.view, width_mm=273 if room.access_no else 269)
+    sheet = start(frame, room.plan, room.section_no, title, room.model_hash, scaled=True)
     sheet.text(13, 278, "AIR DISTRIBUTION    /    LONGITUDINAL SECTION", 3.5, bold=True)
     sheet.fit_text(
         331, 278, room.zone + "    /    " + room.use, 110, 3.2, align="right", bold=True, source=room.zone
@@ -124,5 +136,7 @@ def compose(room):
     locator.draw(sheet, room)
     _data(sheet, room)
     sheet.text(213, 22, "M-001", 2.35, bold=True)
-    sheet.text(236, 22, "M-002", 2.35, bold=True)
+    sheet.text(230 if room.access_no else 236, 22, "M-002", 2.35, bold=True)
+    if room.access_no:
+        sheet.text(247, 22, room.access_no, 2.35, bold=True)
     return finish(sheet, title, room.section_no, "1", "ENLARGED PLAN   " + room.detail, scaled=True)

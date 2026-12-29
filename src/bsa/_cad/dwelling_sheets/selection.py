@@ -31,7 +31,7 @@ def notes(sheet, summary, brief):
         "INDOOR DUTY",
         (
             f"RATED COOLING     {m['installed_cooling_kw']:.2f} kW",
-            "THERMAL CAPACITY AT BRIEF DUTY.",
+            "UK COOLING DUTY. NOMINAL HEAT." if "guard" in summary else "THERMAL CAPACITY AT BRIEF DUTY.",
             "C AND H ARE COOLING AND HEATING.",
             "SET IS THE ROOM SETPOINT.",
             "VERIFY FIELD CAPACITY, OUTDOOR",

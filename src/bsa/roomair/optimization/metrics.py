@@ -69,7 +69,9 @@ def _failures(room, row, zone):
         "annual unmet time": zone["unmet_pass"],
         "awake thermal comfort": zone["comfort"]["status"] == "pass",
     }
-    return [room["key"] + " failed " + name for name, ok in conditions.items() if not ok]
+    failed = [name for name, ok in conditions.items() if not ok]
+    failed.extend(row.get("product_screen", {}).get("holds", []))
+    return [room["key"] + " failed " + name for name in failed]
 
 
 def _cell(value):
@@ -137,4 +139,7 @@ def score(rooms, plan, annual, warning_policy):
         setpoints_verified=True,
         design_accepted=False,
     )
+    screens = {r["key"]: r["product_screen"] for r in plan["rooms"] if "product_screen" in r}
+    if screens:
+        details["product_screens"] = screens
     return dict(metrics=metrics, failures=failures, details=details), records

@@ -55,6 +55,5 @@ def collect(reports, *, legacy):
         legacy_drawings=legacy,
         construction_approved=False,
     )
-    return dict(
-        schema="bsa.dwelling-installation/1", sources=catalogue.SOURCES, summary=summary, floors=reports
-    )
+    sources = catalogue.sources(unit for report in reports for unit in report["units"].values())
+    return dict(schema="bsa.dwelling-installation/1", sources=sources, summary=summary, floors=reports)

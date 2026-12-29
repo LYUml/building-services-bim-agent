@@ -47,6 +47,12 @@ class Room:
         return self.installation["section"]
 
     @property
+    def access_no(self):
+        if "access" in self.installation:
+            return f"M-A{int(self.section_no.removeprefix('M-')) - 300:02d}"
+        return None
+
+    @property
     def detail(self):
         return self.plan.drawing_no + " / " + (",".join(map(str, self.details)) or "INDEX")
 

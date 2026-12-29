@@ -3,7 +3,7 @@
 from .common import arrow, strip
 
 
-def draw(sheet, room):
+def draw(sheet, room, *, notes=True):
     coords = [v for loop in room.loops for v in loop]
     xy = tuple(zip(*coords, strict=True))[:2]
     mid = [(max(c) + min(c)) / 2 for c in xy]
@@ -51,6 +51,8 @@ def draw(sheet, room):
         source=room_id,
         bold=True,
     )
+    if not notes:
+        return
     axis = v["azimuth_deg"]
     lines = (
         f"ROOM   {room_id}",

@@ -29,6 +29,15 @@ def notes(sheet, summary, brief):
         250,
         "HEIGHT BASIS",
         (
+            "DB68-08131A-03   /   pp. 7, 10",
+            "CENTRED UNDERSIDE   2200 MIN.",
+            "UP TO 2500, CHECK BOTH RUNS",
+            "AT 300 MIN. EACH. SEE M-A SERIES.",
+            "ALLOW 20 ABOVE AND BELOW CASE.",
+            "CHECK HATCHES A AND B ON SITE.",
+        )
+        if "guard" in summary
+        else (
             "FDXM    /    4P550955-1D, p. 21",
             "CHECK UNDERSIDE ABOVE FLOOR.",
             "BOUND IS LOWER OF AIR AXIS AND",
@@ -84,9 +93,9 @@ def heights(r):
         data = (
             f"{d['width_mm']} x {d['depth_mm']} x {d['height_mm']}",
             f"{m['centred_base_mm']:g}",
-            f"{m['upper_bound_mm']:g}",
+            r.access_no or f"{m['upper_bound_mm']:g}",
             f"{d['minimum_base_mm']}",
-            f"{m['margin_mm']:+g}",
+            f"{case['centred_base_margin_mm']:+g}" if r.access_no else f"{m['margin_mm']:+g}",
         )
     else:
         data = ("-",) * 5
@@ -134,7 +143,9 @@ def tables(summary):
                 "H TAP Pa",
                 "CIRCUIT",
             ),
-            "L sums clear duct lengths. Spare uses the brief pressure limit. H tap is a separate curve reading. Allow for actual transitions and filters before selecting the fan.",
+            "L sums the two straight runs. Spare is relative to 25 Pa. The published pressure band does not establish H tap duty. Verify filter and transition losses and low speed throw."
+            if "guard" in summary
+            else "L sums clear duct lengths. Spare uses the brief pressure limit. H tap is a separate curve reading. Allow for actual transitions and filters before selecting the fan.",
         ),
         (
             "02     /     INDOOR INSTALLATION     /     HEIGHTS ABOVE ROOM FLOOR IN mm",
@@ -148,12 +159,14 @@ def tables(summary):
                 "ROOM",
                 "CASE W x D x H",
                 "CENTRED",
-                "BOUND",
+                "ACCESS" if "guard" in summary else "BOUND",
                 "MINIMUM",
                 "MARGIN",
                 "DECISION",
             ),
-            "Centred and bound refer to the indoor unit base. Margin equals bound less minimum. Hold includes any installation failure on any host. Check indicates differing host results.",
+            "Centred is the assumed case underside. Margin equals centred less minimum. See the access sheet for the two straight duct lengths. Verify actual heights before installation."
+            if "guard" in summary
+            else "Centred and bound refer to the indoor unit base. Margin equals bound less minimum. Hold includes any installation failure on any host. Check indicates differing host results.",
         ),
         (
             "03     /     DIFFUSER AND CONNECTION SPACE     /     mm",

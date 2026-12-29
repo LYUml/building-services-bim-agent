@@ -4,8 +4,9 @@ from bsa.readback.clearance import Scene
 from bsa.readback.footprints import polygon
 from bsa.split_system import indoor_height
 
+from .. import products
 from ..projection.joints import LIMIT_M
-from . import catalogue, fit
+from . import access, catalogue, fit
 from .section import section
 
 
@@ -49,6 +50,9 @@ def check(level, measured, circuit_checks, brief):
         ):
             raise ValueError("Changed installation reference for " + zone)
         plane, view = section(measured, room, shape, unit, supply, ret, c)
+        profile = products.for_indoor(height["indoor"])
+        if profile:
+            height = profile.height(height)
         indoor = fit.indoor(plane, scene, shape, unit, height)
         outlet = fit.outlet(scene, shape, r["z"], supply, c["supply"], brief["limits"]["free_m"])
         fan = catalogue.fan(t["indoor"], t["outdoor"], c["supply"]["flow_l_s"], c["pressure"]["external_pa"])
@@ -60,12 +64,15 @@ def check(level, measured, circuit_checks, brief):
             section=view,
             **fit.findings(height, indoor, outlet, fan),
         )
+        if profile:
+            access.assess(profile, plane, shape, scene, unit, c, brief, results[zone])
+    sources = catalogue.sources(results.values())
     return dict(
         schema="bsa.indoor-installation/1",
         floor=level.source_id,
         status="hold" if any(d["holds"] for d in results.values()) else "review",
         units=results,
-        sources=catalogue.SOURCES,
+        sources=sources,
         field_verified=False,
         construction_approved=False,
         assumptions=[
@@ -73,6 +80,17 @@ def check(level, measured, circuit_checks, brief):
             "The diffuser cut assumes a ceiling flush with the allocation underside and a side-entry plenum.",
             "Both possible control sides are screened in plan. Confirm the correct hand and clear service path.",
             "No slab, continuous overhead void, supports, ceiling level or room height is field verified.",
-            "The H-tap value is a separate interpolation. It does not replace the target pressure or include unmodelled losses.",
+            *(
+                [
+                    "Check both plasterboard inspection panels for each possible hand at the assumed ceiling.",
+                    "The 300 mm safeguard is applied to each straight run from 2200 through 2500 mm.",
+                    "The published pressure range does not establish installed fan duty or filter losses.",
+                    "The installation and technical drawings differ on outlet flange width (742 and 745 mm).",
+                ]
+                if "capacity" in sources
+                else [
+                    "The H-tap value is a separate interpolation. It does not replace the target pressure or include unmodelled losses."
+                ]
+            ),
         ],
     )

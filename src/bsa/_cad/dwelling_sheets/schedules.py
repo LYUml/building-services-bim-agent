@@ -47,6 +47,8 @@ def compose(template, rooms, summary, brief, identity, *, page=1, pages=1):
         page=page,
         pages=pages,
     )
+    if rooms[0].access_no:
+        summary = dict(summary, guard=rooms[0].installation["guard"])
     template.notes(sheet, summary, brief)
     for y, table in zip((290, 205, 120), template.tables(summary), strict=True):
         _grid(sheet, y, table, rooms)

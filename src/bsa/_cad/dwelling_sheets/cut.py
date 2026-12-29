@@ -4,13 +4,13 @@ from ..sheet_templates.canvas import Frame
 from .common import arrow, dash, rect
 
 
-def frame(view):
+def frame(view, *, width_mm=269):
     left, right = view["room_x_m"]
     bottom, top = view["floor_m"], view["ceiling_m"]
     width = right - left + 0.8
     height = top - bottom
     for scale in (10, 20, 25, 40, 50):
-        if width * 1000 <= 269 * scale and height * 1000 <= 134 * scale:
+        if width * 1000 <= width_mm * scale and height * 1000 <= 134 * scale:
             return Frame(
                 scale,
                 (left + right) * 500 - 172 * scale,

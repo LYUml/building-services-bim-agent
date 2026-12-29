@@ -4,6 +4,8 @@ from math import isclose
 
 from bsa.split_system import indoor_height, performance
 
+from .. import products
+
 SOURCES = {
     "indoor": dict(
         title="Daikin Sky Air product catalogue 2025",
@@ -26,7 +28,24 @@ SOURCES = {
 }
 
 
+def sources(units):
+    from ..products import samsung_data as data
+
+    if any(r["mounting"]["indoor"] == data.INDOOR for r in units):
+        return dict(
+            indoor=data.UK,
+            mounting=data.INSTALL,
+            capacity=data.TDB,
+            throw=data.THROW,
+            outlet=SOURCES["outlet"],
+        )
+    return SOURCES
+
+
 def casing(name):
+    profile = products.for_indoor(name)
+    if profile:
+        return profile.casing()
     if name not in indoor_height.PRODUCTS:
         return None
     small = name in ("FDXM25F9", "FDXM35F9")

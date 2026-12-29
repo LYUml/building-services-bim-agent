@@ -39,6 +39,33 @@ def _schedule_pages(root, rooms, summary, brief, verify, files, checks):
             yield _plot(root, f"{name}-{i + 1:02d}", data, template.NUMBER, i + 1, verify, files, checks)
 
 
+def _access(room, positions):
+    if not room.access_no:
+        return {}
+    inst = room.installation
+    guard = inst["guard"]
+    panels = inst["access"]["scenarios"]
+
+    def edge(side):
+        group = panels[side].values()
+        if all(v["inside_room"] for v in group):
+            return min(v["minimum_edge_mm"] for v in group)
+        return None
+
+    return dict(
+        access_drawing=room.access_no,
+        access_pdf_page=positions[room.access_no, 1] + 1,
+        minimum_duct_each_mm=guard["minimum_each_mm"],
+        shorter_duct_margin_mm=guard["minimum_run_margin_mm"],
+        centred_base_margin_mm=guard["centred_base_margin_mm"],
+        opening_left_edge_mm=edge("left"),
+        opening_right_edge_mm=edge("right"),
+        model_both_hands_clear=inst["access"]["both_hands_clear"],
+        hand_confirmed=inst["access"]["hand_confirmed"],
+        additional_k_at_limit=inst["pressure_budget"]["additional_k_at_limit"],
+    )
+
+
 def _room(r, i, positions):
     inst = r.installation
     m = inst["mounting"]
@@ -83,6 +110,7 @@ def _room(r, i, positions):
         selected_reviews=" | ".join(inst["review"]),
         circuit_failures=" | ".join(c["failures"]),
         field_verified=False,
+        **_access(r, positions),
     )
 
 
@@ -97,6 +125,12 @@ def compose(root, study, summary, readings, placements, verify):
     for i, r in enumerate(rooms, 1):
         data = sheets.section.compose(r)
         pages.append(_plot(root, f"section-{i:03d}", data, r.section_no, 1, verify, files, checks))
+    openings = [r for r in rooms if r.access_no]
+    if openings and len(openings) != len(rooms):
+        raise ValueError("Use a consistent inspection panel study for the book")
+    for i, r in enumerate(openings, 1):
+        data = sheets.access.compose(r)
+        pages.append(_plot(root, f"access-{i:03d}", data, r.access_no, 1, verify, files, checks))
     positions = {(p.number, p.page): i for i, p in enumerate(pages)}
     if len(positions) != len(pages):
         raise ValueError("Duplicate drawing sheet")
@@ -116,7 +150,8 @@ def compose(root, study, summary, readings, placements, verify):
         rooms_csv=table,
         pages=len(pages),
         sections=len(rooms),
-        schedules=len(pages) - len(plans) - len(rooms),
+        schedules=len(pages) - len(plans) - len(rooms) - len(openings),
+        **(dict(access_plans=len(openings)) if openings else {}),
         floor_pages=len(plans),
         links=len(links),
         construction_approved=False,

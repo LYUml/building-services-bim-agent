@@ -346,6 +346,29 @@ the 42 dimension values on seven sections. A test altered the anonymous
 DXF dimension text without touching its measurement. Verification rejected
 the altered graphic. The existing 104- and 105-file issues also replayed.
 
+### Low static pressure alternative and ceiling access
+
+The [AC026 study](energy/LOW_STATIC.md) combines the existing RoomAir
+duty and generic EnergyPlus model with the [UK specification](https://samsung-climatesolutions.com/content/dam/dtnl-aem-samsung-seace/gb/en-gb/pi-sheets/cac/CAC%20-%20Slim%20Ducted%20%28DPM%29.pdf#page=2),
+[installation manual](https://wellair.dk/wp-content/uploads/2024/04/cac-slim-duct-installationsmanual.pdf#page=7),
+[European performance samples](https://www.climamarket.bg/wp-content/uploads/TDB-Single-for-Europe-R32-HP-ver.4.1_240221.pdf#page=108)
+and the same Titus terminal data. Only selected facts and source hashes
+are recorded. The drawings, manuals and proprietary configuration codes
+stay outside BSA. Placement uses the existing Shapely geometry and sight
+grid. Saved-model checks reconstruct each clear duct run, height and both
+service orientations on the common section plane. The A3 plan derives
+its dimensions from these coordinates, uses the existing title block
+and retains the commissioning limitations. No additional dependency.
+
+One seven-room run on EnergyPlus 25.2 replayed all zone records. Its
+nine-target issue replayed 180 files and retained the same seven review
+decisions on the six engineering targets. The independent FDXM replay
+preserved the prior 210-file book with all seven installation holds.
+A fresh MCP process verified 231 files for the alternative book. A
+second PDF reader checked all 105 destinations on 28 A3 sheets. The
+seven new 1:10 access plans and seven sections carried 77 editable DXF
+dimensions. Reopening each confirmed both geometry and printed values.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)

@@ -210,6 +210,13 @@ Verification returns a new installation summary, with `legacy_drawings`
 true and no saved installation report. Reissue in a fresh directory to
 show the current holds on paper.
 
+### Alternative ceiling unit
+
+See the [independent AC026 study](LOW_STATIC.md) for a separate paired
+product, conditional minimum clear duct lengths and a plasterboard
+service opening check. Use its own configuration and run directory.
+The original FDXM study and its installation holds remain available.
+
 ## Executed examples
 
 The [two-room fixture](../../examples/optimization/dwelling.json) is a

@@ -25,7 +25,18 @@ def links(rooms, positions, summary):
         yield Jump(key, view, _box(select_cols, 0, line, 2))
         yield Jump(check, key, _box(mount_cols, 1, line, 0))
         yield Jump(check, view, _box(mount_cols, 1, line, 1))
-        yield Jump(view, key, (210, 20, 231, 27))
-        yield Jump(view, check, (233, 20, 254, 27))
+        if r.access_no:
+            panel = positions[r.access_no, 1]
+            yield Jump(check, panel, _box(mount_cols, 1, line, 7))
+            yield Jump(view, key, (212, 20, 228, 27))
+            yield Jump(view, check, (229, 20, 245, 27))
+            yield Jump(view, panel, (246, 20, 263, 27))
+            yield Jump(panel, view, (210, 20, 231, 27))
+            yield Jump(panel, check, (233, 20, 254, 27))
+            yield Jump(panel, detail, (29, 11, 121, 19.5))
+            yield Jump(panel, plan, (338, 225, 412, 289))
+        else:
+            yield Jump(view, key, (210, 20, 231, 27))
+            yield Jump(view, check, (233, 20, 254, 27))
         yield Jump(view, detail, (29, 11, 121, 19.5))
         yield Jump(view, plan, (338, 225, 412, 289))

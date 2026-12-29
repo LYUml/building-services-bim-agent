@@ -5,7 +5,7 @@ from shapely import Point
 from . import catalogue
 
 
-def _conflicts(scene, shape, low, high, exclude):
+def overlaps(scene, shape, low, high, exclude):
     rows = []
     for part in (*scene.fabric, *scene.allocations.values()):
         if part.uid in exclude or high <= part.bottom or low >= part.top:
@@ -27,7 +27,7 @@ def indoor(plane, scene, room, unit, record):
     sides = {}
     for sign, label in ((1, "left"), (-1, "right")):
         area = plane.rect(-x, x, sign * y, sign * (y + service))
-        conflicts = _conflicts(scene, area, z - dz, z + dz, {unit.uid})
+        conflicts = overlaps(scene, area, z - dz, z + dz, {unit.uid})
         sides[label] = dict(inside_room=bool(room.covers(area)), overlaps=conflicts)
     axis = record["axis_mm"]
     base = record["centred_base_mm"]
@@ -68,7 +68,7 @@ def outlet(scene, room, floor, supply, branch, free_m):
     radius = plate["outside_mm"] / 2000
     centre_xy = Point(centre[:2])
     face = centre_xy.buffer(radius, quad_segs=64)
-    conflicts = _conflicts(scene, face, open_low, nominal_plane + plate["above_mm"] / 1000, {supply.uid})
+    conflicts = overlaps(scene, face, open_low, nominal_plane + plate["above_mm"] / 1000, {supply.uid})
     bore_gap = (centre[2] - nominal_plane) * 1000 - branch["diameter_mm"] / 2 - plate["above_mm"]
     return dict(
         catalogue=plate,
