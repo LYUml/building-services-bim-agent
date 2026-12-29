@@ -98,15 +98,45 @@ def test_overlapping_groups_and_locks_against_an_independent_cartesian_product()
         groups = [["A", "B"], ["B", "C"], ["D", "E"]][:rng.randrange(4)]
         if rng.randrange(2):
             groups.append(["A", "C", "E"])
-        request = dict(equal_choices=groups, fixed_choices=fixed)
+        available = {k: rng.sample(opts, rng.randint(1, len(opts))) for k, opts in variables.items() if rng.random() < .7}
+        request = dict(equal_choices=groups, fixed_choices=fixed, allowed_choices=available)
         conditions = option_rules.rules(request, variables)
         observed = 0
         for settings in product(*variables.values()):
             x = dict(zip(variables, settings))
             valid = all(x[k] == v for k, v in fixed.items()) and all(len({x[k] for k in g}) == 1 for g in groups)
+            valid = valid and all(x[k] in options for k, options in available.items())
             assert all(option_rules.matches(x, rule) for rule in conditions) == valid
             observed += valid
         assert option_rules.space_size(variables, conditions) == observed
+
+
+def test_available_options_intersect_fixed_choices_and_shared_groups():
+    saved, request = data()
+    before = deepcopy(saved)
+    request.update(allowed_choices={"cool.east": ["cold", "warm"], "heat.west": ["low"]}, equal_choices=[COOL])
+    result = decision._rank(saved, request, Example(), benchmark_budget=24)
+    assert result["choice_filter"] == dict(space_size=2, evaluated_count=2, all_observed=True, screened_count=2)
+    assert result["feasible_count"] == result["benchmark"]["feasible_count"] == 2
+    assert result["selection"]["choices"] == {"cool.east": "cold", "cool.west": "cold",
+                                               "heat.west": "low", "heat.east": "high"}
+    assert result["eligible_by_option"]["cool.east"] == {"cold": 2, "warm": 0, "mild": 0}
+    request["fixed_choices"] = {"cool.east": "mild"}
+    conflict = decision._rank(saved, request, Example())
+    assert not conflict["selection"] and conflict["choice_filter"]["space_size"] == 0
+    a, b = conflict["infeasibility"]["conflict"]
+    assert a["condition"]["option"] == "mild" and b["condition"] == dict(variable="cool.east", allowed=["cold", "warm"])
+    assert a["all_other_conditions"]["option"] == "cold" and b["all_other_conditions"]["option"] == "mild"
+    assert saved == before
+
+
+@pytest.mark.parametrize("choices", [None, [], "heat", {"unknown": ["high"]}, {"heat.east": "high"},
+                                     {"heat.east": []}, {"heat.east": ["high", "high"]}, {"heat.east": ["off"]},
+                                     {"heat.east": [None]}, {"heat.east": [["high"]]}])
+def test_reject_unknown_repeated_or_malformed_option_sets(choices):
+    saved, request = data()
+    with pytest.raises(ValueError, match="Allowed choices"):
+        decision._rank(saved, dict(request, allowed_choices=choices), Example())
 
 
 @pytest.mark.parametrize("groups", [None, "heat", [HEAT, HEAT[::-1]], ["x"], [[]], [["x", []]],

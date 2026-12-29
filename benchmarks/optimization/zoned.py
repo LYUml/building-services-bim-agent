@@ -16,6 +16,7 @@ CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (
          "ternary": (SEPARATE, 3 ** len(SEPARATE))}
 LOW_STATIC = {"low-static": "binary", "low-static-full": "ternary"}
 SEASONS = ("cooling-check", "seasonal", "seasonal-zones")
+CONTROLLER = "half-degree"
 COOLING_GROUPS = {"warm_limit": ["Z005", "Z007"], "remaining": ["Z001", "Z002", "Z003", "Z004", "Z006"]}
 
 
@@ -70,7 +71,33 @@ def alternative(name):
     return study, config
 
 
+def half_degree():
+    """Use 23°C as the reference so that the whole grid lies on half-degree commands."""
+    from bsa.roomair.optimization.choices import canonical_hash
+
+    study, config = seasons("seasonal-zones")
+    parent = config["brief_sha256"]
+    if canonical_hash(config["brief"]) != parent or config["brief"]["loads"]["heat_c"] != 22.8:
+        raise ValueError("Different parent dwelling brief")
+    config["options"]["heating"] = dict(h225=22.5, warm=23.)
+    del config["options"]["cooling"]["c2475"]
+    config["baseline"]["heating"] = "warm"
+    config["brief"]["loads"]["heat_c"] = 23.
+    config["brief_sha256"] = canonical_hash(config["brief"])
+    config["source"] = (
+        f"Controller sensitivity for Swiss Dwellings 14870, derived from the AC026 brief {parent}. "
+        "Use the same seven heating and two cooling groups as seasonal-zones. Set the reference heating "
+        "command to 23 C instead of 22.8 C. Compare 22.5 and 23 C heating with 24 to 25.5 C cooling "
+        "in 0.5 C increments. This hypothetical interface assumes independent zones and no rounding "
+        "of simulated outcomes. Controller compatibility and site installation remain unverified."
+    )
+    study["policy"]["search"] = dict(method="exact", max_evaluations=2 ** 7 * 4 ** 2)
+    return study, config
+
+
 def catalogue(name):
+    if name == CONTROLLER:
+        return half_degree()
     if name in SEASONS:
         return seasons(name)
     if name in LOW_STATIC:
@@ -103,14 +130,14 @@ def catalogue(name):
     return study, config
 
 
-def prepare(folder, *, low_static=False, seasonal=False):
+def prepare(folder, *, low_static=False, seasonal=False, controller=False):
     folder = Path(folder).resolve()
-    if low_static and seasonal:
+    if sum((low_static, seasonal, controller)) > 1:
         raise ValueError("Choose one control study series")
     if not workspace.intake_output(folder):
         raise ValueError("Use a fresh directory in the selected project")
     folder.mkdir(parents=True, exist_ok=False)
-    selected = SEASONS if seasonal else LOW_STATIC if low_static else CASES
+    selected = (CONTROLLER,) if controller else SEASONS if seasonal else LOW_STATIC if low_static else CASES
     for name in selected:
         study, config = catalogue(name)
         if name == "cooling-check":
@@ -129,5 +156,6 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--low-static", action="store_true", help="Prepare the AC026 two- and three-setting studies")
     group.add_argument("--seasonal", action="store_true", help="Prepare studies varying both heating and cooling")
+    group.add_argument("--controller", action="store_true", help="Prepare the hypothetical half-degree controller study")
     args = parser.parse_args()
-    prepare(args.folder, low_static=args.low_static, seasonal=args.seasonal)
+    prepare(args.folder, low_static=args.low_static, seasonal=args.seasonal, controller=args.controller)

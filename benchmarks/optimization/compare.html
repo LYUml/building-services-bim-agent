@@ -80,9 +80,9 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #equalSettings{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
 #equalSettings label{margin-top:5px}
 #zoning p{margin:9px 0;color:var(--weak);font-size:14px}
-#zoningTable{min-width:830px}
-#zoningTable th,#zoningTable td{white-space:normal}
-#zoningTable button{white-space:nowrap;color:var(--accent)}
+#zoning table{min-width:830px}
+#zoning th,#zoning td{white-space:normal}
+#zoning button{white-space:nowrap;color:var(--accent)}
 #effectMetric{max-width:100%}
 #effectTitle{margin-top:10px}
 #effectStatus,#effectNote{font-size:14px;color:var(--weak);margin-top:7px}
@@ -173,6 +173,7 @@ summary{cursor:pointer;color:var(--accent)}
 <nav><div class="brand"><b>BSA</b>建筑性能研究</div><div class="flex"><a id="study">原始报告</a><a id="json">数据明细</a></div></nav>
 <header><h1>建筑机电方案比较</h1><select id="case" aria-label="选择算例"></select></header>
 <div id="questions" aria-label="常用比较"></div>
+<p id="readingNote" class="hint" hidden>离线阅读包 · 只包含已核对的图册与表格。模型、逐时结果和复算文件保留在原项目，导出的决策可在原项目复核。</p>
 <p id="sub"></p><div id="mount" hidden></div><div id="info"></div>
 <div class="grid">
 <aside>
@@ -187,6 +188,8 @@ summary{cursor:pointer;color:var(--accent)}
 <option value="sensitivity_discomfort_h">较高风速 · 0.2 m/s</option>
 <option value="worst_common_speed_discomfort_h">全楼同一风速 · 取较差的总数</option>
 <option value="worst_independent_speed_discomfort_h">各室风速独立 · 逐室取较差值再相加</option>
+<option value="speed_mix">两种风速 · 自定相对权重</option>
+<option value="speed_regret">两种风速 · 缩小与各自最优值的最大差距</option>
 </select>
 <button class="secondary" id="comfortCap">按上面的目标优化，年用电不超参照</button>
 <p class="hint">两项预设均以统一供暖 23°C、制冷 24.5°C 为参照，清除其余附加限制和固定项。可单独修改下方条件。</p>
@@ -201,6 +204,10 @@ summary{cursor:pointer;color:var(--accent)}
 </div>
 <select id="mode" aria-label="选择优化目标"></select>
 <div id="knobs"></div>
+<div id="speedWeights" hidden>
+<label for="higherWeight" class="flex between">主工况 / 较高风速权重 <output id="speedShare"></output></label>
+<input type="range" id="higherWeight" min="1" max="99" value="50" step="1" aria-label="较高风速权重百分比">
+</div>
 <p class="hint" id="explain"></p>
 <hr>
 <h3>附加限制</h3>
@@ -237,6 +244,8 @@ summary{cursor:pointer;color:var(--accent)}
 <p id="zoningBasis"></p>
 <div class="scroll"><table id="zoningTable"></table></div>
 <p>表中各行共用同一批模拟，组合有重叠。点击编号将载入对应设定并清除其余附加限制。表格始终保留原来的四组对照，不随上方调整而变化。分区只表示能否单独设定温度，未计控制器和安装成本。</p>
+<h3>保留舒适改善、保护每间房，最低需要多少电？</h3>
+<p id="costBasis"></p><div class="scroll"><table id="costTable"></table></div><p id="costNote"></p>
 </section>
 <section id="spatial" hidden>
 <div class="flex between"><h2 id="maptitle"></h2>
@@ -282,12 +291,12 @@ summary{cursor:pointer;color:var(--accent)}
 <footer>所有数值均为算例模拟。项目目标、设备、气象和模型有适用范围。这里的选择不代表法规批准、施工验收或已实现的节能。不同算例的基准可能不同，请在同一算例内比较。
 <details><summary>计算方法与来源</summary><p id="formula"></p><p id="source"></p><p id="hash"></p></details>
 </footer>
-<noscript>请启用浏览器本地 JavaScript 或打开所在目录下的各份 search.json。</noscript>
+<noscript>请启用浏览器本地 JavaScript 查看方案比较。</noscript>
 </main>
 <script id="data" type="application/json"><!--cases--></script>
 <script>
 "use strict";
-const {cases,surveys}=JSON.parse(document.getElementById("data").textContent);
+const {cases,surveys,reading}=JSON.parse(document.getElementById("data").textContent);
 const $=id=>document.getElementById(id);
 function add(parent,tag,text,cls){let e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
 const clear=id=>{const e=$(id);e.replaceChildren();return e};
@@ -408,6 +417,13 @@ function init(){
  $("study").href=(study.paired?.folders.FDXM||folder)+"/report.html";
  $("json").href=study.paired?study.paired.folders.AC026+"/report.html":folder+"/search.json";
  $("study").textContent=study.paired?"FDXM 报告":"原始报告";$("json").textContent=study.paired?"AC026 报告":"数据明细";
+ if(reading){
+   $("readingNote").hidden=false;
+   $("study").href="验算说明.md";$("study").textContent="阅读说明";
+   $("json").hidden=!reading.summary;
+   if(reading.summary){$("json").href="Decision.pdf";$("json").textContent="决策说明"}
+   else $("json").removeAttribute("href");
+ }
  $("sub").textContent=air?"固定路径和送风量，比较管径与风压控制。分档电耗只覆盖给定运行时段。":
  room?"Swiss Dwellings 14870 · 两层，七个服务房间，共 109.23 m²。采用苏黎世气象和假设的机电系统。"+(folder==="swiss"?"较高风速只作敏感性分析。":"两种风速下每个房间的清醒时段舒适率都须达到 80%。"):
  "三间假设房间，共 102 m²。芝加哥气象，全年 8,760 小时。"+(study.inputs.optics?"每种布灯经过 102 个测点的人工照明模拟。":"照明采用假设的单位面积功率。");
@@ -457,11 +473,13 @@ function init(){
    if(first!==next)opt("mode","order/"+first+"/"+next,"先比"+nameOf(first)+"，再比"+nameOf(next));
  }
  if(study.rooms)for(const k of speedMeasures)opt("mode","order/"+k+"/electricity_kwh","先比"+nameOf(k)+"，再比年用电量");
+ setupSpeedModes();
  $("preset").hidden=!study.inputs.optics;
  $("conflictExample").hidden=folder!=="branches";
  clear("bounds");
  const limits=air?[["duct_surface_m2","<="],[study.units.worst_pressure_margin_pa?"worst_pressure_margin_pa":"pressure_margin_pa",">="]]:
  [[axes[1],"<="],[axes[0],"<="],["minimum_lux",">="],["min_sensitivity_fraction",">="],["duct_surface_m2","<="],["peak_electric_kw","<="],["min_spare_pa",">="]];
+ if(study.rooms)limits.push(["sensitivity_discomfort_h","<="]);
  for(const [k,op] of limits){
    if(!Object.hasOwn(study.units,k))continue;
    const label=add($("bounds"),"label");
@@ -525,8 +543,8 @@ function nondominated(rows){
  return groups.flat();
 }
 function compute(){
- const regret=$("mode").value==="minimax_regret";
- const single=regret?"":$("mode").value,objectives={},rules=[];
+ const mode=$("mode").value,regret=mode==="minimax_regret"||mode==="speed_regret";
+ const single=mode==="minimax_regret"?"":mode,objectives={},rules=[];
  const order=single.startsWith("order/")?single.split("/").slice(1):null;
  $("knobs").hidden=!!single;
  $("knobs").style.display=single?"none":"";
@@ -536,6 +554,7 @@ function compute(){
    const weight=single?1:+(g.weight*10**Number(slider.value)).toPrecision(4);
    objectives[k]={...g,weight};output.textContent=weight+" ×";
  }
+ speedObjectives(objectives,regret);
  const bad=extra.some(({input})=>!input.validity.valid||input.value!==""&&(!Number.isFinite(input.valueAsNumber)||Math.abs(input.valueAsNumber)>1e100));
  if(order&&speedMeasures.includes(order[0])){
    objectives[order[0]]={...study.policy.objectives.awake_discomfort_h,weight:1};
@@ -603,7 +622,7 @@ function compute(){
  const chips=clear("chips"),comparisons=clear("compare"),links=clear("links"),built=clear("built");
  $("note").hidden=true;
  if(choice){
-  const displayed=order&&speedMeasures.includes(order[0])?["electricity_kwh","awake_discomfort_h",order[0]]:[...axes,...goals.filter(k=>!axes.includes(k))];
+  const displayed=twoSpeeds()?["electricity_kwh",...comfortPair]:order&&speedMeasures.includes(order[0])?["electricity_kwh","awake_discomfort_h",order[0]]:[...axes,...goals.filter(k=>!axes.includes(k))];
   for(const k of displayed){
    const tile=add(chips,"div",null,"stat");add(tile,"div",nameOf(k));add(tile,"b",visible(choice,k));add(tile,"small",units(k)+"  ·  差值 "+delta(value(choice,k)-value(baseline,k)));
   }
@@ -647,6 +666,13 @@ function compute(){
    }
    add(built,"small","室内机和送回风短管的协调图。室外机、冷媒管、排水、电源和检修空间仍需另行核对。");
   }
+  if(reading){
+   clear("built");
+   for(const link of Array.from(links.querySelectorAll("a"))){
+     if(!reading.files.includes(link.getAttribute("href")))link.remove();
+   }
+   if(!links.children.length)add(links,"small","阅读包没有附此方案的图册，可在完整研究中核对原文件。");
+  }
   const notes=[];
   if(study.bundled)notes.push("整套选径的 "+study.bundled.count+" 组结果均已对上。选择 "+study.bundled.expanded_id+" 作对照，可比较原整套选径的首选。");
   if(!baseline.feasible)notes.push("原基准未满足全部检查，差值仅用于比较。");
@@ -668,7 +694,7 @@ function compute(){
  }
  spatial();
  showEffects(screened);
- const plotAxes=order||axes;
+ const plotAxes=plotMetrics();
  draw(plotAxes);
  list(plotAxes);
 }
@@ -678,6 +704,7 @@ function compute(){
 /* conflicts */
 /* effects */
 /* zoning */
+/* comfort */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;
@@ -699,6 +726,7 @@ function showIdeals(objectives,order,regret){
    const button=add(tr.lastElementChild,"button",best.id);
    button.onclick=()=>{inspect(best);$("detail").scrollIntoView({block:"center"})};
  }
+ if(twoSpeeds()){explainSpeeds(panel,regret);return}
  add(panel,"small",regret?"绿色标出折算后最大的差距。这里考虑各项目标的重要程度会变化，仍沿用左侧参考尺度和权重。点击编号可核对其他指标。":"差距越小越好。按未舍入值判断。点击编号可核对该方案在其他目标上的表现。");
 }
 function line(table,values,cell="td"){
@@ -710,7 +738,7 @@ function inspect(row){
  const info=clear("detail");if(!row)return;
  add(info,"b",row.id+" · "+(row===choice?"当前首选":front.includes(row)?"前沿方案":"其他可行方案"));
  add(info,"p",describe(row));
- add(info,"p",goals.map(k=>nameOf(k)+" "+visible(row,k)+" "+units(k)).join(" · "));
+ add(info,"p",(twoSpeeds()?["electricity_kwh",...comfortPair]:goals).map(k=>nameOf(k)+" "+visible(row,k)+" "+units(k)).join(" · "));
  if(study.inputs.optics)add(info,"p","最低照度 "+visible(row,"minimum_lux")+" lx");
  if(room)add(info,"p","较高风速最低通过率 "+visible(row,"min_sensitivity_fraction")+"%");
  if(row!==baseline){
@@ -796,7 +824,7 @@ $("protectEnergy").onclick=()=>{
  for(const {input} of extra)input.value="";
  compute();$("headline").scrollIntoView({block:"center"});
 };
-$("zoomFront").onchange=()=>draw(preference.priority_order||axes);
+$("zoomFront").onchange=()=>draw(plotMetrics());
 $("conflictExample").onclick=()=>{
  releaseChoices();
  $("protection").value="";

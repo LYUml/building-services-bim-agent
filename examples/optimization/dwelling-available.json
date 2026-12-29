@@ -1,0 +1,42 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Hypothetical controller on the existing seasonal-zones catalogue. Keep only setpoints on a 0.5 C grid from 0 C. The original study has no 22.5 C choice. For that alternative run the separate half-degree study.",
+  "priority_order": [
+    "awake_discomfort_h",
+    "electricity_kwh"
+  ],
+  "objectives": {
+    "awake_discomfort_h": {
+      "sense": "min",
+      "unit": "h",
+      "scale": 1,
+      "weight": 1
+    },
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 1,
+      "weight": 1
+    }
+  },
+  "allowed_choices": {
+    "heating.Z001": ["warm"],
+    "heating.Z002": ["warm"],
+    "heating.Z003": ["warm"],
+    "heating.Z004": ["warm"],
+    "heating.Z005": ["warm"],
+    "heating.Z006": ["warm"],
+    "heating.Z007": ["warm"],
+    "cooling.remaining": ["c24", "base", "c25", "relaxed"],
+    "cooling.warm_limit": ["c24", "base", "c25", "relaxed"]
+  },
+  "additional_constraints": [
+    {
+      "metric": "electricity_kwh",
+      "op": "<=",
+      "value": 13573.064602630711,
+      "unit": "kWh",
+      "source": "Reference C00896 in seasonal-zones, 23 C heating and 24.5 C cooling with the same AC026 equipment, survey and weather."
+    }
+  ]
+}

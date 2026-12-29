@@ -38,12 +38,20 @@ The checker assumes trusted local run directories.
 | Individual heating, three temperatures, limited search | 36 of 2,187 | 17 | 6 | C00034 |
 | Individual heating, two temperatures, exact search | 128 | 64 | 8 | C00110 |
 | AC026, two temperatures, exact search | 128 | 64 | 8 | C00110 |
+| FDXM, three heating temperatures per room | 2,187 | 64 | 8 | C02103 |
+| AC026, three heating temperatures per room | 2,187 | 64 | 8 | C02103 |
+| AC026, common heating and cooling | 10 | 3 | 3 | C00004 |
+| AC026, seven heating groups and shared cooling | 384 | 160 | 24 | C00111 |
+| AC026, seven heating groups and two cooling groups | 3,200 | 800 | 53 | C00111 |
 
-Ten grids were exhausted. Only the 36-trial search stopped at its budget.
-The eleven studies have 12,851 logical evaluations, including overlaps. Baseline
-and selected trials were recalculated during each run. Full replay
-subsequently recalculated every decision. The separate checker agreed on
-all eleven fronts. IDs apply only within a study.
+Fifteen grids were exhausted. Only the 36-trial search stopped at its budget.
+The sixteen studies have 20,819 logical evaluations, including overlaps.
+Identical physical inputs can share calculations within a run. The joint
+equipment comparison reuses two of these studies and adds no simulations.
+Each run recalculated its baseline and selected trial. IDs apply only within
+a study. The feasible and nondominated counts refer to the original study
+constraints and objectives, before any additional preference or installation
+checks in the viewer.
 The search and replay used the local Windows host with IfcOpenShell 0.8.5,
 fluids 1.3.1, OpenStudio 3.11.0, EnergyPlus 25.2.0 and Radiance 6 as applicable.
 The example weights are illustrative. No installable system or field saving
@@ -333,6 +341,14 @@ minimum spare was 4.365 Pa at the assumed 25 Pa design point. See the
 before interpreting these results. The viewer links to separate original
 runs and shows the paired study when both catalogues and the survey are supplied.
 
+With three heating options in each room, the `ternary` and
+`low-static-full` studies match on 2,187 settings per family. Their joint
+ranking covers 4,374 combinations already counted in the source studies.
+128 passed the original checks. The installation screen left 64 AC026
+choices requiring field review. The weighted choice was AC026 C02103,
+identified as C04206 in the joint ranking. The 5 Pa reserve again left no
+eligible choice.
+
 ### Protecting individual rooms
 
 Use the same `$pair` with
@@ -426,9 +442,85 @@ directory names. It also compares the input IDF, plan, zone rows, failures
 and complete recorded metrics wherever control settings coincide.
 Run the per-study checker and full engine replay as well.
 
+The final grid gave 800 performance passes and 53 designs on the original
+front. The original weights selected C00111 at 13,787.62 kWh and 1,433
+primary room-hours. Imposing the C00896 electricity ceiling changes the
+question. The four restricted catalogues overlap.
+
+| Heating groups | Cooling groups | Choices | Original passes | Within cap | Selection | kWh | Primary room-hours | Higher-speed room-hours |
+| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 1 | 1 | 10 | 3 | 2 | C00896 | 13,573.06 | 2,170 | 2,511 |
+| 7 | 1 | 640 | 160 | 128 | C00878 | 13,535.31 | 2,158 | 2,554 |
+| 1 | 2 | 50 | 15 | 11 | C01408 | 13,540.93 | 2,085 | 2,647 |
+| 7 | 2 | 3,200 | 800 | 623 | C00743 | 13,565.14 | 1,866 | 2,762 |
+
+C00743 uses 22.8°C heating in Z003, Z004 and Z006, with 23°C elsewhere.
+Cooling is 24°C in Z005 and Z007 and 24.5°C elsewhere. Relative to C00896,
+annual use fell by 7.92 kWh. Primary discomfort fell by 304 room-hours
+(14.0%), including improvements of 135 and 175 hours in Z005 and Z007.
+Z004 lost 18 comfortable hours. At 0.2 m/s the whole-building count rose
+by 251 room-hours. The 7.92 kWh difference is a modeled comparison under
+the given assumptions. Its size does not establish field savings.
+
+The checker matched 650 pairs of actual temperature assignments across
+the four comparisons with `seasonal-zones`. There are overlapping pairs.
+All agreed on complete metrics, failures, score, eligibility, zone rows
+and room plans. In 386 pairs the IDF bytes were identical. In 264 pairs
+the shared thermostat and named room overrides differed. The checker
+requires the exact expected constants and bindings for each zone and
+compares the remaining IDF content after resolving these references.
+
+### Balancing the two speed outcomes
+
+Apply the same cap and minimize the two **separate** building totals.
+Eight designs are nondominated. The lower bounds of 1,866 and 2,511
+room-hours are attained by different designs. Define the loss at each
+speed as the count above that speed's lower bound.
+
+| Decision | Choice | kWh | Primary | Higher speed | Larger loss |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Best primary total | C00743 | 13,565.14 | 1,866 | 2,762 | 251 |
+| Smallest larger loss | C01390 | 13,504.95 | 2,062 | 2,681 | 196 |
+| Best higher-speed total | C00896 | 13,573.06 | 2,170 | 2,511 | 304 |
+
+For a weighted average, let `w` be the share on the higher speed. Comparing
+every pair of lines gives C00743 below `w = 304 / 555` and C00896 above it.
+They tie at the boundary (about 54.77%). The other six designs, including
+the minimax regret choice, never win under positive weighted sums. The
+independent rational bounds, CLI and MCP agreed. All 99 integer percent
+positions in the viewer matched direct minimization.
+
+C01390 raises Z004 heating to 23°C and raises cooling from 24.5 to 24.75°C
+in the five-room group relative to C00743. Its primary and higher-speed
+losses are 196 and 170 room-hours. Minimizing the worse **absolute** total
+instead selects C00896. If each room can independently take either speed
+for the full year, minimizing the worst total over 128 assignments gives
+C00878 at 2,763 room-hours.
+
+### Electricity needed to protect each room
+
+With the cap and no primary room worse than C00896, four choices remain.
+C00878 minimizes both energy and primary discomfort among them. With
+protection in every room at both speeds, only C00896 remains.
+
+To retain the aggregate gains of C00743, the viewer offers two further
+comparisons. Each protects every room at 0.1 m/s against C00896, releases
+the original electricity cap, and minimizes annual electricity. The
+second bound applies to the sum of all rooms at the higher speed.
+
+| Viewer link suffix | Primary limit | Higher-speed limit | Eligible | Choice | kWh above C00896 | Actual primary / higher-speed |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| `#seasonal-zones/protect-cost` | 1,866 | — | 37 | C00750 | 3.67 | 1,863 / 2,774 |
+| `#seasonal-zones/protect-totals` | 1,866 | 2,762 | 4 | C00751 | 19.97 | 1,848 / 2,625 |
+
+Restoring the C00896 cap makes both requests infeasible. With the other
+requirements retained, the energy gap is the difference shown above.
+These results are specific to the discrete grid. See [the commands and
+reference decisions](../../docs/optimization/STUDIES.md#balance-the-two-speeds-or-protect-every-room).
+
 ### Air speed and comfort
 
-The 384-choice study admitted 160 designs, including 24 on the original
+Returning to the smaller `seasonal` example, 160 of 384 designs passed, including 24 on the original
 front. In the viewer, cap electricity at the exact consumption of C00256
 (23°C heating and 24.5°C cooling throughout, 13,573.06 kWh displayed).
 Of 128 remaining choices, the following minimize the specified total,
@@ -489,10 +581,32 @@ PDF inventory, zone values, installation decisions and section references
 before linking the equipment schedules, sections and room CSV.
 
 For a different decision on the same annual study, pass the local candidate
-ID as well. For example, `--dwelling seasonal@C00238 capped-book` links a
-delivery made from `seasonal/C00238`. Repeat `--dwelling` to include several
-choices. The viewer shows links only for the exact source study and candidate
+ID as well. For example, `--dwelling seasonal-zones@C00743 comfort-book`
+links a delivery made from `seasonal-zones/C00743`. Repeat `--dwelling` to
+include several choices. The viewer shows links only for the exact source study and candidate
 on screen. A study's default PDF cannot stand in for another candidate,
 even with the same equipment and layout. Issue and verify each set from
 its own evidence directory. A performance pass can still carry an
 installation hold.
+
+### Offline reading copy
+
+For a smaller handoff, replace the HTML output with a new ZIP in the same
+workspace and add `--reading-copy`. Supply the same study names and optional
+drawing bindings you would use for the [comparison](#review-drawings).
+
+```powershell
+python benchmarks/optimization/compare.py "$root/Study.zip" seasonal-zones `
+    --building "$root/swiss-inputs/building.json" `
+    --dwelling seasonal-zones@C00743 comfort-book --reading-copy
+```
+
+Extract the full ZIP before opening `Performance.html`. The interactive
+comparison includes the observations and any supplied survey outlines.
+Only bound coordination PDFs, associated room CSVs and installation
+records travel with it. A sibling PDF can be included with
+`--summary-pdf "$root/Decision.pdf"`. This briefing is supplied by the
+author and takes no part in scoring. Check the contents before sharing.
+`inventory.json` lists the study digests and the hash of every other
+file in the archive. To replay an exported decision, use the matching
+original project with the native files and the BSA CLI or MCP worker.

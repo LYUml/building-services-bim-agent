@@ -7,6 +7,7 @@ function questions(){
   ["branches","三室 · 综合权重"],
   ["equipment","七室 · 选机组"],
   [best?best+"/comfort":"","七室 · 用电不增加，优先改善舒适"],
+  [best?best+"/speed-regret":"","七室 · 兼顾两种风速"],
   ["robust","风管 · 三种工况"]
  ].filter(([key])=>Object.hasOwn(cases,key.split("/")[0]));
  list.hidden=entries.length<2;
@@ -28,12 +29,14 @@ function openCase(){
  if(!key||!preset&&valid)return;
  let applied=valid&&!unknown.length;
  if(applied){
-  const measures={comfort:"awake_discomfort_h",common:"worst_common_speed_discomfort_h",
+  const measures={comfort:"awake_discomfort_h",mix:"speed_mix","speed-regret":"speed_regret",common:"worst_common_speed_discomfort_h",
    independent:"worst_independent_speed_discomfort_h",higher:"sensitivity_discomfort_h"};
   if(preset==="energy"&&study.inputs.optics)$("energyFirst").click();
   else if(preset==="conflict"&&folder==="branches")$("conflictExample").click();
   else if(preset==="pressure"&&!$("pressureReserve").hidden)$("pressureReserve").click();
-  else if(preset==="regret"){$("mode").value="minimax_regret";compute()}
+  else if(["protect-cost","protect-totals"].includes(preset)&&!$("zoning").hidden){
+   $(preset==="protect-cost"?"protectPrimary":"protectTotals").click();
+  }else if(preset==="regret"){$("mode").value="minimax_regret";compute()}
   else if(Object.hasOwn(measures,preset)&&uniformReference){
    $("comfortMeasure").value=measures[preset];$("comfortCap").click();
   }else if(["primary","both"].includes(preset)&&uniformReference){

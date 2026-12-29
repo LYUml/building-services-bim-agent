@@ -8,6 +8,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+from zipfile import ZipFile
 
 import pytest
 
@@ -184,6 +185,16 @@ def test_installed_sizes_survive_each_stress_case(project, monkeypatch):
     assert saved["cases"]["robust"]["trace"]["order"] == [f"C{i:05d}" for i in range(1, 73)]
     assert saved["cases"]["robust"]["digest"] == file_hash(project / "robust/search.json")
     assert "/* maps */" not in html
+    packed = project / "reading.zip"
+    viewer["assemble"](packed, ["robust"], reading_copy=True)
+    with ZipFile(packed) as archive:
+        page = archive.read("Performance.html").decode()
+        payload = json.loads(page.split('<script id="data" type="application/json">')[1].split("</script>")[0])
+        assert payload.pop("reading") == {"files": [], "summary": False}
+        assert payload == saved
+        assert "Decision.pdf" not in archive.namelist()
+    with pytest.raises(ValueError, match="summary PDF"):
+        viewer["assemble"](project / "brief.html", ["robust"], summary_pdf=project / "brief.pdf")
     with pytest.raises(FileExistsError):
         viewer["assemble"](output, ["robust"])
     with pytest.raises(ValueError, match="survey"):

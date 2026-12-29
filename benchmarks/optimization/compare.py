@@ -274,10 +274,16 @@ def compare_equipment(parent, cases, name, building):
                 paired=dict(original=initial, folders=folders, origins=origins, sources=sources))
 
 
-def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_first_sheet=False):
+def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_first_sheet=False, *,
+             reading_copy=False, summary_pdf=None):
     output = Path(output).resolve()
-    if not workspace.intake_output(output) or output.suffix.lower() != ".html":
-        raise ValueError("Select a new HTML file in the host study workspace")
+    suffix = ".zip" if reading_copy else ".html"
+    if not workspace.intake_output(output) or output.suffix.lower() != suffix:
+        raise ValueError(f"Select a new {suffix} file in the host study workspace")
+    if summary_pdf is not None and not reading_copy:
+        raise ValueError("A summary PDF requires a reading copy")
+    if output.exists():
+        raise FileExistsError(output)
     cases, surveys = {}, {}
     if energy_first_sheet and "branches" not in studies:
         raise ValueError("The energy-first sheet requires the branches study")
@@ -335,9 +341,16 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 cases = {first: cases[first], "equipment": comparison, **cases}
                 break
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
-    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions", "zoning"):
+    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions", "zoning", "comfort"):
         source = Path(__file__).with_name(module + ".js").read_text(encoding="utf8")
         template = template.replace(f"/* {module} */", source)
+    if reading_copy:
+        if __package__:
+            from .reading import write_copy
+        else:
+            from reading import write_copy
+        write_copy(output, cases, surveys, template, summary_pdf)
+        return
     payload = json.dumps(dict(cases=cases, surveys=surveys), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     with output.open("x", encoding="utf8") as file:
         file.write(template.replace("<!--cases-->", payload.replace("<", r"\u003c")))
@@ -352,5 +365,8 @@ if __name__ == "__main__":
     parser.add_argument("--energy-first-sheet", action="store_true", help="Also bind review/energy-first to branches")
     parser.add_argument("--dwelling", nargs=2, metavar=("CASE[@ID]", "DIRECTORY"), action="append", default=[],
                         help="Link one checked delivery to the original choice or a specified candidate. Repeatable.")
+    parser.add_argument("--reading-copy", action="store_true", help="Write a ZIP for offline viewing without native runs")
+    parser.add_argument("--summary-pdf", type=Path, help="Optional sibling briefing PDF to include in the reading copy")
     args = parser.parse_args()
-    assemble(args.output, args.studies, args.building, args.sheets, args.dwelling, args.energy_first_sheet)
+    assemble(args.output, args.studies, args.building, args.sheets, args.dwelling, args.energy_first_sheet,
+             reading_copy=args.reading_copy, summary_pdf=args.summary_pdf)

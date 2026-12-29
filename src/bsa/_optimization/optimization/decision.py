@@ -47,7 +47,7 @@ def _history(saved):
 def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exclusions=None, compare_to=None):
     fields = {"schema", "source", "objectives", "additional_constraints"}
     if isinstance(preferences, dict):
-        fields.update({"fixed_choices", "equal_choices", "priority_order", "criterion"} & preferences.keys())
+        fields.update({"fixed_choices", "allowed_choices", "equal_choices", "priority_order", "criterion"} & preferences.keys())
     if isinstance(preferences, dict) and "ledger_sha256" in preferences:
         fields.add("ledger_sha256")
         if not digest or preferences["ledger_sha256"] != digest:

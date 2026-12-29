@@ -157,6 +157,23 @@ and the number of originally admissible trials rejected by each extra condition
 (`additional_exclusion_counts`). One trial can fail several checks. A zero
 count in an incomplete search does not rule out untested combinations.
 
+To keep several available options per variable, use `allowed_choices`.
+For example, a project may have access to only two of four diameters.
+
+```json
+{"allowed_choices": {"duct.oa1": ["D160", "D200"]}}
+```
+
+Each list must be nonempty and contain distinct declared option IDs.
+Unlisted variables retain the full range. Fixed settings, allowed lists
+and equalities must hold together. If the requirements conflict, the
+decision reports the conflict. The original exclusions still apply.
+See the [controller example](../../examples/optimization/dwelling-available.json).
+For existing observations, it retains only commands that lie on a
+hypothetical 0.5°C grid. It cannot infer how a nearby command would
+perform. For example, 22.8°C is excluded, and a new 22.5°C setting
+requires a separate run.
+
 For a factored study, the `selection_evidence` paths locate the actual IFC,
 pressure ledger, lighting summary when applicable, annual metrics and hourly
 series relative to the study. Results obtained through a shared annual job
@@ -213,7 +230,8 @@ not infer equivalence from a dimension, label or unit. Linked variables
 may still take different values from other groups.
 
 For an existing system, combine `equal_choices` with `fixed_choices`
-to hold one of the shared options. The `choice_filter` record counts
+to hold one of the shared options. When combined with `allowed_choices`,
+each connected group can use only IDs available to every member. The `choice_filter` record counts
 the possible assignments after both restrictions, the number evaluated
 and the remaining number after original checks, requested mounting screens
 and room protection. The decision's `feasible_count` includes additional
@@ -616,5 +634,43 @@ histories. Each room's original minimum comfort requirement still applies.
 Use `room_comfort` as well if no room may lose comfortable hours against a
 specific design. The [calculation](SEARCH.md#air-speed-scenarios) distinguishes
 uncertain room conditions from uncertainty about priorities.
+
+### Balance the two speeds or protect every room
+
+Under the same electricity ceiling, there are three different questions.
+
+* To minimize the worse **total**, minimize `worst_common_speed_discomfort_h`.
+* To minimize the larger **gap** from each speed's own best outcome, use
+  `criterion: minimax_regret` with `awake_discomfort_h` and
+  `sensitivity_discomfort_h`, each with unit scale and unit weight. Both
+  benchmarks are recalculated after exclusions and extra limits. The gaps
+  are in room-hours.
+* To assign relative importance to the outcomes, omit the criterion and
+  choose positive weights on those two metrics. The weights describe
+  priorities. Both totals still represent a full year.
+
+In the 3,200-choice example, use
+[`dwelling-speed-regret.json`](../../examples/optimization/dwelling-speed-regret.json)
+for the second question. The viewer links `#seasonal-zones/speed-regret`
+and `#seasonal-zones/mix` load the second and third. The weight control
+uses integer shares from 1 to 99 percent. The displayed intervals also
+cover shares between slider positions. The displayed endpoints are rounded.
+
+A total may hide a loss in one room. To find the minimum energy needed
+to preserve the improvement with **no primary loss in any room**, keep
+the uniform design as the room reference, set the improved total as an
+upper limit and release the annual electricity cap. The
+[second example](../../examples/optimization/dwelling-protect-totals.json)
+also caps the higher-speed total. Individual higher-speed outcomes may
+still get worse. Set `room_comfort.checks` to `["primary", "sensitivity"]` to protect both speeds.
+
+```powershell
+bsa reselect runs/seasonal-zones examples/optimization/dwelling-speed-regret.json --indoor-height-model inputs/building.json --compare-to C00896 --also examples/optimization/dwelling-protect-totals.json
+```
+
+These two files use observed limits from one survey, weather file and
+equipment study. Replace the limits and reference for other studies. The
+[worked comparison](../../benchmarks/optimization/README.md#balancing-the-two-speed-outcomes)
+shows the selections, their losses and the effect of reimposing the cap.
 
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

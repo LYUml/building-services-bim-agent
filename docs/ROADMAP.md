@@ -19,8 +19,10 @@ keeps product-specific mounting limits and can protect comfortable hours
 in every served room against a reference design. A
 [matched control study](../benchmarks/optimization/README.md#value-of-separate-controls)
 can link or separate heating and cooling settings under the same annual
-electricity ceiling. Recorded observations can also explain conflicting
-limits and the metric changes from a named reference. Search bounds apply
+electricity ceiling. The [two-speed comparison](optimization/STUDIES.md#balance-the-two-speeds-or-protect-every-room)
+can minimize the worst shortfall and calculate how much energy individual
+comfort requirements need. Recorded observations can also explain
+conflicting limits and the metric changes from a named reference. Search bounds apply
 to explicit finite catalogues. Site calibration, system topology, equipment
 availability and construction readiness still require project evidence.
 
