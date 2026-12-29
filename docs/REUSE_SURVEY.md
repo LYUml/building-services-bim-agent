@@ -321,6 +321,24 @@ preserved seven holds on twelve A3 pages. A separate legacy replay
 preserved the original 104 files. The dated model, assumed casing and
 diffuser and unverified site conditions remain distinct.
 
+### Linked A3 section and equipment book
+
+The [room sections](energy/ROOMAIR_DELIVERY.md#linked-drawing-book) use the
+shared paper register, measured section plane and installation review.
+Drawing content stays in `dwelling_sheets`. The delivery workflow joins
+model evidence and annual data by room, floor and unit. The
+[ArchSD guide](https://www.archsd.gov.hk/media/reports/practices-and-guidelines/BIM-guides/BIM_Guide_for_BS_Installation_Version_3.1_FINAL.pdf)
+informed drawing relationships and presentation. Datum and numbering
+remain local. The existing [pypdf 7.0.0 writer](https://github.com/py-pdf/pypdf/blob/8eeb0509d712e324e68e2bd38aff69e3b672e0cd/pypdf/_writer.py)
+and ezdxf 1.4.5 dimension renderer remain pinned runtime dependencies.
+
+A nine-format issue using saved SketchUp models replayed all 210 files.
+The combined proof kept the original 12 floor pages. A second reader
+checked 63 internal links across 21 A3 pages. Reopening CAD confirmed
+the 42 dimension values on seven sections. A test altered the anonymous
+DXF dimension text without touching its measurement. Verification rejected
+the altered graphic. The existing 104- and 105-file issues also replayed.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)

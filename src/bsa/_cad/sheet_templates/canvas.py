@@ -1,8 +1,16 @@
 """Place common sheet primitives in model coordinates with dimensions in paper mm."""
 
 from dataclasses import dataclass
+from math import dist
 
 from .register import printable
+
+
+def dimension_text(item):
+    """Use measured model endpoints and the same printed precision as DIMDEC."""
+    places = item.get("decimals", 2)
+    value = f"{dist(item['p1'], item['p2']):.{places}f}"
+    return value.rstrip("0").rstrip(".") if places else value
 
 
 def text_width(value, h, bold=False):
@@ -116,16 +124,18 @@ class Sheet:
             raise ValueError("Text too wide for its sheet cell: " + value[:50])
         return self.text(x, y, value, size, bold=bold, **kwargs)
 
-    def dim(self, a, b, offset):
+    def dim(self, a, b, offset, *, decimals=None, source=None, classification="given"):
         scale = self.frame.scale
         return self._add(
             "dimension",
             "M-DIM",
-            None,
+            source,
+            classification=classification,
             p1=self.frame.model(a),
             p2=self.frame.model(b),
             distance=offset * scale,
             text_height=2.35 * scale,
+            **({} if decimals is None else {"decimals": decimals}),
         )
 
     def spec(self, reference, title, number):

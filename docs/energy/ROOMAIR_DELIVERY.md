@@ -54,7 +54,7 @@ directory on every issue. Use the same options with `--verify`.
   `bsa_verify_dwelling_model`. Select a host project containing all input
   files, including the candidate and config. Pass project-relative
   `candidate`, `config`, `model`, `epw`, `targets` and `out` or `run_dir`.
-  Optional fields are `draw_from` and `date`. EnergyPlus comes from MCP
+  Optional fields are `draw_from`, `date` and `book`. EnergyPlus comes from MCP
   startup and Blender from the host environment.
 
 ## Read the files
@@ -90,6 +90,68 @@ tree. Whole-directory relocation is allowed within a permitted project.
 Replaying checks file membership, repeats the annual simulation and
 rebuilds the expected records. It verifies saved model geometry and
 drawings even when someone has updated a changed file's hash.
+
+## Linked drawing book
+
+For equipment selection, review of the indoor mounting and a section
+through each room circuit, add `--book` on **both** commands or set
+`book=true` on both Codex tools. Reuse the arguments under [Run](#run).
+
+```powershell
+$book = Join-Path $p section-review
+bsa @inputs --book --out $book
+bsa @inputs --book --verify $book
+```
+
+The original floor drawings remain in place. The optional files are
+
+```text
+section-review/
+├── drawings.pdf                    Linked A3 issue including the floor drawings
+└── book/
+    ├── index.json                  Page positions, source files and checks
+    ├── rooms.csv                   One record per room with drawing locations
+    ├── equipment-01.{dxf,pdf,json} Equipment selection and annual performance
+    ├── installation-01.*           Air duty, pressure and mounting
+    ├── section-001.*               First room cut and location diagram
+    └── section-002.*               Additional rooms in floor order
+```
+
+Open the combined PDF in a viewer that supports internal links. Each
+schedule page holds up to eight rooms. Page numbers in the footer belong
+to the drawing number. PDF positions in `rooms.csv` and `index.json` start
+at one and refer to the combined file.
+
+| Drawing | How to read it |
+| --- | --- |
+| M-001 | Start with the room index. Click the zone for M-002, the plan reference for the first enlarged plan, or the section number for the cut. Compare thermal duty, setpoints, annual coil energy and awake hours. Electrical totals cover all selected rooms. |
+| M-002 | Read flow and pressure first. Use the indoor installation table for the decision by zone. The zone and section columns link back to M-001 and the section. Check the open diffuser separately. |
+| M-101 onwards | Each floor begins with its plan. The other sheets carry device tags, tables, duty and detail references. If a detail is unavailable the index links to the plan. |
+| M-301 onwards | Each longitudinal section runs from return to supply. Click the locator for the floor plan. Use the footer for the enlargement and both schedules. |
+
+The measured cut uses the saved box and duct axes. Coordinates in the
+section DXF are station and project elevation in millimetres. Station
+zero is at the indoor unit. Each wall or opening is cut only over its
+own interval. Hatching denotes cut material. Room limits without a wall
+are dashed. The inset is a north-up locator. The main view uses equal
+horizontal and vertical scales and omits the final closing dimension
+to avoid contradictory rounded segments.
+
+The heavy casing outline assumes a centred unit. The dashed allowances,
+side-entry box, open face and required mounting height have different
+meanings. Read the [installation review](#installation-review). See
+`rooms.csv` for underlying survey, performance and measured path values,
+air-axis coordinates, base margins and unresolved items. Review
+`delivery.json` and `installation.json` for complete failure lists,
+including differences between readers.
+
+The title block, room locator, schedules and detail references use the
+[ArchSD building services BIM guide](https://www.archsd.gov.hk/media/reports/practices-and-guidelines/BIM-guides/BIM_Guide_for_BS_Installation_Version_3.1_FINAL.pdf)
+as a drafting reference. This example retains the survey datum. A3
+replay checks the locked viewport, editable geometry, cached dimension
+graphics, text and scale. It compares individual printed pages with
+the combined PDF and reopens the bookmarks and destinations. Native
+DWG plotting, field dimensions and design approval remain outstanding.
 
 ## Engineering scope
 
@@ -187,6 +249,13 @@ leaves 2,102.85 mm, just 2.85 mm above the project target. Its face projects
 25.75 mm beyond each side of the 520 mm allocation. A 254 mm round
 connection needs a transition to the 200 mm high unit. The centred body
 leaves 140 mm at each end for these unresolved connections.
+
+An independent run of `--book` used nine formats and the saved SketchUp
+geometry. All 210 files replayed in a fresh MCP process. The 21-page A3
+book contains two schedules, 12 floor pages and seven sections. A second
+PDF reader checked the labels and destinations of all 63 internal links.
+The seven editable section DXFs contained 42 dimensions. All seven
+installation holds remain visible.
 
 Check the outdoor equipment, refrigerant safety, drainage, access, power,
 ventilation, actual site geometry and native plots before any construction

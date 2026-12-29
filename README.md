@@ -78,7 +78,8 @@ building-services-bim-agent/
 │   │   ├── sheet_templates/            Paper layout, title block and checks
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
 │   │   ├── model_details/              Key plans, duct tags and centre spacing
-│   │   └── model_schedules/            Plan references, A3 tables and CSVs
+│   │   ├── model_schedules/            Plan references, A3 tables and CSVs
+│   │   └── dwelling_sheets/            Room sections, equipment and air duty
 │   ├── roomair/                        Survey-based indoor systems
 │   │   ├── optimization/               Sizing, annual replay and room comfort
 │   │   ├── projection/                 Building, circuits and saved-model checks
@@ -170,7 +171,10 @@ from measured inputs. The selected candidate needs engineering review.
 For one evaluated residential option use
 [`bsa readback dwelling`](docs/energy/ROOMAIR_DELIVERY.md). It reruns the
 annual simulation, reopens each requested model and checks both air paths.
-The selected saved model supplies the floor drawings. The
+The selected saved model supplies the floor drawings. Add
+[`--book`](docs/energy/ROOMAIR_DELIVERY.md#linked-drawing-book) for linked
+A3 sections, equipment and installation schedules, and a room-level CSV.
+Read the installation holds separately from annual performance. The
 [two-room example](examples/optimization/dwelling.json) includes two
 intentional comfort failures to exercise the review.
 

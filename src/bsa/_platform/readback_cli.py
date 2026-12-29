@@ -81,6 +81,7 @@ def _dwelling(actions, targets):
     )
     cmd.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
     cmd.add_argument("--date", help="Optional drawing register date YYYY-MM-DD")
+    cmd.add_argument("--book", action="store_true", help="Include linked equipment, installation and section sheets")
     output = cmd.add_mutually_exclusive_group(required=True)
     output.add_argument("--out", type=Path, help="New project delivery directory")
     output.add_argument(
@@ -118,6 +119,7 @@ def dispatch(args):
             energyplus=args.energyplus,
             targets=args.targets,
             draw_from=args.draw_from,
+            book=args.book,
             date=args.date,
             blender=args.blender,
         )

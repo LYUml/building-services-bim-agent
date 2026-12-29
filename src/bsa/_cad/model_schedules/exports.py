@@ -67,7 +67,7 @@ def _cell(value):
     return value
 
 
-def _csv(headers, rows):
+def csv_table(headers, rows):
     buffer = StringIO(newline="")
     writer = csv.writer(buffer)
     writer.writerow(headers)
@@ -83,4 +83,4 @@ def tables(schedule):
         ("terminal-points.csv", POINTS, "terminals"),
     ):
         if schedule[key]:
-            yield name, _csv(fields, schedule[key])
+            yield name, csv_table(fields, schedule[key])

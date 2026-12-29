@@ -1,7 +1,5 @@
 """Write or independently replay single drawings and their combined A3 proof."""
 
-from io import BytesIO
-
 from .exchange_files import artifact, record
 from .source_refs import file_hash
 
@@ -11,7 +9,7 @@ def draw(root, stem, spec, bar, placements, verify, *, layers):
 
     from . import drawing_document
     from .sheet_templates import cad as paperspace
-    from .sheet_templates import pdf
+    from .sheet_templates import dimensions, pdf
 
     document = drawing_document.editable_content(spec)
     paperspace.setup(document, spec["sheet"])
@@ -35,12 +33,13 @@ def draw(root, stem, spec, bar, placements, verify, *, layers):
     if audit.errors or audit.fixes:
         raise ValueError("DXF audit failed on the saved model plan")
     native = drawing_document.compare_documents(document, saved)
+    dimensions.inspect(document, saved, spec)
     native["paper_space"] = paperspace.inspect(saved, spec["sheet"])
     plot = pdf.inspect(proof, bar, spec, placements)
     return native, plot, {(stem + ".dxf"): file_hash(cad), (stem + ".pdf"): file_hash(proof)}
 
 
-def _content(root, name, data, verify):
+def write_or_check(root, name, data, verify):
     if verify:
         path = artifact(root, name)
         if data != path.read_bytes():
@@ -52,45 +51,36 @@ def _content(root, name, data, verify):
     return file_hash(path)
 
 
-def _bind(root, stems, register, verify, files):
-    from pypdf import PdfReader, PdfWriter
+def bind(root, title, entries, verify, *, links=()):
+    """Require the recorded input hash for each sheet before adding it."""
+    from .sheet_templates import binding
 
-    writer = PdfWriter()
-    writer.add_metadata(
-        {
-            "/Title": register.drawing_no + " - Air distribution and schedules",
-            "/Author": "Building Services Agent",
-        }
-    )
-    for i, stem in enumerate(stems):
-        source = artifact(root, stem + ".pdf")
-        if file_hash(source) != files[stem + ".pdf"]:
+    pages = []
+    for label, filename, digest in entries:
+        source = artifact(root, filename)
+        if file_hash(source) != digest:
             raise ValueError("Sheet changed during PDF assembly")
-        reader = PdfReader(source)
-        if len(reader.pages) != 1:
-            raise ValueError("Expected a single sheet")
-        writer.add_page(reader.pages[0])
-        title = {
-            "plan": "Air distribution plan",
-            "schedule": "Air and space schedules",
-            "detail": "Duct layout detail",
-        }[stem.split("-")[0]]
-        writer.add_outline_item(f"{i + 1}   {title}", i)
-    stream = BytesIO()
-    writer.write(stream)
+        pages.append((label, source))
     name = "drawings.pdf"
-    files[name] = _content(root, name, stream.getvalue(), verify)
-    saved = PdfReader(artifact(root, name))
-    if len(saved.pages) != len(stems):
-        raise ValueError("Incomplete drawing set")
-    for stem, page in zip(stems, saved.pages, strict=True):
-        source = PdfReader(artifact(root, stem + ".pdf")).pages[0]
-        if (
-            source.mediabox != page.mediabox
-            or source.get_contents().get_data() != page.get_contents().get_data()
-            or source.extract_text() != page.extract_text()
-        ):
-            raise ValueError("PDF assembly changed printed content on " + stem)
+    digest = write_or_check(root, name, binding.join(title, pages, links), verify)
+    binding.inspect(artifact(root, name), pages, links)
+    return name, digest
+
+
+def _bind(root, stems, register, verify, files):
+    titles = {
+        "plan": "Air distribution plan",
+        "schedule": "Air and space schedules",
+        "detail": "Duct layout detail",
+    }
+    entries = []
+    for i, stem in enumerate(stems):
+        title = titles[stem.split("-")[0]]
+        filename = stem + ".pdf"
+        entries.append((f"{i + 1}   {title}", filename, files[filename]))
+    title = register.drawing_no + " - Air distribution and schedules"
+    name, digest = bind(root, title, entries, verify)
+    files[name] = digest
     return name
 
 
@@ -147,7 +137,7 @@ def draw_set(root, model, schedule, register, verify, files):
         raise ValueError("Sheet register and drawing set differ")
     csv = []
     for name, content in tables(schedule):
-        files[name] = _content(root, name, content, verify)
+        files[name] = write_or_check(root, name, content, verify)
         csv.append(name)
     name = _bind(root, stems, register, verify, files)
     return dict(

@@ -77,7 +77,9 @@ def validate(spec):
             if not isinstance(e, dict) or e.get('kind') not in FIELDS:
                 raise ValueError('Supported declarative entity kind required')
             kind = e['kind']
-            optional = {'emphasis'} if kind == 'text' else set()
+            optional = {'text': {'emphasis'}, 'dimension': {'decimals'}}.get(kind, set())
+            if 'decimals' in e and (type(e['decimals']) is not int or e['decimals'] not in (0, 1, 2)):
+                raise ValueError('Use zero, one or two decimals for dimension text')
             if set(e) - optional != {'id', 'kind', 'layer', 'source', 'classification'} | FIELDS[kind]:
                 raise ValueError('Exact fields required for '+kind)
             if 'emphasis' in e and (e['emphasis'] != 'bold' or spec['sheet'].get('typeface') != 'sans'):
@@ -149,7 +151,7 @@ def editable_content(spec):
             obj=layout.add_text(e['text'],dxfattribs=dict(a,insert=e['insert'],height=e['height'],rotation=e['rotation'],style=style))
         elif k=='insert': obj=layout.add_blockref(e['block'],e['insert'],dxfattribs=dict(a,xscale=e['scale'],yscale=e['scale'],rotation=e['rotation']))
         else:
-            dim=layout.add_aligned_dim(e['p1'],e['p2'],e['distance'],dimstyle='EZDXF',override={'dimlfac':1.,'dimscale':1.,'dimtxt':e['text_height'],'dimasz':e['text_height']*.6,'dimgap':e['text_height']*.3,'dimexo':e['text_height']*.3,'dimexe':e['text_height']*.5,'dimdec':2},dxfattribs=a)
+            dim=layout.add_aligned_dim(e['p1'],e['p2'],e['distance'],dimstyle='EZDXF',override={'dimlfac':1.,'dimscale':1.,'dimtxt':e['text_height'],'dimasz':e['text_height']*.6,'dimgap':e['text_height']*.3,'dimexo':e['text_height']*.3,'dimexe':e['text_height']*.5,'dimdec':e.get('decimals',2)},dxfattribs=a)
             dim.render();obj=dim.dimension
         obj.set_xdata('BSA_DRAWING',[(1000,e['id'])])
     for name, rows in spec['blocks'].items():

@@ -5,6 +5,8 @@ from math import dist, hypot
 from shapely import STRtree
 from shapely.geometry import LineString, Polygon, box
 
+from .canvas import dimension_text
+
 MM = 25.4 / 72
 
 
@@ -55,7 +57,7 @@ def _expected(spec, labels):
             errors.append(abs(label["height_mm"] - item["height"] / scale))
             expected = item["text"]
         else:
-            expected = f"{dist(item['p1'], item['p2']):.2f}".rstrip("0").rstrip(".")
+            expected = dimension_text(item)
         if label["text"] != expected.strip():
             raise ValueError("Changed or missing printed text: " + expected[:64])
         actual[item["id"]] = label["area"]

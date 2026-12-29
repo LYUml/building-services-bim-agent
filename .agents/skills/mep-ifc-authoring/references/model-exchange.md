@@ -101,6 +101,10 @@ Check `installation` separately. Report held zones, host disagreements,
 the installation height margin and any assumptions about the ceiling,
 access side or plenum. Legacy drawings lack installation marks. Verify
 them in place and issue current sheets only into a new directory.
+For a combined A3 issue with sections pass `book=true` on both calls.
+Open the root `drawings.pdf`. Check the equipment and installation sheets
+against `book/rooms.csv` and follow each plan and section reference.
+Do not use the assumed centred casing or ceiling as measured geometry.
 Keep the entire delivery tree intact. Place images and review notes outside
 it. Treat box clearances and project collars as coordination checks only.
 

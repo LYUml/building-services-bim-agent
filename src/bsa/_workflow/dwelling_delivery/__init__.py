@@ -78,11 +78,16 @@ def _summary(study, levels, readings):
     )
 
 
-def _process(candidate, destination, settings, *, verify, **paths):
+def _process(candidate, destination, settings, *, verify, include_book, **paths):
+    if type(include_book) is not bool:
+        raise ValueError("Choose a boolean book option")
     root = exchange_session.directory(destination, verify)
     inputs = Inputs.select(candidate, root, **paths)
     prior = _prior(root) if verify else None
-    legacy = verify and load_json(root / candidate_evidence.INDEX)["schema"] == LEGACY
+    saved = load_json(root / candidate_evidence.INDEX) if verify else None
+    legacy = verify and saved["schema"] == LEGACY
+    if verify and (include_book != ("drawings.pdf" in saved["files"]) or (legacy and include_book)):
+        raise ValueError("Use the book option from the original issue")
     study = inputs.reproduce()
     if not verify:
         root.mkdir(parents=True, exist_ok=False)
@@ -105,6 +110,11 @@ def _process(candidate, destination, settings, *, verify, **paths):
         record(root, "installation.json", report, verify)
         files.append("installation.json")
         summary.update(schema="bsa.dwelling-delivery/2", installation=report["summary"])
+    if include_book:
+        from . import book
+
+        summary["book"], extra = book.compose(root, study, summary, readings, placements, verify)
+        files.extend(extra)
     record(root, "delivery.json", summary, verify)
     require_same(study.source, inputs.snapshot(), "dwelling inputs during issue")
     inventory = Inventory(LEGACY if legacy else SCHEMA, tuple(files))
@@ -123,17 +133,57 @@ def _process(candidate, destination, settings, *, verify, **paths):
     )
 
 
-def run(candidate, out, *, config, model, epw, energyplus, targets, draw_from=None, blender=None, date=None):
+def run(
+    candidate,
+    out,
+    *,
+    config,
+    model,
+    epw,
+    energyplus,
+    targets,
+    draw_from=None,
+    blender=None,
+    date=None,
+    book=False,
+):
     settings = floors.Options.select(targets, draw_from=draw_from, blender=blender, date=date)
     return _process(
-        candidate, out, settings, config=config, model=model, epw=epw, energyplus=energyplus, verify=False
+        candidate,
+        out,
+        settings,
+        include_book=book,
+        config=config,
+        model=model,
+        epw=epw,
+        energyplus=energyplus,
+        verify=False,
     )
 
 
 def verify(
-    candidate, run_dir, *, config, model, epw, energyplus, targets, draw_from=None, blender=None, date=None
+    candidate,
+    run_dir,
+    *,
+    config,
+    model,
+    epw,
+    energyplus,
+    targets,
+    draw_from=None,
+    blender=None,
+    date=None,
+    book=False,
 ):
     settings = floors.Options.select(targets, draw_from=draw_from, blender=blender, date=date)
     return _process(
-        candidate, run_dir, settings, config=config, model=model, epw=epw, energyplus=energyplus, verify=True
+        candidate,
+        run_dir,
+        settings,
+        include_book=book,
+        config=config,
+        model=model,
+        epw=epw,
+        energyplus=energyplus,
+        verify=True,
     )

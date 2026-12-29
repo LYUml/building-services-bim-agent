@@ -76,7 +76,8 @@ def test_scope_and_defaults():
         "dir",
     ]
     args = parser.parse_args(base)
-    assert args.verify == Path("dir") and args.out is None
+    assert args.verify == Path("dir") and args.out is None and not args.book
+    assert parser.parse_args([*base, "--book"]).book
     with pytest.raises(SystemExit):
         parser.parse_args([*base, "--out", "different"])
     with pytest.raises(SystemExit):
@@ -147,6 +148,7 @@ def test_mcp_names_and_host_only_engine(area, monkeypatch):
             assert d.annotations.readOnlyHint == (op == "verify")
             fields = d.inputSchema["properties"]
             assert "energyplus" not in fields and "blender" not in fields
+            assert fields["book"]["default"] is False
             assert set(fields["draw_from"]["anyOf"][0]["enum"]) == set(ENGINEERING_TARGETS)
             data = dict(
                 candidate="run/C1",
@@ -154,6 +156,7 @@ def test_mcp_names_and_host_only_engine(area, monkeypatch):
                 config="config.json",
                 epw="weather.epw",
                 targets=["ifc"],
+                book=True,
                 **{folder: "delivery"},
             )
             with pytest.raises(ValueError, match="Unknown tool argument"):
@@ -165,6 +168,7 @@ def test_mcp_names_and_host_only_engine(area, monkeypatch):
             route, paths, kwargs = calls[-1]
             assert route == "bsa.dwelling_delivery." + op and kwargs["energyplus"] == exe
             assert paths == (area / "run" / "C1", area / "delivery")
+            assert kwargs["book"] is True
         assert len(calls) == 2
 
     asyncio.run(check())
@@ -174,7 +178,8 @@ def test_mcp_names_and_host_only_engine(area, monkeypatch):
     not (os.getenv("BSA_TEST_ROOM_AIR_DATA") and os.getenv("BSA_TEST_ENERGYPLUS")),
     reason="Local Zurich EPW and EnergyPlus 25.2 required",
 )
-def test_real_cli_and_worker_replay_on_two_room_negative_control(area):
+@pytest.mark.parametrize("book", (False, True))
+def test_real_cli_and_worker_replay_on_two_room_negative_control(area, book):
     mcp = pytest.importorskip("mcp")
     pytest.importorskip("ifcopenshell")
     from mcp.client.stdio import stdio_client
@@ -205,6 +210,7 @@ def test_real_cli_and_worker_replay_on_two_room_negative_control(area):
         str(exe),
         "--to",
         *targets,
+        *(["--book"] if book else []),
         "--out",
         "issued",
     ]
@@ -225,6 +231,37 @@ def test_real_cli_and_worker_replay_on_two_room_negative_control(area):
 
     pdf = PdfReader(root / "floor-01/drawings/drawings.pdf")
     assert all("MOUNTING HEIGHT" in p.extract_text() for p in pdf.pages)
+    assert ("book" in data) == book
+    if book:
+        import csv
+
+        book_summary = data["book"]
+        assert book_summary["pages"] == 8 and book_summary["sections"] == 2 and book_summary["links"] == 18
+        proof = PdfReader(root / book_summary["file"])
+        assert len(proof.pages) == 8 and len(proof.outline) == 8
+        assert all("MOUNTING HEIGHT" in p.extract_text() for p in proof.pages)
+        assert "FAIL" in proof.pages[0].extract_text()
+        assert "2.85" in proof.pages[1].extract_text()
+        assert sum(len(p.annotations or ()) for p in proof.pages) == 18
+        with (root / book_summary["rooms_csv"]).open(encoding="utf-8-sig", newline="") as stream:
+            rooms = list(csv.DictReader(stream))
+        assert [row["section_pdf_page"] for row in rooms] == ["7", "8"]
+        assert sum(int(r["outside_or_unavailable_h"]) for r in rooms) == 1392
+        for row in rooms:
+            assert float(row["upper_base_margin_mm"]) == -120
+            assert "below_minimum_unit_height" in row["selected_holds"]
+            section = proof.pages[int(row["section_pdf_page"]) - 1].extract_text()
+            assert row["section_drawing"] in section and row["unit"] in section
+        with pytest.raises(ValueError, match="book option"):
+            dwelling_delivery.verify(
+                area / "C1",
+                root,
+                model=area / MODEL.name,
+                config=area / CONFIG.name,
+                epw=area / weather.name,
+                energyplus=exe,
+                targets=targets,
+            )
 
     async def check():
         params = mcp.StdioServerParameters(
@@ -244,6 +281,7 @@ def test_real_cli_and_worker_replay_on_two_room_negative_control(area):
                     model=MODEL.name,
                     epw=weather.name,
                     targets=targets,
+                    book=book,
                 ),
             )
             assert not response.isError, response.content
@@ -267,4 +305,5 @@ def test_real_cli_and_worker_replay_on_two_room_negative_control(area):
             epw=area / weather.name,
             energyplus=exe,
             targets=targets,
+            book=book,
         )

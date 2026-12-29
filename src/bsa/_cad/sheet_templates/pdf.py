@@ -3,8 +3,10 @@
 from io import BytesIO
 from math import atan2, degrees, dist, hypot
 
+from .canvas import dimension_text
 
-def _dimension(canvas, a, b, distance, height, scale):
+
+def _dimension(canvas, a, b, distance, height, label):
     dx, dy = b[0] - a[0], b[1] - a[1]
     length = hypot(dx, dy)
     canvas.saveState()
@@ -16,7 +18,6 @@ def _dimension(canvas, a, b, distance, height, scale):
         canvas.line(x - 0.95, distance - 0.95, x + 0.95, distance + 0.95)
     canvas.line(-1.4, distance, length + 1.4, distance)
     canvas.setFont("Helvetica", height / 0.718)
-    label = f"{length * scale:.2f}".rstrip("0").rstrip(".")
     canvas.drawCentredString(length / 2, distance + 1.35, label)
     canvas.restoreState()
 
@@ -70,7 +71,7 @@ def render(spec, layers):
                 paper(item["p2"]),
                 item["distance"] / scale,
                 item["text_height"] / scale,
-                scale,
+                dimension_text(item),
             )
         else:
             raise ValueError("Unsupported entity in plan renderer: " + kind)
