@@ -37,8 +37,9 @@ The checker assumes trusted local run directories.
 
 Eight grids were exhausted. Only the 36-trial search stopped at its budget.
 The nine studies have 435 evaluations, including overlaps. Baseline and
-selected trials were recalculated during each run. The separate checker
-agreed on all nine fronts.
+selected trials were recalculated during each run. Full replay subsequently
+recalculated all 435 evaluations. The separate checker agreed on all nine
+fronts.
 The search and replay used the local Windows host with IfcOpenShell 0.8.5,
 fluids 1.3.1, OpenStudio 3.11.0, EnergyPlus 25.2.0 and Radiance 6 as applicable.
 The example weights are illustrative. No installable system or field saving
@@ -63,6 +64,12 @@ is certified.
   in the linear arrangement. Both passed the stated screens on 102 sensors.
   The ordering tie break selects C00014. Illuminance was a constraint, not
   an additional objective. No measurement or glare assessment is implied.
+* Restarting from the selected C00014 IFC, fan control, duct sizes and lamp
+  layout reproduced all 48 combinations, including metrics, failures and
+  front membership by design. The updated baseline was selected and every
+  incremental change was zero. This separate cycle and its full replay
+  are excluded from the table. A three-worker replay of the original
+  sequential run also recovered the same full ledger.
 * With the same fixtures, geometry, grid and bounce counts, increasing
   ambient divisions from 256/512 to 2,048/4,096 changed individual values
   by at most 1.08% and room means by at most 0.31% relative to the higher
@@ -76,6 +83,21 @@ is certified.
   2,140 room-hours. The alternative C00004 at 22°C saved about 563 kWh but
   failed three room comfort checks. Oversizing alternatives retained the
   coil airflow warnings and were excluded by the stipulated warning policy.
+
+## Search budgets
+
+The [budget comparison](../../docs/optimization/STUDIES.md#how-many-simulations-did-the-search-need)
+used the same policies and baseline as each complete study. It replayed
+adaptive choices on recorded observations without simulating new buildings.
+
+| Catalogue | Trial budget | First weighted optimum | Reference front recovered | Chance of including an optimum under uniform sampling |
+| --- | ---: | ---: | ---: | ---: |
+| Air, three scenarios | 24 of 72 | 23 | 3 of 3 | 32.39% |
+| Joint lighting and HVAC | 24 of 48 | 14 | 11 of 24 | 74.47% |
+| Individual heating, two settings | 36 of 128 | 26 | 8 of 8 | 27.56% |
+
+The uniform comparison includes the same mandatory baseline and allows
+all tied optima. These fractions describe the specified catalogues only.
 
 ## Zoned controls and a decision that weights alone miss
 
@@ -144,6 +166,14 @@ local results and any supplied geometry. Keep it with the project. Export
 the current decision to a file outside the completed run directory. Use
 `bsa reselect` with that file for the authoritative calculation on its bound
 ledger. The browser view uses floating-point arithmetic.
+
+The generated `ternary.json` and `ternary-config.json` allow a full
+cross-check of the 36-trial search. Use the same commands with
+`$case = 'ternary'`. The heating groups, source inputs, options and
+constraints match the limited search. Exact enumeration requires 2,187
+annual simulations and about 44 GB of saved evidence on the example host.
+Allow similar execution time for a full replay. Use `--workers` to set
+the number of concurrent trials as described in the study guide.
 
 ### Review drawings
 

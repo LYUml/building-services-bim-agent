@@ -12,7 +12,8 @@ EXAMPLES = workspace.ROOT / "examples/optimization"
 USE_GROUPS = {"sensitive": ["Z001"], "other_bedrooms": ["Z002", "Z005", "Z007"],
               "shared": ["Z003", "Z004", "Z006"]}
 SEPARATE = {f"Z{i:03d}": [f"Z{i:03d}"] for i in range(1, 8)}
-CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (SEPARATE, 128)}
+CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (SEPARATE, 128),
+         "ternary": (SEPARATE, 3 ** len(SEPARATE))}
 
 
 def prepare(folder):
@@ -44,7 +45,7 @@ def prepare(folder):
         if name == "binary":
             del config["options"]["heating"]["reference"]
             config["source"] += " Two settings per room for a separate exhaustive cross-check."
-        policy["search"] = dict(method="exact" if name == "binary" else "adaptive",
+        policy["search"] = dict(method="exact" if name in ("binary", "ternary") else "adaptive",
                                 max_evaluations=budget)
         # Keep the physical neighbour order used by the adaptive solver.
         with (folder / (name + "-config.json")).open("x", encoding="utf8") as stream:

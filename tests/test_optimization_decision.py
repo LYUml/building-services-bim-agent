@@ -1,7 +1,7 @@
 """Changing priorities must not change observed values, coverage or hard exclusions."""
 
 from copy import deepcopy
-from itertools import product
+from itertools import combinations, product
 import json
 import random
 
@@ -109,6 +109,8 @@ def test_partial_search_remains_partial_and_input_cannot_override_search():
     assert r["evaluated_count"] == 2 and r["space_size"] == 5
     assert r["front_scope"] == "evaluated_candidates_only" and not r["search_complete"]
     assert r["selected_id"] == "C00002"
+    with pytest.raises(ValueError, match="complete catalogue"):
+        decision._rank(data, p, domain, benchmark_budget=1)
     for bad in (dict(p, schema="other"), dict(p, search={}), dict(p, additional_constraints=None),
                 dict(p, additional_constraints=[dict(bound(3), unit="m")])):
         with pytest.raises(ValueError):
@@ -116,6 +118,57 @@ def test_partial_search_remains_partial_and_input_cannot_override_search():
     data["candidates"][1]["parent"] = None
     with pytest.raises(ValueError, match="history"):
         decision._history(data)
+
+
+def test_search_budget_preserves_original_exclusions_and_counts_ties(saved):
+    root, path = saved
+    limited = decision.reselect(root, path, benchmark_budget=1)["benchmark"]
+    assert limited["selected_id"] == "C00001" and limited["reference_selected_id"] == "C00002"
+    assert limited["score_gap"] == 3 and limited["selected_minus_reference"]["energy"] == -1
+    assert limited["first_optimal_trial"] is None and limited["uniform_optimum_probability"] == 0
+    tied = decision.reselect(root, path, benchmark_budget=2)["benchmark"]
+    assert tied["first_feasible_trial"] == 1 and tied["first_optimal_trial"] == 2
+    assert tied["recovered_pareto_ids"] == ["C00002"] and tied["reference_pareto_count"] == 2
+    assert tied["score_gap"] == 0 and tied["uniform_optimum_probability"] == .5
+    complete = decision.reselect(root, path, benchmark_budget=5)["benchmark"]
+    assert complete["uniform_optimum_probability"] == 1 and complete["feasible_count"] == 3
+    assert complete["trial_ids"] == [f"C{i:05d}" for i in range(1, 6)]
+    assert decision.reselect(root, benchmark_budget=1)["benchmark"]["uniform_optimum_probability"] == 1
+
+    path.write_text(json.dumps(preferences(7)))
+    empty = decision.reselect(root, path, benchmark_budget=2)["benchmark"]
+    assert empty["reference_selected_id"] == "C00003" and empty["selected_id"] is None
+    assert empty["first_feasible_trial"] is None and empty["score_gap"] is None
+    path.write_text(json.dumps(preferences(9)))
+    none = decision.reselect(root, path, benchmark_budget=5)["benchmark"]
+    assert none["uniform_optimum_probability"] is None and none["reference_selected_id"] is None
+    for value in [0, False, -1, 6, 2.1]:
+        with pytest.raises(ValueError, match="benchmark budget"):
+            decision.reselect(root, benchmark_budget=value)
+
+
+def test_uniform_baseline_comparison_against_all_subsets():
+    from bsa.optimization.benchmark import _chance
+
+    for n in range(1, 10):
+        for budget, targets in product(range(1, n + 1), range(n)):
+            hit = [any(i < targets for i in sample) for sample in combinations(range(n - 1), budget - 1)]
+            assert _chance(n, budget, targets) == sum(hit) / len(hit)
+
+
+def test_budget_recreates_real_adaptive_order_by_design_instead_of_trial_number():
+    model = Model()
+    model.baseline = {"size": "C"}
+    full = ledger(model)
+    limited = ledger(model, "adaptive", 4)
+    domain = decision._history(full)
+    prefs = dict(schema="bsa.decision/1", source="replay", objectives=objective("energy"),
+                 additional_constraints=[])
+    audit = decision._rank(full, prefs, domain, benchmark_budget=4)["benchmark"]
+    index = {r["id"]: r for r in full["candidates"]}
+    assert [index[uid]["choices"] for uid in audit["trial_ids"]] == [r["choices"] for r in limited["candidates"]]
+    assert audit["trial_ids"] != [r["id"] for r in limited["candidates"]]
+    assert audit["feasible_count"] == limited["feasible_count"]
 
 
 def test_intersections_and_mixed_preferences_match_direct_comparison():

@@ -41,6 +41,23 @@ selected project. The optional model, annual, epw, optics and ies fields
 correspond to CLI inputs. Only the host can configure executables.
 Restart an existing server after updating the installation.
 
+### Evaluating independent trials in parallel
+
+Run `bsa optimize @joint @annual @light --workers 3 --out runs/parallel`
+to evaluate up to three designs at a time. The same flag works on
+`--verify`. Both MCP operations accept the optional integer `workers`.
+The default is one. Exact studies allow one to eight worker processes.
+Adaptive studies use one because the next move depends on the previous
+result. A problem document cannot increase concurrency.
+
+Parallel evaluation preserves baseline-first ordering, candidate IDs,
+tie breaks and the saved decision. Each worker writes only its assigned
+trial folders. Shared lighting layouts are calculated once by the parent
+before starting workers. Verification can use a different worker count.
+Retain sufficient space for the native files from every trial and memory
+for each active engine. Python callers using multiple workers must guard
+their entry point with `if __name__ == "__main__":` for spawned processes.
+
 ## Inspect a result
 
 * Open `report.html` locally. Select a point or table row, change axes and
@@ -108,6 +125,39 @@ no strictly positive weights make them first on this front. For those
 alternatives, consider a budget on one objective and minimize the other.
 The [residential example](../../benchmarks/optimization/README.md) demonstrates
 both choices and includes a Chinese offline viewer.
+
+### How many simulations did the search need?
+
+Use an exhausted catalogue to test a smaller search budget retrospectively.
+
+```powershell
+bsa reselect runs/integrated --benchmark-budget 24
+bsa reselect runs/integrated examples/optimization/decision.json --benchmark-budget 24
+```
+
+The MCP equivalent is `bsa_reselect_design` with `benchmark_budget=24`.
+The main result still uses every observation. The optional `benchmark`
+object follows the adaptive search from the same baseline. Each query
+reveals just the requested row. Original exclusions and any new limits
+guide the search. The full front supplies the reference after the run.
+The benchmark rejects incomplete catalogues and runs no physical solver.
+
+The budget includes the baseline. Trial IDs refer to the source catalogue
+even when visited in another order. `first_optimal_trial` counts from one
+and includes any tied optimum on the reference front. `score_gap` is the
+sampled minimum minus the reference weighted score. It uses the units of
+the scaled score. An empty feasible sample has
+no gap. Check `recovered_pareto_ids` separately. The lowest score can be
+found long before all useful trade-offs have been observed.
+
+For context, `uniform_optimum_probability` gives the probability of
+including a reference optimum when taking the baseline and drawing the
+remaining trials uniformly without replacement. If the baseline is a
+winner the probability is one. Otherwise, with catalogue size N, budget
+B and K tied optimum designs, the probability is
+`1 - C(N - 1 - K, B - 1) / C(N - 1, B - 1)`. With no feasible reference
+it is undefined. A retrospective comparison gives no stopping guarantee
+for a new project.
 
 ## Which quantities change?
 

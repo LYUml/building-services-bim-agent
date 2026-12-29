@@ -93,22 +93,40 @@ class Adaptive:
                 return
 
 
+def _schedule(evaluator, objectives=None):
+    variables = evaluator.variables
+    names = sorted(variables)
+    lengths = tuple(len(variables[k]) for k in names)
+    baseline = evaluator.baseline
+    start = tuple(variables[k].index(baseline[k]) for k in names)
+    stream = (Adaptive(lengths, start, objectives) if objectives is not None
+              else _enumerate(lengths, start))
+
+    def trials():
+        for i, (point, parent) in enumerate(stream, 1):
+            choices = {k: variables[k][j] for k, j in zip(names, point, strict=True)}
+            yield f"C{i:05d}", choices, point, parent
+
+    return stream, trials(), variables
+
+
+def exact_trials(evaluator):
+    """The independent jobs in exactly the order used for ranking and replay."""
+    _, trials, _ = _schedule(evaluator)
+    for uid, choices, *_ in trials:
+        yield uid, choices
+
+
 def solve(policy, evaluator, evaluate=None):
     """Use an explicit evaluation callback for disk evidence or replay, if supplied."""
     size = validate(policy, evaluator)
-    variables = evaluator.variables
-    names = sorted(variables)
     goals = sorted(policy["objectives"].items())
-    lengths = tuple(len(variables[k]) for k in names)
-    start = tuple(variables[k].index(evaluator.baseline[k]) for k in names)
     search = policy["search"]
     adaptive = search["method"] == "adaptive"
-    stream = Adaptive(lengths, start, len(goals)) if adaptive else _enumerate(lengths, start)
+    stream, schedule, variables = _schedule(evaluator, len(goals) if adaptive else None)
     rows, front = [], Frontier()
     limit = min(size, search["max_evaluations"])
-    for i, (point, parent) in enumerate(itertools.islice(stream, limit), 1):
-        uid = f"C{i:05d}"
-        choices = {k: variables[k][j] for k, j in zip(names, point, strict=True)}
+    for uid, choices, point, parent in itertools.islice(schedule, limit):
         result = (evaluate(uid, choices.copy()) if evaluate is not None
                   else evaluator.evaluate(choices.copy()))
         failures = assess(policy, evaluator.units, result)

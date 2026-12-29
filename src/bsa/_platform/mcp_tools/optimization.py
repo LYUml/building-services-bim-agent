@@ -17,23 +17,26 @@ def register(server, host: Session):
     @server.tool(annotations=WRITE)
     def bsa_optimize_design(
         problem: str, out: str, model: str | None = None, annual: str | None = None, epw: str | None = None,
-        optics: str | None = None, ies: str | None = None,
+        optics: str | None = None, ies: str | None = None, workers: int = 1,
     ) -> dict[str, Any]:
-        """Evaluate a finite design catalogue, retain infeasible trials and replay the baseline and selection."""
-        return host.invoke("bsa.optimization.study.run", host.local(problem), host.local(out),
+        """Retain all trials and replay the baseline and selection. Only exact searches allow 2 to 8 workers."""
+        return host.invoke("bsa.optimization.study.run", host.local(problem), host.local(out), workers=workers,
                            **inputs(model, annual, epw, optics, ies))
 
     @server.tool(annotations=READ)
     def bsa_verify_optimization(
         problem: str, run_dir: str, model: str | None = None, annual: str | None = None, epw: str | None = None,
-        optics: str | None = None, ies: str | None = None,
+        optics: str | None = None, ies: str | None = None, workers: int = 1,
     ) -> dict[str, Any]:
-        """Recompute all trials and check a saved design front against the same explicit inputs."""
-        return host.invoke("bsa.optimization.study.verify", host.local(problem), host.local(run_dir),
+        """Recompute all trials and check the saved front. Only exact searches allow 2 to 8 workers."""
+        return host.invoke("bsa.optimization.study.verify", host.local(problem), host.local(run_dir), workers=workers,
                            **inputs(model, annual, epw, optics, ies))
 
     @server.tool(annotations=READ)
-    def bsa_reselect_design(run_dir: str, preferences: str | None = None) -> dict[str, Any]:
-        """Check trade-offs or apply new objectives and extra limits to recorded admissible trials."""
+    def bsa_reselect_design(
+        run_dir: str, preferences: str | None = None, benchmark_budget: int | None = None,
+    ) -> dict[str, Any]:
+        """Revise priorities. Optionally compare a limited adaptive search with a completed catalogue."""
         return host.invoke("bsa.optimization.decision.reselect", host.local(run_dir),
-                           host.local(preferences) if preferences is not None else None)
+                           host.local(preferences) if preferences is not None else None,
+                           benchmark_budget=benchmark_budget)

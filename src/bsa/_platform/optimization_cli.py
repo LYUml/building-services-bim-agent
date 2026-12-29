@@ -8,6 +8,8 @@ def configure(sub):
     decision = sub.add_parser("reselect", help="Apply new priorities to admissible trials of a saved study")
     decision.add_argument("run_dir", type=Path)
     decision.add_argument("preferences", type=Path, nargs="?", help="Decision JSON, defaults to existing priorities")
+    decision.add_argument("--benchmark-budget", type=int,
+                          help="Measure this many adaptive trials against a fully evaluated catalogue")
     decision.set_defaults(project_handler=reselect)
     cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
     cmd.add_argument("problem", type=Path)
@@ -18,6 +20,7 @@ def configure(sub):
     cmd.add_argument("--optics", type=Path, help="Replace template LPD with checked fixture layouts")
     cmd.add_argument("--ies", type=Path, help="Supply the fixture photometry for --optics")
     cmd.add_argument("--radiance-bin", type=Path, help="Host Radiance binaries for --optics")
+    cmd.add_argument("--workers", type=int, default=1, help="1 to 8 processes for independent exact trials")
     target = cmd.add_mutually_exclusive_group(required=True)
     target.add_argument("--out", type=Path, help="New directory for candidate evidence")
     target.add_argument("--verify", type=Path, help="Recompute every candidate of a saved study")
@@ -27,7 +30,7 @@ def reselect(args):
     from .optimization import decision
 
     try:
-        report = decision.reselect(args.run_dir, args.preferences)
+        report = decision.reselect(args.run_dir, args.preferences, benchmark_budget=args.benchmark_budget)
     except (TypeError, KeyError) as exc:
         raise ValueError(f"Invalid optimization data: {exc}") from exc
     print(json.dumps(report, indent=2, allow_nan=False))
@@ -40,6 +43,6 @@ def dispatch(args):
     action = study.verify if args.verify else study.run
     report = action(args.problem, args.verify or args.out, model=args.model,
                     annual=args.annual, epw=args.epw, energyplus=args.energyplus,
-                    optics=args.optics, ies=args.ies, radiance_bin=args.radiance_bin)
+                    optics=args.optics, ies=args.ies, radiance_bin=args.radiance_bin, workers=args.workers)
     print(json.dumps(report, indent=2, allow_nan=False))
     return 0 if report["selected_id"] or args.verify else 2

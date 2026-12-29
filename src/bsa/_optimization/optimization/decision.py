@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from .. import workspace
 from ..readback.codec import load_json
 from ..source_refs import file_hash
+from . import benchmark
 from .policy import assess, keys, validate
 from .search import Frontier, objective_values, solve
 from .study import _manifest, _same
@@ -41,7 +42,7 @@ def _history(saved):
     return domain
 
 
-def _rank(saved, preferences, domain, digest=None):
+def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None):
     fields = {"schema", "source", "objectives", "additional_constraints"}
     if isinstance(preferences, dict) and "ledger_sha256" in preferences:
         fields.add("ledger_sha256")
@@ -70,7 +71,7 @@ def _rank(saved, preferences, domain, digest=None):
     ranked = front.ranked()
     best = ranked[0] if ranked else None
     original = saved["candidates"][0]["metrics"]
-    return dict(
+    result = dict(
         schema="bsa.decision-result/1", decision=preferences, original_policy=saved["policy"],
         baseline_id=baseline, original_selected_id=previous, reference_failures=reasons,
         search_complete=saved["search_complete"], space_size=saved["space_size"],
@@ -82,6 +83,9 @@ def _rank(saved, preferences, domain, digest=None):
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )
+    if benchmark_budget is not None:
+        result["benchmark"] = benchmark.compare(saved, domain, policy, ranked, benchmark_budget)
+    return result
 
 
 def read_study(run_dir):
@@ -100,20 +104,20 @@ def read_study(run_dir):
     return saved, inventory["search.json"], domain
 
 
-def reselect(run_dir, preference_file=None):
+def reselect(run_dir, preference_file=None, *, benchmark_budget=None):
     """Validate inventory and search, retain original exclusions, then apply a new policy."""
     if preference_file is None:
         saved, digest, domain = read_study(run_dir)
         original = saved["policy"]
         same = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
                     objectives=original["objectives"], additional_constraints=[])
-        result = _rank(saved, same, domain, digest)
+        result = _rank(saved, same, domain, digest, benchmark_budget=benchmark_budget)
         return dict(result, ledger_sha256=digest, preferences_sha256=None)
     path = Path(preference_file).resolve()
     if not workspace.allowed(path) or not path.is_file():
         raise ValueError("Expected preference file in a permitted workspace")
     source = file_hash(path)
     saved, digest, domain = read_study(run_dir)
-    result = _rank(saved, load_json(path), domain, digest)
+    result = _rank(saved, load_json(path), domain, digest, benchmark_budget=benchmark_budget)
     _same(file_hash(path), source, "preferences during decision")
     return dict(result, ledger_sha256=digest, preferences_sha256=source)

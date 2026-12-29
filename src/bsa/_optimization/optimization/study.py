@@ -7,6 +7,7 @@ from stat import FILE_ATTRIBUTE_REPARSE_POINT
 from .. import workspace
 from ..readback.codec import dump_json, load_json
 from ..source_refs import file_hash
+from .parallel import evaluation, validate_workers
 from .policy import assess, keys, validate
 from .search import solve
 
@@ -111,7 +112,7 @@ def _summary(result, replayed):
     )
 
 
-def _execute(problem, folder, *, verify, model=None, annual=None, epw=None, energyplus=None,
+def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw=None, energyplus=None,
              optics=None, ies=None, radiance_bin=None):
     from .report import render
 
@@ -123,6 +124,7 @@ def _execute(problem, folder, *, verify, model=None, annual=None, epw=None, ener
     spec = load_json(files["problem"])
     evaluator = _evaluator(spec, files, radiance_bin)
     validate(spec["policy"], evaluator)
+    validate_workers(spec["policy"], workers)
     manifest = root / "manifest.json"
     if verify:
         if not root.is_dir() or manifest.is_symlink() or not manifest.is_file():
@@ -134,7 +136,6 @@ def _execute(problem, folder, *, verify, model=None, annual=None, epw=None, ener
     ledger = root / "search.json"
 
     def evaluate(uid, choices):
-        action = evaluator.verify if verify else evaluator.evaluate
         try:
             return action(choices, root / uid)
         except Exception as exc:
@@ -142,7 +143,8 @@ def _execute(problem, folder, *, verify, model=None, annual=None, epw=None, ener
                 dump_json(root / "interrupted.json", dict(id=uid, choices=choices, error=str(exc)))
             raise
 
-    result = solve(spec["policy"], evaluator, evaluate)
+    with evaluation(evaluator, root, verify, workers) as action:
+        result = solve(spec["policy"], evaluator, evaluate)
     result.update(schema="bsa.optimization-result/1", evaluator=spec["evaluator"],
                   inputs=sources, policy=spec["policy"])
     replayed = len(result["candidates"])

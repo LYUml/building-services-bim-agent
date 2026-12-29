@@ -41,6 +41,13 @@ The offline example comparison reuses `field.spaces` to read the original
 survey polygons and displays the Radiance sensor table without interpolation.
 It requires no new solver or browser service.
 
+Independent exact trials use the Python standard library process pool
+with a bounded queue. Adaptive trials reuse the sequential solver for
+both live studies and retrospective budget comparisons. A three-process
+replay recovered all 48 coupled designs, including the optical checks.
+Comparing the uniform-sampling formula with every subset for catalogues
+of up to nine alternatives reproduced each probability.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

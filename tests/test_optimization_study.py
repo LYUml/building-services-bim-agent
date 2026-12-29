@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -121,6 +122,48 @@ def test_installed_sizes_survive_each_stress_case(project):
     for stress in pressure["details"]["stress"].values():
         assert stress["metrics"]["fan_pressure_pa"] == pressure["metrics"]["fan_pressure_pa"]
 
+    # Restart at the selected native IFC with that installation as the reference.
+    # Exact ordering changes, every physical alternative and its front membership must survive.
+    model = project / "robust" / row["id"] / "model.ifc"
+    for name, group in spec["air"]["sizes"].items():
+        group["baseline"] = row["choices"]["duct." + name]
+    spec["air"]["fan"]["baseline"] = row["choices"]["fan_control"]
+    spec["policy"]["search"]["method"] = "exact"
+    other = project / "restart"
+    # Preserve the declared scenario order in the sequence of rejection messages.
+    (project / "restart.json").write_text(json.dumps(spec), encoding="utf8")
+    second = study.run(project / "restart.json", other, model=model, workers=2)
+    assert second["selected_id"] == second["baseline_id"]
+    assert all(d == 0 for d in second["selected_minus_baseline"].values())
+
+    def by_design(folder):
+        ledger = load_json(folder / "search.json")
+        return {tuple(sorted(r["choices"].items())):
+                (r["metrics"], r["failures"], r["id"] in ledger["pareto_ids"]) for r in ledger["candidates"]}
+
+    assert by_design(project / "robust") == by_design(other)
+    assert study.verify(project / "restart.json", other, model=model)["recalculated_count"] == 72
+
+    viewer = runpy.run_path(str(workspace.ROOT / "benchmarks/optimization/compare.py"))
+    output = project / "results.html"
+    viewer["assemble"](output, ["robust"])
+    html = output.read_text(encoding="utf8")
+    saved = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0])
+    assert saved["cases"]["robust"]["selected_id"] == row["id"]
+    assert saved["cases"]["robust"]["digest"] == file_hash(project / "robust/search.json")
+    assert "/* maps */" not in html
+    with pytest.raises(FileExistsError):
+        viewer["assemble"](output, ["robust"])
+    with pytest.raises(ValueError, match="survey"):
+        viewer["floors"](MODEL, "bad hash")
+
+
+@pytest.mark.parametrize("workers", [False, 0, -1, 9, 1.4, "2", 2])
+def test_non_exact_and_invalid_concurrency_leave_no_output(project, workers):
+    with pytest.raises(ValueError, match="workers"):
+        study.run(project / "problem.json", project / "invalid", model=MODEL, workers=workers)
+    assert not (project / "invalid").exists()
+
 
 def test_lighting_density_from_geometry_and_photometry(project):
     from bsa.optimization.optics import Optics
@@ -205,6 +248,24 @@ def test_cli_and_real_worker(project):
         with pytest.raises(Exception, match="escapes selected project"):
             await server.call_tool("bsa_optimize_design", kwargs | dict(out="../escape"))
 
+        spec = load_json(project / "problem.json")
+        spec["policy"]["search"] = dict(method="exact", max_evaluations=4)
+        for group in spec["air"]["sizes"].values():
+            group["options"] = {group["baseline"]: group["options"][group["baseline"]]}
+        dump_json(project / "pair.json", spec)
+        pair = dict(problem="pair.json", model="model.json")
+        _, parallel = await server.call_tool("bsa_optimize_design", pair | dict(out="pair", workers=2))
+        assert parallel["search_complete"] and parallel["evaluated_count"] == 2
+        _, replay = await server.call_tool("bsa_verify_optimization", pair | dict(run_dir="pair", workers=2))
+        assert replay["recalculated_count"] == 2 and replay["selection"] == parallel["selection"]
+        assert study.verify(project / "pair.json", project / "pair", model=MODEL) == replay
+        _, limited = await server.call_tool("bsa_reselect_design", dict(run_dir="pair", benchmark_budget=1))
+        assert limited["benchmark"]["trial_ids"] == ["C00001"]
+        sampled = subprocess.run([sys.executable, "-B", "-m", "bsa.cli", "reselect", "pair",
+                                  "--benchmark-budget", "1"], cwd=project,
+                                 capture_output=True, text=True, timeout=60, check=True)
+        assert json.loads(sampled.stdout) == limited
+
     asyncio.run(check())
 
 
@@ -222,7 +283,7 @@ def test_coupled_native(project):
     del problem["air"]["sizes"]["supply"]["options"]["medium"]
     dump_json(project / "native.json", problem)
     out = project / "native"
-    result = study.run(project / "native.json", out, **opts)
+    result = study.run(project / "native.json", out, workers=2, **opts)
     assert result["evaluated_count"] == 3 and result["feasible_count"] == 2
     baseline, compact, small = load_json(out / "search.json")["candidates"]
     b, c = baseline["metrics"], compact["metrics"]
