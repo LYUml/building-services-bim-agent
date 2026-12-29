@@ -1,4 +1,4 @@
-"""Accept drawing links only for a reconciled, local, selected dwelling candidate."""
+"""Accept drawing links only for reconciled, local dwelling candidates."""
 
 import csv
 import json
@@ -6,7 +6,49 @@ from math import isclose
 import re
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
 
+from bsa.roomair.products.samsung_data import INDOOR as LOW_STATIC_INDOOR
 from bsa.source_refs import file_hash
+
+
+def requested_books(studies, pairs):
+    """Resolve only study names here. Check each ID against the verified ledger later."""
+    result = {}
+    for label, directory in pairs:
+        case, separator, uid = label.partition("@")
+        if case not in studies or (separator and not re.fullmatch(r"C[0-9]{5}", uid)):
+            raise ValueError("Expected a listed dwelling study or a study@C00001 candidate")
+        requests = result.setdefault(case, {})
+        if (uid or None) in requests:
+            raise ValueError("Specify each dwelling candidate once")
+        requests[uid or None] = directory
+    return result
+
+
+def candidates(saved, requests):
+    """Allow non-default selections only when they passed this study's original checks."""
+    result = {}
+    index = {r["id"]: r for r in saved["candidates"]}
+    for key, directory in requests.items():
+        uid = key or saved["selected_id"]
+        if saved["evaluator"] != "roomair" or uid not in index or not index[uid]["feasible"]:
+            raise ValueError("Expected an evaluated dwelling candidate passing the original performance checks")
+        if uid in result:
+            raise ValueError("A dwelling candidate may have only one delivery")
+        result[uid] = directory
+    return result
+
+
+def deliveries(study, saved, requests, check):
+    """Keep default links separate so the viewer cannot fall back to the wrong assignment."""
+    result = {}
+    for uid, directory in candidates(saved, requests).items():
+        row = next(r for r in saved["candidates"] if r["id"] == uid)
+        package = _dwelling(study, saved, row, directory, check)
+        if uid == saved["selected_id"]:
+            result["dwelling"] = package
+        else:
+            result.setdefault("candidate_books", {})[uid] = package
+    return result
 
 
 def _read(path):
@@ -108,6 +150,8 @@ def _book(root, files, summary, zones, installation):
         entries = list(csv.DictReader(stream))
     if sorted(t["zone"] for t in entries) != sorted(zones):
         raise ValueError("Incorrect room list in dwelling book")
+    if any(z.get("indoor") == LOW_STATIC_INDOOR for z in zones.values()) and summary.get("access_plans") != len(zones):
+        raise ValueError("The low-static equipment requires a room access sheet for every zone")
     if summary.get("access_plans"):
         positions = {int(t["access_pdf_page"]) for t in entries}
         if summary["access_plans"] != len(zones) or len(positions) != len(zones):
@@ -127,7 +171,7 @@ def _book(root, files, summary, zones, installation):
     return dict(pages=len(pages), digest=files["drawings.pdf"], rooms_sha256=files["book/rooms.csv"])
 
 
-def dwelling(study, saved, name, check=None):
+def _dwelling(study, saved, row, name, check):
     if saved["evaluator"] != "roomair" or not re.fullmatch(r"[A-Za-z0-9_-]+", name):
         raise ValueError("Select a sibling dwelling evidence directory")
     root = study.parent / name
@@ -135,7 +179,6 @@ def dwelling(study, saved, name, check=None):
         raise ValueError("Use a physical sibling directory in the selected project")
     files = _inventory(root)
     delivery = _read(root / "delivery.json")
-    row = next(r for r in saved["candidates"] if r["id"] == saved["selected_id"])
     candidate = study / row["id"]
     inputs = saved["inputs"]
     hashes = dict(model=inputs["model"], epw=inputs["epw"], energyplus=inputs["energyplus"],
@@ -169,6 +212,7 @@ def dwelling(study, saved, name, check=None):
         result.update(installation_sha256=files["installation.json"])
         if "book" in delivery:
             result["book"] = _book(root, files, delivery["book"], zones, delivery["installation"])
-    elif delivery["schema"] != "bsa.dwelling-delivery/1" or "installation.json" in files:
+    elif (delivery["schema"] != "bsa.dwelling-delivery/1" or "installation.json" in files
+          or any(z["indoor"] == LOW_STATIC_INDOOR for z in zones.values())):
         raise ValueError("Unknown dwelling delivery format")
     return result

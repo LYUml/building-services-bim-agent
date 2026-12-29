@@ -14,6 +14,41 @@ from bsa.readback.codec import dump_json, load_json
 EXAMPLES = workspace.ROOT / "benchmarks/optimization"
 
 
+def test_dwelling_links_resolve_an_alternative_only_with_its_exact_source(monkeypatch, tmp_path):
+    code = runpy.run_path(str(EXAMPLES / "links.py"))
+    parse, bind = code["requested_books"], code["deliveries"]
+    choices = [dict(id=f"C{i:05d}", feasible=i != 2) for i in range(1, 4)]
+    saved = dict(evaluator="roomair", selected_id="C00003", candidates=choices)
+    pairs = [("seasonal", "default-book"), ("seasonal@C00001", "other-book")]
+    requests = parse(["seasonal"], pairs)["seasonal"]
+    assert requests == {None: "default-book", "C00001": "other-book"}
+    # Reject malformed labels and unobserved, duplicated or failed choices before looking for files.
+    for label in ("other", "seasonal@", "seasonal@C1", "seasonal@c00001", "seasonal@C00001@C00002"):
+        with pytest.raises(ValueError, match="listed dwelling"):
+            parse(["seasonal"], [(label, "book")])
+    with pytest.raises(ValueError, match="once"):
+        parse(["seasonal"], pairs + [pairs[-1]])
+    for uid in ("C00002", "C00004"):
+        with pytest.raises(ValueError, match="original performance checks"):
+            bind(tmp_path, saved, {uid: "missing"}, None)
+    with pytest.raises(ValueError, match="only one"):
+        bind(tmp_path, saved, {None: "a", "C00003": "b"}, None)
+    with pytest.raises(ValueError, match="original performance checks"):
+        bind(tmp_path, dict(saved, evaluator="annual"), requests, None)
+    with pytest.raises(ValueError, match="sibling"):
+        bind(tmp_path, saved, {"C00001": "../other"}, None)
+
+    def checked(study, study_data, row, name, check):
+        assert study == tmp_path and study_data is saved and check == "survey"
+        return name, row["id"]
+
+    monkeypatch.setitem(bind.__globals__, "_dwelling", checked)
+    assert bind(tmp_path, saved, requests, "survey") == {
+        "dwelling": ("default-book", "C00003"), "candidate_books": {"C00001": ("other-book", "C00001")}
+    }
+    assert "dwelling" not in bind(tmp_path, saved, {"C00001": "other-book"}, "survey")
+
+
 def test_model_transfer_tolerance_never_changes_a_height_decision():
     pytest.importorskip("shapely")
     check_model = runpy.run_path(str(EXAMPLES / "links.py"))["_mounting"]
@@ -53,6 +88,8 @@ def test_book_links_need_matching_performance_height_and_section(tmp_path):
     zones = {"Z001": {"heat_c": 23}}
     hold = dict(held_zones=["Z001"])
     assert check(tmp_path, hashed, summary, zones, hold)["pages"] == 1
+    with pytest.raises(ValueError, match="room access sheet"):
+        check(tmp_path, hashed, summary, {"Z001": {"indoor": "AC026BNLDKG/EU"}}, hold)
     with pytest.raises(ValueError, match="installation"):
         check(tmp_path, hashed, summary, zones, dict(held_zones=[]))
     with pytest.raises(ValueError, match="performance"):

@@ -573,14 +573,15 @@ function compute(){
     add(links,"a","DXF 平面图").href="review/"+drawing+"/plan.dxf";
   }
   if(!air&&!shared)link("全年指标",study.evaluator==="coupled"?"annual/result.json":"result.json");
-  if(actual.dwelling&&sourceId===actual.selected_id){
-   if(actual.dwelling.installation_sha256)add(links,"a","核对安装限制").href=actual.dwelling.directory+"/installation.json";
-   if(actual.dwelling.book){
-     add(links,"a","选型、平面与剖面 · "+actual.dwelling.book.pages+" 页").href=actual.dwelling.directory+"/drawings.pdf";
-     add(links,"a","房间明细与安装检查").href=actual.dwelling.directory+"/book/rooms.csv";
+  const delivery=sourceId===actual.selected_id?actual.dwelling:actual.candidate_books?.[sourceId];
+  if(delivery){
+   if(delivery.installation_sha256)add(links,"a","核对安装限制").href=delivery.directory+"/installation.json";
+   if(delivery.book){
+     add(links,"a","选型、平面与剖面 · "+delivery.book.pages+" 页").href=delivery.directory+"/drawings.pdf";
+     add(links,"a","房间明细与安装检查").href=delivery.directory+"/book/rooms.csv";
    }
-   for(const f of actual.dwelling.floors){
-    const row=add(built,"div",null,"flex"),dir=actual.dwelling.directory+"/"+f.folder+"/";
+   for(const f of delivery.floors){
+    const row=add(built,"div",null,"flex"),dir=delivery.directory+"/"+f.folder+"/";
     add(row,"b","楼层 "+f.label);
     add(row,"a","A3 图册 · "+f.pages+" 页").href=dir+"drawings/drawings.pdf";
     for(const [text,k,ext] of [["IFC","ifc","ifc"],["SketchUp","sketchup","skp"],["Blender","blender","blend"]])

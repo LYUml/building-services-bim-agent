@@ -15,10 +15,10 @@ from bsa.optimization.tradeoffs import exchange_rates
 from bsa.source_refs import file_hash
 
 if __package__:
-    from .links import dwelling
+    from .links import deliveries, requested_books
     from .zoned import CASES, LOW_STATIC, SEASONS, catalogue
 else:
-    from links import dwelling
+    from links import deliveries, requested_books
     from zoned import CASES, LOW_STATIC, SEASONS, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
@@ -281,9 +281,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
     cases, surveys = {}, {}
     if energy_first_sheet and "branches" not in studies:
         raise ValueError("The energy-first sheet requires the branches study")
-    linked = dict(dwellings)
-    if len(linked) != len(dwellings) or not linked.keys() <= set(studies):
-        raise ValueError("Specify each linked dwelling study once")
+    linked = requested_books(studies, dwellings)
     for name in studies:
         if name not in {*PROBLEMS, *CASES, *LOW_STATIC, *SEASONS} or name in cases:
             raise ValueError("Use unique documented example directory names")
@@ -321,7 +319,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 surveys[key] = floors(building, key)
             case["rooms"] = room_values(folder, saved, surveys[key])
         if name in linked:
-            case["dwelling"] = dwelling(folder, saved, linked[name], case.get("height"))
+            case.update(deliveries(folder, saved, linked[name], case.get("height")))
         cases[name] = case
     if not cases:
         raise ValueError("Choose at least one completed study")
@@ -352,7 +350,7 @@ if __name__ == "__main__":
     parser.add_argument("--building", type=Path, help="Optional original survey to display room polygons")
     parser.add_argument("--sheets", action="store_true", help="Bind the original air coordination sets in review/")
     parser.add_argument("--energy-first-sheet", action="store_true", help="Also bind review/energy-first to branches")
-    parser.add_argument("--dwelling", nargs=2, metavar=("CASE", "DIRECTORY"), action="append", default=[],
-                        help="Link one verified sibling model directory to the matching dwelling selection")
+    parser.add_argument("--dwelling", nargs=2, metavar=("CASE[@ID]", "DIRECTORY"), action="append", default=[],
+                        help="Link one checked delivery to the original choice or a specified candidate. Repeatable.")
     args = parser.parse_args()
     assemble(args.output, args.studies, args.building, args.sheets, args.dwelling, args.energy_first_sheet)

@@ -410,3 +410,12 @@ prevents the link. Supply `--building` with the original survey.
 When a delivery includes `--book`, the viewer also checks the combined
 PDF inventory, zone values, installation decisions and section references
 before linking the equipment schedules, sections and room CSV.
+
+For a different decision on the same annual study, pass the local candidate
+ID as well. For example, `--dwelling seasonal@C00238 capped-book` links a
+delivery made from `seasonal/C00238`. Repeat `--dwelling` to include several
+choices. The viewer shows links only for the exact source study and candidate
+on screen. A study's default PDF cannot stand in for another candidate,
+even with the same equipment and layout. Issue and verify each set from
+its own evidence directory. A performance pass can still carry an
+installation hold.
