@@ -245,6 +245,17 @@ def test_cli_and_real_worker(project):
         _, reply = await server.call_tool("bsa_reselect_design", dict(run_dir="worker", preferences="preferences.json"))
         assert reply["selection"] == decision["selection"]
         assert reply["pareto_ids"] == decision["pareto_ids"]
+        goals = dict(load_json(project / "problem.json")["policy"]["objectives"])
+        dump_json(project / "regret.json", dict(
+            schema="bsa.decision/1", source="Uncertain priorities", criterion="minimax_regret",
+            objectives=goals, additional_constraints=[]))
+        comparison = subprocess.run([sys.executable, "-B", "-m", "bsa.cli", "reselect", "cli", "regret.json"],
+                                    cwd=project, capture_output=True, text=True, timeout=60)
+        assert comparison.returncode == 0, comparison.stderr
+        _, revised = await server.call_tool("bsa_reselect_design", dict(run_dir="worker", preferences="regret.json"))
+        assert revised["ranking"] == "minimax_regret"
+        for key in ("selection", "attainment", "regret", "pareto_ids"):
+            assert revised[key] == json.loads(comparison.stdout)[key]
         _, original = await server.call_tool("bsa_reselect_design", dict(run_dir="worker"))
         assert original["selected_id"] == cli["selected_id"]
         assert original["preferences_sha256"] is None

@@ -41,6 +41,13 @@ The offline example comparison reuses `field.spaces` to read the original
 survey polygons and displays the Radiance sensor table without interpolation.
 It requires no new solver or browser service.
 
+The [minimax regret rule](optimization/SEARCH.md#regret-under-uncertain-priorities)
+reuses the same feasible frontier and unit scales. Its closed form follows
+from linear maximization over a simplex. Python's standard-library fractions
+preserve comparison ties. Direct comparisons against every alternative and
+15 mixtures agreed in 40 randomized small studies. A separate check of 231
+mixtures on the 64 feasible seven-room controls recovered C02094.
+
 Independent exact trials use the Python standard library process pool
 with a bounded queue. Adaptive trials reuse the sequential solver for
 both live studies and retrospective budget comparisons. A three-process

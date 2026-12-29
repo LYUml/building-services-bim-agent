@@ -196,6 +196,33 @@ test uses the same priority order for feedback and reports the first differing
 priority and raw changes. Final rankings may still depend on the chosen goals,
 assumptions and numerically small differences in simulated quantities.
 
+### Decide when priorities may change
+
+Use `"criterion": "minimax_regret"` in a decision file if the eventual
+relative importance of the objectives is uncertain. For example, after
+running the [individual room studies](../../benchmarks/optimization/README.md),
+run the following comparison.
+
+```powershell
+bsa reselect runs/ternary examples/optimization/dwelling-regret.json --benchmark-budget 36
+```
+
+For each eligible design, measure the gap to each individual best value,
+multiply by its stated weight and divide by its scale. Pick the efficient
+design with the smallest maximum gap. This [minimax rule](SEARCH.md#regret-under-uncertain-priorities)
+covers every nonnegative mixture of the scaled priorities. It still depends
+on the chosen scales. Use the weight and scale fields to specify meaningful
+units of loss. Leave out `priority_order` when using `criterion`.
+
+`regret.scaled_gaps` gives the dimensionless losses of the selection.
+`worst_objectives` identifies the limiting axes and `efficient_optimal_ids`
+lists all tied efficient choices. See `attainment` for differences in physical
+units. The search budget comparison visits designs using the ordinary weighted
+and individual objective queues. It selects within that sample using only
+sample optima. The score gap then measures the difference between the two
+choices against the **full** catalogue optima. A zero score within a tiny
+sample need not remain zero when other options are considered.
+
 ### How sensitive is the selection?
 
 Run `bsa reselect runs/air-study` to see the original priorities. When exactly

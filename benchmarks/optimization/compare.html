@@ -227,7 +227,7 @@ const labels={
  "coupled-current":"三室联合设计 · 风管与温控","annual-current":"三室全年能耗 · 固定通风"
 };
 const names={
- electricity_kwh:"年用电量",occupied_discomfort_kh:"有人时温差积分",awake_discomfort_h:"清醒时段不舒适",installed_cooling_kw:"名义制冷量",
+ electricity_kwh:"年用电量",occupied_discomfort_kh:"有人时温差积分",awake_discomfort_h:"清醒时段不舒适",installed_cooling_kw:"选用总制冷量",
  min_sensitivity_fraction:"较高风速最低通过率",min_comfort_fraction:"主要风速最低通过率",peak_electric_kw:"最大小时平均电功率",max_zone_unmet_h:"最差房间未满足时间",
  duct_surface_m2:"直风管表面积",minimum_lux:"最低照度",lighting_kwh:"照明用电",ptac_kwh:"末端空调用电",ventilation_fan_kwh:"新风机用电",
  minimum_uniformity:"最低均匀度",fan_bin_kwh:"风机分档电耗",worst_fan_bin_kwh:"最不利分档电耗",fan_design_w:"设计风机功率",fan_pressure_pa:"设定风压",
@@ -305,6 +305,7 @@ function init(){
  $("hash").textContent="search.json SHA-256  "+study.digest;$("source").textContent=study.policy.source+" "+study.credit;
  $("formula").textContent="加权模式先将各目标值除以参考尺度，再乘以权重。最大化目标取负值。仅对满足约束的非支配方案求加权和，分数越小越优。顺序模式按所列目标逐项比较原始值。仍相同时按计算顺序选取。调整优先级只影响现有样本，不预测未模拟的方案。";
  clear("mode");opt("mode","","多目标加权");
+ opt("mode","minimax_regret","让最差一项的损失最小");
  clear("knobs");
  for(const k of goals){
    const g=study.policy.objectives[k];
@@ -382,11 +383,12 @@ function nondominated(rows){
  return groups.flat();
 }
 function compute(){
- const single=$("mode").value,objectives={},rules=[];
+ const regret=$("mode").value==="minimax_regret";
+ const single=regret?"":$("mode").value,objectives={},rules=[];
  const order=single.startsWith("order/")?single.split("/").slice(1):null;
  $("knobs").hidden=!!single;
  $("knobs").style.display=single?"none":"";
- $("explain").textContent=order?"第一项完全相同时才比较第二项。按未舍入的数值排序。":single?"其他目标仍在对照表中，可以为它们增加限制。":"权重越高，越看重这个目标。参考尺度用于比较不同单位的变化。";
+ $("explain").textContent=regret?"如果还没决定哪一项最重要，可以让最差的一项损失尽量小。每项与单项最优值的差距除以参考尺度，再乘以对应权重。":order?"第一项完全相同时才比较第二项。按未舍入的数值排序。":single?"其他目标仍在对照表中，可以为它们增加限制。":"权重越高，越看重这个目标。参考尺度用于比较不同单位的变化。";
  for(const {k,g,slider,output} of settings){
    if(order?!order.includes(k):single&&k!==single)continue;
    const weight=single?1:+(g.weight*10**Number(slider.value)).toPrecision(4);
@@ -398,6 +400,7 @@ function compute(){
  }
  preference={schema:"bsa.decision/1",ledger_sha256:study.digest,source:"Interactive sensitivity for "+folder+". Preserve every original exclusion.",objectives,additional_constraints:rules};
  if(order)preference.priority_order=order;
+ if(regret)preference.criterion="minimax_regret";
  eligible=applyChoices(bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value)));
  for(const row of eligible){
    row.vec=Object.keys(objectives).map(k=>row.metrics[k]*(objectives[k].sense==="min"?1:-1));
@@ -405,6 +408,11 @@ function compute(){
  }
  const sourceFront=new Set(study.pareto_ids);
  const pool=single||rules.length||preference.fixed_choices?nondominated(eligible):eligible.filter(a=>sourceFront.has(a.id));
+ if(regret&&pool.length){
+   const goals=Object.values(objectives);
+   const ideal=goals.map((_,i)=>Math.min(...pool.map(row=>row.vec[i])));
+   for(const row of pool)row.total=Math.max(...goals.map((g,i)=>(row.vec[i]-ideal[i])/g.scale*g.weight));
+ }
  function rank(a,b){
    if(!order)return a.total-b.total;
    for(const k of order){
@@ -415,7 +423,7 @@ function compute(){
  }
  front=pool.sort((a,b)=>rank(a,b)||a.id.localeCompare(b.id));
  choice=front[0];$("save").disabled=bad;
- showIdeals(objectives,order);
+ showIdeals(objectives,order,regret);
  const info=clear("info");
  add(info,"b",study.search_complete?"已穷举规定选项":"仅比较已评估样本",""+(study.search_complete?"":"warn"));
  add(info,"span","已算 "+study.evaluated_count+" / "+fmt(study.space_size));
@@ -490,26 +498,28 @@ function compute(){
 /* maps */
 /* budget */
 /* choices */
-function showIdeals(objectives,order){
+function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;
  if(panel.hidden)return;
  const rows=keys.map(k=>{
    const sign=objectives[k].sense==="min"?1:-1;
    const best=front.reduce((a,b)=>sign*b.metrics[k]<sign*a.metrics[k]?b:a);
-   return {k,best,gap:sign*(choice.metrics[k]-best.metrics[k])*factor(k)};
+   const difference=sign*(choice.metrics[k]-best.metrics[k]);
+   return {k,best,gap:difference*factor(k),scaled:difference/objectives[k].scale*objectives[k].weight};
  });
  const together=rows.every(r=>r.gap===0);
  const scope=study.search_complete?"当前可选范围内":"已评估样本中";
  add(panel,"h3",scope+(together?"，同一方案能同时达到各项最优值":"，没有一个方案能同时达到各项最优值"));
  const table=add(add(panel,"div",null,"scroll"),"table");
- line(table,["优化目标","单项最优值","首选差距","示例编号"],"th");
- for(const {k,best,gap} of rows){
-   const tr=line(table,[keyTitle(k),visible(best,k),fmt(gap)+(gap&&units(k)==="%"?" 个百分点":""),""]);
-   const button=add(tr.children[3],"button",best.id);
+ line(table,["优化目标","单项最优值","首选差距",...(regret?["折算差距"]:[]),"示例编号"],"th");
+ for(const {k,best,gap,scaled} of rows){
+   const tr=line(table,[keyTitle(k),visible(best,k),fmt(gap)+(gap&&units(k)==="%"?" 个百分点":""),...(regret?[Number(scaled.toPrecision(5))]:[]),""]);
+   if(regret&&scaled===choice.total)tr.className="selected";
+   const button=add(tr.lastElementChild,"button",best.id);
    button.onclick=()=>{inspect(best);$("detail").scrollIntoView({block:"center"})};
  }
- add(panel,"small","差距越小越好。按未舍入值判断。点击编号可核对该方案在其他目标上的表现。");
+ add(panel,"small",regret?"绿色标出折算后最大的差距。这里考虑各项目标的重要程度会变化，仍沿用左侧参考尺度和权重。点击编号可核对其他指标。":"差距越小越好。按未舍入值判断。点击编号可核对该方案在其他目标上的表现。");
 }
 function line(table,values,cell="td"){
  const tr=add(table,"tr");

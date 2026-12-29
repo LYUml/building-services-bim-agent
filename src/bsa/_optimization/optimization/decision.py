@@ -9,6 +9,7 @@ from ..readback.codec import load_json
 from ..source_refs import file_hash
 from . import benchmark
 from .policy import assess, keys, validate
+from .regret import Regret
 from .search import Frontier, objective_values, solve
 from .study import _manifest, _same
 from .tradeoffs import attainment, exchange_rates
@@ -46,7 +47,7 @@ def _history(saved):
 def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exclusions=None):
     fields = {"schema", "source", "objectives", "additional_constraints"}
     if isinstance(preferences, dict):
-        fields.update({"fixed_choices", "priority_order"} & preferences.keys())
+        fields.update({"fixed_choices", "priority_order", "criterion"} & preferences.keys())
     if isinstance(preferences, dict) and "ledger_sha256" in preferences:
         fields.add("ledger_sha256")
         if not digest or preferences["ledger_sha256"] != digest:
@@ -62,6 +63,11 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
                   objectives=preferences["objectives"], constraints=preferences["additional_constraints"])
     validate(policy, domain)
     order = preferences.get("priority_order")
+    criterion = preferences.get("criterion", "lexicographic" if order else "weighted_sum")
+    if "criterion" in preferences and (
+        "priority_order" in preferences or criterion not in ("weighted_sum", "minimax_regret")
+    ):
+        raise ValueError("Use either priority_order or one criterion (weighted_sum or minimax_regret)")
     if "priority_order" in preferences and (
         not isinstance(order, list) or not all(isinstance(k, str) for k in order)
         or sorted(order) != sorted(policy["objectives"])
@@ -94,6 +100,10 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         values, score = objective_values(goals, row["metrics"], ordered=bool(order))
         front.add(values, dict(id=row["id"], choices=row["choices"], metrics=row["metrics"], score=score))
     ranked = front.ranked()
+    regret = None
+    if criterion == "minimax_regret":
+        regret = Regret(ranked, policy["objectives"])
+        ranked = regret.rank(ranked)
     best = ranked[0] if ranked else None
     original = saved["candidates"][0]["metrics"]
     result = dict(
@@ -103,15 +113,17 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         evaluated_count=saved["evaluated_count"], original_feasible_count=saved["feasible_count"],
         feasible_count=admissible, pareto_ids=[r["id"] for r in ranked],
         eligible_by_option=available, additional_exclusion_counts=dict(sorted(blocked.items())),
-        ranking="lexicographic" if order else "weighted_sum",
+        ranking=criterion,
         attainment=attainment(ranked, policy["objectives"], saved["search_complete"]),
-        exchange_rates=None if order else exchange_rates(ranked, policy["objectives"]),
+        exchange_rates=exchange_rates(ranked, policy["objectives"]) if criterion == "weighted_sum" else None,
         selected_id=best["id"] if best else None, selection=dict(best, score=None) if order and best else best,
         units=domain.units,
         selected_minus_baseline=({k: best["metrics"][k] - v for k, v in original.items()} if best else None),
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )
+    if regret is not None:
+        result["regret"] = regret.summary(ranked)
     if benchmark_budget is not None:
         observations = saved
         if exclusions:
@@ -119,7 +131,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
                 dict(r, failures=r["failures"] + exclusions.get(r["id"], [])) for r in saved["candidates"]
             ])
         result["benchmark"] = benchmark.compare(observations, domain, policy, ranked, benchmark_budget,
-                                                priority_order=order)
+                                                priority_order=order, regret=regret)
     return result
 
 

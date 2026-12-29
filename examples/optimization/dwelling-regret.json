@@ -1,0 +1,11 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Illustrative uncertainty about relative priorities in the seven-room study. Keep the original units and scales and allow all mixtures of the three scaled losses. Every original performance screen remains in force.",
+  "criterion": "minimax_regret",
+  "objectives": {
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "scale": 500, "weight": 1},
+    "awake_discomfort_h": {"sense": "min", "unit": "h", "scale": 100, "weight": 1},
+    "installed_cooling_kw": {"sense": "min", "unit": "kW", "scale": 5, "weight": 1}
+  },
+  "additional_constraints": []
+}

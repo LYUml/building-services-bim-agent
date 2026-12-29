@@ -63,3 +63,27 @@ tie breaking. Rounding and engineering uncertainty limit interpretation
 near a boundary. If fewer or more than two objectives vary, no intervals are
 reported. The [tests](../../tests/test_optimization_tradeoffs.py) compare the
 hull with all pairwise bounds on 60 randomized cases.
+
+## Regret under uncertain priorities
+
+For objective `i`, let `f_i(x)` be the signed quantity of a feasible design
+and let `c_i` equal the declared weight divided by the reference scale.
+A decision maker who knows the future priorities `p` could minimize
+`sum_i p_i c_i f_i(x)`. Assume nonnegative priorities that sum to one.
+Regret compares a choice made now with the best choice for those priorities.
+
+```text
+R(x) = max_p max_y sum_i p_i c_i (f_i(x) - f_i(y))
+     = max_i c_i (f_i(x) - min_y f_i(y))
+```
+
+The two maxima commute. For each competitor the inner linear expression
+is largest at a vertex of the priority simplex. Each individual optimum
+is attained on the finite nondominated front. A dominated design can tie
+an efficient design on its worst gap but can never improve it. Report
+only efficient minimizers and use evaluation order to break their ties.
+The [implementation](../../src/bsa/_optimization/optimization/regret.py)
+compares rational values of the recorded decimals before formatting scores.
+The gap is dimensionless. It depends on the scales and the admitted set.
+This calculation models priority uncertainty only. Physical uncertainty
+needs a separate performance model or additional checks.

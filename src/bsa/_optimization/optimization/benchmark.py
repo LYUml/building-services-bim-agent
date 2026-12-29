@@ -3,6 +3,7 @@
 from math import comb
 
 from .policy import validate
+from .regret import Regret, as_score
 from .search import _sweep
 
 
@@ -17,7 +18,7 @@ def _chance(total, count, successes):
     return (ways - comb(n - successes, k)) / ways
 
 
-def compare(saved, domain, policy, ranked, budget, *, priority_order=None):
+def compare(saved, domain, policy, ranked, budget, *, priority_order=None, regret=None):
     """Reveal one result per request. The full front is used only for scoring afterwards."""
     if not saved["search_complete"]:
         raise ValueError("A complete catalogue is required to measure a limited search")
@@ -42,9 +43,16 @@ def compare(saved, domain, policy, ranked, budget, *, priority_order=None):
         return dict(metrics=row["metrics"], failures=row["failures"], details={})
 
     limited = _sweep(policy, domain, observe, total, budget, adaptive=True, priority_order=priority_order)
+    if regret is not None and limited["pareto_ids"]:
+        # No catalogue-wide ideal may influence visits or the choice on the sample.
+        ids = set(limited["pareto_ids"])
+        subset = [row for row in limited["candidates"] if row["id"] in ids]
+        local = Regret(subset, policy["objectives"]).rank(subset)
+        limited.update(pareto_ids=[row["id"] for row in local], selected_id=local[0]["id"])
     front = {row["id"] for row in ranked}
     best = ranked[0] if ranked else None
-    optimal = {row["id"] for row in ranked if row["score"] == best["score"]}
+    optimal = (set(regret.optimal_ids(ranked)) if regret is not None else
+               {row["id"] for row in ranked if row["score"] == best["score"]})
     sampled = next((row for row in limited["candidates"] if row["id"] == limited["selected_id"]), None)
     order = list(visited.values())
     found = [visited[uid] for uid in limited["pareto_ids"] if visited[uid] in front]
@@ -54,6 +62,10 @@ def compare(saved, domain, policy, ranked, budget, *, priority_order=None):
     if best:
         chance = 1.0 if baseline in optimal else _chance(total, budget, len(optimal))
 
+    gap = None
+    if sampled and not priority_order:
+        gap = (as_score(regret.loss(sampled) - regret.loss(best)) if regret is not None
+               else sampled["score"] - best["score"])
     return dict(
         method="adaptive", budget=budget, reference_count=total,
         feasible_count=limited["feasible_count"], trial_ids=order,
@@ -64,7 +76,7 @@ def compare(saved, domain, policy, ranked, budget, *, priority_order=None):
         selected_minus_reference=(
             {k: v - best["metrics"][k] for k, v in sampled["metrics"].items()} if sampled else None
         ),
-        score_gap=sampled["score"] - best["score"] if sampled and not priority_order else None,
+        score_gap=gap,
         first_differing_priority=next((k for k in priority_order or ()
                                       if sampled and sampled["metrics"][k] != best["metrics"][k]), None),
         pareto_ids=[visited[uid] for uid in limited["pareto_ids"]],
