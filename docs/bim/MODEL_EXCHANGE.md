@@ -9,12 +9,13 @@ Always keep the original files.
 
 ```powershell
 bsa readback formats
-bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports
-bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/exports
 ```
 
 Put all desired formats after `--to`. Add `blender` when Blender is installed.
-The converter selects the source by the longest registered file suffix or by
+Shared `.xml` inputs are distinguished by their root element and namespace.
+The converter selects other sources by the longest registered file suffix or by
 a single Revit receipt in a folder. Override it with `--from` when needed. The
 selected reader validates content. Only use trusted files. Name the actual
 project frame and retain the original model and any separate duty schedule.
@@ -26,6 +27,7 @@ exports/
 ├── ifc/model.ifc           IFC4 exchange
 ├── dxf/model.dxf           3D CAD model
 ├── rhino/model.3dm         Rhino 8 model with native points, curves and extrusions
+├── gbxml/model.gbxml       Room shells, areas and volumes
 ├── moosas/
 │   ├── model.moosas.json   Room manifest
 │   └── rooms/              Associated geometry and recognized pairs
@@ -36,8 +38,8 @@ Each output directory also has `reopened.json`, `reopened-quality.json` and
 `comparison.json` after a successful read. The converter keeps independent
 results if a target cannot run. A failed or changed target sets `complete` to
 `false` and the CLI exits with code 2. Fix the problem and use a fresh directory.
-Verify a complete set with the same original arguments. The MOOSAS projection
-is complete only for rooms. Inspect omissions and geometry checks before analysis.
+Verify a complete set with the same original arguments. The MOOSAS and gbXML projections
+are complete only for rooms. Inspect omissions and geometry checks before analysis.
 The inventory reports whether dependencies were found. Only a real read or
 write can test a particular file and host.
 
@@ -171,6 +173,35 @@ units are metres, millimetres, centimetres, feet and inches. Inspect ignored
 object counts before reuse. Block definitions, curved rooms and arbitrary
 equipment solids do not provide service connectivity. Inspect 3DM document
 author metadata before sharing. File replay does not certify a desktop session.
+
+### gbXML
+
+```powershell
+bsa convert runs/exports/gbxml/model.gbxml --to ifc moosas --frame office-local --out runs/room-return
+```
+
+The `gbxml` adapter reads `.gbxml` and standard namespace `.xml` files.
+Use the `rooms` extra. Each Space needs one ShellGeometry and ClosedShell,
+with a flat floor, vertical sides and planar, horizontal ceiling patches.
+Bring the actual coordinate frame. DTDs are rejected and schema locations
+are ignored. Files using surfaces alone require another export.
+
+The reader measures every patch. It checks each wall in its own plane,
+including split faces and shaft walls. Look under `native` in `quality.json`
+for the reported quantities, measured areas and volumes, discrepancies,
+and the ceiling area at each elevation. The local comparison tolerances are
+0.02 m2 and 0.02 m3. These are file checks only. Differences do not establish
+which volume to use in a load calculation. With stepped ceilings the common
+space retains the footprint, leaving uniform height unset. Keep the native
+source for the shape and the evidence for the measured volume.
+
+Writing requires one measured height per room. Files declare gbXML 6.01
+and use SI units. `Area` on the container sums the selected room footprints.
+The writer splits caps around shafts and preserves the room UID in
+`CADObjectId`. The [upstream checks](../REUSE_SURVEY.md#gbxml-room-shells)
+cover two official sample files and two published schemas. The result is
+`spaces_only`. No interzone surfaces, constructions, openings, zone loads,
+schedules, HVAC networks or simulation results are created.
 
 ### MOOSAS
 

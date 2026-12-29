@@ -58,6 +58,13 @@ def detect(source):
         raise ValueError("Unknown model extension. Use bsa readback formats for supported inputs")
     longest = max(length for length, _ in matches)
     candidates = {name for length, name in matches if length == longest}
+    if len(candidates) > 1 and path.suffix.lower() == ".xml":
+        from .xml_root import inspect_xml
+
+        root = inspect_xml(path, root_only=True)
+        candidates = {name for name in candidates if ADAPTERS[name].xml_root == root}
+        if not candidates:
+            raise ValueError("Unknown XML model root")
     if len(candidates) != 1:
         raise ValueError("Ambiguous model extension. Select the input adapter explicitly")
     return candidates.pop()

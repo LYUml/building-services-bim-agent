@@ -46,6 +46,7 @@ class Adapter:
     description: str = field(kw_only=True)
     modules: tuple[str, ...] = ()
     host_check: Callable[[Host], Path] | None = None
+    xml_root: str | None = None
 
     @property
     def inputs(self):

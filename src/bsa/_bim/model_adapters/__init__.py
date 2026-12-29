@@ -6,7 +6,7 @@ from types import MappingProxyType
 from .. import workspace
 from ..readback.model import identifier
 from ..source_refs import file_hash
-from . import blender, dxf, exchange, ifc, moosas, revit, rhino
+from . import blender, dxf, exchange, gbxml, ifc, moosas, revit, rhino
 from .base import Adapter, Host, Observation
 
 ADAPTERS = MappingProxyType(
@@ -49,12 +49,23 @@ ADAPTERS = MappingProxyType(
             description="Read IFC2X3 or IFC4. Write IFC4 distribution objects, ports and supported space bodies.",
             modules=("ifcopenshell", "numpy", "manifold3d", "shapely"),
         ),
+        "gbxml": Adapter(
+            gbxml.read,
+            ".gbxml",
+            gbxml.write,
+            projection=gbxml.compare,
+            extra_inputs=(".xml",),
+            xml_root=gbxml.ROOT,
+            description="Measured flat-floor room shells only. Write gbXML 6.01 with uniform ceiling heights.",
+            modules=("defusedxml", "shapely"),
+        ),
         "moosas": Adapter(
             moosas.read,
             ".moosas.json",
             moosas.write,
             projection=moosas.compare,
             extra_inputs=(".xml",),
+            xml_root="model",
             description="Closed rooms only. Keep the room folder or the companion GEO beside the native XML.",
             modules=("defusedxml", "networkx", "scipy", "shapely", "numpy"),
         ),

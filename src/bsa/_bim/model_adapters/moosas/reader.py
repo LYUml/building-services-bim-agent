@@ -18,14 +18,13 @@ LIMITS = (
 
 def _native(xml):
     """Use only an adjacent GEO. Disable DTDs before the upstream XML reader."""
-    from defusedxml.ElementTree import parse
-
     from ...moosas.model import MoosasModel
     from ...room_recognition import spaces
+    from ..xml_root import inspect_xml
 
     geo = artifact(xml.parent, xml.with_suffix(".geo").name)
     before = {p.suffix: file_hash(p) for p in (xml, geo)}
-    if parse(xml, forbid_dtd=True).getroot().tag != "model":
+    if inspect_xml(xml).tag != "model":
         raise ValueError("Expected a MOOSAS model XML and adjacent GEO")
     with open(os.devnull, "w") as sink, redirect_stdout(sink):
         rows = spaces(MoosasModel.load(xml), interior_rings=True)

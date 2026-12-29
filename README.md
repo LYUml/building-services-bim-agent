@@ -131,8 +131,8 @@ Run `bsa readback formats` to check the adapters available on this machine. Expo
 one or more formats from a single model and replay the saved outputs.
 
 ```powershell
-bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office
-bsa convert examples/model-readback/model.json --to ifc dxf rhino moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/office
 ```
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
@@ -141,8 +141,9 @@ IFC, tagged DXF, Rhino 3DM and Blender files, and portable JSON use the same
 [air checks](src/bsa/_air/observed_air.py).
 The [example](examples/model-readback/) includes a separate terminal schedule.
 Conversions reopen the saved file and report field differences and check results.
-Use the MOOSAS adapter to exchange closed room envelopes, check floor geometry
-and locate terminal insertion points. A room export reports the MEP data it omits.
+The [gbXML](docs/bim/MODEL_EXCHANGE.md#gbxml) and MOOSAS adapters exchange
+closed room envelopes, check floor geometry and locate terminal insertion points.
+A room export reports the MEP data it omits.
 Generate an [A3 air distribution plan](docs/bim/MODEL_EXCHANGE.md#coordination-plan)
 as editable 2D DXF and vector PDF. The plan links observed duties to the same model
 and distinguishes design targets from readings. Open the

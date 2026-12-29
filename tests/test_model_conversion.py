@@ -30,6 +30,7 @@ def test_detect_before_open(project):
         ("source.ifc", "ifc"),
         ("scene.BLEND", "blender"),
         ("wing.3DM", "rhino"),
+        ("spaces.gbXML", "gbxml"),
     ):
         p = project / name
         p.touch()

@@ -81,6 +81,41 @@ run solids and 16 rooms. Tests moved a terminal point by 20 mm, moved a solid
 independently, broke references and recovered a 47 m2 floor with a shaft.
 Rhino desktop and Grasshopper operation remain unverified.
 
+### gbXML room shells
+
+The adapter follows the [Green Building XML schemas](https://github.com/GreenBuildingXML/gbXML_Schemas)
+and [Revit ShellGeometry documentation](https://help.autodesk.com/cloudhelp/2025/ENU/Revit-DocumentPresent/files/GUID-04402F6D-7A78-4EAC-A728-3E7691C32EFB.htm).
+The existing IFC prism reader consumes triangles. gbXML supplies polygonal
+faces with local units, split walls and sometimes multiple ceiling levels.
+The new verifier projects each wall onto the perimeter at its elevation.
+MOOSAS and gbXML share room comparison and terminal location. Shapely 2.2.0
+[constrained triangulation](https://shapely.readthedocs.io/en/stable/reference/shapely.constrained_delaunay_triangles.html)
+retains holes in planar caps. The installed constructive module has SHA-256
+`44df96cd12cf564945b0d109df5316c6dede4e2371fbcdc73963efed8e84ac96`.
+No engine code, schema or sample model was copied into this repository.
+
+The writer declares 6.01, which is enumerated by both tested schema files.
+The synthetic office and five saved Revit conversions each passed both
+[6.01](https://github.com/GreenBuildingXML/gbXML_Schemas/blob/master/GreenBuildingXML_Ver6.01.xsd)
+(Git blob `bab2e1022b786e168a48ce16f4b5ee96e333b12f`) and
+[8.01](https://github.com/GreenBuildingXML/gbXML_Schemas/blob/master/GreenBuildingXML_Ver8.01.xsd)
+(`c8a172f2ee2df431dc38605f7c095faa427bc20a`) with xmlschema 4.3.2.
+Schema validation was an independent regression check. It is not performed
+on every conversion.
+
+Two [official samples](https://github.com/GreenBuildingXML/Sample_gbXML_Files)
+were tested in an isolated directory. The 2016 test model
+(`720116e63686b43e278ba545fae6d43545d69e31`) closed with 74 faces.
+The declared 2224.54 m3 and measured 2503.40 m3 differ, so the adapter flagged
+the record. No load basis was inferred. The room reopened from JSON, IFC,
+DXF, 3DM and MOOSAS. Urban House MEP (`92bfff633e0187caccac5027a5b08c60e9708a61`)
+gave 26 measured rooms, 10 stepped ceilings, 577.15 m2 of floor and
+1912.14 m3 of enclosed volume. JSON, DXF and 3DM replay preserved the
+supported fields. Stepped rooms retained a footprint without a single height.
+No thermal surfaces or solver inputs were validated.
+
+### Model coordination drawings
+
 The coordination plan uses the existing drawing document and PDF line inspection
 modules. It reuses the attributed [Shapely label algorithm](../src/bsa/_cad/room_label/upstream.json)
 for room anchors, Shapely 2.2.0 for collision checks, ezdxf 1.4.5 for editable
