@@ -47,15 +47,38 @@ def annual(folder, metrics, *, residential):
     near(max(s[3] for s in series) / 3600000, metrics["peak_electric_kw"], "hourly electrical peak")
     if residential:
         zones = rows(folder.parent / "zones.csv")
+        source = read(folder.parent / "source.json")
+        cfg = source["configuration"]
+        if "heating_groups" in cfg:
+            room_heat = {zone: cfg["options"]["heating"][source["choices"]["heating." + group]]
+                         for group, members in cfg["heating_groups"].items() for zone in members}
+            require(room_heat == source["heating_c_by_zone"], "Wrong group temperatures")
+            require(source["zone_ids"] == {z["zone"]: z["room_id"] for z in zones}, "Wrong group rooms")
+        else:
+            room_heat = {z["zone"]: source["heat_c"] for z in zones}
+        for z in zones:
+            near(float(z["heat_c"]), room_heat[z["zone"]], "zone heating")
+            near(float(z["cool_c"]), source["cool_c"], "zone cooling")
+        for key in ("comfort_fraction", "sensitivity_fraction"):
+            near(min(float(z[key]) for z in zones), metrics["min_" + key], key)
+        near(max(float(z["unmet_heating_h"]) + float(z["unmet_cooling_h"]) for z in zones),
+             metrics["max_zone_unmet_h"], "thermostat unmet hours")
         near(sum(float(z["outside_or_unavailable_h"]) for z in zones),
              metrics["awake_discomfort_h"], "room-hours")
         near(sum(float(z["rated_cooling_w"]) for z in zones) / 1000,
              metrics["installed_cooling_kw"], "installed cooling")
     else:
-        for t, line in zip(series, rows(folder / "hourly.csv"), strict=True):
+        hourly = rows(folder / "hourly.csv")
+        for t, line in zip(series, hourly, strict=True):
             require(t[:3] == tuple(int(line[k]) for k in ("month", "day", "hour_ending")), "Wrong hour")
             watts = math.fsum(float(line[k]) for k in ("lighting_w", "ptac_w", "ventilation_fan_w", "equipment_w"))
             near(t[3] / 3600, watts, "end-use reconciliation")
+        for field in ("lighting", "ptac", "ventilation_fan", "equipment", "cooling_thermal", "heating_thermal"):
+            near(math.fsum(float(line[field + "_w"]) for line in hourly) / 1000,
+                 metrics[field + "_kwh"], field)
+        if "fan_design_w" in metrics:
+            near(max(float(line["ventilation_fan_w"]) for line in hourly),
+                 metrics["fan_design_w"], "hourly ventilation fan input")
 
 
 def optics(folder, metrics):
@@ -94,30 +117,60 @@ def air(folder, spec, row):
     rho = cfg["fluid"]["density_kg_m3"]
     mu = cfg["fluid"]["dynamic_viscosity_pa_s"]
     elements = {e["uid"]: e for e in read(folder / "model.json")["elements"]}
-    paths, skin = {}, []
+    paths, skin, speeds = {}, [], []
+    bores = {k: d for group, options in cfg["sizes"].items()
+             for k, d in options["options"][row["choices"]["duct." + group]].items()}
     for uid, seg in cfg["segments"].items():
         duct = elements[uid]
         inlet, = (p for p in duct["ports"] if p["direction"] == "in")
         outlet, = (p for p in duct["ports"] if p["direction"] == "out")
         d = inlet["size_m"][0]
+        near(d, bores[uid], "selected bore")
+        near(outlet["size_m"][0], d, "outlet bore")
         length = math.dist(inlet["origin_m"], outlet["origin_m"])
         skin.append(math.pi * d * length)
         v = 4 * inlet["flow_l_s"] / (1000 * math.pi * d * d)
-        f = factor(rho * v * d / mu, seg["roughness_m"] / d)
-        loss = rho * v * v * (seg["minor_k"] + f * length / d) / 2
-        paths[outlet["peers"][0][0]] = (inlet["peers"][0][0], loss)
-    pressures = []
-    for end, required in cfg["terminal_pa"].items():
-        for _ in range(len(paths)):
-            if end not in paths:
-                break
-            end, loss = paths[end]
-            required += loss
-        require(elements[end]["role"] == "equipment", "Unrooted air path")
-        pressures.append(required)
-    command = max(pressures) + cfg["fan"]["controls"][row["choices"]["fan_control"]]["reserve_pa"]
-    near(command, row["metrics"]["fan_pressure_pa"], "critical pressure")
-    near(math.fsum(skin), row["metrics"]["duct_surface_m2"], "duct skin")
+        speeds.append(v)
+        paths[outlet["peers"][0][0]] = (inlet["peers"][0][0], length, d, v, seg)
+    metrics = row["metrics"]
+    near(max(speeds), metrics["peak_velocity_m_s"], "maximum velocity")
+    near(math.fsum(skin), metrics["duct_surface_m2"], "duct skin")
+    control = cfg["fan"]["controls"][row["choices"]["fan_control"]]
+    flow = sum(cfg["brief"]["branches"][0]["terminal_duties_l_s"].values()) / 1000
+
+    def pressure(ratio, multiplier):
+        pressures = []
+        for end, required in cfg["terminal_pa"].items():
+            for _ in range(len(paths)):
+                if end not in paths:
+                    break
+                end, length, d, full, seg = paths[end]
+                v = full * ratio
+                f = factor(rho * v * d / mu, seg["roughness_m"] / d)
+                required += rho * v * v * (seg["minor_k"] * multiplier + f * length / d) / 2
+            require(elements[end]["role"] == "equipment", "Unrooted air path")
+            pressures.append(required)
+        return max(pressures) + control["reserve_pa"]
+
+    nominal = pressure(1, 1)
+    near(nominal, metrics["fan_pressure_pa"], "critical pressure")
+    near(nominal * flow / cfg["fan"]["efficiency"], metrics["fan_design_w"], "design fan power")
+    near(cfg["fan"]["available_pa"] - nominal, metrics["pressure_margin_pa"], "pressure margin")
+    if spec["evaluator"] == "coupled":
+        return
+    results = []
+    for scenario in [cfg["fan"], *cfg.get("stress", {}).values()]:
+        def duty(ratio):
+            return nominal if control["mode"] == "fixed" else pressure(ratio, scenario.get("minor_k_multiplier", 1))
+
+        energy = sum(duty(b["fraction"]) * b["fraction"] * flow * b["hours"] / 1000
+                     for b in cfg["operation"].values()) / scenario["efficiency"]
+        results.append((energy, scenario["available_pa"] - duty(1), duty(1) * flow / scenario["efficiency"]))
+    near(results[0][0], metrics["fan_bin_kwh"], "operating energy")
+    if "stress" in cfg:
+        limits = ("worst_fan_bin_kwh", "worst_pressure_margin_pa", "worst_fan_design_w")
+        for i, key in enumerate(limits):
+            near((min if i == 1 else max)(p[i] for p in results), metrics[key], key)
 
 
 def check(root, problem):

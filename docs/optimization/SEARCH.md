@@ -31,3 +31,25 @@ The budget includes the baseline. A run without feasible points has no selected
 design. The independent all-pairs regression in
 [the search tests](../../tests/test_optimization_search.py) covers ties,
 constraints, mixed objective senses, adaptive feedback and incomplete searches.
+
+## Sensitivity at a fixed set of observations
+
+Changing positive weights alone preserves the front. Changing a limit or
+the objective list can change it. Rebuild the front from all admissible
+observations under the new decision. Never infer a missing observation or
+discard the original exclusions.
+
+When only two signed objectives vary on that front, write their weighted
+sum, up to positive scaling and a constant, as `r x + y`. Here `r` is the
+ratio of weight per reference unit for x to that for y. Increasing x strictly
+decreases y on the distinct front. The switch between adjacent supported
+points is `(y1 - y2) / (x2 - x1)`. A monotone lower hull removes intermediate
+points with increasing successive switch rates. Keep equal rates so a
+collinear point remains visible at its single tie. Compute comparisons using
+the reported decimal values as rational numbers. Present rates as decimal
+strings, rounded to 16 significant digits. A null upper bound means unbounded.
+Zero is excluded and shared boundaries are ties before evaluation-order
+tie breaking. Rounding and engineering uncertainty limit interpretation
+near a boundary. If fewer or more than two objectives vary, no intervals are
+reported. The [tests](../../tests/test_optimization_tradeoffs.py) compare the
+hull with all pairwise bounds on 60 randomized cases.

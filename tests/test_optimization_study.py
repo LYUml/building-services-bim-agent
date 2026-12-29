@@ -199,6 +199,9 @@ def test_cli_and_real_worker(project):
         _, reply = await server.call_tool("bsa_reselect_design", dict(run_dir="worker", preferences="preferences.json"))
         assert reply["selection"] == decision["selection"]
         assert reply["pareto_ids"] == decision["pareto_ids"]
+        _, original = await server.call_tool("bsa_reselect_design", dict(run_dir="worker"))
+        assert original["selected_id"] == cli["selected_id"]
+        assert original["preferences_sha256"] is None
         with pytest.raises(Exception, match="escapes selected project"):
             await server.call_tool("bsa_optimize_design", kwargs | dict(out="../escape"))
 

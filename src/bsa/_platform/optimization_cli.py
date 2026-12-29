@@ -7,7 +7,7 @@ from pathlib import Path
 def configure(sub):
     decision = sub.add_parser("reselect", help="Apply new priorities to admissible trials of a saved study")
     decision.add_argument("run_dir", type=Path)
-    decision.add_argument("preferences", type=Path, help="Decision JSON with any additional limits")
+    decision.add_argument("preferences", type=Path, nargs="?", help="Decision JSON, defaults to existing priorities")
     decision.set_defaults(project_handler=reselect)
     cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
     cmd.add_argument("problem", type=Path)

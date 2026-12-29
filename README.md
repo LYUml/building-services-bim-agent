@@ -152,6 +152,9 @@ bsa optimize examples/optimization/air.json --model examples/model-readback/mode
 ```
 
 Open `runs/air-study/report.html` to inspect trade-offs and rejected choices.
+Use `bsa reselect runs/air-study` to see where a change in priority switches
+the preferred design. Supply a decision JSON as the second argument for new
+objectives or tighter limits on the same observations.
 The [optimization guide](docs/optimization/STUDIES.md) also covers uncertain
 pressure losses, annual EnergyPlus runs and a combined IFC, Radiance and
 thermal study. Supply the project targets and decision weights separately

@@ -33,6 +33,7 @@ def register(server, host: Session):
                            **inputs(model, annual, epw, optics, ies))
 
     @server.tool(annotations=READ)
-    def bsa_reselect_design(run_dir: str, preferences: str) -> dict[str, Any]:
-        """Re-rank recorded feasible trials under new objectives and extra limits without solver replay."""
-        return host.invoke("bsa.optimization.decision.reselect", host.local(run_dir), host.local(preferences))
+    def bsa_reselect_design(run_dir: str, preferences: str | None = None) -> dict[str, Any]:
+        """Check trade-offs or apply new objectives and extra limits to recorded admissible trials."""
+        return host.invoke("bsa.optimization.decision.reselect", host.local(run_dir),
+                           host.local(preferences) if preferences is not None else None)

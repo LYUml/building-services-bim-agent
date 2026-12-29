@@ -70,7 +70,8 @@ bsa reselect runs/integrated examples/optimization/decision.json
 ```
 
 MCP exposes the read-only operation as
-`bsa_reselect_design(run_dir, preferences)`. A [decision file](../../examples/optimization/decision.json)
+`bsa_reselect_design(run_dir, preferences)`. Omitting the file uses the
+current policy. A [decision file](../../examples/optimization/decision.json)
 specifies a source, one or more objectives and a list of additional constraints.
 Use metric names and units from the ledger. Optionally bind the decision to one
 run with `ledger_sha256`, the SHA-256 of the original `search.json`.
@@ -91,6 +92,22 @@ degree-hours and 500 lx minimum at the sampled points. Six trials remained
 and C00002 used the least electricity. This epsilon-constraint approach
 can select points that a positive weighted sum misses on a nonconvex front.
 The two limits are illustrative and apply only to this study.
+
+### How sensitive is the selection?
+
+Run `bsa reselect runs/air-study` to see the original priorities. When exactly
+two objectives vary across the current front, `exchange_rates` gives the
+intervals where each supported point can minimize the weighted sum. The rate
+is the amount of the second quantity one would trade for a unit improvement
+in the first. For example, 500 kWh per 100 fewer awake room-hours implies
+5 kWh per room-hour. This expresses a preference, not an energy conversion.
+
+The [algorithm](SEARCH.md) keeps coincident options and identifies ties at
+switching rates. Review `unsupported_ids` too. They are nondominated, yet
+no strictly positive weights make them first on this front. For those
+alternatives, consider a budget on one objective and minimize the other.
+The [residential example](../../benchmarks/optimization/README.md) demonstrates
+both choices and includes a Chinese offline viewer.
 
 ## Which quantities change?
 

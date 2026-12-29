@@ -34,6 +34,13 @@ same search contract to real building polygons, a fixed catalogue and
 illustrative controls. The [independent checks](../benchmarks/optimization/README.md)
 read native electricity meters and recompute dominance without importing BSA.
 
+Decision sensitivity uses a local two-dimensional lower hull with Python
+standard-library rational arithmetic. It retains tied points and reports
+unsupported trade-offs. All-pairs weight bounds agreed on 60 random fronts.
+The offline example comparison reuses `field.spaces` to read the original
+survey polygons and displays the Radiance sensor table without interpolation.
+It requires no new solver or browser service.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

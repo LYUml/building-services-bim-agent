@@ -9,6 +9,7 @@ from ..source_refs import file_hash
 from .policy import assess, keys, validate
 from .search import Frontier, objective_values, solve
 from .study import _manifest, _same
+from .tradeoffs import exchange_rates
 
 
 def _history(saved):
@@ -75,6 +76,7 @@ def _rank(saved, preferences, domain, digest=None):
         search_complete=saved["search_complete"], space_size=saved["space_size"],
         evaluated_count=saved["evaluated_count"], original_feasible_count=saved["feasible_count"],
         feasible_count=admissible, pareto_ids=[r["id"] for r in ranked],
+        exchange_rates=exchange_rates(ranked, policy["objectives"]),
         selected_id=best["id"] if best else None, selection=best, units=domain.units,
         selected_minus_baseline=({k: best["metrics"][k] - v for k, v in original.items()} if best else None),
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
@@ -98,8 +100,15 @@ def read_study(run_dir):
     return saved, inventory["search.json"], domain
 
 
-def reselect(run_dir, preference_file):
+def reselect(run_dir, preference_file=None):
     """Validate inventory and search, retain original exclusions, then apply a new policy."""
+    if preference_file is None:
+        saved, digest, domain = read_study(run_dir)
+        original = saved["policy"]
+        same = dict(schema="bsa.decision/1", source=original["source"], ledger_sha256=digest,
+                    objectives=original["objectives"], additional_constraints=[])
+        result = _rank(saved, same, domain, digest)
+        return dict(result, ledger_sha256=digest, preferences_sha256=None)
     path = Path(preference_file).resolve()
     if not workspace.allowed(path) or not path.is_file():
         raise ValueError("Expected preference file in a permitted workspace")

@@ -1,0 +1,21 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Example epsilon-constraint follow-up for the seven-room, two-setting study. Minimize electricity for a specified discomfort budget.",
+  "objectives": {
+    "electricity_kwh": {
+      "sense": "min",
+      "scale": 1,
+      "weight": 1,
+      "unit": "kWh"
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "awake_discomfort_h",
+      "op": "<=",
+      "value": 2175,
+      "unit": "h",
+      "source": "Illustrative budget in summed room-hours. Keep all primary and higher air speed screens."
+    }
+  ]
+}
