@@ -35,7 +35,11 @@ place of `out`. For a single format, use `bsa_convert_model` and
   Independent top-level A-ROOM groups provide flat profiles or vertical prisms
   only. Always check ignored objects and incomplete measurement flags.
 - MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,
-  ceiling levels and declared quantity conflicts. Keep the entire MOOSAS bundle.
+  ceiling levels and declared quantity conflicts. Keep the entire XML and GEO
+  bundle for `moosas`. For a single Turtle file, check `bsa_moosas_status`
+  and use `moosas_rdf` with the installed optional runtime. Inspect the native
+  surface counts, boundary difference and reported versus measured quantities.
+  Neither path transfers an air network or establishes thermal adjacency.
   Leave unknown heights unresolved. A terminal point in a room does not prove
   the branch serves it. Simulation requires independent boundary and load data.
 - `complete` grades the selected transfers. A preserved disconnected supply

@@ -53,6 +53,9 @@ def test_live_mcp_worker(project):
         async with stdio_client(params) as streams, sdk.ClientSession(*streams) as session:
             await session.initialize()
             definitions = {t.name: t for t in (await session.list_tools()).tools}
+            assert "bsa_moosas_status" in definitions and "bsa_moosas_install" not in definitions
+            probe = await session.call_tool("bsa_moosas_status", {})
+            assert not probe.isError and type(probe.structuredContent["ready"]) is bool
             tool = "bsa_convert_model"
             properties = definitions[tool].inputSchema["properties"]
             assert set(properties["adapter"]["enum"]) == set(ADAPTERS)

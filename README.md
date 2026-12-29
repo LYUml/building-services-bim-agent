@@ -67,6 +67,7 @@ building-services-bim-agent/
 │   │   │   ├── rhino/                  3DM points, curves and solid extrusions
 │   │   │   ├── gbxml/                  Closed room shells and reported quantities
 │   │   │   ├── moosas/                 Recognized XML and GEO room pairs
+│   │   │   ├── moosas_rdf/             Standalone Turtle model and measured shells
 │   │   │   └── exchange.py             Portable observation JSON
 │   │   └── readback/                   Shared model, ports and comparison
 │   ├── _cad/                           Drawings, sheets and native CAD checks
@@ -164,6 +165,10 @@ Conversions reopen the saved file and report field differences and check results
 The [gbXML](docs/bim/MODEL_EXCHANGE.md#gbxml) and MOOSAS adapters exchange
 closed room envelopes, check floor geometry and locate terminal insertion points.
 A room export reports the MEP data it omits.
+The optional [MOOSAS runtime](docs/bim/MOOSAS.md) adds native `.ttl` transfer
+on Windows. Run `bsa moosas install` once and `bsa moosas status` to verify it.
+Use `bsa convert file.skp --to moosas_rdf --frame office-local --out runs/rdf`
+with a supported SKP and its actual frame.
 Generate an [A3 air distribution plan](docs/bim/MODEL_EXCHANGE.md#coordination-plan)
 as editable 2D DXF and vector PDF. The plan links observed duties to the same model
 and distinguishes design targets from readings. Open the

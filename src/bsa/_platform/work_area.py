@@ -71,6 +71,13 @@ def runs():
     return _area(Path("Runs") / name)
 
 
+def runtime(name):
+    """Address a fixed host-owned runtime without creating it during discovery."""
+    if not isinstance(name,str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,71}",name):
+        raise ValueError("Invalid runtime directory name")
+    return _plain(root() / "Runtime" / name)
+
+
 def tests():
     return _area("Tests")
 

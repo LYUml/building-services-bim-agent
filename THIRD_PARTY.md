@@ -139,6 +139,13 @@ See docs/air/SOURCE_CROSS_CANDIDATES.md for references and executed scope.
   `dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c`. Per-file upstream hashes,
   the licence and BSA geometry-only changes are recorded alongside the module.
   [Source manifest](src/bsa/_bim/moosas/upstream.json) · [Notice](src/bsa/_bim/moosas/NOTICE)
+- The optional [MOOSAS host](docs/bim/MOOSAS.md) downloads a separate
+  [MoosasPy](https://github.com/KLEGB/MOOSAS/tree/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664)
+  distribution (Apache-2.0) and [SketchUp scripts](https://github.com/KLEGB/MOOSAS-Sketchup/tree/1a593f8d4a9a61864865173e470dbc40c20e4731)
+  (MIT) with the Python 3.12.10 embeddable runtime. See the
+  [release lock](src/bsa/_platform/moosas_runtime/release.json) for all source
+  and dependency hashes. Their licences and individual native tool terms stay
+  with those installations. No installer binaries or RBZ are distributed by BSA.
 - Windows setup uses the Astral python-build-standalone CPython 3.12.16 distribution
   when a tested interpreter is unavailable. The pinned archive retains its Python
   and bundled-library licences in the installed runtime. [Distribution and checksums](https://github.com/astral-sh/python-build-standalone/releases/tag/20261201)

@@ -31,6 +31,7 @@ def test_detect_before_open(project):
         ("scene.BLEND", "blender"),
         ("wing.3DM", "rhino"),
         ("wing.SKP", "sketchup"),
+        ("study.TTL", "moosas_rdf"),
         ("spaces.gbXML", "gbxml"),
     ):
         p = project / name

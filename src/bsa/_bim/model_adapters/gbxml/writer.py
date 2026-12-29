@@ -4,6 +4,7 @@ from decimal import Decimal
 from xml.etree.ElementTree import Element, ElementTree, SubElement, indent
 
 from ...readback.footprints import polygon
+from ...readback.prism_faces import surfaces
 from .profile import FRAME, LIMIT_AREA, NS, NUMBER, PROFILE, VERSION
 
 
@@ -17,24 +18,6 @@ def _loop(shell, points):
         xyz = SubElement(loop, "CartesianPoint")
         for x in point:
             SubElement(xyz, "Coordinate").text = _decimal(x)
-
-
-def _faces(shell, shape, floor, top):
-    from shapely import constrained_delaunay_triangles, orient_polygons
-
-    # A PolyLoop has no inner ring. Split both caps on the actual hole edges.
-    shape = orient_polygons(shape)
-    caps = constrained_delaunay_triangles(shape).geoms if shape.interiors else [shape]
-    for patch in caps:
-        points = list(orient_polygons(patch).exterior.coords)[:-1]
-        _loop(shell, [(*p, floor) for p in reversed(points)])
-        _loop(shell, [(*p, top) for p in points])
-    for ring in [shape.exterior, *shape.interiors]:
-        boundary = list(ring.coords)
-        for a, b in zip(boundary, boundary[1:]):
-            if a == b:
-                raise ValueError("Invalid zero length gbXML boundary")
-            _loop(shell, [(*a, floor), (*b, floor), (*b, top), (*a, top)])
 
 
 def _room(parent, index, space):
@@ -52,7 +35,9 @@ def _room(parent, index, space):
     SubElement(room, "Area", unit="SquareMeters").text = _decimal(shape.area)
     SubElement(room, "Volume", unit="CubicMeters").text = _decimal(shape.area * space.height_m)
     geometry = SubElement(room, "ShellGeometry", id=f"Shell-{index}", unit="Meters")
-    _faces(SubElement(geometry, "ClosedShell"), shape, floor, floor + space.height_m)
+    shell = SubElement(geometry, "ClosedShell")
+    for _, points in surfaces(shape, floor, floor + space.height_m):
+        _loop(shell, points)
     SubElement(room, "CADObjectId").text = space.uid
     return shape.area
 

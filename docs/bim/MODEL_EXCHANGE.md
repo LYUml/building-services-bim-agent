@@ -44,7 +44,7 @@ Each output directory also has `reopened.json`, `reopened-quality.json` and
 `comparison.json` after a successful read. The converter keeps independent
 results if a target cannot run. A failed or changed target sets `complete` to
 `false` and the CLI exits with code 2. Fix the problem and use a fresh directory.
-Verify a complete set with the same original arguments. The MOOSAS and gbXML projections
+Verify a complete set with the same original arguments. Both MOOSAS projections and gbXML
 are complete only for rooms. Inspect omissions and geometry checks before analysis.
 The inventory reports whether dependencies were found. Only a real read or
 write can test a particular file and host.
@@ -85,6 +85,7 @@ runtimes and adapter code are configured by the host.
 | `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
 | `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) | Measured spaces only. Stepped ceilings retain evidence without a single height. Export requires uniform height per room. |
+| `moosas_rdf` | Native MOOSAS Turtle | `model.ttl` | Closed room geometry and BSA identity. Uses the [optional Windows runtime](MOOSAS.md). |
 | `moosas` | Paired XML and GEO, or `model.moosas.json` | Room bundle and XML/GEO pairs | Closed vertical spaces. The host retains the original network separately. |
 | `dxf` | BSA DXF, or linear `A-ROOM` outlines | `model.dxf` | Editable model coordinates in CAD world space. Only the tagged profile carries MEP identities and connections. |
 
@@ -256,6 +257,10 @@ cover two official sample files and two published schemas. The result is
 schedules, HVAC networks or simulation results are created.
 
 ### MOOSAS
+
+For a **single Turtle file**, use [MOOSAS RDF](MOOSAS.md). The commands
+below use the built-in XML and GEO route. Neither route needs SketchUp
+when starting from a neutral exchange model.
 
 The HVAC setup and the `rooms` extra include the pinned geometry dependencies.
 Use one of the supported input adapters with `--target moosas`. To import a

@@ -13,6 +13,7 @@ from . import (
     ifc_ports,
     model_cases,
     model_exchange,
+    moosas,
     native_inventory,
     projects,
     pump_recovery,
@@ -28,6 +29,7 @@ from . import (
 GROUPS = (
     model_cases,
     model_exchange,
+    moosas,
     storeys,
     field_checks,
     room_hvac,

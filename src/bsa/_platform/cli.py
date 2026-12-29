@@ -193,8 +193,9 @@ def _main(stack):
         s=sub.add_parser(command);s.add_argument("project",type=Path)
         if command=="run": s.add_argument("--out",type=Path,required=True)
     project_cli.configure_workflow(sub)
-    from . import readback_cli
+    from . import moosas_cli, readback_cli
     readback_cli.configure(sub)
+    moosas_cli.configure(sub)
     a=parser.parse_args()
     from . import work_area
     try:
@@ -208,6 +209,8 @@ def _main(stack):
             from . import upstream_tests
             return upstream_tests.run(a.suite, a.source)
         stack.enter_context(work_area.command())
+        if a.command == "moosas":
+            return moosas_cli.dispatch(a)
         if a.command in ("readback", "convert"):
             return readback_cli.dispatch(a)
         if hasattr(a, "project_handler"):

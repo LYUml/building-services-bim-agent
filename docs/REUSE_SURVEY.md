@@ -96,6 +96,49 @@ run solids and 16 rooms. Tests moved a terminal point by 20 mm, moved a solid
 independently, broke references and recovered a 47 m2 floor with a shaft.
 Rhino desktop and Grasshopper operation remain unverified.
 
+### Native MOOSAS runtime
+
+The built-in XML and GEO path remains independent of the optional
+[standalone MOOSAS host](bim/MOOSAS.md). We inspected
+[the SketchUp job scripts](https://github.com/KLEGB/MOOSAS-Sketchup/tree/1a593f8d4a9a61864865173e470dbc40c20e4731/skp/scripts)
+and [MoosasPy's gbXML converter](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/model/io/gbxml/__init__.py).
+These are maintained engines with native binaries and their own dependencies.
+The [lock](../src/bsa/_platform/moosas_runtime/release.json) pins both source
+archives, CPython 3.12.10 for Windows and all Python distribution artifacts.
+The installer invokes neither desktop application nor the upstream network
+bootstrap. It preserves the supplied libraries, package notices and licences
+in the host work area. No engine binaries are committed.
+
+In a fresh work area the online installer checked the downloaded bytes, built
+the runtime and verified 13,156 installed files. A second invocation verified
+the same inventory. A separate test installed from pinned offline inputs.
+Independent setup checks loaded MoosasPy 1.3.5 and eight Python script modules.
+The SketchUp main and daylight job scripts import unavailable
+`MoosasPy.model.resources` and `build_daylight_grids` respectively. No desktop
+extension acceptance is claimed. The upstream recognition script created
+Turtle and GEO for the 48 square metre closed test office. It also recognized
+two 1.92 square metre windows in a separate fixture. Its SVG and IDF jobs ran.
+The [native RDF adapter](../src/bsa/_bim/model_adapters/moosas_rdf/) read back
+both cases separately and retained the glazing count.
+
+Running unlabelled recognition one room at a time on the 16-room floor left
+four enclosures without a ceiling. The engine classified them as voids. A
+private topology conversion using measured labelled surfaces instead reopened
+all 16 rooms without overrides to void flags. Adding the exact native
+`boundaryWKT` also resolved a millimetre-grid discrepancy in the reported
+areas. Independent surface totals and the engine both measured 286.546499
+square metres to six decimals. The SKP to Turtle case was reopened from the
+Turtle file alone and returned to IFC, SKP and gbXML. A second test measured
+47 square metres and 141 cubic metres around a shaft. These are transfers of
+geometry. Thermal boundary conditions require separate inputs.
+
+The upstream converter also saves an external thermal record and uses a
+shading category for unclassified faces. When staging BSA's own generated
+coordinates we omit that empty thermal record and translate the geometry
+roles to the native categories for horizontal faces, walls and glazing. The
+reader never deletes external records. The office example went through all
+nine model targets, saved-model verification and the three-sheet SKP review.
+
 ### gbXML room shells
 
 The adapter follows the [Green Building XML schemas](https://github.com/GreenBuildingXML/gbXML_Schemas)

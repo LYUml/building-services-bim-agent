@@ -3,10 +3,21 @@
 from pathlib import Path
 from types import MappingProxyType
 
-from .. import workspace
+from .. import moosas_runtime, workspace
 from ..readback.model import identifier
 from ..source_refs import file_hash
-from . import blender, dxf, exchange, gbxml, ifc, moosas, revit, rhino, sketchup
+from . import (
+    blender,
+    dxf,
+    exchange,
+    gbxml,
+    ifc,
+    moosas,
+    moosas_rdf,
+    revit,
+    rhino,
+    sketchup,
+)
 from .base import Adapter, Host, Observation
 
 ADAPTERS = MappingProxyType(
@@ -77,6 +88,15 @@ ADAPTERS = MappingProxyType(
             xml_root="model",
             description="Closed rooms only. Keep the room folder or the companion GEO beside the native XML.",
             modules=("defusedxml", "networkx", "scipy", "shapely", "numpy"),
+        ),
+        "moosas_rdf": Adapter(
+            moosas_rdf.read,
+            ".ttl",
+            moosas_rdf.write,
+            projection=moosas_rdf.compare,
+            modules=("shapely",),
+            host_check=moosas_runtime.locate,
+            description="Native MOOSAS Turtle room shells. Requires the optional pinned Windows runtime.",
         ),
         "revit": Adapter(
             revit.read,

@@ -67,6 +67,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'openfoam_transient':'review_pressure_project verify_pressure_project',
     'ifc_port_inventory':'run',
     'model_exchange':'run verify',
+    'moosas_runtime':'status',
     'model_adapters.catalogue':'formats',
     'model_conversion':'run verify',
     'plan_review':'run verify',
