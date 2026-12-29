@@ -10,31 +10,16 @@ from bsa.source_refs import file_hash
 from bsa import workspace
 from bsa.roomair import survey
 from bsa.roomair.optimization import build, choices, metrics, replay
-from bsa.roomair.projection import storeys
 
-FRAME = "residential-enu"
-
-
-@dataclass(frozen=True)
-class Study:
-    survey: dict
-    brief: dict
-    choices: dict
-    result: dict
-    records: list
-    levels: tuple
-    source: dict
-
-
-def _select(path, label):
-    p = Path(path).resolve()
-    if not workspace.allowed(p) or not p.is_file():
-        raise ValueError("Select a project " + label)
-    return p
+from .issue import LEGACY, SCHEMA
+from .study import Study, project_file, project_levels
 
 
 @dataclass(frozen=True)
 class Inputs:
+    schemas = (SCHEMA, LEGACY)
+    report_schema = "bsa.dwelling-delivery/2"
+
     root: Path
     config: Path
     model: Path
@@ -55,9 +40,9 @@ class Inputs:
             raise ValueError("Provide the trusted host EnergyPlus executable by absolute path")
         result = cls(
             root,
-            _select(config, "room-air configuration"),
-            _select(model, "residential survey"),
-            _select(epw, "weather file"),
+            project_file(config, "room-air configuration"),
+            project_file(model, "residential survey"),
+            project_file(epw, "weather file"),
             Path(energyplus).resolve(),
         )
         if any(p.is_relative_to(out) for p in (result.model, result.config, result.epw, result.energyplus)):
@@ -88,8 +73,35 @@ class Inputs:
             rooms, plans, load_json(self.root / "annual.json"), options["warning_policy"]
         )
         require_same(result, recovered, "annual result and printed room data")
-        levels = tuple(storeys(model, brief, plans, frame=FRAME))
-        if not levels or len({f.source_id for f in levels}) != len(levels):
-            raise ValueError("Missing or ambiguous dwelling floor")
+        levels = project_levels(model, brief, plans)
         require_same(before, self.snapshot(), "dwelling sources during replay")
-        return Study(model, brief, selected, result, records, levels, before)
+        checks = result["details"]
+        summary = dict(
+            scope=checks["scope"],
+            metrics=result["metrics"],
+            units=metrics.UNITS,
+            hours=checks["hours"],
+            awake_room_hours=checks["awake_room_hours"],
+            primary_pass=checks["primary_pass"],
+            sensitivity_review=checks["sensitivity_review"],
+            alternate_speed_review_l_s=checks["alternate_speed_review_l_s"],
+            warnings=checks["warnings"],
+        )
+        notes = (
+            "Annual design comparisons cover the served rooms and the specified weather only.",
+            "Installed cooling is thermal capacity. Annual facility and HVAC electricity overlap.",
+        )
+        documents = {"performance.json": dict(schema="bsa.room-performance/1", zones=records)}
+        return Study(
+            model,
+            brief,
+            selected,
+            records,
+            levels,
+            before,
+            summary,
+            result["failures"],
+            notes,
+            documents,
+            "performance.json",
+        )

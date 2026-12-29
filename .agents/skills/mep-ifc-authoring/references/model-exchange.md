@@ -89,6 +89,18 @@ engine installed, pass `annual=true` to both tools. Check the separate
 `energyplus` completion, warning list, geometry, schedule differences and
 ideal thermal loads. Keep sizing and professional approval pending.
 
+## Size rooms before annual analysis
+
+Use `bsa_issue_dwelling_layout` for a normalized residential survey `model`
+and the matching RoomAir `config`. Pass `targets` with an engineering
+format, a new `out` and optionally `draw_from`, `date` and `book=true`.
+Omit `settings` for the declared baseline. Otherwise pass a project file
+with every control option ID. Match partitions exactly to served zones.
+Recheck with `bsa_verify_dwelling_layout` and `run_dir`. Review the raw,
+required and rated thermal loads in `loads.json`, the placement in
+`design.json` and installation holds separately. This route cannot certify
+energy use or comfort. Use the selected candidate workflow for those.
+
 ## Deliver a dwelling candidate
 
 For a sealed annual room-air candidate follow `docs/energy/ROOMAIR_DELIVERY.md`.

@@ -3,6 +3,8 @@
 import csv
 from math import fsum, isclose
 
+from . import screens
+
 UNITS = {
     "electricity_kwh": "kWh",
     "hvac_kwh": "kWh",
@@ -62,16 +64,14 @@ def _record(room, row, zone):
 
 
 def _failures(room, row, zone):
-    conditions = {
-        "catalogue capacity": row["capacity_pass"],
-        "plan throw or coverage": row["geometry_screen"],
-        "fan static pressure": row["spare_pa"] >= 0,
-        "annual unmet time": zone["unmet_pass"],
-        "awake thermal comfort": zone["comfort"]["status"] == "pass",
-    }
-    failed = [name for name, ok in conditions.items() if not ok]
-    failed.extend(row.get("product_screen", {}).get("holds", []))
-    return [room["key"] + " failed " + name for name in failed]
+    return screens.failures(
+        room["key"],
+        row,
+        additional=(
+            ("annual unmet time", zone["unmet_pass"]),
+            ("awake thermal comfort", zone["comfort"]["status"] == "pass"),
+        ),
+    )
 
 
 def _cell(value):
@@ -105,7 +105,7 @@ def score(rooms, plan, annual, warning_policy):
         zone = case["zones"][k]
         records.append(_record(r, row, zone))
         failures.extend(_failures(r, row, zone))
-        missed = [p["q_lps"] for p in row["speed_checks"] if p["status"] != "pass"]
+        missed = screens.other_speeds(row)
         if missed:
             taps[k] = missed
     warnings = case["warnings"]
@@ -139,7 +139,7 @@ def score(rooms, plan, annual, warning_policy):
         setpoints_verified=True,
         design_accepted=False,
     )
-    screens = {r["key"]: r["product_screen"] for r in plan["rooms"] if "product_screen" in r}
-    if screens:
-        details["product_screens"] = screens
+    products = {r["key"]: r["product_screen"] for r in plan["rooms"] if "product_screen" in r}
+    if products:
+        details["product_screens"] = products
     return dict(metrics=metrics, failures=failures, details=details), records

@@ -1,6 +1,56 @@
-# From a selected annual candidate to checked floor drawings
+# From a dwelling survey to checked floor drawings
 
-Use this workflow when you have a **single evaluated room-air candidate**,
+| Starting point | Command | First schedule with `--book` |
+| --- | --- | --- |
+| Survey and room controls | `bsa readback layout` | Design duties, control settings and ratings |
+| [Evaluated candidate](#run) and original inputs | `bsa readback dwelling` | Room performance after annual replay |
+
+## Design before annual analysis
+
+A normalized survey describes metric floor geometry, room identities,
+openings and obstructions. The [example](../../examples/optimization/dwelling.json)
+is synthetic. Keep its assumptions separate from measured project data.
+Use an [exchange installation](../workflow/INSTALL.md#file-conversion-and-coordination-plans)
+or the HVAC profile. In PowerShell from the installed source directory
+the two-room setup example can be reproduced in a fresh directory.
+
+```powershell
+$receipt = Get-Content .bsa/setup-result.json -Raw | ConvertFrom-Json
+$example = $receipt.model_exchange.room_layout
+$bsa = '.\.bsa\venv\Scripts\bsa.exe'
+$inputs = @('readback', 'layout', $example.survey, '--config', $example.config,
+    '--to', 'ifc', 'exchange', '--draw-from', 'ifc', '--book')
+& $bsa @inputs --out runs/room-study
+& $bsa @inputs --verify runs/room-study
+```
+
+To draft from SketchUp include `sketchup` after `--to` and set
+`--draw-from sketchup` on both calls. See the
+[Windows host requirements](../bim/MODEL_EXCHANGE.md#sketchup).
+Omit `--settings` to use the declared baseline or point it at a JSON file
+of complete option IDs, for example
+`{"equipment":"minimum","cooling":"base","heating":"warm"}` for the
+installed example. A partitioned case requires `heating.GROUP` for each
+declared group instead of `heating`. The group membership must cover the
+served rooms exactly once.
+
+For Codex use `bsa_issue_dwelling_layout` and `bsa_verify_dwelling_layout`.
+Keep `model`, `config` and optional `settings` in the selected project.
+Pass `targets`, optional `draw_from`, `date`, `book` and either `out` or
+`run_dir`. No engine, candidate or weather input is accepted here.
+
+Check `design.json` for the selected geometry and `loads.json` for raw,
+required and rated thermal duties. The margin applies to required duty.
+The sums cover all served rooms without diversity. The two records replace
+the annual `performance.json` in the [file tree](#read-the-files).
+`annual_simulated` stays false. The status of installation, air paths and
+other fan speeds still needs review. Verification sizes and draws again
+from the original inputs, including the controls. A matching inventory
+alone is insufficient. A layout cannot be replayed as an annual candidate.
+
+## Annual input
+
+Use the following route when you have a **single evaluated room-air candidate**,
 its [original configuration](../../examples/optimization/roomair-config.json),
 the normalized residential survey, the exact EPW and the original
 EnergyPlus 25.2 installation. Keep the candidate directory intact. The
@@ -218,6 +268,13 @@ service opening check. Use its own configuration and run directory.
 The original FDXM study and its installation holds remain available.
 
 ## Executed examples
+
+In the seven-room low static pressure case, the design route reopened
+nine formats and verified 232 files. With the same control IDs, the design
+plan matched the annual candidate's `plan.json` byte for byte. Both floor
+drawing sets, seven section PDFs and seven access PDFs were identical.
+The first schedule in the design book shows peak design duties. Only the
+candidate route reports simulated energy or occupied hours.
 
 The [two-room fixture](../../examples/optimization/dwelling.json) is a
 synthetic negative control. Select that JSON as the survey during both

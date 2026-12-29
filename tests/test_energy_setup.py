@@ -14,6 +14,32 @@ def denied(code):
 
 
 class EnergySetupTests(unittest.TestCase):
+    def test_pinned_host_checks_the_runtime_and_data_not_only_the_executable(self):
+        import hashlib
+        from bsa import work_area
+        from scripts import setup_energy
+
+        names = {"energyplus.exe", "energyplusapi.dll", "ExpandObjects.exe", "Energy+.idd"}
+        self.assertEqual(set(setup_energy.HOST_FILES), names)
+        hashes = {name: hashlib.sha256(name.encode("ascii")).hexdigest() for name in names}
+        with work_area.scratch() as root, patch.dict(setup_energy.HOST_FILES, hashes):
+            exe = root / "energyplus.exe"
+            for name in names:
+                (root / name).write_bytes(name.encode("ascii"))
+            self.assertEqual(setup_energy.checked_host(exe), exe.resolve())
+            for path in (Path("energyplus.exe"), root / "ExpandObjects.exe", root / "other.exe"):
+                with self.assertRaisesRegex(ValueError, "absolute"):
+                    setup_energy.checked_host(path)
+            for name in names:
+                target = root / name
+                target.write_bytes(b"damaged")
+                with self.assertRaisesRegex(ValueError, "pinned"):
+                    setup_energy.checked_host(exe)
+                target.write_bytes(name.encode("ascii"))
+            (root / "energyplusapi.dll").unlink()
+            with self.assertRaisesRegex(ValueError, "Missing"):
+                setup_energy.checked_host(exe)
+
     def test_windows_lock_retries_publish_once_then_verifies_bytes(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

@@ -7,14 +7,19 @@ import subprocess
 import sys
 import venv
 
+if __name__ == "__main__" and not __package__:
+    import setup_energy
+else:
+    from scripts import setup_energy
+
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://github.com/LYUml/building-services-bim-agent.git'
 CAD_EXTRAS = ['drawing', 'mcp', 'codex-setup', 'documents', 'modules', 'reports', 'vector-charts']
-EXCHANGE_EXTRAS = [*CAD_EXTRAS, 'spatial', 'rooms', 'clash', 'rhino']
+EXCHANGE_EXTRAS = [*CAD_EXTRAS, 'spatial', 'rooms', 'clash', 'rhino', 'network']
 PROFILES = {
     'cad': CAD_EXTRAS,
     'exchange': EXCHANGE_EXTRAS,
-    'hvac': [*EXCHANGE_EXTRAS, 'network', 'ids', 'bcf', 'section', 'energy'],
+    'hvac': [*EXCHANGE_EXTRAS, 'ids', 'bcf', 'section', 'energy'],
 }
 
 
@@ -72,9 +77,33 @@ def restore_source_git():
     raise ValueError('Extracted tracked sources differ from the release; no files overwritten')
 
 
+def annual_option(profile, value):
+    if value is None:
+        return 'auto' if profile == 'hvac' and os.name == 'nt' else None
+    if profile not in ('exchange', 'hvac') or os.name != 'nt':
+        raise ValueError('--energyplus requires the exchange or hvac profile on Windows')
+    if value == 'auto':
+        return 'auto'
+    return setup_energy.checked_host(value)
+
+
+def annual_runtime(selected):
+    if selected is None:
+        return None
+    if selected == 'auto':
+        print('Preparing the verified EnergyPlus runtime for annual analysis', flush=True)
+        selected, checksum = setup_energy.restore(room_air=True)
+    else:
+        checksum = None
+    energyplus = setup_energy.checked_host(selected)
+    return dict(energyplus=str(energyplus), archive_sha256=checksum,
+                source='download' if checksum else 'existing', files_sha256=setup_energy.HOST_FILES)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--profile', choices=PROFILES, default='hvac')
+    parser.add_argument('--energyplus', metavar='auto|EXE', help='Use a verified Windows EnergyPlus download or an existing absolute 25.2.0 executable')
     parser.add_argument('--revit', type=Path, help='Existing Revit 2027 executable for the public floor')
     parser.add_argument('--skip-floor', action='store_true', help='Skip the native Revit and AutoCAD floor example')
     parser.add_argument('--project-root', type=Path, help='Existing user project; defaults to this source checkout')
@@ -98,6 +127,7 @@ def main(argv=None):
         raise ValueError('Existing AutoCAD Core Console executable required')
     if args.revit and not args.revit.resolve().is_file():
         raise ValueError('Existing Revit executable required')
+    annual = annual_option(args.profile, args.energyplus)
     dwg_options = []
     if args.dwg_dotnet is not None or args.dwg_worker is not None:
         if args.dwg_dotnet is None or args.dwg_worker is None:
@@ -142,14 +172,11 @@ def main(argv=None):
         if len(candidates) == 1:
             autocad = candidates[0]
     command = [python, '-m', 'bsa.codex_setup', '--python', python, '--refresh']
-    engine = None
+    engine = annual_runtime(annual)
     if os.name == 'nt' and args.profile == 'hvac':
-        from setup_energy import restore
-        print('Preparing the verified EnergyPlus runtime for HVAC and annual analysis', flush=True)
-        energyplus, checksum = restore(room_air=True)
         run([python, '-I', '-c', 'import openstudio; print(openstudio.openStudioVersion())'])
-        command += ['--energyplus', energyplus]
-        engine = dict(energyplus=str(energyplus), archive_sha256=checksum)
+    if engine:
+        command += ['--energyplus', engine['energyplus']]
     revit_mcp = None
     runner = None
     if os.name == 'nt' and args.profile == 'hvac' and revit and revit.parent.name == 'Revit 2027':
@@ -196,6 +223,7 @@ def main(argv=None):
                       env={**os.environ, 'BSA_PROJECT_ROOT': str(owned)}, stdout=subprocess.PIPE)
         receipt['model_exchange'] = json.loads(checked.stdout.splitlines()[-1])
         print('Coordination example: ' + receipt['model_exchange']['example_pdf'])
+        print('Two-room layout example: ' + receipt['model_exchange']['room_layout']['example_set'])
     receipt['revit_mcp'] = revit_mcp
     receipt['revit_batch_runner'] = str(runner) if runner else None
     receipt['revit_path_present'] = bool(revit)

@@ -11,7 +11,7 @@ def _box(widths, block, row, col):
 
 
 def links(rooms, positions, summary):
-    select_cols = selection.tables(summary)[0][2]
+    select_cols = selection.identity_table()[2]
     mount_cols = installation.tables(summary)[1][2]
     for i, r in enumerate(rooms):
         batch, line = divmod(i, schedules.ROWS)

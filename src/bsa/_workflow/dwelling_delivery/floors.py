@@ -14,7 +14,7 @@ from bsa.roomair import installation
 from bsa.roomair.projection import audit
 
 from . import mounting
-from .inputs import FRAME
+from .study import FRAME
 
 
 @dataclass(frozen=True)

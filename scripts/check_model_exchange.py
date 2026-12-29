@@ -17,6 +17,50 @@ PROFILE = {
 COUNTS = dict(elements=7, ports=12, reciprocal_pairs=6, spaces=1)
 
 
+def check_rooms(out):
+    """Exercise the design-only route on two synthetic rooms without external weather."""
+    from bsa.dwelling_delivery import layout
+    from bsa.readback.codec import dump_json, load_json
+
+    source = workspace.ROOT / "examples/optimization"
+    out.mkdir()
+    survey, config, delivery = out / "dwelling.json", out / "roomair.json", out / "drawings"
+    dump_json(survey, load_json(source / "dwelling.json"))
+    options = load_json(source / "roomair-low-static.json")
+    # The survey in the example has two rooms, so use common baseline heating.
+    del options["heating_groups"]
+    options["source"] = "Synthetic two-room coordination example. Common controls. Verify all project assumptions."
+    dump_json(config, options)
+    args = dict(config=config, targets=["ifc", "exchange"], draw_from="ifc", book=True)
+    issued = layout.run(survey, delivery, **args)
+    checked = layout.verify(survey, delivery, **args)
+    if (
+        checked != dict(issued, replayed=True)
+        or checked["rooms"] != 2
+        or checked["members"] != 10
+        or checked["joints"] != 8
+        or checked["book"].get("access_plans") != 2
+        or checked["book"]["pages"] != 10
+        or checked["failures"]
+        or checked["drawing_review"]
+        or checked["installation"]["status"] != "review"
+        or checked["annual_simulated"]
+    ):
+        raise ValueError("Inspect the synthetic room duties, IFC model and drawing checks")
+    return dict(
+        survey=str(survey),
+        config=str(config),
+        delivery=str(delivery),
+        example_ifc=str(delivery / "floor-01/models/ifc/model.ifc"),
+        example_set=str(delivery / checked["book"]["file"]),
+        pages=checked["book"]["pages"],
+        replayed=checked["replayed"],
+        installation_status=checked["installation"]["status"],
+        annual_simulated=False,
+        design_accepted=False,
+    )
+
+
 def check(out):
     example = workspace.ROOT / "examples/model-readback"
     source = example / "model.json"
@@ -60,6 +104,7 @@ def check(out):
     ):
         raise ValueError("Unexpected sheet or branch review in the installed example")
     return dict(
+        room_layout=check_rooms(out / "room-layout"),
         model_set=str(models / "conversion.json"),
         targets=statuses,
         sample_ifc=str(converted),

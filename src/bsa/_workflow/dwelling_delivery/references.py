@@ -10,7 +10,7 @@ from bsa.source_refs import file_hash
 
 from bsa import readback
 
-from .inputs import FRAME
+from .study import FRAME
 
 
 @dataclass(frozen=True, slots=True)

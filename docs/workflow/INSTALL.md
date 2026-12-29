@@ -24,12 +24,12 @@ For a current checkout or source archive containing this profile, run
 `.\Setup.cmd --profile exchange`. Add `--project-root` to install the Codex
 configuration and skills in an existing project. Setup keeps the test files in
 its own example directory. It does not invoke the Revit or AutoCAD floor
-job, provision EnergyPlus or require a Rhino installation.
+job or require a Rhino installation. EnergyPlus is optional for this profile.
 
 | Profile | Local example check | Other requirements |
 | --- | --- | --- |
 | `cad` | Editable DXF | Native CAD work requires a configured host |
-| `exchange` | DXF, six reopened model formats and an A3 DXF/PDF from the IFC | For .blend install Blender separately |
+| `exchange` | DXF, six reopened formats, an IFC plan and a two-room A3 book | For .blend install Blender separately |
 | `hvac` (default) | Exchange checks and the eligible native floor example | Use `--skip-floor` to skip the native job |
 
 Open `.bsa/setup-result.json` and follow `model_exchange.example_set` for the
@@ -41,6 +41,30 @@ Review `model_exchange.sample_air_checks` separately from the conversion
 results. Run `.\.bsa\venv\Scripts\bsa.exe readback formats` to inspect the
 available adapters. See [model exchange](../bim/MODEL_EXCHANGE.md) for the
 supported file types and the [Codex task page](../../.agents/skills/mep-ifc-authoring/references/model-exchange.md).
+
+The `exchange` profile includes the pinned network dependencies for
+pressure checks. Open `model_exchange.room_layout.example_set` for the
+ten-page [design example](../energy/ROOMAIR_DELIVERY.md#design-before-annual-analysis).
+The same receipt contains the synthetic survey, options and IFC paths.
+Setup checks the saved files again without an EPW or annual solver.
+
+For **annual RoomAir** on Windows x64, select one of these options.
+
+```powershell
+.\Setup.cmd --profile exchange --energyplus auto
+.\Setup.cmd --profile exchange --energyplus "C:\EnergyPlusV25-2-0\energyplus.exe"
+```
+
+`auto` verifies the pinned EnergyPlus 25.2.0 distribution and restores
+it under the source directory. The alternative takes the absolute path
+to a trusted existing installation. Setup checks the hashes of
+`energyplus.exe`, `energyplusapi.dll`, `ExpandObjects.exe` and `Energy+.idd`
+and records them in `annual_engine`. Keep the engine in place for MCP.
+Only the automatic route verifies the full distribution archive.
+Neither option installs OpenStudio under `exchange`. On Windows the
+default `hvac` profile includes OpenStudio and uses `auto` unless an
+existing path is supplied. The separate Ubuntu MOOSAS study uses its own
+[optional engine](../simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation).
 
 ## Native HVAC profile
 

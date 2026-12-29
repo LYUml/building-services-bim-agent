@@ -10,6 +10,54 @@ Engineering = Literal[*ENGINEERING_TARGETS]
 
 
 def register(server, host: Session):
+    @server.tool(annotations=WRITE)
+    def bsa_issue_dwelling_layout(
+        model: str,
+        out: str,
+        config: str,
+        targets: list[Target],
+        settings: str | None = None,
+        draw_from: Engineering | None = None,
+        date: str | None = None,
+        book: bool = False,
+    ) -> dict[str, Any]:
+        """Size rooms from survey and RoomAir options, reopen models and draw plans. Optional settings supply option IDs. No weather, annual simulation or field approval."""
+        return host.invoke(
+            "bsa.dwelling_delivery.layout.run",
+            host.local(model),
+            host.local(out),
+            config=host.local(config),
+            targets=targets,
+            settings=host.local(settings) if settings is not None else None,
+            draw_from=draw_from,
+            date=date,
+            book=book,
+        )
+
+    @server.tool(annotations=READ)
+    def bsa_verify_dwelling_layout(
+        model: str,
+        run_dir: str,
+        config: str,
+        targets: list[Target],
+        settings: str | None = None,
+        draw_from: Engineering | None = None,
+        date: str | None = None,
+        book: bool = False,
+    ) -> dict[str, Any]:
+        """Rebuild the selected layout and verify every model, air circuit and sheet. Match the original options. No annual simulation."""
+        return host.invoke(
+            "bsa.dwelling_delivery.layout.verify",
+            host.local(model),
+            host.local(run_dir),
+            config=host.local(config),
+            targets=targets,
+            settings=host.local(settings) if settings is not None else None,
+            draw_from=draw_from,
+            date=date,
+            book=book,
+        )
+
     def options(config, model, epw, targets, draw_from, date, book):
         return dict(
             config=host.local(config),

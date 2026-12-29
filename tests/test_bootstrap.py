@@ -24,7 +24,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(len(profile), len(set(profile)))
         self.assertLess(set(setup.PROFILES['cad']), set(profile))
         self.assertLess(set(profile), set(setup.PROFILES['hvac']))
-        self.assertTrue({'clash', 'rooms', 'spatial', 'rhino'} <= set(profile))
+        self.assertTrue({'clash', 'rooms', 'spatial', 'rhino', 'network'} <= set(profile))
         self.assertFalse({'energy', 'ids', 'bcf'} & set(profile))
         for extra in profile:
             self.assertTrue({r.lower() for r in groups[extra]} <= lock, extra)
@@ -38,6 +38,42 @@ class BootstrapTests(unittest.TestCase):
         lock = (setup.ROOT / "locks/hvac-mcp-windows-py312.txt").read_text().splitlines()
         self.assertTrue(any(r.startswith("openstudio==") for r in requirements))
         self.assertTrue(set(requirements).issubset(lock))
+
+    def test_annual_option_is_explicit_for_exchange_and_automatic_for_windows_hvac(self):
+        with patch.object(setup, "os") as host:
+            host.name = "nt"
+            self.assertEqual(setup.annual_option("hvac", None), "auto")
+            self.assertIsNone(setup.annual_option("exchange", None))
+            self.assertIsNone(setup.annual_option("cad", None))
+            self.assertEqual(setup.annual_option("exchange", "auto"), "auto")
+            with self.assertRaisesRegex(ValueError, "exchange or hvac"):
+                setup.annual_option("cad", "auto")
+            host.name = "posix"
+            self.assertIsNone(setup.annual_option("hvac", None))
+            with self.assertRaisesRegex(ValueError, "Windows"):
+                setup.annual_option("exchange", "auto")
+
+    def test_annual_runtime_receipt_and_existing_host_are_bound_before_setup(self):
+        engine = setup.ROOT / "host" / "energyplus.exe"
+        with patch.object(setup.setup_energy, "restore", return_value=(engine, "sha")) as restore, \
+             patch.object(setup.setup_energy, "checked_host", return_value=engine) as check:
+            self.assertIsNone(setup.annual_runtime(None))
+            check.assert_not_called()
+            with patch.object(setup, "os") as host:
+                host.name = "nt"
+                existing = setup.annual_option("exchange", str(engine))
+            check.assert_called_once_with(str(engine))
+            row = setup.annual_runtime(existing)
+            self.assertEqual(row["source"], "existing")
+            self.assertIsNone(row["archive_sha256"])
+            self.assertEqual(row["files_sha256"], setup.setup_energy.HOST_FILES)
+            self.assertEqual(row["energyplus"], str(engine))
+            restore.assert_not_called()
+            receipt = setup.annual_runtime("auto")
+            self.assertEqual(receipt["source"], "download")
+            self.assertEqual(receipt["archive_sha256"], "sha")
+            restore.assert_called_once_with(room_air=True)
+            self.assertEqual(check.call_count, 3)
 
     def test_reference_pack_works_without_git_and_detects_changed_sources(self):
         from bsa import reference_library, release_source

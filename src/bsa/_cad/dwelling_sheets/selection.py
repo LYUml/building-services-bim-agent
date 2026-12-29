@@ -55,7 +55,7 @@ def notes(sheet, summary, brief):
     )
 
 
-def key(r):
+def key(r, *, design_only=False):
     d = r.performance
     return (
         r.zone,
@@ -64,7 +64,7 @@ def key(r):
         d["room_id"],
         r.use,
         f"{d['net_m2']:.2f}",
-        f"{d['energyplus_m2']:.2f}",
+        f"{d['glass_m2'] if design_only else d['energyplus_m2']:.2f}",
         f"{d['height_m']:.3f}",
         r.checks["supply"]["source"],
         d["indoor"],
@@ -109,29 +109,35 @@ def comfort(r):
     )
 
 
+def identity_table(*, design_only=False):
+    return (
+        "01     /     ROOM INDEX AND EQUIPMENT PAIRING",
+        (lambda room: key(room, design_only=True)) if design_only else key,
+        (19, 30, 24, 43, 44, 25, 25, 22, 22, 38, 38),
+        (
+            "ZONE",
+            "PLAN / DETAIL",
+            "SECTION",
+            "SURVEY ROOM",
+            "USE",
+            "NET m2",
+            "GLASS m2" if design_only else "SIM m2",
+            "HT m",
+            "UNIT",
+            "INDOOR",
+            "OUTDOOR",
+        ),
+        "Net is the survey footprint. Glass area comes from the opening model. Confirm external exposure, dimensions and heights before using the loads."
+        if design_only
+        else "Plan and detail give the floor drawing and enlarged sheet. Net is the survey footprint. Sim is the EnergyPlus area. Heights may include source defaults.",
+    )
+
+
 def tables(summary):
     out = summary["metrics"]["awake_discomfort_h"]
     awake = summary["awake_room_hours"]
     return (
-        (
-            "01     /     ROOM INDEX AND EQUIPMENT PAIRING",
-            key,
-            (19, 30, 24, 43, 44, 25, 25, 22, 22, 38, 38),
-            (
-                "ZONE",
-                "PLAN / DETAIL",
-                "SECTION",
-                "SURVEY ROOM",
-                "USE",
-                "NET m2",
-                "SIM m2",
-                "HT m",
-                "UNIT",
-                "INDOOR",
-                "OUTDOOR",
-            ),
-            "Plan and detail give the floor drawing and enlarged sheet. Net is the survey footprint. Sim is the EnergyPlus area. Heights may include source defaults.",
-        ),
+        identity_table(),
         (
             "02     /     THERMAL DUTY AND ROOM CONTROL     /     kW, deg C AND kWh",
             duty,

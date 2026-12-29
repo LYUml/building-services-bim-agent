@@ -51,7 +51,13 @@ building-services-bim-agent/
 ├── src/bsa/                            Python implementation
 │   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
 │   ├── _workflow/                      Plan validation, execution and review
-│   │   └── dwelling_delivery/          Candidate replay, models and drawings
+│   │   └── dwelling_delivery/          Checked residential deliverables
+│   │       ├── layout.py               Survey and design controls
+│   │       ├── inputs.py               Verified annual candidate
+│   │       ├── study.py                Common rooms and source evidence
+│   │       ├── issue.py                Issue and independent replay
+│   │       ├── floors.py               Reopen each saved floor model
+│   │       └── book.py                 Linked A3 sheets and room index
 │   ├── _air/                           Rooms, terminals and air distribution
 │   ├── _networks/                      Network sizing, pressure and routing
 │   ├── _optimization/                  Pareto search, coupled simulation and design replay
@@ -179,6 +185,12 @@ and thermostat controls. Compare its weighted selection with an
 separate surveyed dwelling example tests seven room controls and shows
 how adding a mounting constraint can exclude every performance option.
 
+Start with [`bsa readback layout`](docs/energy/ROOMAIR_DELIVERY.md#design-before-annual-analysis)
+to size rooms, reopen the models and issue a design load schedule without
+weather data. This uses the same room geometry, equipment and air checks
+as the annual route. It reports thermal duties and installation issues.
+Energy and comfort remain unassessed.
+
 For one evaluated residential option use
 [`bsa readback dwelling`](docs/energy/ROOMAIR_DELIVERY.md). It reruns the
 annual simulation, reopens each requested model and checks both air paths.
@@ -195,7 +207,9 @@ opening plan and a separate duct length check on each side of the unit.
 
 On a current checkout, run `.\Setup.cmd --profile exchange` in PowerShell.
 Setup reopens six file formats and draws an A3 plan and schedules from the
-saved IFC. The paths appear under `model_exchange` in `.bsa/setup-result.json`.
+saved IFC. It also checks a two-room design and a ten-page A3 book. Find
+`model_exchange.room_layout.example_set` in `.bsa/setup-result.json`.
+For annual RoomAir replay, [add `--energyplus auto` on Windows](docs/workflow/INSTALL.md#file-conversion-and-coordination-plans).
 Use `.\.bsa\venv\Scripts\bsa.exe` for the commands below, or activate that
 environment. Blender and [SketchUp for Windows](docs/bim/MODEL_EXCHANGE.md#sketchup)
 use separate host installations.

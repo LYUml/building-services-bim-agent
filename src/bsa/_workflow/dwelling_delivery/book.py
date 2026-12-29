@@ -24,11 +24,15 @@ def _plot(root, stem, content, number, page, verify, files, checks):
     return SheetRef(number, page, spec["sheet"]["title"], key + ".pdf", hashes[key + ".pdf"])
 
 
-def _schedule_pages(root, rooms, summary, brief, verify, files, checks):
+def _schedule_pages(root, rooms, summary, brief, verify, files, checks, schedule_file):
     n = sheets.schedules.ROWS
     count = ceil(len(rooms) / n)
+    equipment, stem = {
+        "loads.json": (sheets.sizing, "sizing"),
+        "performance.json": (sheets.selection, "equipment"),
+    }[schedule_file]
     for template, name, basis in (
-        (sheets.selection, "equipment", "performance.json"),
+        (equipment, stem, schedule_file),
         (sheets.installation, "installation", "installation.json"),
     ):
         identity = file_hash(artifact(root, basis))
@@ -120,7 +124,9 @@ def compose(root, study, summary, readings, placements, verify):
         (root / "book").mkdir()
     files = {}
     checks = {}
-    pages = list(_schedule_pages(root, rooms, summary, study.brief, verify, files, checks))
+    pages = list(
+        _schedule_pages(root, rooms, summary, study.brief, verify, files, checks, study.schedule_file)
+    )
     pages.extend(plans)
     for i, r in enumerate(rooms, 1):
         data = sheets.section.compose(r)

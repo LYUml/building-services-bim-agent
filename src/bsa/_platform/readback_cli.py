@@ -59,8 +59,13 @@ def configure(sub):
 
 
 def _dwelling(actions, targets):
-    from .model_adapters import ENGINEERING_TARGETS
-
+    layout = actions.add_parser(
+        "layout", help="Size survey rooms and draw the indoor model without an annual simulation"
+    )
+    layout.add_argument("model", type=Path, help="Normalized residential survey JSON")
+    layout.add_argument("--config", type=Path, required=True, help="Sourced RoomAir options JSON")
+    layout.add_argument("--settings", type=Path, help="Option IDs as JSON. Defaults to the declared baseline.")
+    _outputs(layout, targets)
     cmd = actions.add_parser(
         "dwelling", help="Replay one room-air candidate and issue checked floor models and A3 drawings"
     )
@@ -73,6 +78,12 @@ def _dwelling(actions, targets):
     cmd.add_argument(
         "--energyplus", type=Path, required=True, help="Trusted absolute host EnergyPlus executable"
     )
+    _outputs(cmd, targets)
+
+
+def _outputs(cmd, targets):
+    from .model_adapters import ENGINEERING_TARGETS
+
     cmd.add_argument("--to", dest="targets", choices=targets, nargs="+", required=True)
     cmd.add_argument(
         "--draw-from",
@@ -106,17 +117,22 @@ def dispatch(args):
         )
         print(json.dumps(result, indent=2))
         return 0 if result["complete"] else 2
-    if args.readback_command == "dwelling":
-        from . import dwelling_delivery
+    if args.readback_command in ("dwelling", "layout"):
+        if args.readback_command == "layout":
+            from .dwelling_delivery import layout as delivery
 
-        operation = dwelling_delivery.verify if args.verify else dwelling_delivery.run
+            source, options = args.model, dict(settings=args.settings)
+        else:
+            from . import dwelling_delivery as delivery
+
+            source = args.candidate
+            options = dict(model=args.model, epw=args.epw, energyplus=args.energyplus)
+        operation = delivery.verify if args.verify else delivery.run
         result = operation(
-            args.candidate,
+            source,
             args.verify or args.out,
             config=args.config,
-            model=args.model,
-            epw=args.epw,
-            energyplus=args.energyplus,
+            **options,
             targets=args.targets,
             draw_from=args.draw_from,
             book=args.book,

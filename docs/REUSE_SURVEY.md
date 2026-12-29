@@ -379,6 +379,21 @@ second PDF reader checked all 105 destinations on 28 A3 sheets. The
 seven new 1:10 access plans and seven sections carried 77 editable DXF
 dimensions. Reopening each confirmed both geometry and printed values.
 
+### Residential survey before weather simulation
+
+The survey-only [layout workflow](energy/ROOMAIR_DELIVERY.md#design-before-annual-analysis)
+uses the same RoomAir sizing, pressure, placement and saved-file readers as
+annual delivery. It adds a design duty schedule and a distinct replay
+inventory. The service paths and installation checks stay common. Seven
+surveyed rooms produced identical plans, sections and access drawings
+from the two routes with identical controls. A clean exchange install
+exposed a missing network dependency. Setup now includes that pinned
+group and checks a synthetic two-room IFC and ten linked A3 sheets.
+Annual replay can opt into the existing
+[EnergyPlus 25.2.0](https://github.com/NatLabRockies/EnergyPlus/releases/tag/v25.2.0)
+adapter. Four host hashes in `scripts/setup_energy.py` were checked against
+the pinned x64 archive. No solver or manufacturer files are redistributed.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)
