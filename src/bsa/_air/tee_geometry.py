@@ -13,7 +13,7 @@ import ifcopenshell.util.shape
 import ifcopenshell.util.placement
 import manifold3d as manifold
 from ifcopenshell.util.shape_builder import ShapeBuilder
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 
 
 def project_namespace(data):

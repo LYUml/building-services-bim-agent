@@ -3,7 +3,7 @@ import copy
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .rectangular_fan import run as analyse,validate_curve
 

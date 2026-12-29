@@ -10,7 +10,7 @@ import ifcopenshell.geom
 import numpy as np
 from bsa.cad_ifc import mesh_properties
 from bsa.circular_geometry import configure
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.three_phase import ROOT
 

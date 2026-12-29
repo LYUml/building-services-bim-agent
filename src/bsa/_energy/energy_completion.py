@@ -6,7 +6,7 @@ The one known default-flag exception is bound to the inspected official Windows
 import re
 import sqlite3
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 KNOWN_BUILD='25.2.0-cf7368216c'

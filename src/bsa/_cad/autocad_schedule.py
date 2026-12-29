@@ -7,7 +7,7 @@ import ezdxf
 from . import air_allocation,duct_schedule,duct_sheet,duct_sheet_native,duct_equivalent,air_load,service_areas,air_tree_flow,native_cad,cad_sheet
 from .autocad_source import local,COMMIT
 from . import autocad_source,cad_intake,workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import ROOT,project_root
 
 from . import cad_schedule_entities as entities

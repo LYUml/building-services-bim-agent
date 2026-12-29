@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import math
 import ezdxf
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def cell_values(row):

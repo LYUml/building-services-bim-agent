@@ -16,7 +16,7 @@ from . import rectangular_tee_transitions as composition
 from . import rectangular_transition as transition
 from .duct_equivalent import calculate as straight_friction
 from .duct_transition_quantities import calculate as transition_quantities
-from .cli import digest
+from .source_refs import file_hash as digest
 from .tee_geometry import stable_guid
 
 ROOT = Path(__file__).resolve().parents[3]

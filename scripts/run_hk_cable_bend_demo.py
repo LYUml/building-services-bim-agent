@@ -7,7 +7,7 @@ import runpy
 import shutil
 import ifcopenshell
 import ifcopenshell.api as api
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.cable_bend_regulations import run as check
 

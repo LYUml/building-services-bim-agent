@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from . import drawing_document as drawing, drawing_layout, workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .duct_fitting_chain import shape_hash,value
 
 PINS={'ifcopenshell':'0.8.5','trimesh':'5.2.0','numpy':'2.5.4'}

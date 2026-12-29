@@ -12,7 +12,7 @@ from shapely.geometry import MultiPoint, LineString, Polygon
 from . import air_terminal_drawing, autocad_schedule, duct_plan_clearance, duct_sheet, view_tags, duct_junction_review, duct_system_paths
 from .autocad_source import local
 from .cad_intake import METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workflow import verify as verify_workflow
 
 SCOPE = 'Declared planar VAV/tap relocation with unchanged terminals, topology and flows; inherited finite-size friction compensation, not installed flex length, full pressure, hardware, ADPI or full engineering acceptance'

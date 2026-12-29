@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from ..module_contract import read_json
+from ..workflow_methods import method_paths as workflow_methods
 from ..source_refs import file_hash, reference, resolve_reference
 from ..workspace import ROOT
 from . import core
@@ -12,7 +13,7 @@ def pins(checkpoint):
     receipt,*_=core.load(checkpoint)
     return {*(checkpoint/name for name in ['receipt.json',*receipt['artifacts']]),
             resolve_reference(receipt['workflow']),*[ROOT/p for p in core.methods()],
-            ROOT/'src/bsa/_workflow/workflow.py',ROOT/'src/bsa/_workflow/delivery.py'}
+            *workflow_methods(),ROOT/'src/bsa/_workflow/delivery.py'}
 
 
 def prepare(checkpoint,plan):

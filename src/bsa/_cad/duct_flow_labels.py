@@ -9,7 +9,7 @@ import ezdxf
 from ezdxf.math import Vec3
 
 from . import air_tree_flow, cad_intake
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 VOLUME_RATE_UNIT = r"(?:L\s*/\s*s|m(?:³|\^?3)\s*/\s*[sh])"

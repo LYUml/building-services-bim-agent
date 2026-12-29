@@ -8,7 +8,7 @@ from pathlib import Path
 import ezdxf
 
 from .cad_intake import METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 ROOT = Path(__file__).resolve().parents[3]

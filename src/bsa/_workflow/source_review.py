@@ -2,7 +2,7 @@
 import copy
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 from .workflow import plan_documents,validate_plan

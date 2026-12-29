@@ -2,8 +2,8 @@
 import argparse
 import json
 from pathlib import Path
-from .cli import digest
-from . import module_contract
+from .source_refs import file_hash as digest
+from . import module_contract, module_source
 from .providers import get_provider
 from .workspace import allowed
 
@@ -11,8 +11,20 @@ ROOT=Path(__file__).resolve().parents[3]
 
 
 def method_paths(provider):
-    schemas=[ROOT/'contracts/modules'/module_contract.SCHEMAS[id] for id in ('bsa.module-request/1','bsa.module-result/1',provider.PAYLOAD)]
-    return [Path(__file__),Path(module_contract.__file__),ROOT/'src/bsa/_platform/workspace.py',ROOT/'src/bsa/_platform/runtime_evidence.py',Path(provider.__file__),ROOT/'src/bsa/providers/__init__.py',*schemas]
+    schemas = [
+        ROOT / "contracts/modules" / module_contract.SCHEMAS[schema]
+        for schema in ("bsa.module-request/1", "bsa.module-result/1", provider.PAYLOAD)
+    ]
+    return [
+        Path(__file__),
+        Path(module_contract.__file__),
+        module_source("workspace.py"),
+        module_source("source_refs.py"),
+        module_source("runtime_evidence.py"),
+        Path(provider.__file__),
+        ROOT / "src/bsa/providers/__init__.py",
+        *schemas,
+    ]
 
 
 def run(request_path,provider_id,out,*,runtime=None,disabled=False):

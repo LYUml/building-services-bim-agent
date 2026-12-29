@@ -1,7 +1,7 @@
 """Scoped BEC 2024 CAV/VAV base fan-power comparison; no deduction or operating-point model."""
 import copy
 import math
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 

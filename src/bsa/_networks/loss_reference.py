@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 from . import contraction_candidate as candidate
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

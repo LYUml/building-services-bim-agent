@@ -6,7 +6,7 @@ import math
 import tempfile
 from pathlib import Path
 from . import duct_elbow_backbone as author
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

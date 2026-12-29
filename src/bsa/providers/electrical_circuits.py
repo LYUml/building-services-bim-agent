@@ -2,11 +2,12 @@
 from bsa import module_source
 import importlib.metadata
 from pathlib import Path
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json,validate
 
 ROOT=Path(__file__).resolve().parents[3]
 CAPABILITY='analysis.electrical.single-phase-circuits'
+METHODS=('engine.py','electrical_project.py','source_refs.py')
 PAYLOAD='bsa.electrical-circuits/1'
 DESCRIPTION=dict(id='bsa.single-phase-circuits',version='1',license='NOASSERTION')
 ACCEPTANCE_SCOPE='Declared single-phase circuit current,ampacity and voltage-drop checks only;fault/protection,native geometry,code applicability and full engineering acceptance remain pending'
@@ -68,8 +69,8 @@ def verify_schematic(project,path):
 
 
 def execute(request,paths,runtime,out):
-    from ..cli import run
-    pins={str(module_source(n)):digest(module_source(n)) for n in ('engine.py','cli.py')}
+    from ..electrical_project import run
+    pins={str(module_source(n)):digest(module_source(n)) for n in METHODS}
     def failed(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if importlib.metadata.version('ezdxf')!='1.4.5':return failed('unavailable','runtime_incompatible','Pinned ezdxf1.4.5 required')
@@ -87,7 +88,7 @@ def verify_evidence(result,result_path):
     request_path=Path(result['request']['path']);request=read_json(request_path)
     project_path=(request_path.parent/request['sources']['project']['path']).resolve();project=validate_project(read_json(project_path))
     folder=Path(result_path).parent/'analysis';report=read_json(folder/'calculations.json')
-    for name in ('engine.py','cli.py'):
+    for name in METHODS:
         path=module_source(name)
         if result['inputs'].get(str(path))!=digest(path):raise ValueError('Electrical method evidence differs')
     if report!=calculate(project):raise ValueError('Electrical retained result differs from source replay')

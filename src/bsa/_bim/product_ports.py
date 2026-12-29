@@ -17,7 +17,7 @@ import manifold3d as manifold
 from .cad_ifc import mass_properties, mesh_properties, compare
 from .cad_intake import METRES_PER_UNIT
 from .cad_passage import validate as validate_probes
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .solid_clash import from_mesh
 from .tee_geometry import stable_guid, placement_matrix

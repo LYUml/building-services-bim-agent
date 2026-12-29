@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 from . import workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .rectangular_binding import verified_study
 from .fan_interpolation_envelope import run as sensitivity,COVERAGE

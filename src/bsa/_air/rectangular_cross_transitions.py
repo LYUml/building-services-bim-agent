@@ -18,7 +18,7 @@ from .rectangular_tee_assembly import opposite
 from .tee_geometry import stable_guid,project_namespace,placement_matrix
 from .solid_clash import from_mesh
 from .workspace import allowed
-from .cli import digest
+from .source_refs import file_hash as digest
 
 KEY='RECTANGULAR-CROSS-TRANSITIONS'
 

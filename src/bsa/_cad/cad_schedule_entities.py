@@ -8,7 +8,7 @@ from pathlib import Path
 import ezdxf
 from ezdxf import bbox
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .packaged_source import sources
 from .uc4n.entities import _entity_info_dxf, _layer_info_dxf, BlockInfo
 

@@ -9,7 +9,7 @@ import ezdxf
 from ezdxf.lldxf.tagwriter import TagCollector
 
 from . import drawing_document, workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .native_cad import execute,lisp_string
 from .cad_intake import export_dwg
 from .cad_sheet import plot

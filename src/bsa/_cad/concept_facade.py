@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 import uuid
 import numpy as np
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .concept_layout import geometry_handoff,validate_settings as layout_settings
 

@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .epanet_energy import audit_pipe
 

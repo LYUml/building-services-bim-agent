@@ -1,6 +1,6 @@
 """Resolve exact verified envelope,inlet or short-stub IFC producer artifacts."""
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 from . import spatial_terminal_ifc as author,spatial_terminal_inlets as inlets,spatial_terminal_stubs as stubs

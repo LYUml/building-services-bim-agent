@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 from . import source_fitting_data as fitting
 from . import duct_chain_analysis as chain
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 KEY=('product_guid','inlet_port_guid','outlet_port_guid')

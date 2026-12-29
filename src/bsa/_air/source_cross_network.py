@@ -9,7 +9,7 @@ from . import rectangular_cross as cross,rectangular_cross_transitions as compos
 from . import rectangular_transition as transition,bim,duct_elbow_backbone as backbone
 from .rectangular_tee_transitions import relative_placement
 from .tee_geometry import stable_guid
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

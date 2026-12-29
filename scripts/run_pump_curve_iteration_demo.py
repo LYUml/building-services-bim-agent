@@ -6,7 +6,7 @@ import shutil
 
 from bsa import catalogue_iteration as iteration,workflow
 from bsa.catalogue_iteration_verify import verify
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 
 ROOT=Path(__file__).resolve().parents[1]
 

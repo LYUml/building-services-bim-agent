@@ -3,7 +3,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .workflow import plan_documents,validate_plan,local_path
 from .workspace import allowed

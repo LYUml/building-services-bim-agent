@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 from . import drawing_graph,workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def compose(project,out):

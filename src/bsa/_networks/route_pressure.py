@@ -13,7 +13,7 @@ import ifcopenshell.util.system as system
 import ifcopenshell.util.unit as unit
 
 from . import network, circular_geometry as circular, circular_elbow as elbow
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .workspace import allowed

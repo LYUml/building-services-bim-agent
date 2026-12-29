@@ -7,7 +7,7 @@ import numpy as np
 from . import bim,rectangular_geometry as straight,rectangular_elbow as elbow,circular_geometry
 from .duct_backbone_ifc import compile_model as source_model,export_storey
 from .circular_elbow import AXES
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def compile_model(junction,schedule,basis,radii):

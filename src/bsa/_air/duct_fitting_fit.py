@@ -9,7 +9,7 @@ import numpy as np
 from . import rectangular_tee as tee
 from . import rectangular_transition as transition
 from . import rectangular_tee_transitions as composition
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 ROOT = Path(__file__).resolve().parents[3]

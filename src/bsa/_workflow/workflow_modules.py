@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import os
 from . import module_contract
-from .cli import digest
+from .source_refs import file_hash as digest
 from .modules import ROOT,method_paths
 from .providers import get_provider
 from .workspace import allowed

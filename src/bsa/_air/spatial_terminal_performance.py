@@ -3,7 +3,7 @@ import argparse
 import importlib.metadata
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from . import spatial_air_allocation,terminal_performance
 from .workspace import allowed

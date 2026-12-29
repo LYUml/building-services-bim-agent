@@ -8,7 +8,7 @@ from pathlib import Path
 
 import ezdxf
 from .air_terminal_drawing import from_workflow
-from .cli import digest
+from .source_refs import file_hash as digest
 from .duct_sheet_native import compare, run as native_run
 from .workspace import allowed
 

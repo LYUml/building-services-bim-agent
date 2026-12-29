@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import uuid
 from bsa.bim import run as author,CONCEPT_SCOPE
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 ROOT=Path(__file__).resolve().parents[1]
 
 

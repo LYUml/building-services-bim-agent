@@ -2,7 +2,7 @@
 import csv
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .modules import ROOT,verify_result
 from .module_contract import read_json
 from .module_electrical_rules import verify as verify_rules

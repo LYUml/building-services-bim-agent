@@ -1,0 +1,91 @@
+"""Reconcile inputs, saved artifact bytes and the original plan before task checks."""
+
+from pathlib import Path
+
+from ..source_refs import file_hash as digest
+from ..workflow_artifacts import requirement_support
+from ..workflow_sources import read_json
+from .evidence import Evidence
+
+
+def verify_hashes(evidence: Evidence) -> None:
+    root, report, issues = evidence.root, evidence.report, evidence.issues
+    try:
+        from ..requirements_binding import verify_report as verify_requirements
+
+        verify_requirements(report)
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        issues.append("requirements inventory invalid: " + str(exc))
+    for name, expected in list(report["inputs"].items()) + list(report.get("runtime_inputs", {}).items()):
+        path = Path(name)
+        if not path.is_file() or digest(path) != expected:
+            issues.append(f"input changed or missing: {name}")
+    for name, expected in report["artifact_hashes"].items():
+        path = (root / name).resolve()
+        if not path.is_relative_to(root) or not path.is_file() or digest(path) != expected:
+            issues.append(f"artifact changed or missing: {name}")
+
+
+def _source_plan(evidence: Evidence, source_plan: dict) -> None:
+    root, report = evidence.root, evidence.report
+    plan_path = Path(source_plan["path"]).resolve()
+    if (
+        report["inputs"].get(str(plan_path)) != source_plan["sha256"]
+        or digest(plan_path) != source_plan["sha256"]
+    ):
+        raise ValueError("Source plan identity differs")
+    evidence.original_plan = original_plan = read_json(plan_path)
+    if report.get("knowledge_input_ownership") is not None:
+        from ..knowledge.workflow import input_ownership, saved_ownership
+
+        saved_ownership(report, original_plan)
+        if report["knowledge_input_ownership"] != input_ownership(
+            plan_path.parent, original_plan, report["inputs"]
+        ):
+            raise ValueError("Knowledge input ownership differs from original task source closure")
+    evidence.declared = declared = {t["id"]: t for t in original_plan["tasks"]}
+    if set(declared) != set(report["tasks"]):
+        raise ValueError("Recorded task coverage differs from source plan")
+    for task_id, original in declared.items():
+        recorded = report["tasks"][task_id]
+        if recorded["kind"] != original["kind"]:
+            raise ValueError("Recorded task kind differs from source plan: " + task_id)
+        if original["kind"] == "duct_sheet" and recorded.get("writer", "builtin") != original.get(
+            "writer", "builtin"
+        ):
+            raise ValueError("Recorded writer differs from source plan: " + task_id)
+    rows = {row["id"]: row for row in report["requirements"]}
+    for requirement in original_plan["requirements"]:
+        row = rows[requirement["id"]]
+        if row.get("supporting_tasks", []) != requirement.get("supporting_tasks", []) or row.get(
+            "supporting_evidence", {}
+        ) != requirement_support(requirement, report["tasks"], report["artifact_hashes"]):
+            raise ValueError("Supporting requirement evidence differs from source: " + requirement["id"])
+    if report.get("reuse") is not None or (root / "_reuse").exists():
+        from ..changes.workflow import verify as verify_reuse_workflow
+
+        verify_reuse_workflow(report.get("reuse"), plan_path, root, report["tasks"], report["inputs"])
+    if any(t["kind"] in ("knowledge_index", "knowledge_query") for t in original_plan["tasks"]):
+        from ..knowledge.workflow import verify_outputs as verify_knowledge_outputs
+
+        verify_knowledge_outputs(plan_path.parent, original_plan, root, report["tasks"], report["inputs"])
+    if any(t["kind"] == "engineering_data" for t in original_plan["tasks"]):
+        from ..engineering_data.workflow import verify_outputs as verify_data_outputs
+
+        verify_data_outputs(plan_path.parent, original_plan, root, report["tasks"], report["inputs"])
+
+
+def verify_identity(evidence: Evidence) -> None:
+    root, report, issues = evidence.root, evidence.report, evidence.issues
+    source_plan = report.get("source_plan")
+    if source_plan:
+        try:
+            _source_plan(evidence, source_plan)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            issues.append("workflow source identity invalid: " + str(exc))
+    elif any(t.get("writer") == "uc4n" for t in report["tasks"].values()) or any(
+        (root / name / "workflow-binding.json").is_file() for name in report["tasks"]
+    ):
+        issues.append("upstream writer requires explicit workflow source plan identity")
+    if report.get("reuse") is not None and not source_plan:
+        issues.append("Workflow reuse requires exact original source plan")

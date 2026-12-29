@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from . import network,pump,rectangular_fan,route_pressure
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .workspace import allowed

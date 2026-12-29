@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import circular_elbow as elbow
 from .bim import validate
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network_binding import prepare, run as bind_run
 from .route_search import search

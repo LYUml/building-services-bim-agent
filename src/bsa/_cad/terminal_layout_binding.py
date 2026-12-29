@@ -9,7 +9,7 @@ import ezdxf
 
 from . import air_terminal_drawing, air_tree_flow, duct_flow_labels, workspace
 from .cad_intake import METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 CELL_ROLES = ('section', 'flow', 'dimensions', 'velocity', 'friction')

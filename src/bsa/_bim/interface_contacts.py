@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from . import source_compound_network as producer,clash,contact_clearance
 from .duct_coordination_diagnosis import pair_signature
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

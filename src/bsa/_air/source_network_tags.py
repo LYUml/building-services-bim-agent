@@ -10,7 +10,7 @@ from shapely.ops import nearest_points
 from scipy.optimize import milp,Bounds,LinearConstraint
 from scipy.sparse import coo_array
 from . import view_tags,route_annotations,elbow_radius_selection
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from .engine import ProjectError
 

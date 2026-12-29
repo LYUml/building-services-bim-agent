@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 from . import hvac_project,modules
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 
 SCOPE='Tool-change replay preparation only; original project sources preserved, no old review acceptance transferred or engineering approval established'

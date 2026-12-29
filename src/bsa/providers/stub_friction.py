@@ -1,7 +1,7 @@
 """Common analysis boundary around the existing native short-stub friction component."""
 import importlib.metadata
 from pathlib import Path
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json,validate
 
 CAPABILITY='analysis.air.native-stub-friction'

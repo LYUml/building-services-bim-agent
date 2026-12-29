@@ -5,7 +5,7 @@ No model turn is sent. This does not establish current desktop-chat hot reload.
 import argparse,json,os,queue,shutil,subprocess,threading,time,asyncio
 from pathlib import Path
 from bsa import workspace
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out',required=True);p.add_argument('--ledger');a=p.parse_args()
 project=(workspace.project_root() or workspace.ROOT).resolve();output=Path(a.out).resolve()
 if project==workspace.ROOT.parent/'polyu_bse3124':raise ValueError('Completed historical project is read-only')

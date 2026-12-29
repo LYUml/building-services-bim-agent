@@ -11,7 +11,7 @@ from . import source_network_analysis as analysis,duct_fitting_data as tables
 from . import duct_transition_quantities as quantities
 from . import duct_elbow_quantities as elbow_quantities
 from . import transition_straight_friction
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from .delivery import context
 from .duct_junction_review import from_workflow

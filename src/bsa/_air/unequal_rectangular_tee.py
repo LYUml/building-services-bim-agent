@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from . import rectangular_tee as base
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 VERSIONS = {'ifcopenshell': '0.8.5', 'manifold3d': '3.5.4'}

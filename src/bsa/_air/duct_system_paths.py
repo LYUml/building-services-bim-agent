@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .duct_equivalent import calculate as friction
 from .duct_junction_review import from_workflow
 

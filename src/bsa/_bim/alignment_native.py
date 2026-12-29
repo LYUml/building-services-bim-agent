@@ -12,7 +12,7 @@ from .product_ports import mesh
 from .cad_intake import METRES_PER_UNIT
 from .cad_joint import run as native_joint
 from .native_cad import DEFAULT_EXE
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 

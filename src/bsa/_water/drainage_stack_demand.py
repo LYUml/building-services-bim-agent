@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .drainage_connections import review, run as connection_run
 from .plumbing_demand import discharge_units
 from .plumbing_demand_study import pinned_references

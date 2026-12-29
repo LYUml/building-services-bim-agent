@@ -48,11 +48,65 @@ assert status(rows) == "fail"
 | 修改项目命令 | [project_cli](../../src/bsa/_platform/project_cli.py) 负责 7 个项目和工作流命令。公共临时区、错误处理和程序入口保留在 [cli](../../src/bsa/_platform/cli.py) |
 | 改变专业计算 | 放入对应专业模块，增加独立测试。原生对象、模型标识及来源校验留在适配器和工作流 |
 
-## 本轮核对
+## 一份计划怎样运行
 
-以 `c5ff7922` 为基线。函数行数按 Python 语法树的起止行统计，Skill 按源文件行数统计。
+公共入口是 [bsa.workflow](../../src/bsa/_workflow/workflow.py)。以 IFC 端口偏差复核
+`ifc_port_gap_review` 为例，模型来自哪个软件，与这次复核需要什么证据可以分开考虑。
 
-| 检查 | 基线 | 本轮 |
+| 步骤 | 从哪读代码 | 负责什么 |
+| --- | --- | --- |
+| 读取 | [workflow_sources](../../src/bsa/_workflow/workflow_sources.py) | 读取简报和附件，核对来源哈希，限制相对路径 |
+| 验证 | [diagnostics](../../src/bsa/_workflow/workflow_validation/diagnostics.py) | 明确源 IFC、基准、对齐方式和容差。只允许依赖已经声明的前置任务 |
+| 执行 | [ifc_checks](../../src/bsa/_workflow/workflow_execution/ifc_checks.py) | 用调用方提供的运行环境执行任务，保存结果和可选 BCF |
+| 复核 | [diagnostics](../../src/bsa/_workflow/workflow_verification/diagnostics.py) | 根据原始输入重新计算，对照状态、文件和 BCF 记录 |
+| 交付 | [delivery](../../src/bsa/_workflow/delivery.py) | 保留待审事项，区分工具运行、证据完整性和工程验收 |
+
+[验证注册表](../../src/bsa/_workflow/workflow_validation/registry.py) 允许多条规则按顺序检查同一种任务。
+[执行注册表](../../src/bsa/_workflow/workflow_execution/registry.py) 给每种任务分派一个处理函数。
+[复核入口](../../src/bsa/_workflow/workflow_verification/__init__.py) 先检查共同的来源和文件身份，
+再根据任务需要读回专业证据。人工任务没有自动执行器，仍要检查前置条件并保留待审状态。
+
+### 接入另一种建模软件
+
+1. **先看交换数据是否足够。** 如果能导出满足现有检查的 IFC，可以先复用 IFC 路径。
+   如需原生对象或写回能力，在 `adapters/` 下按软件隔离宿主代码，保留原始对象标识、
+   坐标、单位和模型版本。缺少的字段要明确报告。
+2. **复用相同的工程判断。** 对照 [contracts/modules](../../contracts/modules/)。
+   已有能力换实现时在 [providers](../../src/bsa/providers/__init__.py) 注册，
+   参考现有的 [MOOSAS IFC 空间识别](../../src/bsa/providers/moosas_ifc_recognition.py)。
+   运行时由宿主传入。项目文档不能指定导入路径或启动命令。
+3. **只为新增任务扩展工作流。** 在相应专业文件中增加验证规则、执行函数和必要的复核函数，
+   再接入命令、MCP 和 Skill。以同一组源数据比较两种实现，另测缺字段、错误单位、
+   上游变更和原生文件重开。仅交换文件通过时，只记录该层的验证结果。
+
+[工作流边界测试](../../tests/test_workflow_boundaries.py) 核对三份注册表和方法来源。
+[CLI 依赖测试](../../tests/test_cli_dependencies.py) 在没有可选软件包的进程里导入工程模块，
+同时检查产品代码对命令行入口的依赖。
+
+## 工作流与专业 Skill 拆分
+
+以 `8faa90c4` 为基线，保留原有函数签名和 132 种任务。验证和执行按专业分组，
+每组可以单独测试。来源绑定、依赖顺序、失败传播和复核仍由工作流统一处理。
+
+| 检查 | 拆分前 | 拆分后 |
+| --- | ---: | --- |
+| `workflow.py` | 2,837 行 | 公共入口，验证、执行和复核各自独立 |
+| 从主 CLI 导入 `digest` 的产品模块 | 269 | 0，统一使用 [source_refs.file_hash](../../src/bsa/_workflow/source_refs.py) |
+| 电气项目执行 | CLI 内部 | [electrical_project](../../src/bsa/_power/electrical_project.py)，保留原命令和导入名 |
+| [IFC 建模](../../.agents/skills/mep-ifc-authoring/SKILL.md) | 388 行 | 55 行入口和 12 个主题页 |
+| [网络分析](../../.agents/skills/mep-network-analysis/SKILL.md) | 442 行 | 55 行入口和 12 个主题页 |
+
+91 份示例计划的验证结果与输入文件集合逐份一致。每种任务还比较了精简输入、
+缺失的前置门槛和缺失的依赖三种情况，共 396 组，返回结果或首个异常类型和消息均一致。
+这些对照只覆盖计划验证。历史运行中记录的方法哈希仍对应原版代码。如需复核，请保留原件，
+在匹配的提交复核，或在独立目录重新运行。[源码清单](../../src/bsa/_workflow/workflow_methods.py)
+把原有的工作流方法校验扩展到了拆开的实现文件。
+
+## 此前的 MCP、CLI 和设计 Skill 拆分记录
+
+以下仅记录从 `c5ff7922` 到 `8faa90c4` 的结果。函数行数按 Python 语法树的起止行统计，Skill 按源文件行数统计。
+
+| 检查 | 基线 | `8faa90c4` |
 | --- | ---: | ---: |
 | MCP 的 `create_server` | 870 行 | 54 行，19 个工具组和 1 个资源组 |
 | CLI 的 `_main` | 508 行 | 424 行 |
@@ -69,20 +123,10 @@ assert status(rows) == "fail"
 覆盖真实 stdio 调用、项目交接、变更重算、Skill 安装、资料读取、CadQuery
 构件复核和风量核对。没有运行全仓测试或原生 Revit、AutoCAD 出图验收。
 
-## 接下来优先拆什么
+## 后续边界
 
-1. **工作流的任务分派。** [workflow.py](../../src/bsa/_workflow/workflow.py)
-   共 2,837 行，`validate_plan` 和 `execute` 分别占 970 行和 1,249 行。
-   先选一个有正反例的任务类型，把输入验证、执行和复核一起移出。
-   共用的依赖顺序、来源绑定、失败传播和结果汇总继续由工作流负责。
-2. **工程代码对命令行的依赖。** `digest` 的实现已在
-   [source_refs](../../src/bsa/_workflow/source_refs.py)。先将电气执行逻辑从 CLI 分离，
-   再逐专业迁移导入。部分提供器会核对整个 `cli.py` 或整个源码包的哈希。
-   旧记录可能因方法改变而无法在新代码下复验，应保留原件，在对应提交复核或另建新运行。
-3. **模型读回的数据边界。** [风管路径](../../src/bsa/_bim/air_design_paths.py)
-   和 [机房系统](../../src/bsa/plant/continuity.py) 分别处理 `ports/peers` 与
-   `connectors/references`。先对齐对象标识、方向、互连证据、长度和风量单位，
-   再让新宿主复用相同的工程检查。暂不统一两套原始记录格式。
-4. **专业 Skill 与报告。** IFC 建模与网络分析的主文件仍各超 6,000 个英文词。
-   [routed_report.publish](../../src/bsa/plant/routed_report.py) 仍有 845 行。
-   后续按实际任务和报告章节拆分，并复核图表、数值和最终页面。
+- [风管路径](../../src/bsa/_bim/air_design_paths.py) 与 [机房系统](../../src/bsa/plant/continuity.py)
+  分别读取 `ports/peers` 和 `connectors/references`。在接入新宿主前，仍需对齐对象标识、
+  方向、互连证据、长度和风量单位。
+- [机房报告](../../src/bsa/plant/routed_report.py) 的章节生成仍集中在一起。
+  后续拆分时需比较图表、计算结果和最终页面。

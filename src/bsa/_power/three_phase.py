@@ -9,7 +9,7 @@ import importlib.metadata
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 MODEL='three-phase sequence-line constant-PQ wye'

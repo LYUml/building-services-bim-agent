@@ -6,7 +6,7 @@ import json
 import math
 import re
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .circular_geometry import configure,LINEAR_DEFLECTION_M,ANGULAR_DEFLECTION
 

@@ -9,7 +9,7 @@ import tempfile
 import uuid
 import numpy as np
 from . import rectangular_tee as tee,rectangular_transition as transition,rectangular_tee_transitions as composition,duct_fitting_fit as fit_tool,elbow_radius_selection
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

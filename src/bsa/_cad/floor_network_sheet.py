@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 
 from . import drawing_document, workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .floor_branches import read, write
 from .floor_network_check import check
 from ._cad.ring_area import projected_area

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import shutil
 from . import cad_intake,workspace,native_cad
-from .cli import digest
+from .source_refs import file_hash as digest
 
 from . import cad_schedule_entities as entities
 COMMIT = entities.COMMIT

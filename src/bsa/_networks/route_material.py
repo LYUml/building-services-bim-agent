@@ -15,7 +15,7 @@ import manifold3d as m
 import numpy as np
 
 from . import circular_geometry as circular, circular_elbow as elbow, route_join
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .solid_clash import from_mesh

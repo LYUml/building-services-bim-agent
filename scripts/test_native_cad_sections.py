@@ -5,7 +5,7 @@ from pathlib import Path
 import ezdxf
 from bsa.cad_intake import export_dwg
 from bsa.cad_sections import run
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.native_cad import DEFAULT_EXE, execute, lisp_string
 

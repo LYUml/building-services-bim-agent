@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from ..cli import digest
+from ..source_refs import file_hash as digest
 
 ROOT=Path(__file__).resolve().parents[3]
 CAPABILITY='analysis.air.rectangular-tree'
@@ -19,7 +19,7 @@ def validate_request(request):
 
 
 def execute(request,paths,runtime,out):
-    names=('rectangular_network.py','network.py','engine.py','cli.py')
+    names=('rectangular_network.py','network.py','engine.py','source_refs.py')
     pins={str(module_source(n)):digest(module_source(n)) for n in names}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:

@@ -12,7 +12,7 @@ import ifcopenshell
 import ifcopenshell.api as api
 import ifcopenshell.validate
 from ifcopenshell.util.shape_builder import ShapeBuilder
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.three_phase import prepare,ROOT
 from bsa.tee_geometry import stable_guid

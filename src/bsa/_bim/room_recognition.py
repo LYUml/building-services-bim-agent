@@ -7,7 +7,7 @@ from pathlib import Path
 import traceback
 
 from . import moosas, workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def spaces(model, *, interior_rings=False):

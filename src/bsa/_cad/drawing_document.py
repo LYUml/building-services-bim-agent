@@ -16,7 +16,7 @@ from . import workspace
 from .cad_intake import export_dwg
 from .cad_overlay import equivalent
 from .cad_sheet import plot, pdf_lines
-from .cli import digest
+from .source_refs import file_hash as digest
 from .native_cad import execute, lisp_string
 
 

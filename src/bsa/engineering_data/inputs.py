@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 from ..workspace import ROOT
 from .model import entity_id, validate_schema, validate_reference

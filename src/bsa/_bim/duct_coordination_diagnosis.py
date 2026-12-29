@@ -4,7 +4,7 @@ from collections import defaultdict,Counter
 import json
 from pathlib import Path
 from . import elbow_radius_selection,clash
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

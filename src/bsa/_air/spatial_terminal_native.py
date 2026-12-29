@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from . import spatial_terminal_drawing as drawing
 from . import duct_sheet_native,cad_sheet,cad_intake,native_cad
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

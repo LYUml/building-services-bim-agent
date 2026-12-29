@@ -3,7 +3,7 @@ from collections import Counter
 import math
 from pathlib import Path
 import numpy as np
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 

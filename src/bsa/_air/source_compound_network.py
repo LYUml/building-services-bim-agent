@@ -10,7 +10,7 @@ from . import source_tee_network as network,compound_junction as junction,bim,du
 from . import rectangular_geometry as straight
 from .tee_geometry import stable_guid
 from .rectangular_tee_transitions import relative_placement
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

@@ -1,7 +1,7 @@
 """Check a saved, source-reconciled network_coordination producer."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network_binding import reconcile
 from .water_pipe_regulations import run as check

@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 
 from . import workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def read(path):

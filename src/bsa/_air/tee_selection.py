@@ -4,7 +4,7 @@ import json
 import math
 import re
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .tee_assembly import run as assemble
 from .tee_split import run as split
 

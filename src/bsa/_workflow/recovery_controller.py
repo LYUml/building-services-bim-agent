@@ -3,7 +3,7 @@ from bsa import module_source
 import json
 from pathlib import Path
 from . import delivery,workflow,workflow_status,pump_catalogue_iteration as pump,catalogue_iteration as fan,catalogue_iteration_verify as fan_verify,rectangular_fan_selection as fan_catalogue
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .host_runtime import OPTIONS
 from .workspace import allowed

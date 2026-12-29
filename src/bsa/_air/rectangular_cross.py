@@ -19,7 +19,7 @@ from . import rectangular_tee as tee
 from .tee_geometry import stable_guid,placement_matrix
 from .solid_clash import from_mesh
 from .workspace import allowed
-from .cli import digest
+from .source_refs import file_hash as digest
 
 KEY='RECTANGULAR-CROSS'
 NAMES=('main-a','main-b','branch-a','branch-b')

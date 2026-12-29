@@ -13,7 +13,7 @@ import ifcopenshell.util.placement as placement
 import ifcopenshell.util.shape as shape_util
 import ifcopenshell.util.system as system
 from ifcopenshell.util.shape_builder import ShapeBuilder
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.solid_clash import from_mesh
 from .tee_geometry import run as tee_trial,verify_geometry,stable_guid,project_namespace,placement_matrix
 

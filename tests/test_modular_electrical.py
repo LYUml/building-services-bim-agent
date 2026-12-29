@@ -3,7 +3,7 @@ import copy
 from pathlib import Path
 import tempfile
 import unittest
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.modules import run,verify_result
 from bsa.workflow import execute,verify
 from bsa.delivery import context
@@ -26,6 +26,25 @@ class ModularElectricalTests(unittest.TestCase):
         self.assertEqual(r['acceptance']['status'],'pending')
         r['payload']['circuits'][0]['voltage_drop_v']+=1;(out/'result.json').write_text(json.dumps(r))
         with self.assertRaisesRegex(ValueError,'payload differs'):verify_result(out/'result.json')
+
+    def test_evidence_tracks_the_project_writer_and_hash_reader_without_cli(self):
+        from bsa import module_source
+
+        out = self.root / "method-pins"
+        result = run(self.request, "bsa.single-phase-circuits", out)
+        self.assertEqual(result["execution"]["status"], "completed")
+        path = out / "result.json"
+        inputs = result["inputs"]
+        self.assertNotIn(str(module_source("cli.py")), inputs)
+        for name in ("electrical_project.py", "source_refs.py"):
+            with self.subTest(method=name):
+                method = module_source(name)
+                self.assertEqual(inputs[str(method)], digest(method))
+                saved = inputs.pop(str(method))
+                path.write_text(json.dumps(result), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "method"):
+                    verify_result(path)
+                inputs[str(method)] = saved
 
     def test_numerical_failure_and_disable_block_dependents(self):
         data=json.loads(self.project.read_text());data['circuits'][0]['breaker_a']=0.1;self.project.write_text(json.dumps(data))

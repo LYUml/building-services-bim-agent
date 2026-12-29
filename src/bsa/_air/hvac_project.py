@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from . import hvac_package, workspace
 from .workflow import validate_plan
 

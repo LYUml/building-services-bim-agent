@@ -21,7 +21,7 @@ def workflow_inputs(project):
     IFC source binding here is deliberately not a second geometry validator.
     """
     from . import workspace,drawing_document
-    from .cli import digest
+    from .source_refs import file_hash as digest
     project=Path(project).resolve();selected=engine(project)
     spec=json.loads(project.read_text(encoding='utf-8-sig'));schema=spec['schema']
     files={project,Path(__file__).resolve()}

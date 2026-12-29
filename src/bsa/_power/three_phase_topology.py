@@ -4,7 +4,7 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .three_phase import prepare,fields,ROOT
 from .three_phase_ifc import inspect as inspect_geometry

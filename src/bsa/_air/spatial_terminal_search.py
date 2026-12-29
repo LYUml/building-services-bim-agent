@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 from shapely.geometry import Polygon,box,mapping
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .modules import verify_result
 from .workspace import allowed

@@ -2,7 +2,7 @@
 from bsa import module_source
 import json
 from pathlib import Path
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 from .moosas_recognition import PIN,PAYLOAD,ACCEPTANCE_SCOPE
 from ..workspace import allowed

@@ -6,7 +6,7 @@ import ezdxf
 from . import source_network_tags as tags,source_network_delivery as delivery
 from . import source_network_schedule as schedule,ifc_native as native
 from . import view_tags,route_annotations
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

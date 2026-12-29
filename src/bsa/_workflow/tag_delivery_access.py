@@ -1,7 +1,7 @@
 """Fixed-host AI access to the existing tagged native delivery pipeline."""
 from pathlib import Path
 from . import source_network_tag_pipeline as pipeline,workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def summary(out,data):

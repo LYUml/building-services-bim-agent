@@ -14,7 +14,7 @@ import manifold3d as m
 from ifcopenshell.util.shape_builder import ShapeBuilder
 
 from probe_ifc_transition import run as outer_probe
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.circular_geometry import verify_closed_wall
 from bsa.cad_ifc import mesh_properties
 from bsa.solid_clash import from_mesh

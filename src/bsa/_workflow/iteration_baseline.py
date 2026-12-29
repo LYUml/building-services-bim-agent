@@ -1,7 +1,7 @@
 """Admit only verified target failures as pump-search baselines, never as passes."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .epanet import CIRCULATION_MODEL, evaluate, validate
 from .ifc_circulation_checks import verify_producer

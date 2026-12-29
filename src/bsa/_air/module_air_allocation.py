@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .modules import run as run_module, verify_result
 
 PROVIDER='bsa.classified-air-allocation'

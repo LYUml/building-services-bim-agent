@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 COMMIT='94247560a667905bfbf67e45a58965a58254fce8'

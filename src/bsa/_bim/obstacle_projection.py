@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import uuid
 import numpy as np
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .ifc_obstacles import prepare
 from .ifc_drawing import AXES

@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 from . import drawing_document as drawing, workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .three_phase_drawing import DOT_SHA256
 
 

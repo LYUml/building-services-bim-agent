@@ -10,7 +10,7 @@ import ifcopenshell.api as api
 import ifcopenshell.geom
 import ifcopenshell.util.shape_builder as shape_builder
 import numpy as np
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 
 ROOT=Path(__file__).resolve().parents[1]
 

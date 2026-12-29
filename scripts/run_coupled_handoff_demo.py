@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import shutil
 
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.project_start import start
 from bsa.engineering_handoff import run,verify
 

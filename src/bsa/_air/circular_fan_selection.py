@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from . import circular_fan,rectangular_fan_selection as shared,fan_mechanical_limits
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .workspace import allowed

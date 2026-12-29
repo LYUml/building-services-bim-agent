@@ -11,7 +11,7 @@ import sys
 import time
 import unittest
 from .workspace import ROOT
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def stamp():return datetime.now(timezone.utc).isoformat()

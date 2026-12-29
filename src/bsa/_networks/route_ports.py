@@ -12,7 +12,7 @@ import ifcopenshell.util.system as system
 import ifcopenshell.util.unit as unit
 import numpy as np
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .product_alignment import aligned_placement

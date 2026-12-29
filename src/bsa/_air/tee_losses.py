@@ -7,7 +7,7 @@ from pathlib import Path
 import ifcopenshell
 import ifcopenshell.util.system as system
 import fluids.fittings as fittings
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from .tee_assembly import verify
 
 

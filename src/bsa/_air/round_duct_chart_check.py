@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 
 from . import raster_chart_points,duct_equivalent
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 ROOT=Path(__file__).resolve().parents[3]

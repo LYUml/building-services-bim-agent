@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from ..cli import digest
+from ..source_refs import file_hash as digest
 
 ROOT=Path(__file__).resolve().parents[3]
 PIN='dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c'

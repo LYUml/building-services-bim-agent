@@ -3,7 +3,7 @@ import json
 import math
 from pathlib import Path
 from .engine import ProjectError
-from .cli import digest
+from .source_refs import file_hash as digest
 from .cad_intake import METRES_PER_UNIT
 from .native_cad import execute,lisp_string
 

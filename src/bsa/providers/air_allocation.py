@@ -3,7 +3,7 @@ from bsa import module_source
 import importlib.metadata
 import json
 from pathlib import Path
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json, validate
 from ..workspace import allowed
 

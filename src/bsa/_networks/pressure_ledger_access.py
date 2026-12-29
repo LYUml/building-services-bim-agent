@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from . import source_pressure_ledger as ledger,workspace
 from .artifact_access import LIMIT
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def selected(out):

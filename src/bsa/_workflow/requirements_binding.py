@@ -1,6 +1,6 @@
 """Bind an exact verified requirements inventory to its existing engineering plan."""
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .modules import verify_result
 

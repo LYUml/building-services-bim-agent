@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import uuid
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .route_obstacles import contract
 from .ifc_route_drawing import extract,draw,validate_settings

@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import shutil
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .native_cad import DEFAULT_EXE, execute, lisp_string
 from .cad_overlay import snapshot, equivalent

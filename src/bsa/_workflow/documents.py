@@ -145,7 +145,7 @@ def extract(path, ocr_path=None, *, pages=None):
 def apply_ocr(document, source, sidecar):
     import json
     import math
-    from .cli import digest
+    from .source_refs import file_hash as digest
     if document['format'] != 'pdf':raise ProjectError('OCR sidecars are supported for PDF only')
     sidecar = Path(sidecar).resolve()
     data = json.loads(sidecar.read_text(encoding='utf-8'))

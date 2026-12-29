@@ -20,7 +20,7 @@ from . import rectangular_tee as tee
 from . import rectangular_transition as transition
 from .rectangular_tee_assembly import local_anchors, opposite
 from .tee_geometry import project_namespace, stable_guid
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from .solid_clash import from_mesh
 

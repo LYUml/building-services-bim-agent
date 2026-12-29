@@ -4,7 +4,7 @@ from .packaged_source import sources
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 ATOM='http://www.w3.org/2005/Atom'

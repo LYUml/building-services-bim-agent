@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 from .engine import ProjectError
-from .cli import digest
+from .source_refs import file_hash as digest
 from . import circular_elbow as elbow
 from . import rectangular_elbow
 

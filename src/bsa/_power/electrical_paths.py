@@ -4,7 +4,7 @@ import copy
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import calculate, ProjectError
 
 PHASE_METHOD='independent_single_phase_radials'

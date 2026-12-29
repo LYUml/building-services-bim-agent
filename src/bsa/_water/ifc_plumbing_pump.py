@@ -1,7 +1,7 @@
 """Fresh plumbing capacity checks from rederived saved network-coordination IFC."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network_binding import prepare, reconcile
 from .plumbing_pump_binding import run as check

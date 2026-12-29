@@ -18,7 +18,7 @@ from shapely.geometry import Point,LineString,box,mapping,shape
 from .air_allocation import prepare
 from .terminal_performance import calculate as performance
 from .autocad_source import local
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import ROOT
 from .workflow import verify as verify_workflow
 

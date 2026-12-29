@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import subprocess
 from .annual_energy import read_weather,weather_bytes
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 ROOT=Path(__file__).resolve().parents[3]
 

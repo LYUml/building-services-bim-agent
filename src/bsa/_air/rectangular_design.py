@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from . import network_design as engine
 from .rectangular_network import prepare,calculate,run as analyse
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 DIMENSIONS=('width_m','height_m')

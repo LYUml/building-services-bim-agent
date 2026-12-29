@@ -2,7 +2,7 @@
 from bsa import module_source
 import json
 from pathlib import Path
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json,validate
 
 ROOT=Path(__file__).resolve().parents[3]

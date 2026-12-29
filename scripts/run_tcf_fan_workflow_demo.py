@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 ROOT=Path(__file__).resolve().parents[1]
 
 

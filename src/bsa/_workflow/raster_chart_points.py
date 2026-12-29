@@ -7,7 +7,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from PIL import Image
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import ROOT, allowed
 
 from . import workspace

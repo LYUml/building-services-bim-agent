@@ -6,7 +6,8 @@ import importlib.metadata
 import json
 import math
 from pathlib import Path
-from .cli import digest,run as electrical_run
+from .source_refs import file_hash as digest
+from .electrical_project import run as electrical_run
 from .engine import ProjectError,validate
 from .cad_overlay import equivalent
 from .pump import solve

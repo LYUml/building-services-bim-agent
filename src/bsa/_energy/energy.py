@@ -5,7 +5,7 @@ import math
 import sqlite3
 import subprocess
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .energy_completion import inspect as inspect_completion
 from .thermal_geometry import boxes, adjacency

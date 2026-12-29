@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from . import source_network_tags as tags,source_network_tag_review as review
 from . import ifc_native as native
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

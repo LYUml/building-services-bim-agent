@@ -4,7 +4,7 @@ from math import dist
 from pathlib import Path
 
 from .air_checks import duty_findings
-from .cli import digest
+from .source_refs import file_hash as digest
 from .floor_branches import read
 
 

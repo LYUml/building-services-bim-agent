@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import subprocess
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .concept_layout import geometry_handoff,validate_settings
 from .concept_facade import inspect,settings as facade_settings

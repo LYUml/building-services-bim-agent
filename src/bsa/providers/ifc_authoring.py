@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from ..cli import digest
+from ..source_refs import file_hash as digest
 
 ROOT=Path(__file__).resolve().parents[3]
 CAPABILITY='authoring.ifc.bim'
@@ -19,7 +19,7 @@ def validate_request(request):
 
 
 def execute(request,paths,runtime,out):
-    names=('bim.py','cli.py','engine.py','circular_geometry.py','circular_elbow.py','rectangular_geometry.py','rectangular_elbow.py')
+    names=('bim.py','source_refs.py','engine.py','circular_geometry.py','circular_elbow.py','rectangular_geometry.py','rectangular_elbow.py')
     pins={str(module_source(name)):digest(module_source(name)) for name in names}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:

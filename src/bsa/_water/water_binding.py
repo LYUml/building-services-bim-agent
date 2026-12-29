@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 import re
 import shutil
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 IDEALIZATION='coincident node ports form a zero-loss hydraulic node; withdrawals and boundary heads are separately sourced'

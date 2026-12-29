@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .electrical_paths import run as run_paths, bind_facts
 from .regulations import evaluate, source_paths

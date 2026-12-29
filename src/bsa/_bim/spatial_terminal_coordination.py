@@ -4,7 +4,7 @@ import argparse
 import importlib.metadata
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 from . import spatial_terminal_ifc as author,clash,solid_clash,circular_geometry,spatial_terminal_model as model_source

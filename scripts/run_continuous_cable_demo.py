@@ -39,7 +39,7 @@ def run(out, python, lead=0.,rotation_deg=0.):
     project = json.loads((source / 'project.json').read_text())
     project['lines'][0]['length_m'] = .3 * math.pi / 2 + 2 + lead
     # The length has its own explicit assumption source, not the inherited electrical basis.
-    from bsa.cli import digest
+    from bsa.source_refs import file_hash as digest
     project['sources']['route'] = dict(path='geometry.json', sha256=digest(source / 'geometry.json'),
         locator='quarter_bends, tangent_extensions_m, optional lead_extensions_m and buses_m; synthetic SI dimensions', kind='assumption')
     project['lines'][0]['length_source'] = 'route'

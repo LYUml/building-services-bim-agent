@@ -3,7 +3,7 @@ import base64
 import hashlib
 from pathlib import Path
 from . import delivery,workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 
 LIMIT=2*1024*1024
 

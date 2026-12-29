@@ -10,7 +10,7 @@ import ifcopenshell.util.shape as shape
 import ifcopenshell.util.placement as placement
 import ifcopenshell.util.system as system
 import ifcopenshell.util.unit as unit
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 

@@ -4,7 +4,7 @@ import csv
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 
@@ -124,7 +124,7 @@ def reconcile(electrical,ifc_path,dxf_path,calculations_path):
 
 
 def run(project,geometry_path,out):
-    from .cli import run as electrical_run
+    from .electrical_project import run as electrical_run
     from .bim import run as bim_run
     project,geometry_path,out=project.resolve(),geometry_path.resolve(),out.resolve()
     if any(out==p or out in p.parents for p in (project,geometry_path)):raise ProjectError('output must not contain inputs')

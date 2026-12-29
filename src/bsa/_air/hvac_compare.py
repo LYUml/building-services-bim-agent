@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from .workflow import verify
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def capture(directory):

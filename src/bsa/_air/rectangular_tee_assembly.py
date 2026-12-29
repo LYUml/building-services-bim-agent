@@ -17,7 +17,7 @@ import numpy as np
 
 from . import rectangular_geometry as rectangular
 from . import rectangular_tee as tee
-from .cli import digest
+from .source_refs import file_hash as digest
 from .solid_clash import from_mesh
 from .tee_geometry import stable_guid
 

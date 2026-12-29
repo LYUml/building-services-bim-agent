@@ -7,7 +7,7 @@ import itertools
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network import validate,calculate,run as analyse
 

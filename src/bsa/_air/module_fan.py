@@ -2,7 +2,7 @@
 from bsa import module_source
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workflow_modules import bound_air_context
 from .module_contract import read_json
 

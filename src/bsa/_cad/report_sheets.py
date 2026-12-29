@@ -6,7 +6,6 @@ from pathlib import Path
 import textwrap
 
 from . import drawing_document, workspace
-from .cli import digest
 
 
 def document(source, layer, title, number):

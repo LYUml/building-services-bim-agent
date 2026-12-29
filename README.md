@@ -27,25 +27,107 @@ Depending on the workflow, BSA produces:
 
 ## Architecture
 
-[Module map and refactoring notes](docs/platform/MODULARITY.md) · [Codex design skill](.agents/skills/building-services-design/SKILL.md) · [MCP tool groups](src/bsa/_platform/mcp_tools/__init__.py)
+Codex starts with a Skill and calls BSA through MCP or the CLI. Both entry
+points use the same engineering code. A saved plan names tasks and source files.
+The host supplies the installed software and selects approved providers.
+
+### Repository tree
 
 ```text
 building-services-bim-agent/
-├── .agents/skills/    Task instructions for the AI host
-├── src/bsa/
-│   ├── _platform/     CLI and MCP entry points
-│   ├── _workflow/     Project workflows and delivery checks
-│   ├── _cad/          Drawing authoring
-│   ├── _bim/          BIM authoring and checks on reopened models
-│   └── _networks/     Duct and pipe network calculations
-├── benchmarks/        Reference cases and checks for expected results
-├── contracts/         Shared engineering data schemas
-└── adapters/          Integrations with Revit and external tools
+├── .agents/skills/                     What Codex reads
+│   ├── building-services-design/       Start here and choose a workflow
+│   ├── mep-requirements/               Turn source passages into a plan
+│   ├── mep-regulations/                Bind checks to source clauses
+│   ├── mep-ifc-authoring/              Build and reopen IFC geometry
+│   ├── mep-ifc-mcp/                    Work with IFC through MCP
+│   ├── mep-revit/                      Work with Revit
+│   ├── mep-network-analysis/           Check ducts, pipes, fans and pumps
+│   ├── mep-electrical/                 Check circuits and distribution
+│   ├── mep-lighting-analysis/          Evaluate lighting
+│   ├── building-energy/                Run energy studies
+│   └── mep-delivery-check/             Review evidence before delivery
+├── src/bsa/                            Python implementation
+│   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
+│   ├── _workflow/                      Plan validation, execution and review
+│   ├── _air/                           Rooms, terminals and air distribution
+│   ├── _networks/                      Network sizing, pressure and routing
+│   ├── _water/                         Water systems and drainage
+│   ├── _power/                         Electrical calculations and drawings
+│   ├── _lighting/                      Lighting calculations
+│   ├── _energy/                        Thermal models and energy studies
+│   ├── _simulation/                    Simulation runs and result checks
+│   ├── _bim/                           Model authoring and readback
+│   ├── _cad/                           Drawings, sheets and native CAD checks
+│   ├── engineering_data/               Project identity and shared results
+│   ├── knowledge/                      Source indexing and retrieval
+│   ├── changes/                        Change impact and selective reruns
+│   └── providers/                      Registered implementations of capabilities
+├── contracts/                          Schemas for requests, results and data
+├── adapters/                           Software bridges, including Revit
+├── examples/                           Input files and runnable plans
+├── benchmarks/                         Reference cases and expected results
+├── tests/                              Regression and integration checks
+├── docs/                               Setup, engineering scope and evidence
+└── Setup.cmd                           Windows setup
 ```
 
-The CLI, MCP tools and floor-network benchmark share one HVAC design review. It traces physical connections in a reopened Revit model and checks each diffuser's airflow against the room brief. BSA maintains selected algorithms in the repository, including the NetworkX code used to trace port connections.
+Folders such as `_air/` group code on disk. Python callers use `bsa.air_checks`. Each Skill starts with
+`SKILL.md`. Longer workflows link to focused pages in `references/`.
+For example, [IFC authoring](.agents/skills/mep-ifc-authoring/SKILL.md) covers
+model creation and [network analysis](.agents/skills/mep-network-analysis/SKILL.md)
+covers the corresponding pressure calculations.
 
-[Supported workflows](docs/workflow/CANDIDATE_SUPPORT.md) · [HVAC review criteria](.agents/skills/mep-delivery-check/references/air-design.md) · [Upstream source records](docs/REUSE_SURVEY.md)
+### Follow a plan through the code
+
+```text
+src/bsa/
+├── _platform/
+│   ├── mcp_server.py                   Start the MCP server
+│   ├── mcp_tools/                      Declare tools and bind host inputs
+│   ├── cli.py                          Start the bsa command
+│   └── project_cli.py                  Handle project and workflow commands
+└── _workflow/
+    ├── workflow.py                     Stable bsa.workflow API
+    ├── workflow_sources.py             Read briefs and resolve local inputs
+    ├── workflow_bindings.py            Check shared sources across tasks
+    ├── workflow_artifacts.py           Locate inherited files and evidence
+    ├── workflow_validation/            Can this plan run?
+    │   └── registry.py                 Ordered checks for each task kind
+    ├── workflow_execution/             Run the approved tasks
+    │   ├── context.py                  Host settings and per-run state
+    │   ├── registry.py                 One handler for each task kind
+    │   ├── guards.py                   Check inputs and prior results
+    │   ├── runner.py                   Dispatch tasks in plan order
+    │   └── report.py                   Record outcomes and file hashes
+    ├── workflow_verification/          Does the saved evidence still match?
+    │   └── identity.py                 Check the original plan and file hashes
+    ├── workflow_modules.py             Bind tasks to registered providers
+    └── delivery.py                     Track the separate delivery review
+```
+
+The three workflow packages also contain discipline-specific files. Follow
+`ifc_port_gap_review` from [input checks](src/bsa/_workflow/workflow_validation/diagnostics.py)
+to [execution](src/bsa/_workflow/workflow_execution/ifc_checks.py) and
+[verification](src/bsa/_workflow/workflow_verification/diagnostics.py).
+A passing integrity check alone cannot approve a design.
+
+### Connect another application
+
+| What changes | Where to work |
+| --- | --- |
+| A different application supplies the same engineering inputs | Put its native API calls in an [adapter](adapters/). Preserve object IDs, units, coordinate frames and source evidence. Reuse the existing calculation. |
+| A different engine implements an existing capability | Implement its [contract](contracts/modules/) and register the [provider](src/bsa/providers/__init__.py). The host selects the implementation. |
+| A new task needs its own plan inputs and results | Add validation rules and an execution handler in the matching discipline files. Add a receipt check when evidence needs replay. Test both valid and rejected inputs. |
+| Codex needs access to a new operation | Expose it in the relevant [MCP tool group](src/bsa/_platform/mcp_tools/) and link the procedure from the appropriate Skill. |
+
+For example, the [airflow check](src/bsa/_air/air_checks.py) compares diffuser
+IDs and flows in L/s. The [Revit review](src/bsa/_workflow/air_design_review.py)
+also traces connections in the reopened model. A future Blender adapter could
+reuse the airflow check after mapping the same inputs. Blender integration and
+native file verification would each need their own tests.
+
+[Module guide in Chinese](docs/platform/MODULARITY.md) · [Supported workflows](docs/workflow/CANDIDATE_SUPPORT.md) · [HVAC review criteria](.agents/skills/mep-delivery-check/references/air-design.md) · [Upstream source records](docs/REUSE_SURVEY.md)
 
 ## Installation
 

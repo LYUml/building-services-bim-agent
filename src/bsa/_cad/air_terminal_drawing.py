@@ -6,7 +6,7 @@ from pathlib import Path
 import ezdxf
 from .air_tree_flow import aggregate
 from .cad_intake import METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 CORRESPONDENCE_TOLERANCE_M = 1e-8

@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import ifcopenshell
 from . import spatial_terminal_ifc as author,ifc_preview,spatial_terminal_model as model_source
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 

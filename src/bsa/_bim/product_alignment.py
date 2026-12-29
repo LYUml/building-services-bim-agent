@@ -13,7 +13,7 @@ import ifcopenshell.util.unit as unit
 import ifcopenshell.util.element as element
 from .product_ports import mesh
 from .solid_clash import from_mesh
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 

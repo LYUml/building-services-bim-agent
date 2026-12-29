@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .three_phase import ROOT
 from .three_phase_ifc import inputs as geometry_inputs,inspect as inspect_geometry

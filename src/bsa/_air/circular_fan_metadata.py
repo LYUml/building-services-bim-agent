@@ -11,7 +11,7 @@ import ifcopenshell.validate
 import numpy as np
 
 from . import circular_fan,circular_fan_selection,route_join
-from .cli import digest
+from .source_refs import file_hash as digest
 from .duct_fitting_chain import properties,value
 from .engine import ProjectError
 from .module_contract import read_json

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 from .rectangular_air import verify_evidence as verify_numerical
 
@@ -22,7 +22,7 @@ def validate_request(request):
 
 def execute(request,paths,runtime,out):
     script=ROOT/'scripts/rectangular_saved_budget.py'
-    names=('rectangular_binding.py','network_binding.py','rectangular_network.py','network.py','bim.py','rectangular_geometry.py','rectangular_elbow.py','circular_geometry.py','circular_elbow.py','cli.py','engine.py')
+    names=('rectangular_binding.py','network_binding.py','rectangular_network.py','network.py','bim.py','rectangular_geometry.py','rectangular_elbow.py','circular_geometry.py','circular_elbow.py','source_refs.py','engine.py')
     pins={str(p):digest(p) for p in [script,ROOT/'src/bsa/providers/rectangular_air.py',*[module_source(n) for n in names]]}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:

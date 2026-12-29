@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import re
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .rectangular_fan import validate_curve
 

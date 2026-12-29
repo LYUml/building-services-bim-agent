@@ -12,7 +12,7 @@ import ifcopenshell.util.unit as unit
 import fluids.core as core
 import fluids.friction as friction
 from . import spatial_terminal_stubs as stubs,network
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 

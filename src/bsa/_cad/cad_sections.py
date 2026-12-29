@@ -7,7 +7,7 @@ import re
 import shutil
 
 from .cad_intake import export_dwg, METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .native_cad import DEFAULT_EXE, execute, lisp_string
 

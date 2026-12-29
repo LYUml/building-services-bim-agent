@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.rectangular_binding import run as bind,verified_study
 from bsa.fan_interpolation_envelope import run as envelope,COVERAGE
 from bsa.rectangular_fan import MODEL

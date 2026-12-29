@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 from . import pump, delivery, modules, workflow, workflow_status
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 from .host_runtime import OPTIONS

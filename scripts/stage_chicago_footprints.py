@@ -9,7 +9,7 @@ import subprocess
 import sys
 import urllib.parse
 import urllib.request
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 ROOT=Path(__file__).resolve().parents[1]
 

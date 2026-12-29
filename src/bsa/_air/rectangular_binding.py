@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network_binding import _prepare,_reconcile
 
@@ -77,7 +77,6 @@ def verified_study(project,model,binding,ifc,analysis):
     import math
     from .rectangular_network import calculate
     from .engine import ProjectError
-    from .cli import digest
     p,m,b,study=[json.loads(Path(path).read_text(encoding="utf-8-sig")) for path in (project,model,binding,analysis)]
     skeleton=copy.deepcopy(p)
     for node in skeleton['nodes']:node.pop('elevation_m')

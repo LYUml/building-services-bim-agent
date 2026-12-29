@@ -8,7 +8,7 @@ from shapely.geometry import LineString, Polygon, mapping
 from shapely import union_all
 
 from .cad_intake import METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def inspect(doc, schedule, binding, specification):

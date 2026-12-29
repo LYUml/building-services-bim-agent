@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json,validate
 from ..spatial_recognition_check import check
 from ..workspace import allowed

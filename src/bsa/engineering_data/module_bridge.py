@@ -2,10 +2,9 @@
 import json
 from pathlib import Path
 
-from ..cli import digest
 from ..module_contract import read_json
 from ..workspace import ROOT, intake_output
-from ..source_refs import reference, resolve_reference
+from ..source_refs import file_hash as digest, reference, resolve_reference
 from .model import SCHEMA_PATH, entity_id, validate
 from .quantities import quantity
 from .report import render
@@ -102,7 +101,7 @@ def methods():
              ROOT/'src/bsa/_workflow/source_refs.py',
              ROOT/'contracts/engineering-inputs-v1.json',
              ROOT/'src/bsa/_platform/workspace.py', ROOT/'src/bsa/_platform/module_contract.py',
-             ROOT/'src/bsa/_platform/modules.py', ROOT/'src/bsa/_platform/cli.py']
+             ROOT/'src/bsa/_platform/modules.py']
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(files)}
 
 

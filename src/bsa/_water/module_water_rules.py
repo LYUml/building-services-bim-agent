@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import json
 import os
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .rule_assessment import assessment
 from .modules import ROOT,verify_result

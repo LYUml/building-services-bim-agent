@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from ..module_contract import read_json
+from ..workflow_methods import method_paths as workflow_methods
 from ..source_refs import file_hash, reference, resolve_reference
 from ..workspace import ROOT
 from . import index
@@ -77,7 +78,7 @@ def producer(task, earlier):
 
 
 def selected(root, task, earlier, run_directory=None):
-    from ..workflow import local_path
+    from ..workflow_sources import local_path
     if task['kind'] == 'knowledge_index':
         return local_path(root, task.get('manifest')), None
     if bool(task.get('depends_on')) == bool(task.get('index_receipt')):
@@ -93,7 +94,7 @@ def selected(root, task, earlier, run_directory=None):
 
 
 def query_arguments(root, plan, task):
-    from ..workflow import local_path
+    from ..workflow_sources import local_path
     options = task.get('query')
     if not isinstance(options, dict) or 'text' not in options or set(options)-{'text','role','discipline','jurisdiction','limit','include_project_facts'}:
         raise ValueError('Explicit bounded knowledge query options required')
@@ -109,13 +110,13 @@ def inputs(root, plan, task, earlier):
     if set(task)-common-extra:
         raise ValueError('Knowledge task contains replacement inputs or unsupported fields')
     manifest_path, folder = selected(root, task, earlier)
-    files = manifest_inputs(manifest_path) | {ROOT/'src/bsa/_workflow/workflow.py'}
+    files = manifest_inputs(manifest_path) | workflow_methods()
     if folder is not None:
         files.update(folder.iterdir())
     corpus = project_context(load(manifest_path))
     if corpus is not None:
         from ..engineering_data.context import load as load_context
-        from ..workflow import local_path
+        from ..workflow_sources import local_path
         context_path = local_path(root, plan.get('project_context'))
         declared = load_context(context_path)
         if any(corpus[k] != declared[k] for k in ('project_id','scenario_id')):

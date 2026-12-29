@@ -4,7 +4,7 @@ import math
 import shutil
 from pathlib import Path
 import ezdxf
-from .cli import digest
+from .source_refs import file_hash as digest
 from .native_cad import execute,lisp_string
 from .cad_intake import export_dwg
 from . import duct_flow_labels, workspace

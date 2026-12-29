@@ -17,7 +17,7 @@ from ifcopenshell.util.shape_builder import ShapeBuilder
 import numpy as np
 import manifold3d as m
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from .solid_clash import from_mesh
 from .tee_geometry import project_namespace,stable_guid,placement_matrix

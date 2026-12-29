@@ -8,7 +8,7 @@ import uuid
 import numpy as np
 from . import source_cross_network as parent,compound_junction as native
 from .tee_geometry import stable_guid
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

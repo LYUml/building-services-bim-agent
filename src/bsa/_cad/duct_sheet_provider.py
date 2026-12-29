@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 from . import autocad_schedule
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def semantic_schedule(value):

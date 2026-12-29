@@ -6,7 +6,7 @@ import html
 import json
 import re
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .workflow import validate_plan,verify,plan_documents
 

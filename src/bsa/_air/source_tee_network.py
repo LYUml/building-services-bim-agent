@@ -8,7 +8,7 @@ import numpy as np
 from . import source_tee_candidates as candidates, duct_elbow_backbone as backbone
 from . import rectangular_geometry as straight, bim, duct_fitting_chain as chain
 from .rectangular_tee_transitions import relative_placement
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

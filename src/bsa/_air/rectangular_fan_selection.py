@@ -3,7 +3,7 @@ import copy
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 # Same explicit preference contract as circulation_pump_design; no EPANET dependency.
 OBJECTIVE='lowest declared preference among passing candidates'

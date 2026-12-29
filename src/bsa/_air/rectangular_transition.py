@@ -19,7 +19,7 @@ import ifcopenshell.util.shape_builder as shape_builder
 import manifold3d as m
 import numpy as np
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from .circular_geometry import verify_closed_wall
 from .cad_ifc import mesh_properties

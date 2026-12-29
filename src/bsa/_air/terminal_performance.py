@@ -5,7 +5,7 @@ import json
 import math
 from pathlib import Path
 from fluids.numerics import interp
-from .cli import digest
+from .source_refs import file_hash as digest
 from .delivery import context
 from .workflow import local_path,verify
 from .terminal_throw import evaluate,positive

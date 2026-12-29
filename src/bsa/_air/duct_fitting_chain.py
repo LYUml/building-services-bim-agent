@@ -20,7 +20,7 @@ import manifold3d as m
 import numpy as np
 
 from . import duct_fitting_span as span_tool
-from .cli import digest
+from .source_refs import file_hash as digest
 from .solid_clash import from_mesh
 from .cad_ifc import mesh_properties
 from .rectangular_tee_transitions import relative_placement

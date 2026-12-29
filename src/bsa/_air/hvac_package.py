@@ -6,7 +6,7 @@ import argparse
 import html
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workflow import validate_plan,execute,verify
 from .workflow_status import diagnose
 from .delivery import template

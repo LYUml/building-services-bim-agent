@@ -18,7 +18,7 @@ import numpy as np
 from .tee_geometry import project_namespace,placement_matrix,stable_guid
 from .solid_clash import from_mesh
 from .cad_ifc import mesh_properties
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 KEY='COMPOUND-RECTANGULAR-JUNCTION'

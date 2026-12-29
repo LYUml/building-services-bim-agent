@@ -8,7 +8,7 @@ import ezdxf
 from . import source_network_drawing as drawing,source_network_analysis as analysis,ifc_native as native
 from . import cad_overlay,cad_sheet,cad_intake,native_cad
 from . import circular_geometry
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

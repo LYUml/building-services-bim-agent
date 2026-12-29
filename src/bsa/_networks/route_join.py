@@ -14,7 +14,7 @@ import ifcopenshell.util.unit as unit
 import ifcopenshell.validate
 import numpy as np
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .duct_fitting_chain import shape_hash, properties
 from .engine import ProjectError
 from .module_contract import read_json

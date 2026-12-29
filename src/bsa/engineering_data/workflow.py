@@ -1,7 +1,8 @@
 """Thin source-bound workflow adapter around the existing common-data exporter."""
 from pathlib import Path
 
-from ..cli import digest
+from ..workflow_methods import method_paths as workflow_methods
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 from .context import load
 from .module_bridge import export, methods, project_result, verify
@@ -10,7 +11,7 @@ CAPABILITIES = {'analysis.lighting.source-power-audit', 'analysis.air.classified
 
 
 def context(root, plan):
-    from ..workflow import local_path
+    from ..workflow_sources import local_path
     return load(local_path(Path(root).resolve(), plan.get('project_context')))
 
 
@@ -22,7 +23,7 @@ def parent_task(task, tasks):
 
 
 def inputs(root, plan, task, earlier):
-    from ..workflow import local_path
+    from ..workflow_sources import local_path
     if set(task)-{'id', 'kind', 'depends_on', 'requires_pass', 'description', 'include_inputs'}:
         raise ValueError('Common data inherits its exact producer; replacement inputs forbidden')
     if 'include_inputs' in task and type(task['include_inputs']) is not bool:
@@ -35,7 +36,7 @@ def inputs(root, plan, task, earlier):
     if any(request[k] != declared[k] for k in ('project_id', 'scenario_id')):
         raise ValueError('Producer project/scenario differs from explicit project context')
     from ..workspace import ROOT
-    return {local_path(root, plan['project_context']), ROOT/'src/bsa/_workflow/workflow.py',
+    return {local_path(root, plan['project_context']), *workflow_methods(),
             ROOT/'src/bsa/_workflow/workflow_modules.py', *[ROOT/p for p in methods()]}
 
 
@@ -55,7 +56,7 @@ def run(root, plan, task, run_directory):
 
 
 def verify_parent_identity(root, plan, task, source):
-    from ..workflow import local_path
+    from ..workflow_sources import local_path
     from ..modules import verify_result
     producer = parent_task(task, plan['tasks'])
     request = local_path(root, producer['request'])

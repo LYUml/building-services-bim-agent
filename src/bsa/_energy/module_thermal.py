@@ -3,7 +3,7 @@ from bsa import module_source
 import copy
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .modules import verify_result
 from .thermal_binding import validate_contract

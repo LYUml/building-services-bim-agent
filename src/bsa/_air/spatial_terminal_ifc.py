@@ -12,7 +12,7 @@ import ifcopenshell.geom
 import ifcopenshell.validate
 import ifcopenshell.util.element as element
 from shapely.geometry import Polygon,box
-from .cli import digest
+from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .modules import verify_result
 from .workspace import allowed

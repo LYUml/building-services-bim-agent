@@ -1,7 +1,7 @@
 """Concept saved-space layout composition; no thermal simulation or native openings."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 def geometry_handoff(ifc,source,wwr):

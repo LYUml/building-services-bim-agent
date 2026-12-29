@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from . import delivery,spatial_terminal_search as search,spatial_terminal_candidate_plan as candidate_plan
 from . import workflow,workflow_status,modules

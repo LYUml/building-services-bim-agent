@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 import re
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .ifc_drawing import AXES,extract
 from .ifc_native import validate_settings as validate_sheet

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import shutil
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .three_phase import prepare,ROOT
 from .three_phase_ifc import inspect

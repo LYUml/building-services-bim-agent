@@ -9,7 +9,7 @@ import uuid
 import numpy as np
 from . import rectangular_cross as cross,rectangular_cross_transitions as composition
 from . import rectangular_transition as transition,source_tee_network as network
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

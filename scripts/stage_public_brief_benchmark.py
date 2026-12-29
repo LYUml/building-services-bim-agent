@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from urllib.request import urlopen
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.workflow_draft import draft
 ROOT=Path(__file__).resolve().parents[1]

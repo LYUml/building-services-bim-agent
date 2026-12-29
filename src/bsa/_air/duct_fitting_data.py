@@ -16,7 +16,7 @@ from scipy.interpolate import RegularGridInterpolator
 
 from . import duct_chain_analysis as analysis
 from .duct_fitting_chain import shape_hash
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from .duct_transition_quantities import QUANTITIES as TRANSITION_QUANTITIES, ANGLE_QUANTITIES
 from .duct_elbow_quantities import QUANTITIES as ELBOW_QUANTITIES

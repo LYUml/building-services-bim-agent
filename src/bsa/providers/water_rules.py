@@ -1,6 +1,6 @@
 """Trusted dispatch adapter around the existing saved-water jurisdiction consumer."""
 from pathlib import Path
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 
 CAPABILITY='regulation.water.saved-native'

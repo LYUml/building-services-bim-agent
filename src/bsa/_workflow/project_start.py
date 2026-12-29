@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workflow_draft import draft
 from .work_plan_review import template
 from .workspace import intake_output

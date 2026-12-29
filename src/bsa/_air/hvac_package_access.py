@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 from . import hvac_project,hvac_package,workflow
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def prepare(plan,out,**settings):

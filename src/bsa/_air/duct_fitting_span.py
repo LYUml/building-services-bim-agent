@@ -14,7 +14,7 @@ import ifcopenshell.util.system as system
 import ifcopenshell.validate
 import numpy as np
 
-from .cli import digest
+from .source_refs import file_hash as digest
 from . import rectangular_geometry as rectangular
 from . import rectangular_tee as tee
 from . import rectangular_transition as transition

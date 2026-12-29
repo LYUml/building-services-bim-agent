@@ -300,7 +300,7 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
         from unittest.mock import patch
         from pypdf import PdfWriter
         from pypdf.generic import DecodedStreamObject
-        from bsa.cli import run as electrical_run
+        from bsa.electrical_project import run as electrical_run
         from bsa.workflow import execute
         with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:
             root=Path(folder)
@@ -317,7 +317,7 @@ class MCPServerTests(unittest.IsolatedAsyncioTestCase):
                 page.replace_contents(content)
                 with (out/'controlled-rendering-fixture.pdf').open('wb') as stream:writer.write(stream)
                 return result
-            with patch('bsa.cli.run',side_effect=controlled_producer):
+            with patch('bsa.electrical_project.run',side_effect=controlled_producer):
                 execute(root/'delivery-plan.json',root/'execution')
             await self.check_recorded_pdf(root,'delivery-plan.json','execution','preview')
 

@@ -6,7 +6,7 @@ import platform
 from pathlib import Path
 import subprocess
 import sys
-from ..cli import digest
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 
 ROOT=Path(__file__).resolve().parents[3]
@@ -14,7 +14,7 @@ CAPABILITY='analysis.water.steady-graph'
 PAYLOAD='bsa.water-graph/1'
 DESCRIPTION=dict(id='wntr.epanet-steady',version='1.5.0',license='BSD-3-Clause')
 ACCEPTANCE_SCOPE='Declared steady water/circulation graph only;native routing,fluid/demand/curve applicability,products,power,controls and jurisdiction/full design acceptance remain separate'
-METHODS=('epanet.py','epanet_energy.py','engine.py','cli.py')
+METHODS=('epanet.py','epanet_energy.py','engine.py','source_refs.py')
 
 
 def native_library():

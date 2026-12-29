@@ -1,7 +1,7 @@
 """Recheck a saved straight circular IFC route before fresh hydraulic analysis."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network_binding import prepare,reconcile
 from .ifc_drawing import extract

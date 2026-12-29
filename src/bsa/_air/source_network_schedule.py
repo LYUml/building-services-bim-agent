@@ -7,7 +7,7 @@ from pathlib import Path
 import ifcopenshell
 import ifcopenshell.util.element as element
 from . import source_fitting_data as fitting
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

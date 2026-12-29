@@ -14,7 +14,7 @@ from .cad_ifc import mass_properties, mesh_properties, compare
 from .cad_intake import METRES_PER_UNIT
 from .product_ports import mesh, frame
 from .tee_geometry import stable_guid, placement_matrix
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 

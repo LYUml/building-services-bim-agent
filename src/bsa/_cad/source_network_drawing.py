@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import numpy as np
 from shapely import Polygon,union_all
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 from . import source_network_analysis as analysis
 

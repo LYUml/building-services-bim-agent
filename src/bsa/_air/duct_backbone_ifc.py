@@ -3,7 +3,7 @@ import argparse
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from . import bim,rectangular_geometry,circular_geometry
 from .duct_junction_review import from_workflow
 from .duct_system_paths import calculate as source_paths

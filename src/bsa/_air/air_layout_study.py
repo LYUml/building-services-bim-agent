@@ -8,7 +8,7 @@ from pathlib import Path
 from shapely.geometry import Point,LineString,box,shape
 from shapely.ops import nearest_points
 from .air_allocation import prepare,reference_files
-from .cli import digest
+from .source_refs import file_hash as digest
 from .terminal_throw import evaluate,positive
 
 COINCIDENCE_M=1e-7

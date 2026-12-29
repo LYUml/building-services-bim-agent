@@ -1,7 +1,8 @@
 """Common inventory of source-linked host requirements;never infer source meaning."""
 from bsa import module_source
 from pathlib import Path
-from ..cli import digest
+from ..workflow_methods import method_paths as workflow_methods
+from ..source_refs import file_hash as digest
 from ..module_contract import read_json
 
 CAPABILITY='requirements.source-inventory'
@@ -16,10 +17,10 @@ def validate_request(request):
 
 
 def inventory(request,plan_path):
-    from ..workflow import validate_plan,plan_documents
-    from ..modules import ROOT
+    from ..workflow_validation import validate_plan
+    from ..workflow_sources import plan_documents
     plan_path=Path(plan_path).resolve();plan,inputs=validate_plan(plan_path)
-    methods={module_source(n) for n in ('workflow.py','documents.py','engine.py','cli.py')}
+    methods=workflow_methods() | {module_source(n) for n in ('documents.py','engine.py')}
     pins={str(p.resolve()):digest(p) for p in {*inputs,plan_path,*methods}}
     documents=plan_documents(plan_path.parent,plan)
     payload=dict(schema=PAYLOAD,coordinate_frame=request['coordinate_frame'],source_plan_sha256=digest(plan_path),

@@ -4,7 +4,7 @@ import json
 import math
 import uuid
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from . import circular_geometry as circular
 from . import circular_elbow as elbow

@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import json
 from xml.sax.saxutils import escape
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 class Parser(HTMLParser):

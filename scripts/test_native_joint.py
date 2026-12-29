@@ -8,7 +8,7 @@ import ezdxf
 import numpy as np
 from bsa.cad_joint import native, run
 from bsa.native_cad import DEFAULT_EXE, lisp_string as q
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 
 
 def main(out, exe=DEFAULT_EXE):

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import shutil
 import ifcopenshell
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.network_binding import _prepare
 from bsa.rectangular_binding import inspect_saved
 from bsa.rectangular_network import run as analyse

@@ -1,7 +1,7 @@
 """Saved IFC PTAC identity/rating binding and property-only result revision."""
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 
 PSET='BSA_PTACSimulation'

@@ -9,7 +9,7 @@ from ezdxf import bbox
 
 from . import drawing_document as drawing, workspace
 from .cad_overlay import equivalent
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def upstream():

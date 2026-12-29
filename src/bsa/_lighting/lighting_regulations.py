@@ -3,7 +3,7 @@ import argparse
 import copy
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .coordination import compile_model
 from .engine import calculate, ProjectError
 from .regulations import evaluate,source_paths

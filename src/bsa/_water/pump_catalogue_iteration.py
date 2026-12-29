@@ -5,7 +5,7 @@ from pathlib import Path
 
 from . import catalogue_iteration as iteration,catalogue_iteration_verify,delivery,pump
 from . import rectangular_fan_selection as preference,pump_electrical,engine
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .workspace import allowed

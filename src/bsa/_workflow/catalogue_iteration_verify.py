@@ -3,7 +3,7 @@ from bsa import module_source
 from pathlib import Path
 from . import catalogue_iteration as iteration
 from . import delivery,modules,workflow,workflow_status
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .module_contract import read_json
 from .workspace import allowed

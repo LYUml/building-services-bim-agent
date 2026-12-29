@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import uuid
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .three_phase import ROOT
 from .workspace import allowed

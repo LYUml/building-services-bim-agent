@@ -6,7 +6,7 @@ import math
 import numpy as np
 from pathlib import Path
 from scipy.optimize import brentq
-from .cli import digest
+from .source_refs import file_hash as digest
 from .tee_pressure import run as pressure
 
 

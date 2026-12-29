@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import shutil
 from run_rectangular_hk_fan_demo import stage,ROOT
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.workflow import execute
 from bsa.workflow_status import diagnose
 

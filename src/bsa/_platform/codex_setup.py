@@ -9,7 +9,7 @@ import sys
 import tempfile
 import tomllib
 from . import workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 from .host_runtime import PATH_ARGUMENTS
 
 SERVER='building_services'

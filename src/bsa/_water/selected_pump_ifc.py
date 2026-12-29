@@ -3,7 +3,7 @@ import argparse
 import copy
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .ifc_circulation_checks import verify_producer
 from .circulation_pump_design import selected_input

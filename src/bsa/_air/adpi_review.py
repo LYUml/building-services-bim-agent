@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workflow import verify
 from .adpi_screen import screen
 

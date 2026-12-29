@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import ezdxf
 from .air_terminal_drawing import inspect
 from .cad_intake import METRES_PER_UNIT
-from .cli import digest
+from .source_refs import file_hash as digest
 from .duct_sheet import snapshot
 
 

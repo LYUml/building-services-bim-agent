@@ -1,7 +1,7 @@
 """Exact installed-method evidence exceptions; never project workspace access."""
 import importlib.metadata
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

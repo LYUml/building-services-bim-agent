@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import shutil
 
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.regulation_coverage import run as coverage
 from bsa.workflow import execute, passages, verify
 

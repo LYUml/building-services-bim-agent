@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .energy_completion import inspect as inspect_completion
 

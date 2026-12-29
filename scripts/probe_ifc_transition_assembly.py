@@ -14,7 +14,7 @@ import numpy as np
 import manifold3d as m
 
 from probe_ifc_transition_wall import run as wall_probe
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa import rectangular_geometry as rectangular
 from bsa.circular_geometry import frame,verify_closed_wall
 from bsa.solid_clash import from_mesh

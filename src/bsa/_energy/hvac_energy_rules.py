@@ -1,7 +1,7 @@
 """Bind saved HVAC rule checks to both variants of a completed design-day run."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .energy_completion import inspect
 from .hvac_idf_rules import run as check_idf

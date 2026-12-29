@@ -2,7 +2,7 @@
 import argparse
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .plumbing_pump_binding import run as check
 from .regulations import source_paths

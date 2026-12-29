@@ -8,7 +8,7 @@ import ezdxf
 import ifcopenshell
 import ifcopenshell.util.system as system
 import ifcopenshell.util.placement as placement
-from .cli import digest
+from .source_refs import file_hash as digest
 from .tee_assembly import verify
 from .tee_geometry import placement_matrix
 

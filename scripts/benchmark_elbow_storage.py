@@ -9,7 +9,7 @@ from unittest.mock import patch
 import ifcopenshell
 from ifcopenshell.util.shape_builder import ShapeBuilder
 from bsa import bim,circular_elbow
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.workspace import ROOT
 
 

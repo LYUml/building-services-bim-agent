@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.workflow import execute,validate_plan,passages
 from bsa.workflow_status import diagnose
@@ -30,8 +30,8 @@ class WorkflowGateTests(unittest.TestCase):
 
     def test_pending_gate_skips_adapter_and_diagnoses_transitive_root(self):
         self.save()
-        from bsa.cli import run
-        with patch('bsa.cli.run',wraps=run) as adapter:
+        from bsa.electrical_project import run
+        with patch('bsa.electrical_project.run',wraps=run) as adapter:
             r=execute(self.path,self.root/'run')
         self.assertEqual(adapter.call_count,1)
         self.assertEqual(r['tasks']['independent']['status'],'pass')
@@ -61,12 +61,12 @@ class WorkflowGateTests(unittest.TestCase):
     def test_source_change_between_tasks_prevents_later_adapter_calls(self):
         self.plan['tasks'][0]=dict(id='check',kind='electrical',project='project.json')
         self.save()
-        from bsa.cli import run
+        from bsa.electrical_project import run
         def changed(*args,**kwargs):
             result=run(*args,**kwargs)
             path=self.root/'project.json';path.write_bytes(path.read_bytes()+b' ')
             return result
-        with patch('bsa.cli.run',side_effect=changed) as adapter:
+        with patch('bsa.electrical_project.run',side_effect=changed) as adapter:
             with self.assertRaisesRegex(ProjectError,'source inputs changed'):execute(self.path,self.root/'run')
         self.assertEqual(adapter.call_count,1)
         report=json.loads((self.root/'run/workflow.json').read_text())

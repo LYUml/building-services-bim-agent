@@ -7,7 +7,7 @@ from . import source_network_analysis as network, source_fitting_data as fitting
 from . import workspace
 from . import source_network_delivery as delivery
 from .artifact_access import LIMIT
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 def summary(out, record, data):

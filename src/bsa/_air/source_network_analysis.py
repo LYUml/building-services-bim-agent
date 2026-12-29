@@ -16,7 +16,7 @@ from . import duct_equivalent,interface_contacts,rectangular_transition as trans
 from . import rectangular_cross as cross,rectangular_cross_transitions as cross_composition
 from . import compound_junction
 from .tee_geometry import stable_guid
-from .cli import digest
+from .source_refs import file_hash as digest
 from .workspace import allowed
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 from .kselect.core import KSelectError, PerformanceRequest, verify_report
 
 from . import drawing_document, workspace
-from .cli import digest
+from .source_refs import file_hash as digest
 
 
 PIN = "3eecd3710e976927c4b7c639900e833d12150453"

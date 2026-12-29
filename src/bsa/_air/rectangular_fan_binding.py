@@ -1,7 +1,7 @@
 """Source/native rectangular path verification before fixed-speed fan intersection."""
 import json
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .rectangular_binding import verified_study
 from .rectangular_fan import run as solve

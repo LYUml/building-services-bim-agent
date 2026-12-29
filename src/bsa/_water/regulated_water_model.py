@@ -4,7 +4,7 @@ import copy
 import json
 import math
 from pathlib import Path
-from .cli import digest
+from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .network_model_design import prepare,filter_geometry,resize,verify_saved,verify_identities
 from .network_binding import run as coordinate

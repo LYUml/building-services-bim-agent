@@ -8,7 +8,7 @@ import ifcopenshell.api as api
 import ifcopenshell.validate
 from ifcopenshell.util.shape_builder import ShapeBuilder
 import numpy as np
-from bsa.cli import digest
+from bsa.source_refs import file_hash as digest
 from bsa.engine import ProjectError
 from bsa.three_phase import prepare,fields,ROOT
 from bsa.three_phase_ifc import inspect
