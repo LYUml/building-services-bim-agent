@@ -125,6 +125,11 @@ def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw
     evaluator = _evaluator(spec, files, radiance_bin)
     validate(spec["policy"], evaluator)
     validate_workers(spec["policy"], workers)
+    share = spec["policy"]["search"]["method"] == "factored"
+    if share:
+        from . import factored
+
+        factored.validate(spec["evaluator"], evaluator)
     manifest = root / "manifest.json"
     if verify:
         if not root.is_dir() or manifest.is_symlink() or not manifest.is_file():
@@ -143,21 +148,35 @@ def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw
                 dump_json(root / "interrupted.json", dict(id=uid, choices=choices, error=str(exc)))
             raise
 
-    with evaluation(evaluator, root, verify, workers) as action:
-        result = solve(spec["policy"], evaluator, evaluate)
+    mapping = None
+    if share:
+        try:
+            result, mapping = factored.execute(spec["policy"], evaluator, root, verify, workers, sources)
+        except Exception as exc:
+            if not verify:
+                dump_json(root / "interrupted.json", dict(stage="factored", error=str(exc)))
+            raise
+    else:
+        with evaluation(evaluator, root, verify, workers) as action:
+            result = solve(spec["policy"], evaluator, evaluate)
     result.update(schema="bsa.optimization-result/1", evaluator=spec["evaluator"],
                   inputs=sources, policy=spec["policy"])
-    replayed = len(result["candidates"])
-    if not verify:
-        replayed = 0
+    replayed = len(result["candidates"]) if verify else 0
+    if not verify or share:
         for row in result["candidates"]:
             if row["id"] in (result["baseline_id"], result["selected_id"]):
-                trial = evaluator.verify(row["choices"], root / row["id"])
+                path = root / row["id"]
+                if share and not verify:
+                    # These two complete, direct models are independent of the
+                    # shared thermal jobs and use the actual chosen IFC each time.
+                    evaluator.evaluate(row["choices"], path)
+                trial = evaluator.verify(row["choices"], path)
                 _same(assess(spec["policy"], evaluator.units, trial), row["failures"], "replay checks")
                 _same(trial["metrics"], row["metrics"], "replay metrics")
-                replayed += 1
+                if not verify:
+                    replayed += 1
     report = root / "report.html"
-    html = render(result).encode("utf-8")
+    html = render(result, mapping).encode("utf-8")
     if verify:
         _same(load_json(ledger), result, "search history or front")
         if report.read_bytes() != html:
@@ -171,7 +190,10 @@ def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw
         _same(receipt, saved, "artifacts during replay")
     else:
         dump_json(manifest, receipt)
-    return _summary(result, replayed)
+    summary = _summary(result, replayed)
+    if mapping:
+        summary.update(factorization=mapping["counts"], evidence_map="factorization.json")
+    return summary
 
 
 def run(problem, out, **inputs):

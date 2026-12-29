@@ -102,7 +102,7 @@ function show(row){
   line(table,[unit(k),fmt(b),fmt(n),fmt(n-b)]);
  }
  $("errors").textContent=row.failures.join(" · ");
- const files=$("artifacts");files.replaceChildren();
+ const files=$("artifacts");files.replaceChildren();/* shared links */
  function link(name,path){node(files,"a",name).href=row.id+"/"+path}
  if(["air","coupled"].includes(r.evaluator)){link("IFC","model.ifc");link("Pressure","pressure.json")}
  if(["annual","coupled"].includes(r.evaluator)){const prefix=r.evaluator==="annual"?"":"annual/";link("Annual results",prefix+"result.json");link("Hourly CSV",prefix+"hourly.csv")}
@@ -122,5 +122,5 @@ function ledger(){
   node(cells[0],"button",row.id).onclick=()=>{show(row);$("inspect").scrollIntoView({block:"center"})};
  }
 }
-$("filter").onchange=ledger;$("reset").onclick=()=>show(selected||base);ledger();show(focus);
+/* shared summary */$("filter").onchange=ledger;$("reset").onclick=()=>show(selected||base);ledger();show(focus);
 </script></html>

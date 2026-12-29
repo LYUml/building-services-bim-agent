@@ -225,6 +225,75 @@ def air(folder, spec, row):
             near((min if i == 1 else max)(p[i] for p in results), metrics[key], key)
 
 
+class Shared:
+    """Audit physical jobs once and the joins for every logical combination."""
+
+    def __init__(self, root, spec, report):
+        self.root, self.spec, self.report = root, spec, report
+        self.catalogue = read(root / "factorization.json")
+        self.air, self.years, self.lights = {}, {}, {}
+        require(set(self.catalogue["assignments"]) == {r["id"] for r in report["candidates"]},
+                "Incomplete assignments")
+
+    def trial(self, row):
+        x, metrics = row["choices"], row["metrics"]
+        pair = self.catalogue["assignments"][row["id"]]
+        a, y = pair["air"], pair["annual"]
+        task = self.catalogue["annual"][y]
+        supply = self.root / "air" / a
+        folder = self.root / "annual" / y
+        system = {k: v for k, v in x.items() if k.startswith("duct.") or k == "fan_control"}
+        if a not in self.air:
+            air(supply, self.spec, row)
+            self.air[a] = system, read(supply / "pressure.json")
+        selected, network = self.air[a]
+        require(system == selected, "Air assignment changed")
+        if y not in self.years:
+            annual(folder, metrics, residential=False)
+            source = read(folder / "source.json")
+            with (self.root / "air" / task["air"] / "model.ifc").open("rb") as f:
+                require(hashlib.file_digest(f, "sha256").hexdigest() == source["geometry_source"]["ifc_sha256"],
+                        "Different representative IFC")
+            require(task["controls"] == source["choices"], "Different representative controls")
+            self.years[y] = source, read(folder / "result.json")
+        source, year = self.years[y]
+        building = source["project"]["building"]
+        fan = building["operation"]["ventilation"]
+        require(fan["fan_pressure_rise_pa"] == task["rise_pa"] == metrics["fan_pressure_pa"]
+                and fan["fan_total_efficiency"] == self.spec["air"]["fan"]["efficiency"],
+                "Different annual fan inputs")
+        for key, field in (("heating", "heating_setpoint_c"), ("cooling", "cooling_setpoint_c"),
+                           ("lighting", "baseline_lighting_w_m2")):
+            require(building[field] == source["configuration"]["options"][key][x[key]],
+                    "Different annual operating conditions")
+        light = dict(metrics={}, failures=[])
+        if "optics" in self.report["inputs"]:
+            layout = x["lighting"]
+            if layout not in self.lights:
+                n = self.report["variables"]["lighting"].index(layout) + 1
+                optics_dir = self.root / "lighting" / f"L{n:03d}"
+                optics(optics_dir, metrics)
+                self.lights[layout] = read(optics_dir / "summary.json")
+            light = self.lights[layout]
+            require(building["baseline_lighting_w_m2"] == light["metrics"]["lighting_density_w_m2"],
+                    "Lighting load differs from optical result")
+        require(metrics == network["metrics"] | year["metrics"] | light["metrics"], "Different shared metrics")
+        if row["id"] in (self.report["baseline_id"], self.report["selected_id"]):
+            direct = self.root / row["id"]
+            air(direct, self.spec, row)
+            annual(direct / "annual", metrics, residential=False)
+            require(read(direct / "annual/result.json")["metrics"] == year["metrics"],
+                    "Direct native result disagrees with shared annual request")
+        return network["failures"] + year["failures"] + light["failures"]
+
+    def verify(self):
+        counts = dict(joint_trials=len(self.report["candidates"]), air_designs=len(self.air),
+                      air_passing=sum(not v["failures"] for _, v in self.air.values()),
+                      annual_requests=len(self.years), optical_layouts=len(self.lights))
+        require(counts == self.catalogue["counts"], "Incorrect numbers of shared jobs")
+        require(set(self.years) == set(self.catalogue["annual"]), "Unreferenced annual jobs")
+
+
 def check(root, problem):
     report = read(root / "search.json")
     spec = read(problem)
@@ -238,6 +307,7 @@ def check(root, problem):
     require(total == report["space_size"] and (len(points) == total) == report["search_complete"], "Coverage")
     require(report["baseline_id"] == cases[0]["id"], "Unexpected baseline")
     goals = spec["policy"]["objectives"]
+    shared = Shared(root, spec, report) if spec["policy"]["search"]["method"] == "factored" else None
     feasible = {}
     for i, row in enumerate(cases, 1):
         require(row["id"] == f"C{i:05d}", "Unexpected trial identity")
@@ -245,13 +315,13 @@ def check(root, problem):
         require(set(row["choices"]) == set(domain) and all(
             row["choices"][k] in values for k, values in domain.items()), "Off-grid candidate")
         m = row["metrics"]
-        if "fan_pressure_pa" in m:
+        if not shared and "fan_pressure_pa" in m:
             air(folder, spec, row)
-        if "electricity_kwh" in m:
+        if not shared and "electricity_kwh" in m:
             residential = spec["evaluator"] == "roomair"
             target = {"roomair": "base", "annual": ".", "coupled": "annual"}[spec["evaluator"]]
             annual(folder / target, m, residential=residential)
-        if "minimum_lux" in m:
+        if not shared and "minimum_lux" in m:
             n = domain["lighting"].index(row["choices"]["lighting"]) + 1
             optics(root / "lighting" / f"L{n:03d}", m)
         require(row["feasible"] == (not row["failures"]), "Inconsistent feasible flag")
@@ -262,6 +332,8 @@ def check(root, problem):
                 violations.append(f"constraint[{j}] {c['metric']} {c['op']} {c['value']} {c['unit']}")
         if violations:
             require(row["failures"][-len(violations):] == violations, "Unreported policy failure")
+        if shared:
+            require(shared.trial(row) + violations == row["failures"], "Mismatched shared checks")
         if spec["evaluator"] == "roomair":
             expected = dwelling(folder, row, report["inputs"]) + violations
             require(expected == row["failures"], "Incorrect dwelling exclusion")
@@ -270,6 +342,8 @@ def check(root, problem):
              row["score"], "weighted score")
         if row["feasible"]:
             feasible[row["id"]] = signed
+    if shared:
+        shared.verify()
     weights = [g["weight"] / g["scale"] for g in goals.values()]
 
     def rank(key):

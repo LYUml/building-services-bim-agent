@@ -71,19 +71,24 @@ class Coupled:
 
             self.units.update(UNITS)
 
+    def thermal_config(self, path, rise):
+        """Bind the same measured geometry and pressure for direct and factored runs."""
+        config = deepcopy(self.config)
+        building = config["project"]["building"]
+        ventilation = building["operation"]["ventilation"]
+        ventilation.update(fan_pressure_rise_pa=rise,
+                           fan_total_efficiency=self.air.config["fan"]["efficiency"],
+                           source=ventilation["source"] + " " + self.basis)
+        config["binding"] = _binding(path, self.zones, building["north_axis_deg"], self.basis)
+        return config
+
     def _trial(self, candidate, folder, verify):
         keys(candidate, self.variables, "Joint candidate")
         x = {k: candidate[k] for k in self.air.variables}
         y = {k: candidate[k] for k in candidate.keys() - x.keys()}
         air = (self.air.verify if verify else self.air.evaluate)(x, folder)
-        config = deepcopy(self.config)
-        building = config["project"]["building"]
-        ventilation = building["operation"]["ventilation"]
-        ventilation.update(fan_pressure_rise_pa=air["metrics"]["fan_pressure_pa"],
-                           fan_total_efficiency=self.air.config["fan"]["efficiency"],
-                           source=ventilation["source"] + " " + self.basis)
         path = folder / "model.ifc"
-        config["binding"] = _binding(path, self.zones, building["north_axis_deg"], self.basis)
+        config = self.thermal_config(path, air["metrics"]["fan_pressure_pa"])
         annual = annual_evaluator.build(config, **self.host, model=path)
         light = (self.optics.check(y["lighting"], folder.parent, verify)
                  if self.optics else dict(metrics={}, failures=[]))

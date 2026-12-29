@@ -47,11 +47,12 @@ def validate(policy, evaluator):
     size = prod(len(options) for options in space.values())
     search = keys(policy["search"], ("method", "max_evaluations"), "Search")
     budget = search["max_evaluations"]
-    if type(budget) is not int or not 1 <= budget <= 10000:
-        raise ValueError("Expected an evaluation budget from 1 to 10000")
-    if search["method"] not in ("exact", "adaptive"):
-        raise ValueError("Use exact or adaptive search")
-    if search["method"] == "exact" and size > budget:
+    maximum = 50000 if search["method"] == "factored" else 10000
+    if type(budget) is not int or not 1 <= budget <= maximum:
+        raise ValueError(f"Expected an evaluation budget from 1 to {maximum}")
+    if search["method"] not in ("exact", "adaptive", "factored"):
+        raise ValueError("Use exact, adaptive or factored search")
+    if search["method"] != "adaptive" and size > budget:
         raise ValueError(f"Exact search needs {size} evaluations, above budget {budget}")
     units = table(evaluator.units, "metric units")
     for unit in units.values():

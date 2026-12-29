@@ -120,12 +120,16 @@ def exact_trials(evaluator):
 def solve(policy, evaluator, evaluate=None):
     """Use an explicit evaluation callback for disk evidence or replay, if supplied."""
     size = validate(policy, evaluator)
-    goals = sorted(policy["objectives"].items())
     search = policy["search"]
-    adaptive = search["method"] == "adaptive"
+    return _sweep(policy, evaluator, evaluate, size, search["max_evaluations"], search["method"] == "adaptive")
+
+
+def _sweep(policy, evaluator, evaluate, size, budget, adaptive):
+    """Shared traversal for validated new runs and bounded, already-recorded observations."""
+    goals = sorted(policy["objectives"].items())
     stream, schedule, variables = _schedule(evaluator, len(goals) if adaptive else None)
     rows, front = [], Frontier()
-    limit = min(size, search["max_evaluations"])
+    limit = min(size, budget)
     for uid, choices, point, parent in itertools.islice(schedule, limit):
         result = (evaluate(uid, choices.copy()) if evaluate is not None
                   else evaluator.evaluate(choices.copy()))

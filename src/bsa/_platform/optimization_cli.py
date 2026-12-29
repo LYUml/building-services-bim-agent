@@ -20,7 +20,7 @@ def configure(sub):
     cmd.add_argument("--optics", type=Path, help="Replace template LPD with checked fixture layouts")
     cmd.add_argument("--ies", type=Path, help="Supply the fixture photometry for --optics")
     cmd.add_argument("--radiance-bin", type=Path, help="Host Radiance binaries for --optics")
-    cmd.add_argument("--workers", type=int, default=1, help="1 to 8 processes for independent exact trials")
+    cmd.add_argument("--workers", type=int, default=1, help="1 to 8 processes for exact or factored trials")
     target = cmd.add_mutually_exclusive_group(required=True)
     target.add_argument("--out", type=Path, help="New directory for candidate evidence")
     target.add_argument("--verify", type=Path, help="Recompute every candidate of a saved study")

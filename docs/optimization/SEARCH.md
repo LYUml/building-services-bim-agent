@@ -20,6 +20,10 @@ by evaluation order. Record the decision basis explicitly. The selected point
 is a preference, not an approval or a universal optimum.
 
 * **Exact** visits the finite product once and refuses an inadequate budget.
+* **Factored** visits the same finite product with the fixed-intake coupled
+  evaluator. It shares identical annual requests across duct and lighting
+  choices. Independent pressure, geometry and illuminance failures still
+  apply to each decision. See [the replay contract](STUDIES.md#sharing-identical-annual-inputs).
 * **Adaptive** expands one-step neighbours in the supplied option order. It
   favours fewer violations and rotates between the weighted preference and each
   individual objective. A rejected point remains eligible as a parent to reach

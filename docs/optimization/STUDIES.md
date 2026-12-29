@@ -46,7 +46,7 @@ Restart an existing server after updating the installation.
 Run `bsa optimize @joint @annual @light --workers 3 --out runs/parallel`
 to evaluate up to three designs at a time. The same flag works on
 `--verify`. Both MCP operations accept the optional integer `workers`.
-The default is one. Exact studies allow one to eight worker processes.
+The default is one. Exact and factored studies allow one to eight worker processes.
 Adaptive studies use one because the next move depends on the previous
 result. A problem document cannot increase concurrency.
 
@@ -57,6 +57,43 @@ before starting workers. Verification can use a different worker count.
 Retain sufficient space for the native files from every trial and memory
 for each active engine. Python callers using multiple workers must guard
 their entry point with `if __name__ == "__main__":` for spawned processes.
+
+### Sharing identical annual inputs
+
+[Independent sizing](../../examples/optimization/branches.json) offers four
+diameters on each of five existing duct segments. With three lighting layouts
+and two settings for each thermostat, this gives 12,288 decisions. The supply
+tree, delivered flows, pressure control rule and building remain fixed.
+
+```powershell
+$branches = @('examples/optimization/branches.json','--model','examples/optimization/supply.json')
+bsa optimize @branches @annual @light --workers 4 --out runs/branches
+bsa optimize @branches @annual @light --workers 4 --verify runs/branches
+```
+
+The `factored` method requires the coupled evaluator. It saves an IFC and
+pressure calculation per distinct air design under `air/`, a Radiance study
+per specified layout under `lighting/` when applicable, and one run per
+distinct thermal request under `annual/`. Follow each trial's two references
+in `factorization.json` and the lighting choice in `search.json`. The annual
+file may name another IFC with the same thermal inputs. Resolve the actual
+ducts from the trial's **air** reference.
+
+Each IFC is reopened and bound to the thermal rooms. Deduplication compares
+canonical bytes of the resolved project, geometry, temperature band, engine
+and weather hashes. Only the referenced IFC file identity is stripped from
+the tagged geometry provenance. Room IDs, measured geometry, lighting loads,
+schedules, fan pressure and efficiency must agree exactly. There is no
+pressure rounding. The fixed intake delivers the same room flows regardless
+of duct size. Duct heat exchange and leakage are outside this model.
+
+The baseline and selected design also have independent, direct runs using
+their own IFCs. Verification rebuilds the entire assignment, checks the native
+jobs, combines all findings, and compares the direct runs. The trial count
+includes combinations rejected by any check. `recalculated_count` counts
+logical decisions. The `factorization` summary gives the separate model counts.
+Budgets allow up to 50,000 combinations, 10,000 air designs and 10,000
+different annual requests. Ordinary exact and adaptive runs allow 10,000 trials.
 
 ## Inspect a result
 

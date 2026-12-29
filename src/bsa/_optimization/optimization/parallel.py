@@ -12,12 +12,12 @@ from .search import exact_trials
 def validate_workers(policy, workers):
     if type(workers) is not int or not 1 <= workers <= 8:
         raise ValueError("Use 1 to 8 optimization workers")
-    if workers > 1 and policy["search"]["method"] != "exact":
+    if workers > 1 and policy["search"]["method"] == "adaptive":
         raise ValueError("Multiple workers require exact search. Adaptive choices depend on feedback")
 
 
 @contextmanager
-def evaluation(evaluator, root, verify, workers):
+def evaluation(evaluator, root, verify, workers, *, jobs=None):
     action = evaluator.verify if verify else evaluator.evaluate
     if workers == 1:
         yield action
@@ -30,7 +30,7 @@ def evaluation(evaluator, root, verify, workers):
         for layout in optics.scenes:
             optics.check(layout, root, verify)
 
-    requested = exact_trials(evaluator)
+    requested = iter(jobs) if jobs is not None else exact_trials(evaluator)
     pending = deque()
     pool = ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn"))
 

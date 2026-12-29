@@ -2,7 +2,8 @@
 
 from math import comb
 
-from .search import solve
+from .policy import validate
+from .search import _sweep
 
 
 def _chance(total, count, successes):
@@ -20,7 +21,9 @@ def compare(saved, domain, policy, ranked, budget):
     """Reveal one result per request. The full front is used only for scoring afterwards."""
     if not saved["search_complete"]:
         raise ValueError("A complete catalogue is required to measure a limited search")
-    total = saved["space_size"]
+    total = validate(policy, domain)
+    if total != saved["space_size"] or total != len(saved["candidates"]):
+        raise ValueError("Search coverage differs from the recorded catalogue")
     if type(budget) is not int or not 1 <= budget <= total:
         raise ValueError(f"Use a benchmark budget from 1 to {total}")
     names = sorted(domain.variables)
@@ -38,7 +41,7 @@ def compare(saved, domain, policy, ranked, budget):
         # current policy adds only the new constraints, including in feedback.
         return dict(metrics=row["metrics"], failures=row["failures"], details={})
 
-    limited = solve(dict(policy, search=dict(method="adaptive", max_evaluations=budget)), domain, observe)
+    limited = _sweep(policy, domain, observe, total, budget, adaptive=True)
     front = {row["id"] for row in ranked}
     best = ranked[0] if ranked else None
     optimal = {row["id"] for row in ranked if row["score"] == best["score"]}

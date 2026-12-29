@@ -19,7 +19,7 @@ def register(server, host: Session):
         problem: str, out: str, model: str | None = None, annual: str | None = None, epw: str | None = None,
         optics: str | None = None, ies: str | None = None, workers: int = 1,
     ) -> dict[str, Any]:
-        """Retain all trials and replay the baseline and selection. Only exact searches allow 2 to 8 workers."""
+        """Retain all trials and replay the baseline and selection. Exact and factored searches allow 1 to 8 workers."""
         return host.invoke("bsa.optimization.study.run", host.local(problem), host.local(out), workers=workers,
                            **inputs(model, annual, epw, optics, ies))
 
@@ -28,7 +28,7 @@ def register(server, host: Session):
         problem: str, run_dir: str, model: str | None = None, annual: str | None = None, epw: str | None = None,
         optics: str | None = None, ies: str | None = None, workers: int = 1,
     ) -> dict[str, Any]:
-        """Recompute all trials and check the saved front. Only exact searches allow 2 to 8 workers."""
+        """Recompute all trials and check the saved front. Exact and factored searches allow 1 to 8 workers."""
         return host.invoke("bsa.optimization.study.verify", host.local(problem), host.local(run_dir), workers=workers,
                            **inputs(model, annual, epw, optics, ies))
 
