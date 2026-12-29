@@ -173,6 +173,13 @@ schedule page holds up to eight rooms. Page numbers in the footer belong
 to the drawing number. PDF positions in `rooms.csv` and `index.json` start
 at one and refer to the combined file.
 
+The annual M-001 schedule preserves the actual setpoint, including 24.75°C
+in a [zoned control comparison](../../benchmarks/optimization/README.md#value-of-separate-controls).
+For a previously drawn schedule, check the C SET and H SET columns against
+`book/rooms.csv` before use. If a command was rounded to a different
+temperature, issue a new book from the verified candidate into a fresh
+directory. Confirm on site that the controller supports the required steps.
+
 | Drawing | How to read it |
 | --- | --- |
 | M-001 | Start with the room index. Click the zone for M-002, the plan reference for the first enlarged plan, or the section number for the cut. Compare thermal duty, setpoints, annual coil energy and awake hours. Electrical totals cover all selected rooms. |

@@ -85,8 +85,9 @@ def duty(r):
         kw("required_heating_w"),
         kw("rated_heating_w"),
         "PASS" if d["capacity_pass"] else "FAIL",
-        f"{d['cool_c']:.1f}",
-        f"{d['heat_c']:.1f}",
+        # Keep the actual command (including quarter degrees) in the issued table.
+        str(float(d["cool_c"])),
+        str(float(d["heat_c"])),
         f"{d['cooling_thermal_kwh']:,.1f}",
         f"{d['heating_thermal_kwh']:,.1f}",
     )

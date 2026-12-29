@@ -134,6 +134,14 @@ MCP and direct inspection agreed. The separate [control checker](../benchmarks/o
 uses zone temperatures to compare matched studies independently of the
 optimizer's option IDs.
 
+The [annual room schedule](energy/ROOMAIR_DELIVERY.md) reuses the existing
+drawing and verification workflow. It now prints the recorded control
+values without rounding a quarter-degree setpoint to one decimal place.
+For the C01390 example the seven room values agreed across the input
+schedule, result table, editable DXF and combined A3 PDF. The five rooms
+at 24.75°C retained that setting. Tests also preserve the original
+whole-degree and one-decimal labels. This change adds no new dependency.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

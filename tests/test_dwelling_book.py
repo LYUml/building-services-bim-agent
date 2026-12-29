@@ -5,7 +5,7 @@ from math import dist
 
 import ezdxf
 import pytest
-from bsa.dwelling_sheets import LAYERS, Room, navigation, section
+from bsa.dwelling_sheets import LAYERS, Room, navigation, section, selection
 from bsa.readback.codec import load_json
 from bsa.sheet_templates import Register, binding
 from bsa.sheet_templates.canvas import dimension_text
@@ -19,6 +19,19 @@ from bsa.roomair.projection import audit, storeys
 
 pytest.importorskip("reportlab")
 pypdf = pytest.importorskip("pypdf")
+
+
+@pytest.mark.parametrize("cool,heat,labels", [
+    (24.75, 22.25, ("24.75", "22.25")),
+    (24, 23, ("24.0", "23.0")),
+    (24.5, 22.8, ("24.5", "22.8")),
+])
+def test_selection_preserves_control_commands_and_original_whole_degree_format(cool, heat, labels):
+    from types import SimpleNamespace
+
+    values = dict(required_cooling_w=1300, rated_cooling_w=2400, required_heating_w=1200, rated_heating_w=3300,
+                  capacity_pass=True, cool_c=cool, heat_c=heat, cooling_thermal_kwh=760, heating_thermal_kwh=1140)
+    assert selection.duty(SimpleNamespace(zone="Z001", performance=values))[6:8] == labels
 
 
 @pytest.fixture
