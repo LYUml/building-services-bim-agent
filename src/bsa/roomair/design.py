@@ -12,6 +12,7 @@ from bsa.field.design import files
 from .survey import prepare, flatten
 from . import capacity, placement, products
 from .placement import positions as positions
+from .setpoints import cooling as cooling, heating as heating
 
 
 def duty(r, b, *, central_outdoor=False):
@@ -26,7 +27,7 @@ def duty(r, b, *, central_outdoor=False):
     m = a * r["h"] * params["ach"] * params["rho"] / 3600
     ua += m * params["cp"]
     sens = (
-        ua * (params["hot_c"] - params["cool_c"])
+        ua * (params["hot_c"] - cooling(r, b))
         + a * params["internal_w_m2"]
         + gl * params["solar_glass_w_m2"]
     )
@@ -51,12 +52,6 @@ def duty(r, b, *, central_outdoor=False):
     return dict(
         sensible_w=sens, latent_w=wet, cooling_w=sens + wet, heating_w=heat, **evidence
     )
-
-
-def heating(room, b):
-    if "_room_heat_c" in b:
-        return b["_room_heat_c"].get(room["key"], b["loads"]["heat_c"])
-    return b["loads"]["heat_c"]
 
 
 def sizing_heat(room, b):
@@ -295,6 +290,8 @@ def validate(b):
             )
     if "_ventilation_pa" in b:
         raise ValueError("Fan pressure decisions belong to the verified plan")
+    if "_room_cool_c" in b:
+        raise ValueError("Cooling decisions belong to the verified plan")
     if "_room_heat_c" in b or "_preheat" in b:
         raise ValueError("Heating decisions belong to the verified plan")
     if "control_study" in b:

@@ -27,7 +27,7 @@ def _entry(room, row, brief):
         outdoor=row["outdoor"],
         margin_factor=brief["loads"]["margin"],
         heat_c=design.heating(room, brief),
-        cool_c=brief["loads"]["cool_c"],
+        cool_c=design.cooling(room, brief),
         **thermal,
         capacity_pass=row["capacity_pass"],
         supply_l_s=row["q_lps"],

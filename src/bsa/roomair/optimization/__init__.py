@@ -65,11 +65,13 @@ class RoomAir:
             verify_setpoints=True,
             equipment_rank=rank,
         )
-        if "heating_groups" in self._config:
-            source["zone_ids"] = self._identities
-            source["heating_c_by_zone"] = {
-                k: brief.get("_room_heat_c", {}).get(k, brief["loads"]["heat_c"]) for k in self._identities
-            }
+        for name, parameter in zones.SETPOINTS.items():
+            if name + "_groups" in self._config:
+                source["zone_ids"] = self._identities
+                overrides = brief.get("_room_" + parameter, {})
+                source[name + "_c_by_zone"] = {
+                    k: overrides.get(k, brief["loads"][parameter]) for k in self._identities
+                }
         return source, brief
 
     def _run(self, job, source, brief):

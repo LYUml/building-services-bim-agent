@@ -10,6 +10,8 @@ from collections import Counter
 from datetime import datetime, timedelta
 import shapely as sh
 
+from .setpoints import thermostats
+
 VERSION = "25.2.0-cf7368216c"
 
 
@@ -174,30 +176,9 @@ def idf(
             0.60,
         )
         put("Construction", "SolarTarget", "Selective")
-    settings = b.get("_room_heat_c", {})
-    if shared is None:
-        from .preheat import thermostats
-
-        thermostats(put, b)
-        put(
-            "HVACTemplate:Thermostat",
-            "Control",
-            "",
-            params["heat_c"],
-            "",
-            params["cool_c"],
-        )
-        for key, value in sorted(settings.items()):
-            put(
-                "HVACTemplate:Thermostat",
-                key + "Control",
-                "",
-                value,
-                "",
-                params["cool_c"],
-            )
-    elif settings or cooling is not None or "room_program" not in b:
+    if shared is not None and cooling is not None:
         raise ValueError("Shared air requires room gains and common setpoints")
+    settings = thermostats(put, b, rooms, shared=shared is not None)
 
     def surface(zone, name, kind, exposed, coords):
         condition = "Outdoors" if exposed else "Adiabatic"

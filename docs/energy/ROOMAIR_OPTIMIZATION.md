@@ -139,6 +139,49 @@ setpoints were unchanged in the targeted trial. Small variations remained in
 the simulated states, including one fewer passing primary hour in Z004.
 Reducing only the other six rooms to 22 °C gave two primary comfort failures.
 
+## Optional cooling groups
+
+Use `cooling_groups` by itself or with `heating_groups`. Each partition
+must cover every served zone exactly once. They may group the rooms
+differently. A missing partition keeps the corresponding common variable.
+Each zone needs a positive deadband for every choice.
+
+For example, keep the heating groups above and allow a different cooling
+setting in three rooms. Use the cooling option IDs in
+[`roomair-config.json`](../../examples/optimization/roomair-config.json).
+
+```python
+config["cooling_groups"] = {
+    "day": ["Z001", "Z003", "Z006"],
+    "rest": ["Z002", "Z004", "Z005", "Z007"],
+}
+e = build(config, model=folder / "building.json", epw=folder / "Zurich.epw",
+          energyplus=Path(os.environ["BSA_TEST_ENERGYPLUS"]))
+selection = {**e.baseline, "cooling.day": "relaxed", "heating.priority": "warm"}
+result = e.evaluate(selection, folder / "mixed-control")
+assert e.verify(selection, folder / "mixed-control") == result
+```
+
+Each room that departs from either baseline gets one combined thermostat.
+The grouped quantity in `source.json` retains its base value in `cool_c`
+or `heat_c`. Read `cooling_c_by_zone` or `heating_c_by_zone` for the
+effective setting, including unchanged rooms. The same settings determine
+sensible design load, device selection, native controls, both room schedules
+and [drawing books](ROOMAIR_DELIVERY.md). BSA checks each room's
+hourly thermostat readings against the chosen values. A cooling
+choice changes the sensible design term. The assumed latent load and
+manufacturer ratings retain their separate bases.
+
+A separate check used the seven-room [low static case](LOW_STATIC.md),
+keeping the heating choices in the original annual comparison. With
+all cooling groups at 24.5 °C, the new controls reproduced the design,
+IDFs and room CSV byte for byte. Changing Z001, Z003 and Z006 alone to
+25.5 °C reduced facility electricity from 13,535.31 to 13,373.54 kWh.
+Outside-band or unavailable awake time increased from 2,158 to 2,997
+room-hours. These are simulated trade-offs under the test assumptions.
+Both 28-page drawing routes retained the same controls. A separate query
+of the 122,640 hourly setpoint values agreed with the room tables.
+
 ## Reuse and replay
 
 The evaluator calls the existing [room survey](../../src/bsa/roomair/survey.py),

@@ -1,16 +1,27 @@
-"""Expand only the heating variable when an explicit zone partition is given."""
+"""Resolve independent heating and cooling partitions on verified room identities."""
 
 import re
 
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,47}")
+SETPOINTS = {"heating": "heat_c", "cooling": "cool_c"}
+GROUP_FIELDS = frozenset(name + "_groups" for name in SETPOINTS)
+
+
+def partitions(config):
+    for name in SETPOINTS:
+        field = name + "_groups"
+        if field in config:
+            yield name, config[field]
 
 
 def validate(config, rooms):
-    if "heating_groups" not in config:
-        return
-    groups = config["heating_groups"]
+    for name, groups in partitions(config):
+        _partition(name, groups, rooms)
+
+
+def _partition(name, groups, rooms):
     if not isinstance(groups, dict) or not groups:
-        raise ValueError("Expected named heating groups")
+        raise ValueError(f"Expected named {name} groups")
     assigned = set()
     names = set()
     for group, keys in groups.items():
@@ -21,33 +32,33 @@ def validate(config, rooms):
             or not isinstance(keys, list)
             or not keys
         ):
-            raise ValueError("Each distinct heating group must list its zones")
+            raise ValueError(f"Each distinct {name} group must list its zones")
         names.add(group.lower())
         for key in keys:
             if not isinstance(key, str) or key in assigned:
-                raise ValueError("Each zone must have exactly one heating group")
+                raise ValueError(f"Each zone must have exactly one {name} group")
             assigned.add(key)
     if assigned != {r["key"] for r in rooms}:
-        raise ValueError("Heating groups must cover the exact served zone set")
+        raise ValueError(f"{name.title()} groups must cover the exact served zone set")
 
 
 def expand(config, values):
-    if "heating_groups" not in config:
-        return values.copy()
-    result = {k: v for k, v in values.items() if k != "heating"}
-    result.update({"heating." + key: values["heating"] for key in sorted(config["heating_groups"])})
+    result = values.copy()
+    for name, groups in partitions(config):
+        value = result.pop(name)
+        result.update({name + "." + key: value for key in sorted(groups)})
     return result
 
 
 def bind(config, candidate, brief):
-    # Preserve the base device control and its IDF when a group is unchanged.
-    if "heating_groups" not in config:
-        return
-    values = config["options"]["heating"]
-    applied = {}
-    for group, zones in config["heating_groups"].items():
-        heat = values[candidate["heating." + group]]
-        if heat != brief["loads"]["heat_c"]:
-            applied.update({k: heat for k in zones})
-    if applied:
-        brief["_room_heat_c"] = applied
+    # Reuse the common thermostat when both settings equal their baseline.
+    for name, groups in partitions(config):
+        field = SETPOINTS[name]
+        values = config["options"][name]
+        applied = {}
+        for group, keys in groups.items():
+            value = values[candidate[name + "." + group]]
+            if value != brief["loads"][field]:
+                applied.update({k: value for k in keys})
+        if applied:
+            brief["_room_" + field] = applied

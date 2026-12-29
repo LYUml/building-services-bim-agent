@@ -30,9 +30,10 @@ To draft from SketchUp include `sketchup` after `--to` and set
 Omit `--settings` to use the declared baseline or point it at a JSON file
 of complete option IDs, for example
 `{"equipment":"minimum","cooling":"base","heating":"warm"}` for the
-installed example. A partitioned case requires `heating.GROUP` for each
-declared group instead of `heating`. The group membership must cover the
-served rooms exactly once.
+installed example. For [partitioned controls](ROOMAIR_OPTIMIZATION.md#optional-cooling-groups)
+replace the corresponding common key with `heating.GROUP` or `cooling.GROUP`
+for every declared group. Each partition covers the served rooms exactly
+once. Heating and cooling may use different groups.
 
 For Codex use `bsa_issue_dwelling_layout` and `bsa_verify_dwelling_layout`.
 Keep `model`, `config` and optional `settings` in the selected project.

@@ -79,7 +79,7 @@ def validate(config):
     if (
         not isinstance(config, dict)
         or config.get("schema") != SCHEMA
-        or set(config) - {"heating_groups"}
+        or set(config) - zones.GROUP_FIELDS
         != {"schema", "source", "brief", "brief_sha256", "options", "baseline", "warning_policy"}
     ):
         raise ValueError("Expected explicit room-air optimization options")
@@ -118,9 +118,9 @@ def resolve(config, candidate):
     ):
         raise ValueError("Select one declared option per variable")
     brief = copy.deepcopy(config["brief"])
-    if "heating_groups" not in config:
-        brief["loads"]["heat_c"] = options["heating"][candidate["heating"]]
-    brief["loads"]["cool_c"] = options["cooling"][candidate["cooling"]]
+    for name, parameter in zones.SETPOINTS.items():
+        if name in options:
+            brief["loads"][parameter] = options[name][candidate[name]]
     brief["simulation"]["verify_setpoints"] = True
     design.validate(brief)
     zones.bind(config, candidate, brief)

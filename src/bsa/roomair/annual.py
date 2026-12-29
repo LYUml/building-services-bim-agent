@@ -291,20 +291,19 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
             )
             fans += ventilation
         if "control_study" in b or on is not None or s.get("verify_setpoints"):
-            from .design import heating
-            from . import preheat
+            from . import preheat, setpoints
 
-            result[k]["heat_c"] = heating(r, b)
+            result[k]["heat_c"] = setpoints.heating(r, b)
             if s.get("verify_setpoints"):
-                result[k]["cool_c"] = b["loads"]["cool_c"]
+                result[k]["cool_c"] = setpoints.cooling(r, b)
                 result[k]["energyplus_m2"] = area[k]
             if k in b.get("_preheat", {}):
                 result[k]["preheat"] = dict(
                     period=preheat.period(b), heat_c=b["_preheat"][k]
                 )
             for mode, value in (
-                ("Heating", preheat.temperatures(b, k, hour, heating(r, b))),
-                ("Cooling", b["loads"]["cool_c"]),
+                ("Heating", preheat.temperatures(b, k, hour, setpoints.heating(r, b))),
+                ("Cooling", setpoints.cooling(r, b)),
             ):
                 equal(
                     val(k, "Zone Thermostat " + mode + " Setpoint Temperature", "C"),
