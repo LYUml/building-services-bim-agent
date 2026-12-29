@@ -70,7 +70,7 @@ bsa-mcp = "bsa.mcp_server:main"
 "bsa._cad.duct_label" = ["LICENSE", "NOTICE", "upstream.json"]
 "bsa._bim.port_paths" = ["LICENSE", "upstream.json"]
 "bsa.knowledge.bm25" = ["LICENSE", "upstream.json"]
-"bsa.knowledge.components" = ["LICENSE", "upstream.json"]
+"bsa._bim.owner_components" = ["LICENSE", "upstream.json"]
 "bsa.knowledge.ifc2graph" = ["LICENSE", "upstream.json"]
 
 [tool.setuptools.packages.find]

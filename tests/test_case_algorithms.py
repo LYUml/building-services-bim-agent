@@ -4,12 +4,13 @@ import math
 from pathlib import Path
 import unittest
 
+from bsa import owner_components
 from bsa.knowledge import bm25, components, ifc2graph
 
 
 class CaseAlgorithms(unittest.TestCase):
     def test_manifest_hashes(self):
-        for module in (bm25, components, ifc2graph):
+        for module in (bm25, owner_components, ifc2graph):
             folder = Path(module.__file__).parent
             record = json.loads((folder / "upstream.json").read_text())
             for name, expected in record["files"].items():
@@ -25,5 +26,6 @@ class CaseAlgorithms(unittest.TestCase):
         self.assertEqual(bm25.BM25Plus([]).get_scores([]), [])
 
     def test_disjoint_and_cyclic_adjacency(self):
+        self.assertIs(components.connected_components, owner_components.connected_components)
         graph = {1: {2, 3}, 2: {1, 3}, 3: {1, 2}, 4: set(), 5: {6}, 6: {5}}
         self.assertEqual(list(components.connected_components(graph)), [{1, 2, 3}, {4}, {5, 6}])

@@ -84,7 +84,7 @@ def compose(schedule, register, sections, page):
         discipline="MECHANICAL SERVICES",
         title=TITLE,
         page=page,
-        pages=len(schedule["sheets"]["pages"]) + 1,
+        pages=schedule["sheets"]["total"],
         scaled=False,
     )
     _notes(sheet)

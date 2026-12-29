@@ -16,7 +16,7 @@ The original models stay in the local case folders. BSA derives room measurement
 and relationship summaries. This community corpus is test data without a design endorsement.
 
 The local engineering case library uses [BM25Plus](src/bsa/knowledge/bm25/upstream.json)
-from Dorian Brown's rank_bm25 (Apache-2.0) and the [connected component traversal](src/bsa/knowledge/components/upstream.json)
+from Dorian Brown's rank_bm25 (Apache-2.0) and the [connected component traversal](src/bsa/_bim/owner_components/upstream.json)
 from NetworkX 3.7 (BSD-3-Clause). Each module ships the original licence and records
 upstream and adapted file hashes. Project model rights are separate from these code licences.
 

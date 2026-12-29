@@ -40,7 +40,7 @@ def check(out):
     converted = models / "ifc/model.ifc"
     options = dict(
         adapter="ifc",
-        schedules=True,
+        details=True,
         sheet=example / "sheet.json",
         context=models / "floor-context.json",
         **common,
@@ -51,7 +51,8 @@ def check(out):
         checked["counts"] != COUNTS
         or checked["air"] != "pass"
         or checked["notes"]
-        or checked["sheet_set"]["pages"] != 2
+        or checked["sheet_set"]["pages"] != 3
+        or checked["sheet_set"]["details"][0]["tagged"] != 3
         or checked["sheet_set"]["index_only"]
         or checked["floor"]["alignment"] != {"aligned": 2}
         or not checked["drawing"]["paper_space"]["locked"]

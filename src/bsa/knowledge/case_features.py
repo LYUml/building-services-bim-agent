@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import math
 
-from .components import connected_components
+from bsa.owner_components import connected_components
 
 
 def room_record(uid, number, name, level, area, height, geometry):

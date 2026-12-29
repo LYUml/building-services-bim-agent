@@ -40,6 +40,11 @@ def configure(sub):
                 action="store_true",
                 help="Include paged A3 schedules, a drawing set and analysis tables",
             )
+            parser.add_argument(
+                "--details",
+                action="store_true",
+                help="Include schedules and indexed duct layout details at model coordinates",
+            )
             parser.add_argument("--sheet", type=Path, help="Optional project drawing register")
         parser.add_argument(
             "--blender", type=Path, help="Trusted absolute Blender executable, also settable as BSA_BLENDER"
@@ -89,7 +94,7 @@ def dispatch(args):
         context=args.context,
         blender=args.blender,
         **(
-            {"sheet": args.sheet, "schedules": args.schedules}
+            {"sheet": args.sheet, "schedules": args.schedules, "details": args.details}
             if plan
             else {"target": getattr(args, "target", None)}
         ),

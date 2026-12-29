@@ -71,6 +71,7 @@ building-services-bim-agent/
 │   ├── _cad/                           Drawings, sheets and native CAD checks
 │   │   ├── sheet_templates/            Paper layout, title block and checks
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
+│   │   ├── model_details/              Key plans, duct tags and centre spacing
 │   │   └── model_schedules/            Plan references, A3 tables and CSVs
 │   ├── engineering_data/               Project identity and shared results
 │   ├── knowledge/                      Source indexing and retrieval
@@ -169,6 +170,9 @@ title block, legend, branch checks and schedules. Add `--schedules` to bind the
 plan and the [full tables](docs/bim/MODEL_EXCHANGE.md#drawing-set-and-tables)
 in `drawings.pdf`. Each page has an editable DXF. The CSVs retain unrounded
 inlet velocities and terminal readings for further analysis.
+For dense layouts use [`--details`](docs/bim/MODEL_EXCHANGE.md#duct-detail-sheets)
+on both commands. This includes all schedules, duct reference sheets with
+key plans and editable terminal dimensions.
 
 ```powershell
 bsa readback plan runs/office/ifc/model.ifc --adapter ifc --frame office-local --brief examples/model-readback/duties.json --context runs/office/floor-context.json --sheet examples/model-readback/sheet.json --schedules --out runs/office-drawings

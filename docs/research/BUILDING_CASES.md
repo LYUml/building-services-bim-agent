@@ -511,7 +511,7 @@ startup and installer regressions passed 54 tests.
 
 The existing document knowledge index provides FTS5 text search. The case library
 uses [Dorian Brown's BM25Plus](../../src/bsa/knowledge/bm25/upstream.json) on filtered
-room names and [NetworkX connected components](../../src/bsa/knowledge/components/upstream.json)
+room names and [NetworkX connected components](../../src/bsa/_bim/owner_components/upstream.json)
 on reciprocal native HVAC contacts. BSA maintains both adapted source modules.
 The fixed pyRevit job reuses native_storey_reader for room boundaries, sections
 and physical connector peers. Revit 27.3.0.28 read Snowdon Towers (57 room

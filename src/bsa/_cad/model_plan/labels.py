@@ -9,15 +9,17 @@ from ..sheet_templates.canvas import text_width
 
 
 class Labels:
-    def __init__(self, sheet, obstacles):
+    def __init__(self, sheet, obstacles, *, region=LABEL_REGION):
         self.sheet = sheet
         self.tree = STRtree(obstacles)
         self.used = []
         self.gaps = []
         self.placed = []
-        self.viewport = box(*LABEL_REGION)
+        self.viewport = box(*region)
 
-    def place(self, uid, point, text, *, layer="BSA-INK", h=2.25, room=None, priority=False, offset=0.0):
+    def place(
+        self, uid, point, text, *, layer="BSA-INK", h=2.25, room=None, priority=False, offset=0.0, normal=None
+    ):
         from shapely.geometry import Point
 
         lines = text.split("\n")
@@ -37,6 +39,12 @@ class Labels:
         steps = [4, 8, 12, 16, 20] if room is not None else [4, 7, 11, 15]
         if room is None and not priority:
             steps += [3, 2.25]
+        if normal is not None:
+            # Try an orthogonal leader first on short straight duct segments.
+            nx, ny = normal
+            for extra in (4.5, 7.5, 11.5):
+                reach = w * abs(nx) + hh * abs(ny) + offset + extra
+                offsets.extend(((nx * reach, ny * reach), (-nx * reach, -ny * reach)))
         for step in steps:
             dx = w + step + offset
             dy = hh + step + offset
@@ -75,6 +83,8 @@ class Labels:
                 if len(self.tree.query(leader, predicate="crosses")):
                     continue
                 self.sheet.line(tuple(leader.coords[0]), tuple(leader.coords[-1]), "M-LEADER", uid)
+                if normal is not None:
+                    self.sheet.circle(tuple(leader.coords[0]), 0.44, "M-LEADER", uid)
                 self.used.append(leader.buffer(0.22))
             self.used.append(area)
             entities = []

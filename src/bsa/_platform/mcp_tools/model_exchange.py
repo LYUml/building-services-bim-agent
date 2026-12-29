@@ -135,13 +135,15 @@ def register(server, host: Session):
         context: str | None = None,
         sheet: str | None = None,
         schedules: bool = False,
+        details: bool = False,
     ) -> dict[str, Any]:
-        """Draw an A3 air coordination plan with optional paged schedules, merged PDF and CSVs. No issue approval."""
+        """Draw an A3 air coordination plan with optional schedules, duct details, merged PDF and CSVs. No issue approval."""
         return invoke(
             "bsa.plan_review.run",
             local(source),
             local(out),
             schedules=schedules,
+            details=details,
             sheet=local(sheet) if sheet is not None else None,
             adapter=adapter,
             frame=frame,
@@ -159,13 +161,15 @@ def register(server, host: Session):
         context: str | None = None,
         sheet: str | None = None,
         schedules: bool = False,
+        details: bool = False,
     ) -> dict[str, Any]:
-        """Check CAD entities, scale, PDF and duties. Repeat schedules=True to verify the full drawing set."""
+        """Check CAD entities, scale, PDF and duties. Repeat the original schedules and details options."""
         return invoke(
             "bsa.plan_review.verify",
             local(source),
             local(run_dir),
             schedules=schedules,
+            details=details,
             sheet=local(sheet) if sheet is not None else None,
             adapter=adapter,
             frame=frame,

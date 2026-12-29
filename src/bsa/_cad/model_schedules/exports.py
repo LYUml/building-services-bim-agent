@@ -23,6 +23,7 @@ INLETS = (
     "measured_length_m",
     "area_m2",
     "flow_l_s",
+    "detail",
     "peer_uid",
     "peer_port",
     "peer_flow_l_s",

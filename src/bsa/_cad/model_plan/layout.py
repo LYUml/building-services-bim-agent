@@ -1,8 +1,8 @@
 """Apply the shared engineering border to a single air distribution plan."""
 
 from ..sheet_templates import draw_border, draw_title_block
-from .geometry import symbol
 from .interfaces import indicator
+from .symbols import symbol
 from .tables import STATE, quantity, tables
 
 TITLE = "AIR DISTRIBUTION PLAN"
@@ -74,7 +74,7 @@ def _notes(sheet, schedule, geometry, review, counts):
         sheet.fit_text(345, y, line, 66, 2.05, minimum=1.88)
 
 
-def _scale(sheet):
+def graphic_scale(sheet):
     scale = sheet.frame.scale
     length = next(v for v in (50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100) if v / scale <= 54)
     a, b = (270.0, 82.0), (270.0 + length / scale, 82.0)
@@ -122,5 +122,10 @@ def decorate(sheet, schedule, geometry, review, counts, register, source, *, pag
     _view(sheet, review, geometry, schedule.get("floor"))
     if pages > 1:
         message = "SCHEDULE ON SHEET 2" if pages == 2 else f"SCHEDULES ON SHEETS 2 - {pages}"
+        if schedule.get("details"):
+            first = schedule["details"][0]["page"]
+            tables_end = "2" if first == 3 else f"2 - {first - 1}"
+            views = str(first) if first == pages else f"{first} - {pages}"
+            message = f"SCHEDULES   {tables_end}    /    DETAILS   {views}"
         sheet.fit_text(30, 77, message, 79, 1.92, minimum=1.85, bold=True)
-    return _scale(sheet)
+    return graphic_scale(sheet)

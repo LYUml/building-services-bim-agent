@@ -38,7 +38,7 @@ def _register(path, frame):
     return result, digest
 
 
-def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context, schedules):
+def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context, schedules, details):
     from .model_plan import compose
     from .model_plan.page import LAYERS
 
@@ -64,14 +64,16 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         floor = FloorContext.read(load_json(path))
         if file_hash(path) != hashes["floor-context.json"]:
             raise ValueError("Changed plan floor context")
+    model = read(observation)
     spec, schedule, bar = compose(
-        read(observation),
+        model,
         load_json(quality),
         hashes["observation.json"],
         register,
         register_hash,
         result["brief_sha256"],
         schedules=schedules,
+        details=details,
         floor=floor,
         floor_hash=hashes.get("floor-context.json"),
     )
@@ -103,13 +105,25 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, c
         design_accepted=False,
         scope="Single-storey plan review. Source measurements and label notes are retained. No DWG or construction approval.",
     )
-    if schedules:
-        summary["sheet_set"] = plan_files.draw_set(root, schedule, register, verify, files)
+    if schedules or details:
+        summary["sheet_set"] = plan_files.draw_set(root, model, schedule, register, verify, files)
     record(root, "plan-report.json", dict(summary, files=files), verify)
     return dict(summary, artifacts=sorted([*files, "plan-report.json"]), replayed=verify)
 
 
-def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None, context=None, schedules=False):
+def run(
+    source,
+    out,
+    *,
+    adapter,
+    frame,
+    brief=None,
+    sheet=None,
+    blender=None,
+    context=None,
+    schedules=False,
+    details=False,
+):
     return _execute(
         source,
         out,
@@ -120,12 +134,23 @@ def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None, co
         blender=blender,
         context=context,
         schedules=schedules,
+        details=details,
         verify=False,
     )
 
 
 def verify(
-    source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=None, context=None, schedules=False
+    source,
+    run_dir,
+    *,
+    adapter,
+    frame,
+    brief=None,
+    sheet=None,
+    blender=None,
+    context=None,
+    schedules=False,
+    details=False,
 ):
     return _execute(
         source,
@@ -137,5 +162,6 @@ def verify(
         blender=blender,
         context=context,
         schedules=schedules,
+        details=details,
         verify=True,
     )

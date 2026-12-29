@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from ..sheet_templates import printable
 from ..sheet_templates.canvas import text_width
 from ..sheet_templates.grid import Grid
+from .values import size, value
 
 STATUS = {
     "pass": "OK",
@@ -26,25 +27,9 @@ REASONS = {
 }
 
 
-def _value(x, digits=2):
-    if x is None:
-        return "-"
-    label = f"{x:.{digits}f}"
-    if not float(label):
-        return f"{0:.{digits}f}" if not x else "INDEX"
-    return label
-
-
 def _xyz(row):
     xyz = row["origin_m"] or (None,) * 3
-    return [_value(v, 3) for v in xyz]
-
-
-def _size(row):
-    if not row["size_m"]:
-        return "-"
-    prefix = {"round": "D", "oval": "OVAL "}.get(row["section"], "")
-    return prefix + " x ".join(_value(v * 1000, 1).removesuffix(".0") for v in row["size_m"])
+    return [value(v, 3) for v in xyz]
 
 
 def _key(row):
@@ -57,11 +42,11 @@ def _duct(r):
         *_key(r),
         kind,
         *_xyz(r),
-        _value(r["measured_length_m"], 3),
-        _size(r),
-        _value(r["flow_l_s"]),
-        _value(r["area_m2"], 5),
-        _value(r["velocity_m_s"], 3),
+        value(r["measured_length_m"], 3),
+        size(r),
+        value(r["flow_l_s"]),
+        value(r["area_m2"], 5),
+        value(r["velocity_m_s"], 3),
         REASONS.get(r["withheld"], "-"),
     )
 
@@ -71,8 +56,8 @@ def _terminal(r):
         *_key(r),
         r["room"],
         *_xyz(r),
-        _value(r["flow_l_s"]),
-        _value(r["target_l_s"]),
+        value(r["flow_l_s"]),
+        value(r["target_l_s"]),
         STATUS[r["status"]],
         STATUS.get(r["soffit"], "-"),
         r["duty_note"],
@@ -80,7 +65,7 @@ def _terminal(r):
 
 
 def _equipment(r):
-    return (*_key(r), *_xyz(r), _value(r["flow_l_s"]), str(r["ports"]), ", ".join(r["systems"]))
+    return (*_key(r), *_xyz(r), value(r["flow_l_s"]), str(r["ports"]), ", ".join(r["systems"]))
 
 
 def _room(r):
@@ -89,12 +74,12 @@ def _room(r):
         r["grid"],
         r["number"],
         r["name"],
-        _value(r["floor_m"], 3),
-        _value(r["height_m"], 3),
-        _value(r["area_m2"]),
-        _value(r["footprint_m2"]),
-        _value(r["volume_m3"]),
-        _value(r["points"], 0),
+        value(r["floor_m"], 3),
+        value(r["height_m"], 3),
+        value(r["area_m2"]),
+        value(r["footprint_m2"]),
+        value(r["volume_m3"]),
+        value(r["points"], 0),
     )
 
 
@@ -103,9 +88,9 @@ def _branch(r):
         r["ref"],
         r["mark"],
         r["port"],
-        _value(r["target_l_s"]),
-        _value(r["outlet_l_s"]),
-        _value(r["sum_l_s"]),
+        value(r["target_l_s"]),
+        value(r["outlet_l_s"]),
+        value(r["sum_l_s"]),
         STATUS[r["duties"]],
         STATUS[r["connectivity"]],
         STATUS[r["geometry"]],
@@ -217,8 +202,27 @@ TABLES = {
 }
 
 
+def _reference_columns(layout):
+    from dataclasses import replace
+
+    def include_page(row):
+        values = layout.values(row)
+        return (*values[:2], str(row["detail"]) if row["detail"] else "-", *values[2:])
+
+    return replace(
+        layout,
+        widths=(*layout.widths[:2], 14, layout.widths[2] - 14, *layout.widths[3:]),
+        headings=(*layout.headings[:2], "SHT.", *layout.headings[2:]),
+        values=include_page,
+        left=(3,),
+        calculated=tuple(c + 1 if c >= 2 else c for c in layout.calculated),
+    )
+
+
 def draw_table(sheet, top, section, rows, step, notes):
     layout = TABLES[section["key"]]
+    if section["key"] == "inlets" and "detail" in rows[0]:
+        layout = _reference_columns(layout)
     first = section["start"]
     stop = first + section["count"]
     title = layout.title + f"      {first + 1} - {stop} OF {len(rows)}"

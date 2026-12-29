@@ -59,7 +59,10 @@ selected adapter, frame, source, optional brief and project-approved
 revision, legend, leaders, joint symbols, measured and design values and
 any geometry notes. Keep approvals blank. Reopen the editable DXF and
 inspect the plotted PDF. Set `schedules=true` for a bound A3 set and
-the unrounded duct and terminal CSVs. Include it on replay with
+the unrounded duct and terminal CSVs. For a dense floor set `details=true`
+to include those schedules plus duct tags, sheet references and key plans.
+Check the tag omissions and the projected dimension witnesses in each detail
+index. Repeat the original options on replay with
 `bsa_verify_model_plan` and the same inputs. Review cells marked INDEX,
 withheld inlet speeds and unresolved terminal locations in the JSON.
 Keep inlet velocity separate from pressure loss, design limits and

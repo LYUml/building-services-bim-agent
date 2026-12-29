@@ -25,7 +25,7 @@ def catalogue():
         decision="Maintain the scalar BM25Plus scorer for the local engineering library.")
     add("networkx/networkx", "callable", "bsa knowledge case-inspect",
         "Equipment groups from explicit port relationships", survey,
-        source_boundary="source_and_runtime", source_evidence="src/bsa/knowledge/components/upstream.json",
+        source_boundary="source_and_runtime", source_evidence="src/bsa/_bim/owner_components/upstream.json",
         decision="Maintain connected component traversal and keep NetworkX as the pinned general graph engine.")
     add("jrathlev/InnoUnpacker-Windows-GUI","dependency","Setup.cmd",
         "Extract and verify the vendor's released Revit bridge inside redirected Windows application-data folders",

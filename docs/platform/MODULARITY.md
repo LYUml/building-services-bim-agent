@@ -64,6 +64,8 @@ Revit 通过留存的原生检查记录接入。IFC、Blender、Rhino 3DM、DXF 
 直接读取中立模型。入口风速采用已定位的端口风量和截面积，房间的模型面积和边界实算面积分列。
 [明细表](../../src/bsa/_cad/model_schedules/)只处理定位、索引、分页、表格和 CSV 输出。
 [图册校验](../../src/bsa/_workflow/plan_files.py)负责回读每张 DXF、PDF 及合并图册。
+[风管详图](../../src/bsa/_cad/model_details/)按确认的双向端口关系分组，保留工程坐标。
+详图与总图共用风管图元、标注避让和打印校验，局部分幅不改变风量检查。
 
 ## 开发时去哪里改
 

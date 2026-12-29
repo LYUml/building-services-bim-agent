@@ -70,7 +70,11 @@ def _bind(root, stems, register, verify, files):
         if len(reader.pages) != 1:
             raise ValueError("Expected a single sheet")
         writer.add_page(reader.pages[0])
-        title = "Air distribution plan" if i == 0 else "Air and space schedules"
+        title = {
+            "plan": "Air distribution plan",
+            "schedule": "Air and space schedules",
+            "detail": "Duct layout detail",
+        }[stem.split("-")[0]]
         writer.add_outline_item(f"{i + 1}   {title}", i)
     stream = BytesIO()
     writer.write(stream)
@@ -90,7 +94,37 @@ def _bind(root, stems, register, verify, files):
     return name
 
 
-def draw_set(root, schedule, register, verify, files):
+def _details(root, model, schedule, register, verify, files, stems):
+    from .model_details.page import LAYERS, compose
+
+    items = []
+    for view in schedule.get("details", []):
+        spec, bar, proof = compose(model, schedule, register, view)
+        page = view["page"]
+        if page != len(stems) + 1:
+            raise ValueError("Incorrect duct sheet reference")
+        stem = f"detail-{page:02d}"
+        stems.append(stem)
+        files[stem + ".json"] = record(root, stem + ".json", spec, verify)
+        files[stem + "-index.json"] = record(root, stem + "-index.json", proof, verify)
+        dxf, plot, artifacts = draw(root, stem, spec, bar, proof["labels"], verify, layers=LAYERS)
+        files.update(artifacts)
+        items.append(
+            dict(
+                sheet=page,
+                stem=stem,
+                notes=len(proof["issues"]),
+                drawing=dxf,
+                pdf=plot,
+                tagged=len(proof["tagged"]),
+                unplaced=proof["unplaced"],
+                dimensions=len(proof["dimensions"]),
+            )
+        )
+    return items
+
+
+def draw_set(root, model, schedule, register, verify, files):
     from .model_schedules.exports import tables
     from .model_schedules.page import compose
     from .sheet_templates import FRAME_LAYERS
@@ -105,6 +139,9 @@ def draw_set(root, schedule, register, verify, files):
         dxf, plot, artifacts = draw(root, stem, spec, bar, [], verify, layers=FRAME_LAYERS)
         files.update(artifacts)
         sheets.append(dict(sheet=page, stem=stem, notes=notes, drawing=dxf, pdf=plot))
+    details = _details(root, model, schedule, register, verify, files, stems)
+    if len(stems) != schedule["sheets"]["total"]:
+        raise ValueError("Sheet register and drawing set differ")
     csv = []
     for name, content in tables(schedule):
         files[name] = _content(root, name, content, verify)
@@ -114,6 +151,7 @@ def draw_set(root, schedule, register, verify, files):
         file=name,
         pages=len(stems),
         schedules=sheets,
+        details=details,
         tables=csv,
         records=schedule["sheets"]["counts"],
         index_only=sum(len(s["notes"]) for s in sheets),

@@ -216,6 +216,26 @@ checked 1,123 text positions. A separate synthetic test paginated 70 terminals.
 Tests changed an editable cell, an individual PDF, the bound set and CSVs.
 Each edit failed independent replay.
 
+### Duct references and key plans
+
+Compared [Autodesk's callout types](https://help.autodesk.com/cloudhelp/2025/ENU/Revit-DocumentPresent/files/GUID-0B2E5E33-7410-47AB-91E4-B76B0D9D7E87.htm),
+[BSA split system details](../src/bsa/split_system/detail.py) and
+[plant drawing checks](../src/bsa/plant/routed_details.py). Reused the
+existing [NetworkX component traversal](../src/bsa/_bim/owner_components/upstream.json)
+from [49ca229](https://github.com/networkx/networkx/blob/49ca2290b80c1389eb4d8d8e49dcba73f8fec016/networkx/algorithms/components/connected.py).
+The module and BSD licence moved unchanged to BIM. The old knowledge import
+remains available. Shapely 2.2.0 clips boundary linework using intersection
+from `set_operations.py` (SHA-256
+`e0e3184600f849f84955f9a1e3c7558666ce433432aa2f60773642e66d2d244c`).
+Only the API is used. BSA draws from its own measured axis and section data.
+
+Five reopened IFCs produced five six-page A3 sets. Each had one floor plan,
+two schedules and three details at 1:50, 1:25 and 1:25. All 26 runs per set
+had tagged positions. A detached terminal no longer contributed projected
+spacing to the connected group. A full table test caught a centre tick
+through the last row. Shortening that tick kept the reference outside the
+text. Checks cover the PDF and DXF, with no native DWG acceptance.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

@@ -84,8 +84,8 @@ def test_live_mcp_worker(project):
             if all(importlib.util.find_spec(pkg) for pkg in ("shapely", "reportlab", "pypdf")):
                 operations.extend(
                     [
-                        ("bsa_create_model_plan", dict(out="plan", sheet="sheet.json", schedules=True)),
-                        ("bsa_verify_model_plan", dict(run_dir="plan", sheet="sheet.json", schedules=True)),
+                        ("bsa_create_model_plan", dict(out="plan", sheet="sheet.json", details=True)),
+                        ("bsa_verify_model_plan", dict(run_dir="plan", sheet="sheet.json", details=True)),
                     ]
                 )
             for name, options in operations:
@@ -97,7 +97,7 @@ def test_live_mcp_worker(project):
                 if "context" in args:
                     assert data["floor"]["alignment"] == {"aligned": 2}
                 if name.endswith("_plan"):
-                    assert data["sheet_set"]["pages"] == 2 and data["inlet_sections"]["computed"] == 3
+                    assert data["sheet_set"]["pages"] == 3 and data["inlet_sections"]["computed"] == 3
                 if name.endswith("_set"):
                     assert data["complete"] and data["targets"]["dxf"]["status"] == "preserved"
             (project / "converted" / "comparison.json").write_text("{}")

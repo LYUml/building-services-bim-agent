@@ -21,6 +21,7 @@ def compose(
     floor=None,
     floor_hash=None,
     schedules=False,
+    details=False,
 ):
     sheet = Sheet(fit(model), identity, brief_hash, LAYERS)
     review = assessment["air"]
@@ -43,10 +44,15 @@ def compose(
         scope="Model coordinates in metres, section sizes in mm and air duties in L/s. Symbols are schematic. Review label and geometry omissions individually.",
     )
     pages = 1
-    if schedules:
+    if schedules or details:
         from ..model_schedules import index_plan
 
         pages = index_plan(sheet, model, schedule, assessment)
+        if details:
+            from ..model_details import index
+
+            pages += index(model, schedule, pages + 1)
+        schedule["sheets"]["total"] = pages
     length, bar = decorate(
         sheet, schedule, geometry, review, assessment["inventory"], register, register_hash, pages=pages
     )

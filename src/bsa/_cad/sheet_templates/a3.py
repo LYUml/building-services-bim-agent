@@ -30,11 +30,12 @@ def draw_border(sheet):
         for y, dy in ((0, 1), (297, -1)):
             sheet.line((x + dx * 1, y + dy * 1), (x + dx * 6, y + dy * 1))
             sheet.line((x + dx * 1, y + dy * 1), (x + dx * 1, y + dy * 6))
+    # Keep centre marks outside the usable label area on full table pages.
     for a, b in (
-        ((210, 3), (210, 10)),
-        ((210, 287), (210, 294)),
-        ((3, 148.5), (10, 148.5)),
-        ((410, 148.5), (417, 148.5)),
+        ((210, 3), (210, 7.75)),
+        ((210, 289.25), (210, 294)),
+        ((3, 148.5), (7.75, 148.5)),
+        ((412.25, 148.5), (417, 148.5)),
     ):
         sheet.line(a, b, "BSA-RULE")
 

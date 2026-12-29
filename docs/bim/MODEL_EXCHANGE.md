@@ -399,6 +399,29 @@ Verification regenerates the tables, checks every drawing and compares the
 bound PDF page by page. It uses the supplied source, brief, context and
 register. A changed CSV, an edited DXF cell or a missing page invalidates replay.
 
+## Duct detail sheets
+
+Use `--details` on both plan commands, or `details=true` on both Codex
+calls. This includes the schedules and adds the indexed views. Follow the
+SHT. column on the duct table to an individual duct tag. The locator on
+each detail uses the orientation of the floor plan. It has no printed scale.
+The main diagram on that page keeps the project's XY coordinates in mm.
+
+![Office duct detail and key plan](../evidence/model-readback/office-detail.png)
+
+Only reciprocal links with a common air service join owners in a view.
+This display grouping does not establish airflow through equipment.
+Large groups are split spatially, with each duct assigned to one page.
+Only observed room edges are clipped to the view. Symbols are schematic.
+The terminal dimensions are projected X and Y centre distances. They do
+not represent path lengths or clearances. Intervals too short for text
+remain in the coordinate tables. A run without an axis has no detail.
+
+Read `detail-04-index.json` alongside the corresponding editable DXF
+and PDF, substituting the actual sheet number. The index records label
+extents, projected dimension endpoints, unplaced references and notes.
+The sheet proofs, including unplaced tags, appear in `sheet_set.details`.
+
 ## Read the evidence
 
 - `observation.json` is the source projection in metres and L/s. It can be reused as an exchange input.
