@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from itertools import permutations
 import math
 
-from .port_paths import from_port
+from .port_paths.index import PortRoutes
 from .residential_duty import change
 
 
@@ -65,10 +65,10 @@ def trace(members):
     found, visited = {}, set()
     for p in equipment["ports"]:
         root = (equipment["id"], p["id"])
-        paths = from_port(graph, root)
+        paths = PortRoutes(graph, root)
         require(not visited.intersection(paths), "Supply and return short circuit")
         visited.update(paths)
-        for node, steps in paths.items():
+        for node in paths:
             name = ports[node][0]
             if members[name]["category"] != "OST_DuctTerminal":
                 continue
@@ -76,7 +76,7 @@ def trace(members):
                 p["direction"] == ("In" if name == "RA-01" else "Out"),
                 "Wrong unit interface: " + name,
             )
-            found[name] = [list(item) for item in steps]
+            found[name] = [list(item) for item in paths[node]]
     require(visited == set(ports), "Detached duct or terminal")
     return found
 

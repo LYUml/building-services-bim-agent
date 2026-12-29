@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 from .air_checks import finding, finite
-from .port_paths import from_port
+from .port_paths.index import PortRoutes
 
 
 DUCTS = {"OST_DuctCurves", "OST_FlexDuctCurves"}
@@ -106,7 +106,7 @@ class PhysicalNetwork:
         for peer in self.adj[start]:
             if peer not in graph[start]:
                 graph[peer] = [p for p in graph[peer] if p != start]
-        return graph, from_port(graph, start)
+        return graph, PortRoutes(graph, start)
 
     def trace(self, supply, terminal, graph, paths):
         device = self.one(terminal)
@@ -122,7 +122,7 @@ class PhysicalNetwork:
             bad = [self.port_ref(k) for k in route if k in self.inconsistent]
             return finding("physical_path", "fail" if bad else "pass", marks,
                            ports=[self.port_ref(k) for k in route], inconsistent=bad), route
-        terminal_side = from_port(graph, end)
+        terminal_side = PortRoutes(graph, end)
         observed = set(paths) | set(terminal_side)
         uncertain = [dict(**self.port_ref(k), reason=self.unknown[k]) for k in sorted(observed & self.unknown.keys())]
         def frontier(reached):

@@ -25,6 +25,25 @@ Add new findings to the relevant task record. Keep source code, example data and
 standards permissions separate. Record the location of the maintained code or
 adapter and the regression result. Put temporary output in the [work area](workflow/STORAGE.md).
 
+## Port path indexing
+
+The [local NetworkX 3.7 copy](../src/bsa/_bim/port_paths/upstream.json)
+retains the [upstream traversal](https://github.com/networkx/networkx/blob/49ca2290b80c1389eb4d8d8e49dcba73f8fec016/networkx/algorithms/shortest_paths/unweighted.py)
+and its BSD licence. The new [BSA index](../src/bsa/_bim/port_paths/index.py)
+keeps one shared prefix per reached port. Only a requested route becomes a list.
+The order of equal-length paths still follows the neighbours supplied by the caller.
+This index answers reachability questions. Pressure and unique-path checks remain separate.
+
+On Python 3.12, a synthetic directed chain of 4,001 nodes was traced from node 0
+to nodes 1000, 2000, 3000 and 4000. With the graph already built, median time for
+seven builds and lookups on the local test machine fell from 49.65 to 1.14 ms per run.
+Peak traced Python allocation in a separate run fell from 64,420,088 to 455,960 bytes.
+These measurements exclude model loading and do not predict whole-project speed.
+[Differential tests](../tests/test_port_index.py) compare all reachable paths for
+561 starts and exercise a 20,001-node chain. Five existing saved Revit inspections
+of the floor benchmark produced identical review records with both implementations,
+including failed checks for disconnection and redistributed terminal duties.
+
 ## Air duty review and tool registration
 
 The [module review](platform/MODULARITY.md) separates existing per-terminal

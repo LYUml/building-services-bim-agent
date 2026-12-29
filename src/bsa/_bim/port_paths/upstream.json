@@ -10,7 +10,8 @@
   },
   "files": {
     "__init__.py": "5f18c53d8b070bafaa6ef85e0da179bbc6fbc3d37fe6180c705dbfa5964b3e44",
-    "LICENSE": "6025f323ea29dc2f0ee0abd9523bf910186f55b0e148e6ebf646c55566278e2e"
+    "LICENSE": "6025f323ea29dc2f0ee0abd9523bf910186f55b0e148e6ebf646c55566278e2e",
+    "index.py": "4ec11f8c2cc6d97834b483556cfab069356c39fb6bc5ea15cd9b023c64488452"
   },
-  "adaptations": "Retain _single_shortest_path verbatim from unweighted.py. BSA supplies an ordered physical port adjacency map and a single-source wrapper, without Graph dispatch or an engine import. This finds connectivity, not a hydraulic critical path."
+  "adaptations": "Retain _single_shortest_path verbatim from unweighted.py. BSA supplies an ordered physical port adjacency map and a single-source wrapper, without Graph dispatch or an engine import. This finds connectivity, not a hydraulic critical path. BSA index.py passes its own join function to the same unmodified traversal and expands shared prefixes on demand."
 }

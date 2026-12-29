@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from math import dist, isfinite
 
-from bsa.port_paths import from_port
+from bsa.port_paths.index import PortRoutes
 from . import condensate, rectangular_faces
 
 
@@ -244,7 +244,7 @@ def inspect(elements, warnings=(), *, terminal_directions=None):
             note(k, "unresolved air terminal direction", True)
             continue
         graph = reverse if expected == "In" else network
-        reach = from_port(graph, k)
+        reach = PortRoutes(graph, k)
         ends = sorted(equipment.intersection(reach))
         if len(ends) != 1:
             note(

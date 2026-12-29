@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from math import fsum, isfinite
 from sys import float_info
 
-from bsa.port_paths import from_port
+from bsa.port_paths.index import PortRoutes
 from . import continuity
 
 # Service at the terminal, relative to its connector. An external discharge
@@ -159,7 +159,7 @@ def _circuit(items, ports, keys, duties, target, directions, routes):
         raise ValueError(f"{system} needs a terminal tree with one equipment port")
     root = sources[0]
     equipment = items[root[0]]["mark"]
-    paths = from_port(graph, root[0])
+    paths = PortRoutes(graph, root[0])
     if len(paths) != len(graph):
         raise ValueError(f"{system} has disconnected components")
     for k in leaves:
