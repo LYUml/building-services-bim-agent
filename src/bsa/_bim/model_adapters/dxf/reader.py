@@ -1,0 +1,127 @@
+"""Read CAD world coordinates and follow actual entity handles, never annotation text."""
+
+from collections import defaultdict
+
+from ...readback import Element, Model, Port
+from ...source_refs import file_hash
+from ..base import Observation
+from .rooms import external, room
+from .tags import APP, engine, read_tags
+
+
+def _position(entity, data, scale):
+    if entity.dxftype() != "POINT":
+        raise ValueError("Expected a native DXF point for observed position")
+    coords = tuple(v * scale for v in entity.dxf.location)
+    if data.pop("located"):
+        return coords
+    if any(coords) or entity.dxf.layer != "BSA-UNPLACED":
+        raise ValueError("Changed placeholder for an unobserved DXF position")
+    return None
+
+
+def _ports(entries, handles, scale, info):
+    ports = []
+    for entity, data in entries:
+        first = data.pop("first_m", None)
+        second = data.pop("second_m", None)
+        if first is None and second is not None:
+            raise ValueError("DXF port has only a second size")
+        ref = data.pop("peer", None)
+        if ref is not None and ref not in handles:
+            raise ValueError("Dangling DXF peer handle")
+        info["ports"][data["id"]] = entity.dxf.handle
+        ports.append(
+            Port(
+                origin_m=_position(entity, data, scale),
+                size_m=tuple(v for v in (first, second) if v is not None),
+                peers=(handles[ref],) if ref is not None else (),
+                **data,
+            )
+        )
+    return tuple(ports)
+
+
+def _axis(entity, scale):
+    if entity.dxftype() != "POLYLINE" or not entity.is_3d_polyline or entity.is_closed:
+        raise ValueError("Expected an open DXF 3D centreline")
+    return tuple(tuple(v * scale for v in p) for p in entity.points())
+
+
+def _tagged(doc, layout, source, frame, scale):
+    axes = {}
+    ports = defaultdict(list)
+    rings = defaultdict(list)
+    handles = {}
+    owners = {}
+    ignored = 0
+    for entity in layout:
+        if not entity.has_xdata(APP):
+            ignored += 1
+            continue
+        data = read_tags(entity)
+        kind = data.pop("kind")
+        uid = data.pop("uid")
+        if kind in ("element", "space") and data.pop("frame") != frame:
+            raise ValueError("DXF frame differs from selection")
+        if kind == "element" and uid not in owners:
+            owners[uid] = (entity, data)
+        elif kind == "port":
+            ports[uid].append((entity, data))
+            handles[entity.dxf.handle] = (uid, data["id"])
+        elif kind == "axis" and uid not in axes and not data:
+            axes[uid] = entity
+        elif kind == "space":
+            rings[uid].append((entity, data))
+        else:
+            raise ValueError("Duplicate or unexpected DXF model record")
+    if (axes.keys() | ports.keys()) - owners.keys():
+        raise ValueError("Orphan DXF ports or axes")
+    native = {}
+    spaces = tuple(room(uid, rows, scale, native) for uid, rows in rings.items())
+    elements = []
+    for uid, (item, data) in owners.items():
+        info = dict(handle=item.dxf.handle, ports={}, axis=axes[uid].dxf.handle if uid in axes else None)
+        native[uid] = info
+        elements.append(
+            Element(
+                uid=uid,
+                origin_m=_position(item, data, scale),
+                axis_m=_axis(axes[uid], scale) if uid in axes else (),
+                ports=_ports(ports[uid], handles, scale, info),
+                **data,
+            )
+        )
+    return Observation(
+        Model(frame=frame, elements=tuple(elements), spaces=spaces),
+        dict(
+            source_sha256=file_hash(source),
+            length_scale_m=scale,
+            version=doc.dxfversion,
+            ignored_entities=ignored,
+        ),
+        native,
+        (
+            "Native DXF model-space points, axes and closed room rings with BSA XDATA. Unrelated entities and drawing annotations are ignored. No DWG or plot acceptance.",
+        ),
+    )
+
+
+def read(source, *, frame, host):
+    ezdxf = engine()
+    try:
+        doc = ezdxf.readfile(source)
+        audit = doc.audit()
+    except ezdxf.DXFError as error:
+        raise ValueError("Cannot read the selected DXF") from error
+    if audit.errors or audit.fixes:
+        raise ValueError("Repair DXF audit findings in a separate source copy first")
+    if doc.units not in (ezdxf.units.M, ezdxf.units.MM):
+        raise ValueError("Set DXF INSUNITS to metres or millimetres")
+    scale = 1.0 if doc.units == ezdxf.units.M else 0.001
+    layout = doc.modelspace()
+    if APP not in doc.appids:
+        if any(e.has_xdata(APP) or e.dxf.layer.upper() == "A-VOID" for e in layout):
+            raise ValueError("Room voids or model data require the DXF exchange profile")
+        return external(source, layout, frame, scale)
+    return _tagged(doc, layout, source, frame, scale)

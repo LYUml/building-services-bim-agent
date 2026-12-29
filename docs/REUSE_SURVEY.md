@@ -55,6 +55,18 @@ each reopened 16 rooms, located 12 terminal points and returned room geometry to
 IFC4. Tests also covered a relocated bundle, changed GEO, a shaft with 46 m²
 net area versus 48 m² gross and overlapping rooms. No energy or airflow solver ran.
 
+The DXF model adapter uses [ezdxf 1.4.5 polyline APIs](https://ezdxf.readthedocs.io/en/stable/dxfentities/polyline.html)
+and native XDATA. The installed graphics factory SHA-256 is
+`aa2a3f9286615be4d74b72a4a0fdb95a348c1a70597ea092fa901040cd6c2b9e`.
+The DXF entity source SHA-256 is
+`a8daf7734a8770f2514617406f018c072e90dd5d7bed24eae02975dc6b8b54f5`.
+The existing drawing document represents annotated XY sheets. The new
+exchange keeps XYZ centrelines and connector handles in the CAD model.
+No library code was copied. Five saved Revit cases retained their branch
+decisions on DXF reopen. Native-entity tests include a changed point, orphan
+records, peer handles, two length units and rejected ambiguous footprints.
+No AutoCAD plot or DWG approval is implied.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

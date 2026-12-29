@@ -35,6 +35,7 @@ runtimes and adapter code are configured by the host.
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
 | `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `moosas` | Paired XML and GEO, or `model.moosas.json` | Room bundle and XML/GEO pairs | Closed vertical spaces. The host retains the original network separately. |
+| `dxf` | BSA DXF, or linear `A-ROOM` outlines | `model.dxf` | Editable model coordinates in CAD world space. Only the tagged profile carries MEP identities and connections. |
 
 Use the folder containing exactly one `capture.json` or `reopen.json` with the retained
 files. A bare RVT requires a separate Revit capture. The adapter reads either the air
@@ -140,6 +141,29 @@ alone cannot establish the served zone.
 MEP graph, so target air review is `not_applicable`. Each pair is a distinct
 enclosure. Further work is needed to determine interzone surfaces, openings,
 constructions, loads and simulation inputs. This command does not run a solver.
+
+### DXF
+
+```powershell
+bsa readback convert examples/model-readback/model.json --adapter exchange --target dxf --frame office-local --brief examples/model-readback/duties.json --out runs/office-cad
+bsa readback convert runs/office-cad/model.dxf --adapter dxf --target ifc --frame office-local --brief examples/model-readback/duties.json --out runs/cad-to-ifc
+```
+
+The R2018 exchange uses millimetres. Each object or port position is a native
+POINT. An unobserved position uses a flagged record on the hidden
+`BSA-UNPLACED` layer and reads back as unknown. Centreline vertices are stored
+in 3D POLYLINE entities. Room and void rings use closed LWPOLYLINE entities
+with native elevation and extrusion thickness. The `BSA_MODEL_1` extended
+data carries IDs, unit-labelled measurements and peer handles. Keep those
+fields when editing. Labels do not determine connectivity. This is a model-space
+exchange. DWG acceptance requires separate native reopening and visual plot review.
+
+An untagged DXF must declare metres or millimetres. With the `spatial` extra
+installed the adapter can read closed horizontal straight-edged LWPOLYLINEs
+on `A-ROOM`. Positive thickness is the extrusion height. The reader leaves
+height unknown for zero thickness. Text and other entities are ignored.
+Open outlines, arcs, widths, unresolved `A-VOID` geometry and overlapping rings
+at the same elevation are rejected. Check the reported space count before use.
 
 ## Read the evidence
 
