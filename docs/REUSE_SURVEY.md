@@ -290,6 +290,21 @@ nine formats replayed through a separate MCP process with 179 matching
 files. A second test changed a return length and updated its SHA-256.
 Recomputation from the saved IFC rejected the altered check.
 
+### Indoor unit and terminal installation
+
+The [installation check](energy/ROOMAIR_DELIVERY.md#installation-review)
+reuses `split_system.indoor_height`, existing H-tap samples and the common
+readback geometry. It adds factual dimensions from Daikin 4P550955-1D,
+the 2025 Sky Air catalogue and the Titus TMRA submittal. Links, pages,
+drawing numbers and file digests live in `roomair.installation.catalogue`.
+No product artwork, software or new dependency is distributed.
+
+On the seven-room trial the five engineering readers independently found
+the same height shortfall. A fresh issue and replay using three hosts
+preserved seven holds on twelve A3 pages. A separate legacy replay
+preserved the original 104 files. The dated model, assumed casing and
+diffuser and unverified site conditions remain distinct.
+
 ### Ubuntu annual cross-check
 
 The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)

@@ -63,6 +63,7 @@ directory on every issue. Use the same options with `--verify`.
 floor-review/
 ├── delivery.json               Status, limits, input hashes, totals and links
 ├── performance.json            Room capacities, setpoints, loads and comfort
+├── installation.json           Manufacturer limits, sections and per-host holds
 ├── evidence.json               Exact file inventory and SHA-256 digests
 ├── floor-01/                   First served floor, original ID in delivery.json
 │   ├── model.json              Portable rooms, architecture, services and ports
@@ -114,6 +115,39 @@ including unavailable comfort readings. HVAC electricity is part of facility
 electricity. Installed cooling is thermal capacity. See the
 [annual basis](ROOMAIR_OPTIMIZATION.md) for equipment and operating assumptions.
 
+## Installation review
+
+Check `installation.json` separately from annual performance. Each
+engineering target is reopened. The report keeps the selected target's
+section geometry, decisions and height margins for every target, disagreements,
+and references with source digests. A hold appears on each affected floor's
+plan, schedules and details. Read `delivery.installation` even if the
+simulation passed. A review without a hold still needs field checks.
+
+- For FDXM25/35/50/60F9 the [installation guide, p. 21](https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/fdxm-f3/FDXM-F3.FDXM-F9_Installer%20reference%20guide_4PEN550955-1D_English.pdf#page=21)
+  requires 2,500 mm from the floor to the indoor unit underside. The
+  upper bound is the lesser of the air axis and the modelled room height
+  less the 200 mm body. An actual centred body has its base 100 mm below
+  the axis. The full coordination box extends further.
+- [Catalogue drawings 3D081343 and 3D081360, p. 168](https://www.daikin.co.uk/content/dam/global-assets/internet-denv/catalogues_brochures/commercial/100%20-%20Sky%20Air%20product%20catalogue%20for%20professionals.pdf#page=168)
+  supply the casing size. The study checks a centred body and both possible
+  300 mm service sides. Separately verify the actual hand, panel access,
+  drain, supports, fire protection and overhead construction. There is no
+  permission to use space beyond the surveyed room.
+- [Titus TMRA submittal, p. 1](https://www.titus-hvac.com/file/264/TMRA-SUB.pdf#page=1)
+  supplies the nominal cut and face sizes. Check the open face against
+  room edges, other elements and project headroom assuming the ceiling
+  follows the allocation underside. Confirm the real ceiling and plenum.
+- The H-tap curve is an independent comparison at the design flow,
+  restricted to the recorded samples and matched unit pair. The brief
+  retains its own pressure budget. Both checks omit unresolved field losses.
+  Unknown product data stays open.
+
+Older `bsa.dwelling-evidence/1` sets replay with their exact file list.
+Verification returns a new installation summary, with `legacy_drawings`
+true and no saved installation report. Reissue in a fresh directory to
+show the current holds on paper.
+
 ## Executed examples
 
 The [two-room fixture](../../examples/optimization/dwelling.json) is a
@@ -131,12 +165,29 @@ and 2,126 of 22,995 awake room-hours outside the comfort screen.
 All seven rooms passed the configured primary and alternate air-speed
 checks. The 16.45 kW installed cooling total is a thermal rating.
 
-A CLI issue from that verified candidate included nine formats on two
-floors. MCP independently rechecked all 179 files. The two saved SKP
+An earlier CLI issue from that verified candidate included nine formats on
+two floors. MCP independently rechecked all 179 files. The two saved SKP
 files provided 12 A3 pages with 35 tagged members, 56 ports and 28
 joint pairs. The minimum free height was 2.16 m and the nearest return
 allocation was 176 mm from a wall. The 254 mm project collars and short
 ducts leave manufacturer transitions and actual pressure losses open.
+Replaying the archived three-target issue preserved all 104 original
+files. A fresh IFC, SketchUp and Blender issue yielded 105 files and
+12 pages marked **HOLD / MOUNTING HEIGHT**. All three reopened hosts
+found the same seven FDXM25F9 violations. The 2,600 mm room height
+may be a survey default. The axis at 2,380 mm is already 120 mm low
+even at the upper bound. A centred casing gives 2,280 mm, a deficit of
+220 mm. The 2,720 mm minimum to accommodate the required base, body
+and top gap excludes supports and other services. No additional height
+has been established. Raising the whole box by 220 mm would take it to
+2,820 mm.
+
+With the assumed ceiling at 2,160 mm a fully open nominal 254 mm TMRA
+leaves 2,102.85 mm, just 2.85 mm above the project target. Its face projects
+25.75 mm beyond each side of the 520 mm allocation. A 254 mm round
+connection needs a transition to the 200 mm high unit. The centred body
+leaves 140 mm at each end for these unresolved connections.
+
 Check the outdoor equipment, refrigerant safety, drainage, access, power,
 ventilation, actual site geometry and native plots before any construction
 decision. The original survey and weather are not included in the repository.

@@ -157,7 +157,7 @@ def test_mcp_names_and_host_only_engine(area, monkeypatch):
                 **{folder: "delivery"},
             )
             with pytest.raises(ValueError, match="Unknown tool argument"):
-                await server.call_tool(name,dict(data,energyplus="alternate"))
+                await server.call_tool(name, dict(data, energyplus="alternate"))
             for bad in (dict(model="../other"), dict(draw_from="gbxml")):
                 with pytest.raises(ToolError):
                     await server.call_tool(name, dict(data, **bad))
@@ -216,6 +216,15 @@ def test_real_cli_and_worker_replay_on_two_room_negative_control(area):
     assert data["floors"][0]["targets"]["gbxml"]["omitted"] == dict(elements=10, ports=16, architecture=17)
     root = (area / "issued").rename(area / "moved")
     assert data["inventory_sha256"] == file_hash(root / "evidence.json")
+    assert data["installation"]["status"] == "hold"
+    assert data["installation"]["height_failures"] == ["Z001", "Z002"]
+    report = load_json(root / "installation.json")
+    assert report["summary"] == data["installation"]
+    assert not report["summary"]["decision_disagreements"]
+    from pypdf import PdfReader
+
+    pdf = PdfReader(root / "floor-01/drawings/drawings.pdf")
+    assert all("MOUNTING HEIGHT" in p.extract_text() for p in pdf.pages)
 
     async def check():
         params = mcp.StdioServerParameters(

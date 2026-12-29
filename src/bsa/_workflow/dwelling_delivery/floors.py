@@ -10,8 +10,10 @@ from bsa.readback.codec import load_json
 from bsa.sheet_templates import Register
 
 from bsa import model_conversion, plan_review, readback
+from bsa.roomair import installation
 from bsa.roomair.projection import audit
 
+from . import mounting
 from .inputs import FRAME
 
 
@@ -85,15 +87,15 @@ def _proof(root, report, level):
     )
 
 
-def process(root, study, number, level, options, verify):
+def process(root, study, number, level, options, verify, *, legacy):
     """Number folders locally so no floor name from a survey ever chooses a path."""
     name = f"floor-{number:02d}"
     folder = root / name
     if not verify:
         folder.mkdir()
     sheet = register(study.survey, level, number, options.date)
-    files = ["model.json", "duties.json", "sheet.json"]
-    for path, content in zip(files, (readback.to_document(level.model), level.duties, sheet), strict=True):
+    files = ["model.json", "duties.json"]
+    for path, content in zip(files, (readback.to_document(level.model), level.duties), strict=True):
         record(folder, path, content, verify)
     convert = model_conversion.verify if verify else model_conversion.run
     common = dict(brief=folder / "duties.json", frame=FRAME, blender=options.blender)
@@ -103,6 +105,7 @@ def process(root, study, number, level, options, verify):
         failed = [k for k, t in conversion["targets"].items() if t["status"] in ("failed", "changed")]
         raise ValueError(f"Review {name}/models/conversion.json for {', '.join(failed)} before issuing")
     files.extend("models/" + p for p in conversion["artifacts"])
+    placements = {}
     readings = {}
     exports = {}
     for key, item in conversion["targets"].items():
@@ -117,7 +120,9 @@ def process(root, study, number, level, options, verify):
                 raise ValueError("Missing architectural exclusion on room-only projection")
             data["omitted"] = omission
         else:
-            result = audit.check(level, readback.read(artifact(path, "reopened.json")), study.brief)
+            saved = readback.read(artifact(path, "reopened.json"))
+            result = audit.check(level, saved, study.brief)
+            placements[key] = installation.check(level, saved, result, study.brief)
             check = f"circuits-{key}.json"
             record(folder, check, result, verify)
             files.append(check)
@@ -125,6 +130,11 @@ def process(root, study, number, level, options, verify):
             readings[key] = result
         exports[key] = data
     key = options.drawing_source
+    mount = mounting.assemble(level, placements, key)
+    if mount["hold"] and not legacy:
+        sheet["hold"] = mount["hold"]
+    record(folder, "sheet.json", sheet, verify)
+    files.append("sheet.json")
     draw = plan_review.verify if verify else plan_review.run
     target = artifact(folder, exports[key]["file"])
     plot = folder / "drawings"
@@ -152,4 +162,4 @@ def process(root, study, number, level, options, verify):
         drawing_source=key,
         drawing=summary,
     )
-    return results, proof, [name + "/" + p for p in files]
+    return results, proof, mount, [name + "/" + p for p in files]

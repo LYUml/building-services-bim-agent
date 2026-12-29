@@ -97,6 +97,10 @@ survey and EPW. Choose at least one engineering target. Select a saved
 model with `draw_from` and use a new `out` directory. Repeat exactly with
 `bsa_verify_dwelling_model` and `run_dir`. Check annual failures, warnings,
 sensitivity, each floor's missing tags and each target's circuit evidence.
+Check `installation` separately. Report held zones, host disagreements,
+the installation height margin and any assumptions about the ceiling,
+access side or plenum. Legacy drawings lack installation marks. Verify
+them in place and issue current sheets only into a new directory.
 Keep the entire delivery tree intact. Place images and review notes outside
 it. Treat box clearances and project collars as coordination checks only.
 

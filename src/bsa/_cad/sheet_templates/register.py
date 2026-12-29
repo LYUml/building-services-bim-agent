@@ -25,6 +25,7 @@ class Register:
     change: str = ""
     north_clockwise_deg: float | None = None
     north_basis: str = ""
+    hold: str = ""
 
     @classmethod
     def parse(cls, document, frame):
@@ -42,6 +43,8 @@ class Register:
             if not printable(value) or not value.strip() or value != value.strip() or len(value) > 120:
                 raise ValueError("Expected a printable Latin sheet field with no CAD escapes: " + key)
         record = cls(**{key: document[key] for key in keys & document.keys()})
+        if record.hold not in ("", "mounting_height", "installation"):
+            raise ValueError("Unsupported coordination hold")
         if record.date and date.fromisoformat(record.date).isoformat() != record.date:
             raise ValueError("Use YYYY-MM-DD for the sheet date")
         if bool(record.change) != bool(record.revision) or (record.revision and not record.date):

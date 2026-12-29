@@ -82,6 +82,7 @@ building-services-bim-agent/
 │   ├── roomair/                        Survey-based indoor systems
 │   │   ├── optimization/               Sizing, annual replay and room comfort
 │   │   ├── projection/                 Building, circuits and saved-model checks
+│   │   ├── installation/               Catalogue limits and measured sections
 │   │   ├── architecture.py             Measured walls, openings and context
 │   │   └── circuits.py                 Device allocations and branch geometry
 │   ├── engineering_data/               Project identity and shared results

@@ -7,10 +7,11 @@ from bsa.readback.codec import load_json
 from bsa import candidate_evidence, exchange_session
 from bsa.roomair.optimization.metrics import UNITS
 
-from . import floors
+from . import floors, mounting
 from .inputs import Inputs
 
-SCHEMA = "bsa.dwelling-evidence/1"
+LEGACY = "bsa.dwelling-evidence/1"
+SCHEMA = "bsa.dwelling-evidence/2"
 
 
 def _prior(root):
@@ -21,7 +22,9 @@ def _prior(root):
     data = load_json(path)
     if not isinstance(data, dict) or not isinstance(data.get("files"), dict) or not data["files"]:
         raise ValueError("Missing delivery inventory")
-    return Inventory(SCHEMA, tuple(data["files"])).verify(root)
+    if data.get("schema") not in (SCHEMA, LEGACY):
+        raise ValueError("Unsupported dwelling evidence schema")
+    return Inventory(data["schema"], tuple(data["files"])).verify(root)
 
 
 def _summary(study, levels, readings):
@@ -79,29 +82,45 @@ def _process(candidate, destination, settings, *, verify, **paths):
     root = exchange_session.directory(destination, verify)
     inputs = Inputs.select(candidate, root, **paths)
     prior = _prior(root) if verify else None
+    legacy = verify and load_json(root / candidate_evidence.INDEX)["schema"] == LEGACY
     study = inputs.reproduce()
     if not verify:
         root.mkdir(parents=True, exist_ok=False)
     files = ["delivery.json", "performance.json"]
     record(root, "performance.json", dict(schema="bsa.room-performance/1", zones=study.records), verify)
     levels = []
+    placements = []
     readings = []
     for number, level in enumerate(study.levels, 1):
-        floor, checks, artifacts = floors.process(root, study, number, level, settings, verify)
+        floor, checks, placement, artifacts = floors.process(
+            root, study, number, level, settings, verify, legacy=legacy
+        )
+        placements.append(placement)
         levels.append(floor)
         readings.append(checks)
         files.extend(artifacts)
     summary = _summary(study, levels, readings)
+    report = mounting.collect(placements, legacy=legacy)
+    if not legacy:
+        record(root, "installation.json", report, verify)
+        files.append("installation.json")
+        summary.update(schema="bsa.dwelling-delivery/2", installation=report["summary"])
     record(root, "delivery.json", summary, verify)
     require_same(study.source, inputs.snapshot(), "dwelling inputs during issue")
-    inventory = Inventory(SCHEMA, tuple(files))
+    inventory = Inventory(LEGACY if legacy else SCHEMA, tuple(files))
     if verify:
         digest = inventory.verify(root)
         if digest != prior:
             raise ValueError("Delivery changed during verification")
     else:
         digest = inventory.seal(root)
-    return dict(summary, replayed=verify, inventory_sha256=digest, files=len(files) + 1)
+    return dict(
+        summary,
+        installation=report["summary"],
+        replayed=verify,
+        inventory_sha256=digest,
+        files=len(files) + 1,
+    )
 
 
 def run(candidate, out, *, config, model, epw, energyplus, targets, draw_from=None, blender=None, date=None):

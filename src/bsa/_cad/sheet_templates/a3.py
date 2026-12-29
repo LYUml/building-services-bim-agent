@@ -81,7 +81,8 @@ def draw_title_block(sheet, r, source, *, discipline, title, page=1, pages=1, sc
     for x, value in ((339, "PREPARED BY"), (364, "CHECKED BY"), (389, "APPROVED BY")):
         t(x, 132.5, value, 1.72)
     t(349.5, 122, "BSA", 2.6, align="center")
-    t(375, 111.7, "FOR COORDINATION ONLY", 2.4, align="center", bold=True)
+    label = {"mounting_height": "HOLD   /   MOUNTING HEIGHT", "installation": "INSTALLATION ON HOLD"}
+    t(375, 111.7, label.get(r.hold, "FOR COORDINATION ONLY"), 2.4, align="center", bold=True)
     t(375, 106.7, "NOT FOR CONSTRUCTION", 2.1, align="center")
     t(339, 100.5, "PROJECT", 1.85)
     if r.project:
