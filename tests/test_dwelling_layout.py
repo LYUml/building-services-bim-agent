@@ -3,6 +3,8 @@
 import asyncio
 import json
 import shutil
+import subprocess
+import sys
 
 import pytest
 from bsa.dwelling_delivery import layout
@@ -91,6 +93,27 @@ def test_baseline_holds_and_rehashed_evidence(area):
     index.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="loads.json"):
         layout.verify(original, target, **args)
+
+
+def test_exchange_profile_does_not_require_mesh_sections_or_openstudio(area):
+    pytest.importorskip("ifcopenshell")
+    pytest.importorskip("reportlab")
+    # Fresh interpreter so the full development environment cannot mask eager imports.
+    script = """
+import sys
+from pathlib import Path
+sys.modules.update(trimesh=None, openstudio=None)
+sys.path[:0] = [sys.argv[1], str(Path(sys.argv[1]) / "src")]
+from scripts.check_model_exchange import check_rooms
+result = check_rooms(Path(sys.argv[2]))
+assert result["replayed"] and result["pages"] == 10
+"""
+    subprocess.run(
+        [sys.executable, "-I", "-B", "-c", script, str(workspace.ROOT), str(area / "isolated")],
+        cwd=area,
+        check=True,
+        timeout=150,
+    )
 
 
 def test_installed_room_example_includes_no_simulated_energy(area):

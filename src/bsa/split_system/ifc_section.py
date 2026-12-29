@@ -8,7 +8,6 @@ See ifc2plan.LICENSE.
 
 import numpy as np
 import shapely as sh
-import trimesh
 
 
 def assemble(rings):
@@ -64,6 +63,8 @@ def box_polygon(polygons):
 
 def section(mesh, height):
     """Cut the triangles in SI metres. Never hull a room or fill a courtyard."""
+    import trimesh
+
     edges = trimesh.intersections.mesh_plane(mesh, [0, 0, 1], [0, 0, height])
     if not len(edges):
         raise ValueError("Empty section")
@@ -80,6 +81,7 @@ def section(mesh, height):
 
 def geometry(settings, obj, *, representation=None):
     import ifcopenshell.geom as geom
+    import trimesh
 
     if not obj.Representation:
         raise ValueError("No saved body or filled opening")
