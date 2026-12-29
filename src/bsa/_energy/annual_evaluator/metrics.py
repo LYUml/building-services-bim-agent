@@ -3,6 +3,7 @@
 import csv
 from math import fsum
 
+from .. import annual_series
 from ..thermal_hvac import RATES
 from . import checks, native
 
@@ -21,8 +22,8 @@ UNITS = {
 
 
 def _comfort(snapshot, year, zones, band):
-    air = checks.series(snapshot, year, native.TEMPERATURE, "C", zones)
-    counts = checks.series(snapshot, year, "Zone People Occupant Count", "", zones)
+    air = annual_series.hourly(snapshot, year, native.TEMPERATURE, "C", zones)
+    counts = annual_series.hourly(snapshot, year, "Zone People Occupant Count", "", zones)
     low, high = band
     by_zone = {}
     for key in sorted(zones):
@@ -40,7 +41,7 @@ def _comfort(snapshot, year, zones, band):
 
 
 def _profiles(snapshot, year, hourly, operation):
-    meter = checks.series(snapshot, year, native.METER, "J", [None])[None]
+    meter = annual_series.hourly(snapshot, year, native.METER, "J", [None])[None]
     equipment = [r["value"] for r in operation if r["variable"] == "Electric Equipment Electricity Rate"]
     fans = [
         r["value"] / 3600 for r in operation if r["variable"] == "Zone Ventilation Fan Electricity Energy"

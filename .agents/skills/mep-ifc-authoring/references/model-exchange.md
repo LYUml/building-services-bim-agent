@@ -84,7 +84,10 @@ pressure boundaries, template and weather, follow
 inputs with `bsa_verify_moosas_study`. Check the native geometry, daylight
 grid, area fractions, mass balance and hourly energy. Report the independent
 simulation assumptions and warnings. IDF export needs separate EnergyPlus
-execution evidence. Keep sizing and professional approval pending.
+execution evidence. When requested and `bsa_moosas_status` shows the Ubuntu
+engine installed, pass `annual=true` to both tools. Check the separate
+`energyplus` completion, warning list, geometry, schedule differences and
+ideal thermal loads. Keep sizing and professional approval pending.
 
 For a practice run with synthetic inputs see `examples/model-readback/`.
 Keep those values out of a project design.

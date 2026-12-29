@@ -15,9 +15,9 @@ def register(server, host: Session):
 
     @server.tool(annotations=WRITE)
     def bsa_run_moosas_study(
-        source: str, scenario: str, frame: str, out: str, epw: str | None = None
+        source: str, scenario: str, frame: str, out: str, epw: str | None = None, annual: bool = False
     ) -> dict[str, Any]:
-        """Simulate one isolated room with explicit assumptions. Export an annual IDF, without running EnergyPlus."""
+        """Simulate one isolated room with explicit assumptions. Optionally run the generated IDF with the pinned Ubuntu EnergyPlus host."""
         return invoke(
             "bsa.moosas_study.run",
             local(source),
@@ -25,13 +25,14 @@ def register(server, host: Session):
             local(out),
             frame=frame,
             epw=local(epw) if epw is not None else None,
+            annual=annual,
         )
 
     @server.tool(annotations=READ)
     def bsa_verify_moosas_study(
-        source: str, scenario: str, frame: str, run_dir: str, epw: str | None = None
+        source: str, scenario: str, frame: str, run_dir: str, epw: str | None = None, annual: bool = False
     ) -> dict[str, Any]:
-        """Independently rerun a MOOSAS study and check all saved artifacts against its original inputs."""
+        """Replay a study, using the same annual option. Check the saved files and original inputs."""
         return invoke(
             "bsa.moosas_study.verify",
             local(source),
@@ -39,4 +40,5 @@ def register(server, host: Session):
             local(run_dir),
             frame=frame,
             epw=local(epw) if epw is not None else None,
+            annual=annual,
         )

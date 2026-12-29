@@ -56,6 +56,8 @@ def test_live_mcp_worker(project):
             assert "bsa_moosas_status" in definitions and "bsa_moosas_install" not in definitions
             probe = await session.call_tool("bsa_moosas_status", {})
             assert not probe.isError and type(probe.structuredContent["ready"]) is bool
+            assert type(probe.structuredContent["annual_engine"]["ready"]) is bool
+            annual = os.getenv("BSA_TEST_MOOSAS_UBUNTU") == "1"
             study_tools = ("bsa_run_moosas_study", "bsa_verify_moosas_study")
             for name in study_tools:
                 assert set(definitions[name].inputSchema["properties"]) == {
@@ -63,6 +65,7 @@ def test_live_mcp_worker(project):
                     "scenario",
                     "frame",
                     "epw",
+                    "annual",
                     "out" if name == study_tools[0] else "run_dir",
                 }
             if os.getenv("BSA_TEST_MOOSAS_RUNTIME") == "1":
@@ -70,13 +73,21 @@ def test_live_mcp_worker(project):
                     response = await session.call_tool(
                         name,
                         dict(
-                            source="model.json", scenario="moosas-study.json", frame="office-local", **options
+                            source="model.json",
+                            scenario="moosas-study.json",
+                            frame="office-local",
+                            annual=annual,
+                            **options,
                         ),
                     )
                     assert not response.isError, response.content
                     data = response.structuredContent
                     assert data["metrics"]["hours"] == 8760 and not data["design_accepted"]
                     assert data["replayed"] == (name == study_tools[1])
+                    assert ("energyplus" in data) == annual
+                    if annual:
+                        assert data["energyplus"]["hours"] == 8760
+                        assert data["energyplus"]["completion_verified"]
             tool = "bsa_convert_model"
             properties = definitions[tool].inputSchema["properties"]
             assert set(properties["adapter"]["enum"]) == set(ADAPTERS)

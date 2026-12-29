@@ -75,6 +75,7 @@ reproduction of the computations. Review the warnings in `study.json`.
 | `airflow.lfr`, `airflow.nfr` | CONTAM path mass flows, node temperature and pressure |
 | `upstream.idf`, `annual.idf` | Original MOOSAS export and a separate EnergyPlus 26.1 annual case |
 | `results.json`, `study.json` | Native results, balance checks, warnings, input and product hashes |
+| `energyplus/` with `--annual` | Independent run, SQL, diagnostics, completion checks, hourly data, results and file hashes |
 
 The native annual model uses the first EPW ground series and unshaded weather
 projection. Heat and cooling input energies include the template COP. Preserve
@@ -90,7 +91,54 @@ to embedded schedules on the exporter’s non-leap calendar. The model uses
 ideal loads. Total and sensible thermal outputs are distinct from the
 COP-adjusted native inputs. The two engines also differ in construction,
 ground treatment, solar gains and moisture. Check their results separately.
-A study replay does not execute EnergyPlus.
+
+## Optional Ubuntu simulation
+
+Use an existing x86-64 Ubuntu 24.04 WSL distribution named `Ubuntu-24.04`.
+The Windows MOOSAS worker and the separate Linux engine share the host work
+area. Use a local drive mounted at its standard `/mnt/<letter>` path.
+Install once from the host. This optional step leaves the existing Windows
+25.2 installation in place.
+
+```powershell
+bsa moosas install-annual
+bsa moosas annual-status
+bsa moosas study runs/office-skp/sketchup/model.skp --scenario examples/model-readback/moosas-study.json --frame office-local --annual --out runs/office-annual
+bsa moosas study runs/office-skp/sketchup/model.skp --scenario examples/model-readback/moosas-study.json --frame office-local --annual --verify runs/office-annual
+```
+
+For offline setup pass `--archive` and the full path to the official
+[Ubuntu 24.04 x86-64 tarball](https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.1.0).
+The installer checks the archive, extracts only the pinned libraries,
+executable, schema, dictionary and licence files, and tests the engine
+version. Status checks integrity without launching a process. The installer
+does not change WSL settings. In Codex, check `bsa_moosas_status` for
+`annual_engine.ready` and pass `annual=true` to **both** study tools.
+The tools cannot install the engine or run a user-provided input deck.
+
+With this option the worker generates a new annual deck in its private job.
+The result under `study.json` → `energyplus` records the extra simulation.
+The original `results.json` describes the MOOSAS export step alone. Use the
+combined `study.json` for `metrics.idf.solver_executed` and the separate
+`energyplus.completion_verified` field. Inspect `energyplus.warnings` even
+when completion passes.
+Without the option, both execution and replay end after the MOOSAS products.
+
+Replay reconstructs the source model and checks the retained IDF before
+running a newly generated one. The original SQL must regenerate its table
+exactly. The independent simulation must agree at every hour within an
+absolute 0.000001 °C or kWh or a relative 1e-8, whichever is larger.
+Annual ideal loads use 0.0001 kWh absolute tolerance and the same relative
+tolerance. This permits roundoff from native surface ordering. Lighting and
+equipment are also reconciled with the original MOOSAS schedules.
+
+In the synthetic example the engine read a 48 m² floor, 144 m³ of space and
+80.16 m² of net walls. Two 1.92 m² windows faced 90° and 270°. Each of the
+8,760 hourly records included room air temperature, both electric loads and
+sensible and total heating and cooling. The engine reported one wet-bulb
+iteration warning on 25 February, 17:30–17:45, and zero severe errors.
+Review the [source and execution record](../REUSE_SURVEY.md#ubuntu-annual-cross-check)
+before interpreting the results.
 
 ## Module boundaries
 
@@ -98,6 +146,9 @@ A study replay does not execute EnergyPlus.
 src/bsa/
 ├── _workflow/moosas_study.py       Select a saved source and issue a checked study
 ├── _bim/model_adapters/moosas_rdf/ Convert the closed shell with optional apertures
+├── _platform/ubuntu_energyplus/    Verify and invoke the optional Linux executable
+├── _energy/ubuntu_completion.py    Check process, logs and native SQL flags
+├── _simulation/moosas_annual/      Reconcile geometry, schedules and repeated runs
 └── _simulation/moosas_case/
     ├── inputs.py, openings.py      Bind the separate assumptions to the measured zone
     ├── weather.py                  Inspect station, ground series and hourly calendar

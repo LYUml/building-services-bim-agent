@@ -12,16 +12,19 @@ from .readback import to_document
 from .readback.codec import load_json
 from .source_refs import file_hash
 
+IDF_ONLY = "The IDF was exported and reopened. EnergyPlus execution requires separate evidence."
 LIMITS = (
     "An isolated room with assumed exposure, openings and operating conditions. Services are omitted.",
     "Independent calculations. The steady pressure case and the overcast daylight grid do not modify the annual schedules.",
     "Native energy uses the selected EPW ground series. The separate ideal-loads IDF uses the stated monthly boundary.",
-    "The IDF was exported and reopened. EnergyPlus execution requires separate evidence.",
+    IDF_ONLY,
     "Review all warnings and assumptions. No compliance, sizing or design acceptance.",
 )
 
 
-def _study(source, scenario, out, frame, epw, blender, verify):
+def _study(source, scenario, out, frame, epw, blender, verify, annual):
+    if type(annual) is not bool:
+        raise ValueError("Choose explicitly whether to run the optional EnergyPlus check")
     root = directory(out, verify)
     case = Path(scenario).resolve()
     if not workspace.allowed(case) or not case.is_file() or case.suffix.lower() != ".json":
@@ -48,6 +51,10 @@ def _study(source, scenario, out, frame, epw, blender, verify):
             ("results.json", results),
         ):
             files[name] = record(root, name, value, verify)
+        if annual:
+            from . import moosas_annual
+
+            extra = moosas_annual.execute(folder, root, request, files, verify)
     summary = dict(
         schema="bsa.moosas-results/1",
         adapter=adapter,
@@ -71,13 +78,20 @@ def _study(source, scenario, out, frame, epw, blender, verify):
         ),
         warnings={k: v["warnings"] for k, v in results.items() if "warnings" in v},
     )
+    if annual:
+        summary["energyplus"] = extra
+        summary["metrics"]["idf"] = dict(results["idf"], solver_executed=extra["completion_verified"])
+        summary["warnings"]["energyplus"] = extra["warnings"]["messages"]
+        summary["limitations"] = tuple(x for x in LIMITS if x != IDF_ONLY) + (
+            "The independently simulated ideal loads are thermal energy. Compare transferred schedules separately.",
+        )
     record(root, "study.json", dict(**summary, files=files), verify)
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "study.json"]))
 
 
-def run(source, scenario, out, *, frame, epw=None, blender=None):
-    return _study(source, scenario, out, frame, epw, blender, False)
+def run(source, scenario, out, *, frame, epw=None, blender=None, annual=False):
+    return _study(source, scenario, out, frame, epw, blender, False, annual)
 
 
-def verify(source, scenario, run_dir, *, frame, epw=None, blender=None):
-    return _study(source, scenario, run_dir, frame, epw, blender, True)
+def verify(source, scenario, run_dir, *, frame, epw=None, blender=None, annual=False):
+    return _study(source, scenario, run_dir, frame, epw, blender, True, annual)

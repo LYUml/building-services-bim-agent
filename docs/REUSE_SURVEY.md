@@ -218,6 +218,34 @@ and binds the measured geometry and hourly schedules. A separate Ubuntu
 against MOOSAS were below 3e-8 kWh. There was one wet-bulb iteration warning
 and zero severe errors. Thermal predictions remain engine-specific.
 
+### Ubuntu annual cross-check
+
+The optional [annual check](simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation)
+uses the official [EnergyPlus 26.1 release](https://github.com/NatLabRockies/EnergyPlus/releases/tag/v26.1.0).
+The Ubuntu 24.04 x86-64 archive SHA-256 is
+`b651f4197bfc147a0f66dc92c58895d1748bdadb7a0288145fa9d50375edfbca`.
+The [component manifest](../src/bsa/_platform/ubuntu_energyplus/release.py)
+pins the executable, API, IDD, schema, Python library and licences. The host
+extracts those components locally. No solver source or binary is vendored.
+
+The [Ubuntu completion check](../src/bsa/_energy/ubuntu_completion.py) verifies
+the installation and all process, log, version and error conditions. This
+release can leave both SQL completion columns at their original text values.
+The inspected [initial values](https://github.com/NatLabRockies/EnergyPlus/blob/6f2e40d10250a105b49966baa24d843711e61048/src/EnergyPlus/SQLiteProcedures.cc#L1183-L1186),
+[normal wrap-up](https://github.com/NatLabRockies/EnergyPlus/blob/6f2e40d10250a105b49966baa24d843711e61048/src/EnergyPlus/api/EnergyPlusPgm.cc#L374-L398)
+and [conditional status write](https://github.com/NatLabRockies/EnergyPlus/blob/6f2e40d10250a105b49966baa24d843711e61048/src/EnergyPlus/UtilityRoutines.cc#L526-L528)
+explain the observed `FALSE` pair. The raw columns remain unchanged. A
+deliberate invalid-object run failed the process and completion checks.
+The Windows 25.2 and general completion rules remain separate.
+
+The existing room exchange, native calendar checks and shared SQL reader
+support this workflow. Nine formats of one synthetic office were run and
+replayed on Ubuntu 24.04 in WSL. The seven hourly outputs agreed within
+the documented tolerances. A separate control moved one pane to the south
+wall, yielding a 180° azimuth. Tests rejected switched window dimensions,
+wrong hosts, incorrect net wall areas, moved loads with unchanged annual
+totals and a modified table with a replacement checksum.
+
 ### gbXML room shells
 
 The adapter follows the [Green Building XML schemas](https://github.com/GreenBuildingXML/gbXML_Schemas)

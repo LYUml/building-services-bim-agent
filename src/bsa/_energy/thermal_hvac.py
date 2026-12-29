@@ -178,7 +178,7 @@ def audit(model,p):
 
 
 def extract(sql,p,geometry,year,solver):
-    from .annual_energy import calendar_hours
+    from .annual_series import calendar_hours
     from .annual_series import read
     rows=read(sql).rows((*COMPONENTS,RATES[3]))
     variables={**COMPONENTS,RATES[3]:' PTAC'};series={};expected=list(calendar_hours(year))

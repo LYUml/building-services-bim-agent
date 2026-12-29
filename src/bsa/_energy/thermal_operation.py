@@ -30,7 +30,7 @@ def validate(p):
 
 
 def fractions(weekly,year):
-    from .annual_energy import calendar_hours
+    from .annual_series import calendar_hours
     return [weekly[DAYS[date(year,m,d).weekday()]][h-1] for m,d,h in calendar_hours(year)]
 
 
@@ -130,7 +130,7 @@ def audit(model,p):
 
 def extract(sql,p,geometry,year,solver):
     """Independent full-calendar equipment/count/fan balance from native SQL."""
-    from .annual_energy import calendar_hours
+    from .annual_series import calendar_hours
     validate(p);expected=list(calendar_hours(year));series={}
     from .annual_series import read
     rows=read(sql).rows(VARIABLES)

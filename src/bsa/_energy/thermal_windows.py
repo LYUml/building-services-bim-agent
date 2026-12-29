@@ -116,7 +116,7 @@ def audit(model,rows,spaces):
 
 
 def extract(sql,audit,year,solver):
-    from .annual_energy import calendar_hours
+    from .annual_series import calendar_hours
     from .annual_series import read
     rows=read(sql).rows(VARIABLES)
     expected=list(calendar_hours(year));series={};windows={r['key']:r for r in audit['windows']}

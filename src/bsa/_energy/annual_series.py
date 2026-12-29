@@ -1,13 +1,23 @@
 """One read-only EnergyPlus weather run, shared by independent annual audits."""
 
+import math
 import sqlite3
 from array import array
 from contextlib import closing
 from dataclasses import dataclass
+from datetime import date, timedelta
 from pathlib import Path
 
 from .engine import ProjectError
 from .source_refs import file_hash
+
+
+def calendar_hours(year):
+    current = date(year, 1, 1)
+    while current.year == year:
+        for hour in range(1, 25):
+            yield current.month, current.day, hour
+        current += timedelta(days=1)
 
 
 @dataclass(frozen=True)
@@ -77,3 +87,28 @@ def read(source):
     if file_hash(path) != digest:
         raise ProjectError("Native annual results changed while reading")
     return report
+
+
+def hourly(snapshot, year, name, unit, expected_keys):
+    """Collect full native hourly series for each expected key once."""
+    series = {key: [] for key in expected_keys}
+    calendar = list(calendar_hours(year))
+    for _, key, units, freq, y, m, d, h, minute, interval, value in snapshot.rows({name}):
+        if (
+            key not in series
+            or units != unit
+            or freq != "Hourly"
+            or y != year
+            or minute != 0
+            or interval != 60
+            or not math.isfinite(value)
+            or (unit != "C" and value < 0)
+        ):
+            raise ValueError("Unexpected key, unit or timestamp for " + name)
+        values = series[key]
+        if len(values) >= len(calendar) or (m, d, h) != calendar[len(values)]:
+            raise ValueError("Duplicate or out-of-order hourly value for " + name)
+        values.append(value)
+    if not series or any(len(values) != len(calendar) for values in series.values()):
+        raise ValueError("Incomplete reporting year for " + name)
+    return series

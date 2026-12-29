@@ -1,7 +1,5 @@
 """Apply unchanged engineering audits to one native SQL snapshot."""
 
-import math
-
 from .. import annual_energy, thermal_hvac, thermal_operation, thermal_windows
 
 
@@ -34,28 +32,3 @@ def annual(snapshot, project, geometry):
         raise ValueError("Annual simulation failed numerical checks: " + ", ".join(errors))
     report["calculated_checks_pass"] = all(report["checks"].values())
     return report, hourly, operation
-
-
-def series(snapshot, year, name, unit, expected_keys):
-    """Collect full native hourly series for each expected key once."""
-    series = {key: [] for key in expected_keys}
-    calendar = list(annual_energy.calendar_hours(year))
-    for _, key, units, freq, y, m, d, h, minute, interval, value in snapshot.rows({name}):
-        if (
-            key not in series
-            or units != unit
-            or freq != "Hourly"
-            or y != year
-            or minute != 0
-            or interval != 60
-            or not math.isfinite(value)
-            or (unit != "C" and value < 0)
-        ):
-            raise ValueError("Unexpected key, unit or timestamp for " + name)
-        values = series[key]
-        if len(values) >= len(calendar) or (m, d, h) != calendar[len(values)]:
-            raise ValueError("Duplicate or out-of-order hourly value for " + name)
-        values.append(value)
-    if not series or any(len(values) != len(calendar) for values in series.values()):
-        raise ValueError("Incomplete reporting year for " + name)
-    return series

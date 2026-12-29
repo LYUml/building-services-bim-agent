@@ -193,8 +193,11 @@ with a supported SKP and its actual frame.
 For a single exposed room, the [MOOSAS study](docs/simulation/MOOSAS_STUDY.md)
 adds explicit net glass, a building template and weather. It produces hourly
 energy, a Radiance sensor grid, a CONTAM network and an annual EnergyPlus IDF.
-The example is synthetic. The separate study verifies against the selected
-source and scenario.
+The synthetic example verifies against the selected source and scenario.
+For [independent EnergyPlus checks](docs/simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation),
+run `bsa moosas install-annual` on a host with Ubuntu 24.04 in WSL.
+Include `--annual` on both commands below to check the actual window geometry,
+hourly schedules and ideal thermal loads. The default still exports the IDF.
 
 ```sh
 bsa moosas study examples/model-readback/model.json --scenario examples/model-readback/moosas-study.json --frame office-local --out runs/office-study

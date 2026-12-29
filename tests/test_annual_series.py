@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 
 import pytest
-from bsa.annual_evaluator import checks, metrics
+from bsa.annual_evaluator import metrics
 
 from bsa import annual_series, work_area
 
@@ -64,9 +64,9 @@ def test_invalid_report_structure(database, sql):
 def test_short_year_or_bad_units_cannot_pass(database):
     snap = annual_series.read(database)
     with pytest.raises(ValueError, match="year"):
-        checks.series(snap, 2025, "Zone temperature", "C", ["B"])
+        annual_series.hourly(snap, 2025, "Zone temperature", "C", ["B"])
     with pytest.raises(ValueError, match="Unexpected"):
-        checks.series(snap, 2025, "Meter", "W", [None])
+        annual_series.hourly(snap, 2025, "Meter", "W", [None])
 
 
 def test_accounting_checks_coincidence_and_never_adds_thermal_load_to_the_meter():

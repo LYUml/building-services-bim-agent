@@ -7,19 +7,11 @@ from MoosasPy.model.io.idf.version import configure_idd, require_idf_version
 
 from . import loads
 from .geometry import same_points
+from .outputs import OUTPUTS
 
 GLASS = "FENESTRATIONSURFACE:DETAILED"
 GROUND = "SITE:GROUNDTEMPERATURE:BUILDINGSURFACE"
 CONTROL = "SIMULATIONCONTROL"
-OUTPUTS = (
-    "Zone Mean Air Temperature",
-    "Zone Lights Electricity Energy",
-    "Zone Electric Equipment Electricity Energy",
-    "Zone Ideal Loads Supply Air Sensible Heating Energy",
-    "Zone Ideal Loads Supply Air Total Heating Energy",
-    "Zone Ideal Loads Supply Air Sensible Cooling Energy",
-    "Zone Ideal Loads Supply Air Total Cooling Energy",
-)
 FLAGS = dict(
     Do_Zone_Sizing_Calculation="No",
     Do_System_Sizing_Calculation="No",

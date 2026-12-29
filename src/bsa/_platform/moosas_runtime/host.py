@@ -94,11 +94,14 @@ def verify(folder):
 
 
 def status():
+    from .. import ubuntu_energyplus
+
     pin = release()
     report = dict(
         schema=pin["schema"],
         release=identity(),
         revisions={k: pin["archives"][k]["url"].rsplit("/", 1)[1] for k in ("core", "addon")},
+        annual_engine=ubuntu_energyplus.status(),
         scope="Offline standalone workers. Desktop extension activation is separate.",
     )
     try:

@@ -7,7 +7,6 @@ import gzip
 import hashlib
 import io
 import importlib
-from datetime import date,timedelta
 import html
 import json
 import math
@@ -17,18 +16,12 @@ import subprocess
 from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .energy_completion import inspect as inspect_completion
+from .annual_series import calendar_hours, read as read_series
 
 MODEL='annual hourly EPW; two adjacent ideal-load zones'
 MULTIZONE_MODEL='annual hourly EPW; explicit thermal spaces'
 RATES=('Zone Ideal Loads Supply Air Total Cooling Rate','Zone Ideal Loads Supply Air Total Heating Rate','Lights Electricity Rate')
 UNMET=('Zone Heating Setpoint Not Met Time','Zone Cooling Setpoint Not Met Time')
-
-
-def calendar_hours(year):
-    current=date(year,1,1)
-    while current.year==year:
-        for hour in range(1,25):yield current.month,current.day,hour
-        current+=timedelta(days=1)
 
 
 def validate(p):
@@ -146,8 +139,7 @@ def extract(sql,year,lighting_w_m2,area,solver,targets,geometry=None,operation=N
     rates=RATES
     if hvac:
         from .thermal_hvac import RATES as rates
-    from .annual_series import read
-    report=read(sql)
+    report=read_series(sql)
     completed,environments=report.completed,report.environments
     records=report.rows(rates+UNMET,indexed=True)
     series={};expected=list(calendar_hours(year))
@@ -224,7 +216,6 @@ def run(project,weather,out,exe):
         (folder/'completion.json').write_text(json.dumps(completion,indent=2),encoding='utf-8')
         if not completion['completion_verified']:raise ProjectError('annual native completion evidence is unverified; inspect completion.json')
         diagnostics=(folder/'eplusout.err').read_text(errors='replace');end=(folder/'eplusout.end').read_text(errors='replace')
-        from .annual_series import read as read_series
         snapshot=read_series(folder/'eplusout.sql')
         summary,hourly=extract(snapshot,p['calendar_year'],p['building'][key],meta['floor_area_m2'],p['solver'],p['targets'],meta,p['building'].get('operation'),p['building'].get('hvac'))
         if 'operation' in p['building']:
