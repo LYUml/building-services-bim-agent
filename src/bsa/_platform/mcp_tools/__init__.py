@@ -1,0 +1,48 @@
+"""Explicit MCP registration order. Only trusted repository modules are loaded."""
+
+from . import (
+    artifacts,
+    building,
+    coordination,
+    delivery_checks,
+    drawings,
+    duct_networks,
+    field_checks,
+    floor_networks,
+    ifc_openings,
+    ifc_ports,
+    model_cases,
+    native_inventory,
+    projects,
+    pump_recovery,
+    recovery,
+    resources,
+    room_hvac,
+    simulation,
+    source_review,
+    storeys,
+)
+
+# The SDK and the Setup contract audit consume this same ordered registry.
+GROUPS = (
+    model_cases,
+    storeys,
+    field_checks,
+    room_hvac,
+    building,
+    coordination,
+    floor_networks,
+    delivery_checks,
+    ifc_ports,
+    simulation,
+    native_inventory,
+    ifc_openings,
+    drawings,
+    duct_networks,
+    projects,
+    source_review,
+    pump_recovery,
+    artifacts,
+    recovery,
+    resources,
+)

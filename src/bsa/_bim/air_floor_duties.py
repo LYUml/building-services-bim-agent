@@ -1,7 +1,8 @@
 """Read back terminal duty changes along a directed native supply path on a storey."""
 
 import math
-from .air_design_paths import DUCTS, FITTINGS, finite
+from .air_checks import finite
+from .air_design_paths import DUCTS, FITTINGS
 
 TERMINAL = "OST_DuctTerminal"
 SCHEDULED = DUCTS | {TERMINAL}

@@ -3,6 +3,7 @@ from collections import Counter
 from math import dist
 from pathlib import Path
 
+from .air_checks import duty_findings
 from .cli import digest
 from .floor_branches import read
 
@@ -25,7 +26,6 @@ def connected(nodes, first, barrier):
 
 def compare(before, after, work):
     from shapely.geometry import Point, Polygon, box
-    from .air_design_review import duty_findings
     require(before["link_sha256"] == after["link_sha256"], "Architectural link changed")
     require(after["action"]=="inspect" and after.get("model_modified") is False,
             "Read the saved, unmodified working model through the native inspect operation")

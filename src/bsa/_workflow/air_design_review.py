@@ -5,7 +5,8 @@ import math
 from pathlib import Path
 
 from . import workspace
-from .air_design_paths import PhysicalNetwork, finding, finite
+from .air_checks import duty_findings, finding, finite, status
+from .air_design_paths import PhysicalNetwork
 from .air_design_placement import placement, service_gap
 from .delivery import pointer, relative_file
 from .source_refs import file_hash
@@ -44,11 +45,6 @@ def service_rule(root, reference):
     return rule
 
 
-def status(rows):
-    values = {r["status"] for r in rows}
-    return "fail" if "fail" in values else "pending" if "pending" in values or not values else "pass"
-
-
 def brief_inputs(path):
     brief = read(path)
     if brief.get("schema") != "bsa.air-design-brief/1" or not brief.get("scope"):
@@ -80,23 +76,6 @@ def brief_inputs(path):
     rules = {mark:service_rule(path.parent,brief.get("service_by_equipment",{}).get(mark,brief.get("service_requirement")))
              for row in rooms.values() for mark in row["equipment"]}
     return brief, duties, rules
-
-
-def duty_findings(expected, measured, supply_flow, tolerance, *, discharge_targets=None):
-    rows = []
-    for mark, design in expected.items():
-        value = measured.get(mark)
-        verdict = "pending" if not (finite(value) and finite(design)) else "pass" if abs(value-design) <= tolerance else "fail"
-        rows.append(finding("terminal_duty", verdict, [mark], design_l_s=design, observed_l_s=value))
-    total = sum(expected.values()) if all(map(finite,expected.values())) else None
-    supply_target = total if discharge_targets is None else (
-        sum(discharge_targets) if all(map(finite,discharge_targets)) else None)
-    actual = sum(measured[m] for m in expected) if all(finite(measured.get(m)) for m in expected) else None
-    for name, value, target in (("terminal_sum",actual,total),
-                                ("supply_discharge",supply_flow,supply_target)):
-        verdict = "pending" if not (finite(value) and finite(target)) else "pass" if abs(value-target) <= tolerance else "fail"
-        rows.append(finding(name, verdict, list(expected), design_l_s=target, observed_l_s=value))
-    return rows
 
 
 def read_case(root):

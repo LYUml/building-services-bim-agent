@@ -10,6 +10,10 @@ DOMAINS = (
     "power", "simulation", "water", "workflow",
 )
 _PACKAGE = Path(__file__).resolve().parent
+# Keep regular packages and the grouped modules on the same physical root.
+# Editable installs on Windows can point at a junction while evidence paths
+# are resolved before being made repository-relative.
+__path__[0] = str(_PACKAGE)
 __path__.extend(str(_PACKAGE / ("_" + domain)) for domain in DOMAINS)
 
 

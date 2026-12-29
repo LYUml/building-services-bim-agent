@@ -2,6 +2,22 @@
 
 Run `bsa storage` to display the work root and the number of remaining scratch directories. This command only inspects the filesystem. The default root is `~/Desktop/BSA-Work`. A host can set `BSA_WORK_ROOT` to a dedicated absolute local path before starting BSA. Avoid junctions, cloud redirects and long paths on Windows.
 
+### After moving a checkout
+
+If the desktop points to another disk, select the **physical** work directory
+before running Setup or the CLI. In PowerShell, for example, use
+`$env:BSA_WORK_ROOT = 'E:\Work\BSA-Work'` with your own dedicated path.
+Check `bsa storage` in the same shell. Setup saves this path in the project MCP
+profile. Configure the same variable in the launching environment for future
+CLI sessions. Do not pass a junction as the work root.
+
+Install a fresh environment from the new source location. For a development
+checkout, [refresh the project profile](../platform/CODEX_LOCAL_SETUP.md)
+from that environment and verify it with `bsa doctor --mcp-config .codex/config.toml`.
+Recheck the original project data location and optional executable paths.
+Reconnect the project MCP server to load the changed profile. Keep prior
+receipts and source archives intact.
+
 | Location | Ownership and lifetime |
 | --- | --- |
 | Temp | Each CLI job, Setup invocation and MCP worker creates a separate short directory. Its temporary files and pip downloads are removed on normal exit, errors and keyboard interruption. |

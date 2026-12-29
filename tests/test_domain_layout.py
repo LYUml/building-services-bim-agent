@@ -1,5 +1,5 @@
 """The physical domain layout must preserve public imports and pinned source identity."""
-from importlib.util import find_spec
+from importlib.util import find_spec, module_from_spec, spec_from_file_location
 from pathlib import Path
 import tomllib
 import unittest
@@ -9,6 +9,17 @@ from bsa.reference_library import MAX_BYTES, category
 
 
 class DomainLayoutTests(unittest.TestCase):
+    def test_alternate_install_path_has_one_canonical_source_root(self):
+        # Emulate two names for one directory without requiring junction privileges.
+        root = Path(bsa.__file__).resolve().parent
+        alias = root / "changes" / ".." / "__init__.py"
+        spec = spec_from_file_location("bsa_layout_test", alias)
+        package = module_from_spec(spec)
+        spec.loader.exec_module(package)
+        self.assertEqual(Path(package.__path__[0]), root)
+        for module in ("changes/core.py", "knowledge/index.py", "engineering_data/module_bridge.py"):
+            self.assertEqual(package.module_source(module), root / module)
+
     def test_layout_matches_public_module_namespace(self):
         root = Path(__file__).resolve().parents[1]
         with (root / "pyproject.toml").open("rb") as stream:

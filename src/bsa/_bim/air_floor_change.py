@@ -3,11 +3,9 @@ import math
 
 from shapely.geometry import LineString, Point
 
-from .air_floor_duties import index
-
-from .air_design_paths import finding, finite
+from .air_checks import finding, finite, status
 from .air_design_placement import polygon
-from .air_design_review import status
+from .air_floor_duties import index
 
 
 def positive(value):

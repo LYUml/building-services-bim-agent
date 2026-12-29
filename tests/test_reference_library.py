@@ -1,3 +1,4 @@
+from contextlib import ExitStack
 import hashlib
 import os
 from pathlib import Path
@@ -38,7 +39,15 @@ class ReferenceLibraryTests(unittest.TestCase):
         self.assertEqual(data['sha256'],hashlib.sha256(original).hexdigest())
         self.assertIn('not actual project facts',data['classification'])
         self.assertEqual((self.root/'examples/input.json').read_text(),'Uncommitted project modification')
-        with patch.dict(os.environ,{'GIT_DIR':str(self.root/'nonexistent-other-repository'),'GIT_WORK_TREE':str(self.root/'other-worktree')}):
+        # Restoring the whole Windows environment can drop empty GIT_CONFIG_VALUE_n
+        # entries in child processes. Restore just the two real overrides we test.
+        with ExitStack() as stack:
+            for key, folder in (("GIT_DIR", "nonexistent-other-repository"), ("GIT_WORK_TREE", "other-worktree")):
+                if key in os.environ:
+                    stack.callback(os.environ.__setitem__, key, os.environ[key])
+                else:
+                    stack.callback(os.environ.pop, key, None)
+                os.environ[key] = str(self.root / folder)
             self.assertEqual(library.catalogue()['revision'],result['revision'])
 
     def test_old_resource_keeps_exact_commit_after_new_head(self):

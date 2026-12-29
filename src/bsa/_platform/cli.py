@@ -197,27 +197,8 @@ def _main(stack):
         if name=='autocad-sheet':
             for flag in ('project','binding'):task.add_argument('--'+flag,type=Path,required=True)
             for flag in ('allocation-project','native-settings','original-plan'):task.add_argument('--'+flag,type=Path)
-    s=sub.add_parser('project-start',help='Stage a brief and build the source interpretation handoff')
-    s.add_argument('brief',type=Path);s.add_argument('--out',type=Path,required=True)
-    s.add_argument('--supplement',type=Path,action='append',default=[])
-    s.add_argument('--reference',type=Path,action='append',default=[])
-    s=sub.add_parser('handoff',help='Execute an explicit source-bound host interpretation')
-    s.add_argument('plan',type=Path);s.add_argument('interpretation',type=Path)
-    s.add_argument('--target',type=Path,required=True);s.add_argument('--out',type=Path,required=True)
-    for flag in ('energyplus','autocad','radiance-bin','ifcmcp-python','three-phase-python','graphviz','pdf2plot-python','honeybee-python'):
-        s.add_argument('--'+flag,type=Path)
-    s.add_argument('--module-provider',action='append',default=[])
-    s.add_argument('--disable-module-provider',action='append',default=[])
-    s.add_argument('--moosas-upstream',type=Path)
-    s.add_argument('--moosas-deps',type=Path)
-    s=sub.add_parser('handoff-verify',help='Reconstruct source and execution correspondence; not design acceptance')
-    s.add_argument('out',type=Path)
-    s=sub.add_parser('handoff-template',help='Prepare the exact blocked engineering interpretation contract')
-    s.add_argument('plan',type=Path);s.add_argument('--out',type=Path,required=True)
-    s=sub.add_parser('workflow-verify',help='Check saved workflow integrity without executing engines')
-    s.add_argument('run',type=Path)
-    s=sub.add_parser('workflow-status',help='Inspect source-bound execution blockers without rerunning')
-    s.add_argument('plan',type=Path);s.add_argument('run',type=Path)
+    from . import project_cli
+    project_cli.configure(sub)
     group=sub.add_parser('delivery',help='Prepare or audit separate source-bound delivery reviews')
     commands=group.add_subparsers(dest='delivery_command',required=True)
     for action in ('template','audit'):
@@ -269,16 +250,7 @@ def _main(stack):
     for command in ("validate","run"):
         s=sub.add_parser(command);s.add_argument("project",type=Path)
         if command=="run": s.add_argument("--out",type=Path,required=True)
-    s=sub.add_parser("workflow",help="Execute a source-linked plan and retain dependency diagnosis")
-    s.add_argument("plan",type=Path)
-    s.add_argument("--out",type=Path,required=True)
-    s.add_argument("--review",type=Path,help="Create a pending delivery review outside the run directory")
-    for flag in ("energyplus","autocad","radiance-bin","ifcmcp-python","three-phase-python","graphviz","pdf2plot-python","honeybee-python","requirements-result","fds-release"):
-        s.add_argument("--"+flag,type=Path)
-    s.add_argument('--module-provider',action='append',default=[])
-    s.add_argument('--disable-module-provider',action='append',default=[])
-    s.add_argument('--moosas-upstream',type=Path)
-    s.add_argument('--moosas-deps',type=Path)
+    project_cli.configure_workflow(sub)
     a=parser.parse_args()
     from . import work_area
     try:
@@ -292,6 +264,8 @@ def _main(stack):
             from . import upstream_tests
             return upstream_tests.run(a.suite, a.source)
         stack.enter_context(work_area.command())
+        if hasattr(a, "project_handler"):
+            return a.project_handler(a)
         if a.command=='coordination':
             return coordination_tools.dispatch(a)
         if a.command == 'hydro-cold-water':
@@ -493,38 +467,7 @@ def _main(stack):
             keys=('status','inputs_unchanged','native_reopen_pass','plot_visual_review','design_accepted','error')
             print(json.dumps({k:result[k] for k in keys if k in result},indent=2))
             return 0 if result['status']==expected else 2
-        if a.command=='project-start':
-            from .project_start import start
-            result=start(a.brief,a.out,supplements=a.supplement,references=a.reference)
-            print(json.dumps({key:result[key] for key in ('status','effective_plan','interpretation_template_ready','stage_errors','design_accepted')},indent=2))
-            return 2
-        elif a.command=='handoff-template':
-            from .engineering_handoff import template
-            print(json.dumps(template(a.plan,a.out),indent=2));return 2
-        elif a.command=='handoff':
-            from .engineering_handoff import run as handoff
-            from .workflow_modules import parse_provider_options
-            names=('energyplus','autocad','radiance_bin','ifcmcp_python','three_phase_python','graphviz','pdf2plot_python','honeybee_python')
-            options={key:getattr(a,key) for key in names if getattr(a,key) is not None}
-            options.update(module_providers=parse_provider_options(a.module_provider),disabled_module_providers=a.disable_module_provider)
-            options['module_runtime']={key:value for key,value in dict(upstream=a.moosas_upstream,deps=a.moosas_deps).items() if value is not None}
-            result=handoff(a.plan,a.interpretation,a.target,a.out,execute_options=options)
-            print(json.dumps({key:result[key] for key in ('status','stages','stage_errors','design_accepted')},indent=2))
-            return 2
-        elif a.command=='handoff-verify':
-            from .engineering_handoff import verify
-            print(json.dumps(verify(a.out),indent=2));return 0
-        elif a.command=='workflow-verify':
-            from .workflow import verify
-            result=verify(a.run)
-            print(json.dumps(result,ensure_ascii=False,indent=2))
-            return 0 if result['integrity_pass'] else 2
-        elif a.command=='workflow-status':
-            from .workflow_status import diagnose
-            result=diagnose(a.plan,a.run)
-            print(json.dumps(result,ensure_ascii=False,indent=2))
-            return 0 if result['execution_pass'] else 2
-        elif a.command=='delivery':
+        if a.command=='delivery':
             from . import delivery
             if a.delivery_command=='template':
                 result=delivery.template(a.plan,a.run,a.out)
@@ -535,33 +478,6 @@ def _main(stack):
             print(json.dumps(dict(output=str(a.out.resolve()),report=str((a.out/'report.html').resolve()),
                 **{key:result[key] for key in ('status','review_checks_pass','design_accepted')}),indent=2))
             return 0 if result['review_checks_pass'] else 2
-        elif a.command=="workflow":
-            from .workflow import execute
-            from .workflow_status import diagnose
-            from .workflow_modules import parse_provider_options
-            providers=parse_provider_options(a.module_provider)
-            if a.review is not None:
-                review=a.review.resolve()
-                from . import workspace
-                if not workspace.intake_output(review):raise ProjectError('Explicit selected delivery review output workspace required')
-                if review.exists() or review==a.plan.resolve() or review.is_relative_to(a.out.resolve()):
-                    raise ProjectError("review must be a new file outside the plan/run artifacts")
-            execute(a.plan,a.out,a.energyplus,a.autocad,a.radiance_bin,a.ifcmcp_python,a.three_phase_python,a.graphviz,a.pdf2plot_python,a.honeybee_python,requirements_result=a.requirements_result,fds_release=a.fds_release,
-                module_providers=providers,disabled_module_providers=a.disable_module_provider,
-                module_runtime={key:value for key,value in dict(upstream=a.moosas_upstream,deps=a.moosas_deps).items() if value is not None})
-            diagnosis=diagnose(a.plan,a.out)
-            # Separate from immutable task artifacts: diagnosis binds workflow.json.
-            with (a.out/"diagnosis.json").open("x",encoding="utf-8") as stream:
-                json.dump(diagnosis,stream,ensure_ascii=False,indent=2)
-            if a.review is not None:
-                from .delivery import template
-                template(a.plan,a.out,a.review)
-            print(json.dumps({"output":str(a.out.resolve()),
-                "report":str((a.out/"index.html").resolve()),
-                "diagnosis":str((a.out/"diagnosis.json").resolve()),
-                "review":str(a.review.resolve()) if a.review is not None else None,
-                "execution_pass":diagnosis["execution_pass"],"design_accepted":False},indent=2))
-            return 0 if diagnosis["execution_pass"] else 2
         elif a.command=="validate":
             validate(json.loads(a.project.read_text(encoding="utf-8-sig")))
             print("Valid electrical project; engineering acceptance not assessed.")

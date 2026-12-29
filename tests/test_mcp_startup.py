@@ -18,8 +18,10 @@ class Deny(importlib.abc.MetaPathFinder):
    raise ImportError('Unexpected optional engine at MCP startup: '+fullname)
 sys.meta_path.insert(0,Deny())
 from bsa.mcp_server import create_server
+assert "mcp" not in sys.modules
 server=create_server()
 tools=asyncio.run(server.list_tools())
+assert not ({"bsa.cli", "bsa.engine", "bsa.workflow", "bsa.revit_batch"} & set(sys.modules))
 assert {'bsa_draw_document','bsa_verify_ifc_port_bcf','bsa_verify_delivery_archive'} <= {t.name for t in tools}
 print('Required tools available without optional native engines')
 '''

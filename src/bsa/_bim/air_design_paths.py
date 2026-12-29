@@ -1,21 +1,13 @@
 """Trace native physical supply ports and explicit through-equipment passages."""
 from collections import defaultdict
-import math
 
+from .air_checks import finding, finite
 from .port_paths import from_port
 
 
 DUCTS = {"OST_DuctCurves", "OST_FlexDuctCurves"}
 FITTINGS = {"Elbow", "Tee", "Cross", "Transition", "Union", "TapAdjustable", "TapPerpendicular",
             "Wye", "MultiPort", "Cap"}
-
-
-def finite(value):
-    return type(value) in (int, float) and math.isfinite(value)
-
-
-def finding(check, status, components, **evidence):
-    return dict(check=check, status=status, components=components, evidence=evidence)
 
 
 def marked(elements):

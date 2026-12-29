@@ -27,6 +27,8 @@ Depending on the workflow, BSA produces:
 
 ## Architecture
 
+[Module map and refactoring notes](docs/platform/MODULARITY.md) · [Codex design skill](.agents/skills/building-services-design/SKILL.md) · [MCP tool groups](src/bsa/_platform/mcp_tools/__init__.py)
+
 ```text
 building-services-bim-agent/
 ├── .agents/skills/    Task instructions for the AI host
@@ -50,5 +52,10 @@ The CLI, MCP tools and floor-network benchmark share one HVAC design review. It 
 1. On Windows x64, download the release asset ending in `-source.zip` from [GitHub Releases](https://github.com/LYUml/building-services-bim-agent/releases).
 2. Extract it into a writable folder and run `Setup.cmd` with internet access. For tools only, run `.\Setup.cmd --skip-floor` in PowerShell.
 3. To run the included HVAC floor example, use activated Revit 2027 and AutoCAD with Core Console. Setup records the model and sheet paths in `.bsa/setup-result.json`.
+
+For the current development tree, clone this repository and run
+`.\Setup.cmd --profile cad --skip-floor` for the lighter drawing and MCP setup.
+Use a Git clone or the named release asset to retain source references.
+If your desktop is redirected, [select a physical work directory](docs/workflow/STORAGE.md#after-moving-a-checkout) first.
 
 [Installation options](docs/workflow/INSTALL.md) · [Start your own project](docs/workflow/START_USING.md)

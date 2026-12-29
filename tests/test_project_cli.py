@@ -42,6 +42,46 @@ class ProjectCLITests(unittest.TestCase):
         self.assertEqual(options['disabled_module_providers'],['bsa.source-requirements'])
         self.assertEqual(options['module_runtime'],dict(upstream=Path('host-upstream'),deps=Path('host-deps')))
 
+    def test_engine_arguments_match_across_handoff_and_workflow(self):
+        from inspect import signature
+        from bsa.workflow import execute
+
+        engines = (
+            "energyplus", "autocad", "radiance-bin", "ifcmcp-python",
+            "three-phase-python", "graphviz", "pdf2plot-python", "honeybee-python",
+        )
+        flags = [value for name in engines for value in ("--" + name, "host-" + name)]
+        flags += ["--module-provider", "task=provider", "--disable-module-provider", "other",
+                  "--moosas-upstream", "upstream", "--moosas-deps", "deps"]
+        result = dict(status="needs_review", stages={}, stage_errors={}, design_accepted=False)
+        with patch("bsa.engineering_handoff.run", return_value=result) as handoff:
+            code, _ = self.invoke(["handoff", "plan", "input", "--target", "target", "--out", "out", *flags])
+        self.assertEqual(code, 2)
+        expected = {name.replace("-", "_"): Path("host-" + name) for name in engines}
+        expected.update(module_providers={"task": "provider"}, disabled_module_providers=["other"],
+                        module_runtime={"upstream": Path("upstream"), "deps": Path("deps")})
+        self.assertEqual(handoff.call_args.kwargs["execute_options"], expected)
+        with tempfile.TemporaryDirectory(dir=ROOT / "runs") as folder:
+            out = Path(folder) / "result"
+            with patch("bsa.workflow.execute", side_effect=lambda plan, out, *a, **kw: out.mkdir()) as run, \
+                    patch("bsa.workflow_status.diagnose", return_value={"execution_pass": True}):
+                code, summary = self.invoke(["workflow", "plan", "--out", out, *flags,
+                                             "--requirements-result", "requirements", "--fds-release", "fds"])
+            self.assertEqual(code, 0)
+            self.assertFalse(summary["design_accepted"])
+            supplied = signature(execute).bind(*run.call_args.args, **run.call_args.kwargs).arguments
+            self.assertEqual(supplied, dict(expected, plan=Path("plan"), out=out,
+                                            requirements_result=Path("requirements"), fds_release=Path("fds")))
+
+    def test_workflow_only_paths_do_not_reach_handoff(self):
+        for flag in ("--review", "--requirements-result", "--fds-release"):
+            with self.subTest(flag=flag), patch("bsa.engineering_handoff.run") as run, \
+                    contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    self.invoke(["handoff", "plan", "input", "--target", "target", "--out", "out", flag, "file"])
+                self.assertEqual(error.exception.code, 2)
+                run.assert_not_called()
+
     def test_workflow_rejects_duplicate_provider_overrides_before_output(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:
             out=Path(folder)/'result'

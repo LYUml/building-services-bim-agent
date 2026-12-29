@@ -25,6 +25,15 @@ Add new findings to the relevant task record. Keep source code, example data and
 standards permissions separate. Record the location of the maintained code or
 adapter and the regression result. Put temporary output in the [work area](workflow/STORAGE.md).
 
+## Air duty review and tool registration
+
+The [module review](platform/MODULARITY.md) separates existing per-terminal
+checks from model traversal. The calculation uses the original BSA comparison
+in L/s. Physical path tracing retains the existing attributed implementation
+in `_bim/port_paths`. No new numerical algorithm, SDK or external dependency
+was introduced. The MCP boundary uses the same pinned Python SDK and fixed worker
+operations. The review records the differential checks and remaining host limits.
+
 ## Signed Horizun Revit bridge trial candidate
 
 The [Revit bridge record](research/CAD_BIM.md#signed-horizun-revit-bridge-trial-candidate)

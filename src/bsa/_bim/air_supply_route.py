@@ -1,7 +1,8 @@
 """Audit an ordered native supply change across levels at physical port resolution."""
 
 import math
-from .air_design_paths import DUCTS, FITTINGS, finite
+from .air_checks import finite
+from .air_design_paths import DUCTS, FITTINGS
 from .air_floor_duties import index, supply, TERMINAL
 
 

@@ -1,7 +1,7 @@
 """Room, face-hosting and scoped vertical service-space checks in Revit millimetres."""
 from shapely.geometry import Point, Polygon, box
 
-from .air_design_paths import finding, finite
+from .air_checks import finding, finite
 
 
 def polygon(face):

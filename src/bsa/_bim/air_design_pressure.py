@@ -2,7 +2,7 @@
 from collections import defaultdict
 import math
 
-from .air_design_paths import finite
+from .air_checks import finite
 
 
 def critical_sections(case, data):

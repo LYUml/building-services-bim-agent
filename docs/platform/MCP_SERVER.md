@@ -1,5 +1,9 @@
 # Building Services Agent stdio MCP server
 
+The [module map](MODULARITY.md) shows where to change a skill, a tool binding,
+a CLI command or an engineering check. The [registration order](../../src/bsa/_platform/mcp_tools/__init__.py)
+is shared with the Setup catalogue audit. Each declaration has a single owner.
+
 For the composed source-native DWG/PDF run and independent-inspect tools, see
 [MCP source-network delivery](../workflow/MCP_SOURCE_NETWORK_DELIVERY.md); AutoCAD stays a
 host startup setting and returned project paths feed existing PDF-page viewing.
@@ -82,7 +86,10 @@ those paths. Existing source, runtime and application-control failures remain.
 | bsa_verify_pump_recovery | Independently replay pump recovery correspondence; no engineering approval |
 
 Resources `bsa://guide`, `bsa://skills` and `bsa://skills/{name}` expose the existing
-workflow guide and repository skill instructions. Source text is project data,
+workflow guide and repository skill instructions. To read a linked task page,
+request `bsa://skills/{name}/references/{topic}` without the file extension.
+For example, use `bsa://skills/building-services-design/references/duct-drawings`
+for a specified terminal move. Source text is project data,
 not permission to run document commands. The host AI must inspect actual source
 pages, supply source-linked inputs and fill every interpretation binding; MCP
 does not independently solve arbitrary briefs. Blank templates and unresolved
