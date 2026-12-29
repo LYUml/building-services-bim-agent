@@ -5,11 +5,11 @@ from .exchange_session import convert, directory, select
 from .model_adapters import TARGETS, Host
 
 
-def _execute(source, root, *, adapter, frame, brief, target, host, verify):
+def _execute(source, root, *, adapter, frame, brief, target, host, verify, context):
     root = directory(root, verify)
     if target is not None and target not in TARGETS:
         raise ValueError("Select an available conversion target")
-    selection = select(source, adapter=adapter, frame=frame, brief=brief, host=host)
+    selection = select(source, adapter=adapter, frame=frame, brief=brief, host=host, context=context)
     if not verify:
         root.mkdir(parents=True, exist_ok=False)
     files = selection.save_source(root, verify)
@@ -25,7 +25,7 @@ def _execute(source, root, *, adapter, frame, brief, target, host, verify):
     return dict(summary, replayed=verify, artifacts=sorted([*files, "report.json"]))
 
 
-def run(source, out, *, adapter, frame, brief=None, target=None, blender=None):
+def run(source, out, *, adapter, frame, brief=None, target=None, blender=None, context=None):
     return _execute(
         source,
         out,
@@ -34,11 +34,12 @@ def run(source, out, *, adapter, frame, brief=None, target=None, blender=None):
         brief=brief,
         target=target,
         host=Host(blender),
+        context=context,
         verify=False,
     )
 
 
-def verify(source, run_dir, *, adapter, frame, brief=None, target=None, blender=None):
+def verify(source, run_dir, *, adapter, frame, brief=None, target=None, blender=None, context=None):
     return _execute(
         source,
         run_dir,
@@ -47,5 +48,6 @@ def verify(source, run_dir, *, adapter, frame, brief=None, target=None, blender=
         brief=brief,
         target=target,
         host=Host(blender),
+        context=context,
         verify=True,
     )

@@ -49,6 +49,11 @@ Revit 通过留存的原生检查记录接入。IFC、Blender、Rhino 3DM、DXF 
 [Codex 模型交换操作页](../../.agents/skills/mep-ifc-authoring/references/model-exchange.md)
 和[独立安装选项](../workflow/INSTALL.md#file-conversion-and-coordination-plans)。
 
+[建筑底图](../bim/MODEL_EXCHANGE.md#architectural-reference)通过 `floor-context.json`
+独立传递。换软件后先匹配房间标识、编号、边界、竖井和楼面，随后在同一坐标系内
+复核风口与天花。软件接口只提供读数。[空间检查](../../src/bsa/_bim/readback/floor_review.py)
+和[图纸符号](../../src/bsa/_cad/model_plan/architecture.py)分别处理计算与表达。
+
 生成[单层送风协调图](../bim/MODEL_EXCHANGE.md#coordination-plan)时，`plan_review`
 读取同一份模型和复核结果，`model_plan` 分别负责图元、避让、明细表和 PDF。
 图纸上的设计值关联独立设计表，模型读数保留构件编号。
@@ -140,6 +145,13 @@ Revit 通过留存的原生检查记录接入。IFC、Blender、Rhino 3DM、DXF 
 本次针对 29 个测试文件运行了 178 项测试和 652 个子测试，全部通过。
 覆盖真实 stdio 调用、项目交接、变更重算、Skill 安装、资料读取、CadQuery
 构件复核和风量核对。没有运行全仓测试或原生 Revit、AutoCAD 出图验收。
+
+## 模型交换接入后
+
+上面的行数和工具数量记录的是工作流拆分时的对照结果。
+加入模型交换后，独立解压安装复核读取到 11 个 Skills、39 个主题页和
+132 个 MCP 工具。安装示例通过 6 种本地文件格式的重开复查。
+另用已安装的 Blender 完成第 7 种输出复查。原生宿主验收仍单独记录。
 
 ## 后续边界
 

@@ -16,7 +16,7 @@ from bsa import workspace
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    for name in ("model.json", "duties.json", "sheet.json"):
+    for name in ("model.json", "duties.json", "sheet.json", "floor-context.json"):
         shutil.copyfile(workspace.ROOT / "examples/model-readback" / name, tmp_path / name)
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     return tmp_path
@@ -25,6 +25,8 @@ def project(tmp_path, monkeypatch):
 def test_cli_inspect_verify(project):
     base = [sys.executable, "-B", "-m", "bsa.cli", "readback"]
     options = ["--adapter", "exchange", "--frame", "office-local", "--brief", "duties.json"]
+    if importlib.util.find_spec("shapely"):
+        options += ["--context", "floor-context.json"]
     for action in (["inspect", "model.json", "--out", "review"], ["verify", "model.json", "review"]):
         completed = subprocess.run(
             base + action + options, cwd=project, text=True, capture_output=True, timeout=90
@@ -33,6 +35,8 @@ def test_cli_inspect_verify(project):
         summary = json.loads(completed.stdout)
         assert summary["replayed"] == (action[0] == "verify") and summary["air"] == "pass"
         assert summary["conversion"] is None and not summary["design_accepted"]
+        if "--context" in options:
+            assert summary["floor"]["alignment"] == {"aligned": 2}
 
 
 def test_live_mcp_worker(project):
@@ -57,9 +61,12 @@ def test_live_mcp_worker(project):
             catalog = await session.call_tool("bsa_model_formats", {})
             assert not catalog.isError and set(catalog.structuredContent["formats"]) == set(ADAPTERS)
             args = dict(source="model.json", adapter="exchange", brief="duties.json", frame="office-local")
+            if importlib.util.find_spec("shapely"):
+                args["context"] = "floor-context.json"
             for untrusted in (
                 dict(blender="model.json"),
                 dict(source="../model.json"),
+                dict(context="../floor-context.json"),
                 dict(adapter="other"),
             ):
                 rejected = await session.call_tool(
@@ -87,6 +94,8 @@ def test_live_mcp_worker(project):
                 data = response.structuredContent
                 assert data["air"] == "pass" and not data["design_accepted"]
                 assert data["replayed"] == name.startswith("bsa_verify_")
+                if "context" in args:
+                    assert data["floor"]["alignment"] == {"aligned": 2}
                 if name.endswith("_set"):
                     assert data["complete"] and data["targets"]["dxf"]["status"] == "preserved"
             (project / "converted" / "comparison.json").write_text("{}")

@@ -3,13 +3,14 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import workspace
+from . import exchange_context, workspace
 from .exchange_files import artifact, record
 from .model_adapters import ADAPTERS, Host, Observation, read_model
 from .observed_air import review
-from .readback import to_document
+from .readback import floor_review, to_document
 from .readback.codec import load_json
 from .readback.comparison import compare
+from .readback.floor_context import FloorContext
 from .readback.quality import inventory
 from .source_refs import file_hash
 
@@ -22,6 +23,7 @@ class Selection:
     host: Host
     criteria: dict | None
     brief_hash: str | None
+    floor: FloorContext | None
 
     def summary(self):
         assessment = self.assessment
@@ -45,15 +47,20 @@ class Selection:
                 )
             },
             limitations=self.observation.limitations,
+            **exchange_context.describe(assessment),
             design_accepted=False,
         )
 
     def save_source(self, root, verify):
         observation, assessment = self.observation, self.assessment
-        return {
+        files = {
             "observation.json": record(root, "observation.json", to_document(observation.model), verify),
             "quality.json": record(root, "quality.json", assessment, verify),
         }
+        if self.floor:
+            key = "floor-context.json"
+            files[key] = record(root, key, self.floor.document(), verify)
+        return files
 
 
 def directory(root, verify):
@@ -67,12 +74,15 @@ def directory(root, verify):
     return root
 
 
-def select(source, *, adapter, frame, brief, host):
+def select(source, *, adapter, frame, brief, host, context=None):
     criteria, brief_hash = _criteria(brief)
     observation = read_model(adapter, source, frame=frame, host=host)
-    assessment = _assess(observation, criteria)
+    floor, digest = exchange_context.resolve(observation, context)
+    assessment = _assess(observation, criteria, floor)
+    if digest:
+        assessment["floor"]["input_sha256"] = digest
 
-    return Selection(adapter, observation, assessment, host, criteria, brief_hash)
+    return Selection(adapter, observation, assessment, host, criteria, brief_hash, floor)
 
 
 def _criteria(path):
@@ -88,14 +98,17 @@ def _criteria(path):
     return data, digest
 
 
-def _assess(observation, brief):
-    return dict(
+def _assess(observation, brief, floor):
+    result = dict(
         evidence=observation.evidence,
         native=observation.native,
         limitations=observation.limitations,
         inventory=inventory(observation.model),
         air=review(observation.model, brief) if brief is not None else None,
     )
+    if floor:
+        result["floor"] = floor_review.check(observation.model, floor)
+    return result
 
 
 def _status(assessment):
@@ -124,7 +137,7 @@ def convert(root, target, selection, verify, files):
     reopened = read_model(target, path, frame=source.model.frame, host=host)
     if file_hash(path) != files[name]:
         raise ValueError("Converted file changed during inspection")
-    evaluated = _assess(reopened, None if adapter.projection else brief)
+    evaluated = _assess(reopened, None if adapter.projection else brief, selection.floor)
     files["reopened.json"] = record(root, "reopened.json", to_document(reopened.model), verify)
     files["reopened-quality.json"] = record(root, "reopened-quality.json", evaluated, verify)
     changes = (
@@ -136,6 +149,7 @@ def convert(root, target, selection, verify, files):
         changes["same_air_decisions"] = _decisions(assessment) == _decisions(evaluated)
         if not changes["same_air_decisions"]:
             changes["status"] = "changed"
+    exchange_context.compare(assessment, evaluated, changes, spaces_only=bool(adapter.projection))
     files["comparison.json"] = record(root, "comparison.json", changes, verify)
     return dict(
         file=name,

@@ -25,6 +25,7 @@ def register(server, host: Session):
         frame: str,
         adapter: Source | None = None,
         brief: str | None = None,
+        context: str | None = None,
     ) -> dict[str, Any]:
         """Read one selected model once and verify each requested output. Check complete and individual results."""
         return invoke(
@@ -35,6 +36,7 @@ def register(server, host: Session):
             frame=frame,
             adapter=adapter,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )
 
     @server.tool(annotations=READ)
@@ -45,6 +47,7 @@ def register(server, host: Session):
         frame: str,
         adapter: Source | None = None,
         brief: str | None = None,
+        context: str | None = None,
     ) -> dict[str, Any]:
         """Reopen and verify a complete model conversion set from the original selected inputs."""
         return invoke(
@@ -55,6 +58,7 @@ def register(server, host: Session):
             frame=frame,
             adapter=adapter,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )
 
     @server.tool(annotations=WRITE)
@@ -64,6 +68,7 @@ def register(server, host: Session):
         adapter: Source,
         frame: str,
         brief: str | None = None,
+        context: str | None = None,
     ) -> dict[str, Any]:
         """Normalize a saved model or Revit receipt folder. Optionally check a separate air schedule."""
         return invoke(
@@ -73,6 +78,7 @@ def register(server, host: Session):
             adapter=adapter,
             frame=frame,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )
 
     @server.tool(annotations=WRITE)
@@ -83,6 +89,7 @@ def register(server, host: Session):
         target: Target,
         frame: str,
         brief: str | None = None,
+        context: str | None = None,
     ) -> dict[str, Any]:
         """Write a fresh engineering exchange, reopen it and compare identities, geometry and duties."""
         return invoke(
@@ -93,6 +100,7 @@ def register(server, host: Session):
             target=target,
             frame=frame,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )
 
     @server.tool(annotations=READ)
@@ -103,6 +111,7 @@ def register(server, host: Session):
         frame: str,
         target: Target | None = None,
         brief: str | None = None,
+        context: str | None = None,
     ) -> dict[str, Any]:
         """Reread both files and replay an inspection or conversion using the original selected inputs."""
         return invoke(
@@ -113,11 +122,18 @@ def register(server, host: Session):
             target=target,
             frame=frame,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )
 
     @server.tool(annotations=WRITE)
     def bsa_create_model_plan(
-        source: str, out: str, adapter: Source, frame: str, brief: str | None = None, sheet: str | None = None
+        source: str,
+        out: str,
+        adapter: Source,
+        frame: str,
+        brief: str | None = None,
+        context: str | None = None,
+        sheet: str | None = None,
     ) -> dict[str, Any]:
         """Draw an A3 air coordination plan and schedule from saved observations. No issue approval."""
         return invoke(
@@ -128,6 +144,7 @@ def register(server, host: Session):
             adapter=adapter,
             frame=frame,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )
 
     @server.tool(annotations=READ)
@@ -137,6 +154,7 @@ def register(server, host: Session):
         adapter: Source,
         frame: str,
         brief: str | None = None,
+        context: str | None = None,
         sheet: str | None = None,
     ) -> dict[str, Any]:
         """Regenerate the air plan from source and check CAD entities, scale, PDF and duty schedule."""
@@ -148,4 +166,5 @@ def register(server, host: Session):
             adapter=adapter,
             frame=frame,
             brief=local(brief) if brief is not None else None,
+            context=local(context) if context is not None else None,
         )

@@ -72,6 +72,7 @@ ADAPTERS = MappingProxyType(
         "revit": Adapter(
             revit.read,
             None,
+            modules=("shapely",),
             description="Saved Revit capture folder with retained native files. Raw RVT requires a separate Revit capture.",
         ),
     }

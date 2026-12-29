@@ -72,7 +72,7 @@ def _register(path, frame):
     return result, digest
 
 
-def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify):
+def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify, context):
     from .model_plan import compose
 
     register, register_hash = _register(sheet, frame)
@@ -80,13 +80,23 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify):
     _prepare(root, verify)
     inspect = model_exchange.verify if verify else model_exchange.run
     inspection = root / "inspection"
-    result = inspect(source, inspection, adapter=adapter, frame=frame, brief=brief, blender=blender)
+    result = inspect(
+        source, inspection, adapter=adapter, frame=frame, brief=brief, blender=blender, context=context
+    )
     observation = artifact(inspection, "observation.json")
     quality = artifact(inspection, "quality.json")
     report = artifact(inspection, "report.json")
     hashes = load_json(report)["files"]
     if file_hash(observation) != hashes["observation.json"] or file_hash(quality) != hashes["quality.json"]:
         raise ValueError("Changed plan inputs")
+    floor = None
+    if "floor-context.json" in hashes:
+        from .readback.floor_context import FloorContext
+
+        path = artifact(inspection, "floor-context.json")
+        floor = FloorContext.read(load_json(path))
+        if file_hash(path) != hashes["floor-context.json"]:
+            raise ValueError("Changed plan floor context")
     spec, schedule, bar = compose(
         read(observation),
         load_json(quality),
@@ -94,6 +104,8 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify):
         register,
         register_hash,
         result["brief_sha256"],
+        floor=floor,
+        floor_hash=hashes.get("floor-context.json"),
     )
     files = {
         "inspection/report.json": file_hash(report),
@@ -114,6 +126,7 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify):
         air_checks=result["air_checks"],
         labels_placed=len(schedule["labels"]),
         notes=len(schedule["issues"]),
+        **({"floor": dict(result["floor"], file="inspection/floor-context.json")} if floor else {}),
         drawing=drawing,
         pdf=plot,
         design_accepted=False,
@@ -123,13 +136,29 @@ def _execute(source, output, *, adapter, frame, brief, sheet, blender, verify):
     return dict(summary, artifacts=sorted([*files, "plan-report.json"]), replayed=verify)
 
 
-def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None):
+def run(source, out, *, adapter, frame, brief=None, sheet=None, blender=None, context=None):
     return _execute(
-        source, out, adapter=adapter, frame=frame, brief=brief, sheet=sheet, blender=blender, verify=False
+        source,
+        out,
+        adapter=adapter,
+        frame=frame,
+        brief=brief,
+        sheet=sheet,
+        blender=blender,
+        context=context,
+        verify=False,
     )
 
 
-def verify(source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=None):
+def verify(source, run_dir, *, adapter, frame, brief=None, sheet=None, blender=None, context=None):
     return _execute(
-        source, run_dir, adapter=adapter, frame=frame, brief=brief, sheet=sheet, blender=blender, verify=True
+        source,
+        run_dir,
+        adapter=adapter,
+        frame=frame,
+        brief=brief,
+        sheet=sheet,
+        blender=blender,
+        context=context,
+        verify=True,
     )

@@ -16,6 +16,7 @@ def configure(sub):
     )
     conversion.add_argument("--to", dest="targets", nargs="+", choices=TARGETS, required=True)
     conversion.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
+    conversion.add_argument("--context", type=Path, help="Optional bound floor context JSON")
     conversion.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
     conversion.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
     output = conversion.add_mutually_exclusive_group(required=True)
@@ -31,6 +32,7 @@ def configure(sub):
         parser.add_argument("source", type=Path)
         parser.add_argument("--adapter", choices=list(ADAPTERS), required=True)
         parser.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
+        parser.add_argument("--context", type=Path, help="Optional bound floor context JSON")
         parser.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
         if action in ("plan", "verify-plan"):
             parser.add_argument("--sheet", type=Path, help="Optional project drawing register")
@@ -57,6 +59,7 @@ def dispatch(args):
             targets=args.targets,
             frame=args.frame,
             brief=args.brief,
+            context=args.context,
             blender=args.blender,
         )
         print(json.dumps(result, indent=2))
@@ -78,6 +81,7 @@ def dispatch(args):
         adapter=args.adapter,
         frame=args.frame,
         brief=args.brief,
+        context=args.context,
         blender=args.blender,
         **({"sheet": args.sheet} if plan else {"target": getattr(args, "target", None)}),
     )

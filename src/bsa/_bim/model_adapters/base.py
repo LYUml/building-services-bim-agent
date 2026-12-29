@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Protocol
 
 from ..readback import Model
+from ..readback.floor_context import FloorContext
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,7 @@ class Observation:
     evidence: dict
     native: dict = field(default_factory=dict)
     limitations: tuple[str, ...] = ()
+    floor: FloorContext | None = None
 
 
 class Reader(Protocol):

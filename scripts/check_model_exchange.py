@@ -22,7 +22,7 @@ def check(out):
     source = example / "model.json"
     models, plan = out / "models", out / "plan"
     common = dict(frame="office-local", brief=example / "duties.json")
-    args = dict(targets=list(PROFILE), **common)
+    args = dict(targets=list(PROFILE), context=example / "floor-context.json", **common)
     report = model_conversion.run(source, models, **args)
     if not report["complete"]:
         failures = {k: v for k, v in report["targets"].items() if v["status"] in ("failed", "changed")}
@@ -38,13 +38,16 @@ def check(out):
 
     # Start the drawing from the reopened IFC rather than the authoring input.
     converted = models / "ifc/model.ifc"
-    options = dict(adapter="ifc", sheet=example / "sheet.json", **common)
+    options = dict(
+        adapter="ifc", sheet=example / "sheet.json", context=models / "floor-context.json", **common
+    )
     plan_review.run(converted, plan, **options)
     checked = plan_review.verify(converted, plan, **options)
     if (
         checked["counts"] != COUNTS
         or checked["air"] != "pass"
         or checked["notes"]
+        or checked["floor"]["alignment"] != {"aligned": 2}
         or not checked["drawing"]["paper_space"]["locked"]
         or not checked["drawing"]["editable_entity_correspondence"]
     ):
@@ -53,6 +56,7 @@ def check(out):
         model_set=str(models / "conversion.json"),
         targets=statuses,
         sample_ifc=str(converted),
+        floor_context=str(models / "floor-context.json"),
         example_dxf=str(plan / "plan.dxf"),
         example_pdf=str(plan / "plan.pdf"),
         plan_report=str(plan / "plan-report.json"),

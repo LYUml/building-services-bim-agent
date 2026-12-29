@@ -40,6 +40,17 @@ place of `out`. For a single format, use `bsa_convert_model` and
   reciprocal connections, end dimensions and rectangular orientation. Retain
   failed targets and retry in a fresh folder after correcting evidence.
 
+## Check the architectural reference
+
+Use the linked floor context emitted by a Revit capture. For supported
+converted models, pass its `floor-context.json` explicitly as `context` on
+read, export, drawing and replay. An independent context must match room
+IDs, numbers, footprints, floor elevations and frame. Keep the source
+hash and declared basis. Review geometry-only matches, missing coverage
+and level conflicts separately from air checks. Door and window symbols
+show nominal widths around the insertion. Do not infer wall faces,
+jambs, door swing or airflow openings from those symbols.
+
 ## Prepare the sheet
 
 Use `bsa_create_model_plan` for a single-storey supply plan. Provide the

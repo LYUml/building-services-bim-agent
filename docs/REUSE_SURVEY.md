@@ -114,6 +114,26 @@ gave 26 measured rooms, 10 stepped ceilings, 577.15 m2 of floor and
 supported fields. Stepped rooms retained a footprint without a single height.
 No thermal surfaces or solver inputs were validated.
 
+### Floor references and terminal alignment
+
+The [Revit instance direction](https://help.autodesk.com/view/RVT/2026/ENU/?guid=a11ec72c-2498-aaea-4b2e-2adac454856c)
+and [family origin](https://help.autodesk.com/cloudhelp/2024/ENU/Revit-Customize/files/GUID-5EEEBD08-97D9-4353-BF24-2D2B9BC8EF09.htm)
+are interpreted through the existing `revit_floor_node` survey, including the
+link transform. Draw the family width as a schematic mark at the insertion.
+Jambs, exterior faces and door swing need additional geometry. The new
+reference reuses the 0.5 mm comparison of `air_design_placement`, the common
+room footprint routines and Shapely 2.2.0 spatial indexing. No Autodesk or
+third-party code was copied. Keep the source inspection for host validation.
+
+On the retained floor benchmark, seven target formats matched 16 room
+boundaries. The maximum offset was 0.00000103 m after Blender readback.
+Five service projections repeated the same ten aligned insertions and
+two without covering soffit evidence. The drawing retained 13 door marks,
+28 window marks and explicit checks at T07 and T08. The two room projections
+were checked only for room geometry. Moved floors, replaced room references,
+voids, shifted terminals, conflicting hosts and duplicate ceilings were tested.
+No door or window geometry was inferred for energy calculations.
+
 ### Model coordination drawings
 
 The coordination plan uses the existing drawing document and PDF line inspection

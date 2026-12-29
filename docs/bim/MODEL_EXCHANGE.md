@@ -14,8 +14,8 @@ activate the installed environment or use `.\.bsa\venv\Scripts\bsa.exe`.
 
 ```powershell
 bsa readback formats
-bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports
-bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --out runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --verify runs/exports
 ```
 
 Put all desired formats after `--to`. Add `blender` when Blender is installed.
@@ -29,6 +29,7 @@ project frame and retain the original model and any separate duty schedule.
 exports/
 ├── observation.json        One set of source fields for all writers
 ├── quality.json            Inventory and optional source air checks
+├── floor-context.json      Bound architecture when supplied or captured
 ├── ifc/model.ifc           IFC4 exchange
 ├── dxf/model.dxf           3D CAD model
 ├── rhino/model.3dm         Rhino 8 model with native points, curves and extrusions
@@ -81,8 +82,14 @@ runtimes and adapter code are configured by the host.
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
 | `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
+| `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
+| `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) | Measured spaces only. Stepped ceilings retain evidence without a single height. Export requires uniform height per room. |
 | `moosas` | Paired XML and GEO, or `model.moosas.json` | Room bundle and XML/GEO pairs | Closed vertical spaces. The host retains the original network separately. |
 | `dxf` | BSA DXF, or linear `A-ROOM` outlines | `model.dxf` | Editable model coordinates in CAD world space. Only the tagged profile carries MEP identities and connections. |
+
+For all rows, keep any [architectural reference](#architectural-reference)
+separate. Revit records can supply one during import. No writer here produces a
+native RVT or an accepted DWG.
 
 Use the folder containing exactly one `capture.json` or `reopen.json` with the retained
 files. A bare RVT requires a separate Revit capture. The adapter reads either the air
@@ -266,14 +273,48 @@ height unknown for zero thickness. Text and other entities are ignored.
 Open outlines, arcs, widths, unresolved `A-VOID` geometry and overlapping rings
 at the same elevation are rejected. Check the reported space count before use.
 
+## Architectural reference
+
+A saved Revit air inspection can supply linked room boundaries, nominal door
+and window widths, ceiling undersides and recorded terminal hosts. BSA retains
+these in `floor-context.json`. Keep that JSON beside a conversion set. The
+other model writers do not embed the underlay. A separate context cannot
+override a native capture.
+
+For other adapters pass an [independent reference](../../examples/model-readback/floor-context.json)
+through `--context` or the MCP `context` argument. Use a caller-selected
+project file and the same inputs when verifying. For example, after the file
+converter example above, take the saved IFC and its context into a new plan.
+
+```powershell
+bsa readback plan runs/exports/ifc/model.ifc --adapter ifc --frame office-local --context runs/exports/floor-context.json --sheet examples/model-readback/sheet.json --brief examples/model-readback/duties.json --out runs/from-ifc
+bsa readback verify-plan runs/exports/ifc/model.ifc runs/from-ifc --adapter ifc --frame office-local --context runs/exports/floor-context.json --sheet examples/model-readback/sheet.json --brief examples/model-readback/duties.json
+```
+
+The [schema](../../contracts/floor-context-v1.json) uses metres. Give the
+source hash and basis for the surveyed or explicitly assumed geometry.
+External provenance is caller-supplied. The original context file is hashed
+at inspection. The room set, identifiers, numbers, frame, boundaries, holes
+and floor elevations must match. The boundary tolerance is 1 mm. With a
+matching context, every reopened target repeats the room check. Targets
+that carry service data also repeat the terminal comparison.
+
+Read `floor` in `quality.json` and each `reopened-quality.json`. Each
+terminal insertion is compared with measured ceiling undersides within
+0.5 mm, using the recorded ceiling host when available. Openings in a
+ceiling face are excluded. A geometry-only match does not prove a native
+host. Missing or ambiguous coverage stays pending. A different elevation
+or host is a conflict. These are independent file checks and say nothing
+about construction tolerances, clearance or service to a room.
+
 ## Coordination plan
 
 Use the same adapter and schedule to produce an A3 air distribution sheet for
 one storey. The sheet requires the drawing, reports and spatial dependencies.
 
 ```powershell
-bsa readback plan examples/model-readback/model.json --adapter exchange --frame office-local --brief examples/model-readback/duties.json --sheet examples/model-readback/sheet.json --out runs/office-plan
-bsa readback verify-plan examples/model-readback/model.json runs/office-plan --adapter exchange --frame office-local --brief examples/model-readback/duties.json --sheet examples/model-readback/sheet.json
+bsa readback plan examples/model-readback/model.json --adapter exchange --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --sheet examples/model-readback/sheet.json --out runs/office-plan
+bsa readback verify-plan examples/model-readback/model.json runs/office-plan --adapter exchange --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --sheet examples/model-readback/sheet.json
 ```
 
 ![Synthetic office on the A3 coordination template](../evidence/model-readback/office-plan.png)
@@ -299,7 +340,11 @@ unknown fields blank. The original register is required for replay.
 | `plan-report.json` | File hashes, CAD and viewport readback, PDF size, scale reference and text checks. Replay regenerates the sheet and compares the saved evidence. |
 
 The dimensions cover projected model points. Room boundaries describe observed
-spaces. Walls, doors, fitting bodies and clearances require separate evidence.
+spaces. With a [floor context](#architectural-reference), `A-DOOR` and `A-GLAZ`
+ticks show nominal widths centred at recorded insertion points. They do
+not locate the actual jambs or indicate door swing. Room outlines are never
+cut by these symbols. Walls, fitting bodies and clearances require separate
+evidence. Horizontal duct labels use a centreline Z value where space permits.
 Symbols and interface links are schematic. A missing section or roll can leave a
 centreline only. Only the scheduled branches are reviewed. Check open ports,
 unplaced labels and the per-branch findings even when a printed duty reads OK.

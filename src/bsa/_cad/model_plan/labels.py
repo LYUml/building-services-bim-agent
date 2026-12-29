@@ -29,10 +29,28 @@ class Labels:
         hh = (h * 1.4 + 1.8 + line_height * (len(lines) - 1)) / 2
         anchor = Point(point)
         offsets = [(0, 0)] if room is not None else []
-        for step in [4, 8, 12, 16, 20] if room is not None else [4, 7, 11, 15]:
+        if room is not None:
+            # A long, narrow room may place its inscribed circle near a terminal.
+            # Try interior anchors before shifting a full label width.
+            for alternative in (room.centroid, room.representative_point()):
+                offsets.append((alternative.x - x, alternative.y - y))
+        steps = [4, 8, 12, 16, 20] if room is not None else [4, 7, 11, 15]
+        if room is None and not priority:
+            steps += [3, 2.25]
+        for step in steps:
             dx = w + step + offset
             dy = hh + step + offset
             offsets.extend([(dx, dy), (-dx, dy), (dx, -dy), (-dx, -dy), (dx, 0), (-dx, 0), (0, dy), (0, -dy)])
+        if room is not None:
+            left, bottom, right, top = room.bounds
+            sx, sy = right - left - 2 * w, top - bottom - 2 * hh
+            if sx > 0 and sy > 0:
+                candidates = [
+                    (left + w + sx * i / 10 - x, bottom + hh + sy * j / 10 - y)
+                    for i in range(1, 10)
+                    for j in range(1, 10)
+                ]
+                offsets.extend(sorted(candidates, key=lambda p: p[0] ** 2 + p[1] ** 2))
         for ox, oy in offsets:
             cx, cy = x + ox, y + oy
             area = box(cx - w, cy - hh, cx + w, cy + hh)

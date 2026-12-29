@@ -182,6 +182,8 @@ def project(data, *, frame):
 
 
 def read(source: Path, *, frame, host):
+    from . import revit_floor
+
     data, evidence = read_receipt(source)
     model = project(data, frame=frame)
     native = {
@@ -193,6 +195,7 @@ def read(source: Path, *, frame, host):
         dict(evidence, source_schema=data["schema"]),
         native,
         (
-            "Replayed saved Revit inspection. Only recorded host fields and captured link rooms are available.",
+            "Replayed saved Revit inspection. Only recorded host fields and linked observations are available.",
         ),
+        floor=revit_floor.project(data, model, evidence),
     )

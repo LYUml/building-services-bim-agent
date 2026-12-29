@@ -8,27 +8,34 @@ from .tables import STATE, quantity, tables
 TITLE = "AIR DISTRIBUTION PLAN"
 
 
-def _legend(sheet):
+def _legend(sheet, floor):
     t = sheet.text
     t(339.5, 284.5, "LEGEND", 2.65, bold=True)
     sheet.line((337, 282), (413, 282))
-    for i, (label, key) in enumerate(
-        (
-            ("AIR TERMINAL", "terminal"),
-            ("EQUIPMENT LOCATION", "equipment"),
-            ("SAD    SUPPLY AIR DUCT", "M-SAD"),
-            ("RAD    RETURN AIR DUCT", "M-RAD"),
-            ("EAD    EXHAUST AIR DUCT", "M-EAD"),
-            ("FLEXIBLE DUCT", "M-FLEX"),
-            ("CONNECTOR / CENTRELINE", "M-SEGMENT"),
-            ("OPEN PORT", "open"),
-            ("UNRESOLVED INTERFACE", "pending"),
-            ("JOINT FAULT", "fail"),
-        )
-    ):
-        y = 278 - 6.1 * i
+    rows = [
+        ("AIR TERMINAL", "terminal"),
+        ("EQUIPMENT LOCATION", "equipment"),
+        ("SAD    SUPPLY AIR DUCT", "M-SAD"),
+        ("RAD    RETURN AIR DUCT", "M-RAD"),
+        ("EAD    EXHAUST AIR DUCT", "M-EAD"),
+        ("FLEXIBLE DUCT", "M-FLEX"),
+        ("CONNECTOR / CENTRELINE", "M-SEGMENT"),
+        ("OPEN PORT", "open"),
+        ("UNRESOLVED INTERFACE", "pending"),
+        ("JOINT FAULT", "fail"),
+    ]
+    if floor and floor["openings"]:
+        rows.extend([("DOOR   /   NOMINAL WIDTH", "door"), ("WINDOW   /   NOMINAL WIDTH", "window")])
+    # Keep a gap between the two larger point symbols at the head of the key.
+    step = 49 / (len(rows) - 2)
+    for i, (label, key) in enumerate(rows):
+        y = 278 if i == 0 else 272 - step * (i - 1)
         centre = (346, y)
-        if i < 2:
+        if key in ("door", "window"):
+            from .architecture import symbol as opening
+
+            opening(sheet, centre, (1, 0), 10, key)
+        elif i < 2:
             symbol(sheet, centre, key == "terminal")
         elif i < 5:
             for offset in (-0.8, 0.8):
@@ -49,13 +56,14 @@ def _notes(sheet, schedule, geometry, review, counts):
     checked = sum(r["status"] != "unscoped" for r in schedule["terminals"])
     centre = sum(r["reason"] == "centreline_only" for r in geometry["issues"])
     entries = len(schedule["terminals"])
-    note = f"{centre} DUCTS SHOWN BY AXIS ONLY." if centre else "SEE INDEX FOR FULL MODEL DATA."
+    note = f"{centre} DUCTS SHOWN BY AXIS ONLY." if centre else "REFER TO THE MODEL SCHEDULE."
+    nominal = bool(schedule.get("floor", {}).get("openings"))
     lines = (
         "DIMENSIONS IN mm. DO NOT SCALE.",
         "Z IN m ABOVE PROJECT DATUM.",
         "AIR QUANTITIES IN L/s.",
         "OUTLINES SHOW SPACE BOUNDARIES.",
-        "FITTINGS AND SYMBOLS SCHEMATIC.",
+        "FITTINGS AND OPENINGS SCHEMATIC." if nominal else "FITTINGS AND SYMBOLS SCHEMATIC.",
         f"{checked} OF {entries} TERMINALS SCHEDULED." if review else "DESIGN DUTIES NOT PROVIDED.",
         f"{len(counts['open_ports'])} OPEN PORTS IN SOURCE MODEL.",
         note,
@@ -79,7 +87,7 @@ def _scale(sheet):
     return length, (a, b)
 
 
-def _view(sheet, review, geometry):
+def _view(sheet, review, geometry, floor):
     sheet.circle((21, 86), 6, "BSA-RULE")
     sheet.text(21, 84.5, "1", 3.3, align="center", bold=True)
     sheet.line((27, 86), (98, 86), "BSA-RULE")
@@ -96,15 +104,20 @@ def _view(sheet, review, geometry):
             sheet.text(x, 83, label + "   " + state, 2.15, bold=state != "OK")
     else:
         sheet.text(128, 83, "NO DESIGN SCHEDULE", 2.15)
-    if geometry["issues"]:
-        sheet.text(128, 78, "SEE INDEX FOR " + str(len(geometry["issues"])) + " PLAN NOTES.", 1.87)
+    if floor:
+        from .architecture import level_note
+
+        message = level_note(floor)
+        sheet.fit_text(128, 78, message, 111, 2.0, minimum=1.87, bold=message.startswith("CHECK"))
+    elif geometry["issues"]:
+        sheet.text(128, 78, str(len(geometry["issues"])) + " PLAN NOTES IN THE MODEL SCHEDULE.", 1.87)
 
 
 def decorate(sheet, schedule, geometry, review, counts, register, source):
     draw_border(sheet)
     tables(sheet, schedule, geometry, review)
-    _legend(sheet)
+    _legend(sheet, schedule.get("floor"))
     _notes(sheet, schedule, geometry, review, counts)
     draw_title_block(sheet, register, source, discipline="MECHANICAL SERVICES", title=TITLE)
-    _view(sheet, review, geometry)
+    _view(sheet, review, geometry, schedule.get("floor"))
     return _scale(sheet)

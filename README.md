@@ -145,15 +145,17 @@ Run `bsa readback formats` to check the adapters available on this machine. Expo
 one or more formats from a single model and replay the saved outputs.
 
 ```powershell
-bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office
-bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --out runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf rhino gbxml moosas --frame office-local --brief examples/model-readback/duties.json --context examples/model-readback/floor-context.json --verify runs/office
 ```
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,
 IFC, tagged DXF, Rhino 3DM and Blender files, and portable JSON use the same
 [air checks](src/bsa/_air/observed_air.py).
-The [example](examples/model-readback/) includes a separate terminal schedule.
+The [example](examples/model-readback/) includes a separate terminal schedule
+and [floor context](docs/bim/MODEL_EXCHANGE.md#architectural-reference) for opening
+symbols and terminal level checks. Keep the context JSON with the model files.
 Conversions reopen the saved file and report field differences and check results.
 The [gbXML](docs/bim/MODEL_EXCHANGE.md#gbxml) and MOOSAS adapters exchange
 closed room envelopes, check floor geometry and locate terminal insertion points.

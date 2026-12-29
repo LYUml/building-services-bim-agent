@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BSA architectural floor context in metres",
+  "$defs": {
+    "point": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "loops": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "items": {
+          "$ref": "#/$defs/point"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "frame",
+    "basis",
+    "source_sha256",
+    "rooms",
+    "openings",
+    "soffits",
+    "terminal_hosts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bsa.floor-context/1"
+    },
+    "frame": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "basis": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "rooms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uid",
+          "number",
+          "loops_m"
+        ],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loops_m": {
+            "$ref": "#/$defs/loops"
+          }
+        }
+      }
+    },
+    "openings": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uid",
+          "kind",
+          "origin_m",
+          "axis",
+          "width_m"
+        ],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "kind": {
+            "enum": [
+              "door",
+              "window"
+            ]
+          },
+          "origin_m": {
+            "$ref": "#/$defs/point"
+          },
+          "axis": {
+            "$ref": "#/$defs/point"
+          },
+          "width_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "soffits": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uid",
+          "host_uid",
+          "loops_m"
+        ],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "host_uid": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "loops_m": {
+            "$ref": "#/$defs/loops"
+          }
+        }
+      }
+    },
+    "terminal_hosts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "properties": {
+        "openings": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "soffits": {
+          "minItems": 1
+        }
+      }
+    }
+  ]
+}

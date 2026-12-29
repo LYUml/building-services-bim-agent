@@ -81,7 +81,12 @@ def _run(sheet, item, obstacles, issues, labels, entries):
         axis_m=item.axis_m,
         length_m=item.length_m,
         section_mm=_size(spec.shape, spec.size) if spec else None,
+        centreline_z_m=None,
     )
+    if len(item.axis_m) >= 2:
+        levels = [p[2] for p in item.axis_m]
+        if max(levels) - min(levels) < 1e-6:
+            row["centreline_z_m"] = levels[0]
     entries.append(row)
     if len(pts) < 2:
         if pts:
@@ -99,7 +104,9 @@ def _run(sheet, item, obstacles, issues, labels, entries):
     row["service"] = code
 
     def callout(section):
-        return (code + "  " if code else "") + section
+        title = (code + "  " if code else "") + section
+        level = row["centreline_z_m"]
+        return title if level is None else f"{title}\nCL Z {level:.3f} m"
 
     if item.role == "flex_duct":
         layer = "M-FLEX"
@@ -167,6 +174,10 @@ def _connection_symbols(sheet, item, obstacles):
 def draw(sheet, model, schedule):
     obstacles, issues, entries, sections = [], [], [], []
     rooms = _rooms(sheet, model, obstacles, issues)
+    if "floor" in schedule:
+        from .architecture import draw_floor
+
+        draw_floor(sheet, schedule, obstacles, issues)
     _dimension(sheet)
     for item in sorted(model.elements, key=lambda e: e.uid):
         if item.role in ("duct", "flex_duct"):
@@ -189,7 +200,10 @@ def draw(sheet, model, schedule):
     for row, p, colour in markers:
         labels.place(row["uid"], p, row["ref"], layer=colour, priority=True)
     for uid, line, label, radius in sections:
-        for value in dict.fromkeys([label, label.replace("  ", "\n", 1)]):
+        first = label.splitlines()[0]
+        for value in dict.fromkeys(
+            [label, label.replace("  ", "\n", 1), first, first.replace("  ", "\n", 1)]
+        ):
             if _section_label(labels, uid, line, value, radius):
                 break
         else:

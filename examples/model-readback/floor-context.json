@@ -1,0 +1,51 @@
+{
+  "schema": "bsa.floor-context/1",
+  "frame": "office-local",
+  "basis": "Synthetic illustration only. Source hash identifies the office room model. Door, window and ceiling positions are test assumptions.",
+  "source_sha256": "fe6a4d0175f55ddfb37a0264432f0ba2e9206cb12e9733720fcfe50f478d8667",
+  "rooms": [
+    {
+      "uid": "room-a",
+      "number": "101",
+      "loops_m": [
+        [
+          [0, 0, 0],
+          [8, 0, 0],
+          [8, 6, 0],
+          [0, 6, 0]
+        ]
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "uid": "sample-door",
+      "kind": "door",
+      "origin_m": [1.3, 0, 0],
+      "axis": [1, 0, 0],
+      "width_m": 0.9
+    },
+    {
+      "uid": "sample-window",
+      "kind": "window",
+      "origin_m": [8, 3, 1.1],
+      "axis": [0, 1, 0],
+      "width_m": 1.6
+    }
+  ],
+  "soffits": [
+    {
+      "uid": "underside",
+      "host_uid": "ceiling-a",
+      "loops_m": [
+        [
+          [0, 0, 2.6],
+          [8, 0, 2.6],
+          [8, 6, 2.6],
+          [0, 6, 2.6]
+        ]
+      ]
+    }
+  ],
+  "terminal_hosts": {}
+}

@@ -28,11 +28,13 @@ def _one(root, name, selection, verify):
     return dict(item, file=name + "/" + item["file"]), {name + "/" + p: d for p, d in files.items()}
 
 
-def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify):
+def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify, context):
     names = _targets(targets)
     root = directory(folder, verify)
     selected = detect(source) if adapter is None else adapter
-    selection = select(source, adapter=selected, frame=frame, brief=brief, host=Host(blender))
+    selection = select(
+        source, adapter=selected, frame=frame, brief=brief, host=Host(blender), context=context
+    )
     if not verify:
         root.mkdir(parents=True, exist_ok=False)
     files = selection.save_source(root, verify)
@@ -58,13 +60,21 @@ def _execute(source, folder, *, adapter, targets, frame, brief, blender, verify)
     return dict(summary, replayed=verify, artifacts=sorted([*files, "conversion.json"]))
 
 
-def run(source, out, *, targets, frame, adapter=None, brief=None, blender=None):
+def run(source, out, *, targets, frame, adapter=None, brief=None, blender=None, context=None):
     return _execute(
-        source, out, adapter=adapter, targets=targets, frame=frame, brief=brief, blender=blender, verify=False
+        source,
+        out,
+        adapter=adapter,
+        targets=targets,
+        frame=frame,
+        brief=brief,
+        blender=blender,
+        context=context,
+        verify=False,
     )
 
 
-def verify(source, run_dir, *, targets, frame, adapter=None, brief=None, blender=None):
+def verify(source, run_dir, *, targets, frame, adapter=None, brief=None, blender=None, context=None):
     return _execute(
         source,
         run_dir,
@@ -73,5 +83,6 @@ def verify(source, run_dir, *, targets, frame, adapter=None, brief=None, blender
         frame=frame,
         brief=brief,
         blender=blender,
+        context=context,
         verify=True,
     )

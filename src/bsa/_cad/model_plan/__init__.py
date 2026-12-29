@@ -10,11 +10,15 @@ from .page import LAYERS, fit
 from .schedule import table
 
 
-def compose(model, assessment, identity, register, register_hash, brief_hash):
+def compose(model, assessment, identity, register, register_hash, brief_hash, *, floor=None, floor_hash=None):
     sheet = Sheet(fit(model), identity, brief_hash, LAYERS)
     review = assessment["air"]
     schedule = table(model, review)
     schedule["interfaces"] = markers(model, review)
+    if floor is not None:
+        from .architecture import register_floor
+
+        register_floor(schedule, floor, floor_hash, assessment["floor"])
     geometry = draw(sheet, model, schedule)
     length, bar = decorate(
         sheet, schedule, geometry, review, assessment["inventory"], register, register_hash
