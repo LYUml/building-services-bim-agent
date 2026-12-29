@@ -1,0 +1,48 @@
+{
+  "schema": "bsa.moosas-study/1",
+  "scope": "isolated_ground_floor",
+  "basis": "Synthetic comparison fixture. All walls and roof are exposed. Window rectangles define net glazing, with geometrically similar openings. The schedule, weather, pressures and constant 18 C IDF ground boundary are examples only.",
+  "frame": "office-local",
+  "space_uid": "room-a",
+  "area_m2": 48,
+  "height_m": 3,
+  "north": "+Y",
+  "template": "CN/GB55015-2021/3A/Office",
+  "weather": "bundled_beijing",
+  "idf_ground_c": [18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18],
+  "daylight": {
+    "local_time": "2026-03-21T12:00:00",
+    "sky": "overcast",
+    "diffuse_horizontal_lux": 15000
+  },
+  "airflow": {
+    "isothermal_c": 25,
+    "leakage_pressure_pa": 0
+  },
+  "windows": [
+    {
+      "uid": "W-East",
+      "sill_center_m": [
+        8,
+        3,
+        1.1
+      ],
+      "width_m": 1.6,
+      "height_m": 1.2,
+      "open_area_fraction": 0.1,
+      "pressure_pa": -1
+    },
+    {
+      "uid": "W-West",
+      "sill_center_m": [
+        0,
+        3,
+        1.1
+      ],
+      "width_m": 1.6,
+      "height_m": 1.2,
+      "open_area_fraction": 0.1,
+      "pressure_pa": 1
+    }
+  ]
+}

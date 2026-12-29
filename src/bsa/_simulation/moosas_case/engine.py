@@ -1,0 +1,36 @@
+"""Trusted entry point loaded with the embedded Python's isolated search path."""
+
+import json
+import sys
+from pathlib import Path
+
+
+def main():
+    if sys.argv[1:] != ["run"]:
+        raise ValueError("Expected a MOOSAS study request")
+    # Embedded CPython excludes the script folder. Add only the trusted module
+    # directory beside this entry point, never the working or project directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from MoosasPy.simulation.weather import load_epw
+    from native import airflow, daylight, geometry, idf, thermal
+
+    job = Path.cwd()
+    output = job / "products"
+    output.mkdir()
+    data = json.loads((job / "request.json").read_text(encoding="utf8"))
+    inputs, case, site = data["geometry"], data["scenario"], data["weather"]
+    model = geometry.prepare(job, case, inputs, output)
+    weather = load_epw(str(job / "climate.epw"), str(job / "weather"))
+    zone, energy = thermal.run(model, weather, inputs, output)
+    results = dict(
+        thermal=energy,
+        daylight=daylight.run(model, weather, site, case, inputs, output),
+        airflow=airflow.run(model, case, inputs, output),
+        idf=idf.export(model, case, inputs, site, output, zone),
+    )
+    with (job / "result.json").open("x", encoding="utf8") as f:
+        json.dump(results, f, sort_keys=True, allow_nan=False)
+
+
+if __name__ == "__main__":
+    main()

@@ -139,6 +139,56 @@ roles to the native categories for horizontal faces, walls and glazing. The
 reader never deletes external records. The office example went through all
 nine model targets, saved-model verification and the three-sheet SKP review.
 
+### MOOSAS study controls
+
+The [single-room workflow](simulation/MOOSAS_STUDY.md) uses the installed,
+pinned MoosasPy, its bundled engines and eppy. We inspected upstream
+[hourly energy](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/energy/runner.py#L553-L562),
+[Radiance](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/radiation/runner.py#L111-L175),
+[airflow](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/airflow/runner.py#L166-L226)
+and the [NIST CONTAM guide](https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.1887r1.pdf).
+BSA owns input checks, schedules, geometry binding and output verification.
+No additional upstream solver source is copied.
+
+The same single-zone office from SKP, IFC, Blender, 3DM, DXF, JSON, gbXML,
+MOOSAS XML/GEO and native Turtle gave identical results across all nine
+sources and their separate replays. The explicit two-window case gave 12
+overcast sensors at 0.78 m above the floor and mean 270.47 lx for 15,000 lx
+outside. The input energy series covers 8,760 hours. The tests use one
+Beijing Nanyuan demonstration weather file and a named bundled office
+template. Neither the climate nor the exposure is inferred from a real site.
+
+A wind prediction control with opposite horizontal wind vectors at 2 m/s
+returned the same two coefficients (0.46274, 0.89025) and applied pressures
+(1.40847, 2.70974 Pa) for both directions. The text output instead recorded
+-0.31 and 0.74. The [prediction path](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/airflow/pressure_model.py#L78-L83)
+combines orientation with an [azimuth](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/transform/geometry/geos.py#L216-L226)
+whose units need review. The [reported and returned scales](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/airflow/pressure_model.py#L161-L170)
+also differ. BSA supplies explicit external pressures and does not call this
+predictor. No automatic correction to its coefficients was attempted.
+
+For the two 1.6 by 1.2 m glazing rectangles the native airflow writer scaled
+both dimensions by its operable parameter. A value of 0.10 gave 0.0192 square
+metres in the CONTAM file. For a **10 percent area** scenario the adapter uses
+the square root as a linear scale and checks the actual PRJ. At plus and minus
+1 Pa the two written 0.192 square metre openings passed 689.02 cubic metres
+per hour in opposite directions at the upstream reference density of 1.204
+kg per cubic metre. Reversing pressure reversed the flow. Equal pressure and
+closed controls each gave zero flow. This establishes the conversion and
+steady balance for a synthetic case. Leakage and discharge coefficients
+remain assumptions.
+
+The upstream [IDF writer](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/model/io/idf/input.py#L178-L203)
+insets each window edge by 100 mm. EnergyPlus 26.1 read two 1.40 square metre
+panes from the original file, even though the upstream IDF importer returned
+no windows in this test. BSA preserves that original and verifies the annual
+copy with the IDD and eppy. The annual copy restores the stated net glass
+and binds the measured geometry and hourly schedules. A separate Ubuntu
+26.1 run recorded 1.92 square metres per pane, 48 square metres per zone and
+144 cubic metres. The largest hourly lighting and equipment differences
+against MOOSAS were below 3e-8 kWh. There was one wet-bulb iteration warning
+and zero severe errors. Thermal predictions remain engine-specific.
+
 ### gbXML room shells
 
 The adapter follows the [Green Building XML schemas](https://github.com/GreenBuildingXML/gbXML_Schemas)

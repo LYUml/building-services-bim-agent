@@ -16,7 +16,7 @@ from bsa import workspace
 
 @pytest.fixture
 def project(tmp_path, monkeypatch):
-    for name in ("model.json", "duties.json", "sheet.json", "floor-context.json"):
+    for name in ("model.json", "duties.json", "sheet.json", "floor-context.json", "moosas-study.json"):
         shutil.copyfile(workspace.ROOT / "examples/model-readback" / name, tmp_path / name)
     monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
     return tmp_path
@@ -56,6 +56,27 @@ def test_live_mcp_worker(project):
             assert "bsa_moosas_status" in definitions and "bsa_moosas_install" not in definitions
             probe = await session.call_tool("bsa_moosas_status", {})
             assert not probe.isError and type(probe.structuredContent["ready"]) is bool
+            study_tools = ("bsa_run_moosas_study", "bsa_verify_moosas_study")
+            for name in study_tools:
+                assert set(definitions[name].inputSchema["properties"]) == {
+                    "source",
+                    "scenario",
+                    "frame",
+                    "epw",
+                    "out" if name == study_tools[0] else "run_dir",
+                }
+            if os.getenv("BSA_TEST_MOOSAS_RUNTIME") == "1":
+                for name, options in zip(study_tools, (dict(out="sim"), dict(run_dir="sim"))):
+                    response = await session.call_tool(
+                        name,
+                        dict(
+                            source="model.json", scenario="moosas-study.json", frame="office-local", **options
+                        ),
+                    )
+                    assert not response.isError, response.content
+                    data = response.structuredContent
+                    assert data["metrics"]["hours"] == 8760 and not data["design_accepted"]
+                    assert data["replayed"] == (name == study_tools[1])
             tool = "bsa_convert_model"
             properties = definitions[tool].inputSchema["properties"]
             assert set(properties["adapter"]["enum"]) == set(ADAPTERS)

@@ -57,6 +57,7 @@ building-services-bim-agent/
 │   ├── _lighting/                      Lighting calculations
 │   ├── _energy/                        Thermal models and energy studies
 │   ├── _simulation/                    Simulation runs and result checks
+│   │   └── moosas_case/                Thermal, daylight and airflow studies
 │   ├── _bim/                           Model authoring and readback
 │   │   ├── model_adapters/             Application readers and file writers
 │   │   │   ├── revit.py                Saved host observations and linked rooms
@@ -169,6 +170,18 @@ The optional [MOOSAS runtime](docs/bim/MOOSAS.md) adds native `.ttl` transfer
 on Windows. Run `bsa moosas install` once and `bsa moosas status` to verify it.
 Use `bsa convert file.skp --to moosas_rdf --frame office-local --out runs/rdf`
 with a supported SKP and its actual frame.
+
+For a single exposed room, the [MOOSAS study](docs/simulation/MOOSAS_STUDY.md)
+adds explicit net glass, a building template and weather. It produces hourly
+energy, a Radiance sensor grid, a CONTAM network and an annual EnergyPlus IDF.
+The example is synthetic. The separate study verifies against the selected
+source and scenario.
+
+```sh
+bsa moosas study examples/model-readback/model.json --scenario examples/model-readback/moosas-study.json --frame office-local --out runs/office-study
+bsa moosas study examples/model-readback/model.json --scenario examples/model-readback/moosas-study.json --frame office-local --verify runs/office-study
+```
+
 Generate an [A3 air distribution plan](docs/bim/MODEL_EXCHANGE.md#coordination-plan)
 as editable 2D DXF and vector PDF. The plan links observed duties to the same model
 and distinguishes design targets from readings. Open the

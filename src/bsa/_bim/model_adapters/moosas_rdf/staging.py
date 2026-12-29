@@ -23,7 +23,11 @@ def _polyloop(parent, points):
             SubElement(vertex, "Coordinate").text = str(coord)
 
 
-def prepare(job, model):
+def prepare(job, model, *, openings=None):
+    """Insert only separately validated, face-bound openings for a single room."""
+    pending = dict(openings or {})
+    if pending and len(model.spaces) != 1:
+        raise ValueError("Explicit MOOSAS openings require a single room")
     if not model.spaces:
         raise ValueError("MOOSAS RDF requires one or more bounded rooms")
     root = Element(
@@ -55,7 +59,15 @@ def prepare(job, model):
             face = SubElement(campus, "Surface", id=f"face-{key}-{k}", surfaceType=LABELS[role])
             SubElement(face, "AdjacentSpaceId", spaceIdRef=key)
             _polyloop(face, points)
+            if role == "wall":
+                for uid, record in list(pending.items()):
+                    if record["face"] == k:
+                        window = SubElement(face, "Opening", id=uid, openingType="OperableWindow")
+                        _polyloop(window, record["polygon_m"])
+                        del pending[uid]
         records[key] = dict(uid=space.uid, number=space.number, name=space.name, boundary=shape.wkt)
+    if pending:
+        raise ValueError("Unmatched MOOSAS openings")
     with (job / "surfaces.gbxml").open("xb") as stream:
         ElementTree(root).write(stream, encoding="utf8", xml_declaration=True)
     dump_json(job / "mapping.json", dict(frame=model.frame, spaces=records))

@@ -84,6 +84,14 @@ reported values. Open shells, unresolved void classifications, stepped heights
 and unsupported face patches are rejected. The input must be a trusted local
 MOOSAS Turtle model. Preserve the original for glazing and simulation metadata.
 
+## Study a single exposed room
+
+Use a separate [MOOSAS study scenario](../simulation/MOOSAS_STUDY.md) for a
+ground-floor room with explicit net glazing, static pressure boundaries,
+weather and template. The study checks the native model, runs hourly energy,
+Radiance and CONTAM, and exports a separate annual ideal-loads IDF. A
+geometry transfer never runs the simulations implicitly.
+
 ## Implementation
 
 ```text

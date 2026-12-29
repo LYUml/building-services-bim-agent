@@ -78,5 +78,13 @@ Follow [mep-delivery-check](../../mep-delivery-check/SKILL.md) for handover.
 Only report native DWG acceptance after AutoCAD reopening and visual review
 of that native plot.
 
+For a separate single-zone study with explicit net glazing, exposure, static
+pressure boundaries, template and weather, follow
+`docs/simulation/MOOSAS_STUDY.md`. Run `bsa_run_moosas_study` and repeat the
+inputs with `bsa_verify_moosas_study`. Check the native geometry, daylight
+grid, area fractions, mass balance and hourly energy. Report the independent
+simulation assumptions and warnings. IDF export needs separate EnergyPlus
+execution evidence. Keep sizing and professional approval pending.
+
 For a practice run with synthetic inputs see `examples/model-readback/`.
 Keep those values out of a project design.

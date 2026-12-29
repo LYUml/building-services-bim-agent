@@ -28,13 +28,18 @@ def _call(job, action):
     )
 
 
+def build(job, model, *, openings=None):
+    """Write a native model inside an empty, private exchange job."""
+    prepare(job, model, openings=openings)
+    _call(job, "write")
+    return job / "model.ttl"
+
+
 def write(model, target, *, host):
     if target.exists():
         raise ValueError("Use a new RDF path")
     with work_area.scratch() as job:
-        prepare(job, model)
-        _call(job, "write")
-        with (job / "model.ttl").open("rb") as src, target.open("xb") as dest:
+        with build(job, model).open("rb") as src, target.open("xb") as dest:
             shutil.copyfileobj(src, dest)
 
 
