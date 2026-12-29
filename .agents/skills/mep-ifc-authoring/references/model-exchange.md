@@ -35,8 +35,12 @@ place of `out`. For a single format, use `bsa_convert_model` and
   Independent top-level A-ROOM groups provide flat profiles or vertical prisms
   only. Require one named A-GLAZ top-level group per net glass face and one
   unambiguous full-height room. Always check ignored objects and incomplete
-  measurement flags. Preserve measured glass in SKP, IFC, exchange JSON and
-  MOOSAS Turtle. Check glazing counts, area and parent walls on reopening.
+  measurement flags. Check formats[target].net_glazing in bsa_model_formats.
+  SKP, IFC, exchange JSON, native MOOSAS Turtle, Blender, 3DM and DXF
+  support net faces. Inspect omitted.glazing for the remaining projections.
+  For independent surveys use the dedicated A-ROOM and A-GLAZ tags, layers
+  or collections described in docs/bim/MODEL_EXCHANGE.md. Check glazing
+  counts, area and parent walls on reopening.
   Use moosas-glazing.json for model-derived dimensions and controls by window
   ID. Do not combine it with scenario geometry or infer glass from openings.
 - MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,

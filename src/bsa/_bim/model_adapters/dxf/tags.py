@@ -41,6 +41,7 @@ CODES = {
     **dict.fromkeys(FLAGS, 1070),
     **dict.fromkeys(DIRECTIONS, 1013),
     "peer": 1005,
+    "room": 1005,
     "ring": 1071,
 }
 

@@ -165,6 +165,7 @@ def convert(root, target, selection, verify, files):
         file=name,
         status=changes["status"],
         differences=len(changes["differences"]),
+        **({"omitted": changes["omitted"]} if changes.get("omitted", {}).get("glazing") else {}),
         air="not_applicable" if adapter.projection else _status(evaluated),
         air_checks=(evaluated["air"] or {}).get("checks"),
         limitations=reopened.limitations,

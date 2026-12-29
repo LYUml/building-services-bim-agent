@@ -44,6 +44,7 @@ class Adapter:
     write: Writer | None = None
     precision: dict[str, float] = field(default_factory=dict)
     projection: Projection | None = None
+    net_glazing: bool = field(default=False, kw_only=True)
     extra_inputs: tuple[str, ...] = ()
     description: str = field(kw_only=True)
     modules: tuple[str, ...] = ()

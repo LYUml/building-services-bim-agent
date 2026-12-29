@@ -23,6 +23,7 @@ def formats(*, blender=None):
             writes=name in TARGETS,
             filename="model" + adapter.extension if name in TARGETS else None,
             projection=adapter.projection is not None,
+            net_glazing=adapter.net_glazing,
             description=adapter.description,
             missing_modules=missing,
             host_requirement=requirement,

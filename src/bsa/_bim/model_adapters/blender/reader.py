@@ -13,6 +13,7 @@ from ...readback import (
     to_document,
 )
 from ...readback.model import number
+from . import mesh_faces
 from .inspection import (
     check_envelope,
     read_axis,
@@ -82,16 +83,25 @@ def _element(obj, children, scale, tags, info):
 def read_scene(scene):
     import bpy
 
-    if scene.get("bsa_profile") != SCHEMA or scene.unit_settings.system != "METRIC":
+    if scene.get("bsa_profile") not in (None, SCHEMA) or scene.unit_settings.system != "METRIC":
         raise ValueError("Expected a tagged BSA exchange scene with metric units")
     scale = number(scene.unit_settings.scale_length, positive=True)
     tags = {obj: obj.get("bsa_kind") for obj in scene.objects}
+    if scene.get("bsa_profile") is None:
+        return mesh_faces.survey(scene, scale, tags)
+    windows = []
     children = defaultdict(lambda: defaultdict(list))
     for obj, kind in tags.items():
         if kind is None:
+            if any(c.name == "A-GLAZ" for c in obj.users_collection):
+                raise ValueError("Do not mix tagged Blender data with survey glazing")
             continue
         validate_transform(obj)
-        if kind in ("axis", "envelope", "port"):
+        if kind == "glazing":
+            if tags.get(obj.parent) != "space":
+                raise ValueError("Blender net glass needs a room parent")
+            windows.append(mesh_faces.pane(obj, scale, uid=obj["bsa_uid"], host=obj.parent["bsa_uid"]))
+        elif kind in ("axis", "envelope", "port"):
             if tags.get(obj.parent) != "element":
                 raise ValueError("Orphan Blender engineering object: " + obj.name)
             if kind == "port" and obj.type != "EMPTY":
@@ -123,11 +133,15 @@ def read_scene(scene):
                 rooms.append(profile)
     if scene.get("bsa_architecture_count", 0) != len(parts):
         raise ValueError("Missing or unexpected Blender architectural profiles")
+    count = scene.get("bsa_glazing_count", 0)
+    if type(count) is not int or count != len(windows):
+        raise ValueError("Missing or unexpected Blender glazing")
     model = Model(
         frame=scene["bsa_frame"], elements=tuple(elements), spaces=tuple(rooms), architecture=tuple(parts)
     )
     return dict(
         model=to_document(model),
+        **({"net_faces": windows} if windows else {}),
         native=native,
         evidence=dict(
             application=bpy.app.version_string,

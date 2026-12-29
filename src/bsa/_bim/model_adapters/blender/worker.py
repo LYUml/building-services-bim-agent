@@ -9,7 +9,7 @@ def main():
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
     import bpy
     from bsa.readback import read
-    from bsa.readback.codec import dump_json
+    from bsa.readback.codec import dump_json, load_json
 
     args = sys.argv[sys.argv.index("--") + 1 :]
     job = Path.cwd()
@@ -20,7 +20,8 @@ def main():
         from bsa.model_adapters.blender.writer import create_scene
 
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        create_scene(read(job / "input.json"))
+        glass = job / "glazing.json"
+        create_scene(read(job / "input.json"), panes=load_json(glass) if glass.exists() else {})
         status = bpy.ops.wm.save_as_mainfile(filepath=str(target), check_existing=True, compress=True)
         if "FINISHED" not in status or not target.is_file():
             raise ValueError("Blender did not save a model")

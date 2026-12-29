@@ -737,3 +737,35 @@ with sequential traversal and 3.20 s with bounded ordered reads on the same
 Windows machine. Disk load varies. The check reads every file on every use.
 [Regression tests](../tests/test_moosas_runtime.py) cover order, file changes
 and directory links.
+
+### Blender, 3DM and DXF net glass
+
+Checked [Blender world matrices](https://docs.blender.org/api/current/bpy.types.Object.html#bpy.types.Object.matrix_world),
+[mesh connectivity](https://docs.blender.org/api/current/bpy.types.Mesh.html),
+[Rhino mesh faces](https://mcneel.github.io/rhino3dm/python/api/reference/rhino3dm/MeshFaceList.html)
+and [ezdxf 3DFACE](https://ezdxf.readthedocs.io/en/stable/dxfentities/3dface.html).
+These extensions use the existing adapters and pinned packages. Blender
+5.2.3 reads local vertices in a background process. The BSA host checks
+the resulting world coordinates with the same polygon engine used for IFC
+and SketchUp. Rhino uses double-precision mesh vertices and the room
+extrusion UUID. In DXF the first room ring has a native handle referenced
+by XDATA group 1005. The [6.01 gbXML schema](https://github.com/GreenBuildingXML/gbXML_Schemas/blob/master/GreenBuildingXML_Ver6.01.xsd)
+requires a surface type, a construction reference and an opening type for
+a window on a wall. A bare glass rectangle cannot establish these fields.
+
+The [CAD](../tests/test_cad_glazing.py) and [Blender](../tests/test_blender_glazing.py)
+fixtures cover independently authored geometry, shifted faces, deleted
+objects and damaged host relationships. A real MCP export from SKP to all
+nine targets reopened and replayed. The six service formats retained the
+seven objects, twelve connectors and two glass faces. All six passed the air
+checks. MOOSAS Turtle retained the room and both panes. The legacy XML/GEO
+and gbXML summaries reported the two missing glass faces and service counts.
+
+The synthetic study ran with eight inputs from seven formats, including two
+independent Blender representations. Each was rerun from disk. Relative to the
+independent SKP, the maximum absolute difference across all 8,760 hourly
+EnergyPlus room temperatures was 0.000000118 °C or less. The maximum hourly
+difference in heating or cooling was below 0.000000060 kWh thermal. The
+12-point daylight files matched exactly and the steady flows matched.
+These figures describe the particular fixture and coordinate precision.
+They provide no bound on the accuracy of a real building model.

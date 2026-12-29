@@ -2,6 +2,7 @@
 
 from ...readback import envelopes
 from ...readback.primitives import ensure_writable
+from . import glazing
 from .tags import APP, BUILDING, attach, engine, fields
 
 LAYERS = {
@@ -34,6 +35,7 @@ def _room(layout, space, frame, part=None):
     if not space.loops_m:
         raise ValueError("DXF room export needs an observed boundary: " + space.uid)
     z = space.loops_m[0][0][2]
+    first = None
     for i, loop in enumerate(space.loops_m):
         if any(abs(p[2] - z) > 1e-9 for p in loop):
             raise ValueError("DXF room rings must share a horizontal plane")
@@ -49,6 +51,8 @@ def _room(layout, space, frame, part=None):
                 "thickness": (space.height_m or 0) * 1000,
             },
         )
+        if i == 0:
+            first = profile.dxf.handle
         if part:
             attach(
                 profile,
@@ -61,6 +65,7 @@ def _room(layout, space, frame, part=None):
             )
         else:
             attach(profile, "space", frame=frame, ring=i, **fields(space, "uid", "number", "name", "area_m2"))
+    return first
 
 
 def write(model, target, *, host):
@@ -85,8 +90,8 @@ def write(model, target, *, host):
     ports = {}
     for part in model.architecture:
         _room(layout, part.profile(), model.frame, part)
-    for space in model.spaces:
-        _room(layout, space, model.frame)
+    owners = {s.uid: _room(layout, s, model.frame) for s in model.spaces}
+    glazing.write(doc, layout, model, owners)
     for e in model.elements:
         obj = _marker(layout, e.origin_m, "M-OBJECT")
         attach(

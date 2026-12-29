@@ -3,6 +3,7 @@
 from ...readback import Model, Space
 from ...source_refs import file_hash
 from ..base import Observation
+from . import glazing
 
 
 def ring(entity, scale):
@@ -42,7 +43,7 @@ def room(uid, rows, scale, native):
 
 
 def external(source, layout, frame, scale):
-    """A named room layer is the sole untagged intake. Reject nested or overlapping outlines."""
+    """Use explicit room profiles and optional net glass faces. Reject nested or overlapping outlines."""
     from shapely.geometry import Polygon
 
     from ...readback.footprints import require_separate
@@ -64,13 +65,19 @@ def external(source, layout, frame, scale):
     if not spaces:
         raise ValueError("Expected BSA exchange data or closed linear room polylines on A-ROOM")
     require_separate(spaces, footprints)
+    panes = glazing.external(layout, scale, spaces, native)
     return Observation(
-        Model(frame=frame, elements=(), spaces=tuple(spaces)),
+        Model(frame=frame, elements=(), spaces=tuple(spaces), glazing=panes),
         dict(
-            source_sha256=file_hash(source), length_scale_m=scale, ignored_entities=len(layout) - len(spaces)
+            source_sha256=file_hash(source),
+            length_scale_m=scale,
+            ignored_entities=len(layout) - len(spaces) - len(panes),
+            **({"measured_glazing_faces": len(panes)} if panes else {}),
         ),
         native,
         (
-            "External DXF. Only closed linear A-ROOM polylines in model space are read. Positive thickness supplies the extrusion height. No network or room identity is inferred from annotations.",
+            "External DXF. A-ROOM supplies closed linear profiles and positive extrusion heights. A-GLAZ supplies net glass 3DFACE geometry. No inferred services."
+            if panes
+            else "External DXF. Only closed linear A-ROOM polylines in model space are read. Positive thickness supplies the extrusion height. No network or room identity is inferred from annotations.",
         ),
     )

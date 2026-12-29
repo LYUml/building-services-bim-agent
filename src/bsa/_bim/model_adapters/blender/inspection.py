@@ -25,7 +25,7 @@ def validate_transform(obj):
         or any(abs(c.length - 1.0) > 2e-6 for c in rotation.col)
         or any(abs(rotation.col[a].dot(rotation.col[b])) > 2e-6 for a, b in ((0, 1), (1, 2), (0, 2)))
     ):
-        raise ValueError("Apply or remove scaling, mirroring and shear on tagged objects: " + obj.name)
+        raise ValueError("Apply or remove scaling, mirroring and shear on measured objects: " + obj.name)
     if (
         obj.library
         or obj.constraints

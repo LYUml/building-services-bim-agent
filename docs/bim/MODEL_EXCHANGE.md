@@ -81,7 +81,7 @@ runtimes and adapter code are configured by the host.
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
 | `sketchup` | Tagged SKP or top-level room groups on `A-ROOM` | `model.skp` | Native groups, measured geometry and persistent connector IDs. Requires the signed Windows C API. |
-| `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
+| `blender` | Tagged metric BSA scene or named survey collections | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
 | `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) | Measured spaces only. Stepped ceilings retain evidence without a single height. Export requires uniform height per room. |
 | `moosas_rdf` | Native MOOSAS Turtle | `model.ttl` | Closed room geometry and BSA identity. Uses the [optional Windows runtime](MOOSAS.md). |
@@ -123,10 +123,15 @@ a pane with a hole and a sloping roof light cannot supply this measurement.
 | --- | --- |
 | SketchUp | A separate group per pane, with a single four-corner face. The reader applies the group transform and converts inches to metres. |
 | IFC4 | An `IfcAnnotation` contains a planar patch and belongs to an `IfcSpace`. Both the local placement and spatial relationship are checked for BSA exports. External survey files can use `ObjectType=A-GLAZ`, a distinct name and a single `IfcCurveBoundedPlane` in an annotation geometric set. An ordinary `IfcWindow` alone supplies no net glass measurement. |
+| Blender | One quad per pane. A tagged pane is a child of the room. In an independent survey use the `A-GLAZ` and `A-ROOM` collections. |
+| Rhino | One named quad mesh per pane on `A-GLAZ`. BSA associates the room extrusion by UUID. |
+| DXF | One four-corner `3DFACE` per pane on `A-GLAZ`. BSA links the room by the first ring's native handle. |
 | MOOSAS Turtle | Identified `MoosasGlazing` polygons, measured areas and parent walls. Unidentified openings stay in the native count. |
 | Exchange JSON | Explicit observations. Retain the native file as the geometric source. |
 
-Check the `glazing` count, `net_glass_m2` and reported differences. Room-only
+Check `net_glazing` for each target in `bsa readback formats` or
+`bsa_model_formats`. Review the `glazing` count, `net_glass_m2` and reported
+differences. A target with `omitted.glazing` has dropped those panes. Room-only
 exports identify omitted observations in `omitted`. A `spaces_only` result
 can include glass in MOOSAS Turtle. A room boundary or architectural
 `window_opening` reference alone cannot establish clear area, operability,
@@ -279,12 +284,21 @@ envelopes use 48 sides. Room curves contain closed polygon splines and native
 extrusion heights, including inner rings. Move components with their children
 and save a new file before review.
 
-The reader checks one static metric scene with `bsa_profile` and `bsa_frame`.
+In a tagged file the reader checks one static metric scene with `bsa_profile`
+and `bsa_frame`. For [glass](#net-glass) keep each quad parented to its room.
 Untagged objects are counted and ignored. A general mesh supplies no port graph.
 Linked libraries, animated or modified objects, nonrigid transforms and damaged
 envelopes need a new export. The comparison allows 1e-5 m for stored positions
 and heights and 2e-6 for unit direction vectors. Large coordinate offsets may
 exceed that precision. Inspect the reported errors before further use.
+
+For an independent metric survey, put each unparented room mesh in the
+`A-ROOM` collection. Use a consistently oriented, closed, flat-floor prism
+with a level ceiling. Name the object with its room UID. Optional glass
+faces belong in `A-GLAZ`, one unparented quad per named object. Apply
+transforms and remove extra vertices, modifiers and animation. Do not mix
+this convention with tagged objects. The host runs the geometry checks
+without installing Python packages in Blender.
 
 ### SketchUp
 
@@ -364,6 +378,9 @@ units are metres, millimetres, centimetres, feet and inches. Inspect ignored
 object counts before reuse. Block definitions, curved rooms and arbitrary
 equipment solids do not provide service connectivity. Inspect 3DM document
 author metadata before sharing. File replay does not certify a desktop session.
+For [glass](#net-glass), place a single named four-vertex mesh per pane on
+`A-GLAZ` at its full height on the room extrusion. Use metre-scale local
+coordinates or double-precision vertices to avoid single-precision offsets.
 
 ### gbXML
 
@@ -457,7 +474,10 @@ exchange. DWG acceptance requires separate native reopening and visual plot revi
 An untagged DXF must declare metres or millimetres. With the `spatial` extra
 installed the adapter can read closed horizontal straight-edged LWPOLYLINEs
 on `A-ROOM`. Positive thickness is the extrusion height. The reader leaves
-height unknown for zero thickness. Text and other entities are ignored.
+height unknown for zero thickness. For [glass](#net-glass), draw one
+four-corner `3DFACE` per pane on `A-GLAZ`. A plain DXF supplies IDs of the form
+`W-Dxf` followed by the native hexadecimal handle. Inspect the file for its
+exact IDs before entering controls. Other layers and text cannot define panes.
 Open outlines, arcs, widths, unresolved `A-VOID` geometry and overlapping rings
 at the same elevation are rejected. Check the reported space count before use.
 

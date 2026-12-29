@@ -6,6 +6,7 @@ from math import dist
 from ...readback import ArchitecturalPart, Element, Model, Port, envelopes
 from ...source_refs import file_hash
 from ..base import Observation
+from . import glazing
 from .rooms import external, ring, room
 from .tags import APP, BUILDING, engine, read_tags
 
@@ -53,6 +54,7 @@ def _tagged(doc, layout, source, frame, scale):
     axes = {}
     bodies = {}
     ports = defaultdict(list)
+    windows = []
     rings = defaultdict(list)
     outlines = defaultdict(list)
     handles = {}
@@ -60,12 +62,14 @@ def _tagged(doc, layout, source, frame, scale):
     ignored = 0
     for entity in layout:
         if not entity.has_xdata(APP):
+            if entity.dxf.layer.upper() == glazing.LAYER:
+                raise ValueError("Missing DXF glazing identity")
             ignored += 1
             continue
         data = read_tags(entity)
         kind = data.pop("kind")
         uid = data.pop("uid")
-        if kind in ("element", "space", "architecture") and data.pop("frame") != frame:
+        if kind in ("element", "space", "architecture", "glazing") and data.pop("frame") != frame:
             raise ValueError("DXF frame differs from selection")
         if kind == "element" and uid not in owners:
             owners[uid] = (entity, data)
@@ -76,6 +80,8 @@ def _tagged(doc, layout, source, frame, scale):
             axes[uid] = entity
         elif kind == "envelope" and uid not in bodies and not data:
             bodies[uid] = entity
+        elif kind == "glazing" and set(data) == {"room"}:
+            windows.append((entity, uid, data["room"]))
         elif kind == "architecture":
             outlines[uid].append((entity, data))
         elif kind == "space":
@@ -86,6 +92,7 @@ def _tagged(doc, layout, source, frame, scale):
         raise ValueError("Orphan DXF ports or axes")
     native = {}
     spaces = tuple(room(uid, rows, scale, native) for uid, rows in rings.items())
+    panes = glazing.tagged(doc, windows, scale, spaces, native)
     declared = [v for k, v in doc.header.custom_vars if k == BUILDING]
     count = sum(map(len, outlines.values()))
     if declared != ([f"{len(outlines)} / {count}"] if outlines else []):
@@ -126,15 +133,23 @@ def _tagged(doc, layout, source, frame, scale):
             info["envelope"] = bodies[uid].dxf.handle
         elements.append(element)
     return Observation(
-        Model(frame=frame, elements=tuple(elements), spaces=spaces, architecture=tuple(parts)),
+        Model(frame=frame, elements=tuple(elements), spaces=spaces, architecture=tuple(parts), glazing=panes),
         dict(
             source_sha256=file_hash(source),
             length_scale_m=scale,
             version=doc.dxfversion,
             ignored_entities=ignored,
+            **({"measured_glazing_faces": len(panes)} if panes else {}),
         ),
         native,
         (
+            *(
+                (
+                    "Each glass face records a net rectangle. Verify operability, frame size and construction separately.",
+                )
+                if panes
+                else ()
+            ),
             "Native DXF model-space points, axes and closed room rings with BSA XDATA. Unrelated entities and drawing annotations are ignored. No DWG or plot acceptance.",
         ),
     )

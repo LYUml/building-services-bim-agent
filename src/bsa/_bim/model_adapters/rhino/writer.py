@@ -4,15 +4,16 @@ from uuid import uuid4
 
 from ...readback import envelopes
 from ...readback.primitives import body_spec, ensure_writable
-from . import rooms
+from . import glazing, rooms
 from .attributes import BUILDING, DOCUMENT, ELEMENT, FRAME, PORT, PROFILE, engine, tag
 from .geometry import curve, envelope, validate_solid
 
 
-def _layers(r, doc):
+def _layers(r, doc, *, glass):
     layers = {}
     for name, color in (
         ("A-ROOM", (155, 165, 181)),
+        (glazing.LAYER, (54, 139, 191)),
         ("A-BUILDING", (184, 182, 173)),
         ("A-REFERENCE", (162, 180, 197)),
         ("BSA-OBJECT", (10, 60, 80)),
@@ -21,6 +22,8 @@ def _layers(r, doc):
         ("M-ENVELOPE", (34, 139, 179)),
         ("BSA-UNPLACED", (120, 120, 120)),
     ):
+        if name == glazing.LAYER and not glass:
+            continue
         layer = r.Layer()
         layer.Name = name
         layer.Visible = name not in ("BSA-UNPLACED", "A-REFERENCE")
@@ -41,7 +44,7 @@ def write(model, target, *, host):
     doc.Strings[FRAME] = model.frame
     if model.architecture:
         doc.Strings[BUILDING] = str(len(model.architecture))
-    layers = _layers(r, doc)
+    layers = _layers(r, doc, glass=bool(model.glazing))
 
     def attrs(layer, name):
         data = r.ObjectAttributes()
@@ -94,7 +97,9 @@ def write(model, target, *, host):
     for p in model.architecture:
         layer = "A-REFERENCE" if p.is_reference else "A-BUILDING"
         rooms.write(r, doc, attrs(layer, p.uid), p.profile(), p)
+    owners = {}
     for s in model.spaces:
-        rooms.write(r, doc, attrs("A-ROOM", s.number or s.uid), s)
+        owners[s.uid] = str(rooms.write(r, doc, attrs("A-ROOM", s.number or s.uid), s))
+    glazing.write(r, doc, model, owners, attrs)
     if not doc.Write(str(target), 8):
         raise ValueError("Could not write 3DM version 8")

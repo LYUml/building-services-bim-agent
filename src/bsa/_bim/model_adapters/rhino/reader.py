@@ -7,7 +7,7 @@ from ...readback.footprints import require_separate
 from ...readback.primitives import body_spec, ensure_writable
 from ...source_refs import file_hash
 from ..base import Observation
-from . import rooms
+from . import glazing, rooms
 from .attributes import (
     BUILDING,
     DOCUMENT,
@@ -109,6 +109,9 @@ def _objects(r, doc, tagged, scale):
             continue
         if not tagged:
             layer = _layer(doc, obj).upper()
+            if layer == glazing.LAYER:
+                groups["glazing"][guid] = (obj, None)
+                continue
             if layer == "A-VOID":
                 raise ValueError("Use an inner extrusion profile for room voids")
             if layer != "A-ROOM":
@@ -116,11 +119,15 @@ def _objects(r, doc, tagged, scale):
                 continue
             kind, uid, fields = None, "rhino-" + guid, None
         elif not fields:
+            if _layer(doc, obj).upper() == glazing.LAYER:
+                raise ValueError("Missing 3DM glazing identity")
             ignored += 1
             continue
         else:
             kind = fields.pop("kind")
-            if kind in ("element", "port"):
+            if (kind == "glazing") != (_layer(doc, obj).upper() == glazing.LAYER):
+                raise ValueError("Unexpected 3DM glazing layer")
+            if kind in ("element", "port", "glazing"):
                 groups[kind][guid] = (obj, fields)
                 continue
             if kind in ("axis", "body"):
@@ -175,7 +182,8 @@ def read(source, *, frame, host):
     if (doc.Strings[BUILDING] or "0") != str(len(parts)):
         raise ValueError("Missing or unexpected 3DM architectural profiles")
     elements = _components(r, doc, groups, native, scale)
-    model = Model(frame=frame, elements=elements, spaces=spaces, architecture=parts)
+    panes = glazing.read(r, doc, groups["glazing"], spaces, native, scale, tagged=bool(profile))
+    model = Model(frame=frame, elements=elements, spaces=spaces, architecture=parts, glazing=panes)
     ensure_writable(model)
     return Observation(
         model,
@@ -184,6 +192,7 @@ def read(source, *, frame, host):
             length_scale_m=scale,
             version=doc.ArchiveVersion,
             ignored_objects=ignored,
+            **({"measured_glazing_faces": len(panes)} if panes else {}),
             profile=profile or None,
             swept_envelopes_checked=len(groups["body"]),
         ),
@@ -193,6 +202,8 @@ def read(source, *, frame, host):
         )
         if profile
         else (
-            "Untagged 3DM. Only A-ROOM model-space polylines and vertical extrusions. No inferred network.",
+            "Untagged 3DM. Only vertical A-ROOM extrusions and A-GLAZ quadrilaterals. No inferred network."
+            if panes
+            else "Untagged 3DM. Only A-ROOM model-space polylines and vertical extrusions. No inferred network.",
         ),
     )

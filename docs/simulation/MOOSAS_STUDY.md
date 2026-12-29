@@ -36,8 +36,9 @@ To keep geometry and operating assumptions separate, use the
 [glazed office](../../examples/model-readback/glazed-office.json) and
 [matching controls](../../examples/model-readback/moosas-glazing.json).
 After the [native export](../bim/MODEL_EXCHANGE.md#net-glass), any of
-`runs/glass/sketchup/model.skp`, `runs/glass/ifc/model.ifc` and
-`runs/glass/moosas_rdf/model.ttl` can replace the JSON source. Use a new
+the exported SKP, IFC and native Turtle files can replace the JSON source.
+The same check supports Blender, 3DM and DXF with measured net glass.
+For these add `blender rhino dxf` to the target list. Use a new
 output folder for each source. Include `--annual` on both invocations if
 the [Ubuntu solver](#optional-ubuntu-simulation) is provisioned.
 

@@ -23,7 +23,7 @@ def _mesh(name, vertices, edges, faces):
 
 
 class Scene:
-    def __init__(self, model):
+    def __init__(self, model, *, panes):
         import bpy
 
         self.scene = bpy.context.scene
@@ -33,6 +33,8 @@ class Scene:
         self.scene["bsa_profile"] = SCHEMA
         if model.architecture:
             self.scene["bsa_architecture_count"] = len(model.architecture)
+        if panes:
+            self.scene["bsa_glazing_count"] = sum(len(group) for group in panes.values())
         self.groups = {}
         self.ports = {}
         self.materials = {}
@@ -47,7 +49,10 @@ class Scene:
             ("unit", "06  Equipment envelopes", (0.12, 0.23, 0.38, 1.0)),
             ("terminal", "07  Terminal envelopes", (0.27, 0.59, 0.74, 1.0)),
             ("return", "08  Return terminal envelopes", (0.58, 0.31, 0.17, 1.0)),
+            ("glazing", "11  Net glass", (0.12, 0.55, 0.82, 0.55)),
         ):
+            if category == "glazing" and not panes:
+                continue
             collection = bpy.data.collections.new(name)
             self.scene.collection.children.link(collection)
             self.groups[category] = collection
@@ -158,12 +163,23 @@ class Scene:
         _fields(obj, s, "uid", "number", "name", "area_m2")
         if curve is None:
             _fields(obj, s, "height_m")
+        return obj
+
+    def glazing(self, room, openings):
+        room.data.use_path = False
+        for uid, item in openings.items():
+            corners = item["polygon_m"]
+            base = corners[0]
+            mesh = _mesh(uid, [delta(p, base) for p in corners], [], [(0, 1, 2, 3)])
+            obj = self.add("glazing", uid, delta(base, room.location), data=mesh, parent=room)
+            obj["bsa_uid"] = uid
 
 
-def create_scene(model):
+def create_scene(model, *, panes=None):
     import bpy
 
-    scene = Scene(model)
+    panes = dict(panes or {})
+    scene = Scene(model, panes=panes)
     for e in model.elements:
         scene.element(e)
     for e in model.elements:
@@ -171,7 +187,11 @@ def create_scene(model):
             if p.peers:
                 scene.ports[e.uid, p.id]["bsa_peer"] = scene.ports[p.peers[0]]
     for s in model.spaces:
-        scene.space(s)
+        room = scene.space(s)
+        if s.uid in panes:
+            scene.glazing(room, panes.pop(s.uid))
+    if panes:
+        raise ValueError("Unknown Blender glazing host")
     for p in model.architecture:
         scene.space(p.profile(), p)
     bpy.context.view_layer.update()
