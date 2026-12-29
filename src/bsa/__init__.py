@@ -6,7 +6,7 @@ __version__ = "0.1.0"
 # Engineering workflows and saved commands address modules as bsa.<name>.
 # Search the owned implementation folders without importing optional engines.
 DOMAINS = (
-    "air", "bim", "cad", "energy", "lighting", "networks", "platform",
+    "air", "bim", "cad", "energy", "lighting", "networks", "optimization", "platform",
     "power", "simulation", "water", "workflow",
 )
 _PACKAGE = Path(__file__).resolve().parent

@@ -15,9 +15,13 @@ Preserve an end-to-end building-services workflow:
 1. Extract requirements and source interpretations; retain missing inputs.
 2. Author editable AutoCAD/BIM models, diagrams, details, annotations and sheets.
 3. Perform source-backed electrical, HVAC, lighting, water and energy analysis.
-4. Revise designs with dependency tracking and independently verified reuse.
-5. Reconcile drawings, calculations, equipment information and reports.
-6. Verify native reopening/plots and return explicit engineering review items.
+4. Optimize whole-building performance across disciplines. Vary system design
+   and controls together, retain the baseline, exclude constraint violations,
+   expose Pareto alternatives and identify the limits of the search. Rebuild
+   the selected model and recalculate performance from its saved geometry.
+5. Revise designs with dependency tracking and independently verified reuse.
+6. Reconcile drawings, calculations, equipment information and reports.
+7. Verify native reopening/plots and return explicit engineering review items.
 
 Measured values, assumptions and targets stay separate. Bring feasible licensed engineering
 algorithms into BSA as attributed source modules with native drawing regression checks. Pin and
@@ -56,6 +60,7 @@ Completion requires source-linked editable artifacts, native reopening and visua
 
 | Area | Remaining boundary |
 | --- | --- |
+| Optimization | Demonstrate coupled design and control on measured buildings. Extend finite catalogues to system topology, routing, equipment maps, lifecycle cost/carbon and uncertainty. Distinguish a complete finite search from sampled alternatives. |
 | Shared data | Broaden air/electrical/lighting projections while preserving other typed domain contracts; refine conservative dependency consumers |
 | Knowledge | Curate more applicable primary sources with edition/page/conditions; retrieval alone does not establish applicability |
 | CAD/BIM | Extend layouts/annotations and source geometry; retain GIS/site, room-program and shading gaps, broader native Revit networks and delivery beyond the [verified two-pipe elbow](../adapters/revit/README.md#create-and-reopen-a-native-two-pipe-elbow-route), and installation/product verification |
