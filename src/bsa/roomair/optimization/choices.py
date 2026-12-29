@@ -79,7 +79,7 @@ def validate(config):
     if (
         not isinstance(config, dict)
         or config.get("schema") != SCHEMA
-        or set(config) - zones.GROUP_FIELDS
+        or set(config) - zones.GROUP_FIELDS - {"group_options"}
         != {"schema", "source", "brief", "brief_sha256", "options", "baseline", "warning_policy"}
     ):
         raise ValueError("Expected explicit room-air optimization options")
@@ -107,10 +107,12 @@ def validate(config):
             raise ValueError("Use unique choices and the original brief baseline")
     if max(options["heating"].values()) >= min(options["cooling"].values()):
         raise ValueError("Heating and cooling choices must leave a deadband")
+    if "group_options" in config:
+        zones.available(config)
 
 
 def resolve(config, candidate):
-    options = zones.expand(config, config["options"])
+    options = zones.available(config)
     if (
         not isinstance(candidate, dict)
         or set(candidate) != set(options)

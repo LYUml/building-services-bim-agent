@@ -561,7 +561,7 @@ The 0.1°C grid excludes 24.75°C. The 0.25°C and 0.5°C grids exclude
 22.8°C. The 1°C grid also excludes 24.5°C. No temperatures are rounded.
 The [half-degree filter](../../examples/optimization/dwelling-available.json)
 uses the original commands. New setpoints need a separate run. From the
-same survey, weather, equipment and engine, prepare these two studies.
+same survey, weather, equipment and engine, prepare these three studies.
 
 * `half-degree` varies seven independent heat controls over 22.5 and 23°C
   and two cooling controls over 24 to 25.5°C in 0.5°C increments.
@@ -569,12 +569,20 @@ same survey, weather, equipment and engine, prepare these two studies.
   gives Z003 and Z006 a common command and groups the other four rooms.
   It keeps the same two cooling groups. This test changes both the heat
   grouping and available commands. Neither new grid contains the other.
+* `room-cooling` gives the five remaining rooms separate 24.5 or 25°C
+  options, keeping Z005 and Z007 together at 24 or 24.5°C. Z007 can heat
+  to 23 or 23.5°C. Z003 and Z006 can heat together to 22.5 or 23°C.
+  The other four rooms stay at 23°C. These [controller limits](../../docs/energy/ROOMAIR_OPTIMIZATION.md#restrict-commands-by-thermostat-group)
+  give eight binary decisions. Tying the five cooling commands leaves
+  16 combinations for a comparison with identical choices in all other
+  respects. This also gives 16 matches with `targeted`.
 
 ```powershell
 python benchmarks/optimization/zoned.py "$root/controller-study" --controller
 python benchmarks/optimization/zoned.py "$root/targeted-inputs" --targeted
-foreach ($case in 'half-degree','targeted') {
-    $src = if ($case -eq 'half-degree') { 'controller-study' } else { 'targeted-inputs' }
+python benchmarks/optimization/zoned.py "$root/room-cooling-inputs" --room-cooling
+foreach ($case in 'half-degree','targeted','room-cooling') {
+    $src = if ($case -eq 'half-degree') { 'controller-study' } else { "$case-inputs" }
     $job = @("$root/$src/$case.json", '--annual', "$root/$src/$case-config.json",
              '--model', "$root/swiss-inputs/building.json", '--epw', "$root/swiss-inputs/Zurich.epw",
              '--energyplus', $engine, '--workers', 4)
@@ -582,10 +590,10 @@ foreach ($case in 'half-degree','targeted') {
     bsa optimize @job --verify "$root/$case"
     python benchmarks/optimization/check.py "$root/$case" "$root/$src/$case.json"
 }
-python benchmarks/optimization/controller.py $root --targeted
-python benchmarks/optimization/compare.py "$root/Controllers.html" seasonal-zones half-degree targeted `
+python benchmarks/optimization/controller.py $root --room-cooling
+python benchmarks/optimization/compare.py "$root/Controllers.html" seasonal-zones half-degree targeted room-cooling `
     --building "$root/swiss-inputs/building.json" `
-    --hourly seasonal-zones --hourly half-degree --hourly targeted
+    --hourly seasonal-zones --hourly half-degree --hourly targeted --hourly room-cooling
 ```
 
 Each new study uses a separate brief with 23°C as its heat reference.
@@ -601,6 +609,56 @@ more than 657 hours in which at least one of the two tests fails.
 These are hypothetical command and comfort scenarios. Verify available
 setpoints, minimum deadband, control granularity and measured air speeds
 before applying them to a building.
+
+### How much electricity does a stronger comfort guarantee need?
+
+In `seasonal-zones`, the reference C00896 failed the added hourly test
+in Z005 and Z007. It could withstand **110 hours** at the alternate speed
+in each room, regardless of when they occur. With the same electricity
+cap, C00743 protected **285 hours**. For unrestricted switching, Z004
+and Z007 still exceeded the 657-hour limit. Z007 had 372 deficits at
+0.1 m/s, 466 at 0.2 m/s and 159 shared hours. Their union had 679
+hours, or 22 too many. None of the 800 original passes met the new
+80% requirement. Even without the cap, the best worst-room score
+was 79.36% (C00129).
+
+To price the allowable duration, hold the original electricity cap and
+choose the least electricity among designs that guarantee the requested
+number of hours. Use primary discomfort for ties. The least expensive
+design remains optimal until the requested duration exceeds its allowance.
+The table gives all switches for integer durations from 0 through 3,285.
+
+| Required allowance per room (h) | Selection | Electricity (kWh) | Primary (room-hours) |
+| --- | --- | ---: | ---: |
+| 0–17 | C02881 | 13,100.31 | 3,848 |
+| 18–28 | C02882 | 13,115.01 | 3,831 |
+| 29–34 | C02890 | 13,139.96 | 3,819 |
+| 35–39 | C02761 | 13,150.64 | 3,691 |
+| 40 | C02637 | 13,229.90 | 3,361 |
+| 41–90 | C02113 | 13,274.80 | 2,646 |
+| 91–110 | C02114 | 13,289.95 | 2,626 |
+| 111–264 | C01989 | 13,354.07 | 2,318 |
+| 265–271 | C01997 | 13,380.40 | 2,307 |
+| 272–285 | C01998 | 13,396.70 | 2,293 |
+| 286–3,285 | No feasible design | — | — |
+
+At 285 hours, C01998 used 296.39 kWh more than the energy minimum and
+176.36 kWh less than C00896. C00743 cost an additional 168.44 kWh over
+C01998 for 427 fewer primary room-hours at the same allowance. These
+differences result from the setpoints. The sensitivity calculation itself
+leaves the original fan power and temperature histories fixed.
+
+```powershell
+bsa reselect "$root/seasonal-zones" examples/optimization/dwelling-hourly-cost.json
+python benchmarks/optimization/speed_audit.py "$root/seasonal-zones" --viewer "$root/Controllers.html"
+```
+
+The [audit](speed_audit.py) reuses only the room-air PMV and PPD kernel.
+It orders native measurements independently by field, room and calendar,
+then sorts hourly increases and sums each prefix to check all 3,286 budgets
+for each room. With `--viewer`, it compares every selectable trial and the
+baseline. Run the full simulation and `check.py` checks separately.
+To open a time limit directly, use `Controllers.html#seasonal-zones/hours-285`.
 
 ### Review drawings
 

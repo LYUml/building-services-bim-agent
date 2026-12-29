@@ -182,6 +182,33 @@ room-hours. These are simulated trade-offs under the test assumptions.
 Both 28-page drawing routes retained the same controls. A separate query
 of the 122,640 hourly setpoint values agreed with the room tables.
 
+## Restrict commands by thermostat group
+
+After defining the heating and cooling partitions, you can give a
+particular controller fewer choices. For example, keep the `rest` group
+from the preceding example at its reference cooling setting while leaving
+the two options for `day` available.
+
+```python
+config["group_options"] = {"cooling.rest": ["base"]}
+e = build(config, model=folder / "building.json", epw=folder / "Zurich.epw",
+          energyplus=Path(os.environ["BSA_TEST_ENERGYPLUS"]))
+assert e.variables["cooling.rest"] == ["base"]
+```
+
+Use only explicit `heating.<group>` and `cooling.<group>` keys. Each
+nonempty list must include the common baseline and contain distinct
+option IDs from that mode's catalogue. Omitting a group preserves all
+its choices. List order does not change the original catalogue order.
+The option limits apply before optimization, sizing, annual evaluation
+and replay, including single-candidate delivery. A new group definition
+needs its own run. To filter commands on an existing study use
+[`allowed_choices`](../optimization/STUDIES.md) during reselection.
+
+See the [worked controller comparison](../../benchmarks/optimization/README.md#controller-resolution-and-hourly-speed)
+for a seven-room example. Available commands and controller grouping
+are design assumptions unless confirmed by the project.
+
 ## Reuse and replay
 
 The evaluator calls the existing [room survey](../../src/bsa/roomair/survey.py),

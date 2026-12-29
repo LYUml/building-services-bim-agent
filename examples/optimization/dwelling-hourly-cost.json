@@ -1,0 +1,38 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Find the least electricity at the maximum common allowance observed for the seven rooms in seasonal-zones. Use primary discomfort to break ties. Varying the speed here changes the comfort test only.",
+  "priority_order": [
+    "electricity_kwh",
+    "awake_discomfort_h"
+  ],
+  "objectives": {
+    "awake_discomfort_h": {
+      "sense": "min",
+      "unit": "h",
+      "scale": 100,
+      "weight": 1
+    },
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 500,
+      "weight": 1
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "electricity_kwh",
+      "op": "<=",
+      "value": 13573.064602630711,
+      "unit": "kWh",
+      "source": "Reference C00896 in seasonal-zones, 23 C heating and 24.5 C cooling with the same AC026 equipment, survey and weather."
+    },
+    {
+      "metric": "hourly_speed_allowance_h",
+      "op": ">=",
+      "value": 285,
+      "unit": "h",
+      "source": "Each room must retain the original comfort target when up to 285 awake hours are reassigned independently to the higher speed. This is an illustrative threshold from the recorded grid."
+    }
+  ]
+}

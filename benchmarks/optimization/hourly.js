@@ -32,11 +32,14 @@ function loadHours(key){
  $("protection").value="";
  baseline=uniformReference;$("reference").value=baseline.id;
  const cap=["capped","total","allowance","protection","comfort"].includes(key);
- const strict=["required","protection","comfort"].includes(key);
+ const strict=["required","protection","comfort","improve","gains"].includes(key);
  const order=hourlyPriorities[key==="capped"?"maximin":key];
- $("mode").value=key==="comfort"?hourMode(["awake_discomfort_h","electricity_kwh"]):strict?"electricity_kwh":hourMode(order);
+ if(key==="gains")$("mode").value=hourMode(["electricity_kwh","awake_discomfort_h"]);
+ else if(key==="comfort")$("mode").value=hourMode(["awake_discomfort_h","electricity_kwh"]);
+ else $("mode").value=strict?"electricity_kwh":hourMode(order);
  for(const {k,input} of extra){
-  input.value=k==="electricity_kwh"&&cap?baseline.metrics.electricity_kwh:k===roomFloor&&strict?80:"";
+  if((key==="gains"&&comfortPair.includes(k))||(key==="improve"&&k===comfortPair[0]))input.value=baseline.metrics[k]-1;
+  else input.value=k==="electricity_kwh"&&cap?baseline.metrics.electricity_kwh:k===roomFloor&&strict?80:"";
  }
  compute();$("headline").scrollIntoView({block:"center"});
 }
@@ -49,7 +52,7 @@ function showHours(){
  $("hourlyActions").hidden=!uniformReference;
  if(uniformReference){
   for(const b of $("hourlyActions").querySelectorAll("button"))b.onclick=()=>loadHours(b.dataset.key);
-  $("hourlyReference").textContent="以下预设将替换现有附加条件。限电时以 "+uniformReference.id+" 的年用电 "+visible(uniformReference,"electricity_kwh")+" kWh 为上限，实际使用未舍入值。";
+  $("hourlyReference").textContent="以下预设将替换现有附加条件。限电时以 "+uniformReference.id+" 的年用电 "+visible(uniformReference,"electricity_kwh")+" kWh 为上限，实际使用未舍入值。要求两项总数都下降时，0.1 和 0.2 m/s 各须比参照少至少 1 个不舒适房间小时。";
  }
  if(!choice){
   add(p,"span","当前没有可选方案。可解除附加限制或试选下方其他目标。");

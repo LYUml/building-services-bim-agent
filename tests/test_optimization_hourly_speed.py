@@ -38,6 +38,25 @@ def test_integer_pass_threshold_includes_equality():
             hourly_speed.thresholds(365, fraction)
 
 
+def test_benchmark_rechecks_the_whole_budget_envelope(monkeypatch):
+    import runpy
+    from bsa import workspace
+
+    np = pytest.importorskip("numpy")
+    tools = workspace.ROOT / "benchmarks" / "optimization"
+    monkeypatch.syspath_prepend(str(tools))
+    audit = runpy.run_path(str(tools / "speed_audit.py"))
+    values = np.broadcast_to([23., 24., 50.], (3285, 7, 3))
+    losses = audit["deficits"](values)
+    assert losses.shape == (2, 3285, 7) and losses.dtype == bool
+    for a, b, overlap in [(372, 466, 159), (300, 357, 0), (658, 100, 100), (657, 657, 657)]:
+        pair = np.zeros((2, 3285), dtype=bool)
+        pair[0, :a] = True
+        pair[1, a-overlap:a-overlap+b] = True
+        primary, alternate = ("".join("W" if x else "P" for x in row) for row in pair)
+        assert audit["profile"](pair) == hourly_speed.summarize(primary, alternate, 657)
+
+
 def test_hourly_states_tie_both_tests_to_the_same_calendar_and_sql(tmp_path):
     np = pytest.importorskip("numpy")
     from bsa.roomair.annual import comfort

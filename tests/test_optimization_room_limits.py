@@ -163,13 +163,15 @@ def test_only_requested_hourly_metrics_use_sql_and_share_observations(example, m
 
     monkeypatch.setattr(hourly_speed, "states", trace)
     base = workspace.ROOT / "examples/optimization"
-    files = [base / f"dwelling-hourly-{k}.json" for k in ["maximin", "protection", "allowance", "comfort"]]
+    files = [base / f"dwelling-hourly-{k}.json" for k in ["maximin", "protection", "allowance", "comfort", "gains", "cost"]]
     strict = load_json(files[1])
     strict["additional_constraints"][-1].update(value=0.92, source="Illustrative fixture target")
     bound = root.parent / "strict.json"
     dump_json(bound, strict)
     view = decision.reselect(root, also=[*files, base / "dwelling-speed.json", bound], benchmark_budget=4)
-    strongest, relaxed, reserve, comfort, annual, empty = view.pop("comparisons")
+    strongest, relaxed, reserve, comfort, gains, cost, annual, empty = view.pop("comparisons")
+    assert gains["feasible_count"] == 3 and gains["selected_id"] == "C00002"
+    assert cost["selected_id"] is None and cost["feasible_count"] == 0
     assert comfort["feasible_count"] == 3 and comfort["selected_id"] == "C00003"
     assert comfort["selection"]["metrics"]["awake_discomfort_h"] == 29
     assert relaxed["feasible_count"] == 3 and relaxed["selected_id"] == "C00002"

@@ -50,6 +50,38 @@ def expand(config, values):
     return result
 
 
+def available(config):
+    """Narrow each controller's catalogue, retaining its baseline and declared option order."""
+    if "group_options" not in config:
+        return expand(config, config["options"])
+    allowed = config["group_options"]
+    if not isinstance(allowed, dict) or not allowed:
+        raise ValueError("Expected group_options for at least one thermostat group")
+    groups = {}
+    for name, partition in partitions(config):
+        if not isinstance(partition, dict):
+            raise ValueError(f"Expected named {name} groups")
+        for key in partition:
+            if not isinstance(key, str) or not NAME.fullmatch(key):
+                raise ValueError(f"Invalid {name} group")
+            groups[name + "." + key] = name
+    options = expand(config, config["options"])
+    for key, ids in allowed.items():
+        if key not in groups:
+            raise ValueError("group_options keys must refer to explicit heating or cooling groups")
+        values = options[key]
+        if (
+            not isinstance(ids, list)
+            or not ids
+            or not all(isinstance(i, str) and i in values for i in ids)
+            or len(set(ids)) != len(ids)
+            or config["baseline"][groups[key]] not in ids
+        ):
+            raise ValueError(f"Choose distinct declared {key} options including the baseline")
+        options[key] = {option: value for option, value in values.items() if option in ids}
+    return options
+
+
 def bind(config, candidate, brief):
     # Reuse the common thermostat when both settings equal their baseline.
     for name, groups in partitions(config):

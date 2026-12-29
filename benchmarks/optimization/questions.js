@@ -10,7 +10,8 @@ function questions(){
   [best?best+"/speed-regret":"","七室 · 兼顾两种风速"],
   [cases["half-degree"]?.rooms?"half-degree/comfort":"","七室 · 半度设温"],
   [best&&cases[best].hourly?best+"/hourly-capped":"","七室 · 逐时风速"],
-  [cases.targeted?.hourly?"targeted/hourly-comfort":"","七室 · 各室逐时最差舒适率 ≥ 80%"],
+  [cases.targeted?.hourly?"targeted/hourly-comfort":"","七室 · 两组制冷守住 80%"],
+  [cases["room-cooling"]?.hourly?"room-cooling/hourly-comfort":"","七室 · 五室独立制冷守住 80%"],
   ["robust","风管 · 三种工况"]
  ].filter(([key])=>Object.hasOwn(cases,key.split("/")[0]));
  list.hidden=entries.length<2;
@@ -39,8 +40,13 @@ function openCase(){
   else if(preset==="pressure"&&!$("pressureReserve").hidden)$("pressureReserve").click();
   else if(["protect-cost","protect-totals"].includes(preset)&&!$("zoning").hidden){
    $(preset==="protect-cost"?"protectPrimary":"protectTotals").click();
+  }else if(folder==="room-cooling"&&study.hourly&&uniformReference&&preset==="shared-five"){
+   loadHours("comfort");$("linkFive").checked=true;compute();
+  }else if(study.hourly&&uniformReference&&/^hours-(0|[1-9][0-9]{0,3})$/.test(preset)&&
+     Number(preset.slice(6))<=study.hourly.evidence.awake_h_per_room){
+   loadDuration(Number(preset.slice(6)));
   }else if(study.hourly&&uniformReference&&preset.startsWith("hourly-")&&
-     ["maximin","capped","total","allowance","protection","required","comfort"].includes(preset.slice(7))){
+     ["maximin","capped","total","allowance","protection","required","comfort","improve","gains"].includes(preset.slice(7))){
    loadHours(preset.slice(7));
   }else if(preset.startsWith("step-")&&!$("controller").hidden&&Object.hasOwn(stepChoices,preset.slice(5))){
    useCap(false,false,preset.slice(5));

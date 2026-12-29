@@ -1,11 +1,12 @@
 // A matched comparison uses one set of thermostat options and one reference meter.
 let heatingKeys=[],coolingKeys=[];
 const equalSetting=(row,keys)=>keys.every(k=>row.choices[k]===row.choices[keys[0]]);
-const equalLabel=keys=>keys[0].startsWith("heating.")?"七室供暖设定相同":"两组制冷设定相同";
+const equalLabel=keys=>keys[0].startsWith("heating.")?"七室供暖设定相同":keys.length===5?"其余五室共用一个制冷设定":"各组制冷设定相同";
 function linkedRows(rows){
  const groups=[];
  if($("uniformHeating").checked)groups.push(heatingKeys);
  if($("uniformCooling").checked)groups.push(coolingKeys);
+ else if($("linkFive").checked)groups.push(coolingKeys.filter(k=>k!=="cooling.warm_limit"));
  if(!groups.length)return rows;
  preference.equal_choices=groups;
  return rows.filter(r=>groups.every(keys=>equalSetting(r,keys)));
@@ -14,6 +15,7 @@ function clearLinks(){
  $("step").value="";
  $("uniformHeating").checked=false;
  $("uniformCooling").checked=false;
+ $("linkFive").checked=false;
 }
 function useCap(heat=false,cool=false,step=""){
  if(!uniformReference)return;
@@ -33,9 +35,12 @@ function controlStudy(){
  clearLinks();
  heatingKeys=Object.keys(study.variables).filter(k=>k.startsWith("heating.")).sort();
  coolingKeys=Object.keys(study.variables).filter(k=>k.startsWith("cooling.")).sort();
- $("uniformHeating").onchange=compute;$("uniformCooling").onchange=compute;
+ $("uniformHeating").onchange=compute;
+ $("uniformCooling").onchange=()=>{if($("uniformCooling").checked)$("linkFive").checked=false;compute()};
+ $("linkFive").onchange=()=>{if($("linkFive").checked)$("uniformCooling").checked=false;compute()};
  $("equalSettings").hidden=!uniformReference||heatingKeys.length<2;
- $("uniformCoolLabel").hidden=coolingKeys.length!==2;
+ $("uniformCoolLabel").hidden=coolingKeys.length<2;
+ $("linkFiveLabel").hidden=folder!=="room-cooling";
  const table=clear("zoningTable");
  $("zoning").hidden=folder!=="seasonal-zones"||!uniformReference||!study.search_complete;
  if($("zoning").hidden)return;

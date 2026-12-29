@@ -29,7 +29,7 @@ def _basis(root, saved):
     for field, name in (("model", "model"), ("epw", "epw"), ("engine", "energyplus")):
         if origin["inputs"][field] != saved["inputs"][name]:
             raise ValueError("Roomair study and native inputs disagree")
-    options = zones.expand(config, config["options"])
+    options = zones.available(config)
     if ({k: set(v) for k, v in options.items()} != {k: set(v) for k, v in saved["variables"].items()}
             or zones.expand(config, config["baseline"]) != saved["candidates"][0]["choices"]):
         raise ValueError("Roomair ledger and declared control options disagree")

@@ -7,6 +7,7 @@ function variableName(key){
   "duct.annex":"附室支管","heating.sensitive":"Z001 供暖","heating.other_bedrooms":"其余卧室供暖","heating.shared":"客厅及餐厅供暖"};
  const extra={"heating.pair":"Z003、Z006 供暖","heating.remaining":"Z001、Z002、Z004、Z005 供暖",
   "heating.all":"统一供暖","cooling.warm_limit":"Z005、Z007 制冷","cooling.remaining":"其余五室制冷"};
+ if(/^cooling\.Z[0-9]{3}$/.test(key))return key.slice(8)+" 制冷";
  return labels[key]||extra[key]||(key.startsWith("heating.")?key.slice(8)+" 供暖":key);
 }
 function optionName(k,v){

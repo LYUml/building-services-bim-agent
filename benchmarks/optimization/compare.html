@@ -82,6 +82,11 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #hourly table{min-width:760px}
 #hourly th{white-space:normal}
 #hourly button{color:var(--accent)}
+#duration{margin-top:13px;border-top:1px solid var(--line);padding-top:10px}
+#duration summary{cursor:pointer;color:var(--accent);font-weight:600}
+#duration .scroll{max-height:660px}
+#duration tr.selected button{background:var(--accent);color:#fff}
+#duration tr.selected{font-weight:600}
 #equalSettings{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
 #equalSettings label{margin-top:5px}
 #zoning p{margin:9px 0;color:var(--weak);font-size:14px}
@@ -234,7 +239,8 @@ summary{cursor:pointer;color:var(--accent)}
 <div id="equalSettings" hidden>
 <h3>共用设定温度</h3>
 <label class="flex"><input type="checkbox" id="uniformHeating">七室供暖设定相同</label>
-<div id="uniformCoolLabel"><label class="flex"><input type="checkbox" id="uniformCooling">两组制冷设定相同</label></div>
+<div id="uniformCoolLabel"><label class="flex"><input type="checkbox" id="uniformCooling">各组制冷设定相同</label></div>
+<div id="linkFiveLabel"><label class="flex"><input type="checkbox" id="linkFive">Z001、Z002、Z003、Z004、Z006 共用一个制冷设定</label></div>
 </div>
 <details id="lockPanel"><summary id="lockTitle">固定部分设计</summary>
 <p class="hint">每个选项后的数字是保留其余条件时，可选的方案数。</p>
@@ -286,7 +292,15 @@ summary{cursor:pointer;color:var(--accent)}
 <button class="secondary" data-key="protection">限电 · 各室至少 80% 后比用电</button>
 <button class="secondary" data-key="comfort">限电 · 各室至少 80% 后比主工况舒适</button>
 <button class="secondary" data-key="required">不限电 · 各室至少 80%</button>
+<button class="secondary" data-key="improve">不限电 · 各室至少 80% 且主工况不舒适总数下降</button>
+<button class="secondary" data-key="gains">不限电 · 各室至少 80% 且两种风速的不舒适总数都下降</button>
 </div></div>
+<details id="duration" hidden>
+<summary>多保留一些风速变化的余地，需要多少用电？</summary>
+<p>从原筛查通过且年用电不超过统一参照的方案中选择。每室在任意时段换用较高风速，累计不超过指定小时数时仍须达到 80%。表内列出每个时长区间的最低年用电，若相同则选主工况不舒适时间更少的方案。</p>
+<div class="scroll"><table id="durationTable"></table></div>
+<p>点编号会替换当前附加条件，按该区间起点复算。也可以在上方输入“可承受时长”的下限。用电差值来自温控方案变化，未计算改变风速的设备用电。</p>
+</details>
 </section>
 <section id="spatial" hidden>
 <div class="flex between"><h2 id="maptitle"></h2>
@@ -350,6 +364,7 @@ const labels={
  "seasonal-zones":"住宅 · 七区供暖与两组制冷联合选择",
  "half-degree":"住宅 · 0.5°C 步长下重新选择供暖与制冷",
  "targeted":"住宅 · 三组供暖与两组制冷，增加 23.5°C 档位",
+ "room-cooling":"住宅 · 五室独立制冷，逐组限定可用温度",
  "seasonal":"住宅 · 七区供暖与统一制冷",
  "cooling-check":"住宅 · 统一供暖和制冷的十组试算",
  "low-static":"住宅 · AC026 七区供暖，双档穷举",
@@ -413,7 +428,13 @@ function describe(row){
  }
  const heatValue=v=>study.thermostats?.heating[v]??({warm:23,base:22.8,reference:22})[v];
  for(const v of Object.keys(byHeat).sort((a,b)=>heatValue(b)-heatValue(a)))parts.push(byHeat[v].join("、")+" 供暖 "+optionName("heating",v));
- for(const [k,v] of Object.entries(c)){
+ if(folder==="room-cooling"){
+  const groups={};
+  for(const [k,v] of Object.entries(c)){
+    if(k.startsWith("cooling."))(groups[v]??=[]).push(k==="cooling.warm_limit"?"Z005、Z007":k.slice(8));
+  }
+  for(const [v,rooms] of Object.entries(groups))parts.push(rooms.join("、")+" 制冷 "+optionName("cooling",v));
+ }else for(const [k,v] of Object.entries(c)){
    if(k==="cooling"||k.startsWith("cooling."))parts.push(variableName(k)+" "+optionName(k,v));
  }
  return parts.join(" · ");
@@ -473,6 +494,7 @@ function init(){
  $("sub").textContent=air?"固定路径和送风量，比较管径与风压控制。分档电耗只覆盖给定运行时段。":
  room?"Swiss Dwellings 14870 · 两层，七个服务房间，共 109.23 m²。采用苏黎世气象和假设的机电系统。"+(folder==="swiss"?"较高风速只作敏感性分析。":"两种风速下每个房间的清醒时段舒适率都须达到 80%。"):
  "三间假设房间，共 102 m²。芝加哥气象，全年 8,760 小时。"+(study.inputs.optics?"每种布灯经过 102 个测点的人工照明模拟。":"照明采用假设的单位面积功率。");
+ if(folder==="room-cooling")$("sub").textContent+=" Z005、Z007 共用 24 或 24.5°C 制冷，其余五室各选 24.5 或 25°C。Z007 供暖可调高半度，Z003、Z006 供暖可一起调低半度，其他房间供暖固定为 23°C。实际分区、温控器与冷热设定间距待核。";
  if(folder==="targeted")$("sub").textContent+=" 供暖分三组，分别为 Z007、Z003 与 Z006、其余四室。各组选 22.5、23 或 23.5°C。制冷分两组，设定从 24 到 25.5°C，步长 0.5°C。分组与冷热设定间距均需现场核实。";
  if(folder==="half-degree")$("sub").textContent+=" 假设步长 0.5°C，供暖选 22.5 或 23°C，制冷选 24 至 25.5°C，已分别模拟。请核实现场控制器和分区条件。";
  if(study.counts)$("sub").textContent+=" 逐一核对 "+fmt(study.counts.air_designs)+" 种管径组合，"+fmt(study.counts.air_passing)+" 种通过风管检查。全年模型输入完全相同的方案共用计算，共 "+fmt(study.counts.annual_requests)+" 种热工输入。";
@@ -545,6 +567,7 @@ function init(){
  setupChoices();
  controlStudy();
  commandTable();
+ durationTable();
  switches();
  budgetAnalysis();
  compute();
@@ -748,6 +771,7 @@ function compute(){
  }
  spatial();
  showHours();
+ highlightDuration();
  showEffects(screened);
  const plotAxes=plotMetrics();
  draw(plotAxes);
@@ -762,6 +786,7 @@ function compute(){
 /* comfort */
 /* controller */
  /* hourly */
+ /* duration */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;

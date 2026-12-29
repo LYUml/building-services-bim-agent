@@ -16,13 +16,13 @@ from bsa.source_refs import file_hash
 
 if __package__:
     from .links import deliveries, requested_books
-    from .zoned import CASES, CONTROLLER, LOW_STATIC, SEASONS, TARGETED, catalogue
+    from .zoned import CASES, CONTROLLER, LOW_STATIC, ROOM_COOLING, SEASONS, TARGETED, catalogue
 else:
     from links import deliveries, requested_books
-    from zoned import CASES, CONTROLLER, LOW_STATIC, SEASONS, TARGETED, catalogue
+    from zoned import CASES, CONTROLLER, LOW_STATIC, ROOM_COOLING, SEASONS, TARGETED, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
-AC026 = {*LOW_STATIC, *SEASONS, CONTROLLER, TARGETED}
+AC026 = {*LOW_STATIC, *SEASONS, CONTROLLER, TARGETED, ROOM_COOLING}
 PROBLEMS = {"integrated": "coupled", "branches": "branches", "coupled-current": "coupled", "annual-current": "annual",
             "air-current": "air", "robust": "robust", "swiss": "roomair"}
 
@@ -369,7 +369,8 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
                 cases = {first: cases[first], "equipment": comparison, **cases}
                 break
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
-    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions", "zoning", "comfort", "controller", "hourly"):
+    for module in ("maps", "budget", "choices", "conflicts", "effects", "questions",
+                   "zoning", "comfort", "controller", "hourly", "duration"):
         source = Path(__file__).with_name(module + ".js").read_text(encoding="utf8")
         template = template.replace(f"/* {module} */", source)
     if reading_copy:

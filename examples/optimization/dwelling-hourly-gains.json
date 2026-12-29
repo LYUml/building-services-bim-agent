@@ -1,0 +1,45 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Require a reduction of at least one awake room-hour from each of the two fixed-speed reference totals and 80 percent in every room under adverse hourly switching. Minimize simulated annual electricity with primary discomfort as tie-break. No electricity cap.",
+  "priority_order": [
+    "electricity_kwh",
+    "awake_discomfort_h"
+  ],
+  "objectives": {
+    "awake_discomfort_h": {
+      "sense": "min",
+      "unit": "h",
+      "scale": 100,
+      "weight": 1
+    },
+    "electricity_kwh": {
+      "sense": "min",
+      "unit": "kWh",
+      "scale": 500,
+      "weight": 1
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "awake_discomfort_h",
+      "op": "<=",
+      "value": 2169,
+      "unit": "h",
+      "source": "Reduce the primary total from 2170 room-hours at 23 C heating and 24.5 C cooling."
+    },
+    {
+      "metric": "sensitivity_discomfort_h",
+      "op": "<=",
+      "value": 2510,
+      "unit": "h",
+      "source": "Reduce the sensitivity total from 2511 room-hours for the same reference."
+    },
+    {
+      "metric": "min_hourly_speed_comfort_fraction",
+      "op": ">=",
+      "value": 0.8,
+      "unit": "1",
+      "source": "Extend the example 80 percent target to an adverse choice between the two speeds for every room-hour. Additional sensitivity only."
+    }
+  ]
+}

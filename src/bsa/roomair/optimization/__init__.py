@@ -34,7 +34,7 @@ class RoomAir:
 
     @property
     def variables(self):
-        return {n: list(opts) for n, opts in zones.expand(self._config, self._config["options"]).items()}
+        return {n: list(opts) for n, opts in zones.available(self._config).items()}
 
     @property
     def baseline(self):

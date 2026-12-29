@@ -184,7 +184,9 @@ def test_installed_sizes_survive_each_stress_case(project, monkeypatch):
     assert saved["cases"]["robust"]["trace"]["first"] == 23
     assert saved["cases"]["robust"]["trace"]["order"] == [f"C{i:05d}" for i in range(1, 73)]
     assert saved["cases"]["robust"]["digest"] == file_hash(project / "robust/search.json")
-    assert "/* maps */" not in html
+    for module in ("maps", "zoning", "controller", "hourly", "duration"):
+        assert f"/* {module} */" not in html
+    assert "function energyIntervals(" in html and "function loadDuration(" in html
     packed = project / "reading.zip"
     companion = project / "project.html"
     viewer["assemble"](packed, ["robust"], reading_copy=True, full_html=companion)

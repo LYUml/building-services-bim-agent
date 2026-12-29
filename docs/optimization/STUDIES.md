@@ -704,7 +704,14 @@ The third minimizes annual electricity. The fourth prioritizes the primary
 comfort total and then electricity. Either can return an empty set. The
 [controller studies](../../benchmarks/optimization/README.md#controller-resolution-and-hourly-speed)
 show how to test this requirement again with a different set of commands.
-Any required target or energy ceiling must be declared explicitly.
+The [duration example](../../examples/optimization/dwelling-hourly-cost.json)
+prices a 285-hour guarantee in each room under that cap. An alternative
+[decision](../../examples/optimization/dwelling-hourly-gains.json) asks
+for the lowest electricity at which every room passes the hourly test
+and both fixed-speed totals decrease by at least one room-hour relative
+to the uniform reference. It has no electricity cap. Adjust these values
+to your project's reference. Any required target or energy ceiling must
+be declared explicitly.
 The original static speed metrics remain available in these decisions.
 Each `hourly_speed` record shows the selected and baseline hours, including
 the number of failures shared by both speed cases. The CLI and the MCP
