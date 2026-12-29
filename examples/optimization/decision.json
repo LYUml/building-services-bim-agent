@@ -1,0 +1,28 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Illustrative epsilon-constraint decision on the optical study. Use the least annual electricity within the original screens and two more limits.",
+  "objectives": {
+    "electricity_kwh": {
+      "sense": "min",
+      "scale": 1,
+      "weight": 1,
+      "unit": "kWh"
+    }
+  },
+  "additional_constraints": [
+    {
+      "metric": "occupied_discomfort_kh",
+      "op": "<=",
+      "value": 1,
+      "unit": "K.h",
+      "source": "Example limit for the sum across occupied zones, independent of thermostat unmet time."
+    },
+    {
+      "metric": "minimum_lux",
+      "op": ">=",
+      "value": 500,
+      "unit": "lx",
+      "source": "Example sensor threshold for comparing these layouts only."
+    }
+  ]
+}

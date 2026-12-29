@@ -49,15 +49,25 @@ def _run(scene, root, ies, radiance):
 
 
 def _verify(scene, root, ies, radiance):
-    saved = load_json(root / "simulation/lighting.json")
+    simulation = root / "simulation"
+    saved = load_json(simulation / "lighting.json")
     if load_json(root / "scene.json") != scene or file_hash(ies) != file_hash(root / "fixture.ies"):
         raise ValueError("Changed lighting inputs")
+    artifacts = {p.name: file_hash(p) for p in simulation.iterdir()
+                 if p.is_file() and p.name != "lighting.json"}
+    if artifacts != saved["artifacts"]:
+        raise ValueError("Changed Radiance artifacts")
     with work_area.scratch() as job:
         fresh = _run(scene, job / "optics", ies, radiance)
-    for key in ("sensors", "photometry", "checks", "average_lux", "minimum_lux", "maximum_lux",
-                "minimum_over_average", "numerical_stability", "executable_sha256", "support_cal_sha256"):
+    # Scene headers and command logs include the absolute job path. The sampled data do not.
+    if set(saved) != set(fresh) or sorted(saved["inputs"].values()) != sorted(fresh["inputs"].values()):
+        raise ValueError("Changed Radiance report or source digests")
+    for key in fresh.keys() - {"inputs", "artifacts"}:
         if saved[key] != fresh[key]:
             raise ValueError(f"Changed Radiance {key}")
+    for name in ("sensors.pts", "direct-rgb.txt", "initial-rgb.txt", "total-rgb.txt", "illuminance.csv"):
+        if artifacts.get(name) != fresh["artifacts"][name]:
+            raise ValueError(f"Radiance replay changed {name}")
     return fresh
 
 

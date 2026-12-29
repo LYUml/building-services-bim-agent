@@ -155,6 +155,18 @@ def test_recomputed_optical_failure_and_cache(project):
     assert len([f for f in result["failures"] if f.endswith("average")]) == 3
     assert result is a.check("distributed", project, False)
     assert a.check("distributed", project, True) == result
+    # A rewritten CSV with an updated inner hash still disagrees with the fresh calculation.
+    folder = project / "lighting/L002/R001/simulation"
+    sensor_file = folder / "illuminance.csv"
+    with sensor_file.open("a") as stream:
+        stream.write("fake\n")
+    artifact = folder / "lighting.json"
+    report = load_json(artifact)
+    report["artifacts"][sensor_file.name] = file_hash(sensor_file)
+    artifact.write_text(json.dumps(report), encoding="utf8")
+    replay = Optics(spec, config, DATA.parent / "lighting/synthetic-1000cd.ies", Path(binaries))
+    with pytest.raises(ValueError, match="illuminance.csv"):
+        replay.check("distributed", project, True)
 
 
 def test_cli_and_real_worker(project):
@@ -165,6 +177,14 @@ def test_cli_and_real_worker(project):
     run = subprocess.run(cmd + ["--out", "cli"], cwd=project, capture_output=True, text=True, timeout=90)
     assert run.returncode == 0, run.stderr
     cli = json.loads(run.stdout)
+    dump_json(project / "preferences.json", dict(
+        schema="bsa.decision/1", source="Pressure sensitivity", additional_constraints=[],
+        objectives=dict(pressure_margin_pa=dict(sense="max", unit="Pa", scale=1, weight=1))))
+    comparison = subprocess.run([sys.executable, "-B", "-m", "bsa.cli", "reselect", "cli", "preferences.json"],
+                                cwd=project, capture_output=True, text=True, timeout=60)
+    assert comparison.returncode == 0, comparison.stderr
+    decision = json.loads(comparison.stdout)
+    assert decision["recalculated_count"] == 0 and not decision["search_complete"]
 
     async def check():
         server = create_server()
@@ -175,6 +195,10 @@ def test_cli_and_real_worker(project):
             assert "energyplus" not in tools[tool].inputSchema["properties"]
             _, reply = await server.call_tool(tool, kwargs | target)
             assert reply["selection"] == cli["selection"]
+        assert tools["bsa_reselect_design"].annotations.readOnlyHint
+        _, reply = await server.call_tool("bsa_reselect_design", dict(run_dir="worker", preferences="preferences.json"))
+        assert reply["selection"] == decision["selection"]
+        assert reply["pareto_ids"] == decision["pareto_ids"]
         with pytest.raises(Exception, match="escapes selected project"):
             await server.call_tool("bsa_optimize_design", kwargs | dict(out="../escape"))
 

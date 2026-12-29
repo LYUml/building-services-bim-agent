@@ -1,0 +1,140 @@
+"""Changing priorities must not change observed values, coverage or hard exclusions."""
+
+from copy import deepcopy
+from itertools import product
+import json
+import random
+
+import pytest
+
+from bsa.optimization import decision, solve
+from bsa.readback.codec import dump_json, load_json
+from bsa.source_refs import file_hash
+
+
+class Model:
+    units = dict(energy="kWh", cost="units", margin="Pa")
+    variables = {"size": list("ABCDE")}
+    baseline = {"size": "A"}
+
+    def evaluate(self, choices):
+        # B is dominated by A on the original objective. D and E fail separate gates.
+        size = choices["size"]
+        kwh, cost, margin = {"A": (3, 5, 4), "B": (4, 2, 6), "C": (7, 2, 8),
+                             "D": (2, 1, 2), "E": (1, 0, 9)}[size]
+        return dict(metrics=dict(energy=kwh, cost=cost, margin=margin),
+                    failures=["Rated limit"] if size == "E" else [], details={})
+
+
+def bound(value):
+    return dict(metric="margin", op=">=", value=value, unit="Pa", source="Hypothetical test threshold")
+
+
+def objective(name, sense="min"):
+    return {name: dict(sense=sense, scale=1, weight=1, unit=Model.units[name])}
+
+
+def preferences(minimum=3):
+    return dict(schema="bsa.decision/1", objectives=objective("cost"), source="Cost sensitivity",
+                additional_constraints=[bound(minimum)])
+
+
+def ledger(model, method="exact", limit=5):
+    policy = dict(source="Test", objectives=objective("energy"), constraints=[bound(3)],
+                  search=dict(method=method, max_evaluations=limit))
+    return dict(solve(policy, model), policy=policy, schema="bsa.optimization-result/1",
+                evaluator="air", inputs={})
+
+
+@pytest.fixture
+def saved(tmp_path, monkeypatch):
+    root = tmp_path / "example"
+    root.mkdir()
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    dump_json(root / "search.json", ledger(Model()))
+    dump_json(root / "manifest.json", dict(inputs={}, artifacts={"search.json": file_hash(root / "search.json")}))
+    path = tmp_path / "decision.json"
+    dump_json(path, preferences())
+    return root, path
+
+
+def test_recover_dominated_alternatives_keep_ties_and_original_exclusions(saved):
+    root, path = saved
+    before = {f: f.read_bytes() for f in root.iterdir()}
+    r = decision.reselect(root, path)
+    assert r["original_selected_id"] == "C00001" and r["selected_id"] == "C00002"
+    assert r["pareto_ids"] == ["C00002", "C00003"]
+    assert r["original_feasible_count"] == r["feasible_count"] == 3
+    assert r["selected_minus_baseline"] == dict(energy=1, cost=-3, margin=2)
+    assert r["recalculated_count"] == 0 and r["design_accepted"] is False
+    assert {f: f.read_bytes() for f in root.iterdir()} == before
+    for limit, target in ((0, "C00002"), (7, "C00003"), (9, None)):
+        path.write_text(json.dumps(preferences(limit)))
+        r = decision.reselect(root, path)
+        assert r["selected_id"] == target
+    assert not r["selection"] and not r["selected_minus_baseline"]
+    assert r["reference_failures"]["C00001"]["additional"]
+
+
+def test_reject_tampering_even_if_someone_updates_inventory(saved):
+    root, path = saved
+    ledger_path = root / "search.json"
+    report = load_json(ledger_path)
+    report["candidates"][3].update(failures=[], feasible=True)
+    ledger_path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="artifacts"):
+        decision.reselect(root, path)
+    receipt = root / "manifest.json"
+    receipt.write_text(json.dumps(dict(inputs={}, artifacts={"search.json": file_hash(ledger_path)})))
+    with pytest.raises(ValueError, match="constraint"):
+        decision.reselect(root, path)
+
+
+def test_exported_preferences_are_bound_to_source_ledger(saved):
+    root, path = saved
+    digest = file_hash(root / "search.json")
+    path.write_text(json.dumps(dict(preferences(), ledger_sha256=digest)))
+    assert decision.reselect(root, path)["ledger_sha256"] == digest
+    path.write_text(json.dumps(dict(preferences(), ledger_sha256="0"*64)))
+    with pytest.raises(ValueError, match="different optimization ledger"):
+        decision.reselect(root, path)
+
+
+def test_partial_search_remains_partial_and_input_cannot_override_search():
+    data = ledger(Model(), "adaptive", 2)
+    p = preferences(0)
+    p["objectives"] = objective("margin", "max")
+    domain = decision._history(data)
+    r = decision._rank(data, p, domain)
+    assert r["evaluated_count"] == 2 and r["space_size"] == 5
+    assert r["front_scope"] == "evaluated_candidates_only" and not r["search_complete"]
+    assert r["selected_id"] == "C00002"
+    for bad in (dict(p, schema="other"), dict(p, search={}), dict(p, additional_constraints=None),
+                dict(p, additional_constraints=[dict(bound(3), unit="m")])):
+        with pytest.raises(ValueError):
+            decision._rank(data, bad, domain)
+    data["candidates"][1]["parent"] = None
+    with pytest.raises(ValueError, match="history"):
+        decision._history(data)
+
+
+def test_intersections_and_mixed_preferences_match_direct_comparison():
+    rng = random.Random(831)
+    for method, limit in product(("exact", "adaptive"), (5, 10)):
+        model = Model()
+        for _ in range(12):
+            points = {k: dict(energy=rng.randrange(10), cost=rng.randrange(8), margin=rng.randrange(8))
+                      for k in model.variables["size"]}
+            model.evaluate = lambda x: dict(metrics=points[x["size"]], failures=[], details={})
+            data = ledger(model, method, limit)
+            before = deepcopy(data)
+            pref = preferences(rng.randrange(7))
+            pref["objectives"].update(objective("margin", "max"))
+            r = decision._rank(data, pref, decision._history(data))
+            threshold = max(3, pref["additional_constraints"][0]["value"])
+            eligible = {x["id"]: (x["metrics"]["cost"], -x["metrics"]["margin"])
+                        for x in data["candidates"] if x["metrics"]["margin"] >= threshold}
+            expected = [k for k, (c, m) in eligible.items()
+                        if not any(a <= c and b <= m and a+b < c+m for a, b in eligible.values())]
+            assert r["pareto_ids"] == sorted(expected, key=lambda k: (sum(eligible[k]), k))
+            assert before == data

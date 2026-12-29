@@ -5,6 +5,10 @@ from pathlib import Path
 
 
 def configure(sub):
+    decision = sub.add_parser("reselect", help="Apply new priorities to admissible trials of a saved study")
+    decision.add_argument("run_dir", type=Path)
+    decision.add_argument("preferences", type=Path, help="Decision JSON with any additional limits")
+    decision.set_defaults(project_handler=reselect)
     cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
     cmd.add_argument("problem", type=Path)
     cmd.add_argument("--model", type=Path, help="Supply tree, bound thermal model or roomair building")
@@ -17,6 +21,17 @@ def configure(sub):
     target = cmd.add_mutually_exclusive_group(required=True)
     target.add_argument("--out", type=Path, help="New directory for candidate evidence")
     target.add_argument("--verify", type=Path, help="Recompute every candidate of a saved study")
+
+
+def reselect(args):
+    from .optimization import decision
+
+    try:
+        report = decision.reselect(args.run_dir, args.preferences)
+    except (TypeError, KeyError) as exc:
+        raise ValueError(f"Invalid optimization data: {exc}") from exc
+    print(json.dumps(report, indent=2, allow_nan=False))
+    return 0 if report["selected_id"] else 2
 
 
 def dispatch(args):

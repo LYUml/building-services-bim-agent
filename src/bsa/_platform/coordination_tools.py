@@ -12,6 +12,7 @@ def catalogue():
     rows = [
         ('optimize design and control','bsa optimize --out','bsa_optimize_design','decision policy and model, annual catalogue and weather as applicable','evaluated candidates, hard failures, Pareto alternatives and replayed selection'),
         ('recalculate design alternatives','bsa optimize --verify','bsa_verify_optimization','original study inputs and saved directory','artifact checks, recalculated performance and decision replay'),
+        ('change optimization priorities','bsa reselect','bsa_reselect_design','saved study and decision file','choice among existing admissible trials under revised objectives and extra limits'),
         ('index an authorized BIM case','bsa knowledge case-extract','bsa_extract_model_case','RVT and optional linked architecture or IFC, project key and source rights','private room, network and native sheet records'),
         ('index a community example','bsa knowledge case-sample','bsa_load_public_model_case','pinned public sample key','local case and original model digest'),
         ('find reference rooms','bsa knowledge case-find','bsa_find_model_cases','case library, target case and room UID or number','cross-project references with differences and exclusions'),

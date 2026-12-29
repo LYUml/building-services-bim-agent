@@ -31,3 +31,8 @@ def register(server, host: Session):
         """Recompute all trials and check a saved design front against the same explicit inputs."""
         return host.invoke("bsa.optimization.study.verify", host.local(problem), host.local(run_dir),
                            **inputs(model, annual, epw, optics, ies))
+
+    @server.tool(annotations=READ)
+    def bsa_reselect_design(run_dir: str, preferences: str) -> dict[str, Any]:
+        """Re-rank recorded feasible trials under new objectives and extra limits without solver replay."""
+        return host.invoke("bsa.optimization.decision.reselect", host.local(run_dir), host.local(preferences))

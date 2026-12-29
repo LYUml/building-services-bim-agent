@@ -61,6 +61,37 @@ Restart an existing server after updating the installation.
   A solver, input or evidence error stops the study. Keep any partial directory
   for diagnosis. A complete run needs the final manifest.
 
+## Change the decision without repeating a simulation
+
+Keep the original engineering evaluation when exploring new priorities.
+
+```powershell
+bsa reselect runs/integrated examples/optimization/decision.json
+```
+
+MCP exposes the read-only operation as
+`bsa_reselect_design(run_dir, preferences)`. A [decision file](../../examples/optimization/decision.json)
+specifies a source, one or more objectives and a list of additional constraints.
+Use metric names and units from the ledger. Optionally bind the decision to one
+run with `ledger_sha256`, the SHA-256 of the original `search.json`.
+
+This command checks the artifact inventory and reconstructs the original
+search order, exclusions, scores and front from the recorded values. It then
+reconsiders **every originally feasible trial**, including those dominated
+under the old objectives. All original failures stand. An empty intersection
+returns no selection and CLI status 2. The result records the original and
+revised policies, coverage, eligible count, new front IDs, selection and
+changes from the baseline. Neither the report nor any candidate is rewritten.
+Use `--verify` to check solver evidence. A recorded decision alone does not
+recreate the engineering calculations. A new objective can also give a
+different adaptive search path if evaluated from scratch.
+
+The example minimizes electricity with additional limits of 1 K·h on occupied
+degree-hours and 500 lx minimum at the sampled points. Six trials remained
+and C00002 used the least electricity. This epsilon-constraint approach
+can select points that a positive weighted sum misses on a nonconvex front.
+The two limits are illustrative and apply only to this study.
+
 ## Which quantities change?
 
 ### Air distribution and pressure control

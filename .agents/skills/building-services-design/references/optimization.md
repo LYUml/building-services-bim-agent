@@ -20,3 +20,9 @@ searched. Never call a truncated front a global optimum. Preserve warnings and
 unmet targets. If no feasible solution exists, identify the binding failures
 without quietly relaxing them. Review the selected native artifacts before
 any delivery. A projected IFC does not certify installation.
+
+For new priorities on the same observations use `bsa_reselect_design` or
+`bsa reselect` with a separate decision file. Retain the original hard checks.
+Report any additional limits, the original and new selections and the coverage.
+This command does not run the engineering solvers. A new physical scenario,
+changed input or relaxation of original requirements needs a separate study.

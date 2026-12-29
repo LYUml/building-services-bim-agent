@@ -11,6 +11,16 @@ def _dominates(a, b):
     return a != b and all(x <= y for x, y in zip(a, b, strict=True))
 
 
+def objective_values(goals, metrics):
+    """The same signed objectives and scaling apply to search and later decisions."""
+    values = tuple(metrics[k] if goal["sense"] == "min" else -metrics[k] for k, goal in goals)
+    score = math.fsum(v / goal["scale"] * goal["weight"]
+                      for v, (_, goal) in zip(values, goals, strict=True))
+    if not math.isfinite(score):
+        raise ValueError("Invalid objective scaling")
+    return values, score
+
+
 class Frontier:
     """Keep *all* equally performing designs, even if selection needs a tie break."""
 
@@ -103,11 +113,7 @@ def solve(policy, evaluator, evaluate=None):
                   else evaluator.evaluate(choices.copy()))
         failures = assess(policy, evaluator.units, result)
         metrics = result["metrics"].copy()
-        values = tuple(metrics[k] if goal["sense"] == "min" else -metrics[k] for k, goal in goals)
-        score = math.fsum(v / goal["scale"] * goal["weight"]
-                          for v, (_, goal) in zip(values, goals, strict=True))
-        if not math.isfinite(score):
-            raise ValueError("Invalid objective scaling")
+        values, score = objective_values(goals, metrics)
         row = dict(id=uid, parent=parent, choices=choices, metrics=metrics, score=score,
                    failures=failures, feasible=not failures)
         if not failures:
