@@ -115,3 +115,22 @@ uses integer counts after reconciling room identifiers, periods, air
 speeds and annual fractions. The original study keeps its recorded
 objectives. A [new decision](STUDIES.md#choose-a-comfort-objective-when-the-air-speed-is-uncertain)
 can use the derived counts as objectives or upper limits.
+
+## Diagnosing an empty intersection
+
+After all required checks, each added bound and each option lock describes
+a subset of the remaining candidate IDs. If their intersection is empty,
+visit the bounds in input order and then the locks in variable-name order.
+Discard a condition whenever the remaining intersection is still empty.
+Otherwise at least one row satisfies all the other remaining conditions.
+That row continues to satisfy them as more conditions are discarded. At
+the end, removing any single retained condition makes the reduced set
+feasible. A different order can expose a different conflict. The number
+of retained conditions need not be the smallest possible.
+
+The [implementation](../../src/bsa/_optimization/optimization/conflicts.py)
+represents the sets as bit masks, using a running prefix and saved suffix
+intersections. A second pass obtains witnesses for each omission from the
+reduced set and separately from the full request. The [tests](../../tests/test_optimization_conflicts.py)
+check counts, membership and gaps by direct enumeration over 100 generated
+decisions, including interacting limits and locks.

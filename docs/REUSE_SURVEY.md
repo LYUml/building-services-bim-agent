@@ -106,6 +106,15 @@ decisions for a shared speed and independent speeds. All eight viewer
 decisions agreed with the MCP worker, including the enumeration of the
 128 speed assignments for the selected designs with derived objectives.
 
+The [empty-decision diagnostic](optimization/SEARCH.md#diagnosing-an-empty-intersection)
+uses intersections over the existing verified rows. A new solver would
+add a dependency for a finite set operation. Independent all-row checks,
+the CLI, the viewer and the read-only MCP agreed on the three mutually
+incompatible limits in the five-section study. The nearest value for
+each limit also matched when the other two were held fixed. The viewer
+checks alternate drawing links against the exact source candidate.
+Both tested dwelling deliveries rejected an intentionally mismatched ID.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

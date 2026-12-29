@@ -131,6 +131,26 @@ fixed and all twelve lighting and thermostat combinations. Each agreed with
 its counterpart in the larger catalogue. Repeating the decision recovered
 the new baseline with zero incremental change. This check is outside the table.
 
+### Conflicting requirements
+
+In the five-section study, try the viewer's three-limit example or run
+`bsa reselect runs/branches examples/optimization/energy-conflict.json`.
+Every pair of limits is feasible. No design meets all three. Starting
+with the 9,216 designs that passed the original checks, set aside just
+one condition at a time.
+
+| Omitted condition | Remaining designs | Best attainable value for the omitted condition | Witness |
+| --- | ---: | ---: | --- |
+| Occupied zone-degree-hours ≤ 1 K·h | 768 | 13,657.64 K·h | C07468 |
+| Annual electricity ≤ 11,800 kWh | 768 | 12,838.40 kWh | C00001 |
+| Minimum sampled illuminance ≥ 750 lx | 1,536 | 531.74 lx | C00002 |
+
+These are illustrative limits on this catalogue. The witnesses explain
+the missing selection. Every witness violates the original three-limit
+request. With the distributed layout also locked, omitting the lock
+alone still leaves the three-way conflict. The [diagnostic](../../docs/optimization/STUDIES.md#understand-a-decision-with-no-feasible-design)
+preserves all limits and the fixed layout.
+
 ## Search budgets
 
 The [budget comparison](../../docs/optimization/STUDIES.md#how-many-simulations-did-the-search-need)
@@ -365,8 +385,9 @@ then electricity. All totals include unavailable awake hours.
 | Independent speed in each room, worse total | C00238 | 13,535.31 | 2,158 | 2,554 | 2,763 |
 
 The direction of the choice changes with the [speed assumption](../../docs/optimization/SEARCH.md#air-speed-scenarios).
-Protecting each room individually against C00256 leaves 36 choices at
-the primary speed and just C00256 at both speeds under the same cap.
+Protecting each room individually against C00256 at the primary speed
+leaves 36 choices before the cap and four with the cap. At both speeds
+only C00256 remains, with or without the cap.
 All eight decisions exported for this study were checked with the MCP
 worker. For the derived comfort measures, an independent calculation
 enumerated the 128 room speed assignments of the returned designs.

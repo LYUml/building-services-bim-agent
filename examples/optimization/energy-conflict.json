@@ -1,0 +1,12 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Three illustrative limits for the five-section example. Test whether they can hold together. No limit is a code requirement.",
+  "objectives": {
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "weight": 1, "scale": 1}
+  },
+  "additional_constraints": [
+    {"metric": "occupied_discomfort_kh", "op": "<=", "value": 1, "unit": "K.h", "source": "Illustrative occupied zone-degree-hour ceiling."},
+    {"metric": "electricity_kwh", "op": "<=", "value": 11800, "unit": "kWh", "source": "Illustrative annual electricity limit."},
+    {"metric": "minimum_lux", "op": ">=", "value": 750, "unit": "lx", "source": "Illustrative electric light minimum at every sampled point."}
+  ]
+}

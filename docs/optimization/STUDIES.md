@@ -190,6 +190,35 @@ and C00002 used the least electricity. This epsilon-constraint approach
 can select points that a positive weighted sum misses on a nonconvex front.
 The two limits are illustrative and apply only to this study.
 
+### Understand a decision with no feasible design
+
+```powershell
+bsa reselect runs/branches examples/optimization/energy-conflict.json
+```
+
+An empty selection returns `infeasibility`. The command above intentionally
+exits with status 2. Original exclusions, requested equipment checks and
+individual room protections stay in force. If no designs survive these
+checks, the diagnostic reports `original_checks` or `required_screens` and
+leaves the conflict list empty.
+
+Otherwise it identifies one irreducible set of extra limits or fixed
+choices. Each member has two checks.
+
+* `other_conflict_conditions` keeps the other members of that set. The
+  count is always positive. The recorded design shows that those members
+  can be met together.
+* `all_other_conditions` keeps every other requirement in the decision.
+  If it is null, changing just that one condition cannot restore feasibility.
+
+For numerical bounds each check reports the nearest attainable value,
+the gap in the stated unit and a candidate attaining it. For a fixed
+choice it shows a possible alternative. The checks never apply a change
+or return a violating design as a selection. Several independent conflicts
+may exist. In a budget-limited search these conclusions concern only the
+observed trials. See the [three-way example](../../benchmarks/optimization/README.md#conflicting-requirements)
+and the [method](SEARCH.md#diagnosing-an-empty-intersection).
+
 ### Decide which goal takes precedence
 
 For a strict order, add `priority_order` listing every objective once.

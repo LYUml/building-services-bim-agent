@@ -67,6 +67,11 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #referenceName{font-size:13px;font-weight:600}
 #referenceNote{font-size:13px;line-height:1.6;margin-top:8px;color:var(--weak)}
 .warn{color:var(--orange)}
+#conflict{margin:14px 0;background:#f9f2e8;border-radius:7px;padding:16px;overflow-wrap:anywhere}
+#conflict h3{color:#74380e;margin-top:0}
+#conflict p,.counterexample{font-size:14px;line-height:1.55}
+.counterexample{display:grid;gap:3px;padding:10px 0;border-top:1px solid #e5d7c1}
+#conflictExample{margin-top:10px}
 .chip{background:var(--light);color:var(--accent);font-weight:650;border-radius:5px;padding:4px 8px;font-size:13px}
 h2 span{font-weight:500}
 #headline{font-size:25px;letter-spacing:-.03em}
@@ -177,6 +182,7 @@ summary{cursor:pointer;color:var(--accent)}
 <h3>附加限制</h3>
 <div id="bounds"></div>
 <button id="pressureReserve" class="secondary" hidden>试加 5 Pa 最低余压限制</button>
+<button id="conflictExample" class="secondary" hidden>改用三项互相冲突的示例条件</button>
 <p class="hint">留空即可保留原要求。每次调整只比较已算过且通过原检查的方案。</p>
 <details id="lockPanel"><summary id="lockTitle">固定部分设计</summary>
 <p class="hint">每个选项后的数字是保留其余条件时，可选的方案数。</p>
@@ -188,6 +194,7 @@ summary{cursor:pointer;color:var(--accent)}
 <section aria-live="polite">
 <div class="flex between"><h2 id="headline"></h2><div class="chip" id="tag"></div></div>
 <p id="design"></p>
+<div id="conflict" hidden></div>
 <div id="chips"></div>
 <div id="ideals" hidden></div>
 <div class="flex between"><label id="referenceName" for="reference">差值对照</label><select id="reference"></select><small id="status"></small></div>
@@ -404,6 +411,7 @@ function init(){
  }
  if(study.rooms)for(const k of speedMeasures)opt("mode","order/"+k+"/electricity_kwh","先比"+nameOf(k)+"，再比年用电量");
  $("preset").hidden=!study.inputs.optics;
+ $("conflictExample").hidden=folder!=="branches";
  clear("bounds");
  const limits=air?[["duct_surface_m2","<="],[study.units.worst_pressure_margin_pa?"worst_pressure_margin_pa":"pressure_margin_pa",">="]]:
  [[axes[1],"<="],[axes[0],"<="],["minimum_lux",">="],["min_sensitivity_fraction",">="],["duct_surface_m2","<="],["peak_electric_kw","<="],["min_spare_pa",">="]];
@@ -491,13 +499,14 @@ function compute(){
  preference={schema:"bsa.decision/1",ledger_sha256:study.digest,source:"Interactive sensitivity for "+folder+". Preserve every original exclusion.",objectives,additional_constraints:rules};
  if(order)preference.priority_order=order;
  if(regret)preference.criterion="minimax_regret";
- let candidates=bad?[]:study.candidates.filter(row=>row.feasible&&rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
+ let screened=bad?[]:study.candidates.filter(row=>row.feasible);
  if(uniformReference&&$("protection").value){
    const mode=$("protection").value,ref=study.rooms[uniformReference.id];
    preference.room_comfort={reference:uniformReference.choices,checks:mode==="both"?["primary","sensitivity"]:[mode]};
-   candidates=candidates.filter(row=>Object.entries(study.rooms[row.id]).every(([k,r])=>
+   screened=screened.filter(row=>Object.entries(study.rooms[row.id]).every(([k,r])=>
       (mode==="sensitivity"||r.outside<=ref[k].outside)&&(mode==="primary"||r.alternate<=ref[k].alternate)));
  }
+ const candidates=screened.filter(row=>rules.every(r=>r.op==="<="?row.metrics[r.metric]<=r.value:row.metrics[r.metric]>=r.value));
  eligible=applyChoices(candidates);
  for(const row of eligible){
    row.vec=Object.keys(objectives).map(k=>row.metrics[k]*(objectives[k].sense==="min"?1:-1));
@@ -523,17 +532,18 @@ function compute(){
  showIdeals(objectives,order,regret);
  const info=clear("info");
  add(info,"b",study.search_complete?"已穷举规定选项":"仅比较已评估样本",""+(study.search_complete?"":"warn"));
- add(info,"span","已算 "+study.evaluated_count+" / "+fmt(study.space_size));
- add(info,"span",(study.paired?"通过性能及安装条件筛查 ":"通过原性能筛查 ")+study.feasible_count);
- add(info,"span",(room&&!study.paired?"当前性能筛选剩余 ":"当前可选 ")+eligible.length);add(info,"span","前沿 "+front.length);
+ add(info,"span","已算 "+fmt(study.evaluated_count)+" / "+fmt(study.space_size));
+ add(info,"span",(study.paired?"通过性能及安装条件筛查 ":"通过原性能筛查 ")+fmt(study.feasible_count));
+ add(info,"span",(room&&!study.paired?"当前性能筛选剩余 ":"当前可选 ")+fmt(eligible.length));add(info,"span","前沿 "+fmt(front.length));
  add(info,"span","原首选 "+(study.selected_id||"无"));
  $("headline").textContent=bad?"请检查输入的限制":choice?"当前首选  "+choice.id:"没有满足条件的方案";
  $("tag").textContent=choice?choice.id===study.selected_id?"与原首选相同":"选择已改变":"未选出";
- $("design").textContent=choice?describe(choice):"可以放宽附加限制或恢复原设置。原算例的检查始终保留。";
+ $("design").textContent=choice?describe(choice):bad?"请填写有限数值或留空。":screened.length?"附加条件生效前，可选 "+fmt(screened.length)+" 个方案。":"原检查和已启用的逐室保护未留下可选方案。";
+ showConflict(screened,rules,bad);
  if(study.paired&&choice)$("design").textContent+=" · 原研究编号 "+study.paired.origins[choice.id].candidate_id;
  if(room&&!choice&&!bad){
    const reserve=rules.find(r=>r.metric==="min_spare_pa");
-   const passing=study.candidates.filter(r=>r.feasible);
+   const passing=screened;
    if(reserve&&passing.length){
      const best=Math.max(...passing.map(r=>r.metrics.min_spare_pa));
      if(reserve.value>best)$("design").textContent="原筛查保留的方案中，最小风压余量最高约为 "+Number(best.toPrecision(7))+" Pa，按未舍入值判断，低于要求的 "+reserve.value+" Pa。该限制针对设定风量下的设计点，现场风机性能仍需核实。";
@@ -616,6 +626,7 @@ function compute(){
 /* maps */
 /* budget */
 /* choices */
+/* conflicts */
 function showIdeals(objectives,order,regret){
  const panel=clear("ideals"),keys=order||Object.keys(objectives);
  panel.hidden=!choice||keys.length<2;
@@ -746,6 +757,14 @@ $("protectEnergy").onclick=()=>{
  compute();$("headline").scrollIntoView({block:"center"});
 };
 $("zoomFront").onchange=()=>draw(preference.priority_order||axes);
+$("conflictExample").onclick=()=>{
+ releaseChoices();
+ $("protection").value="";
+ $("mode").value="electricity_kwh";
+ const limits={occupied_discomfort_kh:1,electricity_kwh:11800,minimum_lux:750};
+ for(const {k,input} of extra)input.value=limits[k]??"";
+ compute();$("headline").scrollIntoView({block:"center"});
+};
 $("energyFirst").onclick=()=>{
  releaseChoices();
  $("protection").value="";

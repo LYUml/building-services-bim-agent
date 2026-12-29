@@ -79,6 +79,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
     baseline, previous = saved["baseline_id"], saved["selected_id"]
     reasons = {}
     exclusions = dict(exclusions or {})
+    screened_out = {uid for uid, failures in exclusions.items() if failures}
     available = {k: {option: 0 for option in options} for k, options in domain.variables.items() if len(options) > 1}
     blocked = Counter()
     for row in saved["candidates"]:
@@ -122,6 +123,10 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )
+    if not admissible:
+        from .conflicts import diagnose
+
+        result["infeasibility"] = diagnose(saved, screened_out, policy["constraints"], fixed)
     if regret is not None:
         result["regret"] = regret.summary(ranked)
     if benchmark_budget is not None:
