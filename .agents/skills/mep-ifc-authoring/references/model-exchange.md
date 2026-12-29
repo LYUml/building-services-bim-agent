@@ -110,6 +110,13 @@ Repeat the same optional `sheet` on review and verification to issue A3
 plans. Inspect the last sheet and trace flagged sensors through `bands.csv`,
 `change.csv` for paired models and the reopened DXF layers.
 
+For 8,760 local hours read `docs/simulation/DAYLIGHT_YEAR.md`. Run
+`bsa_run_moosas_annual_daylight` with an explicit occupancy week and
+thresholds, then `bsa_verify_moosas_annual_daylight` with the original
+inputs. Check both grids and any additional `check_profile`. Retain
+weather alerts and inspect changed classifications even when total
+areas match. This is a fixed optical state. Do not infer electric savings.
+
 ## From measured panes to drawings
 
 Use `bsa_create_glazing_set` with a saved `source`, verified `frame`, a new

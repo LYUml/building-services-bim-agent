@@ -55,3 +55,47 @@ def register(server, host: Session):
             epw=local(epw) if epw is not None else None,
             sheet=local(sheet) if sheet is not None else None,
         )
+
+    @server.tool(annotations=WRITE)
+    def bsa_run_moosas_annual_daylight(
+        source: str,
+        scenario: str,
+        settings: str,
+        frame: str,
+        out: str,
+        compare: str | None = None,
+        epw: str | None = None,
+    ) -> dict[str, Any]:
+        """Compute and independently check fixed-state daylight for two workplane grids and 8760 local hours. Optionally compare matching net glazing. Keep HOLD results."""
+        return invoke(
+            "bsa.daylight_year.run",
+            local(source),
+            local(scenario),
+            local(settings),
+            local(out),
+            frame=frame,
+            compare=local(compare) if compare is not None else None,
+            epw=local(epw) if epw is not None else None,
+        )
+
+    @server.tool(annotations=READ)
+    def bsa_verify_moosas_annual_daylight(
+        source: str,
+        scenario: str,
+        settings: str,
+        frame: str,
+        run_dir: str,
+        compare: str | None = None,
+        epw: str | None = None,
+    ) -> dict[str, Any]:
+        """Rerun the saved annual sunlight and illuminance study from its original inputs and compare all evidence. Supply the original alternative when applicable."""
+        return invoke(
+            "bsa.daylight_year.verify",
+            local(source),
+            local(scenario),
+            local(settings),
+            local(run_dir),
+            frame=frame,
+            compare=local(compare) if compare is not None else None,
+            epw=local(epw) if epw is not None else None,
+        )

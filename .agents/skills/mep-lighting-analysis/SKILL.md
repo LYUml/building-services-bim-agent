@@ -13,6 +13,13 @@ Use `bsa_review_moosas_daylight` and `bsa_verify_moosas_daylight`.
 Keep HOLD reasons even after a successful replay. Electric lighting
 and annual daylight require their own inputs and checks.
 
+For fixed-state annual daylight, follow `docs/simulation/DAYLIGHT_YEAR.md`.
+Use `bsa_run_moosas_annual_daylight` and `bsa_verify_moosas_annual_daylight`
+with the same observed sources, local weather, occupancy and settings.
+Review both grids, optional higher sampling, weather diagnostics and
+threshold crossings. Preserve holds and identify the synthetic calendar.
+Keep autonomous daylight, direct exposure, electric use and glare separate.
+
 For a saved native lighting study, reconcile report claims to named evaluation
 surfaces, their geometry and exclusion rules, and the actual exported tables.
 Retain whole-room, task, surrounding and background results with their own

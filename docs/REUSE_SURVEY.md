@@ -920,3 +920,39 @@ difference map were reviewed. [Tests](../tests/test_daylight_plots.py)
 cover both the two-page and four-page paths, one-millimetre point
 changes, wrong layers and a changed index. Two separate AutoCAD Core
 Console tests timed out at startup. No native DWG approval is claimed.
+
+## Annual workplane daylight from the same model
+
+The existing single-sky trace cannot measure annual hours or direct exposure.
+Use the [pinned MOOSAS runner](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/radiation/runner.py#L261)
+through an isolated adapter. Its [optical exporter](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/radiation/scene.py)
+and [Radiance tools](https://radsite.lbl.gov/radiance/man_html/gendaymtx.1.html)
+remain in the verified installation. No native source, executable or weather
+file was copied into the repository. The adapter selects float sky output
+and the low-discrepancy sampling switch on the pinned Windows build.
+[The Radiance maintainer](https://discourse.radiance-online.org/t/is-it-possible-to-set-the-seed-for-the-monte-carlo-simulation/5628)
+describes the limits of repeatability. Two default runs differed by as
+much as 1,673 lx at one point-hour. The new settings reproduced the
+48 and 192 point test arrays exactly on this machine. Binary output
+also avoids three-significant-digit sky rounding.
+
+The [EPW data dictionary](https://bigladdersoftware.com/epx/docs/24-2/auxiliary-programs/energyplus-weather-file-epw-data-dictionary.html)
+and the [Radiance weather converter](https://github.com/LBNL-ETA/Radiance/blob/master/src/cv/epw2wea.c)
+informed the input checks. The installed converter rounded the test
+longitude from 116.383 to 116.38 degrees. BSA writes numeric WEA rows
+from its checked EPW inputs, preserving coordinates and fractional time
+zones. A Zurich IFC test retained 12 early-morning brightness warnings
+in each grid, all outside the selected 2,610 occupied hours.
+
+BSA independently measures the optical meshes and sensor supports,
+reassembles every hour from the solver matrices in double precision
+and recalculates point and area summaries. The paired SketchUp review
+replayed all 79 files through MCP. Eight inputs across seven formats
+matched the SKP screen run for all 1,681,920 fine-grid readings in
+each of the total and direct fields. Higher sampling erased the
+small change in qualifying area, so the review remains on hold. The
+extended comparison replayed all 161 files from the original pair.
+See the [study and limitations](simulation/DAYLIGHT_YEAR.md),
+[metric tests](../tests/test_annual_daylight.py),
+[matrix checks](../tests/test_daylight_matrices.py) and
+[host replay](../tests/test_moosas_daylight_year.py).

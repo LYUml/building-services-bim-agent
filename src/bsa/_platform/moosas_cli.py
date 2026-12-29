@@ -23,12 +23,16 @@ def configure(sub):
 
     study = actions.add_parser("study", help="Run or replay a single-zone MOOSAS study")
     daylight = actions.add_parser("daylight", help="Audit overcast light levels and compare measured glazing")
-    daylight.add_argument("--settings", type=Path, required=True, help="Numerical review settings JSON")
-    daylight.add_argument("--compare", type=Path, help="An alternative model with the same room and panes")
+    annual_light = actions.add_parser(
+        "daylight-year", help="Compare fixed-state annual illuminance and exposure"
+    )
+    for command in (daylight, annual_light):
+        command.add_argument("--settings", type=Path, required=True, help="Daylight settings JSON")
+        command.add_argument("--compare", type=Path, help="An alternative model with the same room and panes")
     daylight.add_argument(
         "--sheet", type=Path, help="Issue or verify A3 daylight plans using a sheet register"
     )
-    for command in (study, daylight):
+    for command in (study, daylight, annual_light):
         command.add_argument("source", type=Path)
         command.add_argument("--scenario", required=True, type=Path, help="Separate study assumptions JSON")
         command.add_argument("--frame", required=True)
@@ -43,10 +47,16 @@ def configure(sub):
 
 
 def dispatch(args):
-    if args.moosas_command == "daylight":
-        from . import moosas_daylight
+    if args.moosas_command in ("daylight", "daylight-year"):
+        if args.moosas_command == "daylight-year":
+            from . import daylight_year as engine
 
-        action = moosas_daylight.verify if args.verify else moosas_daylight.run
+            extra = {}
+        else:
+            from . import moosas_daylight as engine
+
+            extra = dict(sheet=args.sheet)
+        action = engine.verify if args.verify else engine.run
         report = action(
             args.source,
             args.scenario,
@@ -56,7 +66,7 @@ def dispatch(args):
             epw=args.epw,
             blender=args.blender,
             compare=args.compare,
-            sheet=args.sheet,
+            **extra,
         )
         print(json.dumps(report, indent=2))
         return 0

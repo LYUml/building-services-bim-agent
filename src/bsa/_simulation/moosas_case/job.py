@@ -21,24 +21,33 @@ def climate(project_epw):
     return src
 
 
-def execute(folder, model, geometry, scenario, epw, *, daylight_only=False):
+def stage(folder, model, geometry, scenario, epw, *, inspect_weather=weather.inspect):
     source = climate(epw)
     digest = file_hash(source)
     copy = folder / "climate.epw"
     shutil.copyfile(source, copy)
-    site = weather.inspect(copy)
-    request = dict(geometry=geometry, scenario=scenario, weather=site)
-    dump_json(folder / "request.json", request)
+    site = inspect_weather(copy)
+    request = dict(geometry=geometry, scenario=scenario, weather=site, weather_sha256=digest)
     conversion = folder / "topology"
     conversion.mkdir()
     openings = None if model.glazing else geometry["openings"]
     native = moosas_rdf.build(conversion, model, openings=openings)
     native.rename(folder / "geometry.ttl")
-    action = "daylight" if daylight_only else "run"
+    return request
+
+
+def invoke(folder, action, request, epw, *, environment=None, timeout=180):
+    dump_json(folder / "request.json", request)
     command = moosas_runtime.command(Path(__file__).with_name("engine.py"), action)
-    results = isolated.execute(
-        folder, "MOOSAS", command, extra=dict(MPLCONFIGDIR=str(folder / "plots"), OMP_NUM_THREADS="1")
-    )
-    if any(file_hash(p) != digest for p in (source, copy)):
+    extra = dict(MPLCONFIGDIR=str(folder / "plots"), OMP_NUM_THREADS="1")
+    extra.update(environment or {})
+    results = isolated.execute(folder, "MOOSAS", command, extra=extra, timeout=timeout)
+    if any(file_hash(p) != request["weather_sha256"] for p in (climate(epw), folder / "climate.epw")):
         raise ValueError("Weather changed during the study")
-    return dict(**request, weather_sha256=digest), results
+    return results
+
+
+def execute(folder, model, geometry, scenario, epw, *, daylight_only=False):
+    request = stage(folder, model, geometry, scenario, epw)
+    action = "daylight" if daylight_only else "run"
+    return request, invoke(folder, action, request, epw)

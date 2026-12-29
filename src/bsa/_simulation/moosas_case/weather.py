@@ -10,18 +10,9 @@ def inspect(path):
     try:
         with path.open(encoding="utf-8-sig", newline="") as f:
             rows = csv.reader(f)
-            header = list(islice(rows, 8))
-            if header[7][0] != "DATA PERIODS" or int(header[7][1]) != 1 or int(header[7][2]) != 1:
-                raise ValueError("Expected one EPW period with one record per hour")
-            location = header[0]
-            ground = header[3]
-            if location[0] != "LOCATION" or ground[0] != "GROUND TEMPERATURES" or int(ground[1]) < 1:
+            site, ground = location(rows)
+            if ground[0] != "GROUND TEMPERATURES" or int(ground[1]) < 1:
                 raise ValueError("Missing EPW location or monthly ground temperatures")
-            lat, lon, offset, height = map(float, location[6:10])
-            if not (
-                -90 <= lat <= 90 and -180 <= lon <= 180 and -12 <= offset <= 14 and -500 <= height <= 9000
-            ):
-                raise ValueError("Invalid EPW location")
             monthly = [float(t) for t in ground[6:18]]
             if (
                 not math.isfinite(float(ground[2]))
@@ -54,14 +45,25 @@ def inspect(path):
                 raise ValueError("EPW must have exactly 8760 hours")
     except (IndexError, StopIteration, csv.Error) as exc:
         raise ValueError("Incomplete EPW. Expected 8760 hours and eight headers") from exc
+    return dict(**site, first_depth_m=float(ground[2]), first_depth_ground_c=monthly)
+
+
+def location(rows):
+    header = list(islice(rows, 8))
+    if header[7][0] != "DATA PERIODS" or int(header[7][1]) != 1 or int(header[7][2]) != 1:
+        raise ValueError("Expected one EPW period with one record per hour")
+    place = header[0]
+    if place[0] != "LOCATION":
+        raise ValueError("Missing EPW location")
+    lat, lon, offset, height = map(float, place[6:10])
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180 and -12 <= offset <= 14 and -500 <= height <= 9000):
+        raise ValueError("Invalid EPW location")
     return dict(
-        station=location[5],
-        city=location[1],
+        station=place[5],
+        city=place[1],
         latitude=lat,
         longitude=lon,
         utc_offset_hours=offset,
         elevation_m=height,
-        first_depth_m=float(ground[2]),
-        first_depth_ground_c=monthly,
         hours=8760,
-    )
+    ), header[3]

@@ -1,0 +1,25 @@
+{
+  "schema": "bsa.daylight-year/1",
+  "basis": "Synthetic office comparison. Occupancy is assumed daily 08:00 to 18:00 local standard time. Thresholds and the two percentage point grid check are study assumptions.",
+  "profile": "screen",
+  "coarse_spacing_m": 1,
+  "workplane_height_m": 0.78,
+  "occupancy": {
+    "mon": "000000001111111111000000",
+    "tue": "000000001111111111000000",
+    "wed": "000000001111111111000000",
+    "thu": "000000001111111111000000",
+    "fri": "000000001111111111000000",
+    "sat": "000000001111111111000000",
+    "sun": "000000001111111111000000"
+  },
+  "thresholds": {
+    "da_threshold_lux": 300,
+    "required_time_fraction": 0.5,
+    "udi_lower_lux": 100,
+    "udi_upper_lux": 2000,
+    "ase_threshold_lux": 1000,
+    "ase_hours": 250
+  },
+  "max_grid_difference": 0.02
+}

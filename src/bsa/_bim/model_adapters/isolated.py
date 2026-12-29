@@ -12,7 +12,7 @@ from ..source_refs import file_hash
 from .base import Observation
 
 
-def execute(job, application, args, *, extra=None):
+def execute(job, application, args, *, extra=None, timeout=180):
     keep = {
         "PATH",
         "SYSTEMROOT",
@@ -41,11 +41,12 @@ def execute(job, application, args, *, extra=None):
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
-                timeout=180,
+                timeout=timeout,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired as error:
-            raise ValueError(f"The isolated {application} job exceeded three minutes") from error
+            limit = "three minutes" if timeout == 180 else f"{timeout} seconds"
+            raise ValueError(f"The isolated {application} job exceeded {limit}") from error
         if process.returncode or not (job / "result.json").is_file():
             log.seek(max(0, log.tell() - 1400))
             detail = log.read().decode("utf8", errors="replace")

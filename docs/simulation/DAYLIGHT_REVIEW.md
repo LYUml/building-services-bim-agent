@@ -150,6 +150,9 @@ The spread is a conservative screening rule for these runs. It cannot
 bound untested errors. `consistent_in_tests` describes only the tested
 direction. No output selects a design or approves a lighting installation.
 
+For weather-dependent results use the separate [annual comparison](DAYLIGHT_YEAR.md).
+It checks two grids over a complete year and requires an occupancy week.
+
 ## Reproduced example
 
 In the [fixture](../../tests/fixtures/sketchup_glazing.py), the east pane

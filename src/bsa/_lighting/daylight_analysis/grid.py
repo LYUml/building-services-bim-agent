@@ -1,7 +1,7 @@
 """Area-weighted, nested workplane sampling in metres."""
 
 from dataclasses import dataclass
-from math import ceil, fsum, isclose, isfinite
+from math import ceil, floor, fsum, isclose, isfinite
 
 from shapely import Point, box, from_wkt, get_parts
 
@@ -64,6 +64,43 @@ def _areas(shape):
             yield from _areas(part)
 
 
+def _point(shape, patch, z, key):
+    p = patch.centroid
+    if not patch.contains(p):
+        p = patch.representative_point()
+    if not shape.contains(p) or not patch.contains(p):
+        raise ValueError("Workplane sample must be inside its support area")
+    return Sensor(key, (p.x, p.y, z), patch.area, patch.normalize().wkt)
+
+
+def _checked(shape, points, limit):
+    if not 1 <= len(points) <= limit or not isclose(
+        fsum(p.area_m2 for p in points), shape.area, abs_tol=1e-7, rel_tol=1e-10
+    ):
+        raise ValueError("Invalid workplane count or incomplete area coverage")
+    return tuple(points)
+
+
+def world_cells(geometry, height, spacing, *, limit, prefix):
+    """Clip world-axis tiles without stretching edge cells to fit the room bounds."""
+    if not isfinite(spacing) or spacing <= 0:
+        raise ValueError("Expected positive sensor spacing")
+    shape, z = _plane(geometry, height)
+    left, bottom, right, top = shape.bounds
+    x0, x1 = floor(left / spacing), ceil(right / spacing)
+    y0, y1 = floor(bottom / spacing), ceil(top / spacing)
+    if (x1 - x0) * (y1 - y0) > limit:
+        raise ValueError(f"Use wider spacing for at most {limit} annual workplane tiles")
+    points = []
+    for x in range(x0, x1):
+        for y in range(y0, y1):
+            tile = box(x * spacing, y * spacing, (x + 1) * spacing, (y + 1) * spacing)
+            for patch in _areas(shape.intersection(tile)):
+                if patch.area > 1e-10:
+                    points.append(_point(shape, patch, z, f"{prefix}{len(points)}"))
+    return _checked(shape, points, limit)
+
+
 def cells(geometry, height, spacing, *, refined=False):
     """Clip each tile and sample every disconnected component inside it."""
     if not isfinite(spacing) or spacing <= 0:
@@ -82,18 +119,9 @@ def cells(geometry, height, spacing, *, refined=False):
         for col in range(nx):
             tile = box(x + col * dx, y + row * dy, x + (col + 1) * dx, y + (row + 1) * dy)
             for k, patch in enumerate(_areas(shape.intersection(tile)), 1):
-                p = patch.centroid
-                if not patch.contains(p):
-                    p = patch.representative_point()
-                if not shape.contains(p) or not patch.contains(p):
-                    raise ValueError("Workplane sample must be inside its support area")
                 key = f"{code}{row + 1:03d}-{col + 1:03d}-{k}"
-                points.append(Sensor(key, (p.x, p.y, z), patch.area, patch.normalize().wkt))
-    if not 1 <= len(points) <= MAX_POINTS or not isclose(
-        fsum(p.area_m2 for p in points), shape.area, abs_tol=1e-7, rel_tol=1e-10
-    ):
-        raise ValueError("Invalid workplane count or incomplete area coverage")
-    return tuple(points)
+                points.append(_point(shape, patch, z, key))
+    return _checked(shape, points, MAX_POINTS)
 
 
 def rays(points):

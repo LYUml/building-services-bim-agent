@@ -51,7 +51,9 @@ building-services-bim-agent/
 ├── src/bsa/                            Python implementation
 │   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
 │   ├── _workflow/                      Plan validation, execution and review
-│   │   ├── moosas_daylight.py          Paired models and independent daylight replay
+│   │   ├── daylight_cases.py           Shared model and evidence checks
+│   │   ├── moosas_daylight.py          Overcast comparisons and drawings
+│   │   ├── daylight_year.py            Annual comparisons and independent replay
 │   │   ├── glazing_review/             Model-bound glass drawings and study replay
 │   │   └── dwelling_delivery/          Checked residential deliverables
 │   │       ├── layout.py               Survey and design controls
@@ -66,11 +68,13 @@ building-services-bim-agent/
 │   ├── _water/                         Water systems and drainage
 │   ├── _power/                         Electrical calculations and drawings
 │   ├── _lighting/                      Lighting calculations
-│   │   └── daylight_analysis/          Sensor coverage and numerical sensitivity
+│   │   ├── daylight_analysis/          Sensor coverage and numerical sensitivity
+│   │   └── annual_daylight/            Occupancy, hourly metrics and grid checks
 │   ├── _energy/                        Thermal models and energy studies
 │   ├── _simulation/                    Simulation runs and result checks
 │   │   ├── moosas_case/                Thermal, daylight and airflow studies
-│   │   └── moosas_light/               Optical mesh checks and Radiance traces
+│   │   ├── moosas_light/               Optical mesh checks and Radiance traces
+│   │   └── moosas_sun/                 Solar inputs and matrix reconstruction
 │   ├── _bim/                           Model authoring and readback
 │   │   ├── model_adapters/             Application readers and file writers
 │   │   │   ├── revit.py                Saved host observations and linked rooms
@@ -266,6 +270,9 @@ Use `bsa moosas daylight` to verify the actual optical mesh, refine the rays
 and grid, and compare two saved models at the same workplane positions.
 Add a [sheet register](docs/simulation/DAYLIGHT_REVIEW.md#issue-a-daylight-drawing-set) for
 [linked A3 plans](docs/evidence/model-readback/daylight.pdf), DXFs and a point index.
+Use [`bsa moosas daylight-year`](docs/simulation/DAYLIGHT_YEAR.md) to test
+the same windows over 8,760 local hours. Check area fractions, direct
+exposure and sensitivity to the grid and solver settings.
 For [independent EnergyPlus checks](docs/simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation),
 run `bsa moosas install-annual` on a host with Ubuntu 24.04 in WSL.
 Include `--annual` on both commands below to check the actual window geometry,
