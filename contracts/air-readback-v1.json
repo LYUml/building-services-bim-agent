@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BSA design schedule for observed air networks, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "frame",
+    "basis",
+    "flow_tolerance_l_s",
+    "joint_tolerance_m",
+    "size_tolerance_m",
+    "branches",
+    "passages"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bsa.air-readback/1"
+    },
+    "frame": {
+      "$ref": "#/$defs/id"
+    },
+    "basis": {
+      "$ref": "#/$defs/id"
+    },
+    "flow_tolerance_l_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "joint_tolerance_m": {
+      "type": "number",
+      "minimum": 0
+    },
+    "size_tolerance_m": {
+      "type": "number",
+      "minimum": 0
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "supply",
+          "terminal_duties_l_s"
+        ],
+        "properties": {
+          "supply": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mark",
+              "port"
+            ],
+            "properties": {
+              "mark": {
+                "$ref": "#/$defs/id"
+              },
+              "port": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          "terminal_duties_l_s": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "$ref": "#/$defs/id"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "passages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mark",
+          "inlet",
+          "outlet"
+        ],
+        "properties": {
+          "mark": {
+            "$ref": "#/$defs/id"
+          },
+          "inlet": {
+            "$ref": "#/$defs/id"
+          },
+          "outlet": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001F]*\\S[^\\u0000-\\u001F]*$"
+    }
+  }
+}

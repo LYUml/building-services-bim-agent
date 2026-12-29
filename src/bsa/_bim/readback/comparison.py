@@ -1,0 +1,68 @@
+"""Compare identity, connectivity, dimensions and placement after a real file reopen."""
+
+from dataclasses import fields
+from math import dist
+
+from .model import Model
+
+
+class _Differences:
+    def __init__(self, precision):
+        self.precision = precision
+        self.changes = []
+        self.max_error = {}
+
+    def compare(self, key, field, a, b):
+        if a == b:
+            return
+        if isinstance(a, tuple) and isinstance(b, tuple) and len(a) == len(b):
+            if (
+                field in ("origin_m", "axis_m", "loops_m", "normal", "width_axis")
+                and a
+                and type(a[0]) in (int, float)
+            ):
+                self.numeric(key, field, a, b, dist(a, b))
+            else:
+                for i, (x, y) in enumerate(zip(a, b, strict=True)):
+                    self.compare((*key, i), field, x, y)
+        elif type(a) in (float, int) and type(b) in (float, int):
+            self.numeric(key, field, a, b, abs(a - b))
+        else:
+            self.changes.append(dict(object=key, field=field, before=a, after=b))
+
+    def numeric(self, key, field, a, b, error):
+        self.max_error[field] = max(error, self.max_error.get(field, 0))
+        if error > self.precision.get(field, 0.0):
+            self.changes.append(dict(object=key, field=field, before=a, after=b, error=error))
+
+    def objects(self, parent, group, before, after, identity="uid"):
+        old = {getattr(e, identity): e for e in before}
+        new = {getattr(e, identity): e for e in after}
+        for uid in sorted(old.keys() | new.keys()):
+            key = (*parent, group, uid)
+            if uid not in old or uid not in new:
+                self.changes.append(dict(object=key, field="present", before=uid in old, after=uid in new))
+                continue
+            for field in fields(old[uid]):
+                name = field.name
+                left, right = getattr(old[uid], name), getattr(new[uid], name)
+                if name == "ports":
+                    self.objects(key, name, left, right, "id")
+                elif name == "peers":
+                    self.compare(key, name, tuple(sorted(left)), tuple(sorted(right)))
+                else:
+                    self.compare(key, name, left, right)
+
+
+def compare(before: Model, after: Model, *, precision=None):
+    """Tolerances cover serialization only. The separate design check uses project inputs."""
+    result = _Differences(precision or {})
+    result.compare((), "frame", before.frame, after.frame)
+    result.objects((), "elements", before.elements, after.elements)
+    result.objects((), "spaces", before.spaces, after.spaces)
+    return dict(
+        status="changed" if result.changes else "preserved",
+        precision=result.precision,
+        maximum_errors=result.max_error,
+        differences=result.changes,
+    )

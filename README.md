@@ -58,6 +58,8 @@ building-services-bim-agent/
 │   ├── _energy/                        Thermal models and energy studies
 │   ├── _simulation/                    Simulation runs and result checks
 │   ├── _bim/                           Model authoring and readback
+│   │   ├── model_adapters/             Application readers and file writers
+│   │   └── readback/                   Shared model, ports and comparison
 │   ├── _cad/                           Drawings, sheets and native CAD checks
 │   ├── engineering_data/               Project identity and shared results
 │   ├── knowledge/                      Source indexing and retrieval
@@ -121,11 +123,13 @@ A passing integrity check alone cannot approve a design.
 | A new task needs its own plan inputs and results | Add validation rules and an execution handler in the matching discipline files. Add a receipt check when evidence needs replay. Test both valid and rejected inputs. |
 | Codex needs access to a new operation | Expose it in the relevant [MCP tool group](src/bsa/_platform/mcp_tools/) and link the procedure from the appropriate Skill. |
 
-For example, the [airflow check](src/bsa/_air/air_checks.py) compares diffuser
-IDs and flows in L/s. The [Revit review](src/bsa/_workflow/air_design_review.py)
-also traces connections in the reopened model. A future Blender adapter could
-reuse the airflow check after mapping the same inputs. Blender integration and
-native file verification would each need their own tests.
+### Model exchange
+
+[Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
+shared representation of elements, ports and spaces. Revit inspection folders
+and portable JSON use the same [air checks](src/bsa/_air/observed_air.py).
+The [example](examples/model-readback/) includes a separate terminal schedule.
+Conversions reopen the saved file and report field differences and check results.
 
 [Module guide in Chinese](docs/platform/MODULARITY.md) · [Supported workflows](docs/workflow/CANDIDATE_SUPPORT.md) · [HVAC review criteria](.agents/skills/mep-delivery-check/references/air-design.md) · [Upstream source records](docs/REUSE_SURVEY.md)
 

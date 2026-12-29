@@ -34,9 +34,10 @@ assert [row["status"] for row in rows] == ["fail", "fail", "pass", "pass"]
 assert status(rows) == "fail"
 ```
 
-以后其他软件可以提供同单位、同编号的输入，复用这项判断。缺失读数仍为
-`pending`。只有独立的来源、空间、端口和原生文件检查才能支持相应的交付结论。
-本次没有新增 Blender 适配器或改变 Revit 模型处理方式。
+不同软件通过[模型交换接口](../bim/MODEL_EXCHANGE.md)提供构件、端口和空间读数。
+`model_adapters` 负责软件格式，`readback` 负责单位、连接和几何比较，
+`observed_air` 用独立的设计表复核风量，`model_exchange` 负责写出、重开和复查。
+缺失读数仍为 `pending`。转换保真度和工程判断分开记录。
 
 ## 开发时去哪里改
 

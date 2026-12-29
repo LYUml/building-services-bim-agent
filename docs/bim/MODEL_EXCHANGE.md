@@ -1,0 +1,81 @@
+# Model exchange and replay
+
+Use the same model observations with an independent design schedule in every application.
+Each conversion writes a new file, reads the saved result through the target adapter and
+runs the same checks again. An adapter preserves a limited engineering view of a model.
+Always keep the original files.
+
+## Try the example
+
+From the repository root with BSA installed, use fresh output directories.
+
+```powershell
+bsa readback inspect examples/model-readback/model.json --adapter exchange --frame office-local --brief examples/model-readback/duties.json --out runs/inspection
+bsa readback convert examples/model-readback/model.json --adapter exchange --target exchange --frame office-local --brief examples/model-readback/duties.json --out runs/converted
+bsa readback verify examples/model-readback/model.json runs/converted --adapter exchange --target exchange --frame office-local --brief examples/model-readback/duties.json
+```
+
+The [synthetic office](../../examples/model-readback/) has seven elements, twelve ports,
+six joints and one space. The terminals are scheduled at 45 and 55 L/s. Swapping those
+duties leaves the 100 L/s sum unchanged and fails both terminal checks. The values and
+tolerances are fixtures, never project defaults. Omit `--brief` for inventory only.
+Omit `--target` on verification of an inspection.
+
+In Codex use `bsa_read_model`, `bsa_convert_model` and `bsa_verify_model_exchange`.
+Place inputs under the host-selected project and use project-relative paths. Use the
+same source, adapter, frame, target and schedule for verification. Applications,
+runtimes and adapter code are configured by the host.
+
+## Source and target choices
+
+| Adapter | Input | Output | Evidence boundary |
+| --- | --- | --- | --- |
+| `exchange` | [Model JSON](../../contracts/model-readback-v1.json) | `model.json` | External observations. A JSON file alone provides no native reopen evidence. |
+| `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
+
+Use the folder containing exactly one `capture.json` or `reopen.json` with the retained
+files. A bare RVT requires a separate Revit capture. The adapter reads either the air
+design inspection in millimetres and L/s or the standalone services inventory in
+metres and m³/h. Revit element and connector IDs are retained separately from marks.
+An explicitly selected frame names the project coordinates already in use. No automatic
+alignment, axis swap or georeferencing is performed.
+
+## Read the evidence
+
+- `observation.json` is the source projection in metres and L/s. It can be reused as an exchange input.
+- `quality.json` holds source hashes, native IDs, missing fields, duplicate marks,
+  open ports, rejected references, connection gaps and optional air findings.
+- A conversion also produces a model file, `reopened.json`, `reopened-quality.json`
+  and `comparison.json`. Read the field differences and maximum errors. Serialization
+  tolerances only affect the comparison. The air checks retain the project tolerances.
+- `report.json` is written last and binds the results to the selected schedule and
+  files. Verification rereads the sources, reopens the converted file, recomputes
+  the reports and compares hashes. It detects changes against the supplied inputs
+  and retained records. It supplies no independent proof of who created those inputs.
+- `preserved` concerns the recorded fields and checked decisions. A failed design
+  may be preserved exactly. Check `air`, `conversion.air`, evidence gaps and adapter
+  limitations separately. A successful CLI exit indicates completed processing.
+  No result approves engineering delivery.
+
+## Checks and extension points
+
+[Air inputs](../../contracts/air-readback-v1.json) bind a supply mark and port to
+its complete downstream terminal schedule. Keep measured data separate from design
+duties. A missing reading is pending even when an assigned flow exists. Traversal
+requires reciprocal owner and port identities. A spatial coincidence cannot supply a
+missing relationship. Through equipment and accessories require explicit inlet and
+outlet pairs. The review checks branch connectivity, direction, joint position,
+section dimensions, individual duties, the sum and discharge. Rectangular roll can
+only be checked with both width axes. Side taps on a straight duct use an interior
+station and the appropriate face offset. Missing axes or unsupported takeoff geometry
+are reported. These checks do not establish available pressure, complete physical
+geometry, clearances, installed performance or drawing quality.
+
+For another application, first export the [example format](../../examples/model-readback/model.json).
+Use stable `uid` and port `id`, preserve unknowns, express peer IDs in both directions
+and provide the actual frame and units. Alternatively add a trusted adapter implementing
+[Reader and Writer](../../src/bsa/_bim/model_adapters/base.py), register the supported
+directions in [ADAPTERS](../../src/bsa/_bim/model_adapters/__init__.py), update the
+MCP choices and test the native reopen. Keep host imports out of
+[readback](../../src/bsa/_bim/readback/) and [air checks](../../src/bsa/_air/observed_air.py).
+The workflow owns output paths, records and replay.

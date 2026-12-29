@@ -12,6 +12,7 @@ from . import (
     ifc_openings,
     ifc_ports,
     model_cases,
+    model_exchange,
     native_inventory,
     projects,
     pump_recovery,
@@ -26,6 +27,7 @@ from . import (
 # The SDK and the Setup contract audit consume this same ordered registry.
 GROUPS = (
     model_cases,
+    model_exchange,
     storeys,
     field_checks,
     room_hvac,

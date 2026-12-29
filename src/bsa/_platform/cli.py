@@ -193,6 +193,8 @@ def _main(stack):
         s=sub.add_parser(command);s.add_argument("project",type=Path)
         if command=="run": s.add_argument("--out",type=Path,required=True)
     project_cli.configure_workflow(sub)
+    from . import readback_cli
+    readback_cli.configure(sub)
     a=parser.parse_args()
     from . import work_area
     try:
@@ -206,6 +208,8 @@ def _main(stack):
             from . import upstream_tests
             return upstream_tests.run(a.suite, a.source)
         stack.enter_context(work_area.command())
+        if a.command=="readback":
+            return readback_cli.dispatch(a)
         if hasattr(a, "project_handler"):
             return a.project_handler(a)
         if a.command=='coordination':

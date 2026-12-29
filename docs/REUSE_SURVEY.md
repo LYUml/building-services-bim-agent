@@ -5,6 +5,18 @@ capabilities BSA maintains and which need a host. The records below give the sou
 revision or hash, integration decision, checks run and limits of each result.
 See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
+## Model exchange
+
+The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection
+and services receipts, the pinned NetworkX path helper and BSA duty checks.
+The neutral schema, side takeoff projection and comparison are local code. Five
+retained Revit air cases were exported to JSON and independently replayed. Each
+contained 66 elements, 124 ports and 16 rooms. Three met the branch schedule.
+The disconnected and redistributed cases retained their failures. This exercised
+the captured data without opening a new Revit session.
+
+## Engineering records
+
 | Engineering task | Evidence and decisions |
 | --- | --- |
 | [Room layouts, outlets and DX services](research/ROUTED_ROOMS.md) | Outlet coverage, equipment selection, service routes and revisions |

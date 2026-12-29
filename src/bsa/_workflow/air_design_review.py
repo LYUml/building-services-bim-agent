@@ -10,6 +10,7 @@ from .air_design_paths import PhysicalNetwork
 from .air_design_placement import placement, service_gap
 from .delivery import pointer, relative_file
 from .source_refs import file_hash
+from .model_adapters.revit_receipts import read_case as read_case
 
 
 def read(path):
@@ -76,24 +77,6 @@ def brief_inputs(path):
     rules = {mark:service_rule(path.parent,brief.get("service_by_equipment",{}).get(mark,brief.get("service_requirement")))
              for row in rooms.values() for mark in row["equipment"]}
     return brief, duties, rules
-
-
-def read_case(root):
-    root = Path(root).resolve()
-    receipt = read(relative_file(root,"capture.json"))
-    observed = relative_file(root,"reopened.json")
-    if (receipt.get("schema") != "bsa.air-design-capture/1" or receipt.get("saved_closed_reopened") is not True
-            or receipt.get("revit_exit_code") != 0 or file_hash(observed) != receipt["observed_sha256"]):
-        raise ValueError("A completed native reopen receipt matching this observation is required")
-    for key in ("model","link"):
-        if file_hash(relative_file(root,receipt[key])) != receipt[key+"_sha256"]:
-            raise ValueError("The selected saved "+key+" differs from the native observation")
-    data = read(observed)
-    if (data.get("schema") != "bsa.air-design-observation/1" or data.get("action") != "inspect"
-            or data.get("model_modified") is not False or any(data.get(k) != receipt[k] for k in
-            ("model_sha256","link_sha256","application"))):
-        raise ValueError("Expected an unmodified native inspection of the selected RVT and link")
-    return data, receipt
 
 
 def evaluate(brief, duties, rules, data):

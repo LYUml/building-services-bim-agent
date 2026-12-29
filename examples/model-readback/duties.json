@@ -1,0 +1,21 @@
+{
+  "schema": "bsa.air-readback/1",
+  "basis": "Synthetic two-terminal regression fixture. Values and tolerances are test inputs only.",
+  "frame": "office-local",
+  "flow_tolerance_l_s": 0.5,
+  "joint_tolerance_m": 0.001,
+  "size_tolerance_m": 0.0001,
+  "branches": [
+    {
+      "supply": {
+        "mark": "AHU-A",
+        "port": "out"
+      },
+      "terminal_duties_l_s": {
+        "SA-01": 45,
+        "SA-02": 55
+      }
+    }
+  ],
+  "passages": []
+}

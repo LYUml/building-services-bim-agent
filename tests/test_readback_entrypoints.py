@@ -1,0 +1,83 @@
+"""Smoke the public adapters through the actual CLI and typed MCP worker."""
+
+import asyncio
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+import pytest
+from bsa.model_adapters import ADAPTERS
+
+from bsa import workspace
+
+
+@pytest.fixture
+def project(tmp_path, monkeypatch):
+    for name in ("model.json", "duties.json"):
+        shutil.copyfile(workspace.ROOT / "examples/model-readback" / name, tmp_path / name)
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    return tmp_path
+
+
+def test_cli_inspect_verify(project):
+    base = [sys.executable, "-B", "-m", "bsa.cli", "readback"]
+    options = ["--adapter", "exchange", "--frame", "office-local", "--brief", "duties.json"]
+    for action in (["inspect", "model.json", "--out", "review"], ["verify", "model.json", "review"]):
+        completed = subprocess.run(
+            base + action + options, cwd=project, text=True, capture_output=True, timeout=90
+        )
+        assert completed.returncode == 0, completed.stderr
+        summary = json.loads(completed.stdout)
+        assert summary["replayed"] == (action[0] == "verify") and summary["air"] == "pass"
+        assert summary["conversion"] is None and not summary["design_accepted"]
+
+
+def test_live_mcp_worker(project):
+    sdk = pytest.importorskip("mcp")
+    from mcp.client.stdio import stdio_client
+
+    async def check():
+        params = sdk.StdioServerParameters(
+            command=sys.executable,
+            args=["-B", "-m", "bsa.mcp_server"],
+            cwd=str(workspace.ROOT),
+            env=dict(os.environ),
+        )
+        async with stdio_client(params) as streams, sdk.ClientSession(*streams) as session:
+            await session.initialize()
+            definitions = {t.name: t for t in (await session.list_tools()).tools}
+            tool = "bsa_convert_model"
+            properties = definitions[tool].inputSchema["properties"]
+            assert set(properties["adapter"]["enum"]) == set(ADAPTERS)
+            targets = properties["target"].get("enum") or [properties["target"]["const"]]
+            assert set(targets) == {k for k, v in ADAPTERS.items() if v.write}
+            args = dict(source="model.json", adapter="exchange", brief="duties.json", frame="office-local")
+            for untrusted in (
+                dict(blender="model.json"),
+                dict(source="../model.json"),
+                dict(adapter="other"),
+            ):
+                rejected = await session.call_tool(
+                    tool, dict(args, target="exchange", out="rejected") | untrusted
+                )
+                assert rejected.isError
+            assert not (project / "rejected").exists()
+            for name, options in (
+                ("bsa_read_model", dict(out="observed")),
+                (tool, dict(out="converted", target="exchange")),
+                ("bsa_verify_model_exchange", dict(run_dir="converted", target="exchange")),
+            ):
+                response = await session.call_tool(name, dict(args, **options))
+                assert not response.isError, response.content
+                data = response.structuredContent
+                assert data["air"] == "pass" and not data["design_accepted"]
+                assert data["replayed"] == name.startswith("bsa_verify_")
+            (project / "converted" / "comparison.json").write_text("{}")
+            failed = await session.call_tool(
+                "bsa_verify_model_exchange", dict(args, run_dir="converted", target="exchange")
+            )
+            assert failed.isError
+
+    asyncio.run(check())
