@@ -2,14 +2,60 @@
 
 from typing import Any, Literal
 
+from ..model_adapters import ADAPTERS, TARGETS
 from .session import READ, WRITE, Session
 
-Source = Literal["exchange", "dxf", "moosas", "blender", "ifc", "revit"]
-Target = Literal["exchange", "dxf", "moosas", "blender", "ifc"]
+Source = Literal[*ADAPTERS]
+Target = Literal[*TARGETS]
 
 
 def register(server, host: Session):
     local, invoke = host.local, host.invoke
+
+    @server.tool(annotations=READ)
+    def bsa_model_formats() -> dict[str, Any]:
+        """List registered input and output formats, projection limits and local dependencies."""
+        return invoke("bsa.model_adapters.catalogue.formats")
+
+    @server.tool(annotations=WRITE)
+    def bsa_export_model_set(
+        source: str,
+        out: str,
+        targets: list[Target],
+        frame: str,
+        adapter: Source | None = None,
+        brief: str | None = None,
+    ) -> dict[str, Any]:
+        """Read one selected model once and verify each requested output. Check complete and individual results."""
+        return invoke(
+            "bsa.model_conversion.run",
+            local(source),
+            local(out),
+            targets=targets,
+            frame=frame,
+            adapter=adapter,
+            brief=local(brief) if brief is not None else None,
+        )
+
+    @server.tool(annotations=READ)
+    def bsa_verify_model_set(
+        source: str,
+        run_dir: str,
+        targets: list[Target],
+        frame: str,
+        adapter: Source | None = None,
+        brief: str | None = None,
+    ) -> dict[str, Any]:
+        """Reopen and verify a complete model conversion set from the original selected inputs."""
+        return invoke(
+            "bsa.model_conversion.verify",
+            local(source),
+            local(run_dir),
+            targets=targets,
+            frame=frame,
+            adapter=adapter,
+            brief=local(brief) if brief is not None else None,
+        )
 
     @server.tool(annotations=WRITE)
     def bsa_read_model(

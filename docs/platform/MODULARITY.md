@@ -38,6 +38,10 @@ assert status(rows) == "fail"
 `model_adapters` 负责软件格式，`readback` 负责单位、连接和几何比较，
 `observed_air` 用独立的设计表复核风量，`model_exchange` 负责写出、重开和复查。
 缺失读数仍为 `pending`。转换保真度和工程判断分开记录。
+在 [ADAPTERS](../../src/bsa/_bim/model_adapters/__init__.py) 中声明每种格式能读、
+能写的内容和依赖。命令行、MCP 和格式清单都使用这个注册表。
+[`bsa convert`](../bim/MODEL_EXCHANGE.md#file-converter) 对一个输入只读一次，
+每种输出单独保存、重开和核对。单文件复核与多格式转换共享 `exchange_session`。
 生成[单层送风协调图](../bim/MODEL_EXCHANGE.md#coordination-plan)时，`plan_review`
 读取同一份模型和复核结果，`model_plan` 分别负责图元、避让、明细表和 PDF。
 图纸上的设计值关联独立设计表，模型读数保留构件编号。
@@ -132,8 +136,7 @@ assert status(rows) == "fail"
 
 ## 后续边界
 
-- [风管路径](../../src/bsa/_bim/air_design_paths.py) 与 [机房系统](../../src/bsa/plant/continuity.py)
-  分别读取 `ports/peers` 和 `connectors/references`。在接入新宿主前，仍需对齐对象标识、
-  方向、互连证据、长度和风量单位。
+- [Revit 适配器](../../src/bsa/_bim/model_adapters/revit.py) 已将两类保存记录投影到同一模型。
+  宿主特有的机房验收、风压计算和设计修改仍保留原生证据流程。
 - [机房报告](../../src/bsa/plant/routed_report.py) 的章节生成仍集中在一起。
   后续拆分时需比较图表、计算结果和最终页面。

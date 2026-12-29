@@ -11,16 +11,53 @@ from .base import Adapter, Host, Observation
 
 ADAPTERS = MappingProxyType(
     {
-        "exchange": Adapter(exchange.read, ".json", exchange.write),
-        "dxf": Adapter(dxf.read, ".dxf", dxf.write, dxf.PRECISION),
-        "blender": Adapter(blender.read, ".blend", blender.write, blender.PRECISION),
-        "ifc": Adapter(ifc.read, ".ifc", ifc.write, ifc.PRECISION),
-        "moosas": Adapter(
-            moosas.read, ".moosas.json", moosas.write, projection=moosas.compare, extra_inputs=(".xml",)
+        "exchange": Adapter(
+            exchange.read,
+            ".json",
+            exchange.write,
+            description="BSA model observations in metres and L/s, including unresolved connections.",
         ),
-        "revit": Adapter(revit.read, None),
+        "dxf": Adapter(
+            dxf.read,
+            ".dxf",
+            dxf.write,
+            dxf.PRECISION,
+            modules=("ezdxf", "shapely"),
+            description="Tagged 3D CAD model. Untagged linear A-ROOM outlines carry space geometry only.",
+        ),
+        "blender": Adapter(
+            blender.read,
+            ".blend",
+            blender.write,
+            blender.PRECISION,
+            description="Tagged metric BSA scene. Requires an installed Blender executable.",
+            host_check=blender.executable,
+        ),
+        "ifc": Adapter(
+            ifc.read,
+            ".ifc",
+            ifc.write,
+            ifc.PRECISION,
+            description="Read IFC2X3 or IFC4. Write IFC4 distribution objects, ports and supported space bodies.",
+            modules=("ifcopenshell", "numpy", "manifold3d", "shapely"),
+        ),
+        "moosas": Adapter(
+            moosas.read,
+            ".moosas.json",
+            moosas.write,
+            projection=moosas.compare,
+            extra_inputs=(".xml",),
+            description="Closed rooms only. Keep the room folder or the companion GEO beside the native XML.",
+            modules=("defusedxml", "networkx", "scipy", "shapely", "numpy"),
+        ),
+        "revit": Adapter(
+            revit.read,
+            None,
+            description="Saved Revit capture folder with retained native files. Raw RVT requires a separate Revit capture.",
+        ),
     }
 )
+TARGETS = tuple(key for key, adapter in ADAPTERS.items() if adapter.write)
 
 
 def read_model(adapter: str, source, *, frame: str, host: Host | None = None) -> Observation:
@@ -31,7 +68,7 @@ def read_model(adapter: str, source, *, frame: str, host: Host | None = None) ->
     if not workspace.allowed(path) or not path.exists():
         raise ValueError("Select an existing project model or readback folder")
     if reader.extension:
-        allowed = (reader.extension, *reader.extra_inputs)
+        allowed = reader.inputs
         if not path.is_file() or not path.name.lower().endswith(allowed):
             raise ValueError("Expected a model ending in " + " or ".join(allowed))
     before = file_hash(path) if path.is_file() else None

@@ -11,7 +11,7 @@ def write(model, target, *, host):
         raise ValueError("MOOSAS room conversion requires at least one bounded space")
     spaces = sorted(model.spaces, key=lambda s: s.uid)
     rooms = [source_room(i, space) for i, space in enumerate(spaces, 1)]
-    results = recognise(rooms, target.parent / "rooms")
+    results = recognise(rooms, target.parent / "rooms", portable=True)
     entries = []
     for s, row in zip(spaces, results, strict=True):
         ids = hashes(target.parent, row["id"], row["interior_rings"])

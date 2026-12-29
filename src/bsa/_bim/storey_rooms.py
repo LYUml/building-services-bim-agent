@@ -49,7 +49,7 @@ def envelope(room):
     return shape, ("\n".join(lines)+"\n").encode(), floor, height
 
 
-def recognise(rooms, out):
+def recognise(rooms, out, *, portable=False):
     out = Path(out)
     out.mkdir(parents=True,exist_ok=False)
     results = []
@@ -69,7 +69,8 @@ def recognise(rooms, out):
             gross = dict(room,loops_mm=[exterior],area_m2=Polygon(shape.exterior).area)
             gross_surface = directory/"outer-shell.geo"
             gross_surface.write_bytes(envelope(gross)[1])
-        report = room_recognition.run(gross_surface,directory/"recognition",interior_rings=True,single_enclosure=True)
+        report = room_recognition.run(gross_surface,directory/"recognition",interior_rings=True,
+                                      single_enclosure=True,portable=portable)
         if report["execution"] != "completed" or not report["saved_reload_matches"] or len(report["spaces"]) != 1:
             raise ValueError("MOOSAS could not reconstruct room "+room["number"]+" from "+str(surface))
         space = report["spaces"][0]

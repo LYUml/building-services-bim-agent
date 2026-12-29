@@ -90,6 +90,13 @@ missing roll. Three schedules and their paths passed with geometry pending.
 The disconnected and redistributed controls still failed. These more specific
 results supersede the earlier aggregate verdicts on the same captures.
 
+One conversion session now feeds multiple registered writers. A CLI run on
+the public office saved and reopened IFC, Blender, DXF, JSON and MOOSAS with
+the expected projections, then replayed all five formats. Another test
+with a missing Blender executable retained the verified DXF and returned an
+incomplete result. Portable MOOSAS outputs omit installation-specific probe
+and diagnostic files. The standalone recognition workflow keeps its logs.
+
 ### Coordination sheet template
 
 Reviewed the [ArchSD BIM Guide for Building Services Installation, version 3.1](https://www.archsd.gov.hk/media/reports/practices-and-guidelines/BIM-guides/BIM_Guide_for_BS_Installation_Version_3.1_FINAL.pdf),

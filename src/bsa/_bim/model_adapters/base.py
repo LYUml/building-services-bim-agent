@@ -1,5 +1,6 @@
 """Trusted reader/writer interface. Adapter choice is never loaded from a document."""
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -42,3 +43,10 @@ class Adapter:
     precision: dict[str, float] = field(default_factory=dict)
     projection: Projection | None = None
     extra_inputs: tuple[str, ...] = ()
+    description: str = field(kw_only=True)
+    modules: tuple[str, ...] = ()
+    host_check: Callable[[Host], Path] | None = None
+
+    @property
+    def inputs(self):
+        return (self.extension, *self.extra_inputs) if self.extension else ()

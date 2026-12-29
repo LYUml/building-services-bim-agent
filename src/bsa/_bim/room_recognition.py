@@ -3,6 +3,7 @@ import argparse
 from contextlib import redirect_stderr, redirect_stdout
 from importlib.metadata import version
 import json
+import os
 from pathlib import Path
 import traceback
 
@@ -25,7 +26,7 @@ def spaces(model, *, interior_rings=False):
     return sorted(rows, key=lambda row: row["id"])
 
 
-def run(source, out, *, interior_rings=False, single_enclosure=False):
+def run(source, out, *, interior_rings=False, single_enclosure=False, portable=False):
     source, out = Path(source).resolve(), Path(out).resolve()
     if not workspace.allowed(source) or not workspace.intake_output(out) or source.suffix.lower() != ".geo":
         raise ValueError("Select project GEO surfaces and a new project output")
@@ -38,7 +39,9 @@ def run(source, out, *, interior_rings=False, single_enclosure=False):
     report = dict(implementation="bsa.moosas", upstream_commit=manifest["commit"], inputs=inputs,
                   execution="failed", spaces=[], simulation_executed=False, design_accepted=False,
                   point_grid_m=1e-9, saved_reload_matches=False)
-    with (out / "worker.log").open("w", encoding="utf-8") as log, redirect_stdout(log), redirect_stderr(log):
+    # The portable file exchange must not carry local installation or project paths.
+    log_path = Path(os.devnull) if portable else out / "worker.log"
+    with log_path.open("w", encoding="utf-8") as log, redirect_stdout(log), redirect_stderr(log):
         try:
             from .moosas.model import MoosasModel
             from .moosas.transform.pipeline import transform
@@ -82,7 +85,8 @@ def run(source, out, *, interior_rings=False, single_enclosure=False):
     if any(digest(Path(path)) != sha for path, sha in inputs.items()):
         raise ValueError("Room geometry or implementation changed during recognition")
     report["artifacts"] = {p.name: digest(p) for p in out.iterdir() if p.is_file()}
-    (out / "probe.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+    if not portable:
+        (out / "probe.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
     return report
 
 

@@ -5,10 +5,27 @@ from pathlib import Path
 
 
 def configure(sub):
-    from .model_adapters import ADAPTERS
+    from .model_adapters import ADAPTERS, TARGETS
+
+    conversion = sub.add_parser(
+        "convert", help="Convert a model to one or more formats and verify saved outputs"
+    )
+    conversion.add_argument("source", type=Path)
+    conversion.add_argument(
+        "--from", dest="adapter", choices=list(ADAPTERS), help="Override input extension detection"
+    )
+    conversion.add_argument("--to", dest="targets", nargs="+", choices=TARGETS, required=True)
+    conversion.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
+    conversion.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
+    conversion.add_argument("--blender", type=Path, help="Trusted absolute Blender executable")
+    output = conversion.add_mutually_exclusive_group(required=True)
+    output.add_argument("--out", type=Path, help="Fresh project folder")
+    output.add_argument("--verify", type=Path, help="Existing output folder to replay without writing")
 
     group = sub.add_parser("readback", help="Inspect, convert and replay saved model evidence")
     actions = group.add_subparsers(dest="readback_command", required=True)
+    catalogue = actions.add_parser("formats", help="List model formats and check installed dependencies")
+    catalogue.add_argument("--blender", type=Path)
     for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
         parser = actions.add_parser(action)
         parser.add_argument("source", type=Path)
@@ -21,9 +38,7 @@ def configure(sub):
             "--blender", type=Path, help="Trusted absolute Blender executable, also settable as BSA_BLENDER"
         )
         if action in ("convert", "verify"):
-            parser.add_argument(
-                "--target", choices=[k for k, v in ADAPTERS.items() if v.write], required=action == "convert"
-            )
+            parser.add_argument("--target", choices=TARGETS, required=action == "convert")
         if action in ("verify", "verify-plan"):
             parser.add_argument("run_dir", type=Path)
         else:
@@ -31,6 +46,26 @@ def configure(sub):
 
 
 def dispatch(args):
+    if args.command == "convert":
+        from . import model_conversion
+
+        operation = model_conversion.verify if args.verify else model_conversion.run
+        result = operation(
+            args.source,
+            args.verify or args.out,
+            adapter=args.adapter,
+            targets=args.targets,
+            frame=args.frame,
+            brief=args.brief,
+            blender=args.blender,
+        )
+        print(json.dumps(result, indent=2))
+        return 0 if result["complete"] else 2
+    if args.readback_command == "formats":
+        from .model_adapters.catalogue import formats
+
+        print(json.dumps(formats(blender=args.blender), indent=2))
+        return 0
     from . import model_exchange, plan_review
 
     plan = args.readback_command in ("plan", "verify-plan")

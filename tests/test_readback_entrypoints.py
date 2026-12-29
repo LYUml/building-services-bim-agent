@@ -54,6 +54,8 @@ def test_live_mcp_worker(project):
             assert set(properties["adapter"]["enum"]) == set(ADAPTERS)
             targets = properties["target"].get("enum") or [properties["target"]["const"]]
             assert set(targets) == {k for k, v in ADAPTERS.items() if v.write}
+            catalog = await session.call_tool("bsa_model_formats", {})
+            assert not catalog.isError and set(catalog.structuredContent["formats"]) == set(ADAPTERS)
             args = dict(source="model.json", adapter="exchange", brief="duties.json", frame="office-local")
             for untrusted in (
                 dict(blender="model.json"),
@@ -69,6 +71,8 @@ def test_live_mcp_worker(project):
                 ("bsa_read_model", dict(out="observed")),
                 (tool, dict(out="converted", target="exchange")),
                 ("bsa_verify_model_exchange", dict(run_dir="converted", target="exchange")),
+                ("bsa_export_model_set", dict(out="multi", targets=["exchange", "dxf"])),
+                ("bsa_verify_model_set", dict(run_dir="multi", targets=["dxf", "exchange"])),
             ]
             if all(importlib.util.find_spec(pkg) for pkg in ("shapely", "reportlab", "pypdf")):
                 operations.extend(
@@ -83,6 +87,8 @@ def test_live_mcp_worker(project):
                 data = response.structuredContent
                 assert data["air"] == "pass" and not data["design_accepted"]
                 assert data["replayed"] == name.startswith("bsa_verify_")
+                if name.endswith("_set"):
+                    assert data["complete"] and data["targets"]["dxf"]["status"] == "preserved"
             (project / "converted" / "comparison.json").write_text("{}")
             failed = await session.call_tool(
                 "bsa_verify_model_exchange", dict(args, run_dir="converted", target="exchange")

@@ -127,6 +127,14 @@ A passing integrity check alone cannot approve a design.
 
 ### Model exchange
 
+Run `bsa readback formats` to check the adapters available on this machine. Export
+one or more formats from a single model and replay the saved outputs.
+
+```powershell
+bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --out runs/office
+bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/office
+```
+
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,
 IFC, tagged DXF and Blender files and portable JSON use the same

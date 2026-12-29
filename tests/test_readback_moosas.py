@@ -64,6 +64,7 @@ def test_native_xml_bundle_replay_and_room_shaft(tmp_path, monkeypatch):
     result = model_exchange.run(source, root, **options)
     assert result["air"] == "pass" and result["conversion"]["air"] == "not_applicable"
     assert result["conversion"]["status"] == "spaces_only"
+    assert not list(root.rglob("probe.json")) and not list(root.rglob("worker.log"))
     assert model_exchange.verify(source, root, **options)["replayed"]
     diff = load_json(root / "comparison.json")
     assert diff["omitted"] == {"elements": 7, "ports": 12}

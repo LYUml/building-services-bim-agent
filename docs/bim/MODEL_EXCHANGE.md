@@ -5,6 +5,45 @@ Each conversion writes a new file, reads the saved result through the target ada
 runs the same checks again. An adapter preserves a limited engineering view of a model.
 Always keep the original files.
 
+## File converter
+
+```powershell
+bsa readback formats
+bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --out runs/exports
+bsa convert examples/model-readback/model.json --to ifc dxf moosas --frame office-local --brief examples/model-readback/duties.json --verify runs/exports
+```
+
+Put all desired formats after `--to`. Add `blender` when Blender is installed.
+The converter selects the source by the longest registered file suffix or by
+a single Revit receipt in a folder. Override it with `--from` when needed. The
+selected reader validates content. Only use trusted files. Name the actual
+project frame and retain the original model and any separate duty schedule.
+
+```text
+exports/
+├── observation.json        One set of source fields for all writers
+├── quality.json            Inventory and optional source air checks
+├── ifc/model.ifc           IFC4 exchange
+├── dxf/model.dxf           3D CAD model
+├── moosas/
+│   ├── model.moosas.json   Room manifest
+│   └── rooms/              Associated geometry and recognized pairs
+└── conversion.json         Per-format outcomes and file hashes
+```
+
+Each output directory also has `reopened.json`, `reopened-quality.json` and
+`comparison.json` after a successful read. The converter keeps independent
+results if a target cannot run. A failed or changed target sets `complete` to
+`false` and the CLI exits with code 2. Fix the problem and use a fresh directory.
+Verify a complete set with the same original arguments. The MOOSAS projection
+is complete only for rooms. Inspect omissions and geometry checks before analysis.
+The inventory reports whether dependencies were found. Only a real read or
+write can test a particular file and host.
+
+The corresponding Codex tools are `bsa_model_formats`, `bsa_export_model_set`
+and `bsa_verify_model_set`. The CLI and MCP obtain format choices from the same
+registry. An input document cannot install a reader or select an executable.
+
 ## Try the example
 
 From the repository root with BSA installed, use fresh output directories.
@@ -260,7 +299,7 @@ For another application, first export the [example format](../../examples/model-
 Use stable `uid` and port `id`, preserve unknowns, express peer IDs in both directions
 and provide the actual frame and units. Alternatively add a trusted adapter implementing
 [Reader and Writer](../../src/bsa/_bim/model_adapters/base.py), register the supported
-directions in [ADAPTERS](../../src/bsa/_bim/model_adapters/__init__.py), update the
-MCP choices and test the native reopen. Keep host imports out of
+directions and dependencies in [ADAPTERS](../../src/bsa/_bim/model_adapters/__init__.py)
+and test the native reopen. Keep host imports out of
 [readback](../../src/bsa/_bim/readback/) and [air checks](../../src/bsa/_air/observed_air.py).
 The workflow owns output paths, records and replay.

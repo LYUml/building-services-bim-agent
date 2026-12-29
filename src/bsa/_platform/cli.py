@@ -208,7 +208,7 @@ def _main(stack):
             from . import upstream_tests
             return upstream_tests.run(a.suite, a.source)
         stack.enter_context(work_area.command())
-        if a.command=="readback":
+        if a.command in ("readback", "convert"):
             return readback_cli.dispatch(a)
         if hasattr(a, "project_handler"):
             return a.project_handler(a)
