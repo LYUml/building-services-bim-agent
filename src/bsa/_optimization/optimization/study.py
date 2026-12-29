@@ -114,7 +114,7 @@ def _summary(result, replayed):
 
 def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw=None, energyplus=None,
              optics=None, ies=None, radiance_bin=None):
-    from .report import render
+    from .report import matches, render
 
     files = _inputs(problem, model, annual, epw, energyplus, optics, ies)
     root = Path(folder).resolve()
@@ -139,6 +139,14 @@ def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw
     else:
         root.mkdir(parents=True, exist_ok=False)
     ledger = root / "search.json"
+    report = root / "report.html"
+    if verify:
+        saved_result = load_json(ledger)
+        recorded_map = load_json(root / "factorization.json") if share else None
+        if not matches(report.read_bytes(), saved_result, recorded_map):
+            if share:
+                raise ValueError("Changed optimization report or factorization assignments")
+            raise ValueError("Changed optimization report")
 
     def evaluate(uid, choices):
         try:
@@ -175,15 +183,13 @@ def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw
                 _same(trial["metrics"], row["metrics"], "replay metrics")
                 if not verify:
                     replayed += 1
-    report = root / "report.html"
-    html = render(result, mapping).encode("utf-8")
     if verify:
-        _same(load_json(ledger), result, "search history or front")
-        if report.read_bytes() != html:
+        _same(saved_result, result, "search history or front")
+        if not matches(report.read_bytes(), result, mapping):
             raise ValueError("Changed optimization report")
     else:
         dump_json(ledger, result)
-        report.write_bytes(html)
+        report.write_bytes(render(result, mapping).encode("utf-8"))
     _same({k: file_hash(v) for k, v in files.items()}, sources, "input during study")
     receipt = dict(inputs=sources, artifacts=_manifest(root))
     if verify:

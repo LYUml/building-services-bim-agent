@@ -32,6 +32,35 @@ def project(tmp_path, monkeypatch):
     return tmp_path
 
 
+def test_direct_report_compatibility_is_exact_and_checked_before_solver_replay(project, monkeypatch):
+    from bsa.optimization import report
+
+    src, model, out = project / "problem.json", project / "model.json", project / "out"
+    study.run(src, out, model=model)
+    data = load_json(out / "search.json")
+    raw = Path(report.__file__).with_name("report.html").read_text(encoding="utf8")
+    legacy = raw.replace("<!--study-->", json.dumps(data, separators=(",", ":"), sort_keys=True)
+                         .replace("<", r"\u003c")).encode("utf8")
+    assert not report.matches(legacy, data, dict(assignments={"a": "b"}, counts={}))
+    assert legacy != (out / "report.html").read_bytes()
+
+    def issue(copy):
+        page, receipt = out / "report.html", out / "manifest.json"
+        page.write_bytes(copy)
+        saved = load_json(receipt)
+        saved["artifacts"]["report.html"] = file_hash(page)
+        receipt.write_text(json.dumps(saved))
+
+    issue(legacy)
+    assert study.verify(src, out, model=model)["recalculated_count"] == 6
+    assert (out / "report.html").read_bytes() == legacy
+    monkeypatch.setattr(study, "evaluation", lambda *args, **kwargs: pytest.fail("Unexpected solver replay"))
+    for altered in (legacy.replace(b"/* shared links */", b""), legacy + b" ", legacy.replace(b"C00001", b"C00005")):
+        issue(altered)
+        with pytest.raises(ValueError, match="Changed optimization report"):
+            study.verify(src, out, model=model)
+
+
 def test_round_trip_and_tamper(project):
     src, model, out = project / "problem.json", project / "model.json", project / "out"
     before = file_hash(model)
