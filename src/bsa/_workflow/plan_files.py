@@ -61,15 +61,9 @@ def draw(root, stem, spec, bar, placements, verify, *, layers, inspect_geometry=
 
 
 def write_or_check(root, name, data, verify):
-    if verify:
-        path = artifact(root, name)
-        if data != path.read_bytes():
-            raise ValueError("Regenerated drawing set differs at " + name)
-    else:
-        path = root / name
-        with path.open("xb") as stream:
-            stream.write(data)
-    return file_hash(path)
+    from . import exchange_files
+
+    return exchange_files.write_or_check(root, name, data, verify, label="drawing set")
 
 
 def bind(root, title, entries, verify, *, links=()):

@@ -28,3 +28,15 @@ def record(root, name, data, verify):
         path = root / name
         dump_json(path, data)
     return file_hash(path)
+
+
+def write_or_check(root, name, data, verify, *, label="model exchange"):
+    if verify:
+        path = artifact(root, name)
+        if data != path.read_bytes():
+            raise ValueError(f"Regenerated {label} differs at " + name)
+    else:
+        path = root / name
+        with path.open("xb") as stream:
+            stream.write(data)
+    return file_hash(path)

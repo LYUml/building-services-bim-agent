@@ -29,6 +29,8 @@ In Codex, check `bsa_moosas_status`. Use `bsa_run_moosas_study` with project
 paths for `source`, `scenario` and `out`, and the actual `frame`. Pass the same
 inputs and `run_dir` to `bsa_verify_moosas_study`. A successful replay confirms
 reproduction of the computations. Review the warnings in `study.json`.
+Use the [separate daylight review](DAYLIGHT_REVIEW.md) to test grid and ray
+sensitivity before comparing window positions or reporting a lighting gain.
 
 ## Measure the glass in the model
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def main():
-    if sys.argv[1:] != ["run"]:
+    if sys.argv[1:] not in (["run"], ["daylight"]):
         raise ValueError("Expected a MOOSAS study request")
     # Embedded CPython excludes the script folder. Add only the trusted module
     # directory beside this entry point, never the working or project directory.
@@ -21,13 +21,16 @@ def main():
     inputs, case, site = data["geometry"], data["scenario"], data["weather"]
     model = geometry.prepare(job, case, inputs, output)
     weather = load_epw(str(job / "climate.epw"), str(job / "weather"))
-    zone, energy = thermal.run(model, weather, inputs, output)
-    results = dict(
-        thermal=energy,
-        daylight=daylight.run(model, weather, site, case, inputs, output),
-        airflow=airflow.run(model, case, inputs, output),
-        idf=idf.export(model, case, inputs, site, output, zone),
-    )
+    if sys.argv[1] == "daylight":
+        results = daylight.run(model, weather, site, case, inputs, output, retain=True)
+    else:
+        zone, energy = thermal.run(model, weather, inputs, output)
+        results = dict(
+            thermal=energy,
+            daylight=daylight.run(model, weather, site, case, inputs, output),
+            airflow=airflow.run(model, case, inputs, output),
+            idf=idf.export(model, case, inputs, site, output, zone),
+        )
     with (job / "result.json").open("x", encoding="utf8") as f:
         json.dump(results, f, sort_keys=True, allow_nan=False)
 

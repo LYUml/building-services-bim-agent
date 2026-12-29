@@ -98,6 +98,15 @@ engine installed, pass `annual=true` to both tools. Check the separate
 `energyplus` completion, warning list, geometry, schedule differences and
 ideal thermal loads. Keep sizing and professional approval pending.
 
+## Before comparing daylight options
+
+Use `bsa_review_moosas_daylight` and `bsa_verify_moosas_daylight` with
+the frame, source, scenario and a separate numerical settings document.
+Read `docs/simulation/DAYLIGHT_REVIEW.md`. Use `compare` for another
+measured model of the same room. Inspect optical coverage, raw channels,
+cell areas, changes in both point orders and the reason for each HOLD.
+Keep single-sky results separate from annual and electric-lighting claims.
+
 ## From measured panes to drawings
 
 Use `bsa_create_glazing_set` with a saved `source`, verified `frame`, a new

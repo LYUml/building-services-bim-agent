@@ -10,7 +10,25 @@ from MoosasPy.simulation.radiation import RadianceRunner, RadianceSky
 from shapely import Point, from_wkt
 
 
-def run(model, weather, metadata, scenario, geometry, output):
+def _retain(model, result, folder, output):
+    from MoosasPy.simulation.radiation.scene import _daylight_scene
+
+    # Ask the same installed exporter for its optical records. Require its
+    # geometry to be the actual suffix passed to oconv, including materials.
+    body, optics = _daylight_scene(model)
+    scene = (folder / "model.rad").read_text(encoding="ascii")
+    if not body or not scene.endswith(body):
+        raise ValueError("Optical records do not describe the executed Radiance scene")
+    for name, text in (
+        ("model.rad", scene),
+        ("grid.input", (folder / "grid.input").read_text(encoding="ascii")),
+        ("native.rgb", result.commands[-1].stdout),
+    ):
+        (output / name).write_text(text, encoding="ascii", newline="\n")
+    return dict(optics=optics, arguments=list(RadianceRunner._RTRACE_ARGUMENTS))
+
+
+def run(model, weather, metadata, scenario, geometry, output, *, retain=False):
     settings = scenario["daylight"]
     reference = settings["diffuse_horizontal_lux"]
     sky = RadianceSky(
@@ -62,4 +80,5 @@ def run(model, weather, metadata, scenario, geometry, output):
         maximum_lux=max(values),
         daylight_factor_percent=100 * fmean(values) / reference,
         warnings=list(result.warnings),
+        **(_retain(model, result, folder, output) if retain else {}),
     )

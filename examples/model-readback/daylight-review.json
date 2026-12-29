@@ -1,0 +1,8 @@
+{
+  "schema": "bsa.daylight-review/1",
+  "basis": "Numerical sensitivity test for one synthetic office under the stated overcast sky. Tolerances are illustrative and carry no regulatory or design authority.",
+  "profile": "review",
+  "coarse_spacing_m": 0.5,
+  "max_mean_relative_change": 0.01,
+  "max_point_relative_change": 0.05
+}

@@ -1,9 +1,17 @@
 ---
 name: mep-lighting-analysis
-description: Run scoped IES-backed Radiance illuminance calculations and reconcile saved native lighting results with reported task-area, uniformity and glare claims.
+description: Check measured daylight models and ray or grid sensitivity, run scoped IES-backed Radiance calculations and reconcile saved native lighting results with task-area, uniformity and glare claims.
 ---
 
 # Lighting analysis
+
+For a single-room overcast study, follow
+`../mep-ifc-authoring/references/model-exchange.md` and
+`docs/simulation/DAYLIGHT_REVIEW.md`. Check the native optical mesh,
+sensor coverage and numerical sensitivity before comparing windows.
+Use `bsa_review_moosas_daylight` and `bsa_verify_moosas_daylight`.
+Keep HOLD reasons even after a successful replay. Electric lighting
+and annual daylight require their own inputs and checks.
 
 For a saved native lighting study, reconcile report claims to named evaluation
 surfaces, their geometry and exclusion rules, and the actual exported tables.

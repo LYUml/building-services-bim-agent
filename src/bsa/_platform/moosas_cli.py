@@ -22,20 +22,40 @@ def configure(sub):
     actions.add_parser("annual-status", help="Inspect the optional EnergyPlus 26.1 files")
 
     study = actions.add_parser("study", help="Run or replay a single-zone MOOSAS study")
-    study.add_argument("source", type=Path)
-    study.add_argument("--scenario", required=True, type=Path, help="Separate study assumptions JSON")
-    study.add_argument("--frame", required=True)
-    study.add_argument("--epw", type=Path, help="Explicit local weather for a project_epw scenario")
-    study.add_argument("--blender", type=Path)
+    daylight = actions.add_parser("daylight", help="Audit overcast light levels and compare measured glazing")
+    daylight.add_argument("--settings", type=Path, required=True, help="Numerical review settings JSON")
+    daylight.add_argument("--compare", type=Path, help="An alternative model with the same room and panes")
+    for command in (study, daylight):
+        command.add_argument("source", type=Path)
+        command.add_argument("--scenario", required=True, type=Path, help="Separate study assumptions JSON")
+        command.add_argument("--frame", required=True)
+        command.add_argument("--epw", type=Path, help="Explicit local weather for a project_epw scenario")
+        command.add_argument("--blender", type=Path)
+        destination = command.add_mutually_exclusive_group(required=True)
+        destination.add_argument("--out", type=Path, help="Create a new study directory")
+        destination.add_argument("--verify", type=Path, help="Independently rerun a saved study")
     study.add_argument(
         "--annual", action="store_true", help="Run and verify the generated IDF with the Ubuntu 26.1 engine"
     )
-    destination = study.add_mutually_exclusive_group(required=True)
-    destination.add_argument("--out", type=Path, help="Create a new study directory")
-    destination.add_argument("--verify", type=Path, help="Independently rerun a saved study")
 
 
 def dispatch(args):
+    if args.moosas_command == "daylight":
+        from . import moosas_daylight
+
+        action = moosas_daylight.verify if args.verify else moosas_daylight.run
+        report = action(
+            args.source,
+            args.scenario,
+            args.settings,
+            args.verify or args.out,
+            frame=args.frame,
+            epw=args.epw,
+            blender=args.blender,
+            compare=args.compare,
+        )
+        print(json.dumps(report, indent=2))
+        return 0
     if args.moosas_command == "study":
         from . import moosas_study
 

@@ -848,3 +848,40 @@ room name. The shifted east pane returned 2.325 m and 2.075 m offsets.
 The [regressions](../tests/test_glazing_set.py) include stacked panes,
 continuation links, altered dimensions and changed files with refreshed
 hashes. The checks cover model consistency and PDF review only.
+
+## Measured daylight and numerical sensitivity
+
+BSA's [electric lighting](../src/bsa/_lighting/lighting.py) consumes IES
+sources and explicit fitting positions. The new daylight check instead
+reuses the [room and glass contract](bim/MODEL_EXCHANGE.md#net-glass),
+the single-zone RDF exporter and the verified MOOSAS installation.
+The [MOOSAS runner](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/radiation/runner.py)
+and [optical exporter](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/simulation/radiation/scene.py)
+remain unmodified in the pinned host. The new
+[adapter](../src/bsa/_simulation/moosas_light/) checks the geometry
+actually sent to Radiance and runs only fixed profiles locally. The
+[grid and comparison code](../src/bsa/_lighting/daylight_analysis/) is
+independent of the native host. No new third-party code is bundled.
+The [Radiance material description](https://radsite.lbl.gov/radiance/refer/refman.pdf#page=9),
+[sky arguments](https://radsite.lbl.gov/radiance/man_html/gensky.1.html)
+and [irradiance options](https://radsite.lbl.gov/radiance/man_html/rtrace.1.html)
+inform the file checks and isolated repeats.
+
+The original and displaced [SKP fixture](../tests/fixtures/sketchup_glazing.py)
+each yielded 28 optical triangles, 176.16 m² of opaque surface and 3.84 m²
+of clear glass. The recovered normal transmittance agreed with the assumed
+0.70 within 0.000001. Reversing the fine sensor sequence changed the mean
+of the baseline by only 0.0764 lx but changed one point by about 19%.
+The [paired review](simulation/DAYLIGHT_REVIEW.md#reproduced-example)
+kept a HOLD for the 125 mm move. The direction of the native mean change
+reversed after increasing ray sampling. [Independent geometry tests](../tests/test_daylight_analysis.py)
+and [host replay](../tests/test_moosas_daylight.py) include holes and
+disconnected clipped cells, hidden glass, changed sensor order, modified
+RGB records and relocation of the saved results. The MOOSAS study itself
+still requires a single ring. No daylight credit enters the energy model.
+
+The CLI wrote 56 files for the paired SKP case. A fresh MCP server
+recomputed and verified them from the two original models and study inputs.
+A separate finer diagnostic with 3,072 cell centres, 32,768 divisions
+and eight bounces returned 334.69 and 334.60 lx. The mean difference
+remained too small to support a placement decision.

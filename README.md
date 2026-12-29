@@ -51,6 +51,7 @@ building-services-bim-agent/
 ├── src/bsa/                            Python implementation
 │   ├── _platform/                      CLI, MCP tools, workspaces and runtimes
 │   ├── _workflow/                      Plan validation, execution and review
+│   │   ├── moosas_daylight.py          Paired models and independent daylight replay
 │   │   ├── glazing_review/             Model-bound glass drawings and study replay
 │   │   └── dwelling_delivery/          Checked residential deliverables
 │   │       ├── layout.py               Survey and design controls
@@ -65,9 +66,11 @@ building-services-bim-agent/
 │   ├── _water/                         Water systems and drainage
 │   ├── _power/                         Electrical calculations and drawings
 │   ├── _lighting/                      Lighting calculations
+│   │   └── daylight_analysis/          Sensor coverage and numerical sensitivity
 │   ├── _energy/                        Thermal models and energy studies
 │   ├── _simulation/                    Simulation runs and result checks
-│   │   └── moosas_case/                Thermal, daylight and airflow studies
+│   │   ├── moosas_case/                Thermal, daylight and airflow studies
+│   │   └── moosas_light/               Optical mesh checks and Radiance traces
 │   ├── _bim/                           Model authoring and readback
 │   │   ├── model_adapters/             Application readers and file writers
 │   │   │   ├── revit.py                Saved host observations and linked rooms
@@ -257,6 +260,9 @@ and [control settings](examples/model-readback/moosas-glazing.json) show how to 
 dimensions in the model and assumptions in the study. It produces hourly
 energy, a Radiance sensor grid, a CONTAM network and an annual EnergyPlus IDF.
 The synthetic example verifies against the selected source and scenario.
+Before ranking window options, [check the daylight calculation](docs/simulation/DAYLIGHT_REVIEW.md).
+Use `bsa moosas daylight` to verify the actual optical mesh, refine the rays
+and grid, and compare two saved models at the same workplane positions.
 For [independent EnergyPlus checks](docs/simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation),
 run `bsa moosas install-annual` on a host with Ubuntu 24.04 in WSL.
 Include `--annual` on both commands below to check the actual window geometry,

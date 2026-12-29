@@ -1,15 +1,10 @@
 """Run or independently replay a one-room scenario against one model adapter."""
 
-from pathlib import Path
-
-from . import moosas_runtime, work_area, workspace
+from . import moosas_inputs, moosas_runtime, work_area
 from .exchange_files import record
 from .exchange_session import directory
-from .model_adapters import Host, read_model
-from .model_adapters.catalogue import detect
-from .moosas_case import inputs, job, products
+from .moosas_case import job, products
 from .readback import to_document
-from .readback.codec import load_json
 from .source_refs import file_hash
 
 IDF_ONLY = "The IDF was exported and reopened. EnergyPlus execution requires separate evidence."
@@ -26,20 +21,12 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
     if type(annual) is not bool:
         raise ValueError("Choose explicitly whether to run the optional EnergyPlus check")
     root = directory(out, verify)
-    case = Path(scenario).resolve()
-    if not workspace.allowed(case) or not case.is_file() or case.suffix.lower() != ".json":
-        raise ValueError("Select a separate project study JSON")
-    digest = file_hash(case)
-    data = load_json(case)
-    adapter = detect(source)
-    path = Path(source).resolve()
-    source_hash = file_hash(path) if path.is_file() else None
-    obs = read_model(adapter, source, frame=frame, host=Host(blender))
-    geometry = inputs.bind(obs, data, external=epw is not None)
+    case, digest, data = moosas_inputs.document(scenario)
+    selection = moosas_inputs.bind(source, data, frame=frame, epw=epw, blender=blender)
+    obs, geometry = selection.observation, selection.geometry
     with work_area.scratch() as folder:
         request, results = job.execute(folder, obs.model, geometry, data, epw)
-        if source_hash and file_hash(path) != source_hash:
-            raise ValueError("Source changed during the job")
+        selection.unchanged()
         if file_hash(case) != digest:
             raise ValueError("Study scenario changed during the job")
         if not verify:
@@ -57,13 +44,13 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
             extra = moosas_annual.execute(folder, root, request, files, verify)
     summary = dict(
         schema="bsa.moosas-results/1",
-        adapter=adapter,
+        adapter=selection.adapter,
         frame=frame,
         room=geometry["room_uid"],
         runtime=moosas_runtime.identity(),
         scenario_sha256=digest,
         weather_sha256=request["weather_sha256"],
-        source_sha256=source_hash,
+        source_sha256=selection.digest,
         source_evidence=obs.evidence,
         design_accepted=False,
         limitations=(

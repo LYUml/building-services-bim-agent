@@ -21,7 +21,7 @@ def climate(project_epw):
     return src
 
 
-def execute(folder, model, geometry, scenario, epw):
+def execute(folder, model, geometry, scenario, epw, *, daylight_only=False):
     source = climate(epw)
     digest = file_hash(source)
     copy = folder / "climate.epw"
@@ -34,7 +34,8 @@ def execute(folder, model, geometry, scenario, epw):
     openings = None if model.glazing else geometry["openings"]
     native = moosas_rdf.build(conversion, model, openings=openings)
     native.rename(folder / "geometry.ttl")
-    command = moosas_runtime.command(Path(__file__).with_name("engine.py"), "run")
+    action = "daylight" if daylight_only else "run"
+    command = moosas_runtime.command(Path(__file__).with_name("engine.py"), action)
     results = isolated.execute(
         folder, "MOOSAS", command, extra=dict(MPLCONFIGDIR=str(folder / "plots"), OMP_NUM_THREADS="1")
     )
