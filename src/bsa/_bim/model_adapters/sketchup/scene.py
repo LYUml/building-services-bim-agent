@@ -35,7 +35,7 @@ def _colour(api, model, name, rgb):
 
 
 class View:
-    def __init__(self, api, document, *, show_rooms):
+    def __init__(self, api, document, *, show_rooms, show_glazing=False):
         self.api = api
         _units(api, document)
         self.tags = {}
@@ -56,6 +56,14 @@ class View:
             self.tags[key] = _layer(api, document, label, visible)
             if colour:
                 self.colours[key] = _colour(api, document, label, colour)
+
+        if show_glazing:
+            shell = self.colours["space"]
+            api.call("MaterialSetOpacity", shell, c.c_double(0.25))
+            api.call("MaterialSetUseOpacity", shell, c.c_bool(True))
+            label = "12 BSA Net glazing"
+            self.tags["glazing"] = _layer(api, document, label, True)
+            self.colours["glazing"] = _colour(api, document, label, (63, 140, 192))
 
     def style(self, ref, kind):
         obj = drawing(self.api, ref)

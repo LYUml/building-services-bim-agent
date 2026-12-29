@@ -1,9 +1,12 @@
 """Compare independently reopened room envelopes for space-only adapters."""
 
+from math import fsum
+
+from .comparison import glazing_differences
 from .locations import locate_terminals
 
 
-def compare_spaces(source, reopened, *, measure, length_limit, area_limit):
+def compare_spaces(source, reopened, *, measure, length_limit, area_limit, net_glazing=False):
     from .footprints import polygon
 
     observed = {s.uid: s for s in reopened.model.spaces}
@@ -39,7 +42,17 @@ def compare_spaces(source, reopened, *, measure, length_limit, area_limit):
         ):
             differences.append(row)
         metrics.append(row)
+    glazing = {}
+    if net_glazing and (source.glazing or reopened.model.glazing):
+        differences.extend(glazing_differences(source, reopened.model, tolerance=length_limit))
+        glazing = dict(
+            glazing=dict(
+                count=len(reopened.model.glazing),
+                net_glass_m2=fsum(p.area_m2 for p in reopened.model.glazing),
+            )
+        )
     return dict(
+        **glazing,
         status="changed" if differences else "spaces_only",
         differences=differences,
         rooms=metrics,
@@ -48,6 +61,7 @@ def compare_spaces(source, reopened, *, measure, length_limit, area_limit):
             elements=len(source.elements),
             ports=sum(len(e.ports) for e in source.elements),
             **({"architecture": len(source.architecture)} if source.architecture else {}),
+            **({"glazing": len(source.glazing)} if source.glazing and not net_glazing else {}),
         ),
         terminal_locations=locate_terminals(source, footprints, boundary_m=length_limit),
         simulation_executed=False,

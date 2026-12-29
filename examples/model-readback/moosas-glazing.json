@@ -1,0 +1,48 @@
+{
+  "schema": "bsa.moosas-study/2",
+  "scope": "isolated_ground_floor",
+  "basis": "Synthetic office. Net glazing is measured from the saved model. Exposed walls and roof, ground contact, opening fractions, pressures, weather, duty profiles and ground temperatures are test assumptions.",
+  "frame": "office-local",
+  "space_uid": "room-a",
+  "area_m2": 48,
+  "height_m": 3,
+  "north": "+Y",
+  "template": "CN/GB55015-2021/3A/Office",
+  "weather": "bundled_beijing",
+  "idf_ground_c": [
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18,
+    18
+  ],
+  "daylight": {
+    "local_time": "2026-03-21T12:00:00",
+    "sky": "overcast",
+    "diffuse_horizontal_lux": 15000
+  },
+  "airflow": {
+    "isothermal_c": 25,
+    "leakage_pressure_pa": 0
+  },
+  "windows": [
+    {
+      "uid": "W-East",
+      "open_area_fraction": 0.1,
+      "pressure_pa": -1
+    },
+    {
+      "uid": "W-West",
+      "open_area_fraction": 0.1,
+      "pressure_pa": 1
+    }
+  ],
+  "glazing_source": "model"
+}

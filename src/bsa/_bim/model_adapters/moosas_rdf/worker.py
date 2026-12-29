@@ -39,6 +39,9 @@ def write(job, target):
     graph.bind("bsa", BSA)
     graph.add((MODEL, BSA.profile, Literal(PROFILE)))
     graph.add((MODEL, BSA.frame, Literal(data["frame"])))
+    measured = sum(len(info.get("net_glazing", {})) for info in data["spaces"].values())
+    if measured:
+        graph.add((MODEL, BSA.netGlazingCount, Literal(measured)))
     for node in graph.subjects(RDF.type, BOT.Space):
         uid = str(graph.value(node, MOOSAS.Uid, any=False))
         info = data["spaces"].pop(uid)
@@ -57,14 +60,41 @@ def _identity(graph, subject, tagged):
         raise ValueError("Expected MOOSAS room identifiers")
     if tagged:
         data = json.loads(str(graph.value(subject, BSA.identity, any=False)))
-        if set(data) != {"uid", "name", "number"}:
+        if set(data) - {"net_glazing"} != {"uid", "name", "number"}:
             raise ValueError("Unexpected BSA room identity")
         return name, data
     label = graph.value(subject, URIRef("http://www.w3.org/2000/01/rdf-schema#label"), any=False)
     return name, dict(uid=name, name=str(label) if label else None, number=None)
 
 
-def _inspect(space):
+def _windows(elements, identities):
+    if not isinstance(identities, dict) or not identities:
+        raise ValueError("Expected named MOOSAS glazing")
+    openings = []
+    for w in elements["MoosasGlazing"]:
+        saved = identities.pop(str(w.Uid), None)
+        if not isinstance(saved, dict) or set(saved) != {"uid", "parent"}:
+            raise ValueError("Missing native MOOSAS glazing identity")
+        host = w.parentFace
+        if host is None or str(host.Uid) != saved["parent"] or host not in elements["MoosasWall"]:
+            raise ValueError("MOOSAS glazing parent wall changed")
+        if w.face.geom_type != "Polygon" or w.face.interiors:
+            raise ValueError("Expected one net glazing face")
+        openings.append(
+            dict(
+                uid=saved["uid"],
+                wall=saved["parent"],
+                vertices=list(w.face.exterior.coords)[:-1],
+                wall_vertices=list(host.face.exterior.coords)[:-1],
+                area_m2=float(w.area),
+            )
+        )
+    if identities:
+        raise ValueError("Missing native MOOSAS glazing")
+    return sorted(openings, key=lambda w: w["uid"])
+
+
+def _inspect(space, glazing):
     if space.is_open():
         raise ValueError("Open MOOSAS RDF space: " + str(space.id))
     elements = space.getAllFaces(to_dict=True)
@@ -81,6 +111,7 @@ def _inspect(space):
         reported_area_m2=float(space.area),
         reported_height_m=float(space.height),
         glazing=len(elements["MoosasGlazing"]),
+        **({"measured": _windows(elements, glazing)} if glazing is not None else {}),
         skylights=len(elements["MoosasSkylight"]),
     )
 
@@ -102,13 +133,21 @@ def inspect(target):
         if key in records:
             raise ValueError("Duplicate MOOSAS RDF space")
         records[key] = identity
+    total = graph.value(MODEL, BSA.netGlazingCount, any=False)
+    declared = sum(len(info.get("net_glazing", {})) for info in records.values())
+    if (str(total) if total is not None else None) != (str(declared) if declared else None):
+        raise ValueError("MOOSAS net glazing inventory differs from its room identities")
     model = load_model(target)
     rows = {}
     for room in model.spaceList:
         key = str(room.id)
-        rows[key] = dict(identity=records.pop(key), **_inspect(room))
+        identity = records.pop(key)
+        glazing = identity.pop("net_glazing", None)
+        rows[key] = dict(identity=identity, **_inspect(room, glazing))
     if not rows or records or model.voidList:
         raise ValueError("MOOSAS did not reopen every room as a closed space. Check void classifications.")
+    if declared and sum(r["glazing"] for r in rows.values()) != declared:
+        raise ValueError("Additional or missing MOOSAS glazing")
     return dict(profile=str(profile) if tagged else None, frame=str(frame) if tagged else None, rooms=rows)
 
 

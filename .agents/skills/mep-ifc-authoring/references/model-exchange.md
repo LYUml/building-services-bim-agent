@@ -33,7 +33,12 @@ place of `out`. For a single format, use `bsa_convert_model` and
   For SKP, use the installed signed standalone C API without starting the
   desktop or loading plugins. Inspect the recorded group, face and port checks.
   Independent top-level A-ROOM groups provide flat profiles or vertical prisms
-  only. Always check ignored objects and incomplete measurement flags.
+  only. Require one named A-GLAZ top-level group per net glass face and one
+  unambiguous full-height room. Always check ignored objects and incomplete
+  measurement flags. Preserve measured glass in SKP, IFC, exchange JSON and
+  MOOSAS Turtle. Check glazing counts, area and parent walls on reopening.
+  Use moosas-glazing.json for model-derived dimensions and controls by window
+  ID. Do not combine it with scenario geometry or infer glass from openings.
 - MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,
   ceiling levels and declared quantity conflicts. Keep the entire XML and GEO
   bundle for `moosas`. For a single Turtle file, check `bsa_moosas_status`

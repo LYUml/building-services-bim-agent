@@ -82,7 +82,14 @@ micrometre or one millionth of a square metre stops conversion. For a native
 untagged Turtle input inspect `quantity_conflicts` and the measured and
 reported values. Open shells, unresolved void classifications, stepped heights
 and unsupported face patches are rejected. The input must be a trusted local
-MOOSAS Turtle model. Preserve the original for glazing and simulation metadata.
+MOOSAS Turtle model. Preserve the original for all material and simulation metadata.
+
+BSA-tagged [net glass](MODEL_EXCHANGE.md#net-glass) is a measured subset.
+The writer sends a polygon to the native converter as an opening and retains
+its ID and parent. The reader measures `MoosasGlazing.face` after reloading
+and checks `parentFace`, the area and the number of faces. The room identity
+carries no duplicate window dimensions. Ordinary native openings and roof
+lights stay count-only. A study rejects unresolved openings.
 
 ## Study a single exposed room
 

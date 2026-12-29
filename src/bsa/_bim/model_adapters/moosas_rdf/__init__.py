@@ -12,6 +12,7 @@ from ...readback.room_shell import measure_shell
 from ...source_refs import file_hash
 from .. import isolated
 from ..base import Observation
+from . import glazing
 from .staging import prepare
 
 PROFILE = "bsa.moosas-rdf/1"
@@ -96,8 +97,9 @@ def read(source, *, frame, host):
     if tagged and (result["profile"] != PROFILE or result["frame"] != frame):
         raise ValueError("Unexpected MOOSAS RDF profile or coordinate frame")
     spaces, native = _observations(result["rooms"], tagged=tagged)
+    panes = tuple(glazing.read(result["rooms"], spaces, native))
     return Observation(
-        Model(frame=frame, elements=(), spaces=tuple(spaces)),
+        Model(frame=frame, elements=(), spaces=tuple(spaces), glazing=panes),
         dict(
             source_sha256=digest,
             runtime=moosas_runtime.identity(),
@@ -117,8 +119,12 @@ def read(source, *, frame, host):
         ),
         native,
         (
-            "Room shells only. Adjacency, exposure, HVAC, loads, schedules and conditioning are unverified.",
-            "Windows and skylights are counted only. Preserve the original RDF for simulation settings and glazing.",
+            "Room shells and identified net glass. Adjacency, exposure, HVAC and thermal properties are unverified."
+            if panes
+            else "Room shells only. Adjacency, exposure, HVAC, loads, schedules and conditioning are unverified.",
+            "Untagged windows and skylights are counted only. Retain the source RDF for material and operating data."
+            if panes
+            else "Windows and skylights are counted only. Preserve the original RDF for simulation settings and glazing.",
         ),
     )
 
@@ -130,4 +136,6 @@ def _measure(i, space, native):
 def compare(source, reopened):
     if reopened.evidence.get("profile") != PROFILE:
         raise ValueError("Missing BSA room identities in MOOSAS RDF")
-    return compare_spaces(source, reopened, measure=_measure, length_limit=LIMIT, area_limit=LIMIT)
+    return compare_spaces(
+        source, reopened, measure=_measure, length_limit=LIMIT, area_limit=LIMIT, net_glazing=True
+    )

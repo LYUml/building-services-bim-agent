@@ -273,17 +273,56 @@ class ArchitecturalPart:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Glazing:
+    """One vertical rectangular net glass face on a measured space boundary."""
+
+    uid: str
+    space_uid: str
+    sill_center_m: Point
+    width_m: float
+    height_m: float
+
+    def __post_init__(self):
+        identifier(self.uid, "glazing uid")
+        identifier(self.space_uid, "glazing host room")
+        _check_point(self.sill_center_m)
+        number(self.width_m, positive=True)
+        number(self.height_m, positive=True)
+
+    @classmethod
+    def measured(cls, uid, vertices, spaces, *, space_uid=None):
+        from .glazing import measure
+
+        points = tuple(point(p) for p in vertices)
+        if space_uid is not None:
+            identifier(space_uid, "glazing host room")
+        return cls(uid=uid, **measure(points, spaces, space_uid=space_uid))
+
+    @property
+    def area_m2(self):
+        return self.width_m * self.height_m
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Model:
     frame: str
     elements: tuple[Element, ...]
     spaces: tuple[Space, ...] = ()
     architecture: tuple[ArchitecturalPart, ...] = ()
+    glazing: tuple[Glazing, ...] = ()
 
     def __post_init__(self):
         identifier(self.frame, "coordinate frame")
         _sequence(self.elements, Element)
         _sequence(self.spaces, Space)
         _sequence(self.architecture, ArchitecturalPart)
+        _sequence(self.glazing, Glazing)
         if not (self.elements or self.spaces):
             raise ValueError("No supported elements or spaces in the model")
-        _unique((e.uid for e in (*self.elements, *self.spaces, *self.architecture)), "object uid")
+        _unique(
+            (e.uid for e in (*self.elements, *self.spaces, *self.architecture, *self.glazing)), "object uid"
+        )
+        if self.glazing:
+            from .glazing import locate
+
+            locate(self)

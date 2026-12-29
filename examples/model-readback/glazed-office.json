@@ -1,0 +1,66 @@
+{
+  "schema": "bsa.model-readback/1",
+  "units": {
+    "length": "m",
+    "flow": "L/s"
+  },
+  "frame": "office-local",
+  "elements": [],
+  "spaces": [
+    {
+      "uid": "room-a",
+      "number": "101",
+      "name": "Synthetic office",
+      "height_m": 3,
+      "area_m2": 48,
+      "loops_m": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            0
+          ]
+        ]
+      ]
+    }
+  ],
+  "glazing": [
+    {
+      "uid": "W-East",
+      "space_uid": "room-a",
+      "sill_center_m": [
+        8,
+        3,
+        1.1
+      ],
+      "width_m": 1.6,
+      "height_m": 1.2
+    },
+    {
+      "uid": "W-West",
+      "space_uid": "room-a",
+      "sill_center_m": [
+        0,
+        3,
+        1.1
+      ],
+      "width_m": 1.6,
+      "height_m": 1.2
+    }
+  ]
+}

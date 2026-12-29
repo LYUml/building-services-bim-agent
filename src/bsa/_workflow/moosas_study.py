@@ -44,7 +44,7 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
             raise ValueError("Study scenario changed during the job")
         if not verify:
             root.mkdir(parents=True, exist_ok=False)
-        files = products.save(folder, root, verify)
+        files = products.save(folder, root, verify, ordered_annual=bool(obs.model.glazing))
         for name, value in (
             ("observation.json", to_document(obs.model)),
             ("inputs.json", request),
@@ -66,7 +66,14 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
         source_sha256=source_hash,
         source_evidence=obs.evidence,
         design_accepted=False,
-        limitations=LIMITS,
+        limitations=(
+            (
+                "Net glazing measured from the saved model. Exposure, free area and operating conditions are assumed. Services are omitted.",
+                *LIMITS[1:],
+            )
+            if obs.model.glazing
+            else LIMITS
+        ),
         metrics=dict(
             annual=results["thermal"]["annual"],
             hours=results["thermal"]["hours"],
@@ -82,7 +89,7 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
         summary["energyplus"] = extra
         summary["metrics"]["idf"] = dict(results["idf"], solver_executed=extra["completion_verified"])
         summary["warnings"]["energyplus"] = extra["warnings"]["messages"]
-        summary["limitations"] = tuple(x for x in LIMITS if x != IDF_ONLY) + (
+        summary["limitations"] = tuple(x for x in summary["limitations"] if x != IDF_ONLY) + (
             "The independently simulated ideal loads are thermal energy. Compare transferred schedules separately.",
         )
     record(root, "study.json", dict(**summary, files=files), verify)

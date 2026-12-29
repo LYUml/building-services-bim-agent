@@ -8,7 +8,7 @@ from uuid import NAMESPACE_URL, uuid5
 from ...readback import envelopes
 from ...readback.primitives import ensure_writable
 from ...readback.sections import delta
-from . import architecture
+from . import architecture, glazing
 from .geometry import ORIGIN, Geometry
 from .properties import AIR, CLASSES, FLOW, assign_port, attributes
 
@@ -37,7 +37,7 @@ def _units(m):
 
 
 class Writer:
-    def __init__(self, frame, count=0):
+    def __init__(self, frame, count=0, panes=0):
         import ifcopenshell
 
         self.m = ifcopenshell.file(schema="IFC4")
@@ -61,7 +61,10 @@ class Writer:
             self.m,
             self.project,
             dict(
-                Frame=frame, Schema="bsa.model-readback/1", **({"ArchitecturalParts": count} if count else {})
+                Frame=frame,
+                Schema="bsa.model-readback/1",
+                **({"ArchitecturalParts": count} if count else {}),
+                **({"NetGlazingFaces": panes} if panes else {}),
             ),
             gid=self.gid,
         )
@@ -179,7 +182,10 @@ class Writer:
             self.m.createIfcRelContainedInSpatialStructure(
                 self.gid("containment"), None, None, None, items, self.building
             )
-        self.aggregate(self.building, [self.space(s) for s in model.spaces])
+        spaces = {s.uid: self.space(s) for s in model.spaces}
+        self.aggregate(self.building, list(spaces.values()))
+        if model.glazing:
+            glazing.make(self, model, spaces)
         for key, peer in index.pairs():
             a, b = self.ports[key], self.ports[peer]
             if a.FlowDirection == "SINK" or b.FlowDirection == "SOURCE":
@@ -200,6 +206,6 @@ def write(model, target, *, host):
     if version("ifcopenshell") != "0.8.5":
         raise ValueError("Pinned IfcOpenShell 0.8.5 required")
     index = ensure_writable(model)
-    writer = Writer(model.frame, len(model.architecture))
+    writer = Writer(model.frame, len(model.architecture), len(model.glazing))
     writer.build(model, index)
     writer.m.write(str(target))

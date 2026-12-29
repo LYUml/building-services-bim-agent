@@ -26,7 +26,7 @@ def _objects(path):
     return sorted(s.strip() for s in lines if s.strip())
 
 
-def save(folder, root, verify):
+def save(folder, root, verify, *, ordered_annual=False):
     copied = {}
     for name in FILES:
         product = folder / name if name == "geometry.ttl" else folder / "products" / name
@@ -37,7 +37,7 @@ def save(folder, root, verify):
             if not path.is_file() or path.resolve() != path:
                 raise ValueError("Missing or redirected study file: " + name)
             matches = file_hash(path) == file_hash(product)
-            if not matches and name.endswith(".idf"):
+            if not matches and (name == "upstream.idf" or (name == "annual.idf" and not ordered_annual)):
                 matches = _objects(product) == _objects(path)
             if not matches:
                 raise ValueError("Study replay differs: " + name)

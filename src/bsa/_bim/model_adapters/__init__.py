@@ -50,7 +50,7 @@ ADAPTERS = MappingProxyType(
             sketchup.write,
             sketchup.PRECISION,
             modules=("shapely",),
-            description="SKP groups, connector profiles and room faces. Requires the signed standalone SketchUp C API on Windows.",
+            description="SKP groups, connector profiles, room faces and net glazing. Requires the signed standalone SketchUp C API on Windows.",
             host_check=sketchup.library,
         ),
         "blender": Adapter(
@@ -66,7 +66,7 @@ ADAPTERS = MappingProxyType(
             ".ifc",
             ifc.write,
             ifc.PRECISION,
-            description="Read IFC2X3 or IFC4. Write IFC4 distribution objects, ports and supported space bodies.",
+            description="Read IFC2X3 or IFC4. Write IFC4 distribution objects, ports, spaces and net glass survey annotations.",
             modules=("ifcopenshell", "numpy", "manifold3d", "shapely"),
         ),
         "gbxml": Adapter(
@@ -97,7 +97,7 @@ ADAPTERS = MappingProxyType(
             projection=moosas_rdf.compare,
             modules=("shapely",),
             host_check=moosas_runtime.locate,
-            description="Native MOOSAS Turtle room shells. Requires the optional pinned Windows runtime.",
+            description="Native MOOSAS Turtle room shells and identified net glazing. Requires the optional pinned Windows runtime.",
         ),
         "revit": Adapter(
             revit.read,

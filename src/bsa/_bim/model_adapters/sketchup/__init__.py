@@ -1,6 +1,7 @@
 """SketchUp model exchange through the installed standalone C API. No desktop extension loading."""
 
 import sys
+from dataclasses import replace
 from functools import partial
 
 from ...readback.codec import dump_json
@@ -41,7 +42,7 @@ def write(model, target, *, host):
 
 
 def read(source, *, frame, host):
-    return isolated.read(
+    obs = isolated.read(
         source,
         frame=frame,
         filename="model.skp",
@@ -51,3 +52,13 @@ def read(source, *, frame, host):
             "Measured room faces, port profiles and supported straight runs do not establish equipment, fitting or flexible duct bodies.",
         ),
     )
+    if obs.model.glazing:
+        return replace(
+            obs,
+            limitations=(
+                "BSA roots or explicit A-ROOM and A-GLAZ groups identify the measured geometry. Other context is excluded.",
+                "Net glass faces do not establish operability, frame area or thermal properties.",
+                *obs.limitations[1:],
+            ),
+        )
+    return obs

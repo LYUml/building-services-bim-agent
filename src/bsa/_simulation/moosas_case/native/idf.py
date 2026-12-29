@@ -87,6 +87,19 @@ def _restore(window, polygon):
     return dist(before[0], before[1]) * dist(before[1], before[2])
 
 
+def _order_surfaces(idf):
+    """Sort only the annual copy. Preserve every vertex and the raw exporter output."""
+    # Native processes can emit different orders. Permutations of the same
+    # surfaces can cause small differences during the heat balance iterations.
+    for key in ("BUILDINGSURFACE:DETAILED", GLASS):
+        items = idf.idfobjects[key]
+        ordered = sorted(items, key=lambda o: o.Name.casefold())
+        if len({o.Name.casefold() for o in ordered}) != len(items):
+            raise ValueError("Duplicate surface name in the annual model")
+        for i, obj in enumerate(ordered):
+            items[i] = obj
+
+
 def export(model, case, geometry, site, output, zone):
     raw = output / "upstream.idf"
     target = output / "annual.idf"
@@ -98,6 +111,8 @@ def export(model, case, geometry, site, output, zone):
     original = {uid: _restore(w, openings[uid]["polygon_m"]) for uid, w in windows.items()}
     _annual(idf, site, case["idf_ground_c"])
     loads.apply(idf, zone)
+    if geometry.get("glazing_source") == "model":
+        _order_surfaces(idf)
     idf.saveas(str(target))
     final = IDF(str(require_idf_version(target)))
     (control,) = final.idfobjects[CONTROL]

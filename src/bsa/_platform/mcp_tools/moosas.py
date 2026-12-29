@@ -17,7 +17,7 @@ def register(server, host: Session):
     def bsa_run_moosas_study(
         source: str, scenario: str, frame: str, out: str, epw: str | None = None, annual: bool = False
     ) -> dict[str, Any]:
-        """Simulate one isolated room with explicit assumptions. Optionally run the generated IDF with the pinned Ubuntu EnergyPlus host."""
+        """Simulate one isolated room with measured or scenario net glass. Optionally run the IDF with the pinned Ubuntu EnergyPlus host."""
         return invoke(
             "bsa.moosas_study.run",
             local(source),

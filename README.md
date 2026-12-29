@@ -242,7 +242,10 @@ Use `bsa convert file.skp --to moosas_rdf --frame office-local --out runs/rdf`
 with a supported SKP and its actual frame.
 
 For a single exposed room, the [MOOSAS study](docs/simulation/MOOSAS_STUDY.md)
-adds explicit net glass, a building template and weather. It produces hourly
+can [measure net glass from saved geometry](docs/bim/MODEL_EXCHANGE.md#net-glass)
+or use separate scenario rectangles. The [glazed office](examples/model-readback/glazed-office.json)
+and [control settings](examples/model-readback/moosas-glazing.json) show how to keep
+dimensions in the model and assumptions in the study. It produces hourly
 energy, a Radiance sensor grid, a CONTAM network and an annual EnergyPlus IDF.
 The synthetic example verifies against the selected source and scenario.
 For [independent EnergyPlus checks](docs/simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation),

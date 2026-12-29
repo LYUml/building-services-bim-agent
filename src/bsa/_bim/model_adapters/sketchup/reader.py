@@ -6,7 +6,7 @@ from collections import defaultdict
 from ...readback import ArchitecturalPart, CoordinationBox, Element, Model, to_document
 from ...readback.footprints import polygon, require_separate
 from . import entities as ent
-from . import mesh, ports, rooms, runs, scene
+from . import glazing, mesh, ports, rooms, runs, scene
 from .coordinates import Pose
 from .native import INCH
 
@@ -88,6 +88,7 @@ def inspect(api, document, *, frame):
     native = {}
     pending = []
     spaces = []
+    windows = []
     parts = []
     ignored = 0
     for group in api.collect(root, "Entities", "Groups"):
@@ -95,11 +96,15 @@ def inspect(api, document, *, frame):
         pid = ent.persistent(api, group)
         name = api.text("GroupGetName", group)
         if data is None:
-            if scene.tag_name(api, group) != "A-ROOM":
+            tag = scene.tag_name(api, group)
+            if tag not in ("A-ROOM", glazing.TAG):
                 ignored += 1
                 continue
             if profile is not None:
-                raise ValueError("Do not mix A-ROOM with tagged SketchUp models")
+                raise ValueError("Do not mix " + tag + " with tagged SketchUp models")
+            if tag == glazing.TAG:
+                windows.append((group, name, None, pid))
+                continue
             uid = f"skp-room-{pid}"
             space, metrics = rooms.read(
                 api, group, Pose().child(api, group), uid=uid, name=name or None, number=None
@@ -118,6 +123,10 @@ def inspect(api, document, *, frame):
         if data["kind"] == "element":
             children = _children(api, group, pose, data, identities)
             pending.append((pose, data, children, info))
+        elif data["kind"] == "glazing":
+            if not data.get("space_uid"):
+                raise ValueError("Missing SketchUp glazing host")
+            windows.append((group, uid, data["space_uid"], pid))
         elif data["kind"] in ("space", "architecture"):
             space, metrics = _room(api, group, pose, data)
             if data["kind"] == "architecture":
@@ -138,7 +147,14 @@ def inspect(api, document, *, frame):
     elif profile["roots"] != {uid: i["pid"] for uid, i in native.items()}:
         raise ValueError("SketchUp root group membership changed")
     elements = tuple(_element(api, p, d, g, identities, i) for p, d, g, i in pending)
-    model = Model(frame=frame, elements=elements, spaces=tuple(spaces), architecture=tuple(parts))
+    panes = []
+    for group, uid, host, pid in windows:
+        pane = glazing.read(api, group, spaces, uid=uid, space_uid=host)
+        panes.append(pane)
+        native[uid] = dict(kind="glazing", pid=pid, space_uid=pane.space_uid, measured_net_m2=pane.area_m2)
+    model = Model(
+        frame=frame, elements=elements, spaces=tuple(spaces), architecture=tuple(parts), glazing=tuple(panes)
+    )
     return dict(
         model=to_document(model),
         native=native,
@@ -147,6 +163,7 @@ def inspect(api, document, *, frame):
             api_version=".".join(map(str, api.version)),
             length_scale_m=INCH,
             profile=ent.PROFILE if profile else "A-ROOM",
+            **({"measured_glazing_faces": len(panes)} if panes else {}),
             ignored_root_groups=ignored,
             ignored_root_instances=api.scalar("EntitiesGetNumInstances", root),
             ignored_root_faces=api.scalar("EntitiesGetNumFaces", root),

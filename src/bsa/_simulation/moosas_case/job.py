@@ -31,7 +31,8 @@ def execute(folder, model, geometry, scenario, epw):
     dump_json(folder / "request.json", request)
     conversion = folder / "topology"
     conversion.mkdir()
-    native = moosas_rdf.build(conversion, model, openings=geometry["openings"])
+    openings = None if model.glazing else geometry["openings"]
+    native = moosas_rdf.build(conversion, model, openings=openings)
     native.rename(folder / "geometry.ttl")
     command = moosas_runtime.command(Path(__file__).with_name("engine.py"), "run")
     results = isolated.execute(

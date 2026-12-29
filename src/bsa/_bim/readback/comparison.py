@@ -17,7 +17,7 @@ class _Differences:
             return
         if isinstance(a, tuple) and isinstance(b, tuple) and len(a) == len(b):
             if (
-                field in ("origin_m", "axis_m", "loops_m", "normal", "width_axis")
+                field in ("origin_m", "axis_m", "loops_m", "sill_center_m", "normal", "width_axis")
                 and a
                 and type(a[0]) in (int, float)
             ):
@@ -67,12 +67,24 @@ class _Differences:
                     self.compare(key, name, left, right)
 
 
+def glazing_differences(before, after, *, tolerance):
+    """Check identity, supporting spaces and dimensions in room-only formats."""
+    result = _Differences({k: tolerance for k in ("sill_center_m", "width_m", "height_m")})
+    result.objects((), "glazing", before.glazing, after.glazing)
+    return result.changes
+
+
 def compare(before: Model, after: Model, *, precision=None):
     """Tolerances cover serialization only. The separate design check uses project inputs."""
-    result = _Differences(precision or {})
+    limits = dict(precision or {})
+    if before.glazing or after.glazing:
+        limits.setdefault("sill_center_m", limits.get("loops_m", 0.0))
+        limits.setdefault("width_m", limits.get("height_m", 0.0))
+    result = _Differences(limits)
     result.compare((), "frame", before.frame, after.frame)
     result.objects((), "elements", before.elements, after.elements)
     result.objects((), "spaces", before.spaces, after.spaces)
+    result.objects((), "glazing", before.glazing, after.glazing)
     result.objects((), "architecture", before.architecture, after.architecture)
     return dict(
         status="changed" if result.changes else "preserved",

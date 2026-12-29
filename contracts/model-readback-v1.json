@@ -35,6 +35,12 @@
         "$ref": "#/$defs/space"
       }
     },
+    "glazing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/glazing"
+      }
+    },
     "architecture": {
       "type": "array",
       "items": {
@@ -55,6 +61,37 @@
       },
       "minItems": 3,
       "maxItems": 3
+    },
+    "glazing": {
+      "type": "object",
+      "description": "Measured net glass rectangle. Its supporting wall is determined by the sill centre in the named space.",
+      "additionalProperties": false,
+      "required": [
+        "uid",
+        "space_uid",
+        "sill_center_m",
+        "width_m",
+        "height_m"
+      ],
+      "properties": {
+        "uid": {
+          "$ref": "#/$defs/id"
+        },
+        "space_uid": {
+          "$ref": "#/$defs/id"
+        },
+        "sill_center_m": {
+          "$ref": "#/$defs/point"
+        },
+        "width_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
     },
     "port": {
       "type": "object",

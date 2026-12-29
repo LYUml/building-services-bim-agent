@@ -34,7 +34,11 @@ class Selection:
             brief_sha256=self.brief_hash,
             air=_status(assessment),
             air_checks=(assessment["air"] or {}).get("checks"),
-            counts={k: counts[k] for k in ("elements", "ports", "spaces", "reciprocal_pairs")},
+            counts={
+                k: counts[k]
+                for k in ("elements", "ports", "spaces", "reciprocal_pairs", "glazing", "net_glass_m2")
+                if k in counts
+            },
             gaps={
                 k: len(counts[k])
                 for k in (

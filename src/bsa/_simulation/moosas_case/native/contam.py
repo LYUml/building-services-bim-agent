@@ -45,6 +45,10 @@ def audit(folder, geometry, scenario, paths, results, density):
     if abs(float(zone[7]) - geometry["volume_m3"]) > 0.005001:
         raise ValueError("Written zone volume differs from source")
     spec = {w["uid"]: w for w in scenario["windows"]}
+    if geometry.get("glazing_source") == "model":
+        for uid, pane in geometry["openings"].items():
+            a, b, c, _ = pane["polygon_m"]
+            spec[uid] = dict(spec[uid], width_m=math.dist(a, b), height_m=math.dist(b, c))
     forcing = {uid: v["pressure_pa"] for uid, v in spec.items()}
     forcing["Space-1_leakage"] = scenario["airflow"]["leakage_pressure_pa"]
     names = {p.prjIndex: p.userName for p in paths}

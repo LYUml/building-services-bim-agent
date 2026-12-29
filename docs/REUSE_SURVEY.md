@@ -679,3 +679,52 @@ covers the pinned host adapter, trial results and installation constraints.
 
 The [survey corrections](research/PERFORMANCE.md#survey-orientation-thermal-enclosures-and-leaders-on-reopened-plans)
 document the model inputs and checks used by the outdoor siting comparison.
+
+## Net glass from native geometry
+
+The [common rectangle check](../src/bsa/_bim/readback/glazing.py) reuses BSA's
+room footprints and prism surfaces. The [MOOSAS scenario](simulation/MOOSAS_STUDY.md#measure-the-glass-in-the-model)
+binds pressure and operable fractions by ID. It accepts exactly one source
+for geometry. The adapters below use the existing pinned libraries or
+installed hosts. No new solver, proprietary library or copied algorithm
+enters the package.
+
+- [SketchUp groups](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_group_ref.html),
+  [face loops](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_face_ref.html)
+  and [tags](https://help.sketchup.com/en/sketchup/controlling-visibility-tags)
+  allow a survey group to be transformed independently of its room.
+- IFC4 [IfcAnnotation](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/FINAL/HTML/schema/ifcproductextension/lexical/ifcannotation.htm)
+  and [IfcCurveBoundedPlane](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/FINAL/HTML/schema/ifcgeometryresource/lexical/ifccurveboundedplane.htm)
+  represent a surface measurement without assigning a product size, material
+  or frame. The IFC reader composes the room, object and plane placements.
+  IfcOpenShell 0.8.5 independently tessellated both 1.92 m² patches.
+  IFC4 EXPRESS validation reported no issues on the mixed service fixture.
+- The pinned [MOOSAS topology converter](https://github.com/KLEGB/MOOSAS/blob/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664/MoosasPy/model/io/gbxml/__init__.py)
+  attaches an opening to a surface. BSA recovers its polygon and actual
+  parent through MoosasPy on reopening. Untagged glazing stays count-only.
+
+A [standalone SKP fixture](../tests/fixtures/sketchup_glazing.py) used
+differently placed groups without BSA dictionaries. The installed C API
+measured a 48 m² room, 144 m³ volume and 3.84 m² of net glass. A skew pane
+and a pane 30 mm off the wall were rejected. The CLI implementation and an
+independent MCP session reopened the SKP, IFC and native Turtle files.
+The three paths produced byte-identical geometry, annual solver input,
+8,760-hour MOOSAS and Ubuntu EnergyPlus tables, daylight data and CONTAM
+input. Raw MOOSAS IDF object order varies between processes. In one trial
+this changed total thermal cooling by 0.00000023 kWh. Measured studies order
+only the solver copy and retain the original. The scenario-only replay
+retains its original comparison rules.
+
+Moving just the east pane 125 mm changed the native mean from 270.47 to
+289.82 lx at the same twelve points under the same synthetic overcast sky.
+The steady flow stayed 689.02 m³/h under the same prescribed pressures and
+opening areas. Both runs retained a wet-bulb convergence warning. This
+tests geometry propagation. A design recommendation requires a sampling
+study, credible exposure and project-specific boundary data.
+
+The local 13,156-file MOOSAS installation also retained its full original
+digest in eight interleaved verification runs. Median wall time was 5.27 s
+with sequential traversal and 3.20 s with bounded ordered reads on the same
+Windows machine. Disk load varies. The check reads every file on every use.
+[Regression tests](../tests/test_moosas_runtime.py) cover order, file changes
+and directory links.

@@ -5,7 +5,7 @@ from ...readback.primitives import ensure_writable
 from ...readback.sections import delta
 from ...readback.sweep_mesh import envelope
 from . import entities as ent
-from . import mesh, ports, rooms, scene
+from . import glazing, mesh, ports, rooms, scene
 from .coordinates import local_axis
 
 
@@ -79,7 +79,7 @@ def _element(api, view, root, e, connectors):
 
 def populate(api, document, model):
     index = ensure_writable(model)
-    view = scene.View(api, document, show_rooms=not model.elements)
+    view = scene.View(api, document, show_rooms=not model.elements, show_glazing=bool(model.glazing))
     root = api.ref("ModelGetEntities", document)
     groups = {}
     connectors = {}
@@ -93,6 +93,7 @@ def populate(api, document, model):
         groups[part.uid] = _room(api, view, root, part.profile(), part)
     for space in model.spaces:
         groups[space.uid] = _room(api, view, root, space)
+    groups.update(glazing.write(api, view, root, model))
     ent.tag(
         api,
         document,

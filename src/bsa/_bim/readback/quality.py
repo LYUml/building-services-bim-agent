@@ -1,7 +1,7 @@
 """Describe completeness of observable fields without issuing an engineering verdict."""
 
 from collections import Counter
-from math import dist
+from math import dist, fsum
 
 from .topology import Index
 
@@ -46,6 +46,11 @@ def inventory(model):
     return dict(
         elements=len(model.elements),
         spaces=len(model.spaces),
+        **(
+            {"glazing": len(model.glazing), "net_glass_m2": fsum(g.area_m2 for g in model.glazing)}
+            if model.glazing
+            else {}
+        ),
         roles=dict(sorted(roles.items())),
         **(
             {"architecture": dict(sorted(Counter(p.kind for p in model.architecture).items()))}

@@ -5,10 +5,12 @@ upstream mapper. Drop them from the exported graph. No party wall, construction
 or exposure can be inferred from an isolated room outline.
 """
 
+import re
 from xml.etree.ElementTree import Element, ElementTree, SubElement
 
 from ...readback.codec import dump_json
 from ...readback.footprints import polygon
+from ...readback.glazing import canonical_footprint, locate
 from ...readback.prism_faces import surfaces
 
 LABELS = {"wall": "InteriorWall", "floor": "InteriorFloor", "ceiling": "Ceiling"}
@@ -24,9 +26,11 @@ def _polyloop(parent, points):
 
 
 def prepare(job, model, *, openings=None):
-    """Insert only separately validated, face-bound openings for a single room."""
-    pending = dict(openings or {})
-    if pending and len(model.spaces) != 1:
+    """Keep typed net glass distinct from scenario-defined openings."""
+    if model.glazing and openings is not None:
+        raise ValueError("Do not overlay scenario openings on measured glazing")
+    measured = locate(model)
+    if openings and len(model.spaces) != 1:
         raise ValueError("Explicit MOOSAS openings require a single room")
     if not model.spaces:
         raise ValueError("MOOSAS RDF requires one or more bounded rooms")
@@ -45,11 +49,13 @@ def prepare(job, model, *, openings=None):
     for j, space in enumerate(sorted(model.spaces, key=lambda s: s.uid), 1):
         if space.height_m is None:
             raise ValueError("MOOSAS RDF requires a measured uniform room height: " + space.uid)
-        shape, _ = polygon(space)
+        shape = canonical_footprint(space) if measured else polygon(space)[0]
         if space.area_m2 is not None and abs(space.area_m2 - shape.area) > MAX_AREA_ERROR_M2:
             raise ValueError("Room area differs from boundary: " + space.uid)
         floor = space.loops_m[0][0][2]
         key = f"Space-{j}"
+        pending = dict(measured.get(space.uid, {}) if measured else openings or {})
+        assigned = {}
         node = SubElement(building, "Space", id=key)
         if space.name:
             SubElement(node, "Name").text = space.name
@@ -62,12 +68,20 @@ def prepare(job, model, *, openings=None):
             if role == "wall":
                 for uid, record in list(pending.items()):
                     if record["face"] == k:
-                        window = SubElement(face, "Opening", id=uid, openingType="OperableWindow")
+                        name = uid
+                        if measured:
+                            # Study window IDs pass through to the native airflow and IDF writers.
+                            if not re.fullmatch(r"W-[A-Za-z][A-Za-z0-9_]{0,29}", uid):
+                                name = f"Glass-{j}-{len(assigned) + 1}"
+                            assigned[name] = dict(uid=uid, parent=face.attrib["id"])
+                        window = SubElement(face, "Opening", id=name, openingType="OperableWindow")
                         _polyloop(window, record["polygon_m"])
                         del pending[uid]
         records[key] = dict(uid=space.uid, number=space.number, name=space.name, boundary=shape.wkt)
-    if pending:
-        raise ValueError("Unmatched MOOSAS openings")
+        if pending:
+            raise ValueError("Unmatched MOOSAS openings")
+        if assigned:
+            records[key]["net_glazing"] = assigned
     with (job / "surfaces.gbxml").open("xb") as stream:
         ElementTree(root).write(stream, encoding="utf8", xml_declaration=True)
     dump_json(job / "mapping.json", dict(frame=model.frame, spaces=records))

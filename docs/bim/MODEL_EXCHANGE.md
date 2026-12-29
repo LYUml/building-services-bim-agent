@@ -44,8 +44,7 @@ Each output directory also has `reopened.json`, `reopened-quality.json` and
 `comparison.json` after a successful read. The converter keeps independent
 results if a target cannot run. A failed or changed target sets `complete` to
 `false` and the CLI exits with code 2. Fix the problem and use a fresh directory.
-Verify a complete set with the same original arguments. Both MOOSAS projections and gbXML
-are complete only for rooms. Inspect omissions and geometry checks before analysis.
+Verify a complete set with the same original arguments. For room projections, inspect the omissions and geometry checks before analysis.
 The inventory reports whether dependencies were found. Only a real read or
 write can test a particular file and host.
 
@@ -99,6 +98,39 @@ design inspection in millimetres and L/s or the standalone services inventory in
 metres and m³/h. Revit element and connector IDs are retained separately from marks.
 An explicitly selected frame names the project coordinates already in use. No automatic
 alignment, axis swap or georeferencing is performed.
+
+### Net glass
+
+Use the [glazed office](../../examples/model-readback/glazed-office.json) to
+check the route from survey geometry to a [single-room analysis](../simulation/MOOSAS_STUDY.md#measure-the-glass-in-the-model).
+Use the exchange installation, which includes Shapely. The native MOOSAS and
+SketchUp adapters also require their respective Windows runtimes.
+
+```sh
+bsa convert examples/model-readback/glazed-office.json --to sketchup ifc moosas_rdf --frame office-local --out runs/glass
+bsa convert examples/model-readback/glazed-office.json --to sketchup ifc moosas_rdf --frame office-local --verify runs/glass
+```
+
+Each `glazing` entry carries a unique ID, room ID, sill midpoint in project
+XYZ and clear glass width and height in metres. On each native read, the
+[shared geometry check](../../src/bsa/_bim/readback/glazing.py) measures the
+actual corners. The vertical rectangle must fit strictly inside one wall
+of a uniform-height room. Leave a clear margin at all edges and between
+panes. Split a mullioned window into separate net faces. A gross opening,
+a pane with a hole and a sloping roof light cannot supply this measurement.
+
+| Saved input | Geometry used for the check |
+| --- | --- |
+| SketchUp | A separate group per pane, with a single four-corner face. The reader applies the group transform and converts inches to metres. |
+| IFC4 | An `IfcAnnotation` contains a planar patch and belongs to an `IfcSpace`. Both the local placement and spatial relationship are checked for BSA exports. External survey files can use `ObjectType=A-GLAZ`, a distinct name and a single `IfcCurveBoundedPlane` in an annotation geometric set. An ordinary `IfcWindow` alone supplies no net glass measurement. |
+| MOOSAS Turtle | Identified `MoosasGlazing` polygons, measured areas and parent walls. Unidentified openings stay in the native count. |
+| Exchange JSON | Explicit observations. Retain the native file as the geometric source. |
+
+Check the `glazing` count, `net_glass_m2` and reported differences. Room-only
+exports identify omitted observations in `omitted`. A `spaces_only` result
+can include glass in MOOSAS Turtle. A room boundary or architectural
+`window_opening` reference alone cannot establish clear area, operability,
+air leakage or solar and thermal properties.
 
 ### IFC
 
@@ -287,11 +319,26 @@ For an independent architectural SKP, put each room in one top-level **group**
 on tag `A-ROOM`. Give the group a name. Use one horizontal face, or one closed
 vertical prism with outward faces. Inner loops represent voids. Leave geometry
 inside the group unscaled. A face alone carries no height. The reader excludes
-other root groups, loose geometry and component instances. Review their counts
+other root groups except the optional glass groups below, loose geometry and component instances. Review their counts
 before using the room set. This path supplies no MEP connections. For models
 with equipment or nested assembly semantics, retain the source and use a
 supported tagged export. Use `BSA_TEST_SKETCHUP=1` for the
 [native regression tests](../../tests/test_readback_sketchup.py).
+
+For [net glass](#net-glass), create a separate, named, top-level group
+on tag `A-GLAZ` for each pane. Keep the room prism closed. Draw just the clear
+rectangle on its supporting wall in the new group. Use a name such as `W-East`
+and keep the group unscaled. Leave a gap between adjacent panes. A shared wall
+between two rooms requires an explicit host in a tagged export. Inspect a copy
+first and take the native room ID from `observation.json`.
+
+```sh
+bsa readback inspect office.skp --adapter sketchup --frame office-local --out runs/inspect-office
+```
+
+BSA-authored groups retain pane and room IDs. Use the `12 BSA Net glazing`
+tag to inspect the measured faces. Avoid mixing independent survey groups
+with BSA-authored roots in one model.
 
 ### Rhino 3DM
 

@@ -8,6 +8,7 @@ from .model import (
     ArchitecturalPart,
     CoordinationBox,
     Element,
+    Glazing,
     Model,
     Port,
     Space,
@@ -70,6 +71,11 @@ def to_document(model: Model) -> dict:
             if model.architecture
             else {}
         ),
+        **(
+            {"glazing": [_row(g) for g in sorted(model.glazing, key=lambda g: g.uid)]}
+            if model.glazing
+            else {}
+        ),
         spaces=[_row(r) for r in sorted(model.spaces, key=lambda r: r.uid)],
     )
 
@@ -118,14 +124,16 @@ def _space(data, cls=Space):
 
 
 def from_document(data) -> Model:
-    if not isinstance(data, dict) or set(data) - {"architecture"} != {
+    if not isinstance(data, dict) or set(data) - {"architecture", "glazing"} != {
         "schema",
         "units",
         "frame",
         "elements",
         "spaces",
     }:
-        raise ValueError("Expected model schema, units, frame, elements, spaces and optional architecture")
+        raise ValueError(
+            "Expected model schema, units, frame, elements, spaces and optional architecture or glazing"
+        )
     if data["schema"] != SCHEMA or data["units"] != UNITS:
         raise ValueError(f"Expected {SCHEMA} with metres and L/s")
     try:
@@ -133,6 +141,10 @@ def from_document(data) -> Model:
             frame=data["frame"],
             elements=tuple(_element(e) for e in _array(data["elements"])),
             spaces=tuple(_space(s) for s in _array(data["spaces"])),
+            glazing=tuple(
+                Glazing(**dict(g, sill_center_m=point(g["sill_center_m"])))
+                for g in _array(data.get("glazing", ()))
+            ),
             architecture=tuple(_space(p, ArchitecturalPart) for p in _array(data.get("architecture", ()))),
         )
     except (KeyError, TypeError, OverflowError) as exc:

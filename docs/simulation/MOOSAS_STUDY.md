@@ -30,18 +30,48 @@ paths for `source`, `scenario` and `out`, and the actual `frame`. Pass the same
 inputs and `run_dir` to `bsa_verify_moosas_study`. A successful replay confirms
 reproduction of the computations. Review the warnings in `study.json`.
 
+## Measure the glass in the model
+
+To keep geometry and operating assumptions separate, use the
+[glazed office](../../examples/model-readback/glazed-office.json) and
+[matching controls](../../examples/model-readback/moosas-glazing.json).
+After the [native export](../bim/MODEL_EXCHANGE.md#net-glass), any of
+`runs/glass/sketchup/model.skp`, `runs/glass/ifc/model.ifc` and
+`runs/glass/moosas_rdf/model.ttl` can replace the JSON source. Use a new
+output folder for each source. Include `--annual` on both invocations if
+the [Ubuntu solver](#optional-ubuntu-simulation) is provisioned.
+
+```sh
+bsa moosas study runs/glass/sketchup/model.skp --scenario examples/model-readback/moosas-glazing.json --frame office-local --out runs/measure
+bsa moosas study runs/glass/sketchup/model.skp --scenario examples/model-readback/moosas-glazing.json --frame office-local --verify runs/measure
+```
+
+For an independent SKP, inspect the `A-ROOM` and `A-GLAZ` groups first.
+Set the actual `space_uid` and verify floor area, height and north. Use
+`bsa.moosas-study/2` and `"glazing_source": "model"`. Give each pane one
+control with its exact `uid`, `open_area_fraction` and `pressure_pa`.
+Use `W-` followed by a letter and up to 29 letters, digits or underscores.
+The model supplies every rectangle. Missing or extra controls, unmeasured
+openings and duplicate dimensions stop the run. The `/1` example is for
+models without measured glass and requires explicit window dimensions.
+
+Inspect `inputs.json` for the measured polygons and supporting wall indices.
+The workflow orders the room ring and the surfaces of the annual solver copy
+consistently across hosts. The original `upstream.idf` is retained. Replay
+requires an identical `annual.idf` for studies using measured glass.
+
 ## Inputs and limits
 
 - Use the measured room UID, frame, net footprint area and uniform height.
   The scenario must explicitly adopt +Y as north. Read the model independently
   before selecting the scope. A model with multiple rooms, a shaft, conflicting
-  quantities or recognized native glazing requires additional preparation.
+  quantities or unidentified openings requires additional preparation.
 - Copy the [scenario](../../examples/model-readback/moosas-study.json) only
   for a controlled comparison. Cite the actual sources of assumptions in
   `basis` for any other study. Review unrecognized objects in the source model.
   The room adapters differ in what they can observe. A shell by itself carries
   no evidence of the number or type of openings.
-- Each window is a separate **net glass** rectangle. Supply a distinct name
+- Each window is a separate **net glass** rectangle. For scenario geometry supply a distinct name
   such as `W-East`, sill midpoint XYZ, width and height in metres. Absolute
   coordinates must match the selected frame. Keep each rectangle inside one
   measured wall without overlap or touching. The native IDF writer requires
@@ -145,12 +175,13 @@ before interpreting the results.
 ```text
 src/bsa/
 ├── _workflow/moosas_study.py       Select a saved source and issue a checked study
+├── _bim/readback/glazing.py        Measure net rectangles and check supporting walls
 ├── _bim/model_adapters/moosas_rdf/ Convert the closed shell with optional apertures
 ├── _platform/ubuntu_energyplus/    Verify and invoke the optional Linux executable
 ├── _energy/ubuntu_completion.py    Check process, logs and native SQL flags
 ├── _simulation/moosas_annual/      Reconcile geometry, schedules and repeated runs
 └── _simulation/moosas_case/
-    ├── inputs.py, openings.py      Bind the separate assumptions to the measured zone
+    ├── inputs.py                   Bind the separate assumptions to the measured zone
     ├── weather.py                  Inspect station, ground series and hourly calendar
     ├── job.py, products.py         Stage private inputs and compare regenerated files
     ├── engine.py                   Enter the verified embedded environment
