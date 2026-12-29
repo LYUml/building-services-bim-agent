@@ -28,6 +28,58 @@ def rows(path):
         return list(csv.DictReader(f))
 
 
+def dwelling(folder, row, sources):
+    """Check the eligibility of rejected rooms as well as the selected installation."""
+    observed = read(folder / "source.json")
+    cfg = observed["configuration"]
+    sim = cfg["brief"]["simulation"]
+    require(observed["choices"] == row["choices"], "Different control or equipment choices")
+    for name in ("model", "epw", "energyplus"):
+        key = "engine" if name == "energyplus" else name
+        require(observed["inputs"][key] == sources[name], "Different source for " + name)
+    case = read(folder / "annual.json")["base"]
+    meters = case["meters"]
+    hvac = ("Heating:Electricity", "Cooling:Electricity", "Fans:Electricity")
+    near(sum(meters[k]["kwh"] for k in hvac), row["metrics"]["hvac_kwh"], "HVAC electricity")
+    near(sum(m["kwh"] for k, m in meters.items() if k != "Electricity:Facility"),
+         row["metrics"]["electricity_kwh"], "residential end uses")
+    for key, meter in meters.items():
+        require(len(meter["monthly_kwh"]) == 12, "Incomplete months")
+        near(sum(meter["monthly_kwh"]), meter["kwh"], key)
+    failed = []
+    zones = rows(folder / "zones.csv")
+    require(len(zones) == len(case["zones"]) == len({z["zone"] for z in zones}), "Zone coverage")
+    for z in zones:
+        name = z["zone"]
+        annual_zone = case["zones"][name]
+        awake = 365 * len(sim["awake_hours"])
+        require(int(z["awake_h"]) == awake, "Wrong awake schedule")
+        for key in ("comfort", "sensitivity"):
+            detail = annual_zone[key]
+            fraction = detail["inside_hours"] / awake
+            near(fraction, float(z[key + "_fraction"]), "awake fraction")
+            status = ("fail" if fraction < sim["comfort_fraction"] else
+                      "review" if detail["unavailable_hours"] else "pass")
+            require(z[key + "_status"] == status, "Wrong zone comfort screen")
+        require(int(z["outside_or_unavailable_h"]) == awake - annual_zone["comfort"]["inside_hours"],
+                "Incorrect room-hours")
+        unmet = float(z["unmet_heating_h"]) + float(z["unmet_cooling_h"])
+        rules = [(z["capacity_pass"] == "True", "catalogue capacity"),
+                 (z["geometry_pass"] == "True", "plan throw or coverage"),
+                 (float(z["spare_pa"]) >= 0, "fan static pressure"),
+                 (unmet <= sim["unmet_h_limit"], "annual unmet time"),
+                 (z["comfort_status"] == "pass", "awake thermal comfort")]
+        failed.extend(f"{name} failed {reason}" for passed, reason in rules if not passed)
+    require(len(case["warnings"]) == row["metrics"]["warning_count"], "Unexpected warning count")
+    if cfg["warning_policy"] == "require_valid_coil_ranges":
+        log = (folder / "base/eplusout.err").read_text(encoding="utf8", errors="replace")
+        for warning in case["warnings"]:
+            if "coil:" in warning.lower() and "out of range" in warning.lower():
+                require(warning in log, "Missing native coil warning")
+                failed.append("Equipment outside the simulated coil range. " + warning)
+    return failed
+
+
 def annual(folder, metrics, *, residential):
     # Check the native meter independently of both the optimizer and its energy adapter.
     path = (folder / "eplusout.sql").resolve()
@@ -184,6 +236,7 @@ def check(root, problem):
     total = math.prod(len(choices) for choices in domain.values())
     require(len(points) == len(cases) == report["evaluated_count"], "Repeated or missing candidates")
     require(total == report["space_size"] and (len(points) == total) == report["search_complete"], "Coverage")
+    require(report["baseline_id"] == cases[0]["id"], "Unexpected baseline")
     goals = spec["policy"]["objectives"]
     feasible = {}
     for i, row in enumerate(cases, 1):
@@ -202,12 +255,21 @@ def check(root, problem):
             n = domain["lighting"].index(row["choices"]["lighting"]) + 1
             optics(root / "lighting" / f"L{n:03d}", m)
         require(row["feasible"] == (not row["failures"]), "Inconsistent feasible flag")
-        if not row["feasible"]:
-            continue
-        for c in spec["policy"]["constraints"]:
+        violations = []
+        for j, c in enumerate(spec["policy"]["constraints"]):
             x = m[c["metric"]]
-            require(x >= c["value"] if c["op"] == ">=" else x <= c["value"], "Constraint violation")
-        feasible[row["id"]] = [m[k] if g["sense"] == "min" else -m[k] for k, g in goals.items()]
+            if not (x >= c["value"] if c["op"] == ">=" else x <= c["value"]):
+                violations.append(f"constraint[{j}] {c['metric']} {c['op']} {c['value']} {c['unit']}")
+        if violations:
+            require(row["failures"][-len(violations):] == violations, "Unreported policy failure")
+        if spec["evaluator"] == "roomair":
+            expected = dwelling(folder, row, report["inputs"]) + violations
+            require(expected == row["failures"], "Incorrect dwelling exclusion")
+        signed = [m[k] if g["sense"] == "min" else -m[k] for k, g in goals.items()]
+        near(math.fsum(v * g["weight"] / g["scale"] for v, g in zip(signed, goals.values(), strict=True)),
+             row["score"], "weighted score")
+        if row["feasible"]:
+            feasible[row["id"]] = signed
     weights = [g["weight"] / g["scale"] for g in goals.values()]
 
     def rank(key):
@@ -220,6 +282,9 @@ def check(root, problem):
     require(len(feasible) == report["feasible_count"], "Feasibility count")
     require(set(front) == set(report["pareto_ids"]), "Incorrect Pareto membership")
     require(min(front, key=rank, default=None) == report["selected_id"], "Incorrect preference selection")
+    best = next((r for r in cases if r["id"] == report["selected_id"]), None)
+    changes = {k: v - cases[0]["metrics"][k] for k, v in best["metrics"].items()} if best else None
+    require(changes == report["selected_minus_baseline"], "Wrong selected versus baseline comparison")
     return dict(example=root.name, trials=len(cases), feasible=len(feasible), front=len(front),
                 selected=report["selected_id"], complete=report["search_complete"])
 

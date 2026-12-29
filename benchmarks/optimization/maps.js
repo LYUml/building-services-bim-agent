@@ -68,7 +68,7 @@ function drawRooms(holder){
   element(svg,"text",{x:w-15-5*scale,y:300},"5 m");
   add(fig,"figcaption",caption);
  }
- $("mapnote").textContent="按调查图形绘制，北向朝上。百分比是各房间在两种风速假设下的清醒时段舒适率。差值按当前方案减原始基准计算。灰色区域不参与本次空调能耗比较。";
+ $("mapnote").textContent="按调查图形绘制，北向朝上。百分比是各房间在两种风速假设下的清醒时段舒适率。差值按当前方案减 "+baseline.id+" 计算。灰色区域不参与本次空调能耗比较。";
 }
 function drawLux(holder){
  const layout=choice.choices.lighting,rooms=study.grids[layout];

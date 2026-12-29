@@ -16,37 +16,42 @@ CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (
          "ternary": (SEPARATE, 3 ** len(SEPARATE))}
 
 
-def prepare(folder):
-    folder = Path(folder).resolve()
-    if not workspace.intake_output(folder):
-        raise ValueError("Use a fresh directory in the selected project")
-    base = load_json(EXAMPLES / "roomair-config.json")
+def catalogue(name):
+    groups, budget = CASES[name]
+    config = load_json(EXAMPLES / "roomair-config.json")
     study = load_json(EXAMPLES / "roomair.json")
-    bound = base["brief"]["simulation"]["comfort_fraction"]
+    bound = config["brief"]["simulation"]["comfort_fraction"]
     policy = study["policy"]
     policy["constraints"].append(dict(
         metric="min_sensitivity_fraction", op=">=", unit="1", value=bound,
         source="Additional study condition. Apply the primary comfort fraction to the alternate air speed too.",
     ))
+    config["heating_groups"] = deepcopy(groups)
+    for field in ("cooling", "equipment"):
+        ref = config["baseline"][field]
+        config["options"][field] = {ref: config["options"][field][ref]}
+    choices = config["options"]["heating"]
+    config["options"]["heating"] = dict(sorted(choices.items(), key=lambda item: item[1]))
+    config["source"] += (
+        " Follow-up on Swiss Dwellings 14870 only. Hold baseline equipment and cooling fixed."
+        " Compare the original heating alternatives independently by group."
+        " The first bedroom failed the initial air-speed sensitivity."
+    )
+    if name == "binary":
+        del config["options"]["heating"]["reference"]
+        config["source"] += " Two settings per room for a separate exhaustive cross-check."
+    policy["search"] = dict(method="exact" if name in ("binary", "ternary") else "adaptive",
+                            max_evaluations=budget)
+    return study, config
+
+
+def prepare(folder):
+    folder = Path(folder).resolve()
+    if not workspace.intake_output(folder):
+        raise ValueError("Use a fresh directory in the selected project")
     folder.mkdir(parents=True, exist_ok=False)
-    for name, (groups, budget) in CASES.items():
-        config = deepcopy(base)
-        config["heating_groups"] = groups
-        for field in ("cooling", "equipment"):
-            ref = config["baseline"][field]
-            config["options"][field] = {ref: config["options"][field][ref]}
-        choices = config["options"]["heating"]
-        config["options"]["heating"] = dict(sorted(choices.items(), key=lambda item: item[1]))
-        config["source"] += (
-            " Follow-up on Swiss Dwellings 14870 only. Hold baseline equipment and cooling fixed."
-            " Compare the original heating alternatives independently by group."
-            " The first bedroom failed the initial air-speed sensitivity."
-        )
-        if name == "binary":
-            del config["options"]["heating"]["reference"]
-            config["source"] += " Two settings per room for a separate exhaustive cross-check."
-        policy["search"] = dict(method="exact" if name in ("binary", "ternary") else "adaptive",
-                                max_evaluations=budget)
+    for name in CASES:
+        study, config = catalogue(name)
         # Keep the physical neighbour order used by the adaptive solver.
         with (folder / (name + "-config.json")).open("x", encoding="utf8") as stream:
             json.dump(config, stream, indent=2, allow_nan=False)

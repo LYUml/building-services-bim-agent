@@ -7,9 +7,16 @@ import math
 from pathlib import Path
 
 from bsa import workspace
+from bsa.optimization import benchmark
 from bsa.optimization.decision import read_study
+from bsa.optimization.search import Frontier, objective_values
 from bsa.optimization.tradeoffs import exchange_rates
 from bsa.source_refs import file_hash
+
+if __package__:
+    from .zoned import CASES, catalogue
+else:
+    from zoned import CASES, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
 PROBLEMS = {"integrated": "coupled", "coupled-current": "coupled", "annual-current": "annual",
@@ -30,13 +37,17 @@ def context(name, folder, saved):
     if saved["evaluator"] == "roomair":
         base = folder / saved["baseline_id"]
         scope = json.loads((base / "result.json").read_bytes())["details"]["scope"]
-        config = json.loads((base / "source.json").read_bytes())["configuration"]
+        origin = json.loads((base / "source.json").read_bytes())
         original = json.loads((EXAMPLES / "optimization/roomair-config.json").read_bytes())
+        if name in CASES:
+            spec, original = catalogue(name)
+            if saved["policy"] != spec["policy"]:
+                raise ValueError("Different zoning decision or search budget")
         if (scope["building"] != "14870" or scope["site"] != "10257" or scope["served_rooms"] != 7
                 or scope["floors"] != 2 or round(scope["energyplus_m2"], 2) != 109.23
-                or config["brief"] != original["brief"]
-                or any(original["options"][k].get(v) != value for k, options in config["options"].items()
-                       for v, value in options.items())):
+                or origin["configuration"] != original
+                or any(origin["inputs"][k] != sources[k] for k in ("model", "epw"))
+                or origin["inputs"]["engine"] != sources["energyplus"]):
             raise ValueError("Different dwelling or control settings")
         return scope["credit"] + " " + scope["source"]
     required = {}
@@ -141,21 +152,61 @@ def check_sheets(folder, saved):
     return report["files"]["drawings.pdf"]
 
 
+def progression(saved, index, domain):
+    """Trace an adaptive search under the original criteria on a complete catalogue."""
+    if not saved["search_complete"] or not saved["pareto_ids"]:
+        return None
+    full = [index[uid] for uid in saved["pareto_ids"]]
+    policy = dict(saved["policy"], constraints=[])  # Recorded failures already include these limits.
+    report = benchmark.compare(saved, domain, policy, full, saved["space_size"])
+    goals = sorted(policy["objectives"].items())
+    changes, front = [], Frontier()
+    for i, uid in enumerate(report["trial_ids"], 1):
+        row = index[uid]
+        if not row["feasible"]:
+            continue
+        front.add(objective_values(goals, row["metrics"])[0], dict(row, id=f"C{i:05d}", original=uid))
+        chosen = front.ranked()[0]["original"]
+        if not changes or chosen != changes[-1][1]:
+            changes.append([i, chosen])
+    if changes[-1][1] != report["selected_id"] or set(report["pareto_ids"]) != set(saved["pareto_ids"]):
+        raise ValueError("Inconsistent adaptive search trace")
+    return dict(order=report["trial_ids"], first=report["first_optimal_trial"], changes=changes)
+
+
+def compare_trials(full, limited):
+    """The independently executed limited search must match the predictions in order."""
+    for field in ("variables", "units"):
+        if full[field] != limited[field]:
+            raise ValueError("Different control variables or metrics")
+    for field, separate in (("inputs", "problem"), ("policy", "search")):
+        if ({k: v for k, v in full[field].items() if k != separate} !=
+                {k: v for k, v in limited[field].items() if k != separate}):
+            raise ValueError("Search comparison requires matching physical inputs and priorities")
+    index = {r["id"]: r for r in full["candidates"]}
+    order = full["trace"]["order"][:limited["evaluated_count"]]
+    for uid, other in zip(order, limited["candidates"], strict=True):
+        if any(index[uid][k] != other[k] for k in ("choices", "metrics", "failures", "score")):
+            raise ValueError("The live adaptive search differs from the catalogue trace")
+    return len(order)
+
+
 def assemble(output, studies, building=None, sheets=False):
     output = Path(output).resolve()
     if not workspace.intake_output(output) or output.suffix.lower() != ".html":
         raise ValueError("Select a new HTML file in the host study workspace")
     cases, surveys = {}, {}
     for name in studies:
-        if name not in {*PROBLEMS, "binary", "independent", "grouped"} or name in cases:
+        if name not in {*PROBLEMS, *CASES} or name in cases:
             raise ValueError("Use unique documented example directory names")
         folder = output.parent / name
         if folder.resolve().parent != output.parent:
             raise ValueError("Use a sibling directory in the same study workspace")
-        saved, digest, _ = read_study(folder)
+        saved, digest, domain = read_study(folder)
         index = {r["id"]: r for r in saved["candidates"]}
         rates = exchange_rates([index[k] for k in saved["pareto_ids"]], saved["policy"]["objectives"])
-        case = dict(saved, digest=digest, exchange_rates=rates, credit=context(name, folder, saved))
+        case = dict(saved, digest=digest, exchange_rates=rates, credit=context(name, folder, saved),
+                    trace=progression(saved, index, domain))
         if name == "integrated":
             case["grids"] = sensor_grids(folder, saved)
         if sheets and name in ("integrated", "robust"):
@@ -168,8 +219,11 @@ def assemble(output, studies, building=None, sheets=False):
         cases[name] = case
     if not cases:
         raise ValueError("Choose at least one completed study")
+    if "ternary" in cases and "independent" in cases:
+        cases["ternary"]["live_trials"] = compare_trials(cases["ternary"], cases["independent"])
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
     template = template.replace("/* maps */", Path(__file__).with_name("maps.js").read_text(encoding="utf8"))
+    template = template.replace("/* budget */", Path(__file__).with_name("budget.js").read_text(encoding="utf8"))
     payload = json.dumps(dict(cases=cases, surveys=surveys), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
     with output.open("x", encoding="utf8") as file:
         file.write(template.replace("<!--cases-->", payload.replace("<", r"\u003c")))

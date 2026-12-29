@@ -18,7 +18,9 @@ It calculates control power, operating energy and worst-case pressure margin.
 For annual examples it sums the native hourly
 facility meter in joules and checks its maximum hourly average power. It also
 checks hourly end-use totals, residential temperatures, comfort aggregates
-and optical sensor tables where applicable. Use full solver replay as well.
+and optical sensor tables where applicable. Each dwelling exclusion is
+checked against the zone rows, annual counts, equipment screens, recorded
+warnings and policy. Use full solver replay as well.
 The checker assumes trusted local run directories.
 
 ## Executed results
@@ -166,6 +168,14 @@ local results and any supplied geometry. Keep it with the project. Export
 the current decision to a file outside the completed run directory. Use
 `bsa reselect` with that file for the authoritative calculation on its bound
 ledger. The browser view uses floating-point arithmetic.
+
+The reference selector changes the displayed differences only. In the
+binary example choose C00128 to compare the selected zoned design with
+uniform heating at 23°C. Under the original priorities the search budget
+slider shows how many reference-front designs the adaptive search finds.
+The dashed line is expected front coverage after the mandatory baseline
+and uniform sampling without replacement. An incomplete study cannot
+provide this reference.
 
 The generated `ternary.json` and `ternary-config.json` allow a full
 cross-check of the 36-trial search. Use the same commands with

@@ -102,7 +102,7 @@ def test_changed_flow_and_wrong_direction(project):
         study.run(project / "problem.json", project / "bad", model=project / "reversed.json")
 
 
-def test_installed_sizes_survive_each_stress_case(project):
+def test_installed_sizes_survive_each_stress_case(project, monkeypatch):
     from bsa.optimization.air import Air
 
     spec = load_json(DATA / "robust.json")
@@ -144,12 +144,15 @@ def test_installed_sizes_survive_each_stress_case(project):
     assert by_design(project / "robust") == by_design(other)
     assert study.verify(project / "restart.json", other, model=model)["recalculated_count"] == 72
 
+    monkeypatch.syspath_prepend(str(workspace.ROOT / "benchmarks/optimization"))
     viewer = runpy.run_path(str(workspace.ROOT / "benchmarks/optimization/compare.py"))
     output = project / "results.html"
     viewer["assemble"](output, ["robust"])
     html = output.read_text(encoding="utf8")
     saved = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0])
     assert saved["cases"]["robust"]["selected_id"] == row["id"]
+    assert saved["cases"]["robust"]["trace"]["first"] == 23
+    assert saved["cases"]["robust"]["trace"]["order"] == [f"C{i:05d}" for i in range(1, 73)]
     assert saved["cases"]["robust"]["digest"] == file_hash(project / "robust/search.json")
     assert "/* maps */" not in html
     with pytest.raises(FileExistsError):

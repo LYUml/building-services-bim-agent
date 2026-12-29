@@ -48,6 +48,9 @@ input[type=number]{text-align:right;width:100%;padding:6px}
 #bounds input:invalid{border-color:var(--orange)}
 #save{align-self:start;font-size:14px}
 #status{font-size:13px;line-height:1.7}
+#reference{font-size:13px;max-width:100%;flex:1;padding:5px 8px}
+#referenceName{font-size:13px;font-weight:600}
+#referenceNote{font-size:13px;line-height:1.6;margin-top:8px;color:var(--weak)}
 .warn{color:var(--orange)}
 .chip{background:var(--light);color:var(--accent);font-weight:650;border-radius:5px;padding:4px 8px;font-size:13px}
 h2 span{font-weight:500}
@@ -95,6 +98,16 @@ svg g[role=button]:hover circle{stroke:#142f34;stroke-width:2}
 #switches{margin-top:14px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
 #switches p{margin:6px 0;color:var(--weak)}#switches button{font-size:13px;padding:4px 8px}
 #switches .flex{margin:10px 0}
+#budgetSection{margin-top:16px}
+#budgetPanel{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center}
+#budgetPanel input{width:100%;margin:12px 0 15px}
+#budgetPanel h3{font-size:18px;line-height:1.5}
+#budgetPanel p{font-size:14px;color:var(--weak);margin-top:6px}
+#budgetPanel button{font-size:13px;margin-top:12px}
+#budgetPanel output{font-size:14px}
+#budgetStats{margin-top:6px}
+#curve{max-height:250px}
+@media(max-width:780px){#budgetPanel{grid-template-columns:100%;gap:12px}#budgetPanel>div:last-child{grid-row:1;margin-top:16px}}
 footer{margin-top:16px;line-height:1.8;overflow-wrap:anywhere}
 details{margin-top:7px}
 summary{cursor:pointer;color:var(--accent)}
@@ -124,7 +137,8 @@ summary{cursor:pointer;color:var(--accent)}
 <div class="flex between"><h2 id="headline"></h2><div class="chip" id="tag"></div></div>
 <p id="design"></p>
 <div id="chips"></div>
-<div class="flex between"><h3>与基准方案比较</h3><small id="status"></small></div>
+<div class="flex between"><label id="referenceName" for="reference">差值对照</label><select id="reference"></select><small id="status"></small></div>
+<p id="referenceNote"></p>
 <div class="scroll"><table id="compare"></table></div>
 <div id="links" class="flex"></div><p id="note" hidden></p>
 </section>
@@ -145,6 +159,21 @@ summary{cursor:pointer;color:var(--accent)}
 </div></div>
 <div id="switches" hidden></div>
 </section>
+<section id="budgetSection" hidden>
+<div class="flex between"><h2>如果只能算一部分方案呢？</h2><small>按原始权重回测 · 包含第一次基准计算</small></div>
+<div id="budgetPanel">
+<div>
+<svg id="curve" viewBox="0 0 540 235" role="img" aria-label="前沿方案随评估次数增加的发现比例"></svg>
+<div class="flex hint"><span><i class="legend" style="background:#08766c"></i>自适应搜索</span><span><i class="legend" style="background:#879599"></i>随机抽取的平均覆盖率</span></div>
+</div>
+<div>
+<div class="flex between"><label for="budget">仿真次数上限</label><output for="budget" id="budgetCount"></output></div>
+<input type="range" id="budget" min="1" value="1" step="1">
+<h3 id="incumbent"></h3><p id="budgetStats"></p><p id="budgetDelta"></p>
+<div class="flex"><button type="button" id="firstBest">首次找到最优解</button><button type="button" id="fullFront">找齐前沿方案</button></div>
+</div></div>
+<p id="budgetNote" class="hint"></p>
+</section>
 <footer>所有数值均为算例模拟。项目目标、设备、气象和模型有适用范围。这里的选择不代表法规批准、施工验收或已实现的节能。不同算例的基准可能不同，请在同一算例内比较。
 <details><summary>计算方法与来源</summary><p id="formula"></p><p id="source"></p><p id="hash"></p></details>
 </footer>
@@ -162,6 +191,7 @@ function fmt(n){return n===0?"0":Math.abs(n)<0.01?n.toPrecision(3):n.toLocaleStr
 const delta=v=>(v>0?"+":"")+fmt(v);
 const labels={
  "integrated":"三室联合设计 · 照明、风管与温控","binary":"住宅 · 七个房间分别调温，双档穷举",
+ "ternary":"住宅 · 七个房间分别调温，三档穷举",
  "grouped":"住宅 · 三组独立供暖","independent":"住宅 · 七区三档，限次搜索","swiss":"住宅 · 设备选型与统一温控",
  "robust":"风管 · 三种运行条件","air-current":"风管 · 名义工况",
  "coupled-current":"三室联合设计 · 风管与温控","annual-current":"三室全年能耗 · 固定通风"
@@ -208,6 +238,16 @@ function init(){
  folder=$("case").value;study=cases[folder];room=study.evaluator==="roomair";air=study.evaluator==="air";
  goals=Object.keys(study.policy.objectives);baseline=study.candidates[0];extra=[];settings=[];
  axes=air?[goals.find(k=>k.includes("kwh")),"duct_surface_m2"]:["electricity_kwh",room?"awake_discomfort_h":"occupied_discomfort_kh"];
+ clear("reference");
+ for(const row of study.candidates){
+   const initial=row===baseline;
+   if(!row.feasible&&!initial)continue;
+   const heat=Object.entries(row.choices).filter(([k])=>k.startsWith("heating."));
+   const uniform=heat.length&&heat.every(([,v])=>v==="warm");
+   const label=initial?"原基准":uniform?"七区供暖 23°C":row.id===study.selected_id?"原首选":visible(row,axes[0])+" "+units(axes[0])+" · "+visible(row,axes[1])+" "+units(axes[1]);
+   opt("reference",row.id,row.id+" · "+label);
+ }
+ $("reference").onchange=()=>{baseline=study.candidates.find(r=>r.id===$("reference").value);compute()};
  $("study").href=folder+"/report.html";$("json").href=folder+"/search.json";
  $("sub").textContent=air?"固定路径和送风量，比较管径与风压控制。分档电耗只覆盖给定运行时段。":
  room?"Swiss Dwellings 14870 · 两层，七个服务房间，共 109.23 m²。采用苏黎世气象和假设的机电系统。"+(folder==="swiss"?"较高风速只作敏感性分析。":"两种风速下每个房间的清醒时段舒适率都须达到 80%。"):
@@ -239,6 +279,7 @@ function init(){
    extra.push({k,op,input});
  }
  switches();
+ budgetAnalysis();
  compute();
 }
 function switches(){
@@ -301,8 +342,9 @@ function compute(){
  $("headline").textContent=bad?"请检查输入的限制":choice?"当前首选  "+choice.id:"没有满足条件的方案";
  $("tag").textContent=choice?choice.id===study.selected_id?"与原首选相同":"选择已改变":"未选出";
  $("design").textContent=choice?describe(choice):"可以放宽附加限制或恢复原设置。原算例的检查始终保留。";
- $("status").textContent=baseline.feasible?"原基准 "+baseline.id:"原基准 "+baseline.id+" 未通过原检查";
+ $("status").textContent=baseline.feasible?"通过原检查":"未通过原检查";
  $("status").className=baseline.feasible?"":"warn";
+ $("referenceNote").textContent=baseline.id===study.baseline_id?"差值为当前首选减去原基准。可切换对照方案，排序和导出条件保持不变。":"对照方案 · "+describe(baseline)+"。仅改变页面差值。";
  const chips=clear("chips"),comparisons=clear("compare"),links=clear("links");
  $("note").hidden=true;
  if(choice){
@@ -312,7 +354,7 @@ function compute(){
   const showing=room?["min_comfort_fraction","min_sensitivity_fraction","max_zone_unmet_h","peak_electric_kw","hvac_kwh"]:
    air?["fan_pressure_pa","worst_pressure_margin_pa","pressure_margin_pa","peak_velocity_m_s","fan_design_w"]:
    ["minimum_lux","minimum_uniformity","lighting_kwh","ptac_kwh","ventilation_fan_kwh","peak_electric_kw","max_zone_unmet_h"];
-  line(comparisons,["其他指标","基准","当前","差值"],"th");
+  line(comparisons,["其他指标",baseline.id,choice.id,"差值"],"th");
   for(const k of showing)if(Object.hasOwn(study.units,k)){
    line(comparisons,[keyTitle(k),visible(baseline,k),visible(choice,k),delta(value(choice,k)-value(baseline,k))+(units(k)==="%"?" 个百分点":"")]);
   }
@@ -326,7 +368,7 @@ function compute(){
   if(!air)link("全年指标",study.evaluator==="coupled"?"annual/result.json":"result.json");
   const notes=[];
   if(!baseline.feasible)notes.push("原基准未满足全部检查，差值仅用于比较。");
-  else if(!eligible.includes(baseline))notes.push("基准不符合本次附加限制。");
+  else if(!eligible.includes(baseline))notes.push("对照方案不符合本次附加限制。");
   if(!study.search_complete)notes.push("本次搜索达到预算上限，仍有未评估的组合。");
   const ties=front.filter(row=>row!==choice&&row.total===choice.total);
   if(ties.length)notes.push("另有 "+ties.length+" 个同分方案，按原计算顺序选取。");
@@ -340,6 +382,7 @@ function compute(){
  list();
 }
 /* maps */
+/* budget */
 function line(table,values,cell="td"){
  const tr=add(table,"tr");
  for(const v of values)add(tr,cell,v);
@@ -352,6 +395,10 @@ function inspect(row){
  add(info,"p",goals.map(k=>nameOf(k)+" "+visible(row,k)+" "+units(k)).join(" · "));
  if(study.inputs.optics)add(info,"p","最低照度 "+visible(row,"minimum_lux")+" lx");
  if(room)add(info,"p","较高风速最低通过率 "+visible(row,"min_sensitivity_fraction")+"%");
+ if(row!==baseline){
+   const b=add(info,"button","用 "+row.id+" 作对照","secondary");
+   b.onclick=()=>{$("reference").value=row.id;$("reference").onchange();$("reference").scrollIntoView({block:"center"})};
+ }
 }
 function list(){
  const t=clear("table");
