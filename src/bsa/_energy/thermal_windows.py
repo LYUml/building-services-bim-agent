@@ -116,15 +116,9 @@ def audit(model,rows,spaces):
 
 
 def extract(sql,audit,year,solver):
-    import sqlite3
-    from pathlib import Path
     from .annual_energy import calendar_hours
-    con=sqlite3.connect(Path(sql).resolve().as_uri()+'?mode=ro',uri=True)
-    try:
-        environments=con.execute('SELECT EnvironmentType FROM EnvironmentPeriods').fetchall()
-        if environments!=[(3,)]:raise ProjectError('one annual window weather environment required')
-        rows=con.execute('''SELECT d.Name,d.KeyValue,d.Units,d.ReportingFrequency,t.Year,t.Month,t.Day,t.Hour,t.Minute,t.Interval,r.Value FROM ReportData r JOIN ReportDataDictionary d ON d.ReportDataDictionaryIndex=r.ReportDataDictionaryIndex JOIN Time t ON t.TimeIndex=r.TimeIndex WHERE COALESCE(t.WarmupFlag,0)=0 ORDER BY d.Name,d.KeyValue,t.TimeIndex''').fetchall()
-    finally:con.close()
+    from .annual_series import read
+    rows=read(sql).rows(VARIABLES)
     expected=list(calendar_hours(year));series={};windows={r['key']:r for r in audit['windows']}
     for name,key,units,freq,y,m,d,h,minute,interval,value in rows:
         if name not in VARIABLES:continue

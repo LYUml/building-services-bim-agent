@@ -1,0 +1,23 @@
+{
+  "frame": "three-room-local",
+  "north_axis_deg": 30,
+  "schema": "bsa.annual-rooms/1",
+  "source": "Synthetic local frame and north axis from annual-config.json",
+  "spaces": [
+    {
+      "id": "Office",
+      "source": "Synthetic example dimensions in examples/thermal-ifc/bim.json",
+      "uid": "example-office"
+    },
+    {
+      "id": "East",
+      "source": "Synthetic example dimensions in examples/thermal-ifc/bim.json",
+      "uid": "example-east"
+    },
+    {
+      "id": "Annex",
+      "source": "Synthetic example dimensions in examples/thermal-ifc/bim.json",
+      "uid": "example-annex"
+    }
+  ]
+}

@@ -178,13 +178,9 @@ def audit(model,p):
 
 
 def extract(sql,p,geometry,year,solver):
-    import sqlite3
-    from pathlib import Path
     from .annual_energy import calendar_hours
-    con=sqlite3.connect(Path(sql).resolve().as_uri()+'?mode=ro',uri=True)
-    try:
-        rows=con.execute('''SELECT d.Name,d.KeyValue,d.Units,d.ReportingFrequency,t.Year,t.Month,t.Day,t.Hour,t.Minute,t.Interval,r.Value FROM ReportData r JOIN ReportDataDictionary d ON d.ReportDataDictionaryIndex=r.ReportDataDictionaryIndex JOIN Time t ON t.TimeIndex=r.TimeIndex JOIN EnvironmentPeriods e ON e.EnvironmentPeriodIndex=t.EnvironmentPeriodIndex WHERE COALESCE(t.WarmupFlag,0)=0 AND e.EnvironmentType=3 ORDER BY d.Name,d.KeyValue,t.TimeIndex''').fetchall()
-    finally:con.close()
+    from .annual_series import read
+    rows=read(sql).rows((*COMPONENTS,RATES[3]))
     variables={**COMPONENTS,RATES[3]:' PTAC'};series={};expected=list(calendar_hours(year))
     for name,key,units,freq,y,m,d,h,minute,interval,v in rows:
         if name not in variables:continue

@@ -13,7 +13,6 @@ import json
 import math
 from pathlib import Path
 import re
-import sqlite3
 import subprocess
 from .source_refs import file_hash as digest
 from .engine import ProjectError
@@ -147,18 +146,10 @@ def extract(sql,year,lighting_w_m2,area,solver,targets,geometry=None,operation=N
     rates=RATES
     if hvac:
         from .thermal_hvac import RATES as rates
-    con=sqlite3.connect(Path(sql).resolve().as_uri()+'?mode=ro',uri=True)
-    try:
-        completed=con.execute('SELECT Completed,CompletedSuccessfully FROM Simulations').fetchall()
-        if len(completed)!=1:raise ProjectError('one SQL simulation record required')
-        environments=con.execute('SELECT EnvironmentPeriodIndex,EnvironmentName,EnvironmentType FROM EnvironmentPeriods').fetchall()
-        weather=[row for row in environments if row[2]==3]
-        if len(weather)!=1 or len(environments)!=1:raise ProjectError('one weather run environment and no sizing/design-day environments required')
-        records=con.execute('''SELECT d.Name,d.KeyValue,d.Units,d.ReportingFrequency,t.TimeIndex,t.Year,t.Month,t.Day,t.Hour,t.Minute,t.Interval,r.Value
-          FROM ReportData r JOIN ReportDataDictionary d ON r.ReportDataDictionaryIndex=d.ReportDataDictionaryIndex
-          JOIN Time t ON t.TimeIndex=r.TimeIndex WHERE t.EnvironmentPeriodIndex=? AND COALESCE(t.WarmupFlag,0)=0
-          ORDER BY d.Name,d.KeyValue,t.TimeIndex''',(weather[0][0],)).fetchall()
-    finally:con.close()
+    from .annual_series import read
+    report=read(sql)
+    completed,environments=report.completed,report.environments
+    records=report.rows(rates+UNMET,indexed=True)
     series={};expected=list(calendar_hours(year))
     for name,key,units,freq,ti,actual_year,month,day,hour,minute,interval,value in records:
         if name not in rates+UNMET:continue
@@ -233,21 +224,23 @@ def run(project,weather,out,exe):
         (folder/'completion.json').write_text(json.dumps(completion,indent=2),encoding='utf-8')
         if not completion['completion_verified']:raise ProjectError('annual native completion evidence is unverified; inspect completion.json')
         diagnostics=(folder/'eplusout.err').read_text(errors='replace');end=(folder/'eplusout.end').read_text(errors='replace')
-        summary,hourly=extract(folder/'eplusout.sql',p['calendar_year'],p['building'][key],meta['floor_area_m2'],p['solver'],p['targets'],meta,p['building'].get('operation'),p['building'].get('hvac'))
+        from .annual_series import read as read_series
+        snapshot=read_series(folder/'eplusout.sql')
+        summary,hourly=extract(snapshot,p['calendar_year'],p['building'][key],meta['floor_area_m2'],p['solver'],p['targets'],meta,p['building'].get('operation'),p['building'].get('hvac'))
         if 'operation' in p['building']:
             from .thermal_operation import extract as extract_operation
-            operation_summary,operation_hourly=extract_operation(folder/'eplusout.sql',p['building']['operation'],meta,p['calendar_year'],p['solver'])
+            operation_summary,operation_hourly=extract_operation(snapshot,p['building']['operation'],meta,p['calendar_year'],p['solver'])
             summary['operation']=operation_summary
             summary['checks'].update(operation_summary['checks']);summary['calculated_checks_pass']=all(summary['checks'].values())
             with (folder/'operation-hourly.csv').open('w',newline='',encoding='utf-8') as stream:
                 writer=csv.DictWriter(stream,fieldnames=['variable','month','day','hour','value','analytic','units']);writer.writeheader();writer.writerows(operation_hourly)
         if 'hvac' in p['building']:
             from .thermal_hvac import extract as extract_hvac
-            summary['hvac']=extract_hvac(folder/'eplusout.sql',p['building']['hvac'],meta,p['calendar_year'],p['solver'])
+            summary['hvac']=extract_hvac(snapshot,p['building']['hvac'],meta,p['calendar_year'],p['solver'])
             summary['checks'].update(summary['hvac']['checks']);summary['calculated_checks_pass']=all(summary['checks'].values())
         if 'windows' in p['building']:
             from .thermal_windows import extract as extract_windows
-            summary['windows'],window_hourly=extract_windows(folder/'eplusout.sql',meta['window_audit'],p['calendar_year'],p['solver'])
+            summary['windows'],window_hourly=extract_windows(snapshot,meta['window_audit'],p['calendar_year'],p['solver'])
             summary['checks'].update(summary['windows']['checks']);summary['calculated_checks_pass']=all(summary['checks'].values())
             with (folder/'window-hourly.csv').open('w',newline='',encoding='utf-8') as stream:
                 writer=csv.DictWriter(stream,fieldnames=['window','key','variable','month','day','hour','value','units']);writer.writeheader();writer.writerows(window_hourly)

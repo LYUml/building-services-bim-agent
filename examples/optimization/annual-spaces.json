@@ -1,0 +1,104 @@
+{
+  "elements": [],
+  "frame": "three-room-local",
+  "schema": "bsa.model-readback/1",
+  "spaces": [
+    {
+      "area_m2": 24,
+      "height_m": 3,
+      "loops_m": [
+        [
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            0
+          ],
+          [
+            17,
+            6,
+            0
+          ],
+          [
+            13,
+            6,
+            0
+          ]
+        ]
+      ],
+      "name": "Annex",
+      "number": null,
+      "uid": "example-annex"
+    },
+    {
+      "area_m2": 30,
+      "height_m": 3,
+      "loops_m": [
+        [
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            13,
+            6,
+            0
+          ],
+          [
+            8,
+            6,
+            0
+          ]
+        ]
+      ],
+      "name": "East",
+      "number": null,
+      "uid": "example-east"
+    },
+    {
+      "area_m2": 48,
+      "height_m": 3,
+      "loops_m": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0
+          ],
+          [
+            8,
+            6,
+            0
+          ],
+          [
+            0,
+            6,
+            0
+          ]
+        ]
+      ],
+      "name": "Office",
+      "number": null,
+      "uid": "example-office"
+    }
+  ],
+  "units": {
+    "flow": "L/s",
+    "length": "m"
+  }
+}

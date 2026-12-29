@@ -344,6 +344,24 @@ spacing to the connected group. A full table test caught a centre tick
 through the last row. Shortening that tick kept the reference outside the
 text. Checks cover the PDF and DXF, with no native DWG acceptance.
 
+## Annual evaluator for measured rooms
+
+The [multizone evaluator](energy/ANNUAL_EVALUATOR.md) reuses the existing
+OpenStudio 3.11.0 and EnergyPlus 25.2.0 host adapters, thermal audits, IFC solid
+checks and model readers. No new engine code is vendored. The saved weather link
+uses [OpenStudio's relative URL implementation](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/model/WeatherFile.cpp#L277-L306).
+[EnergyPlus intake fan heat and electricity](https://github.com/NatLabRockies/EnergyPlus/blob/cf7368216c73c43181e057fa33b479c4e0c86df0/src/EnergyPlus/ZoneEquipmentManager.cc#L5887-L5926)
+are already part of the simulation. The separate duct pressure is an input.
+
+Nine representations of three synthetic rooms were converted, reopened,
+simulated and replayed. The 71 native hourly series per result agreed with
+their independent reruns. On one local file with 621,960 report rows, sharing
+one read-only snapshot across the four existing audits reduced the measured
+extraction time from 6.35 s to 0.98 s. This excludes model generation and
+solver time. Tests cover rejected geometry, a heating shortfall, pressure
+feedback and changed reports with rewritten hashes. The example is a
+comparison under declared assumptions, with no engineering sign-off.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

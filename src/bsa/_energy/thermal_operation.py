@@ -1,8 +1,6 @@
 """Sourced weekly gains and fixed scheduled simple outdoor air for annual runs."""
 from datetime import date
 import math
-import sqlite3
-from pathlib import Path
 from .engine import ProjectError
 
 DAYS=('monday','tuesday','wednesday','thursday','friday','saturday','sunday')
@@ -134,13 +132,8 @@ def extract(sql,p,geometry,year,solver):
     """Independent full-calendar equipment/count/fan balance from native SQL."""
     from .annual_energy import calendar_hours
     validate(p);expected=list(calendar_hours(year));series={}
-    with_sql=sqlite3.connect(Path(sql).resolve().as_uri()+'?mode=ro',uri=True)
-    try:
-        rows=with_sql.execute('''SELECT d.Name,d.KeyValue,d.Units,d.ReportingFrequency,t.Year,t.Month,t.Day,t.Hour,t.Minute,t.Interval,r.Value
-          FROM ReportData r JOIN ReportDataDictionary d ON d.ReportDataDictionaryIndex=r.ReportDataDictionaryIndex
-          JOIN Time t ON t.TimeIndex=r.TimeIndex JOIN EnvironmentPeriods e ON e.EnvironmentPeriodIndex=t.EnvironmentPeriodIndex
-          WHERE COALESCE(t.WarmupFlag,0)=0 AND e.EnvironmentType=3 ORDER BY d.Name,d.KeyValue,t.TimeIndex''').fetchall()
-    finally:with_sql.close()
+    from .annual_series import read
+    rows=read(sql).rows(VARIABLES)
     for name,key,units,freq,y,m,d,h,minute,interval,value in rows:
         if name not in VARIABLES:continue
         if units!=VARIABLES[name] or freq!='Hourly' or y!=year or minute!=0 or interval!=60 or not math.isfinite(value) or value<0:raise ProjectError('invalid operation hourly units/calendar/value')
