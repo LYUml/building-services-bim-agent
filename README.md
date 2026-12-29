@@ -126,8 +126,8 @@ A passing integrity check alone cannot approve a design.
 ### Model exchange
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
-shared representation of elements, ports and spaces. Revit inspection folders
-and portable JSON use the same [air checks](src/bsa/_air/observed_air.py).
+shared representation of elements, ports and spaces. Revit inspection folders,
+IFC and portable JSON use the same [air checks](src/bsa/_air/observed_air.py).
 The [example](examples/model-readback/) includes a separate terminal schedule.
 Conversions reopen the saved file and report field differences and check results.
 

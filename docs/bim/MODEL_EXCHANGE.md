@@ -32,6 +32,7 @@ runtimes and adapter code are configured by the host.
 | --- | --- | --- | --- |
 | `exchange` | [Model JSON](../../contracts/model-readback-v1.json) | `model.json` | External observations. A JSON file alone provides no native reopen evidence. |
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
+| `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
 
 Use the folder containing exactly one `capture.json` or `reopen.json` with the retained
 files. A bare RVT requires a separate Revit capture. The adapter reads either the air
@@ -39,6 +40,38 @@ design inspection in millimetres and L/s or the standalone services inventory in
 metres and m³/h. Revit element and connector IDs are retained separately from marks.
 An explicitly selected frame names the project coordinates already in use. No automatic
 alignment, axis swap or georeferencing is performed.
+
+### IFC
+
+The default HVAC setup includes IfcOpenShell 0.8.5. The `bim` extra supports
+the basic IFC reader and writer. Faceted room recognition also needs the pinned
+NumPy, Manifold and Shapely packages in the full setup.
+
+```powershell
+bsa readback convert examples/model-readback/model.json --adapter exchange --target ifc --frame office-local --brief examples/model-readback/duties.json --out runs/office-ifc
+bsa readback verify examples/model-readback/model.json runs/office-ifc --adapter exchange --target ifc --frame office-local --brief examples/model-readback/duties.json
+bsa readback convert runs/office-ifc/model.ifc --adapter ifc --target exchange --frame office-local --out runs/office-json
+```
+
+The writer creates explicit nested distribution ports, connections, placements
+and distribution systems. IDs in `BSA_ModelExchange` preserve application identity.
+The report maps them to IFC GlobalIds. New IFC IDs derive from the selected frame
+and source identity. Standard port flow and nominal size measurements are checked
+against explicit exchange fields where both are present. An IFC system name alone
+cannot identify a supply duct. Unknown quantities remain absent.
+
+The geometry includes centreline polylines, supported vertical space extrusions
+with inner rings and straight circular or rectangular swept envelopes when both
+end sections and their orientation support them. These envelopes have no implied
+wall thickness. Flexible runs, equipment, accessories and fittings transfer their
+known paths, positions and connectors. No part geometry is inferred from a mark.
+An external room mesh must form one closed vertical prism to recover its footprint.
+Missing or ambiguous port ownership, contradictory references and unplaceable
+room profiles require inspection before native conversion. Use JSON to retain
+unresolved references. Pair counts treat two opposite declarations for the same
+bidirectional or explicitly undefined pair as one connection. The source
+inventory records the original relationships. Compare tolerances are 1e-8 in
+each stored numeric unit. Model coordinates are already in the selected frame.
 
 ## Read the evidence
 

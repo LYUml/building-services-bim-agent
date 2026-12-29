@@ -27,6 +27,11 @@ def validate_length_unit(unit):
 
 
 def inspect(source, *, positions=False):
+    return inspect_model(source, positions=positions)[1]
+
+
+def inspect_model(source, *, positions=False):
+    """Return the same open file and inventory to readers needing further IFC fields."""
     from ifcopenshell import open as open_ifc
     from ifcopenshell.util.system import get_ports
 
@@ -124,7 +129,7 @@ def inspect(source, *, positions=False):
             row['origin_m'] = origin
     if file_hash(source) != before:
         raise ValueError('IFC changed during port inventory')
-    return result
+    return model, result
 
 
 def compare(baseline, current):

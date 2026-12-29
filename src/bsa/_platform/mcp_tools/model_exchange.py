@@ -10,7 +10,11 @@ def register(server, host: Session):
 
     @server.tool(annotations=WRITE)
     def bsa_read_model(
-        source: str, out: str, adapter: Literal["exchange", "revit"], frame: str, brief: str | None = None
+        source: str,
+        out: str,
+        adapter: Literal["exchange", "ifc", "revit"],
+        frame: str,
+        brief: str | None = None,
     ) -> dict[str, Any]:
         """Normalize a saved model or Revit receipt folder. Optionally check a separate air schedule."""
         return invoke(
@@ -26,8 +30,8 @@ def register(server, host: Session):
     def bsa_convert_model(
         source: str,
         out: str,
-        adapter: Literal["exchange", "revit"],
-        target: Literal["exchange"],
+        adapter: Literal["exchange", "ifc", "revit"],
+        target: Literal["exchange", "ifc"],
         frame: str,
         brief: str | None = None,
     ) -> dict[str, Any]:
@@ -46,9 +50,9 @@ def register(server, host: Session):
     def bsa_verify_model_exchange(
         source: str,
         run_dir: str,
-        adapter: Literal["exchange", "revit"],
+        adapter: Literal["exchange", "ifc", "revit"],
         frame: str,
-        target: Literal["exchange"] | None = None,
+        target: Literal["exchange", "ifc"] | None = None,
         brief: str | None = None,
     ) -> dict[str, Any]:
         """Reread both files and replay an inspection or conversion using the original selected inputs."""

@@ -23,15 +23,41 @@ def read_settings(path):
     return values
 
 
-def prepare(source, *, length_tolerance_m, area_tolerance_m2):
-    import ifcopenshell
+def read_prism(settings,space,*,length_tolerance_m,area_tolerance_m2,allow_voids=False):
+    """Measure a connected vertical space from IFC world-SI triangles."""
     import ifcopenshell.geom
-    import ifcopenshell.util.unit
     import numpy as np
     from shapely import union_all
     from shapely.geometry import Polygon,Point
     from shapely.geometry.polygon import orient
     from .solid_clash import from_mesh
+    shape=ifcopenshell.geom.create_shape(settings,space)
+    vertices=np.asarray(shape.geometry.verts,dtype=float).reshape(-1,3);triangles=np.asarray(shape.geometry.faces,dtype=int).reshape(-1,3)
+    if not len(vertices) or not len(triangles) or not np.isfinite(vertices).all():raise ValueError('Finite saved space mesh required')
+    solid=from_mesh((vertices,triangles))
+    if len(solid.decompose())!=1:raise ValueError('One connected closed space solid required')
+    bottom=float(vertices[:,2].min());top=float(vertices[:,2].max());height=top-bottom
+    if height<=length_tolerance_m or np.any(np.minimum(abs(vertices[:,2]-bottom),abs(vertices[:,2]-top))>length_tolerance_m):raise ValueError('Only constant-height vertical space prisms supported')
+    floors=[];ceilings=[];sides=[]
+    for triangle in vertices[triangles]:
+        if np.all(abs(triangle[:,2]-bottom)<=length_tolerance_m):floors.append(Polygon(triangle[:,:2]))
+        elif np.all(abs(triangle[:,2]-top)<=length_tolerance_m):ceilings.append(Polygon(triangle[:,:2]))
+        else:sides.append(triangle)
+    floor=union_all(floors);ceiling=union_all(ceilings)
+    if floor.geom_type!='Polygon' or not floor.is_valid or floor.area<=0 or (floor.interiors and not allow_voids):raise ValueError('Single valid floor ring without holes required;holes are not filled')
+    if ceiling.geom_type!='Polygon' or floor.symmetric_difference(ceiling).area>area_tolerance_m2:raise ValueError('Matching native floor/ceiling footprint required')
+    side_area=0.0
+    for triangle in sides:
+        if Polygon(triangle[:,:2]).area>area_tolerance_m2 or any(floor.boundary.distance(Point(p[:2]))>length_tolerance_m for p in triangle):raise ValueError('Space side triangle differs from vertical footprint boundary')
+        side_area+=float(np.linalg.norm(np.cross(triangle[1]-triangle[0],triangle[2]-triangle[0]))/2)
+    if abs(side_area-floor.length*height)>area_tolerance_m2 or abs(solid.volume()-floor.area*height)>area_tolerance_m2*height:raise ValueError('Saved space side area/volume differs from vertical prism')
+    return orient(floor.normalize(),sign=1),bottom,top,solid.volume(),len(triangles)
+
+
+def prepare(source, *, length_tolerance_m, area_tolerance_m2):
+    import ifcopenshell
+    import ifcopenshell.geom
+    import ifcopenshell.util.unit
     if any(type(v) not in (float,int) or not math.isfinite(v) or v<=0 for v in (length_tolerance_m,area_tolerance_m2)):
         raise ValueError('Explicit positive source geometry tolerances required')
     for name,version in [('ifcopenshell','0.8.5'),('manifold3d','3.5.4'),('shapely','2.2.0'),('numpy','2.5.4')]:
@@ -59,29 +85,12 @@ def prepare(source, *, length_tolerance_m, area_tolerance_m2):
                 if not curves or any(c is None or not c.is_a('IfcPolyline') for c in curves):raise ValueError('Only explicit linear polygon/rectangle space profiles supported')
             elif not any(item.is_a(k) for k in ('IfcPolygonalFaceSet','IfcTriangulatedFaceSet','IfcFacetedBrep')):
                 raise ValueError('Only saved planar faceted or linear-extruded space bodies supported')
-        shape=ifcopenshell.geom.create_shape(settings,space)
-        vertices=np.asarray(shape.geometry.verts,dtype=float).reshape(-1,3);triangles=np.asarray(shape.geometry.faces,dtype=int).reshape(-1,3)
-        if not len(vertices) or not len(triangles) or not np.isfinite(vertices).all():raise ValueError('Finite saved space mesh required')
-        solid=from_mesh((vertices,triangles))
-        if len(solid.decompose())!=1:raise ValueError('One connected closed space solid required')
-        bottom=float(vertices[:,2].min());top=float(vertices[:,2].max());height=top-bottom
-        if height<=length_tolerance_m or np.any(np.minimum(abs(vertices[:,2]-bottom),abs(vertices[:,2]-top))>length_tolerance_m):raise ValueError('Only constant-height vertical space prisms supported')
-        floors=[];ceilings=[];sides=[]
-        for triangle in vertices[triangles]:
-            if np.all(abs(triangle[:,2]-bottom)<=length_tolerance_m):floors.append(Polygon(triangle[:,:2]))
-            elif np.all(abs(triangle[:,2]-top)<=length_tolerance_m):ceilings.append(Polygon(triangle[:,:2]))
-            else:sides.append(triangle)
-        floor=union_all(floors);ceiling=union_all(ceilings)
-        if floor.geom_type!='Polygon' or not floor.is_valid or floor.area<=0 or floor.interiors:raise ValueError('Single valid floor ring without holes required;holes are not filled')
-        if ceiling.geom_type!='Polygon' or floor.symmetric_difference(ceiling).area>area_tolerance_m2:raise ValueError('Matching native floor/ceiling footprint required')
-        side_area=0.0
-        for triangle in sides:
-            if Polygon(triangle[:,:2]).area>area_tolerance_m2 or any(floor.boundary.distance(Point(p[:2]))>length_tolerance_m for p in triangle):raise ValueError('Space side triangle differs from vertical footprint boundary')
-            side_area+=float(np.linalg.norm(np.cross(triangle[1]-triangle[0],triangle[2]-triangle[0]))/2)
-        if abs(side_area-floor.length*height)>area_tolerance_m2 or abs(solid.volume()-floor.area*height)>area_tolerance_m2*height:raise ValueError('Saved space side area/volume differs from vertical prism')
-        floor=orient(floor.normalize(),sign=1);xy=[list(map(float,p)) for p in floor.exterior.coords];ring=xy[:-1]
+        floor,bottom,top,volume,triangle_count=read_prism(
+            settings,space,length_tolerance_m=length_tolerance_m,area_tolerance_m2=area_tolerance_m2)
+        height=top-bottom
+        xy=[list(map(float,p)) for p in floor.exterior.coords];ring=xy[:-1]
         expected.append(dict(id=space.GlobalId,boundary_vertices=xy,height_m=height,floor_elevation_m=bottom))
-        audits.append(dict(guid=space.GlobalId,name=space.Name,floor_area_m2=floor.area,height_m=height,floor_elevation_m=bottom,native_volume_m3=solid.volume(),triangles=len(triangles)))
+        audits.append(dict(guid=space.GlobalId,name=space.Name,floor_area_m2=floor.area,height_m=height,floor_elevation_m=bottom,native_volume_m3=volume,triangles=triangle_count))
         faces.extend([(list(reversed([(x,y,bottom) for x,y in ring])),(0,0,-1)),([(x,y,top) for x,y in ring],(0,0,1))])
         for i,(x,y) in enumerate(ring):
             a,b=ring[i],ring[(i+1)%len(ring)];dx=b[0]-a[0];dy=b[1]-a[1];length=math.hypot(dx,dy)

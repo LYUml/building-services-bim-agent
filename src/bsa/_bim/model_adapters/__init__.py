@@ -6,12 +6,13 @@ from types import MappingProxyType
 from .. import workspace
 from ..readback.model import identifier
 from ..source_refs import file_hash
-from . import exchange, revit
+from . import exchange, ifc, revit
 from .base import Adapter, Host, Observation
 
 ADAPTERS = MappingProxyType(
     {
         "exchange": Adapter(exchange.read, ".json", exchange.write),
+        "ifc": Adapter(ifc.read, ".ifc", ifc.write, ifc.PRECISION),
         "revit": Adapter(revit.read, None),
     }
 )

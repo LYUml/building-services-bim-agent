@@ -1,0 +1,188 @@
+"""Write IFC4 exchange products with real nested ports and explicit connections."""
+
+import json
+from collections import defaultdict
+from importlib.metadata import version
+from uuid import NAMESPACE_URL, uuid5
+
+from ...readback.primitives import ensure_writable
+from ...readback.sections import delta
+from .geometry import ORIGIN, Geometry
+from .properties import AIR, CLASSES, FLOW, assign_port, attributes
+
+
+def _class(e):
+    if e.ports and all(p.service in AIR for p in e.ports):
+        if e.role == "terminal":
+            return "IfcAirTerminal"
+        if e.role == "fitting":
+            return "IfcDuctFitting"
+    return CLASSES[e.role]
+
+
+def _units(m):
+    length = m.createIfcSIUnit(None, "LENGTHUNIT", None, "METRE")
+    area = m.createIfcSIUnit(None, "AREAUNIT", None, "SQUARE_METRE")
+    time = m.createIfcSIUnit(None, "TIMEUNIT", None, "SECOND")
+    flow = m.createIfcDerivedUnit(
+        [m.createIfcDerivedUnitElement(length, 3), m.createIfcDerivedUnitElement(time, -1)],
+        "VOLUMETRICFLOWRATEUNIT",
+        None,
+    )
+    return m.createIfcUnitAssignment([length, area, time, flow])
+
+
+class Writer:
+    def __init__(self, frame):
+        import ifcopenshell
+
+        self.m = ifcopenshell.file(schema="IFC4")
+        self.compress = ifcopenshell.guid.compress
+        self.frame = frame
+        self.geom = Geometry(self.m)
+        self.systems = defaultdict(list)
+        self.ports = {}
+        self.project = self.m.createIfcProject(
+            self.gid("project"),
+            None,
+            "BSA exchange",
+            None,
+            None,
+            None,
+            None,
+            [self.geom.context],
+            _units(self.m),
+        )
+        attributes(self.m, self.project, dict(Frame=frame, Schema="bsa.model-readback/1"), gid=self.gid)
+        self.building = self.m.create_entity(
+            "IfcBuilding",
+            GlobalId=self.gid("building"),
+            Name="Model scope",
+            ObjectPlacement=self.geom.placement(),
+            CompositionType="ELEMENT",
+        )
+        self.aggregate(self.project, [self.building])
+
+    def gid(self, *parts):
+        name = json.dumps(["BSA IFC4", self.frame, *parts], ensure_ascii=False, separators=(",", ":"))
+        return self.compress(uuid5(NAMESPACE_URL, name).hex)
+
+    def aggregate(self, parent, objects):
+        if objects:
+            self.m.createIfcRelAggregates(
+                self.gid("aggregate", parent.GlobalId), None, None, None, parent, objects
+            )
+
+    def element(self, e):
+        base = (
+            e.origin_m
+            or (e.axis_m[0] if e.axis_m else None)
+            or next((p.origin_m for p in e.ports if p.origin_m), None)
+        )
+        kwargs = {}
+        if e.role in ("duct", "flex_duct"):
+            kwargs["PredefinedType"] = "FLEXIBLESEGMENT" if e.role == "flex_duct" else "RIGIDSEGMENT"
+        item = self.m.create_entity(
+            _class(e),
+            GlobalId=self.gid("element", e.uid),
+            Name=e.mark or e.uid,
+            Tag=e.mark,
+            ObjectPlacement=self.geom.placement(base, parent=self.building.ObjectPlacement) if base else None,
+            Representation=self.geom.element(e, base),
+            **kwargs,
+        )
+        attributes(
+            self.m,
+            item,
+            dict(
+                UID=e.uid,
+                Role=e.role,
+                OriginObserved=e.origin_m is not None,
+                Length_m=e.length_m,
+                Flow_L_s=e.flow_l_s,
+                Fitting=e.fitting,
+            ),
+            gid=self.gid,
+        )
+        if e.ports:
+            ports = [self.port(e, item, base, p) for p in e.ports]
+            self.m.createIfcRelNests(self.gid("ports", e.uid), None, None, None, item, ports)
+        return item
+
+    def port(self, e, item, base, p):
+        placement = None
+        if p.origin_m:
+            placement = self.geom.placement(
+                delta(p.origin_m, base), parent=item.ObjectPlacement, normal=p.normal, width=p.width_axis
+            )
+        kind = (
+            "DUCT"
+            if p.service in AIR or e.role in ("duct", "flex_duct")
+            else "PIPE"
+            if e.role == "pipe"
+            else None
+        )
+        native = self.m.create_entity(
+            "IfcDistributionPort",
+            GlobalId=self.gid("port", e.uid, p.id),
+            Name=p.id,
+            ObjectPlacement=placement,
+            FlowDirection=FLOW.get(p.direction),
+            PredefinedType=kind,
+            SystemType="VENTILATION" if p.service in AIR else None,
+        )
+        assign_port(self.m, native, p, self.gid)
+        self.ports[e.uid, p.id] = native
+        if p.system:
+            self.systems[p.system].append(native)
+        return native
+
+    def space(self, s):
+        base = s.loops_m[0][0] if s.loops_m else ORIGIN
+        item = self.m.create_entity(
+            "IfcSpace",
+            GlobalId=self.gid("space", s.uid),
+            Name=s.number,
+            LongName=s.name,
+            CompositionType="ELEMENT",
+            ObjectPlacement=self.geom.placement(base, parent=self.building.ObjectPlacement),
+            Representation=self.geom.space(s, base),
+        )
+        attributes(
+            self.m,
+            item,
+            dict(UID=s.uid, Area_m2=s.area_m2, Height_m=s.height_m if not s.loops_m else None),
+            gid=self.gid,
+        )
+        return item
+
+    def build(self, model, index):
+        items = [self.element(e) for e in model.elements]
+        if items:
+            self.m.createIfcRelContainedInSpatialStructure(
+                self.gid("containment"), None, None, None, items, self.building
+            )
+        self.aggregate(self.building, [self.space(s) for s in model.spaces])
+        for key, peer in index.pairs():
+            a, b = self.ports[key], self.ports[peer]
+            if a.FlowDirection == "SINK" or b.FlowDirection == "SOURCE":
+                a, b = b, a
+            self.m.createIfcRelConnectsPorts(self.gid("connects", key, peer), None, None, None, a, b, None)
+        for name, ports in self.systems.items():
+            system = self.m.create_entity(
+                "IfcDistributionSystem", GlobalId=self.gid("system", name), Name=name
+            )
+            self.m.createIfcRelAssignsToGroup(
+                self.gid("members", name), None, None, None, ports, None, system
+            )
+
+
+def write(model, target, *, host):
+    if target.exists():
+        raise ValueError("Use a new IFC path")
+    if version("ifcopenshell") != "0.8.5":
+        raise ValueError("Pinned IfcOpenShell 0.8.5 required")
+    index = ensure_writable(model)
+    writer = Writer(model.frame)
+    writer.build(model, index)
+    writer.m.write(str(target))

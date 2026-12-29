@@ -15,6 +15,24 @@ contained 66 elements, 124 ports and 16 rooms. Three met the branch schedule.
 The disconnected and redistributed cases retained their failures. This exercised
 the captured data without opening a new Revit session.
 
+The IFC adapter calls [IfcOpenShell](https://docs.ifcopenshell.org/autoapi/ifcopenshell/util/system/index.html)
+0.8.5 as a maintained engine. It shares BSA's port inventory and closed space
+prism validation. The installed `util/system.py` SHA-256 is
+`686f7a7299f6160c2debf33ec5afee7db04b7e8f782939249b9551264637a7db`.
+The `api/system/connect_port.py` SHA-256 is
+`d57c6ef4884e6ced88b395551e254a35391ff1aaf5fb309b3606bbab1d2acf0d`.
+Its bidirectional writer uses opposite relationships. The new reader checks
+both declarations before counting one physical connection. No engine source
+was copied. The IFC4 writer, properties and geometry checks are local.
+
+All 28 tracked IFC examples at `a59767ce` were read, including 26 with room
+geometry and 22 with explicit connections. Five saved Revit inspections converted
+to IFC4 with matching observations and branch decisions. IfcOpenShell schema and
+EXPRESS validation reported zero findings on each. The maximum absolute differences
+from the captured room area and area times height across 80 reopened room solids
+were below 5e-9 m² and 1.4e-8 m³ respectively. These are repeated cases on one
+floor. A separate test checks a void and conflicting edited properties and solids.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |
