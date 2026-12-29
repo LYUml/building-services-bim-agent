@@ -35,10 +35,11 @@ def register(server, host: Session):
     @server.tool(annotations=READ)
     def bsa_reselect_design(
         run_dir: str, preferences: str | None = None, benchmark_budget: int | None = None,
-        indoor_height_model: str | None = None,
+        indoor_height_model: str | None = None, alternative_roomair: str | None = None,
     ) -> dict[str, Any]:
-        """Revise priorities, benchmark a budget or add the FDXM height bound from the original roomair survey."""
+        """Revise priorities or compare two matched dwelling equipment studies using the original survey."""
         return host.invoke("bsa.optimization.decision.reselect", host.local(run_dir),
                            host.local(preferences) if preferences is not None else None,
                            benchmark_budget=benchmark_budget,
+                           alternative_roomair=host.local(alternative_roomair) if alternative_roomair is not None else None,
                            indoor_height_model=host.local(indoor_height_model) if indoor_height_model is not None else None)

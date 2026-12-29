@@ -93,6 +93,39 @@ def test_control_catalogues(tmp_path, monkeypatch):
         assert len(groups) == group_count
         assert sorted(z for room_ids in groups.values() for z in room_ids) == [f"Z{i:03d}" for i in range(1, 8)]
     assert (folder / "ternary-config.json").read_bytes() == (folder / "independent-config.json").read_bytes()
+    alternate = tmp_path / "alternative"
+    prepare(alternate, low_static=True)
+    for name, reference in script["LOW_STATIC"].items():
+        spec = load_json(alternate / f"{name}.json")
+        equipment = load_json(alternate / f"{name}-config.json")
+        settings = load_json(folder / f"{reference}-config.json")
+        assert spec == load_json(folder / f"{reference}.json")
+        assert equipment["options"] == settings["options"]
+        assert list(equipment["options"]["heating"]) == list(settings["options"]["heating"])
+        assert equipment["heating_groups"] == settings["heating_groups"]
+        assert equipment["brief"]["devices"][0][0] == "AC026BNLDKG/EU"
+        for field in ("limits", "loads", "simulation", "scope"):
+            assert equipment["brief"][field] == settings["brief"][field]
+
+
+def test_equipment_book_needs_the_correct_access_sheet(tmp_path):
+    check = runpy.run_path(str(EXAMPLES / "links.py"))["_book"]
+    summary = dict(pages=2, links=0, sections=1, access_plans=1, construction_approved=False,
+                   file="drawings.pdf", rooms_csv="book/rooms.csv")
+    (tmp_path / "book").mkdir()
+    table = tmp_path / "book/rooms.csv"
+    table.write_text("zone,held_any_target,section_pdf_page,section_drawing,access_pdf_page,access_drawing\n"
+                     "Z001,False,1,M-301,2,M-A01\n")
+    hashed = {"drawings.pdf": "pdf", "book/rooms.csv": "csv", "section.pdf": "S", "access.pdf": "A"}
+    pages = [dict(number="M-301", position=1, pdf="section.pdf", sha256="S"),
+             dict(number="M-A01", position=2, pdf="access.pdf", sha256="A")]
+    dump_json(tmp_path / "book/index.json", dict(schema="bsa.dwelling-book/1", files=hashed,
+                                                 summary=summary, references=[], pages=pages))
+    args = tmp_path, hashed, summary, {"Z001": {}}, dict(held_zones=[])
+    assert check(*args)["pages"] == 2
+    table.write_text(table.read_text().replace("2,M-A01", "1,M-A01"))
+    with pytest.raises(ValueError, match="Access panel"):
+        check(*args)
 
 
 def test_trace_matches_a_separate_search_and_rejects_different_priorities(monkeypatch):

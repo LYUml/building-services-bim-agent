@@ -151,7 +151,8 @@ def read_study(run_dir):
     return saved, inventory["search.json"], domain
 
 
-def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_height_model=None):
+def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_height_model=None,
+             alternative_roomair=None):
     """Validate inventory and search, retain original exclusions, then apply a new policy."""
     screen, exclusions, source = None, None, None
     if preference_file is not None:
@@ -159,8 +160,16 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
         if not workspace.allowed(path) or not path.is_file():
             raise ValueError("Expected preference file in a permitted workspace")
         source = file_hash(path)
+    if alternative_roomair is not None and indoor_height_model is None:
+        raise ValueError("Supply the original survey for both equipment mounting checks")
     saved, digest, domain = read_study(run_dir)
-    if indoor_height_model is not None:
+    if alternative_roomair is not None:
+        from . import equipment
+
+        other, other_digest, _ = read_study(alternative_roomair)
+        studies = [(Path(run_dir).resolve(), saved, digest), (Path(alternative_roomair).resolve(), other, other_digest)]
+        saved, domain, digest, sources, origins, exclusions = equipment.combine(studies, indoor_height_model)
+    elif indoor_height_model is not None:
         from .mounting import screen as check_height
 
         screen, exclusions = check_height(Path(run_dir).resolve(), saved, indoor_height_model)
@@ -174,6 +183,8 @@ def reselect(run_dir, preference_file=None, *, benchmark_budget=None, indoor_hei
     result = _rank(saved, preferences, domain, digest, benchmark_budget=benchmark_budget, exclusions=exclusions)
     if screen is not None:
         result["indoor_height"] = screen
+    if alternative_roomair is not None:
+        result["equipment_comparison"] = equipment.explain(result, sources, origins)
     if result["selection"] and saved["policy"]["search"]["method"] == "factored":
         from .factored import evidence
 

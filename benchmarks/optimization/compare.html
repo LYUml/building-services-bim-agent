@@ -25,6 +25,8 @@ h2{font-size:19px}h3{font-size:15px}
 #sub{color:var(--weak);margin:6px 0 16px}
 #mount{margin:0 0 14px;background:#fff0da;padding:12px 16px;border-left:4px solid #b76124;color:#75340f;font-size:14px}
 #mount b{display:block;margin-bottom:3px}
+#mount button{margin:7px 8px 0 0}
+#mount .flex{gap:6px 14px}
 #info{display:flex;gap:10px 24px;align-items:center;flex-wrap:wrap;background:#e5eae5;padding:10px 16px;border-radius:7px;font-size:14px}
 #info b{font-weight:700}
 button,select,input{font:inherit;color:inherit;max-width:100%;min-width:0}
@@ -152,6 +154,7 @@ summary{cursor:pointer;color:var(--accent)}
 <hr>
 <h3>附加限制</h3>
 <div id="bounds"></div>
+<button id="pressureReserve" class="secondary" hidden>试加 5 Pa 最低余压限制</button>
 <p class="hint">留空即可保留原要求。每次调整只比较已算过且通过原检查的方案。</p>
 <details id="lockPanel"><summary id="lockTitle">固定部分设计</summary>
 <p class="hint">每个选项后的数字是保留其余条件时，可选的方案数。</p>
@@ -219,9 +222,12 @@ function opt(id,key,label){add($(id),"option",label).value=key}
 function fmt(n){return n===0?"0":Math.abs(n)<0.01?n.toPrecision(3):n.toLocaleString("zh-CN",{maximumFractionDigits:2})}
 const delta=v=>(v>0?"+":"")+fmt(v);
 const labels={
- "integrated":"三室联合设计 · 照明、风管与温控","binary":"住宅 · 七个房间分别调温，双档穷举",
+ "integrated":"三室联合设计 · 照明、风管与温控","binary":"住宅 · FDXM 七区供暖，双档穷举",
+ "equipment":"住宅 · 两套机组与七区温控联合选择",
+ "low-static":"住宅 · AC026 七区供暖，双档穷举",
+ "low-static-full":"住宅 · AC026 七区供暖，三档穷举",
  "branches":"三室联合设计 · 五段风管独立选径、照明与温控",
- "ternary":"住宅 · 七个房间分别调温，三档穷举",
+ "ternary":"住宅 · FDXM 七区供暖，三档穷举",
  "grouped":"住宅 · 三组独立供暖","independent":"住宅 · 七区三档，限次搜索","swiss":"住宅 · 设备选型与统一温控",
  "robust":"风管 · 三种运行条件","air-current":"风管 · 名义工况",
  "coupled-current":"三室联合设计 · 风管与温控","annual-current":"三室全年能耗 · 固定通风"
@@ -231,7 +237,8 @@ const names={
  min_sensitivity_fraction:"较高风速最低通过率",min_comfort_fraction:"主要风速最低通过率",peak_electric_kw:"最大小时平均电功率",max_zone_unmet_h:"最差房间未满足时间",
  duct_surface_m2:"直风管表面积",minimum_lux:"最低照度",lighting_kwh:"照明用电",ptac_kwh:"末端空调用电",ventilation_fan_kwh:"新风机用电",
  minimum_uniformity:"最低均匀度",fan_bin_kwh:"风机分档电耗",worst_fan_bin_kwh:"最不利分档电耗",fan_design_w:"设计风机功率",fan_pressure_pa:"设定风压",
- pressure_margin_pa:"可用风压余量",worst_pressure_margin_pa:"最小风压余量",peak_velocity_m_s:"最高风速",hvac_kwh:"空调用电",luminaire_count:"灯具数"
+ pressure_margin_pa:"可用风压余量",worst_pressure_margin_pa:"最小风压余量",peak_velocity_m_s:"最高风速",hvac_kwh:"空调用电",luminaire_count:"灯具数",
+ min_spare_pa:"最小风压余量",duct_length_m:"直管总长",min_coverage_fraction:"最低覆盖率"
 };
 let study,folder,goals,axes,baseline,room,air,extra,settings,preference,front,choice,eligible;
 const nameOf=k=>Object.hasOwn(names,k)?names[k]:k;
@@ -256,7 +263,10 @@ function describe(row){
   parts.push(c.fan_control==="reset"?"风压重设":"定压控制");
  }
  if(c.lighting)parts.push(({dense:"34 盏密布",distributed:"17 盏分散布置",linear:"17 盏线性布置",base:"照明 12 W/m²",efficient:"照明 6 W/m²"})[c.lighting]||c.lighting);
- if(room)parts.push(c.equipment==="minimum"?"按负荷选的容量档":"放大一档");
+ if(room){
+   const family=c.system||(folder.startsWith("low-static")?"AC026":"FDXM");
+   parts.push(family+" · "+(c.equipment==="minimum"?"按负荷选的容量档":"放大一档"));
+ }
  if(c.heating)parts.push("供暖 "+(room?({warm:23,base:22.8,reference:22})[c.heating]:(c.heating==="base"?20:18))+"°C");
  const byHeat={};
  for(const [key,v] of Object.entries(c)){
@@ -287,7 +297,9 @@ function init(){
  }
  ref.selectedIndex=0;
  $("reference").onchange=()=>{baseline=study.candidates.find(r=>r.id===$("reference").value);compute()};
- $("study").href=folder+"/report.html";$("json").href=folder+"/search.json";
+ $("study").href=(study.paired?.folders.FDXM||folder)+"/report.html";
+ $("json").href=study.paired?study.paired.folders.AC026+"/report.html":folder+"/search.json";
+ $("study").textContent=study.paired?"FDXM 报告":"原始报告";$("json").textContent=study.paired?"AC026 报告":"数据明细";
  $("sub").textContent=air?"固定路径和送风量，比较管径与风压控制。分档电耗只覆盖给定运行时段。":
  room?"Swiss Dwellings 14870 · 两层，七个服务房间，共 109.23 m²。采用苏黎世气象和假设的机电系统。"+(folder==="swiss"?"较高风速只作敏感性分析。":"两种风速下每个房间的清醒时段舒适率都须达到 80%。"):
  "三间假设房间，共 102 m²。芝加哥气象，全年 8,760 小时。"+(study.inputs.optics?"每种布灯经过 102 个测点的人工照明模拟。":"照明采用假设的单位面积功率。");
@@ -295,14 +307,28 @@ function init(){
  const mount=clear("mount");mount.hidden=!room;
  if(room){
    const check=study.height;
-   if(check?.status==="fail"){
+   if(study.paired){
+     const {sources,original}=study.paired;
+     const a=sources.FDXM.mounting,b=sources.AC026.mounting;
+     add(mount,"b","联合选择 · "+fmt(original)+" 个方案通过原筛查，核对机组安装条件后还剩 "+fmt(study.feasible_count)+" 个");
+     add(mount,"span","FDXM 剩 "+a.remaining_count+" 个，AC026 剩 "+b.remaining_count+" 个。按各自的机底高度和风管条件筛选。AC026 的最短直管约 "+fmt(b.shortest_run_mm)+" mm，仍需现场复核。两套模型均采用通用性能曲线，不能据此比较品牌能效。");
+     const row=add(mount,"div",null,"flex");
+     for(const k of ["FDXM","AC026"]){
+       const button=add(row,"button","单看 "+k+" 运行性能","secondary");
+       button.onclick=()=>{$("case").value=study.paired.folders[k];$("case").onchange()};
+     }
+   }else if(check?.minimum_each_mm){
+     const bases=Object.values(check.circuits).map(c=>c.centred_base_mm);
+     add(mount,"b","AC026 · 安装条件仍待现场核查");
+     add(mount,"span","按居中假设，机底最低 "+fmt(Math.min(...bases))+" mm。送回风两侧独立核对，最短直管约 "+fmt(check.shortest_run_mm)+" mm。需核实吊顶、检修口、冷媒、过渡接头及风机实际工况。低速 92 L/s 超出已核查的风口数据范围。");
+   }else if(check?.status==="fail"){
      const bad=Object.values(check.circuits).filter(c=>c.status==="fail");
      const bound=Math.max(...bad.map(c=>c.upper_bound_mm));
      add(mount,"b","安装受阻 · 在原性能筛查基础上加入安装高度限制后，已评估方案中剩余 "+check.remaining_count+" 个");
      add(mount,"span",bad.length+" 个房间的室内机底面最高只能到 "+fmt(bound)+" mm，低于厂家要求的 "+fmt(check.minimum_base_mm)+" mm。原始层高可能含默认值，吊顶上方空间未经现场核实。下方仅比较运行性能，不能据此安装。依据为 Daikin 4P550955-1D 第 21 页。");
    }else add(mount,"b",check?"安装高度仅做了必要条件筛查，仍需现场复核。":"尚未检查室内机安装高度，下方仅比较运行性能。");
  }
- $("hash").textContent="search.json SHA-256  "+study.digest;$("source").textContent=study.policy.source+" "+study.credit;
+ $("hash").textContent=(study.paired?"联合决策绑定值 SHA-256  ":"search.json SHA-256  ")+study.digest;$("source").textContent=study.policy.source+" "+study.credit;
  $("formula").textContent="加权模式先将各目标值除以参考尺度，再乘以权重。最大化目标取负值。仅对满足约束的非支配方案求加权和，分数越小越优。顺序模式按所列目标逐项比较原始值。仍相同时按计算顺序选取。调整优先级只影响现有样本，不预测未模拟的方案。";
  clear("mode");opt("mode","","多目标加权");
  opt("mode","minimax_regret","让最差一项的损失最小");
@@ -325,7 +351,7 @@ function init(){
  $("preset").hidden=!study.inputs.optics;
  clear("bounds");
  const limits=air?[["duct_surface_m2","<="],[study.units.worst_pressure_margin_pa?"worst_pressure_margin_pa":"pressure_margin_pa",">="]]:
- [[axes[1],"<="],[axes[0],"<="],["minimum_lux",">="],["min_sensitivity_fraction",">="],["duct_surface_m2","<="],["peak_electric_kw","<="]];
+ [[axes[1],"<="],[axes[0],"<="],["minimum_lux",">="],["min_sensitivity_fraction",">="],["duct_surface_m2","<="],["peak_electric_kw","<="],["min_spare_pa",">="]];
  for(const [k,op] of limits){
    if(!Object.hasOwn(study.units,k))continue;
    const label=add($("bounds"),"label");
@@ -333,6 +359,11 @@ function init(){
    const input=add(label,"input");input.type="number";input.placeholder="不限";input.step="any";input.oninput=compute;
    extra.push({k,op,input});
  }
+ const pressure=extra.find(item=>item.k==="min_spare_pa");
+ $("pressureReserve").hidden=!pressure;
+ $("pressureReserve").onclick=()=>{
+   if(pressure){pressure.input.value=5;compute();$("headline").scrollIntoView({block:"center"})}
+ };
  setupChoices();
  switches();
  budgetAnalysis();
@@ -427,12 +458,21 @@ function compute(){
  const info=clear("info");
  add(info,"b",study.search_complete?"已穷举规定选项":"仅比较已评估样本",""+(study.search_complete?"":"warn"));
  add(info,"span","已算 "+study.evaluated_count+" / "+fmt(study.space_size));
- add(info,"span","通过原性能筛查 "+study.feasible_count);
- add(info,"span",(room?"当前性能筛选剩余 ":"当前可选 ")+eligible.length);add(info,"span","前沿 "+front.length);
+ add(info,"span",(study.paired?"通过性能及安装条件筛查 ":"通过原性能筛查 ")+study.feasible_count);
+ add(info,"span",(room&&!study.paired?"当前性能筛选剩余 ":"当前可选 ")+eligible.length);add(info,"span","前沿 "+front.length);
  add(info,"span","原首选 "+(study.selected_id||"无"));
  $("headline").textContent=bad?"请检查输入的限制":choice?"当前首选  "+choice.id:"没有满足条件的方案";
  $("tag").textContent=choice?choice.id===study.selected_id?"与原首选相同":"选择已改变":"未选出";
  $("design").textContent=choice?describe(choice):"可以放宽附加限制或恢复原设置。原算例的检查始终保留。";
+ if(study.paired&&choice)$("design").textContent+=" · 原研究编号 "+study.paired.origins[choice.id].candidate_id;
+ if(room&&!choice&&!bad){
+   const reserve=rules.find(r=>r.metric==="min_spare_pa");
+   const passing=study.candidates.filter(r=>r.feasible);
+   if(reserve&&passing.length){
+     const best=Math.max(...passing.map(r=>r.metrics.min_spare_pa));
+     if(reserve.value>best)$("design").textContent="原筛查保留的方案中，最小风压余量最高约为 "+Number(best.toPrecision(7))+" Pa，按未舍入值判断，低于要求的 "+reserve.value+" Pa。该限制针对设定风量下的设计点，现场风机性能仍需核实。";
+   }
+ }
  $("status").textContent=baseline.feasible?"通过原性能检查":"未通过原性能检查";
  $("status").className=baseline.feasible?"":"warn";
  $("referenceNote").textContent=baseline.id===study.baseline_id?"差值为当前首选减去原基准。可切换对照方案，排序和导出条件保持不变。":"对照方案 · "+describe(baseline)+"。仅改变页面差值。";
@@ -442,14 +482,16 @@ function compute(){
   for(const k of [...axes,...goals.filter(k=>!axes.includes(k))]){
    const tile=add(chips,"div",null,"stat");add(tile,"div",nameOf(k));add(tile,"b",visible(choice,k));add(tile,"small",units(k)+"  ·  差值 "+delta(value(choice,k)-value(baseline,k)));
   }
-  const showing=room?["min_comfort_fraction","min_sensitivity_fraction","max_zone_unmet_h","peak_electric_kw","hvac_kwh"]:
+  const showing=room?["min_comfort_fraction","min_sensitivity_fraction","max_zone_unmet_h","peak_electric_kw","hvac_kwh","min_spare_pa","duct_length_m"]:
    air?["fan_pressure_pa","worst_pressure_margin_pa","pressure_margin_pa","peak_velocity_m_s","fan_design_w"]:
    ["minimum_lux","minimum_uniformity","lighting_kwh","ptac_kwh","ventilation_fan_kwh","peak_electric_kw","max_zone_unmet_h"];
   line(comparisons,["其他指标",baseline.id,choice.id,"差值"],"th");
   for(const k of showing)if(Object.hasOwn(study.units,k)){
    line(comparisons,[keyTitle(k),visible(baseline,k),visible(choice,k),delta(value(choice,k)-value(baseline,k))+(units(k)==="%"?" 个百分点":"")]);
   }
-  const link=(name,path)=>{add(links,"a",name).href=folder+"/"+choice.id+"/"+path};
+  const original=study.paired?.origins[choice.id],sourceFolder=original?study.paired.folders[original.system]:folder;
+  const sourceId=original?.candidate_id||choice.id,actual=cases[sourceFolder];
+  const link=(name,path)=>{add(links,"a",name).href=sourceFolder+"/"+sourceId+"/"+path};
   if(room){link("分房间结果","zones.csv");link("布置与设备","plan.json")}
   const shared=study.shared&&![study.baseline_id,study.selected_id].includes(choice.id)?study.shared[choice.id]:null;
   if(shared){
@@ -463,14 +505,14 @@ function compute(){
     add(links,"a","DXF 平面图").href="review/"+drawing+"/plan.dxf";
   }
   if(!air&&!shared)link("全年指标",study.evaluator==="coupled"?"annual/result.json":"result.json");
-  if(study.dwelling&&choice.id===study.selected_id){
-   if(study.dwelling.installation_sha256)add(links,"a","核对安装限制").href=study.dwelling.directory+"/installation.json";
-   if(study.dwelling.book){
-     add(links,"a","选型、平面与剖面 · "+study.dwelling.book.pages+" 页").href=study.dwelling.directory+"/drawings.pdf";
-     add(links,"a","房间明细与安装检查").href=study.dwelling.directory+"/book/rooms.csv";
+  if(actual.dwelling&&sourceId===actual.selected_id){
+   if(actual.dwelling.installation_sha256)add(links,"a","核对安装限制").href=actual.dwelling.directory+"/installation.json";
+   if(actual.dwelling.book){
+     add(links,"a","选型、平面与剖面 · "+actual.dwelling.book.pages+" 页").href=actual.dwelling.directory+"/drawings.pdf";
+     add(links,"a","房间明细与安装检查").href=actual.dwelling.directory+"/book/rooms.csv";
    }
-   for(const f of study.dwelling.floors){
-    const row=add(built,"div",null,"flex"),dir=study.dwelling.directory+"/"+f.folder+"/";
+   for(const f of actual.dwelling.floors){
+    const row=add(built,"div",null,"flex"),dir=actual.dwelling.directory+"/"+f.folder+"/";
     add(row,"b","楼层 "+f.label);
     add(row,"a","A3 图册 · "+f.pages+" 页").href=dir+"drawings/drawings.pdf";
     for(const [text,k,ext] of [["IFC","ifc","ifc"],["SketchUp","sketchup","skp"],["Blender","blender","blend"]])

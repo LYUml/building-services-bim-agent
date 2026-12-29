@@ -392,4 +392,38 @@ Keep the original performance comparison separate and use the
 [model and drawing checks](../energy/ROOMAIR_DELIVERY.md) for the chosen
 candidate. Do not issue the current layout for installation.
 
+### Compare equipment and controls together
+
+Two complete room-air runs can share a decision when the survey, weather,
+engine, control grid, loads, thermal assumptions, limits and objective policy
+match. The [worked example](../../benchmarks/optimization/README.md#matched-equipment)
+compares a common equipment family across all seven rooms. It does not
+enumerate mixed-family installations. Supply both study directories and the
+original survey. The equivalent MCP parameters are `alternative_roomair` and
+`indoor_height_model` on `bsa_reselect_design`.
+
+```powershell
+$pair = @('--alternative-roomair', 'runs/low-static', '--indoor-height-model', 'runs/swiss-inputs/building.json')
+bsa reselect runs/binary @pair
+bsa reselect runs/binary examples/optimization/dwelling-pressure.json @pair
+```
+
+The decision checks both inventories and reconstructs each search. It adds
+`system` as a variable, retains all prior failures and checks every layout
+against its own installation evidence. Use `"fixed_choices": {"system": "AC026"}`
+or `"FDXM"` to test a particular family. The combined digest binds the two
+ordered ledgers and their mounting checks. Combined IDs belong only to this
+decision. Use `equipment_comparison.selection.study` and `.candidate_id`
+to find the actual source folder for model generation. The response also
+maps the original choice, each front point and each objective bound.
+
+For AC026, the screen checks the modelled unit height, both clear duct runs,
+access and pressure against the [equipment assumptions](../energy/ROOMAIR_DELIVERY.md).
+The optional 5 Pa allowance applies to the spare pressure at the assumed
+design point. Failing it does not determine the maximum available fan
+pressure. Use these results for layout and control decisions only. The
+generic heat-pump curves cannot establish a brand efficiency advantage.
+The survey lacks confirmed ceiling, access, refrigerant and commissioning
+data. A passing candidate still requires field review.
+
 See the [recorded example results and independent checks](../../benchmarks/optimization/README.md).

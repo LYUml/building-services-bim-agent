@@ -108,6 +108,14 @@ def _book(root, files, summary, zones, installation):
         entries = list(csv.DictReader(stream))
     if sorted(t["zone"] for t in entries) != sorted(zones):
         raise ValueError("Incorrect room list in dwelling book")
+    if summary.get("access_plans"):
+        positions = {int(t["access_pdf_page"]) for t in entries}
+        if summary["access_plans"] != len(zones) or len(positions) != len(zones):
+            raise ValueError("Incomplete room access sheets")
+        for t in entries:
+            n = int(t["access_pdf_page"])
+            if not 1 <= n <= len(pages) or pages[n - 1]["number"] != t["access_drawing"]:
+                raise ValueError("Access panel reference disagrees with the dwelling book")
     for t in entries:
         zone = t["zone"]
         held = zone in installation["held_zones"]

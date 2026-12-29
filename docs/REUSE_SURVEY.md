@@ -71,6 +71,16 @@ independent comparison with reopened model elevations. All seven rooms
 failed the fixed-axis height bound across all 2,187 thermostat combinations.
 The constraint excludes them without rewriting the annual evidence.
 
+The [matched comparison](optimization/STUDIES.md#compare-equipment-and-controls-together)
+uses the existing `roomair.products.slim` checks and circuit endpoints for
+the alternative family. Each complete study retains its own equipment,
+source hashes, flow rates and pressure evidence. Their common control and
+load basis is checked before solving the product space. Independent
+calculations checked both clear runs and spare pressure in all 128 AC026
+trials. The paired search retained 64 of 256 choices after mounting checks.
+The illustrative additional 5 Pa reserve excluded all 64 at the specified
+design point. Operational performance still uses generic PTHP models.
+
 ## Model exchange
 
 The [exchange workflow](bim/MODEL_EXCHANGE.md) reuses the Revit air inspection

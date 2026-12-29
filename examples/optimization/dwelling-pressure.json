@@ -1,0 +1,18 @@
+{
+  "schema": "bsa.decision/1",
+  "source": "Sensitivity at the modelled design flow and static pressure only. Retain the residential study scales and reserve 5 Pa against additional external losses.",
+  "objectives": {
+    "electricity_kwh": {"sense": "min", "unit": "kWh", "scale": 500, "weight": 1},
+    "awake_discomfort_h": {"sense": "min", "unit": "h", "scale": 100, "weight": 1},
+    "installed_cooling_kw": {"sense": "min", "unit": "kW", "scale": 5, "weight": 1}
+  },
+  "additional_constraints": [
+    {
+      "metric": "min_spare_pa",
+      "op": ">=",
+      "unit": "Pa",
+      "value": 5,
+      "source": "Illustrative 5 Pa allowance for unmodelled losses. No field measurement or equipment maximum is inferred."
+    }
+  ]
+}

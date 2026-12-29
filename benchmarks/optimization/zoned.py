@@ -14,9 +14,31 @@ USE_GROUPS = {"sensitive": ["Z001"], "other_bedrooms": ["Z002", "Z005", "Z007"],
 SEPARATE = {f"Z{i:03d}": [f"Z{i:03d}"] for i in range(1, 8)}
 CASES = {"grouped": (USE_GROUPS, 27), "independent": (SEPARATE, 36), "binary": (SEPARATE, 128),
          "ternary": (SEPARATE, 3 ** len(SEPARATE))}
+LOW_STATIC = {"low-static": "binary", "low-static-full": "ternary"}
+
+
+def alternative(name):
+    """Keep the same loads, comfort tests, solver settings, zone order and control catalogue."""
+    study, original = catalogue(LOW_STATIC[name])
+    config = load_json(EXAMPLES / "roomair-low-static.json")
+    for key in ("baseline", "heating_groups", "warning_policy"):
+        if config[key] != original[key]:
+            raise ValueError("Different control basis or warning screen")
+    for key in ("kinds", "limits", "loads", "simulation", "scope"):
+        if config["brief"][key] != original["brief"][key]:
+            raise ValueError("Different building, simulation or acceptance basis")
+    if name == "low-static-full":
+        config["options"]["heating"] = dict(
+            reference=original["options"]["heating"]["reference"], **config["options"]["heating"])
+        config["source"] += " Include the original 22 C reference independently in every heating group."
+    if config["options"] != original["options"]:
+        raise ValueError("Different temperature options")
+    return study, config
 
 
 def catalogue(name):
+    if name in LOW_STATIC:
+        return alternative(name)
     groups, budget = CASES[name]
     config = load_json(EXAMPLES / "roomair-config.json")
     study = load_json(EXAMPLES / "roomair.json")
@@ -45,12 +67,12 @@ def catalogue(name):
     return study, config
 
 
-def prepare(folder):
+def prepare(folder, *, low_static=False):
     folder = Path(folder).resolve()
     if not workspace.intake_output(folder):
         raise ValueError("Use a fresh directory in the selected project")
     folder.mkdir(parents=True, exist_ok=False)
-    for name in CASES:
+    for name in (LOW_STATIC if low_static else CASES):
         study, config = catalogue(name)
         # Keep the physical neighbour order used by the adaptive solver.
         with (folder / (name + "-config.json")).open("x", encoding="utf8") as stream:
@@ -61,4 +83,6 @@ def prepare(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    prepare(parser.parse_args().folder)
+    parser.add_argument("--low-static", action="store_true", help="Prepare the AC026 two- and three-setting studies")
+    args = parser.parse_args()
+    prepare(args.folder, low_static=args.low_static)

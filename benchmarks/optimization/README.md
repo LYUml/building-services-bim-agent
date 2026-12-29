@@ -37,12 +37,13 @@ The checker assumes trusted local run directories.
 | Three heating groups, extra comfort constraint | 27 | 4 | 3 | C00003 |
 | Individual heating, three temperatures, limited search | 36 of 2,187 | 17 | 6 | C00034 |
 | Individual heating, two temperatures, exact search | 128 | 64 | 8 | C00110 |
+| AC026, two temperatures, exact search | 128 | 64 | 8 | C00110 |
 
-Nine grids were exhausted. Only the 36-trial search stopped at its budget.
-The ten studies have 12,723 logical evaluations, including overlaps. Baseline
+Ten grids were exhausted. Only the 36-trial search stopped at its budget.
+The eleven studies have 12,851 logical evaluations, including overlaps. Baseline
 and selected trials were recalculated during each run. Full replay
 subsequently recalculated every decision. The separate checker agreed on
-all ten fronts. IDs apply only within a study.
+all eleven fronts. IDs apply only within a study.
 The search and replay used the local Windows host with IfcOpenShell 0.8.5,
 fluids 1.3.1, OpenStudio 3.11.0, EnergyPlus 25.2.0 and Radiance 6 as applicable.
 The example weights are illustrative. No installable system or field saving
@@ -246,6 +247,39 @@ constraints match the limited search. Exact enumeration requires 2,187
 annual simulations and about 44 GB of saved evidence on the example host.
 Allow similar execution time for a full replay. Use `--workers` to set
 the number of concurrent trials as described in the study guide.
+
+### Matched equipment
+
+With the same normalized building, EPW and engine as above, prepare a new
+directory for the AC026 alternative. Use `low-static-full` in place of
+`low-static` to match the three-temperature `ternary` run.
+
+```powershell
+python benchmarks/optimization/zoned.py "$root/alternate-control" --low-static
+$case = 'low-static'
+$study = @("$root/alternate-control/$case.json", '--annual', "$root/alternate-control/$case-config.json",
+           '--model', "$root/swiss-inputs/building.json", '--epw', "$root/swiss-inputs/Zurich.epw",
+           '--energyplus', $engine)
+bsa optimize @study --out "$root/$case"
+bsa optimize @study --verify "$root/$case"
+python benchmarks/optimization/check.py "$root/$case" "$root/alternate-control/$case.json"
+$pair = @('--alternative-roomair', "$root/$case", '--indoor-height-model', "$root/swiss-inputs/building.json")
+bsa reselect "$root/binary" @pair
+bsa reselect "$root/binary" examples/optimization/dwelling-regret.json @pair
+bsa reselect "$root/binary" examples/optimization/dwelling-pressure.json @pair
+python benchmarks/optimization/compare.py "$root/equipment.html" low-static binary --building "$root/swiss-inputs/building.json"
+```
+
+Of 256 system and control choices, 128 passed the performance policy.
+The FDXM mounting constraint excluded 64 of those. The remaining 64 AC026
+choices require site review. The illustrative weighted choice was AC026
+C00110 at 13,535.31 kWh and 2,158 awake room-hours outside the primary
+band or unavailable. Minimax regret chose AC026 C00106 at 13,512.60 kWh
+and 2,170 room-hours. A 5 Pa reserve left no eligible choice. The calculated
+minimum spare was 4.365 Pa at the assumed 25 Pa design point. See the
+[comparison limits](../../docs/optimization/STUDIES.md#compare-equipment-and-controls-together)
+before interpreting these results. The viewer links to separate original
+runs and shows the paired study when both catalogues and the survey are supplied.
 
 ### Review drawings
 

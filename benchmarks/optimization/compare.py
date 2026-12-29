@@ -16,10 +16,10 @@ from bsa.source_refs import file_hash
 
 if __package__:
     from .links import dwelling
-    from .zoned import CASES, catalogue
+    from .zoned import CASES, LOW_STATIC, catalogue
 else:
     from links import dwelling
-    from zoned import CASES, catalogue
+    from zoned import CASES, LOW_STATIC, catalogue
 
 EXAMPLES = workspace.ROOT / "examples"
 PROBLEMS = {"integrated": "coupled", "branches": "branches", "coupled-current": "coupled", "annual-current": "annual",
@@ -42,7 +42,7 @@ def context(name, folder, saved):
         scope = json.loads((base / "result.json").read_bytes())["details"]["scope"]
         origin = json.loads((base / "source.json").read_bytes())
         original = json.loads((EXAMPLES / "optimization/roomair-config.json").read_bytes())
-        if name in CASES:
+        if name in CASES or name in LOW_STATIC:
             spec, original = catalogue(name)
             if saved["policy"] != spec["policy"]:
                 raise ValueError("Different zoning decision or search budget")
@@ -235,6 +235,37 @@ def priority_sheet(folder, saved, domain):
     return dict(id=uid, drawing_digest=digest)
 
 
+def compare_equipment(parent, cases, name, building):
+    """Rebuild the same product-space ledger as reselect, then bind each room back to its source."""
+    from bsa.optimization import equipment
+    from bsa.optimization.decision import _rank
+
+    first = LOW_STATIC[name]
+    studies = [(parent / k, cases[k], cases[k]["digest"]) for k in (first, name)]
+    joint, domain, digest, sources, origins, exclusions = equipment.combine(studies, building)
+    prefs = dict(schema="bsa.decision/1", objectives=joint["policy"]["objectives"],
+                 source=joint["policy"]["source"], additional_constraints=[])
+    decision = _rank(joint, prefs, domain, digest, exclusions=exclusions)
+    initial = joint["feasible_count"]
+    for row in joint["candidates"]:
+        if row["id"] in exclusions:
+            row["failures"].extend(exclusions[row["id"]])
+            row["feasible"] = False
+    for field in ("selected_id", "feasible_count", "pareto_ids", "selected_minus_baseline"):
+        joint[field] = decision[field]
+    index = {r["id"]: r for r in joint["candidates"]}
+    folders = {"FDXM": first, "AC026": name}
+    rooms = {}
+    for uid, original in origins.items():
+        if index[uid]["feasible"] or uid == joint["baseline_id"]:
+            rooms[uid] = cases[folders[original["system"]]]["rooms"][original["candidate_id"]]
+    front = [index[k] for k in joint["pareto_ids"]]
+    return dict(joint, digest=digest, rooms=rooms, inputs={"model": cases[first]["inputs"]["model"]},
+                credit=cases[first]["credit"], trace=progression(joint, index, domain),
+                exchange_rates=exchange_rates(front, joint["policy"]["objectives"]),
+                paired=dict(original=initial, folders=folders, origins=origins, sources=sources))
+
+
 def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_first_sheet=False):
     output = Path(output).resolve()
     if not workspace.intake_output(output) or output.suffix.lower() != ".html":
@@ -246,7 +277,7 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
     if len(linked) != len(dwellings) or not linked.keys() <= set(studies):
         raise ValueError("Specify each linked dwelling study once")
     for name in studies:
-        if name not in {*PROBLEMS, *CASES} or name in cases:
+        if name not in {*PROBLEMS, *CASES, *LOW_STATIC} or name in cases:
             raise ValueError("Use unique documented example directory names")
         folder = output.parent / name
         if folder.resolve().parent != output.parent:
@@ -286,6 +317,13 @@ def assemble(output, studies, building=None, sheets=False, dwellings=(), energy_
         cases["ternary"]["live_trials"] = compare_trials(cases["ternary"], cases["independent"])
     if "branches" in cases and "integrated" in cases:
         cases["branches"]["bundled"] = compare_schedules(cases["branches"], cases["integrated"])
+    if building:
+        for name in reversed(LOW_STATIC):
+            if name in cases and LOW_STATIC[name] in cases:
+                comparison = compare_equipment(output.parent, cases, name, building)
+                first = next(iter(cases))
+                cases = {first: cases[first], "equipment": comparison, **cases}
+                break
     template = Path(__file__).with_name("compare.html").read_text(encoding="utf8")
     template = template.replace("/* maps */", Path(__file__).with_name("maps.js").read_text(encoding="utf8"))
     template = template.replace("/* budget */", Path(__file__).with_name("budget.js").read_text(encoding="utf8"))

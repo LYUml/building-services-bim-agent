@@ -28,6 +28,69 @@ def rows(path):
         return list(csv.DictReader(f))
 
 
+def ac026(brief, plan, zone):
+    """Rebuild the two clear segments, pressure path and conditional guard at the example's high tap."""
+    # Samsung UK sheet p.2, DB68-08131A-03 pp.7 and 10, Titus TMRA p.1.
+    # The 900 mm longitudinal allocation includes transition space. The 520 mm
+    # end allowance is two half-terminal frames. See docs/energy/LOW_STATIC.md.
+    indoor, outdoor = "AC026BNLDKG/EU", "AC026RXADKG/EU"
+    require(brief["devices"] == [[indoor, outdoor, 2400, 1900, 3300, 133, 25, 900, 254]]
+            and plan["indoor"] == zone["indoor"] == indoor and plan["outdoor"] == zone["outdoor"] == outdoor
+            and plan["room"] == zone["room_id"] and plan["key"] == zone["zone"], "Different AC026 selection")
+    require(plan["q_lps"] == float(zone["supply_l_s"]) == 133 and plan["diameter_mm"] == 254,
+            "Different high-tap duty")
+    sx, sy, rx, ry = plan["coords"]
+    length = math.hypot(sx - rx, sy - ry) - 0.900 - 0.520
+    near(length, plan["duct_m"], "clear duct length")
+    near(length, float(zone["duct_m"]), "scheduled duct length")
+    diameter = .254
+    velocity = .133 / (math.pi * (diameter / 2) ** 2)
+    flow_cfm = .133 * 60 / .3048**3
+    require(273 <= flow_cfm <= 327, "High tap outside terminal interval")
+    terminal = (.033 + (.047 - .033) * (flow_cfm - 273) / (327 - 273)) * 249.08891
+    limits = brief["limits"]
+    head = .5 * brief["loads"]["rho"] * velocity**2
+    duty = head * (limits["friction_factor"] * length / diameter + limits["k"]) + terminal + limits["return_pa"]
+    screen = plan["product_screen"]
+    pressure = screen["pressure"]
+    near(velocity, plan["velocity_ms"], "velocity")
+    near(terminal, plan["terminal_pa"], "terminal")
+    near(duty, plan["external_pa"], "duty")
+    near(duty, float(zone["external_pa"]), "scheduled duty")
+    near(duty, pressure["duty_pa"], "product duty")
+    near(25 - duty, float(zone["spare_pa"]), "available pressure")
+    near(25 - duty, pressure["spare_pa"], "product margin")
+    require(not screen["field_verified"] and not screen["installation_verified"] and not pressure["commissioned"]
+            and not pressure["filter_and_transitions_verified"], "Unexpected installation approval")
+    for step, case in zip((2, 5, 10), pressure["assumed_extra_loss"], strict=True):
+        require(case["add_pa"] == step and case["within_target"] == (duty + step <= 25), "Different pressure stress")
+        near(25 - duty - step, case["margin_pa"], "stress margin")
+    heights = screen["mounting"]
+    for leg in ("supply", "return_air"):
+        near(round(length * 500, 4), heights["length_mm"][leg], leg + " clear length")
+    top = float(zone["height_m"]) * 1000
+    base = top - 220 - 199 / 2
+    near(base - 2200, heights["centred_base_margin_mm"], "centred height margin")
+    near(top - base - 199, heights["top_gap_mm"], "upper gap")
+    near(base - (top - 440), heights["bottom_gap_mm"], "lower gap")
+    require(heights["run_requirement_applied"] == (base <= 2500), "Different guard applicability")
+    holds = []
+    if base < 2200:
+        holds.append("below_minimum_unit_height")
+    if min(top - base - 199, base - (top - 440)) < 20:
+        holds.append("insufficient_casing_clearance")
+    if base <= 2500 and length * 500 < 300:
+        holds.extend(["supply_below_guard_length", "return_air_below_guard_length"])
+    require(holds == heights["holds"], "Changed height or guard screen")
+    require(screen["access_both_hands"] == plan["access_both_hands"], "Different service-hand finding")
+    if not plan["access_both_hands"]:
+        holds.append("unresolved_access_hand")
+    require(holds == screen["holds"], "Changed AC026 exclusions")
+    speeds = {p["q_lps"]: p["status"] for p in plan["speed_checks"]}
+    require(set(speeds) == {92, 108, 133} and speeds[92] == "review", "Missing low-speed review")
+    return holds
+
+
 def dwelling(folder, row, sources):
     """Check the eligibility of rejected rooms as well as the selected installation."""
     observed = read(folder / "source.json")
@@ -49,6 +112,16 @@ def dwelling(folder, row, sources):
     failed = []
     zones = rows(folder / "zones.csv")
     require(len(zones) == len(case["zones"]) == len({z["zone"] for z in zones}), "Zone coverage")
+    alternate = any(d[0] == "AC026BNLDKG/EU" for d in cfg["brief"].get("devices", ()))
+    if alternate:
+        plan = read(folder / "plan.json")["rooms"]
+        circuits = {p["key"]: p for p in plan}
+        proof = read(folder / "result.json")["details"]["product_screens"]
+        require(len(circuits) == len(plan) == len(zones) and set(circuits) == set(proof) == set(case["zones"]),
+                "AC026 room coverage changed")
+        near(min(float(z["spare_pa"]) for z in zones), row["metrics"]["min_spare_pa"], "minimum pressure")
+        near(sum(float(z["duct_m"]) for z in zones), row["metrics"]["duct_length_m"], "total clear length")
+        near(2.4 * len(zones), row["metrics"]["installed_cooling_kw"], "UK total cooling duty")
     for z in zones:
         name = z["zone"]
         annual_zone = case["zones"][name]
@@ -70,6 +143,9 @@ def dwelling(folder, row, sources):
                  (unmet <= sim["unmet_h_limit"], "annual unmet time"),
                  (z["comfort_status"] == "pass", "awake thermal comfort")]
         failed.extend(f"{name} failed {reason}" for passed, reason in rules if not passed)
+        if alternate:
+            require(circuits[name]["product_screen"] == proof[name], "Different product evidence")
+            failed.extend(f"{name} failed {reason}" for reason in ac026(cfg["brief"], circuits[name], z))
     require(len(case["warnings"]) == row["metrics"]["warning_count"], "Unexpected warning count")
     if cfg["warning_policy"] == "require_valid_coil_ranges":
         log = (folder / "base/eplusout.err").read_text(encoding="utf8", errors="replace")

@@ -1,7 +1,7 @@
 // Additional design restrictions operate only on already measured candidates.
 let locks=[];
 function variableName(key){
- const labels={heating:"供暖",cooling:"制冷",lighting:"照明",equipment:"设备容量",fan_control:"风压控制",
+ const labels={heating:"供暖",cooling:"制冷",lighting:"照明",equipment:"设备容量",system:"机组系列",fan_control:"风压控制",
   "duct.supply":"成套风管","duct.north":"北支管","duct.south":"南支管","duct.trunk":"主风管",
   "duct.oa1":"第一段主风管","duct.oa2":"第二段主风管","duct.west":"办公室支管","duct.east":"东室支管",
   "duct.annex":"附室支管","heating.sensitive":"Z001 供暖","heating.other_bedrooms":"其余卧室供暖","heating.shared":"客厅及餐厅供暖"};
