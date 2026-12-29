@@ -15,6 +15,9 @@ def configure(sub):
         parser.add_argument("--adapter", choices=list(ADAPTERS), required=True)
         parser.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
         parser.add_argument("--brief", type=Path, help="Independent supply-air duty schedule")
+        parser.add_argument(
+            "--blender", type=Path, help="Trusted absolute Blender executable, also settable as BSA_BLENDER"
+        )
         if action != "inspect":
             parser.add_argument(
                 "--target", choices=[k for k, v in ADAPTERS.items() if v.write], required=action == "convert"
@@ -37,6 +40,7 @@ def dispatch(args):
         frame=args.frame,
         brief=args.brief,
         target=getattr(args, "target", None),
+        blender=args.blender,
     )
     print(json.dumps(result, indent=2))
     return 0

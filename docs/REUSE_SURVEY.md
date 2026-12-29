@@ -33,6 +33,17 @@ from the captured room area and area times height across 80 reopened room solids
 were below 5e-9 m² and 1.4e-8 m³ respectively. These are repeated cases on one
 floor. A separate test checks a void and conflicting edited properties and solids.
 
+The Blender adapter uses the installed application as a maintained host.
+[Blender file loading](https://github.com/blender/blender/blob/e13b728c6880/source/blender/windowmanager/intern/wm_files.cc)
+was inspected at the tested build `e13b728c6880` (5.2.3 LTS, source blob
+`686250cdde326a50dc580d6c5a432cac021f95dc`). No Blender source is bundled.
+Separate offline background processes wrote and reopened the public example
+and all five retained Revit cases. The maximum position deviation in those
+cases was below 1.1e-6 m. The branch decisions matched. The opt-in tests
+(`BSA_TEST_BLENDER=1`) moved a terminal by 20 mm, edited a mesh vertex, checked
+a 141 m³ room with a void and completed IFC to Blender to IFC on the public case.
+They also rejected a generic untagged scene. Only the tagged exchange is covered.
+
 ## Engineering records
 
 | Engineering task | Evidence and decisions |

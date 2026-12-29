@@ -33,6 +33,7 @@ runtimes and adapter code are configured by the host.
 | `exchange` | [Model JSON](../../contracts/model-readback-v1.json) | `model.json` | External observations. A JSON file alone provides no native reopen evidence. |
 | `revit` | Folder from `bsa_capture_air_design` or `bsa_reopen_hvac` | Read only | Checks the retained model, linked file where applicable, receipt and observation hashes. This replays a previous inspection. |
 | `ifc` | IFC2X3 or IFC4 | IFC4 `model.ifc` | Distribution elements, explicit port relationships, linear axes and supported space bodies. |
+| `blender` | Tagged metric BSA scene | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 
 Use the folder containing exactly one `capture.json` or `reopen.json` with the retained
 files. A bare RVT requires a separate Revit capture. The adapter reads either the air
@@ -72,6 +73,37 @@ unresolved references. Pair counts treat two opposite declarations for the same
 bidirectional or explicitly undefined pair as one connection. The source
 inventory records the original relationships. Compare tolerances are 1e-8 in
 each stored numeric unit. Model coordinates are already in the selected frame.
+
+### Blender
+
+Use a trusted local Blender executable. The host checks the standard Blender 5.2
+installation on Windows. Elsewhere set `BSA_BLENDER` to an absolute path or use
+CLI `--blender`. The MCP server inherits the host setting. Neither a model nor an
+MCP request can choose a program to run. Only open trusted local files. The worker
+uses offline mode, factory settings, disabled automatic scripts and a private copy
+in the BSA work area. Each save and reopen uses a separate background process.
+
+```powershell
+bsa readback convert runs/office-ifc/model.ifc --adapter ifc --target blender --frame office-local --brief examples/model-readback/duties.json --out runs/office-blend
+bsa readback convert runs/office-blend/model.blend --adapter blender --target ifc --frame office-local --brief examples/model-readback/duties.json --out runs/office-return
+```
+
+The [writer](../../src/bsa/_bim/model_adapters/blender/writer.py) separates
+components, centreline meshes, run envelopes, connectors and rooms into five
+collections. Each element is a parent empty with a stable `bsa_uid`. Its port
+empties carry `bsa_id`, service, section and duty fields. `bsa_peer` points to
+the other port object. World transforms determine actual positions and axes.
+Straight envelopes are checked against their endpoints and section. Round
+envelopes use 48 sides. Room curves contain closed polygon splines and native
+extrusion heights, including inner rings. Move components with their children
+and save a new file before review.
+
+The reader checks one static metric scene with `bsa_profile` and `bsa_frame`.
+Untagged objects are counted and ignored. A general mesh supplies no port graph.
+Linked libraries, animated or modified objects, nonrigid transforms and damaged
+envelopes need a new export. The comparison allows 1e-5 m for stored positions
+and heights and 2e-6 for unit direction vectors. Large coordinate offsets may
+exceed that precision. Inspect the reported errors before further use.
 
 ## Read the evidence
 
