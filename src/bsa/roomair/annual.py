@@ -290,11 +290,14 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
                 r, b, awake, val, equal, operating=on
             )
             fans += ventilation
-        if "control_study" in b or on is not None:
+        if "control_study" in b or on is not None or s.get("verify_setpoints"):
             from .design import heating
             from . import preheat
 
             result[k]["heat_c"] = heating(r, b)
+            if s.get("verify_setpoints"):
+                result[k]["cool_c"] = b["loads"]["cool_c"]
+                result[k]["energyplus_m2"] = area[k]
             if k in b.get("_preheat", {}):
                 result[k]["preheat"] = dict(
                     period=preheat.period(b), heat_c=b["_preheat"][k]

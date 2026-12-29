@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from .. import annual_energy, annual_series, work_area, workspace
+from ..candidate_evidence import fresh, require_same
 from ..readback.codec import dump_json, load_json
 from ..source_refs import file_hash
 from . import evidence, metrics, native, options, replay
@@ -81,14 +82,14 @@ class AnnualEvaluator:
 
     def evaluate(self, candidate, out):
         source = self._inputs(deepcopy(candidate))
-        root = evidence.fresh(out)
+        root = fresh(out)
         with work_area.scratch() as job:
             try:
                 result, _, _ = self._simulate(job, source)
             except Exception:
-                evidence.copy(job, root, partial=True)
+                evidence.ARTIFACTS.copy(job, root, partial=True)
                 raise
-            evidence.copy(job, root)
+            evidence.ARTIFACTS.copy(job, root)
         return result
 
     def verify(self, candidate, run_dir):
@@ -109,8 +110,8 @@ class AnnualEvaluator:
                 self._config["occupied_band_c"],
                 profile=job / "saved.csv",
             )
-            evidence.require_same(original, load_json(root / "result.json"), "result")
-            evidence.require_same(audit, load_json(root / "annual.json"), "annual checks")
+            require_same(original, load_json(root / "result.json"), "result")
+            require_same(audit, load_json(root / "annual.json"), "annual checks")
             if file_hash(root / "hourly.csv") != file_hash(job / "saved.csv"):
                 raise ValueError("Hourly table differs from the original SQL")
             evidence.compare(original, repeated)

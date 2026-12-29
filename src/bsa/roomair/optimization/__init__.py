@@ -1,0 +1,106 @@
+"""Evaluate catalogue and thermostat choices on eligible surveyed dwelling rooms."""
+
+from copy import deepcopy
+from pathlib import Path
+
+from bsa import work_area, workspace
+from bsa.candidate_evidence import fresh, require_same
+from bsa.readback.codec import dump_json, load_json
+from bsa.source_refs import file_hash
+
+from .. import annual, energy
+from . import choices, metrics, planning, replay
+
+
+class RoomAir:
+    def __init__(self, config, model, epw, engine):
+        self._config = deepcopy(config)
+        choices.validate(self._config)
+        self._model = Path(model).resolve()
+        self._epw = Path(epw).resolve()
+        self._engine = Path(engine).resolve()
+        if not all(workspace.allowed(f) and f.is_file() for f in (self._model, self._epw)):
+            raise ValueError("Select the project survey and EPW")
+        self._inputs = self._hashes()
+        brief = self._config["brief"]
+        energy.weather(self._epw, brief)
+        planning.measure(load_json(self._model), brief)
+
+    @property
+    def units(self):
+        return metrics.UNITS.copy()
+
+    @property
+    def variables(self):
+        return {n: list(opts) for n, opts in self._config["options"].items()}
+
+    @property
+    def baseline(self):
+        return self._config["baseline"].copy()
+
+    def _hashes(self):
+        files = dict(
+            model=self._model,
+            epw=self._epw,
+            engine=self._engine,
+            expand=self._engine.with_name("ExpandObjects.exe"),
+            idd=self._engine.with_name("Energy+.idd"),
+        )
+        if not all(p.is_file() for p in files.values()):
+            raise ValueError("Expected a complete EnergyPlus host, survey and EPW")
+        return {k: file_hash(p) for k, p in files.items()}
+
+    def _request(self, candidate):
+        brief, rank = choices.resolve(self._config, candidate)
+        require_same(self._inputs, self._hashes(), "room-air inputs")
+        source = dict(
+            schema="bsa.roomair-inputs/1",
+            configuration=self._config,
+            choices=candidate,
+            inputs=self._inputs,
+            heat_c=brief["loads"]["heat_c"],
+            cool_c=brief["loads"]["cool_c"],
+            verify_setpoints=True,
+            equipment_rank=rank,
+        )
+        return source, brief
+
+    def _run(self, job, source, brief):
+        dump_json(job / "source.json", source)
+        rooms, plan = planning.plan(load_json(self._model), brief, source["equipment_rank"])
+        dump_json(job / "plan.json", plan)
+        report = annual.annual(job, rooms, plan["rooms"], brief, self._epw, self._engine, screen=True)
+        result, records = metrics.score(rooms, plan, report, self._config["warning_policy"])
+        metrics.write_csv(job / "zones.csv", records)
+        dump_json(job / "result.json", result)
+        require_same(self._inputs, self._hashes(), "room-air inputs")
+        return result, rooms, plan
+
+    def evaluate(self, candidate, out):
+        source, brief = self._request(deepcopy(candidate))
+        root = fresh(out)
+        with work_area.scratch() as job:
+            try:
+                result, _, _ = self._run(job, source, brief)
+            except Exception:
+                replay.ARTIFACTS.copy(job, root, partial=True)
+                raise
+            replay.ARTIFACTS.copy(job, root)
+        return result
+
+    def verify(self, candidate, run_dir):
+        source, brief = self._request(deepcopy(candidate))
+        root = Path(run_dir).resolve()
+        before = replay.ARTIFACTS.verify(root)
+        require_same(source, load_json(root / "source.json"), "room-air inputs")
+        with work_area.scratch() as job:
+            result, rooms, plan = self._run(job, source, brief)
+            replay.check(root, job, rooms, plan, brief)
+            if replay.ARTIFACTS.verify(root) != before:
+                raise ValueError("Room-air evidence changed during replay")
+        return result
+
+
+def build(config: dict, *, model: Path, epw: Path, energyplus: Path):
+    """Use host paths only. The survey and weather remain read-only."""
+    return RoomAir(config, model, epw, energyplus)

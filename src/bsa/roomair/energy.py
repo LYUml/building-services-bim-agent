@@ -385,7 +385,7 @@ def idf(
     if shared is not None:
         shared(put)
     put("Output:SQLite", "SimpleAndTabular")
-    if "control_study" in b or timed:
+    if "control_study" in b or timed or config.get("verify_setpoints"):
         for mode in ("Heating", "Cooling"):
             put(
                 "Output:Variable",
