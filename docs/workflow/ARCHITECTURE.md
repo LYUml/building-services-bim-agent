@@ -1,6 +1,6 @@
 # BSA dependency rules
 
-Start with the [repository tree](../../README.md#repository-tree). The names
+Start with the [repository tree](WALKTHROUGH.md#repository-tree). The names
 in saved plans, Skills, CLI and MCP use the same Python package. A file in
 `src/bsa/_air` can be imported as `bsa.<name>`. Never import it a second
 time as `bsa._air.<name>`. Python can then construct two different classes

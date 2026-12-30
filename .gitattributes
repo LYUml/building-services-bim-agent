@@ -1,4 +1,6 @@
 # Source-linked fixtures and recorded artifacts must keep their exact hashed bytes
+docs/figures/showcase/*.ifc binary
+docs/figures/showcase/*.pdf binary
 src/bsa/spatial_review/*.LICENSE -text
 src/bsa/split_system/*.LICENSE -text
 src/bsa/roomair/comfort.LICENSE -text
