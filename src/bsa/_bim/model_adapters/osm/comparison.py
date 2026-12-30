@@ -5,8 +5,8 @@ from math import atan2, degrees, dist, fsum, isclose
 from ...opaque_assembly import properties
 from ...readback import glazing
 from ...readback.room_projection import compare_spaces
+from ...room_envelope import faces
 from ..gbxml.envelope.geometry import same_loop
-from ..gbxml.envelope.spec import faces
 from ..gbxml.profile import ENVELOPE, measure
 from .features import PROFILE
 

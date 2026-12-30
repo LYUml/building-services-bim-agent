@@ -3,9 +3,10 @@
 from xml.etree.ElementTree import SubElement
 
 from ....readback import glazing
+from ....room_envelope import faces
 from .. import writer
 from ..profile import ENVELOPE, ENVELOPE_VERSION
-from .spec import FRACTIONS, GLASS, PHYSICAL, ROLES, faces
+from .spec import FRACTIONS, GLASS, PHYSICAL, ROLES
 
 
 def _opaque(root, role, assembly):

@@ -57,7 +57,7 @@ before using a building survey this way.
 
 The [outer document](../../src/bsa/_workflow/exchange_options.py) fixes the
 coordinate frame and maps target names to typed property sets. The
-[gbXML profile](../../src/bsa/_bim/model_adapters/gbxml/envelope/spec.py)
+[room envelope profile](../../src/bsa/_bim/room_envelope.py)
 requires all of the following.
 
 - Select one uniform-height room without shafts. Each clear pane must sit
@@ -104,3 +104,5 @@ To [repeat the five-sheet study](MODEL_EXCHANGE.md#continue-from-the-saved-ifc),
 set `$model = $xml` in that procedure. MOOSAS reads the measured panes and
 uses the separately chosen [study template](../../examples/model-readback/office-pair-study.json).
 Changing the XML material values alone does not change that template.
+To run with the actual layer order and per-window declarations, follow
+[the model-bound EnergyPlus example](../simulation/THERMAL_ENVELOPE.md).

@@ -55,3 +55,11 @@ def tables(schedule, book):
         for name, key in (("daylight", "sensors"), ("airflow", "paths"), ("monthly", "monthly")):
             rows = analysis[key]
             yield name + ".csv", csv_table(tuple(rows[0]), rows)
+        if "envelope" in analysis:
+            for kind in ("assemblies", "layers", "windows"):
+                rows = analysis["envelope"][kind]
+                if kind == "windows":
+                    rows = [
+                        dict(**row, elevation=book.number(book.sheet_for_mark[row["mark"]])) for row in rows
+                    ]
+                yield f"thermal-{kind}.csv", csv_table(tuple(rows[0]), rows)

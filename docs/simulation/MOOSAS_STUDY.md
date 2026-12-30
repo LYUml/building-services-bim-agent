@@ -6,6 +6,11 @@ interface and runs three independent studies. It does not establish exposure
 for a room inside a floor, extract installed HVAC, validate a climate selection
 or size plant.
 
+To test the effect of actual opaque layers and glazing properties on the
+EnergyPlus run, see the [model envelope study](THERMAL_ENVELOPE.md).
+The option requires a verified set of material declarations from the
+selected room and keeps the separate MOOSAS calculations unchanged.
+
 ## Run the synthetic example
 
 Use the [exchange setup and standalone runtime](../bim/MOOSAS.md). Select a

@@ -5,6 +5,14 @@ from math import atan2, degrees, dist, isclose
 from ..readback.prism_faces import surfaces
 
 
+def surface_name(index):
+    return f"SPACE-1-FACE-SPACE-1-{index}"
+
+
+def window_name(index, uid):
+    return surface_name(index) + "-" + uid.upper() + "-0"
+
+
 def _equal(actual, expected, label):
     if not isclose(actual, expected, rel_tol=1e-6, abs_tol=1e-5):
         raise ValueError("EnergyPlus geometry mismatch for " + label)
@@ -81,7 +89,7 @@ def measure(db, geometry):
     window_checks = {}
     wall_area = 0.0
     for i, (kind, vertices) in enumerate(surfaces(shape, floor, floor + geometry["height_m"])):
-        name = f"SPACE-1-FACE-SPACE-1-{i}"
+        name = surface_name(i)
         s = inventory.pop(name, None)
         if s is None:
             raise ValueError("Missing receiving surface: " + name)
@@ -95,7 +103,7 @@ def measure(db, geometry):
         for uid, w in geometry["openings"].items():
             if w["face"] != i:
                 continue
-            glass = inventory.pop(name + "-" + uid.upper() + "-0", None)
+            glass = inventory.pop(window_name(i, uid), None)
             if glass is None or glass["BaseSurfaceIndex"] != s["SurfaceIndex"]:
                 raise ValueError("Window missing or attached to a different wall: " + uid)
             area = w["area_m2"]

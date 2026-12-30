@@ -66,6 +66,7 @@ the set. The study assumes +Y north. Do not apply a second rotation.
 | E   Wall elevation | `glazing.csv` | Floor is locally zero. Left offset, clear width and right offset add to wall length. Sill, clear height and space above add to the room height. Head is measured above the same floor. |
 | D   Daylight and airflow | `daylight.csv`, `airflow.csv` | Crosses locate actual Radiance sensors. Use the [daylight review](../simulation/DAYLIGHT_REVIEW.md) before comparing alternatives. The separate steady CONTAM test uses assumed pressure and opening fraction. The free area is from the written flow path. Zone totals include leakage. |
 | A   Monthly energy | `monthly.csv`, `analysis.json` | MOOSAS uses explicit heating and cooling COPs. EnergyPlus ideal loads, where present, are thermal kWh. Never add them to electricity. The separate sky and pressure cases do not change the annual schedules. |
+| T   Thermal envelope | `thermal-assemblies.csv`, `thermal-layers.csv`, `thermal-windows.csv` | Only for [model-based EnergyPlus constructions](../simulation/THERMAL_ENVELOPE.md). Read layer numbers from outdoors or ground to the room. Compare declared glazing with the equivalent solver values. Select an elevation number to locate that pane. |
 
 The geometric set can cover several rooms. Its plans show the boundaries
 of the rooms with measured glass. An omitted room has unknown glazing.

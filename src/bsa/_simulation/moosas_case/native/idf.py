@@ -112,6 +112,11 @@ def export(model, case, geometry, site, output, zone):
     original = {uid: _restore(w, openings[uid]["polygon_m"]) for uid, w in windows.items()}
     _annual(idf, site, case["idf_ground_c"])
     loads.apply(idf, zone)
+    spec = geometry.get("energyplus_envelope")
+    if spec:
+        from . import materials
+
+        materials.assign(idf, windows, spec)
     if geometry.get("glazing_source") == "model":
         _order_surfaces(idf)
     idf.saveas(str(target))
@@ -124,7 +129,10 @@ def export(model, case, geometry, site, output, zone):
     if list(map(float, ground.obj[1:])) != case["idf_ground_c"]:
         raise ValueError("IDF ground boundary changed")
     areas = {}
-    for uid, w in _window_map(final, openings).items():
+    saved_windows = _window_map(final, openings)
+    if spec:
+        zone_fields["energyplus_envelope"] = materials.check(final, saved_windows, spec)
+    for uid, w in saved_windows.items():
         corners = list(w.coords)
         if not envelope.oriented(corners, openings[uid]["polygon_m"]):
             raise ValueError("Saved net glass polygon differs from scenario")

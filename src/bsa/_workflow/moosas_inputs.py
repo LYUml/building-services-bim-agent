@@ -32,12 +32,12 @@ def document(path, label="study"):
     return case, digest, load_json(case)
 
 
-def bind(source, data, *, frame, epw, blender):
+def bind(source, data, *, frame, epw, blender, annual=False):
     adapter = detect(source)
     path = Path(source).resolve()
     digest = file_hash(path) if path.is_file() else None
     observation = read_model(adapter, source, frame=frame, host=Host(blender))
-    geometry = inputs.bind(observation, data, external=epw is not None)
+    geometry = inputs.bind(observation, data, external=epw is not None, annual=annual)
     return Source(path, adapter, digest, observation, geometry)
 
 

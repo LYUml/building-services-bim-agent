@@ -1,10 +1,10 @@
 """Reconstruct the tagged study from native gbXML geometry and SI properties."""
 
+from ....room_envelope import SCHEMA, SCOPE, validate
 from ...base import Observation
 from ..profile import ENVELOPE, ENVELOPE_VERSION
 from .geometry import measure
 from .links import Links, check, child, label, scalar
-from .spec import SCHEMA, SCOPE, validate
 
 LIMITS = (
     "One isolated ground-floor prism with +Y north. Exposure and unframed openings are explicit study assumptions.",

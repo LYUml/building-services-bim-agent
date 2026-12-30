@@ -5,9 +5,9 @@ from functools import partial
 from ....opaque_assembly import properties
 from ....readback.glazing import EPSILON
 from ....readback.room_projection import compare_spaces
+from ....room_envelope import SCHEMA, validate
 from ...base import TargetOptions
 from ..profile import ENVELOPE, measure
-from .spec import SCHEMA, validate
 from .write import write
 
 

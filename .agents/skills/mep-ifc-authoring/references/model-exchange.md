@@ -62,6 +62,12 @@ Use the two-office example in docs/bim/MODEL_EXCHANGE.md.
   source, frame and host. The 7.03 output is gbxml/model.xml. Review
   reopened-quality.json and comparison.json. A plain 6.01 shell drops glass.
   MOOSAS uses the separately chosen study template for materials.
+  For the annual EnergyPlus copy only, the declared gbXML or its checked
+  OSM can supply the thermal properties. Follow docs/simulation/THERMAL_ENVELOPE.md.
+  Set energyplus_envelope to model as in office-pair-thermal.json. Use
+  annual=true on both study tools and both glazing-set tools. Review the
+  assigned layer order, model and equivalent glazing values, warnings and
+  the T sheets with all three thermal CSVs. The daylight optics remain separate.
 - To inspect an OSM, select `openstudio` and the site frame. Review
   multipliers, thermal zone references, measured volumes and any overrides.
   Count ordinary windows separately. Reserve `A-GLAZ/<mark>` for unframed

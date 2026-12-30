@@ -31,9 +31,14 @@ def _pressure(value):
         raise ValueError("CONTAM pressure must be specified to a millipascal or coarser")
 
 
-def _scenarios(data, external):
+def _scenarios(data, external, *, annual=False):
     measured = isinstance(data, dict) and data.get("schema") == MEASURED
-    _fields(data, FIELDS + (" glazing_source" if measured else ""))
+    fields = FIELDS + (" glazing_source" if measured else "")
+    if measured and "energyplus_envelope" in data:
+        if not annual:
+            raise ValueError("Model thermal properties require an annual EnergyPlus study")
+        fields += " energyplus_envelope"
+    _fields(data, fields)
     if measured and data["glazing_source"] != "model":
         raise ValueError("Measured studies require glazing_source set to model")
     if (
@@ -109,9 +114,9 @@ def _windows(model, data, native):
     return windows
 
 
-def bind(observation, data, *, external):
+def bind(observation, data, *, external, annual=False):
     """All surfaces are exposed except the ground floor. No zone selection by proximity."""
-    _scenarios(data, external)
+    _scenarios(data, external, annual=annual)
     model = observation.model
     if data["frame"] != model.frame or len(model.spaces) != 1:
         raise ValueError("Expected one room in the scenario coordinate frame")
@@ -129,7 +134,13 @@ def bind(observation, data, *, external):
         raise ValueError("Reported room area differs from its boundary")
     floor = room.loops_m[0][0][2]
     openings = place(footprint, floor, room.height_m, _windows(model, data, native))
+    properties = {}
+    if "energyplus_envelope" in data:
+        from . import material_inputs
+
+        properties["energyplus_envelope"] = material_inputs.bind(model, native, data)
     return dict(
+        **properties,
         room_uid=room.uid,
         frame=model.frame,
         area_m2=footprint.area,

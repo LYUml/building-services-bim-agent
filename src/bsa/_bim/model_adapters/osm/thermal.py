@@ -1,6 +1,6 @@
 """Read assigned constructions and physical values from the reopened SDK model."""
 
-from ..gbxml.envelope.spec import SCHEMA, SCOPE, validate
+from ...room_envelope import SCHEMA, SCOPE, validate
 from . import features as attr
 
 

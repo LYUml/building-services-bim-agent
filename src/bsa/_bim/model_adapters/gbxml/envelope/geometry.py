@@ -3,9 +3,10 @@
 from math import dist
 
 from ....readback import Glazing, Model, glazing
+from ....room_envelope import faces
 from ..profile import coordinates, q
 from .links import check, child, label
-from .spec import ROLES, faces
+from .spec import ROLES
 
 
 def _points(loop):

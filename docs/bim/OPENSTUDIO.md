@@ -57,7 +57,9 @@ A modified issue must not pass replay as the original issue.
 The result is a one-room envelope. It lacks weather, loads, schedules,
 neighbouring shade and HVAC. The project Z coordinate is preserved. Check
 the intended ground datum when adding an energy model. Reopening this
-handoff alone does not calculate annual performance.
+handoff alone does not calculate annual performance. For an isolated room,
+[bind the saved layers to EnergyPlus](../simulation/THERMAL_ENVELOPE.md)
+with a separate weather and operations study.
 
 ## Read another OSM
 

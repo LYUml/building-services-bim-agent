@@ -113,7 +113,7 @@ def _notes(book, view, sheet):
             "Cooling COP    " + f"{thermal['cooling_cop']:g}",
             "Latent calculation   " + ("on" if thermal["latent_enabled"] else "off"),
             "EPW ground temperature series",
-            "Review assumptions in analysis.json.",
+            "Template properties retained." if data.get("envelope") else "Review assumptions in analysis.json.",
         ],
         source=source,
     )
@@ -121,7 +121,7 @@ def _notes(book, view, sheet):
         warnings = engine["warnings"]
         lines = [
             "Thermal energy only. No HVAC input.",
-            "Use separate ground assumptions.",
+            "Envelope    " + book.number("T01") if data.get("envelope") else "Use separate ground assumptions.",
             f"Solver warnings    {warnings['reported_count']}   /   see analysis.json",
         ]
         if any("WetBulb" in w for w in warnings["messages"]):
@@ -161,10 +161,13 @@ def draw(book, view):
         )
     _schedule(sheet, data)
     _notes(book, view, sheet)
+    links = [book.jump(view, "D01", (338, 172, 412, 178))]
+    if data.get("envelope"):
+        links.append(book.jump(view, "T01", (338, 188, 412, 194)))
     return book.finish(
         view,
         sheet,
         "ONE ZONE   /   SEPARATE ENERGY SERIES",
-        [book.jump(view, "D01", (338, 172, 412, 178))],
+        links,
         scaled=False,
     )

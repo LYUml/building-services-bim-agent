@@ -10,6 +10,7 @@ from ..moosas_case import periods, review
 from ..readback import to_document
 from ..readback.codec import load_json
 from ..source_refs import file_hash
+from . import envelope
 
 
 def _evidence(root, hashes):
@@ -78,6 +79,7 @@ def _data(root, digest, schedule, report):
         },
         thermal={k: thermal[k] for k in ("hours", "heating_cop", "cooling_cop", "latent_enabled")},
         **energy,
+        **envelope.schedule(room, request, engine),
         energyplus=engine,
         warnings=report["warnings"],
         limitations=report["limitations"],

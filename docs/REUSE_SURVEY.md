@@ -1113,3 +1113,49 @@ translation and read-only replay. The tagged room round-tripped to identical
 gbXML bytes. MOOSAS using the same independent study template also matched
 the original seven hourly series and the five-page PDF after OSM transfer.
 See [SDK regressions](../tests/test_openstudio_exchange.py).
+
+## Thermal envelope transfer
+
+The [optional model-based study](simulation/THERMAL_ENVELOPE.md) reuses
+the shared [room and layer checks](../src/bsa/_bim/room_envelope.py),
+the signed SketchUp library, the gbXML and OpenStudio readers and the
+existing native MOOSAS and Ubuntu workflows. The study keeps the template
+for MOOSAS loads, steady airflow and the optical model. Only the separate
+EnergyPlus annual copy receives the model constructions.
+
+- [MOOSAS 1.3.5](https://github.com/KLEGB/MOOSAS/tree/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664)
+  supplies the IDF exporter and its pruning function. Checked the runtime
+  files in `MoosasPy/model/io/idf`. SHA-256 for `materials.py` was
+  `7e8d446444f490f46b25d3a3a065c943c54ddfa24b59db3bc46071e64f495fa3`,
+  and for `construction.py` it was
+  `8b5466e60eb73474684bf661d140f915205cb3b2cb5a38a2247e32930f549300`.
+  [The adapter](../src/bsa/_simulation/moosas_case/native/materials.py)
+  uses Eppy to assign and reopen ordered layers. No upstream code is copied.
+- The two 26.1 hosts use the same EnergyPlus IDD with SHA-256
+  `0bc882a38e9229c28289615ac6469a990f9050a4f95b071ac89584ffaac58e59`.
+  Checked the [simple glazing inputs](https://bigladdersoftware.com/epx/docs/26-1/input-output-reference/group-surface-construction-elements.html)
+  and [Material.cc](https://github.com/NatLabRockies/EnergyPlus/blob/v26.1.0/src/EnergyPlus/Material.cc#L3103-L3324)
+  at blob `e290cc51f3383284c1af048280e9a0b4e60bd04c`. The solver derives
+  an equivalent layer from the declarations. Both sets of values appear on
+  the sheet. The [SQL checks](../src/bsa/_simulation/moosas_annual/materials.py)
+  follow the [roughness enum](https://github.com/NatLabRockies/EnergyPlus/blob/v26.1.0/src/EnergyPlus/Material.hh#L164-L174)
+  at `63d641eac81f2eb909f360a22ced2c03a4325dec` and the
+  [native layer links](https://github.com/NatLabRockies/EnergyPlus/blob/v26.1.0/src/EnergyPlus/SQLiteProcedures.cc#L878-L894)
+  at `9a6bea129fef64309cc05bf3ff8c91897b77c124`. The engine performs the
+  thermal calculations. BSA checks the assignments and receiving evidence.
+- For the [A3 sheet](evidence/model-readback/thermal.pdf) reviewed the
+  [ArchSD BIM guide, p. 37](https://www.archsd.gov.hk/media/reports/practices-and-guidelines/BIM-guides/BIM_Guide_for_Facilities_Upkeep_Ver3.1_FINAL.pdf#page=44),
+  the [Homi Villa window schedule](https://www.heritage.gov.hk/filemanager/heritage/tc/content_225/Homi_Villa_Resource_Kit_Chi_R1.pdf#page=93)
+  and the [Buildings Department layer conventions](https://www.bd.gov.hk/doc/en/resources/codes-and-references/code-and-design-manuals/OTTV1995_e.pdf#page=8).
+  The original BSA layout aligns numbered schematic sections over ruled
+  schedules and keeps notes and issue fields at the right. The diagrams
+  indicate order only. No OTTV assessment or approval is implied.
+
+Thirteen native runs and separate replays checked all seven hourly values
+for 8,760 hours each. Three gbXML and OSM pairs agreed exactly. The six
+DXFs reopened with 18 native dimensions, no audit errors and no repairs.
+Inspected the rendered A3 pages and all 21 PDF destinations. CLI and MCP
+produced the same reference PDF. The earlier five sheets replayed unchanged.
+The [IDF tests](../tests/test_moosas_materials.py), [native run](../tests/test_thermal_envelope_live.py)
+and [sheet tests](../tests/test_thermal_sheets.py) cover assignment changes,
+in-memory database edits, pagination, navigation and untrusted labels.

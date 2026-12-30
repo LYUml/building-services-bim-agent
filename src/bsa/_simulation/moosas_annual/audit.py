@@ -36,6 +36,11 @@ def results(folder, request, hourly, output):
         db.execute("BEGIN")
         model = geometry.measure(db, request["geometry"])
         warnings = _warnings(db, folder)
+        envelope = {}
+        if "energyplus_envelope" in request["geometry"]:
+            from . import materials
+
+            envelope["envelope"] = materials.check(db, request["geometry"])
     data = profiles.read(annual_series.read(sql))
     if file_hash(sql) != before:
         raise ValueError("EnergyPlus database changed during the calculation")
@@ -43,6 +48,7 @@ def results(folder, request, hourly, output):
     profiles.write(output, data)
     return dict(
         **profiles.summarize(data),
+        **envelope,
         geometry=model,
         warnings=warnings,
         maximum_schedule_gap_kwh=delta,

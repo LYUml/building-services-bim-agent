@@ -280,6 +280,10 @@ The separate file records which thermal properties and exposures you assumed.
 Add `--openstudio` to the exchange setup to [read existing OSM files](docs/bim/OPENSTUDIO.md)
 and translate that XML to an editable model. Use `bsa readback envelope`
 for independent reopening and the wall, glazing and material schedules.
+To [use those constructions in EnergyPlus](docs/simulation/THERMAL_ENVELOPE.md),
+select the model envelope in the study and run with `--annual`. The
+[linked A3 example](docs/evidence/model-readback/thermal.pdf) connects
+window elevations, monthly loads and the solver's actual glazing ratings.
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,

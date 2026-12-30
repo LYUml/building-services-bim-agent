@@ -27,7 +27,7 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
         raise ValueError("Choose explicitly whether to run the optional EnergyPlus check")
     root = directory(out, verify)
     case, digest, data = moosas_inputs.document(scenario)
-    selection = moosas_inputs.bind(source, data, frame=frame, epw=epw, blender=blender)
+    selection = moosas_inputs.bind(source, data, frame=frame, epw=epw, blender=blender, annual=annual)
     obs, geometry = selection.observation, selection.geometry
     schema = SCHEMA
     if verify:
@@ -39,6 +39,8 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
         geometry = dict(geometry, idf_zone_origin_z_m=-geometry["floor_m"] or 0.0)
     elif geometry["floor_m"] != 0:
         raise ValueError("A non-zero ground elevation requires a new study")
+    if "energyplus_envelope" in geometry and schema != SCHEMA:
+        raise ValueError("The declared thermal envelope requires a current study")
     with work_area.scratch() as folder:
         request, results = job.execute(folder, obs.model, geometry, data, epw)
         selection.unchanged()
@@ -93,6 +95,10 @@ def _study(source, scenario, out, frame, epw, blender, verify, annual):
         summary["warnings"]["energyplus"] = extra["warnings"]["messages"]
         summary["limitations"] = tuple(x for x in summary["limitations"] if x != IDF_ONLY) + (
             "The independently simulated ideal loads are thermal energy. Compare transferred schedules separately.",
+        )
+    if "energyplus_envelope" in geometry:
+        summary["limitations"] += (
+            "Only the EnergyPlus IDF and ideal loads use the declared envelope. MOOSAS energy and daylight retain the selected template.",
         )
     record(root, "study.json", dict(**summary, files=files), verify)
     if schema == PREVIOUS:

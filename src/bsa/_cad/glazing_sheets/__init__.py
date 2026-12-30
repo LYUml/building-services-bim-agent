@@ -28,6 +28,10 @@ def _views(schedule, analysis):
             yield from _parts("D01", "DAYLIGHT AND AIRFLOW", room, analysis["paths"])
             if analysis.get("monthly"):
                 yield View("A01", "ANNUAL ENERGY", room)
+            if analysis.get("envelope"):
+                from .thermal import pages
+
+                yield from pages(room, analysis["envelope"])
 
 
 def layout(schedule, register, identity, register_hash, analysis=None):
@@ -44,6 +48,8 @@ def compose(book, view):
         from .elevation import draw
     elif view.key.startswith("D"):
         from .daylight import draw
+    elif view.key.startswith("T"):
+        from .thermal import draw
     else:
         from .energy import draw
     return draw(book, view)
