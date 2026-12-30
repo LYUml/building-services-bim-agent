@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>BSA · Import dependencies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f9f8;color:#122c38;font:14px/1.45 system-ui,sans-serif}
+main{max-width:1630px;margin:auto;padding:26px 3vw}header,nav,.stats{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:17px}small,.note{color:#50636e;font-size:13px}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:2px;color:#146e66}.stats{gap:28px}.stat{display:grid;font-size:12px}
+b{font-size:24px;font-variant-numeric:tabular-nums}nav{padding:13px 0;border-block:1px solid #c5d2d5;margin:18px 0}
+select,button,input{color:inherit;font:inherit;border:1px solid #b7c9cd;background:#fff;border-radius:4px;padding:6px;max-width:100%}
+button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eba552;outline-offset:1px}
+#filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+section{display:grid;grid-template-columns:minmax(660px,1.22fr) minmax(310px,1fr);gap:24px}
+article{min-width:0}#grid{overflow:auto;max-height:calc(100vh - 265px);min-height:390px}
+table{border-spacing:2px;font-size:11px;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;text-align:right;padding-right:6px;white-space:nowrap}
+thead th{position:sticky;top:0;background:#f8f9f8;z-index:2;vertical-align:bottom}
+th span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto;padding-top:4px}
+td{padding:0;background:#e9edef;min-width:19px}td button{display:block;width:100%;border:0;border-radius:0;padding:4px 0}
+td button:hover,td button[aria-pressed=true]{outline:2px solid #b55a15;outline-offset:1px}
+.l1{background:#dcefe9}.l2{background:#9ed5c9}.l3{background:#36877f;color:white}.l4{background:#145151;color:white}
+#list{max-height:calc(100vh - 270px);min-height:330px;overflow:auto;margin-top:8px}
+.entry{padding:9px 5px;border-top:1px solid #dce2e4;overflow-wrap:anywhere;display:grid;gap:3px}
+code{font:12px/1.45 Consolas,monospace}strong{font-weight:620}.entry small{font-size:12px}.tag{color:#70400c;font-size:11px}
+#hint{min-height:26px;padding:5px 0;font-weight:600}#search{width:100%;margin:8px 0}
+#more{width:100%}.limit{margin-top:14px;border-top:1px solid #c5d2d5;padding-top:12px}
+@media(max-width:1100px){section{grid-template-columns:1fr}#grid{max-height:64vh}#list{max-height:60vh}main{padding:14px}}
+</style>
+<main>
+<header><div><div class="eyebrow">BSA &nbsp; / &nbsp; ARCHITECTURE</div><h1>Import dependencies</h1></div><div id="stats" class="stats"></div></header>
+<nav><div id="filters"><label for="mode">Show</label><select id="mode">
+<option value="internal">Runtime imports</option><option value="top">Loading only</option>
+<option value="runtime">Runtime cycles</option><option value="load">Loading cycles</option>
+<option value="package">Package cycles</option><option value="direction">Layer violations</option>
+<option value="type">Type guards</option><option value="outside">External libraries</option>
+<option value="sdk">SDK boundaries</option><option value="computed">Computed imports</option>
+</select><button id="clear">Reset</button></div>
+<p class="note">Choose a cell to inspect the source lines.</p></nav>
+<section>
+<article><h2>Importing domain ↓ &nbsp; Imported domain →</h2>
+<div id="hint" aria-live="polite"></div><div id="grid"></div>
+<p class="note">Numbers count distinct module pairs. Darker cells have more pairs. The diagonal stays within a domain.</p></article>
+<article><h2 id="selection">All domains</h2>
+<input type="search" id="search" placeholder="Find a module, file or rule" aria-label="Filter imports">
+<p class="note" id="count" aria-live="polite"></p><div id="list"></div></article>
+</section>
+<p class="note limit">Static Python imports in src/bsa. Cycle figures count strongly connected components. Execution depends on the entry point and branches taken. See summary.md for example paths.</p>
+</main>
+<script type="application/json" id="snapshot">__SNAPSHOT__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const data = JSON.parse(el("snapshot").textContent), modules = data.modules;
+const node = (tag, text, name) => {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (name) n.className = name;
+  return n;
+};
+for (const [number,label] of [[Object.keys(modules).length,"Python files"],[data.cycles.load.length,"Loading cycles"],
+    [data.cycles.runtime.length,"Runtime cycles"],[data.cycles.package.length,"Package cycles"]]) {
+  const stat=node("div",undefined,"stat");
+  stat.append(node("b",number),node("small",label));el("stats").append(stat);
+}
+const domain = name => modules[name]?.domain || "external";
+const pair = r => domain(r.source)+" → "+domain(r.target);
+let pick = "", rows=[], limit=80;
+function showList(){
+  const q=el("search").value.trim().toLowerCase();
+  const subset=rows.filter(r=>(!pick||pair(r)===pick)&&[r.source,r.target,r.symbol,modules[r.source].path,...r.checks].join(" ").toLowerCase().includes(q));
+  el("selection").textContent=pick || "All domains";
+  el("count").textContent=subset.length.toLocaleString()+" symbol references · "+new Set(subset.map(r=>r.source)).size+" importing files";
+  const box=el("list");
+  box.replaceChildren();
+  for (const r of subset.slice(0,limit)){
+    const entry=node("div",undefined,"entry");
+    entry.append(node("strong",r.source+" → "+r.target),node("code",modules[r.source].path+":"+r.line),
+      node("small",(r.symbol?"import "+r.symbol+" · ":"")+r.kind+(r.dynamic?" · dynamic":"")+" · "+modules[r.source].role+" → "+(modules[r.target]?.role || r.origin)));
+    if (r.checks.length) entry.append(node("div",r.checks.join("   /   "),"tag"));
+    box.append(entry);
+  }
+  if(subset.length>limit){
+    const more=node("button","Show more");more.id="more";
+    more.onclick=()=>{limit+=80;showList()};box.append(more);
+  }
+}
+function render(){
+  const mode=el("mode").value;
+  rows=data.imports.filter(r=>mode==="internal"?r.origin==="internal"&&r.kind!=="type":
+    mode==="outside"?r.origin==="third-party":mode==="computed"?r.origin==="computed":
+    ["top","type"].includes(mode)?r.origin==="internal"&&r.kind===mode:
+    r.checks.some(k=>k.split("/")[0]===mode));
+  const counts=new Map();
+  for (const row of rows){
+    if(!counts.has(pair(row)))counts.set(pair(row),new Set());
+    counts.get(pair(row)).add(row.source+" "+row.target);
+  }
+  const names=key=>Array.from(new Set(rows.map(r=>domain(r[key])))).sort();
+  const cols=names("target"), table=node("table"), head=table.createTHead().insertRow();
+  head.append(node("th","FROM / TO"));
+  for(const col of cols){const cell=node("th");cell.append(node("span",col));head.append(cell)}
+  const body=table.createTBody();
+  for(const a of names("source")){
+    const row=body.insertRow();row.append(node("th",a));
+    for(const b of cols){
+      const cell=row.insertCell(), key=a+" → "+b, count=counts.get(key)?.size;
+      if(!count)continue;
+      const button=node("button",count,"l"+(count>16?4:count>5?3:count>1?2:1));
+      button.title=key+" · "+count;button.setAttribute("aria-label",button.title);
+      button.setAttribute("aria-pressed",pick===key);
+      button.onmouseenter=button.onfocus=()=>el("hint").textContent=button.title;
+      button.onclick=()=>{
+        pick=pick===key?"":key;
+        for(const n of table.querySelectorAll("button"))n.setAttribute("aria-pressed",n===button&&!!pick);
+        limit=80;el("list").scrollTop=0;showList();
+      };
+      cell.append(button);
+    }
+  }
+  el("grid").replaceChildren(table);
+  el("hint").textContent=counts.size+" domain pairs";el("list").scrollTop=0;showList();
+}
+el("mode").onchange=()=>{pick="";limit=80;render()};
+el("search").oninput=()=>{limit=80;el("list").scrollTop=0;showList()};
+el("clear").onclick=()=>{el("search").value="";el("mode").value="internal";el("mode").onchange()};
+render();
+</script>
+</html>

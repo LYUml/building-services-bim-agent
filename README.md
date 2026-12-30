@@ -32,6 +32,11 @@ Codex starts with a Skill and calls BSA through MCP or the CLI. Both entry
 points use the same engineering code. A saved plan names tasks and source files.
 The host supplies the installed software and selects approved providers.
 
+[Dependency rules and live reports](docs/workflow/ARCHITECTURE.md) explain
+where to add calculations, software adapters and drawing templates.
+Run `python -I -S -B scripts/check_architecture.py --report runs/architecture`
+and open `runs/architecture/index.html` to trace an import to its file and line.
+
 ### Repository tree
 
 ```text

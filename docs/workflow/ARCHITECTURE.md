@@ -1,0 +1,132 @@
+# BSA dependency rules
+
+Start with the [repository tree](../../README.md#repository-tree). The names
+in saved plans, Skills, CLI and MCP use the same Python package. A file in
+`src/bsa/_air` can be imported as `bsa.<name>`. Never import it a second
+time as `bsa._air.<name>`. Python can then construct two different classes
+or registries from one file.
+
+## Run a check without a host
+
+From the source checkout use Python 3.12 and the standard library.
+
+```sh
+python -B -S -m unittest discover -s tests -p test_architecture_gate.py -v
+python -I -S -B scripts/check_architecture.py --report runs/architecture
+```
+
+Open `runs/architecture/index.html` locally. Select a domain pair, filter by
+import timing or rule, and search a symbol, module or path. The page embeds
+the inventory and needs no server. The CI job in
+[core.yml](../../.github/workflows/core.yml) publishes the same report.
+
+| File | What to inspect |
+| --- | --- |
+| `summary.md` | Counts, failures and a short cycle with file and line numbers for every group |
+| `summary.json` | Machine-readable totals, graph sizes and failures |
+| `imports.json` | Every source, role, import, symbol, guard, origin and location, including standard and external libraries |
+| `domain.dot` | Distinct file dependencies between physical domains |
+| `load.dot`, `runtime.dot`, `package.dot` | Edges in cyclic components. Dashed edges only appear inside functions |
+
+Use `--rev <commit>` to read an immutable source tree against the current
+rules and lock. It never checks out files. `--base <commit>` also compares
+the current lock with the earlier lock or, on first introduction, the
+earlier sources. CI uses the pull request base or the previous push.
+Exit codes are 0 for a match, 1 for dependency findings and 2 when the
+inventory cannot be verified.
+
+## Where work belongs
+
+Choose the narrowest role that can own the job. The [role map](../../scripts/bsa_architecture/directions.py)
+resolves a public module by its domain, package and responsibility. A new
+unclassified module defaults to engineering. Review the role when adding
+an adapter or moving an entry point.
+
+| Importer | Allowed internal targets |
+| --- | --- |
+| Foundation | Foundation |
+| Engineering calculations and shared records | Foundation, engineering |
+| Host and exchange adapters | Foundation, engineering, adapters |
+| Drawing templates | Foundation, engineering, drawings |
+| Reports | Foundation, engineering, drawings, reports |
+| Optimization | Foundation, engineering, optimization |
+| Workflow | Any role except the CLI and MCP interface |
+| CLI and MCP | All roles |
+
+Read the host once, transfer measured coordinates and explicit design
+inputs to the engineering routine, then pass its results to the chosen
+renderer or solver. Preserve units, source references and assumptions
+when crossing a boundary. A host-specific IFC writer and a PDF plan can
+consume the same domain record. The workflow decides which to run.
+For example, `system_design.pressure` and `system_design.takeoff` are
+calculations while `system_design.thermal_input` coordinates host inputs.
+A workflow may call an optimizer with prepared inputs. Optimizers must
+not reach back into the host or delivery code.
+
+The same rules cover recognized SDKs. IFC, Blender, OpenStudio, Rhino and
+Windows automation libraries require an adapter-capable role. DXF and
+PDF dependencies require a drawing-capable role. The MCP SDK belongs
+in the interface. The role map lists the exact libraries.
+
+## Reducing inherited cycles
+
+The [lock](../../locks/architecture.json) records a specific rule, importer
+and target for every remaining obligation. One import can have several
+obligations. Deleting one dependency cannot justify adding another.
+The gate rejects new cyclic edges, including a new shortcut inside an
+existing strongly connected component, new participants, reversed
+directions, physical imports, extra computed dispatch sites and unresolved
+explicit BSA imports. Moving a closing edge into a function while keeping
+its runtime cycle also fails. The tests exercise both accepted and
+rejected changes through the same analysis and command exit codes as CI.
+
+1. Find the cycle path and identify which helper or input creates the
+   return path. Move genuinely shared computation into a lower module or
+   have the workflow supply the data explicitly.
+2. Keep the public API and run its numerical, replay and delivery tests.
+3. Run `python -I -S -B scripts/check_architecture.py --tighten`. The
+   operation refuses new findings and only removes resolved entries.
+   Review the lock diff together with the source changes.
+4. Run the normal check with `--base HEAD` before committing. A stale
+   lock fails so that a resolved edge cannot silently reappear later.
+
+### Measured starting point
+
+The scan of `233f7f4b` covers 1,346 Python files including the root
+initializer. There are 5,276 loading, 2,000 function-local and 5 type-only
+internal references. Multiple symbols can represent one graph edge.
+
+| Explicit graph | Edges | Cyclic groups | Members | Largest group |
+| --- | ---: | ---: | ---: | ---: |
+| Loading | 4,079 | 1 | 4 | 4 |
+| Loading and function bodies | 5,618 | 20 | 298 | 124 |
+| Public packages | 2,536 | 9 | 102 | 66 |
+
+The first lock contains 4 loading, 928 runtime and 299 package cycle edges,
+319 reversed directions, 392 SDK references by module pair, 8 imports by
+physical folder and 2 computed import sites. These totals overlap.
+The initial loading cycle links `plant.room_intake_drain`, `room_outdoor`,
+`routed_sleeves` and `service_passage`. A cyclic group describes static
+coupling. It does not by itself establish an import failure.
+
+## Scope and blind spots
+
+- The analyzer reads `DOMAINS` from the root initializer. It resolves
+  relative imports, subpackages, aliases, explicit re-exports, literal
+  `importlib.import_module` calls and simple `__import__` calls. It never
+  imports BSA. A symbol resolves to the named module or package initializer
+  unless a matching child module exists. It cannot prove symbol existence.
+- Loading includes module and class bodies, decorators, defaults and
+  conditional branches. Local includes functions, methods and lambdas.
+  Simple `typing.TYPE_CHECKING` guards and their inverses are tracked
+  separately. Type-only imports still obey directions. Conditional code
+  outside those guards is counted conservatively.
+- The file graph covers explicit imports. It does not add an edge for
+  every implicit parent initializer, execute plugin discovery, evaluate
+  generated code, interpret arbitrary alias reassignment or inspect
+  dependencies inside a third-party library. Computed targets in the
+  worker registry and provider selection require separate review.
+- The package graph collapses to the first public name under `bsa` and
+  removes within-package edges. Opposite dependencies across different
+  files can form a package cycle even if no single file can reach itself.
+  Numerical checks, host reopen tests and drawing review remain separate.

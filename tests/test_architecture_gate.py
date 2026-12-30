@@ -1,0 +1,251 @@
+"""Isolated architectural fixtures. The tested code must never be imported."""
+
+import io
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts import check_architecture as cli
+from scripts.bsa_architecture import budget, graph, reports, sources
+from scripts.bsa_architecture.analysis import Analysis
+
+ROOT = Path(__file__).resolve().parents[1]
+INIT = """DOMAINS = ("air","cad","bim","platform","optimization","workflow")
+def module_source(name): pass
+raise AssertionError("The scanner must not execute this package")
+"""
+
+
+def files(rows):
+    return [(k, v.encode()) for k, v in {"__init__.py": INIT, **rows}.items()]
+
+
+def scan(rows):
+    return Analysis.read(files(rows))
+
+
+class Imports(unittest.TestCase):
+    def test_flat_packages_re_exports_and_relative_aliases(self):
+        a = scan(
+            {
+                "_air/pipe.py": "from bsa import module_source, fluid\nfrom .fluid import name\nfrom .fluid import flow as f",
+                "_air/fluid/__init__.py": "from .flow import name",
+                "_air/fluid/flow.py": "from .. import pressure\nname='flow'",
+                "_air/pressure.py": "import bsa.workspace as root",
+                "_platform/workspace.py": "from pathlib import Path",
+            }
+        )
+        self.assertEqual(
+            set(a.graphs["load"]),
+            {
+                ("bsa.pipe", "bsa"),
+                ("bsa.pipe", "bsa.fluid"),
+                ("bsa.pipe", "bsa.fluid.flow"),
+                ("bsa.fluid", "bsa.fluid.flow"),
+                ("bsa.fluid.flow", "bsa.pressure"),
+                ("bsa.pressure", "bsa.workspace"),
+            },
+        )
+        self.assertFalse(a.debt)
+        self.assertEqual([r.symbol for r in a.graphs["load"]["bsa.pipe", "bsa.fluid"]], ["fluid", "name"])
+        self.assertEqual(a.modules["bsa.fluid"].path, "src/bsa/_air/fluid/__init__.py")
+
+    def test_type_guards_decorators_class_scope_and_fallbacks(self):
+        a = scan(
+            {
+                "_air/a.py": """import typing as t
+from typing import TYPE_CHECKING as check
+if t.TYPE_CHECKING:
+    from bsa import b
+if not check:
+    import sys
+else:
+    import bsa.c
+class C:
+    import bsa.d
+    async def f(self):
+        from bsa import e
+        if check:
+            import bsa.f
+@__import__('bsa.g').wrap
+def operation(arg=__import__('bsa.h')):
+    try:
+        import some_vendor
+    except ImportError:
+        import bsa.i
+later=lambda:__import__("bsa.j")
+""",
+                **{f"_air/{k}.py": "" for k in "bcdefghij"},
+            }
+        )
+        by_kind = {
+            kind: sorted(i.target for i in a.imports if i.origin == "internal" and i.kind == kind)
+            for kind in ("type", "top", "local")
+        }
+        self.assertEqual(
+            by_kind,
+            dict(
+                type=["bsa.b", "bsa.c", "bsa.f"],
+                top=["bsa.d", "bsa.g", "bsa.h"],
+                local=["bsa.e", "bsa.i", "bsa.j"],
+            ),
+        )
+        self.assertIn(("some_vendor", "third-party"), [(i.target, i.origin) for i in a.imports])
+        self.assertNotIn(("bsa.a", "bsa.b"), a.graphs["runtime"])
+
+    def test_importlib_alias_and_computed_dispatch(self):
+        a = scan(
+            {
+                "_air/a.py": """from importlib import import_module as load
+import importlib as lib
+load('.b',__package__)
+lib.import_module('bsa.b')
+load(plugin_name)
+""",
+                "_air/b.py": "import bsa.a",
+            }
+        )
+        self.assertEqual(len(a.graphs["runtime"]["bsa.a", "bsa.b"]), 2)
+        self.assertEqual(a.groups["load"], [("bsa.a", "bsa.b")])
+        self.assertIn(("computed", "bsa.a", "importlib.import_module#1"), a.debt)
+
+    def test_reject_shadowing_and_invalid_references(self):
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            scan({"_air/shared.py": "", "_bim/shared/__init__.py": ""})
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            scan({"_air/Zone.py": "", "_bim/zone.py": ""})
+        with self.assertRaisesRegex(ValueError, "invalid relative"):
+            scan({"_air/x.py": "from .. import no"})
+        with self.assertRaises(SyntaxError):
+            scan({"_air/x.py": "from .a import"})
+        a = scan({"_air/a.py": "import bsa.missing\nfrom bsa import typo"})
+        self.assertEqual(len(list(budget.check(a, set()))), 2)
+
+    def test_private_domain_paths_cannot_hide_edges(self):
+        a = scan({"_air/a.py": "from ._cad import x", "_cad/x.py": "from bsa._air.a import value"})
+        self.assertEqual(a.groups["load"], [("bsa.a", "bsa.x")])
+        self.assertEqual(sum(k == "physical" for k, _, _ in a.debt), 2)
+        self.assertIn(("direction/engineering/drawing", "bsa.a", "bsa.x"), a.debt)
+
+
+class Rules(unittest.TestCase):
+    def test_upward_imports_fail_in_all_scopes(self):
+        for text in (
+            "import bsa.editor_cli",
+            "def f():\n    import bsa.editor_cli",
+            "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import bsa.editor_cli",
+        ):
+            a = scan({"plant/load.py": text, "_platform/editor_cli.py": ""})
+            self.assertIn(("direction/engineering/interface", "bsa.plant.load", "bsa.editor_cli"), a.debt)
+        a = scan(
+            {
+                "_platform/editor_cli.py": "import bsa.study",
+                "_workflow/study.py": "import bsa.engineering, bsa.model_adapters, bsa.view, bsa.search",
+                "_air/engineering.py": "import math",
+                "_bim/model_adapters/__init__.py": "import ifcopenshell",
+                "_cad/view.py": "import ezdxf",
+                "_optimization/search.py": "import bsa.engineering",
+            }
+        )
+        self.assertFalse(a.debt)
+
+    def test_external_boundaries_and_real_adapter_imports(self):
+        a = scan(
+            {
+                "plant/duty.py": "def load():\n    import ifcopenshell.util, ezdxf, mcp",
+                "_bim/ifc_parts.py": "import ifcopenshell",
+            }
+        )
+        self.assertEqual(
+            {k for k, _, _ in a.debt},
+            {"sdk/engineering/adapter", "sdk/engineering/drawing", "sdk/engineering/interface"},
+        )
+
+    def test_delayed_cycle_has_complete_witness_and_does_not_count_as_loading(self):
+        a = scan({"_air/a.py": "from . import b", "_air/b.py": "def run():\n    import bsa.a"})
+        self.assertFalse(a.groups["load"])
+        self.assertEqual(a.groups["runtime"], [("bsa.a", "bsa.b")])
+        after = scan({"_air/a.py": "import bsa.b", "_air/b.py": "import bsa.a"})
+        self.assertTrue(any("load cycle" in p for p in budget.check(after, set(a.debt))))
+        self.assertTrue(
+            any("local imports" in p for p in budget.check(a, set(a.debt), parent=set(after.debt)))
+        )
+        problem = a.describe("runtime", "bsa.b", "bsa.a")
+        self.assertIn("bsa.b -> bsa.a -> bsa.b", problem)
+        self.assertIn("src/bsa/_air/b.py:2 [local]", problem)
+        self.assertIn("src/bsa/_air/a.py:1 [top]", problem)
+
+    def test_package_only_cycle_and_initializer(self):
+        a = scan(
+            {
+                "plant/a.py": "import bsa.roomair.b",
+                "plant/c.py": "",
+                "roomair/b.py": "",
+                "roomair/d.py": "import bsa.plant.c",
+            }
+        )
+        self.assertFalse(a.groups["runtime"])
+        self.assertEqual(a.groups["package"], [("bsa.plant", "bsa.roomair")])
+        self.assertIn("src/bsa/roomair/d.py:1", a.describe("package", "bsa.plant", "bsa.roomair"))
+        pkg = scan(
+            {
+                "_workflow/run/__init__.py": "from .runner import start",
+                "_workflow/run/runner.py": "def start():\n    import bsa.dispatch",
+                "_workflow/dispatch.py": "from bsa.run import start",
+            }
+        )
+        self.assertEqual(pkg.groups["runtime"], [("bsa.dispatch", "bsa.run", "bsa.run.runner")])
+
+    def test_expansion_chords_and_replacement_edges_are_not_fungible(self):
+        original = {"_air/a.py": "import bsa.b", "_air/b.py": "import bsa.c", "_air/c.py": "import bsa.a"}
+        base = scan(original)
+        known = set(base.debt)
+        for extra in (
+            {"_air/a.py": "import bsa.b,bsa.c"},
+            {"_air/a.py": "import bsa.b,bsa.d", "_air/d.py": "import bsa.a"},
+            {"_air/a.py": "import bsa.c", "_air/c.py": "import bsa.a"},
+        ):
+            changed = scan({**original, **extra})
+            self.assertTrue(list(budget.check(changed, known, exact=False)))
+            self.assertTrue(list(budget.check(changed, set(changed.debt), parent=known)))
+        fixed = scan({**original, "_air/a.py": ""})
+        self.assertIn("--tighten", next(budget.check(fixed, known)))
+        self.assertFalse(list(budget.check(fixed, set(), parent=known)))
+
+    def test_gate_returns_nonzero_for_the_same_counterexample_as_ci(self):
+        bad = {"_air/a.py": "def solve():\n    import bsa.b", "_air/b.py": "import bsa.a"}
+        for problem, code in ((bad, 1), ({"_air/a.py": "import math"}, 0)):
+            log = io.StringIO()
+            with (
+                patch.object(sources, "files", return_value=files(problem)),
+                patch.object(Path, "read_text", return_value=budget.serialize(set())),
+                redirect_stderr(log),
+                redirect_stdout(log),
+            ):
+                self.assertEqual(cli.main([]), code)
+            if code:
+                self.assertIn("src/bsa/_air/a.py:2 [local]", log.getvalue())
+
+    def test_budget_cannot_grow_by_tightening(self):
+        a = scan({"_air/f.py": "import bsa.f"})
+        with (
+            patch.object(Path, "read_text", return_value=budget.serialize(set())),
+            patch.object(Path, "write_text") as write,
+        ):
+            with self.assertRaisesRegex(ValueError, "Cannot widen"):
+                budget.tighten(a, ROOT)
+            write.assert_not_called()
+        self.assertEqual(budget.parse(budget.serialize(a.debt)), set(a.debt))
+        with self.assertRaises(ValueError):
+            budget.parse(budget.serialize(a.debt).replace('["bsa.f"]', '["bsa.f", "bsa.f"]'))
+
+    def test_iterative_graph_and_host_free_reports(self):
+        edges = {(str(i), str(i + 1)): () for i in range(3000)}
+        self.assertFalse(graph.components(edges))
+        edges["3000", "2999"] = ()
+        self.assertEqual(graph.components(edges), [("2999", "3000")])
+        a = scan({"_air/a.py": "import bsa.b", "_air/b.py": "import bsa.a"})
+        self.assertIn("runtime cycle", reports.markdown(a, []))
+        self.assertTrue(reports.inventory(a)["imports"])
+        self.assertNotIn(str(ROOT), str(reports.inventory(a)))
