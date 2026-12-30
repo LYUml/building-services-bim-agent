@@ -129,6 +129,21 @@ def _choose(options, settings):
     return [options[i] for _, i in sorted(ranked)[:cap]]
 
 
+def _by_feed_count(layouts, allocations, settings):
+    """Keep different source allocations before second paths for any one of them."""
+    groups = defaultdict(list)
+    for row in allocations:
+        for index, uid in enumerate(row["retained"]):
+            option = layouts[uid]
+            groups[len(option["trees"])].append((index, _score(option["quantities"], settings), uid))
+    keep = {uid for ranked in groups.values()
+            for _, _, uid in sorted(ranked)[:settings["layouts_per_source_count"]]}
+    for row in allocations:
+        row["before_source_count_limit"] = len(row["retained"])
+        row["retained"] = [uid for uid in row["retained"] if uid in keep]
+    return {uid: option for uid, option in layouts.items() if uid in keep}
+
+
 def generate(site, settings):
     """Retain the layout-generation boundary separately from the subsequent design search."""
     paths.check(settings)
@@ -164,6 +179,8 @@ def generate(site, settings):
         allocations.append(dict(rooms={k: list(v) for k, v in allocation.items()},
                                 combinations=count, excluded=dict(excluded), valid=len(alternatives),
                                 retained=ids))
+    if "layouts_per_source_count" in settings:
+        layouts = _by_feed_count(layouts, allocations, settings)
     used = sorted({key for row in layouts.values() for key in row["trees"]})
     return dict(
         schema="bsa.service-routes/1", settings=settings,

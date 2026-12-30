@@ -87,19 +87,44 @@ def _joint(folder, upstream, problem, saved, brief, model, book, verify):
     return results, join, decision
 
 
-def execute(model, folder, *, brief, verify, air_study=None, air=None, workers=1, **thermal):
+def execute(model, folder, *, brief=None, verify, air_study=None, air=None, workers=1,
+            profile=None, prepare_only=False, **thermal):
     model = intake.source(model, "IFC model")
-    path = intake.source(brief, "services brief")
-    spec = load_json(path)
-    catalogue.check(spec)
-    root, receipt = intake.destination(folder, model, path, air_study, verify, [air, *thermal.values()])
-    inputs = dict(model_sha256=file_hash(model), brief_sha256=file_hash(path),
-                  annual_source="linked" if air_study is not None else "embedded")
-    if verify:
-        _same({key: receipt["inputs"][key] for key in inputs}, inputs, "model, brief or study mode")
+    digest = file_hash(model)
     if type(workers) is not int or not 1 <= workers <= 8:
         raise ValueError("Choose 1 to 8 workers")
-    if not verify:
+    if type(prepare_only) is not bool or (prepare_only and profile is None):
+        raise ValueError("Preparing design inputs requires a building profile")
+    if profile is not None:
+        from . import profile as research
+
+        if any(x is not None for x in (brief, air, air_study, thermal.get("annual"), thermal.get("optics"))):
+            raise ValueError("Use either a profile or an explicit design brief and annual inputs")
+        root, receipt = intake.destination(folder, model, None, None, verify, thermal.values())
+        if not prepare_only:
+            thermal["energyplus"], thermal["radiance_bin"] = research.engines(
+                thermal.get("energyplus"), thermal.get("radiance_bin"))
+        paths, info, thermal["epw"], thermal["ies"] = research.prepare(
+            model, profile, root, verify, epw=thermal.get("epw"), ies=thermal.get("ies"))
+        _same(digest, info["observed"]["sha256"], "source building during measurement")
+        if prepare_only:
+            return research.preview(root, model, paths, info, receipt, verify)
+        path, air = paths["brief"], paths["air"]
+        thermal.update(annual=paths["annual"], optics=paths["optics"])
+    else:
+        if brief is None:
+            raise ValueError("Select a building profile or provide the services brief")
+        path = intake.source(brief, "services brief")
+        root, receipt = intake.destination(folder, model, path, air_study, verify, [air, *thermal.values()])
+    spec = load_json(path)
+    catalogue.check(spec)
+    inputs = dict(model_sha256=digest, brief_sha256=file_hash(path),
+                  annual_source="linked" if air_study is not None else "embedded")
+    if profile is not None:
+        inputs.update(profile=profile, profile_sha256=file_hash(root / "inputs/profile.json"))
+    if verify:
+        _same({key: receipt["inputs"][key] for key in inputs}, inputs, "model, brief or study mode")
+    elif profile is None:
         root.mkdir(parents=True, exist_ok=False)
     upstream, problem, saved, refs = intake.study(model, root, verify, air_study=air_study, air=air,
                                                  workers=workers, **thermal)
@@ -121,6 +146,12 @@ def execute(model, folder, *, brief, verify, air_study=None, air=None, workers=1
                    criterion=spec["policy"]["criterion"], currency=book.currency,
                    period_years=book.book["period_years"], design_accepted=False,
                    scope="recorded_annual_and_generated_service_candidates", report="report.html")
+    if profile is not None:
+        summary.update(profile=profile, assumptions="inputs/profile.json", bundled_epw=info["bundled_epw"])
+        if "optical_sampling" in info:
+            summary["room_count"] = len(info["observed"]["spaces"])
+            summary["annual_rejections"] = dict(Counter(
+                reason for item in saved["candidates"] for reason in set(item["failures"])))
     evidence.record(root / "summary.json", summary, verify)
     from .report import render
 

@@ -75,6 +75,11 @@ def html(values):
 
     encoded = json.dumps(values, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True)
     view = contents("index.html").replace("/* style */", contents("theme.css"))
+    if "annual_rejections" in values.get("summary", {}):
+        from .profile_report import notice
+
+        marker = '<section id="no"'
+        view = view.replace(marker, notice(values["summary"]) + marker)
     script = "\n".join(contents(k + ".js") for k in ("plan", "graph", "viewer"))
     return view.replace("/* viewer */", script).replace("<!-- data -->", encoded.replace("<", r"\u003c")).encode("utf8")
 

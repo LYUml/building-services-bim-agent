@@ -63,7 +63,9 @@ def build(p, lighting, out):
         zone.setThermostatSetpointDualSetpoint(thermostat)
         zone.setUseIdealAirLoads("hvac" not in p)
         definition=os.model.LightsDefinition(m)
-        definition.setWattsperSpaceFloorArea(lighting)
+        density = lighting[spec["id"]] if isinstance(lighting, dict) else lighting
+        if not definition.setWattsperSpaceFloorArea(density):
+            raise ProjectError("Unable to set lighting density for " + spec["id"])
         lights=os.model.Lights(definition);lights.setName(spec["id"]+" lights");lights.setSpace(space);lights.setSchedule(on)
         for surface in space.surfaces():
             if constructions is None:surface.setConstruction(construction)
@@ -213,7 +215,15 @@ def validate(p,require_design_days=True):
         from .thermal_operation import validate as validate_operation
         validate_operation(p['operation'], [r['id'] for r in boxes(p)])
     for key in ("baseline_lighting_w_m2","variant_lighting_w_m2"):
-        number(p.get(key),key,0)
+        density = p.get(key)
+        if isinstance(density, dict):
+            if (require_design_days or "spaces" not in p or "operation" not in p
+                    or density.keys() != {s["id"] for s in boxes(p)}):
+                raise ProjectError("Zonal lighting requires a weekly annual project and every space identity")
+            for zone, value in density.items():
+                number(value, key + " in " + zone, 0)
+        else:
+            number(density, key, 0)
     for key in ("heating_setpoint_c","cooling_setpoint_c"):
         number(p.get(key),key,-50,60)
     if p["heating_setpoint_c"]>=p["cooling_setpoint_c"]:raise ProjectError("setpoint deadband required")

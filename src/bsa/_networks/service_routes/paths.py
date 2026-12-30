@@ -7,9 +7,15 @@ from bsa.design_inputs import identifier, keys, number
 
 
 def check(settings):
-    keys(settings, ("source", "mode", "paths_per_exit", "bend_penalty_m", "opening_penalty_m",
-                    "min_sources", "max_sources", "max_rooms_per_source", "min_straight_m",
-                    "layouts_per_assignment"), "route generation")
+    fields = {"source", "mode", "paths_per_exit", "bend_penalty_m", "opening_penalty_m",
+              "min_sources", "max_sources", "max_rooms_per_source", "min_straight_m",
+              "layouts_per_assignment"}
+    if isinstance(settings, dict) and "layouts_per_source_count" in settings:
+        fields.add("layouts_per_source_count")
+        value = settings["layouts_per_source_count"]
+        if settings.get("mode") != "shortlist" or type(value) is not int or not 1 <= value <= 10000:
+            raise ValueError("A cap per source count needs shortlist mode and a positive integer up to 10000")
+    keys(settings, fields, "route generation")
     identifier(settings["source"], "routing search basis")
     for k in ("min_sources", "max_sources", "max_rooms_per_source"):
         if type(settings[k]) is not int or not 1 <= settings[k] <= 64:

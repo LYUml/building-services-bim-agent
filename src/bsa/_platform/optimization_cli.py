@@ -9,17 +9,21 @@ def building(args):
 
     action = study.verify if args.verify else study.run
     report = action(args.model, args.verify or args.out, brief=args.brief, air_study=args.air_study,
+                    profile=args.profile, prepare_only=args.prepare_only,
                     air=args.air, annual=args.annual, epw=args.epw, energyplus=args.energyplus,
                     optics=args.optics, ies=args.ies, radiance_bin=args.radiance_bin, workers=args.workers)
     print(json.dumps(report, indent=2, allow_nan=False))
-    return 0 if report["selected_id"] or args.verify else 2
+    return 0 if args.prepare_only or report["selected_id"] or args.verify else 2
 
 
 def configure(sub):
     joint = sub.add_parser("optimize-building", help="Choose compatible air, lighting, water and power systems")
     joint.add_argument("model", type=Path, help="Source IFC with measured room solids")
-    joint.add_argument("--brief", type=Path, required=True, help="Supply duties, prices and decision priorities")
-    source = joint.add_mutually_exclusive_group(required=True)
+    basis = joint.add_mutually_exclusive_group(required=True)
+    basis.add_argument("--brief", type=Path, help="Supply duties, prices and decision priorities")
+    basis.add_argument("--profile", choices=["office"], help="Prepare study assumptions from measured IFC rooms")
+    joint.add_argument("--prepare-only", action="store_true", help="Export the profile inputs for review")
+    source = joint.add_mutually_exclusive_group()
     source.add_argument("--air-study", type=Path, help="Reuse all eligible designs of a recorded annual study")
     source.add_argument("--air", type=Path, help="Run an annual distribution problem first")
     for name in ("annual", "epw", "energyplus", "optics", "ies", "radiance-bin"):

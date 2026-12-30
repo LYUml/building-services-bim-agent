@@ -7,6 +7,36 @@ and native IFCs with schedules. Its current scope is a common floor of
 thermally modelled rooms with ventilation supply trees, optional electric
 lighting, cold water branches and single-phase radial power.
 
+## Prepare a small office automatically
+
+Use the office profile for one to six measured, axis-aligned rectangular
+IfcSpace solids on one level. Adjacent boxes must share a complete face.
+The default study uses the example Chicago weather. Supply a site EPW
+with `--epw` when available. The Windows host can use the provisioned
+EnergyPlus and Radiance paths. MCP accepts `profile="office"` and
+`prepare_only=true` for the input review.
+
+```powershell
+bsa optimize-building examples/routing-site/office.ifc --profile office --prepare-only --out runs/office-inputs
+bsa optimize-building examples/routing-site/office.ifc --profile office --workers 4 --out runs/auto-office
+bsa optimize-building examples/routing-site/office.ifc --profile office --workers 4 --verify runs/auto-office
+```
+
+Review `inputs/profile.json` and the four generated input files. The
+[profile](../../src/bsa/_optimization/mep_design/office.py) uses the
+example schedules, opaque envelope without windows, area-scaled PTAC,
+0.5 L/s per square metre intake and 0.1 L/s simultaneous water per room.
+Connected kW includes the larger coil input, room fan, plugs and largest
+lighting option, rounded up to 0.1 kW. Each room's lighting W/m² uses its
+own fixture count and the synthetic IES input watts. All are study
+assumptions. The measured model supplies obstacles, room dimensions and
+coordinates. Check north and weather suitability separately.
+
+The route generator limits paths per exit, layouts per assignment and
+layouts per source count. The default decision minimizes worst regret
+within those candidates. To change assumptions, copy the generated inputs
+outside the evidence folder and run the explicit workflow below.
+
 ## Run from IFC
 
 Use the Windows HVAC installation with the pinned water extra, EnergyPlus

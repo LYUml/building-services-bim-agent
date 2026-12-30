@@ -32,30 +32,34 @@ def register(server, host: Session):
         return host.invoke("bsa.design_search_workflow.verify", host.local(problem), host.local(run_dir), workers=workers,
                            **inputs(model, annual, epw, optics, ies))
 
-    def settings(brief, air_study, air, annual, epw, optics, ies, workers):
+    def settings(brief, air_study, air, annual, epw, optics, ies, workers, profile, prepare_only):
         paths = dict(brief=brief, air_study=air_study, air=air)
-        return dict(workers=workers, **{k: host.local(v) for k, v in paths.items() if v is not None},
-                    **inputs(None, annual, epw, optics, ies))
+        extra = inputs(None, annual, epw, optics, ies)
+        if profile is not None:
+            extra.update(energyplus=host.options.get("energyplus"), radiance_bin=host.options.get("radiance_bin"))
+        return dict(profile=profile, prepare_only=prepare_only, workers=workers,
+                    **{k: host.local(v) for k, v in paths.items() if v is not None},
+                    **extra)
 
     @server.tool(annotations=WRITE)
     def bsa_optimize_building(
-        model: str, brief: str, out: str, air_study: str | None = None, air: str | None = None,
+        model: str, out: str, brief: str | None = None, air_study: str | None = None, air: str | None = None,
         annual: str | None = None, epw: str | None = None, optics: str | None = None,
-        ies: str | None = None, workers: int = 1,
+        ies: str | None = None, workers: int = 1, profile: str | None = None, prepare_only: bool = False,
     ) -> dict[str, Any]:
-        """Combine annual supply and lighting choices with water and power networks. Supply air_study or air."""
+        """Combine annual supply and lighting choices with water and power networks. Use profile='office' or a brief and air_study or air."""
         return host.invoke("bsa.building_design_workflow.run", host.local(model), host.local(out),
-                           **settings(brief, air_study, air, annual, epw, optics, ies, workers))
+                           **settings(brief, air_study, air, annual, epw, optics, ies, workers, profile, prepare_only))
 
     @server.tool(annotations=READ)
     def bsa_verify_building_optimization(
-        model: str, brief: str, run_dir: str, air_study: str | None = None, air: str | None = None,
+        model: str, run_dir: str, brief: str | None = None, air_study: str | None = None, air: str | None = None,
         annual: str | None = None, epw: str | None = None, optics: str | None = None,
-        ies: str | None = None, workers: int = 1,
+        ies: str | None = None, workers: int = 1, profile: str | None = None, prepare_only: bool = False,
     ) -> dict[str, Any]:
         """Rebuild the common service search, check the optimality bounds and remeasure the issued models."""
         return host.invoke("bsa.building_design_workflow.verify", host.local(model), host.local(run_dir),
-                           **settings(brief, air_study, air, annual, epw, optics, ies, workers))
+                           **settings(brief, air_study, air, annual, epw, optics, ies, workers, profile, prepare_only))
 
     @server.tool(annotations=READ)
     def bsa_reselect_design(

@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from math import isclose
+from math import fsum, isclose
 from shutil import copyfile
 
 from .. import lighting, work_area
@@ -78,7 +78,8 @@ class Optics:
         keys(spec, ("source", "power_basis", "surfaces", "sensor_m", "mounting_m", "sensors",
                     "maintenance_factor", "targets", "simulation", "layouts", "baseline"), "Optics")
         identifier(spec["source"], "lighting basis")
-        if spec["power_basis"] != "replace_template_lpd_from_ies_input_watts":
+        by_room = spec["power_basis"] == "replace_template_zone_lpd_from_ies_input_watts"
+        if not by_room and spec["power_basis"] != "replace_template_lpd_from_ies_input_watts":
             raise ValueError("Explicit replacement of template lighting density required")
         keys(spec["surfaces"], ("wall_reflectance", "floor_reflectance", "ceiling_reflectance"), "Surfaces")
         keys(spec["targets"], ("average_lux", "minimum_lux", "minimum_over_average"), "Illuminance")
@@ -95,7 +96,8 @@ class Optics:
         if baseline not in layouts:
             raise ValueError("Missing baseline lighting layout")
         watts = number(lighting.ies_metadata(ies)["input_watts"], "fixture input W", positive=True)
-        self.scenes, powers = {}, {}
+        self.scenes, powers, self.mean_density = {}, {}, {}
+        area = fsum(r["size_m"][0] * r["size_m"][1] for r in rooms)
         for key, layout in layouts.items():
             keys(layout, names, "Luminaire grids")
             scenes = [_scene(spec, room, layout[room["id"]]) for room in rooms]
@@ -103,10 +105,14 @@ class Optics:
             for scene in scenes:
                 w, d, _ = scene["room"]["size_m"]
                 densities.append(watts * len(scene["luminaires"]) / (w * d))
-            if not all(isclose(densities[0], value, rel_tol=1e-10) for value in densities):
-                raise ValueError("The annual adapter requires a common lighting W/m2 across rooms")
+            if by_room:
+                powers[key] = dict(zip(names, densities, strict=True))
+                self.mean_density[key] = watts * sum(len(scene["luminaires"]) for scene in scenes) / area
+            else:
+                if not all(isclose(densities[0], value, rel_tol=1e-10) for value in densities):
+                    raise ValueError("The annual adapter requires a common lighting W/m2 across rooms in this mode")
+                self.mean_density[key] = powers[key] = densities[0]
             self.scenes[key] = scenes
-            powers[key] = densities[0]
         self.config["options"]["lighting"] = powers
         self.config["baseline"]["lighting"] = baseline
         building["baseline_lighting_w_m2"] = building["variant_lighting_w_m2"] = powers[baseline]
@@ -129,13 +135,16 @@ class Optics:
         for scene, report in zip(self.scenes[key], reports, strict=True):
             failures.extend(f"{scene['name']}: lighting {k}" for k, ok in report["checks"].items() if not ok)
         metrics = dict(
-            lighting_density_w_m2=self.config["options"]["lighting"][key],
+            lighting_density_w_m2=self.mean_density[key],
             luminaire_count=sum(len(s["luminaires"]) for s in self.scenes[key]),
             lowest_room_average_lux=min(r["average_lux"] for r in reports),
             minimum_lux=min(r["minimum_lux"] for r in reports),
             minimum_uniformity=min(r["minimum_over_average"] for r in reports),
         )
         result = dict(metrics=metrics, failures=failures, layout=key)
+        density = self.config["options"]["lighting"][key]
+        if isinstance(density, dict):
+            result["zone_density_w_m2"] = density
         if verify:
             if load_json(folder / "summary.json") != result:
                 raise ValueError("Lighting summary differs from Radiance replay")

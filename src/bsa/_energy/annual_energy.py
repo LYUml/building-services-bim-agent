@@ -169,7 +169,18 @@ def extract(sql,year,lighting_w_m2,area,solver,targets,geometry=None,operation=N
             values=[r[name] for r in hours if r['month']==month]
             monthly.append(dict(month=month,variable=name,kwh=math.fsum(values)/1000,coincident_peak_kw=max(values)/1000,hours=len(values)))
     unmet=[dict(variable=name,zone=key,zone_hours=math.fsum(r['value'] for r in rows)) for (name,key),rows in series.items() if name in UNMET]
-    expected_w=lighting_w_m2*area;actual=next(t for t in totals if t['variable']==rates[2]);expected_kwh=expected_w*len(expected)/1000
+    def zone_watts(space):
+        density = lighting_w_m2[space["id"]] if isinstance(lighting_w_m2, dict) else lighting_w_m2
+        return density * space["size_m"][0] * space["size_m"][1]
+
+    if isinstance(lighting_w_m2, dict):
+        if not operation or not geometry or lighting_w_m2.keys() != {s["id"] for s in geometry["spaces"]}:
+            raise ProjectError("Missing annual lighting assignment or zone geometry")
+        expected_w = math.fsum(zone_watts(s) for s in geometry["spaces"])
+    else:
+        expected_w = lighting_w_m2 * area
+    actual = next(t for t in totals if t["variable"] == rates[2])
+    expected_kwh = expected_w * len(expected) / 1000
     lighting_profile=[1]*len(expected)
     if operation:
         from .thermal_operation import fractions
@@ -181,7 +192,11 @@ def extract(sql,year,lighting_w_m2,area,solver,targets,geometry=None,operation=N
                 monthly_annual_reconciliation=all(abs(math.fsum(r['kwh'] for r in monthly if r['variable']==t['variable'])-t['annual_kwh'])<=solver['energy_tolerance_kwh'] for t in totals),
                 zone_unmet_time_target=all(r['zone_hours']<=targets['maximum_zone_unmet_hours'] for r in unmet))
     if operation and geometry:
-        checks['lighting_per_zone_hourly_profile']=all(abs(row['value']-lighting_w_m2*s['size_m'][0]*s['size_m'][1]*f)<=solver['rate_tolerance_w'] for s in geometry['spaces'] for row,f in zip(series[(rates[2],(s['id']+' lights').upper())],lighting_profile))
+        checks["lighting_per_zone_hourly_profile"] = all(
+            abs(row["value"] - installed * f) <= solver["rate_tolerance_w"]
+            for s in geometry["spaces"] for installed in [zone_watts(s)]
+            for row, f in zip(series[(rates[2], (s["id"] + " lights").upper())], lighting_profile, strict=True)
+        )
     if not operation:checks['lighting_constant_power']=checks['lighting_hourly_profile']
     return dict(checks=checks,calculated_checks_pass=all(checks.values()),environments=environments,annual=totals,monthly=monthly,zone_unmet=unmet,analytic_lighting_kwh=expected_kwh,
                 sql_completion_flags=[list(row) for row in completed],sql_completion_flags_true=all(v in (1,'TRUE') for v in completed[0])),hours

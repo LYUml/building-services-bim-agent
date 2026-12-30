@@ -69,11 +69,12 @@ class Thermal:
         self.jobs = _Jobs(files, template, operation)
         self.equivalent_lighting = {}
         if self.lights:
-            # Lighting enters this annual template only as the common W/m2.
+            # Equal building watts can mean different heat gains in individual rooms.
             # Geometry, illuminance and fixture costs stay on the requested option.
             representatives = {}
             for key, value in sorted(template["options"]["lighting"].items()):
-                self.equivalent_lighting[key] = representatives.setdefault(value, key)
+                loads = tuple(sorted(value.items())) if isinstance(value, dict) else value
+                self.equivalent_lighting[key] = representatives.setdefault(loads, key)
         self.results = {}
         self.assigned = {}
         self.requests = {}

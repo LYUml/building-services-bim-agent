@@ -51,9 +51,14 @@ def office(config, site, operation):
         flow = room["area_m2"] * v["flow_m3_s_per_m2"] * 1000
         if not isclose(flow, room["flow_l_s"], rel_tol=0, abs_tol=1e-7):
             raise ValueError("Outdoor airflow mismatch for " + zone)
+    # Exchange models keep the author's room UID separately from the native IFC GlobalId.
+    records = site["scope"]["ifc_products"]
+    guids = {v["id"]: k for k, v in records.items() if v["entity"] == "IfcSpace"}
+    if set(guids) != set(mapping) or len(guids) != sum(v["entity"] == "IfcSpace" for v in records.values()):
+        raise ValueError("Require one measured IFC space identity per thermal zone")
     config["binding"] = dict(
         source=source, north_axis_deg=building["north_axis_deg"],
-        spaces=[dict(guid=uid, id=zone, source=source) for uid, zone in sorted(mapping.items())],
+        spaces=[dict(guid=guids[uid], id=zone, source=source) for uid, zone in sorted(mapping.items())],
     )
 
 

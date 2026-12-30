@@ -55,6 +55,12 @@ def prepare(config, model):
             raise ValueError("Invalid baseline or design choices for " + key)
         for name, value in values.items():
             identifier(name, "annual option")
+            if key == "lighting" and isinstance(value, dict):
+                if value.keys() != {s["id"] for s in building["spaces"]} or any(
+                    number(density) < 0 for density in value.values()
+                ):
+                    raise ValueError("Declare nonnegative lighting density for each room")
+                continue
             number(value)
             if key == "lighting" and value < 0 or key != "lighting" and not -50 <= value <= 60:
                 raise ValueError("Invalid design choice for " + key)
