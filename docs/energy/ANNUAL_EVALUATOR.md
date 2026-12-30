@@ -111,6 +111,37 @@ pressure from 150 to 275 Pa at 60% efficiency increased fan use from 34.6035 to
 PTAC demand. [EnergyPlus adds the intake fan heat to the air](https://github.com/NatLabRockies/EnergyPlus/blob/cf7368216c73c43181e057fa33b479c4e0c86df0/src/EnergyPlus/ZoneEquipmentManager.cc#L5887-L5926).
 Supply the selected pressure to the simulation once.
 
+## Separate intake commands by room
+
+A scheduled `Intake` can replace the two common fields `fan_pressure_rise_pa`
+and `fan_total_efficiency` with one `fans_by_zone` object. Supply exactly
+one pressure and total efficiency pair for every thermal space ID. Keep the
+common area-based flow rate and weekly fractions. For example, apply this
+edit to the original `annual-config.json` before building the evaluator.
+
+```python
+v = cfg["project"]["building"]["operation"]["ventilation"]
+del v["fan_pressure_rise_pa"], v["fan_total_efficiency"]
+v["fans_by_zone"] = {
+    "Office": {"fan_pressure_rise_pa": 120, "fan_total_efficiency": 0.6},
+    "East": {"fan_pressure_rise_pa": 127, "fan_total_efficiency": 0.6},
+    "Annex": {"fan_pressure_rise_pa": 135, "fan_total_efficiency": 0.72},
+}
+v["source"] += " Test commands for independent branch groups."
+```
+
+Use one command for all outlets served by a given fan. A shared fan is
+represented by its allocated flow in each zone. The sum of these shares
+is the full duty, with no extra upstream fan charge. This simple representation
+assumes a common operating schedule and balanced flows.
+
+The Chicago example assigns 24, 15 and 12 L/s at design conditions. With
+2,714 equivalent hours the example gives 27.75065 kWh of fan electricity and
+12,564.165 kWh on the facility meter, including that electricity. The
+[regression](../../tests/test_thermal_fans.py) checks each saved OSM command,
+8,760 SQL values per zone and a full native replay. Swapping two zone labels
+keeps every hourly building total intact and fails the per-zone check.
+
 ## Independent replay
 
 `verify` rebuilds from current sources in a fresh host job. It checks the saved

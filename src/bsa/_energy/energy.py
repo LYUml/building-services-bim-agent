@@ -195,10 +195,6 @@ def validate(p,require_design_days=True):
         if require_design_days:raise ProjectError('explicit PTAC equipment is supported for annual weather models only')
         from .thermal_hvac import validate as validate_hvac
         validate_hvac(p['hvac'],boxes(p))
-    if 'operation' in p:
-        if require_design_days:raise ProjectError('weekly operation is supported for annual weather models only')
-        from .thermal_operation import validate as validate_operation
-        validate_operation(p['operation'])
     if 'north_axis_deg' in p:
         number(p['north_axis_deg'],'north axis',0,360)
         if p['north_axis_deg']==360:raise ProjectError('north axis must be less than 360 degrees')
@@ -212,6 +208,10 @@ def validate(p,require_design_days=True):
     else:number(p.get('envelope_r_m2k_w'),'envelope_r_m2k_w',.001)
     if 'spaces' not in p:
         for key in ('zone_width_m','zone_depth_m','height_m'):number(p.get(key),key,.001)
+    if 'operation' in p:
+        if require_design_days:raise ProjectError('weekly operation is supported for annual weather models only')
+        from .thermal_operation import validate as validate_operation
+        validate_operation(p['operation'], [r['id'] for r in boxes(p)])
     for key in ("baseline_lighting_w_m2","variant_lighting_w_m2"):
         number(p.get(key),key,0)
     for key in ("heating_setpoint_c","cooling_setpoint_c"):
