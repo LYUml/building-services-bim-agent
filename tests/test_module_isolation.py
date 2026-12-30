@@ -203,3 +203,23 @@ class HostFreeTests(unittest.TestCase):
             {"air_coverage"},
         )
         self.assertEqual(actual, [1 / 3, 2 / 3, 2 / 3])
+
+    def test_design_paths_without_native_audit(self):
+        result = isolated(
+            """
+            from bsa.plant.service_topology import intended
+            nodes = dict(A=dict(kind="AHU"), B=dict(kind="terminal"))
+            edge = dict(a="A", b="B", system="S", q=180)
+            result = intended(nodes, {"D":edge})["B"]
+            try:
+                intended(nodes, {"D":dict(edge, system="E")})
+            except ValueError as exc:
+                assert "Conflicting terminal service" in str(exc)
+            else:
+                raise AssertionError("Wrong exhaust direction accepted")
+            """,
+            {"plant", "plant.service_topology"},
+            stdlib=True,
+        )
+        self.assertEqual(result["owners"], ["B", "D", "A"])
+        self.assertEqual(result["target_m3h"], 180)

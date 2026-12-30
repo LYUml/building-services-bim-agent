@@ -28,6 +28,9 @@ class VisualTranscriptionTests(unittest.TestCase):
     def test_explicit_notes_preserve_source_quotes_gaps_and_do_not_execute(self):
         before=digest(self.source);result=self.prepare();self.assertEqual(result['status'],'needs_source_review')
         doc=extract(self.source,self.sidecar)
+        from bsa import visual_evidence
+        for module in (visual_evidence, visual_transcription):
+            self.assertIn(str(Path(module.__file__).resolve()), doc['supporting_files'])
         self.assertEqual(doc['passages'][0]['text'],'L1 / LGT-1');self.assertNotIn('confidence',doc['passages'][0])
         with self.assertRaises(ValueError):validate_plan(self.plan)
         with self.assertRaises(ValueError):source_review.run(self.plan,{},self.root/'bad-review.json')
@@ -51,7 +54,7 @@ class VisualTranscriptionTests(unittest.TestCase):
         renderer_path=str(Path(shutil.which('pdftoppm')).resolve())
         self.assertNotIn(renderer_path,verified['inputs'])
         def changed_runtime(path):return '0'*64 if str(Path(path).resolve())==renderer_path else digest(Path(path))
-        with patch('bsa.visual_transcription.digest',side_effect=changed_runtime):
+        with patch('bsa.visual_evidence.digest',side_effect=changed_runtime):
             with self.assertRaisesRegex(ValueError,'renderer evidence changed'):modules.verify_result(self.root/'requirements/result.json')
         modules.verify_result(self.root/'requirements/result.json')
 

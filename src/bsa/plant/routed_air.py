@@ -5,7 +5,7 @@ from copy import deepcopy
 import math
 import re
 
-from . import air_tables, interference, issue_audit, pressure, wenta
+from . import air_tables, interference, service_topology, pressure, wenta
 
 
 def fields(row, required, optional=""):
@@ -161,7 +161,7 @@ def options(code, link, nodes, q, b):
 def circuit(code, request, nodes, limits, fan_data=None, *, selected=None):
     fields(request, "unit system fixed_pa available_pa ducts", "reserve_pa")
     system, root, links = request["system"], request["unit"], request["ducts"]
-    if system not in issue_audit.AIR_TYPES or nodes[root]["kind"] != "AHU":
+    if system not in service_topology.AIR_TYPES or nodes[root]["kind"] != "AHU":
         raise ValueError("Unknown circuit or equipment at " + code)
     if not isinstance(links, dict) or not links:
         raise ValueError("No ducts at " + code)
@@ -320,7 +320,7 @@ def size_network(source, excluded=()):
         routed_fans.apply(source, plan, frontiers)
     if not air_tables.terminal_branches(plan):
         raise ValueError("Missing room terminals")
-    issue_audit.intended(devices, ducts)
+    service_topology.intended(devices, ducts)
     return plan
 
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .source_refs import file_hash as digest
 from .engine import ProjectError
-from .workflow import plan_documents
+from .workflow_sources import plan_documents
 from .workspace import allowed
 
 ROOT=Path(__file__).resolve().parents[3]

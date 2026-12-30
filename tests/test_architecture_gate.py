@@ -297,3 +297,19 @@ class SolverBoundary(unittest.TestCase):
                 problems = list(budget.check(a, set(a.debt), parent=set(a.debt)))
                 self.assertTrue(any("solver boundary" in p and expected in p and filename + ":" in p
                                     for p in problems), problems)
+
+class DynamicLoaderTests(unittest.TestCase):
+    def test_alias_restriction_is_local_to_the_kernel(self):
+        for code in (
+            "import importlib\nload = importlib.import_module\nload('bsa.flow')",
+            "from importlib import import_module as load",
+            "load = __import__",
+            "from builtins import __import__ as load",
+            "import builtins as b\nload = b.__import__",
+        ):
+            with self.subTest(code=code):
+                policy = "_optimization/optimization/policy.py"
+                a = scan({policy: code})
+                self.assertTrue(any("solver boundary" in v for v in budget.check(a, set(a.debt))))
+                outside = scan({"_air/provider.py": code})
+                self.assertFalse(list(budget.check(outside, set(outside.debt))))

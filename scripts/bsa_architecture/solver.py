@@ -1,5 +1,6 @@
 """Closed, non-budgetable import boundary for the finite decision solver."""
 
+import ast
 from collections import defaultdict, deque
 
 ROOTS = (
@@ -32,11 +33,19 @@ def violations(result):
             if name in visited:
                 continue
             visited.add(name)
+            src = result.modules[name]
+            for node in ast.walk(ast.parse(src.data, filename=src.path)):
+                if (
+                    isinstance(node, ast.Name) and node.id == "__import__"
+                    or isinstance(node, ast.Attribute) and node.attr == "__import__"
+                    or isinstance(node, ast.alias) and node.name == "__import__"
+                ):
+                    yield f"{src.path}:{node.lineno} solver boundary {name} references __import__"
             parent = name.rpartition(".")[0]
             if parent in result.modules:
                 queue.append((parent, (*path, parent)))
             for row in outgoing[name]:
-                if row.origin == "stdlib":
+                if row.origin == "stdlib" and row.target.partition(".")[0] != "importlib":
                     continue
                 route = (*path, row.target)
                 if row.origin == "internal" and row.target in SURFACE:

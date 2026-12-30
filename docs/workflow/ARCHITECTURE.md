@@ -193,6 +193,28 @@ facade/transit cycle. Runtime groups fell from 19 to 18 and participating
 files from 283 to 281. Load cycles stayed at zero. The original
 `facade.sleeve` and `facade.reservation` interfaces remain available.
 
+### Source review and service topology
+
+Document extraction calls `visual_evidence.apply` to validate the rendered
+pages and their receipts. Only `visual_transcription.prepare` creates a
+sidecar and starts a draft. The draft reads the same verified plan sources
+directly. New evidence pins both the validator and the public entry file.
+Previously issued hashes must remain unchanged. Re-review any earlier
+transcription whose implementation pins no longer match.
+
+`plant.service_topology` owns service names and the directed design walk.
+Native verification and routed design use the same function. The original
+`issue_audit` names remain available. Compared with `845547bb`, the two
+largest runtime groups went from 124 and 94 files to 93 and 87. Splitting
+groups raised the count from 18 to 19 while total membership fell from
+281 to 245. The lock retired 161 entries.
+
+In the solver only, imports of `importlib` and explicit references to
+`__import__` are rejected even before assignment to another name.
+Other code retains its normal loader rules. This AST check cannot prove
+the absence of reflective access through computed strings or generated
+code. It is a dependency check, not a Python sandbox.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

@@ -334,7 +334,7 @@ def label(plan, line):
 
 def schedule(plan, tags, tables):
     """Require actual posted millimetres in the saved schedule, including copper fractions."""
-    from .issue_audit import PIPE_TYPES
+    from .service_topology import PIPE_TYPES
 
     def displayed(text):
         match = re.fullmatch(r"\s*([0-9]+(?:[.,][0-9]{1,2})?)\s*(?:mm)?\s*", text or "")
