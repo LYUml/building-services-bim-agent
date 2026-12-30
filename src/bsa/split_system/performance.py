@@ -1,16 +1,13 @@
 """Manufacturer H-tap / network operating points and the condensate and charge budgets."""
 
 from decimal import Decimal, ROUND_HALF_UP
-import json
 import math
-from pathlib import Path
 import numpy as np
 from scipy.optimize import brentq
 from bsa.plant.condensate import half_full_lph
 from . import terminals
+from .product_data import DATA as DATA, LOW as LOW
 
-DATA = json.loads(Path(__file__).with_name("catalogue.json").read_bytes())
-LOW = json.loads(Path(__file__).with_name("low_fan.json").read_bytes())
 CFM = 0.4719474432
 
 

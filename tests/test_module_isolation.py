@@ -104,3 +104,102 @@ class HostFreeTests(unittest.TestCase):
             stdlib=True,
         )
         self.assertAlmostEqual(result, 4.5)
+
+    def test_paired_selection_keeps_the_chart_and_annual_rating_distinct(self):
+        actual = isolated(
+            """
+            from bsa.unit_selection import catalogue, capacity, temperatures
+            from bsa.roomair import capacity as public
+            from bsa.split_system import winter
+            assert capacity.select is public.select
+            brief = dict(
+                loads=dict(heat_c=21, cold_c=-7, margin=1.1),
+                split={"low_tap_reach": True},
+                references=dict(units_sha256=catalogue.UK, units="catalogue"),
+                _room_heat_c={"R":22},
+                _preheat={"R":23},
+                devices=[
+                    ["FDXM35F9", "RXM35R9", 3320, 2260, 4000, 145],
+                    ["FDXM50F9", "RXM50R", 4890, 3330, 5800, 263],
+                ],
+            )
+            room = dict(zone_key="R", key="R-1")
+            duty = dict(cooling_w=2613, sensible_w=1800, latent_w=813, heating_w=2397)
+            pair = capacity.choose(duty, brief, room)
+            limit = public.diagnose(duty, brief, room)["alternatives"][0]
+            result = [winter.conditions(brief, room), pair[0], limit["winter_net_w"],
+                      limit["nominal_heating_w"], limit["minimum_identical_pairs"],
+                      temperatures.heating({"key":"R"},brief), limit["winter_basis"]]
+            """,
+            {
+                "unit_selection",
+                "unit_selection.capacity",
+                "unit_selection.catalogue",
+                "unit_selection.temperatures",
+                "unit_selection.verification",
+                "unit_selection.winter",
+                "roomair",
+                "roomair.capacity",
+                "split_system",
+                "split_system.winter",
+            },
+            stdlib=True,
+        )
+        self.assertEqual(actual, [[23, -7], "FDXM50F9", 2275, 4000, 2, 22, "saturation_bound"])
+
+    def test_thermal_loads_separate_intake_fan_heat_and_room_preheat(self):
+        actual = isolated(
+            """
+            from bsa.roomair.thermal_loads import duty
+            room = dict(key="A", h=3, net_area_m2=10, glass_m2=2, facade_m=4, base=0, roof=0)
+            loads = dict(
+                wall=1.5, glass=2.5, base=2, roof=3, ach=.7, rho=1.2, cp=1000,
+                hot_c=35, cold_c=2, internal_w_m2=5, solar_glass_w_m2=5, latent_w_m2=2,
+                heat_c=20, cool_c=26, delta_w=.005, latent_heat=2.5e6,
+            )
+            spec = dict(background_ach=0, zones={"A":dict(flow_l_s=10, pressure_pa=100, total_efficiency=.5)})
+            brief = dict(loads=loads, _room_cool_c={"A":25}, _preheat={"A":22}, _intake=spec)
+            result = duty(room, brief)
+            try:
+                duty(room, brief, central_outdoor=True)
+            except ValueError as exc:
+                assert "one outdoor-air model" in str(exc)
+            else:
+                raise AssertionError("Outdoor air was counted twice")
+            """,
+            {
+                "unit_selection",
+                "unit_selection.temperatures",
+                "readback",
+                "readback.codec",
+                "readback.model",
+                "roomair",
+                "roomair.thermal_loads",
+                "roomair.program",
+                "roomair.intake",
+                "roomair.intake.objects",
+            },
+            stdlib=True,
+        )
+        self.assertEqual(actual["outdoor_air"]["design_fan_w"], 2)
+        self.assertAlmostEqual(actual["heating_w"], 640)
+        self.assertAlmostEqual(actual["sensible_w"], 382)
+        self.assertAlmostEqual(actual["latent_w"], 170)
+        self.assertAlmostEqual(actual["cooling_w"], 552)
+
+    def test_terminal_coverage_does_not_import_a_layout_or_an_optimizer(self):
+        actual = isolated(
+            """
+            import numpy as np
+            import shapely as sh
+            from bsa.air_coverage import SightGrid, coverage
+            room = sh.Polygon([(0,0), (3,0), (3,1), (1,1), (1,3), (0,3)])
+            points = np.array([[.5,.5], [.5,2.5], [2.5,.5]])
+            sight = SightGrid(room, points=points)
+            result = coverage(room, sight.points, (.5,2.5), [1, 2, 4], stable=True, sight=sight)
+            assert result == coverage(room, points, (.5,2.5), [1, 2, 4])
+            assert not sight.points.flags.writeable
+            """,
+            {"air_coverage"},
+        )
+        self.assertEqual(actual, [1 / 3, 2 / 3, 2 / 3])

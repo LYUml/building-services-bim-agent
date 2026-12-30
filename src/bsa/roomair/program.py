@@ -8,6 +8,7 @@ See ventilation.LICENSE and ventilation-source.json. Other logic is BSA's.
 import math
 import re
 
+from bsa.unit_selection.temperatures import cooling, sizing_heat
 from .intake.objects import FLOW as FLOW, POWER as POWER
 
 
@@ -166,8 +167,6 @@ def requirements(room, b, *, central=False):
 
 
 def design_gains(room, b):
-    from .design import cooling, sizing_heat
-
     p = requirements(room, b)
     loads = b["loads"]
     from .intake import additions

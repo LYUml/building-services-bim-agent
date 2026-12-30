@@ -263,7 +263,7 @@ def test_short_step_limits_and_occupied_interventions():
 
 
 def test_no_common_route_can_recover_only_from_authorized_prior_groups(monkeypatch):
-    from bsa.roomair import design
+    from bsa.roomair import thermal_loads
     from bsa.plant import banks, bank_response, bank_revision
 
     b = task()
@@ -304,7 +304,7 @@ def test_no_common_route_can_recover_only_from_authorized_prior_groups(monkeypat
     monkeypatch.setattr(banks, "plan", fail)
     monkeypatch.setattr(bank_response, "restore", retry)
     monkeypatch.setattr(
-        design, "duty", lambda room, b, **kw: duty(7 if room["id"] == "a" else 2)
+        thermal_loads, "duty", lambda room, b, **kw: duty(7 if room["id"] == "a" else 2)
     )
     for previous in (basis, None):
         with pytest.raises(banks.NoServiceRoute, match="Volume"):
@@ -316,7 +316,7 @@ def test_no_common_route_can_recover_only_from_authorized_prior_groups(monkeypat
     assert plan["route_recovery"]["rejected"] == "Volume range"
     assert plan["route_recovery"]["previous_issue_sha256"] == "old"
     assert baseline == source
-    monkeypatch.setattr(design, "duty", lambda *a, **kw: duty(2))
+    monkeypatch.setattr(thermal_loads, "duty", lambda *a, **kw: duty(2))
     with pytest.raises(banks.NoServiceRoute, match="Volume"):
         bank_response.initial_plan(model, b, [], basis)
     model["ifc_rooms"]["b"]["guid"] = "A"

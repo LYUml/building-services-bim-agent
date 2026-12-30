@@ -191,7 +191,8 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True, rate
     by_key = {r["key"]: r for r in rooms}
     chosen = {}
     if rated:
-        from . import design, emitter
+        from . import emitter
+        from bsa.unit_selection.temperatures import heating
 
         study["sizing"] = []
         duty = {row["key"]: row["heating_w"] for row in rows}
@@ -201,7 +202,7 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True, rate
                     by_key[key],
                     spec,
                     opt,
-                    design.heating(by_key[key], settings),
+                    heating(by_key[key], settings),
                     duty[key],
                 )
                 chosen[key, i] = proposed

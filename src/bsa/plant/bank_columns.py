@@ -6,7 +6,7 @@ import numpy as np
 import shapely as sh
 
 from bsa.field import spaces
-from bsa.roomair import design
+from bsa import air_coverage
 from bsa.split_system.terminals import BOX_M
 
 
@@ -45,12 +45,12 @@ class Screening:
                 and o["z"] + o["h"] >= room["z"] + room["h"] - 1e-6
             ]
         )
-        points = design.throw_grid(p)
+        points = air_coverage.throw_grid(p)
         self.points = points[~sh.intersects_xy(full, *points.T)]
         if not len(self.points):
             raise ValueError("No occupied grid after column survey " + room["key"])
         # The visible grid must retain the room's original 120 mm lattice.
-        sight = design.SightGrid(clear, points=self.points)
+        sight = air_coverage.SightGrid(clear, points=self.points)
 
         @lru_cache(maxsize=96)
         def distance(x, y):

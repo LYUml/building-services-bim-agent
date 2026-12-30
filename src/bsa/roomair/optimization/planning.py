@@ -6,7 +6,8 @@ from math import fsum
 from bsa.field import spaces
 from bsa.readback.model import identifier
 
-from .. import capacity, design, survey
+from bsa.unit_selection import capacity
+from .. import selection, survey, thermal_loads
 
 
 def measure(model, brief):
@@ -55,16 +56,16 @@ def measure(model, brief):
 
 
 def _room(room, brief, obstacles, rank):
-    duty = design.duty(room, brief)
+    duty = thermal_loads.duty(room, brief)
     choices = brief["devices"]
     skipped = []
     # Start from the smallest device that meets all four duties at this setpoint.
     for _ in range(rank):
-        smaller = design.choose(duty, dict(brief, devices=choices), room)
+        smaller = capacity.choose(duty, dict(brief, devices=choices), room)
         skipped.append(smaller[0])
         choices = [d for d in choices if d[2] > smaller[2]]
     chosen = dict(brief, devices=choices)
-    row = design.solve(room, chosen, obstacles)
+    row = selection.solve(room, chosen, obstacles)
     device = next(d for d in choices if d[0] == row["indoor"])
     required = capacity.targets(duty, brief["loads"]["margin"])
     available = capacity.available(device)

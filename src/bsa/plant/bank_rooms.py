@@ -9,7 +9,8 @@ import numpy as np
 import shapely as sh
 
 from bsa.field import spaces
-from bsa.roomair import design, survey
+from bsa.air_coverage import throw_grid
+from bsa.roomair import thermal_loads, survey
 from bsa.split_system import ifc_survey, room_scope, terminals
 from bsa.split_system.performance import CFM, lookup
 from .wenta import number
@@ -149,7 +150,7 @@ def partitions(row):
 
 
 def rate(room, b, air, temp):
-    duty = design.duty(room, b, central_outdoor=True)
+    duty = thermal_loads.duty(room, b, central_outdoor=True)
     p = b["loads"]
     scale = 1000 * p["margin"] / p["rho"]
     limits = dict(
@@ -190,7 +191,7 @@ def layout(room, air, b, temp, *, floor_lps=0, screen=None):
     limits = b["limits"]
     p = spaces.polygon(room)
     x, y, u, v = p.bounds
-    grid = design.throw_grid(p) if screen is None else screen.points
+    grid = throw_grid(p) if screen is None else screen.points
     step = air["step_lps"]
     # Keep the supply towards the centre and the extract near the inner main.
     # For a column in the service band, test extra offsets in both directions.

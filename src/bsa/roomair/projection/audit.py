@@ -8,7 +8,7 @@ from bsa.readback.clearance import Scene
 from bsa.readback.footprints import polygon
 from bsa.readback.topology import Index
 
-from .. import design
+from .. import air_path
 from .joints import LIMIT_M, branch
 
 
@@ -48,8 +48,8 @@ def _circuit(index, scene, space, room, t, brief):
         or abs(space.height_m - room["h"]) > LIMIT_M
     ):
         raise ValueError("Reopened room boundary or elevation changed: " + zone)
-    p = design.performance(room, brief, device, coords, terminal=supply.box.reference)
-    actual = design.hydraulic_path(device, length, brief, terminal=supply.box.reference)
+    p = air_path.performance(room, brief, device, coords, terminal=supply.box.reference)
+    actual = air_path.hydraulic_path(device, length, brief, terminal=supply.box.reference)
     if max(abs(p["duct_m"] - length), abs(t["duct_m"] - length)) > 2 * LIMIT_M:
         raise ValueError("Measured ducts do not span the terminal allocation: " + zone)
     if abs(t["external_pa"] - actual["external_pa"]) > 0.001:

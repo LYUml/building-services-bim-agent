@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from bsa.field import spaces
-from bsa.roomair import design
+from bsa import air_coverage
 from . import facade, geometry, joint, layout, reach, wind
 
 MODES = ("base", "near_rating")
@@ -144,7 +144,7 @@ def select(groups, b, *, excluded=()):
 
 def option_group(z, original, b, slots, scene, windows, at, fixed, builders=None):
     key = z["key"]
-    sight = design.SightGrid(spaces.polygon(z))
+    sight = air_coverage.SightGrid(spaces.polygon(z))
 
     def build(choice):
         slot = slots[choice["mount"]]

@@ -3,276 +3,33 @@
 import json
 import math
 from pathlib import Path
-from functools import lru_cache
-import numpy as np
-import shapely as sh
-from fluids.numerics import interp
+from bsa.air_coverage import (
+    SightGrid as SightGrid,
+    throw_grid as throw_grid,
+)
 from bsa.field import spaces
 from bsa.field.design import files
 from .survey import prepare, flatten
-from . import capacity, intake, placement, products
+from . import products
+from .selection import solve as solve
+from .thermal_loads import duty as duty
+from .air_path import (
+    diffuser as diffuser,
+    performance as performance,
+    hydraulic as hydraulic,
+    hydraulic_path as hydraulic_path,
+)
+from bsa.unit_selection.capacity import choose as choose
 from .placement import positions as positions
-from .setpoints import cooling as cooling, heating as heating
-
-
-def duty(r, b, *, central_outdoor=False):
-    params = b["loads"]
-    a = r["net_area_m2"]
-    gl = r["glass_m2"]
-    ua = (
-        (r["h"] * r["facade_m"] - gl) * params["wall"]
-        + gl * params["glass"]
-        + a * (r["base"] * params["base"] + r["roof"] * params["roof"])
-    )
-    m = a * r["h"] * intake.background(b, r.get("key")) * params["rho"] / 3600
-    ua += m * params["cp"]
-    sens = (
-        ua * (params["hot_c"] - cooling(r, b))
-        + a * params["internal_w_m2"]
-        + gl * params["solar_glass_w_m2"]
-    )
-    wet = a * params["latent_w_m2"] + m * params["latent_heat"] * params["delta_w"]
-    heat = ua * (sizing_heat(r, b) - params["cold_c"])
-    evidence = {}
-    if r.get("key") in b.get("_intake", {}).get("zones", {}):
-        if central_outdoor or "room_program" in b:
-            raise ValueError("Select one outdoor-air model per room")
-        gains = intake.design(b, r["key"], cooling(r, b), sizing_heat(r, b))
-        sens += gains["outdoor_sensible_w"]
-        wet += gains["outdoor_latent_w"]
-        heat += gains["outdoor_heating_w"]
-        evidence["outdoor_air"] = gains
-    if "room_program" in b:
-        from .program import design_gains, requirements
-
-        if central_outdoor:
-            gains = requirements(r, b, central=True)
-            sens += gains["sensible_w"]
-            wet += gains["latent_w"]
-        else:
-            gains = design_gains(r, b)
-            sens += gains["sensible_w"] + gains["outdoor_sensible_w"]
-            wet += gains["latent_w"] + gains["outdoor_latent_w"]
-            heat += gains["outdoor_heating_w"]
-        evidence["program"] = gains
-    if min(sens, wet, heat) <= 0 or not math.isfinite(sens + wet + heat):
-        raise ValueError("Invalid project conditions")
-    return dict(
-        sensible_w=sens, latent_w=wet, cooling_w=sens + wet, heating_w=heat, **evidence
-    )
-
-
-def sizing_heat(room, b):
-    occupied = heating(room, b)
-    return max(occupied, b.get("_preheat", {}).get(room.get("key"), occupied))
-
-
-def choose(load, b, room=None):
-    from bsa.split_system import winter
-
-    return capacity.select(
-        capacity.targets(load, b["loads"]["margin"]),
-        b["devices"],
-        temperatures=winter.conditions(b, room),
-    )
-
-
-def diffuser(q_lps, mm, table):
-    cfm = q_lps / 0.4719474432
-    curve = table[str(mm)]
-    flow, reach, dp = zip(*curve, strict=True)
-    if not 0 < flow[0] <= cfm <= flow[-1] or any(
-        y <= x for x, y in zip(flow, flow[1:])
-    ):
-        raise ValueError("Throw outside catalogue")
-    return interp(cfm, flow, reach) * 0.3048, interp(cfm, flow, dp) * 249.08891
-
-
-def hydraulic(device, span, b, *, terminal="TMRA"):
-    return hydraulic_path(device, span - 0.52 - 0.9, b, terminal=terminal)
-
-
-def hydraulic_path(device, length, b, *, terminal="TMRA"):
-    """Use the complete clear duct length of both legs of a room circuit."""
-    limits = b["limits"]
-    q = device[5]
-    d = device[8] * 0.001
-    table = b["tmra"]
-    if b.get("split"):
-        # One product row for duty point, pressure and throw at both filter states.
-        from bsa.split_system.terminals import rows
-
-        table = {
-            str(device[8]): [[v[0], v[3], v[4]] for v in rows(terminal, device[8])]
-        }
-    elif terminal != "TMRA":
-        raise ValueError("Alternative terminal requires a split-system brief")
-    t50, terminal_pa = diffuser(q, device[8], table)
-    v = q * 0.001 / (math.pi * d * d / 4)
-    pressure = (
-        (limits["friction_factor"] * length / d + limits["k"])
-        * 0.5
-        * b["loads"]["rho"]
-        * v**2
-        + terminal_pa
-        + limits["return_pa"]
-    )
-    if (
-        min(t50, pressure) > 0
-        and pressure <= device[6]
-        and v <= limits["maximum_speed"]
-        and length >= 0.29
-    ):
-        return dict(
-            t50_m=t50,
-            terminal_pa=terminal_pa,
-            external_pa=pressure,
-            spare_pa=device[6] - pressure,
-            velocity_ms=v,
-            duct_m=length,
-        )
-    raise ValueError("Duct, fan or clearance out of range")
-
-
-def throw_grid(p):
-    a, bottom, x, y = p.bounds
-    u, v = np.meshgrid(np.arange(a + 0.06, x, 0.12), np.arange(bottom + 0.06, y, 0.12))
-    pts = np.column_stack([u.ravel(), v.ravel()])
-    return pts[sh.contains_xy(p, *pts.T)]
-
-
-class SightGrid:
-    """Reuse a room's sight lines across fan speeds and exterior setbacks."""
-
-    def __init__(self, p, *, points=None):
-        self.room = p
-        self.points = pts = (
-            throw_grid(p) if points is None else np.array(points, copy=True)
-        )
-        pts.setflags(write=False)
-        convex = p.equals(p.convex_hull)
-        sight = p.buffer(0.00001)
-        sh.prepare(sight)
-
-        @lru_cache(maxsize=24)
-        def visible(x, y):
-            if points is None and convex and sh.contains_xy(p, x, y):
-                mask = np.ones(len(pts), dtype=bool)
-            else:
-                origins = np.broadcast_to([x, y], pts.shape)
-                mask = sh.covers(
-                    sight, sh.linestrings(np.stack([origins, pts], axis=1))
-                )
-            mask.setflags(write=False)
-            return mask
-
-        self.visible = visible
-
-
-def performance(r, b, device, coords, *, terminal="TMRA", sight=None, enclosure=None):
-    if b.get("split"):
-        from bsa.split_system.terminals import check
-
-        check(b, terminal, device, r)
-    p = spaces.polygon(r)
-    walls = enclosure if enclosure is not None else p
-    sx, sy, rx, ry = coords
-    line = sh.LineString([(sx, sy), (rx, ry)])
-    clearance = max(0.51, b["limits"]["terminal_wall_m"], device[7] / 2000 + 0.075)
-    if not 1.72 - 1e-5 <= line.length <= 2.32 + 1e-5 or not walls.covers(
-        line.buffer(clearance)
-    ):
-        raise ValueError("Room service envelope " + r["id"])
-    if enclosure is not None and not p.covers(sh.Point(sx, sy)):
-        raise ValueError("Supply outside service sector")
-    if r["h"] - 0.44 < b["limits"]["free_m"] - 1e-6:
-        raise ValueError("Clear height")
-    h = hydraulic(device, line.length, b, terminal=terminal)
-    t50 = h["t50_m"]
-    c = sh.Point(sx, sy)
-    far = max(math.dist((sx, sy), pt) for pt in sh.get_coordinates(p))
-    near = c.distance(walls.boundary)
-    # Intersect in plan and exclude points behind recesses. This is not ADPI.
-    if sight is None:
-        sight = SightGrid(p)
-    elif sight.room != p:
-        raise ValueError("Sight grid belongs to a different room")
-    pts = sight.points
-    visible = sight.visible(sx, sy)
-    distance = np.hypot(pts[:, 0] - sx, pts[:, 1] - sy)
-    cover = float(np.mean(visible & (distance <= t50)))
-    ratio = t50 / far
-    limits = b["limits"]
-    passed = (
-        limits["min_t50_ratio"] <= ratio <= limits["max_t50_ratio"]
-        and cover >= limits["minimum_coverage"]
-    )
-    taps = []
-    for q in b.get("cooling_speeds_lps", {}).get(device[0], []):
-        candidate = list(device)
-        candidate[5] = q
-        try:
-            reading = hydraulic(candidate, line.length, b, terminal=terminal)
-        except (ValueError, KeyError):
-            taps.append(dict(q_lps=q, status="review"))
-            continue
-        radius = reading["t50_m"]
-        fraction = float(np.mean(visible & (distance <= radius)))
-        ok = (
-            limits["min_t50_ratio"] <= radius / far <= limits["max_t50_ratio"]
-            and fraction >= limits["minimum_coverage"]
-        )
-        taps.append(
-            dict(q_lps=q, coverage=fraction, status="pass" if ok else "fail", **reading)
-        )
-    return dict(
-        **h,
-        **(dict(terminal=terminal) if terminal != "TMRA" else {}),
-        speed_checks=taps,
-        max_distance_m=far,
-        nearest_wall_m=near,
-        throw_ratio=ratio,
-        coverage=cover,
-        shadow_fraction=1 - float(np.mean(visible)),
-        geometry_screen=passed,
-    )
-
-
-def solve(r, b, obstacles=()):
-    load = duty(r, b)
-    device = choose(load, b, r)
-    p = spaces.polygon(r)
-    profile = products.for_indoor(device[0])
-    free, avoided = placement.available(p, r, obstacles)
-    sight = SightGrid(p)
-    plans = []
-    for cost, span, coords, access in placement.trials(free, device, b["limits"], profile):
-        result = performance(r, b, device, coords, sight=sight)
-        score = placement.score(cost, span, result)
-        plans.append(dict(score=score, coords=coords, **access, **result))
-    if not plans:
-        raise ValueError("No valid installation strip")
-    plans.sort(key=lambda v: (not v.get("access_both_hands", True), v["score"]))
-    row = dict(
-        key=r["key"],
-        room=r["id"],
-        indoor=device[0],
-        outdoor=device[1],
-        q_lps=device[5],
-        diameter_mm=device[8],
-        **load,
-        **plans[0],
-        alternatives=plans[1:3],
-        avoided_obstacles=avoided,
-    )
-    if profile:
-        required = capacity.targets(load, b["loads"]["margin"])
-        row["product_screen"] = profile.proposal(r, b, row, required)
-    return row
+from bsa.unit_selection import winter
+from bsa.unit_selection.temperatures import (
+    heating as heating,
+    cooling as cooling,
+    sizing_heat as sizing_heat,
+)
 
 
 def validate(b):
-    from bsa.split_system import winter
     from .energy import zone_steps
     from .electricity import validate as validate_electricity
 

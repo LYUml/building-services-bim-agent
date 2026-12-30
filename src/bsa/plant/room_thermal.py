@@ -60,7 +60,7 @@ def conditions(data, rooms):
 
 
 def evaluate(spec, room):
-    from bsa.roomair.design import duty
+    from bsa.roomair.thermal_loads import duty
 
     cfg = spec["thermal"]
     key = room["key"]

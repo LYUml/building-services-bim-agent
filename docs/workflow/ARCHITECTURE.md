@@ -139,6 +139,37 @@ process that records attempted SDK imports, including caught failures,
 and checks exactly which BSA modules loaded. The duct section calculation
 also runs with Python site packages disabled.
 
+### Room loads and equipment selection
+
+A room, its service circuits and its thermal zone may have different
+identifiers. Pass the zone key with a split circuit. The shared temperature
+functions use the original zone overrides and retain the higher preheat
+setpoint when sizing. Keep the catalogue rating for annual simulation.
+
+| Calculation | Independent entry | Quantity or evidence |
+| --- | --- | --- |
+| Design load | `roomair.thermal_loads.duty` | W by thermal component. Mechanical outdoor air and background infiltration have distinct rates. |
+| Unit choice | `unit_selection.capacity.choose` | Cooling, sensible, latent and heating W with the specified margin. |
+| Winter check | `unit_selection.winter.conditions` and `point` | Indoor dry bulb and outdoor wet bulb in C. A missing coincident wet bulb permits a favourable screening bound only. |
+| Reopened installation | `unit_selection.verification.study` | Pair and L/s checked against the selected duty. Pipe length and lift in m remain subject to field corrections. |
+| Air delivery | `roomair.air_path.hydraulic_path` and `performance` | Full clear duct length in m, external pressure in Pa, terminal, coverage and sight lines. |
+| Placement | `roomair.selection.solve` | Geometry, product limits and candidate ranking for one room. |
+
+The original `roomair.design`, `roomair.capacity`, `split_system.rating`
+and `split_system.winter` entries remain available. The unit selector runs
+with the standard library, independent of the annual engine, model and
+drawing libraries. The split layout, plant and optimization paths reuse
+the calculations instead of importing the room design workflow.
+
+Measured against `f824b92c`, the explicit runtime graph fell from 20
+groups and 296 members to 19 and 283. The plant and room group fell from
+105 to 94. This removes direct design/layout, design/program,
+capacity/winter, winter/weather and terminal/performance cycles. There
+are still independent control, survey and workflow cycles. The load graph
+remained acyclic. A comparison of 9,844 serialized selection and chart
+results matched the previous code. Four seven-room annual intake cases
+also reproduced their saved results with EnergyPlus 25.2.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

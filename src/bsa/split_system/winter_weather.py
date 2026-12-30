@@ -6,9 +6,8 @@ from pathlib import Path
 
 from bsa.field.physics import GetTWetBulbFromTDewPoint
 from bsa.roomair import energy
-from . import winter
-
-METHOD = "minimum_coincident_epw"
+from bsa.unit_selection import winter
+from bsa.unit_selection.winter import METHOD as METHOD
 
 
 def samples(path, b):

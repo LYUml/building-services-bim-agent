@@ -6,7 +6,8 @@ import math
 
 from bsa import workspace
 from bsa.split_system import layout, rating, wind_design
-from . import annual, comfort_shift, design, energy, zoned_control, preheat, startup
+from bsa.unit_selection import capacity, temperatures
+from . import annual, comfort_shift, energy, zoned_control, preheat, startup, thermal_loads
 
 MODES = ("base", "near_rating")
 
@@ -219,22 +220,22 @@ def prediction(rooms, rows, b):
             parallel.bind(scene, c["zone"], c, b)
             duty = scene["circuit_duty"]
             try:
-                product = design.choose(duty, b, c["parent"])
+                product = capacity.choose(duty, b, c["parent"])
             except ValueError:
                 return [], t["key"] + " insufficient capacity"
             if product[:2] != [t["indoor"], t["outdoor"]]:
                 return [], t["key"] + " equipment change required"
             if c["index"] == 0 and "room_program" in b:
-                duty["program"] = design.duty(c["parent"], b)["program"]
+                duty["program"] = thermal_loads.duty(c["parent"], b)["program"]
             aligned.append(dict(t, **duty, balanced_pa=t["services"]["air"]["fan_pa"]))
         return aligned, None
     aligned = []
     for r, t in zip(rooms, rows, strict=True):
         if r["key"] != t["key"] or r["id"] != t["room"]:
             raise ValueError("Control room order")
-        duty = design.duty(r, b)
+        duty = thermal_loads.duty(r, b)
         try:
-            product = design.choose(duty, b, r)
+            product = capacity.choose(duty, b, r)
         except ValueError:
             return [], t["key"] + " insufficient capacity"
         if product[:2] != [t["indoor"], t["outdoor"]]:
@@ -483,7 +484,7 @@ def verify_final(plan, receipt, report, b):
 def note(room, b):
     pressure = b.get("_ventilation_pa", {}).get(room.get("zone_key", room["key"]))
     return (
-        f"Heat {design.heating(room, b):g} C / Cool {b['loads']['cool_c']:g} C / Proposed"
+        f"Heat {temperatures.heating(room, b):g} C / Cool {b['loads']['cool_c']:g} C / Proposed"
         + preheat.note(room, b)
         + (f" / OA {pressure:g} Pa" if pressure else "")
     )

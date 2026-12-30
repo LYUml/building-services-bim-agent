@@ -65,6 +65,7 @@ building-services-bim-agent/
 │   │   ├── moosas_daylight.py          Overcast comparisons and drawings
 │   │   ├── daylight_year.py            Annual comparisons and independent replay
 │   │   ├── glazing_review/             Model-bound glass drawings and study replay
+│   │   ├── coordination_book/          Reopen the coordinated floor and issue linked sheets
 │   │   └── dwelling_delivery/          Checked residential deliverables
 │   │       ├── layout.py               Survey and design controls
 │   │       ├── inputs.py               Verified annual candidate
@@ -73,6 +74,9 @@ building-services-bim-agent/
 │   │       ├── floors.py               Reopen each saved floor model
 │   │       └── book.py                 Linked A3 sheets and room index
 │   ├── _air/                           Rooms, terminals and air distribution
+│   │   ├── unit_selection/             Room setpoints, paired capacities and winter checks
+│   │   ├── air_coverage.py             Reach and visibility inside measured rooms
+│   │   └── air_coordination/           Clearances, proposed cuts and access panels
 │   ├── _networks/                      Network sizing, pressure and routing
 │   ├── _optimization/                  Pareto search, coupled simulation and design replay
 │   ├── _water/                         Water systems and drainage
@@ -112,11 +116,15 @@ building-services-bim-agent/
 │   │   ├── model_plan/                 MVAC geometry, labels and symbols
 │   │   ├── model_details/              Key plans, duct tags and centre spacing
 │   │   ├── model_schedules/            Plan references, A3 tables and CSVs
+│   │   ├── coordination_sheets/        Duct plans, wall sections and equipment access
 │   │   ├── glazing_sheets/             Wall elevations and optional analysis sheets
 │   │   ├── daylight_sheets/            Workplane maps and sampling checks
 │   │   ├── result_viewer/              Offline workplane inspection and printing
 │   │   └── dwelling_sheets/            Room sections, access plans and air duty
 │   ├── roomair/                        Survey-based indoor systems
+│   │   ├── thermal_loads.py            Room gains, envelope and outdoor-air loads
+│   │   ├── air_path.py                 Terminal duty, fan pressure and throw
+│   │   ├── selection.py                Equipment and placement for one room
 │   │   ├── optimization/               Sizing, annual replay and room comfort
 │   │   ├── products/                   Paired ratings and product-specific limits
 │   │   ├── placement.py                Search space and room layout ranking

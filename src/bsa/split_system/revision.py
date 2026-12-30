@@ -1,5 +1,6 @@
 """Recheck the preceding issue, minimise physical changes, then compare readbacks."""
 
+from bsa.unit_selection import winter
 import json
 import math
 from pathlib import Path
@@ -215,8 +216,6 @@ def plan(m, b, hashes, previous):
             brief["_ventilation_pa"] = study["ventilation_pressure"]["selected_pa"]
     replay = brief
     if "winter_duty" not in previous["info"]:
-        from . import winter
-
         # Restore only the old selection rule for this sealed prior installation.
         replay = {**brief, winter.PRIOR_NOMINAL: True}
     choices, rows, routes, _ = layout.resolve(

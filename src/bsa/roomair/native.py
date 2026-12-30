@@ -4,7 +4,8 @@ import math
 from bsa.field import spaces
 from .architecture import context as context, loops as loops
 from .survey import flatten
-from . import design
+from bsa.unit_selection.capacity import choose
+from . import air_path, thermal_loads
 
 
 def checked(rooms, rows, b, *, circuits=None):
@@ -25,15 +26,15 @@ def checked(rooms, rows, b, *, circuits=None):
             enclosure = scene["route_boundary"]
             loads.update(zone_key=part["parent"]["key"], circuit_count=part["count"])
             if "room_program" in b and part["index"] == 0:
-                loads["program"] = design.duty(part["parent"], b)["program"]
+                loads["program"] = thermal_loads.duty(part["parent"], b)["program"]
             if any(
                 t.get(k) != loads.get(k)
                 for k in ("zone_key", "circuit_count", "program")
             ):
                 raise ValueError("Circuit or room program mismatch " + r["key"])
         else:
-            loads = design.duty(r, b)
-        row = design.choose(loads, b, r)
+            loads = thermal_loads.duty(r, b)
+        row = choose(loads, b, r)
         if (r["id"], row[0], row[1]) != (t["room"], t["indoor"], t["outdoor"]):
             raise ValueError("Equipment or source mismatch " + r["key"])
         coords = t["coords"]
@@ -45,7 +46,7 @@ def checked(rooms, rows, b, *, circuits=None):
             q_lps=row[5],
             diameter_mm=row[8],
             **loads,
-            **design.performance(
+            **air_path.performance(
                 r,
                 b,
                 row,

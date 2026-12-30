@@ -2,7 +2,7 @@
 
 from math import fsum
 
-from .. import capacity, design
+from bsa.unit_selection import capacity, temperatures
 from . import choices, planning, screens, zones
 
 
@@ -26,8 +26,8 @@ def _entry(room, row, brief):
         indoor=row["indoor"],
         outdoor=row["outdoor"],
         margin_factor=brief["loads"]["margin"],
-        heat_c=design.heating(room, brief),
-        cool_c=design.cooling(room, brief),
+        heat_c=temperatures.heating(room, brief),
+        cool_c=temperatures.cooling(room, brief),
         **thermal,
         capacity_pass=row["capacity_pass"],
         supply_l_s=row["q_lps"],

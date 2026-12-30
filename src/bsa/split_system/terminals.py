@@ -4,6 +4,8 @@ import json
 import math
 from pathlib import Path
 
+from .product_data import DATA
+
 TMS = json.loads(Path(__file__).with_name("tms20.json").read_bytes())
 TMS24 = json.loads(Path(__file__).with_name("tms24.json").read_bytes())
 OMNI24 = json.loads(Path(__file__).with_name("omni24.json").read_bytes())
@@ -100,8 +102,6 @@ def rows(name, mm):
         return PANELS[name]["rows"]
     if name != "TMRA":
         raise ValueError("Unknown diffuser")
-    from .performance import DATA
-
     return DATA["tmra"][str(mm)]
 
 

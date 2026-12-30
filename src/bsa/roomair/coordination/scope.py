@@ -58,11 +58,11 @@ class Scope:
 
 def check_plan(storeys, brief, rank):
     """Reject a stale thermal selection without repeating the placement optimization."""
-    from .. import design
+    from .. import thermal_loads
 
     for level in storeys:
         for room, row in zip(level.rooms, level.rows, strict=True):
-            loads = design.duty(room, brief)
+            loads = thermal_loads.duty(room, brief)
             if len(row["skipped_eligible"]) != rank or any(
                 not isclose(loads[k], row[k], rel_tol=1.0e-10, abs_tol=1.0e-7)
                 for k in ("sensible_w", "latent_w", "heating_w", "cooling_w")

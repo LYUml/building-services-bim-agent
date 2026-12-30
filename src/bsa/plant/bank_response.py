@@ -26,7 +26,7 @@ def predicted(model, plan, result, b):
 
 def initial_plan(model, b, hashes, basis):
     """Retry a failed common reset from identified prior branches, without raising fan limits."""
-    from bsa.roomair import design
+    from bsa.roomair import thermal_loads
     from . import bank_zoning
 
     try:
@@ -40,7 +40,7 @@ def initial_plan(model, b, hashes, basis):
             guid = model["ifc_rooms"][room["id"]]["guid"]
             if not guid or guid in rooms:
                 raise ValueError("Missing or duplicate prior room identity")
-            duty = design.duty(room, b, central_outdoor=True)
+            duty = thermal_loads.duty(room, b, central_outdoor=True)
             rooms[guid] = dict(
                 key=room["key"],
                 requirements=bank_revision.requirements(

@@ -1,10 +1,13 @@
 """Search the facade, depth, air axis and equipment as one physical design."""
 
+from bsa.unit_selection import winter
 import math
 import numpy as np
 import shapely as sh
 from bsa.field import spaces
-from bsa.roomair import design
+from bsa.air_coverage import SightGrid, coverage as coverage, throw_grid as grid
+from bsa.roomair import air_path, thermal_loads
+from bsa.unit_selection.capacity import choose
 from . import (
     facade,
     geometry,
@@ -18,27 +21,6 @@ from . import (
     transit,
 )
 from .installation import installation
-
-
-grid = design.throw_grid
-
-
-def coverage(p, points, src, radii, stable=False, *, sight=None):
-    origin = np.broadcast_to(src, points.shape)
-    near = np.sum((points - origin) ** 2, axis=1)
-    if sight is None:
-        visible = sh.covers(
-            p.buffer(0.00001), sh.linestrings(np.stack([origin, points], axis=1))
-        )
-    else:
-        if points is not sight.points or sight.room != p:
-            raise ValueError("Mismatched visibility samples")
-        visible = sight.visible(*src)
-    if stable:
-        # Round both independently to the same physical precision before the inclusive test.
-        distance = np.rint(1e6 * np.sqrt(near))
-        return [float((visible & (distance <= round(1e6 * r))).mean()) for r in radii]
-    return [float((visible & (near <= r * r)).mean()) for r in radii]
 
 
 def row_score(regular, dirty, far, length, low=None):
@@ -80,12 +62,10 @@ def select(
     zone, b, slot, choice, scene, windows, *, energy=None, sight=None, trace=False
 ):
     key = zone["key"]
-    load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
-    device = design.choose(load, b, zone)
+    load = scene["circuit_duty"] if "circuit_duty" in scene else thermal_loads.duty(zone, b)
+    device = choose(load, b, zone)
     prod = performance.DATA["devices"][device[0]]
     if (choice["indoor"], choice["outdoor"]) != tuple(device[:2]):
-        from . import winter
-
         reason = winter.shortfall(b, zone, choice, load)
         if reason:
             raise ValueError(reason)
@@ -116,7 +96,7 @@ def select(
     width = max(0.9, device[7] * 0.001 + 0.15)
     geometry.check_geometry(zone, scene, slot, coords, width, step)
     model = choice.get("terminal", "TMRA")
-    details = design.performance(
+    details = air_path.performance(
         zone,
         b,
         device,
@@ -322,8 +302,8 @@ def options(zone, slots, els, windows, b, *, survey=None, circuit=None):
         from .parallel import bind
 
         bind(scene, zone, circuit, b)
-    load = scene["circuit_duty"] if "circuit_duty" in scene else design.duty(zone, b)
-    device = design.choose(load, b, zone)
+    load = scene["circuit_duty"] if "circuit_duty" in scene else thermal_loads.duty(zone, b)
+    device = choose(load, b, zone)
     plans = {}
     errors = []
     for model in terminals.models(b):
@@ -352,7 +332,7 @@ def _options(zone, slots, scene, windows, b, model, device):
     prod = performance.DATA["devices"][device[0]]
     limit = b["limits"]
     p = spaces.polygon(zone)
-    sight = design.SightGrid(p)
+    sight = SightGrid(p)
     pts = sight.points
     walls = shadows.blockers(p, pts)
     verts = sh.get_coordinates(p)
@@ -368,7 +348,7 @@ def _options(zone, slots, scene, windows, b, model, device):
                 for flow in b["cooling_speeds_lps"][device[0]]:
                     alt = list(device)
                     alt[5] = flow
-                    checks.append(design.hydraulic(alt, s, b, terminal=model)["t50_m"])
+                    checks.append(air_path.hydraulic(alt, s, b, terminal=model)["t50_m"])
                 fan["low_radius_m"] = reduced_radius(fan, checks, b["split"])
                 if network:
                     fan["fixed_radii"] = checks

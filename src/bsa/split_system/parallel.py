@@ -10,7 +10,8 @@ import shapely as sh
 from shapely.affinity import affine_transform
 
 from bsa.field import spaces
-from bsa.roomair import capacity, design
+from bsa.roomair import thermal_loads
+from bsa.unit_selection import capacity
 
 
 def sectors(room, count):
@@ -77,7 +78,7 @@ def bind(scene, zone, circuit, b):
         or not p.buffer(1e-7).covers(spaces.polygon(zone))
     ):
         raise ValueError("Source room and circuit do not match")
-    load = design.duty(parent, b)
+    load = thermal_loads.duty(parent, b)
     scene["route_boundary"] = p
     scene["circuit_duty"] = {k: load[k] / count for k in capacity.DUTIES}
 
@@ -179,7 +180,7 @@ def thermal(rooms, rows, b):
     grouped = defaultdict(list)
     for part, t in zip(parts, rows, strict=True):
         parent = part["parent"]
-        q = design.duty(parent, b)
+        q = thermal_loads.duty(parent, b)
         count = part["count"]
         if (
             t["room"] != parent["id"]
@@ -230,7 +231,7 @@ def thermal(rooms, rows, b):
                 q_lps=sum(t["q_lps"] for t in group),
                 balanced_pa=pressure,
                 external_pa=first["external_pa"],
-                **design.duty(r, b),
+                **thermal_loads.duty(r, b),
             )
         )
     return equivalent, dict(b, devices=list(devices.values()))
@@ -242,7 +243,7 @@ def select_count(room, index, total, prepared, els, survey, windows, b):
     key = room["key"]
     cfg = policy(b)
     maximum = cfg["max_units_per_room"]
-    size = capacity.diagnose(design.duty(room, b), b, room)
+    size = capacity.diagnose(thermal_loads.duty(room, b), b, room)
     attempts = []
     best = None
     for count in range(size["minimum_pairs"], maximum + 1):
@@ -346,7 +347,7 @@ def solve(prepared, els, survey, b, choices, prior):
     for c, t in zip(mapping(zones, b, choices), rows, strict=True):
         t.update(zone_key=c["parent"]["key"], circuit_count=c["count"])
         if c["index"] == 0 and "room_program" in b:
-            t["program"] = design.duty(c["parent"], b)["program"]
+            t["program"] = thermal_loads.duty(c["parent"], b)["program"]
     return (
         choices,
         rows,

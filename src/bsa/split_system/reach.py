@@ -4,7 +4,8 @@ import math
 import numpy as np
 
 from bsa.field import spaces
-from bsa.roomair import design
+from bsa.air_coverage import SightGrid, coverage, throw_grid
+from bsa.roomair.air_path import diffuser
 from . import terminals
 
 
@@ -55,13 +56,12 @@ def use_network(b):
 
 def duty(room, coords, fan, b, sight=None):
     """Both L curves at a fixed H trim. Check rail offsets in either order."""
-    from .layout import coverage
 
     low = fan["low_fan"]
     if not all(low[k] for k in ("clean", "loaded")):
         return dict(status="Outside", field_verified=False)
     if sight is None:
-        sight = design.SightGrid(spaces.polygon(room))
+        sight = SightGrid(spaces.polygon(room))
     x, y, u, v = coords
     span = math.dist((x, y), (u, v))
     delta = b["split"]["setout_tolerance_m"] / span
@@ -100,7 +100,7 @@ def rank(item):
 
 
 def assess(room, t, b):
-    points = design.throw_grid(spaces.polygon(room))
+    points = throw_grid(spaces.polygon(room))
     goal = math.ceil(b["limits"]["minimum_coverage"] * len(points))
     device = next(d for d in b["devices"] if d[0] == t["indoor"])
     selected = t.get("terminal", "TMRA")
@@ -117,7 +117,7 @@ def assess(room, t, b):
             try:
                 curve = terminals.rows(model, device[8])
                 table = {str(device[8]): [[r[0], r[3], r[4]] for r in curve]}
-                radius, _ = design.diffuser(q, device[8], table)
+                radius, _ = diffuser(q, device[8], table)
             except ValueError as e:
                 trials.append(dict(lps=q, reason=str(e)))
                 continue

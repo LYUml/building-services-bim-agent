@@ -4,7 +4,7 @@ import math
 import shapely as sh
 
 from bsa.field import spaces
-from bsa.roomair import design
+from bsa import air_coverage
 from . import layout
 
 TITLE = "Coverage by fan setting and filter state"
@@ -20,7 +20,7 @@ def assess(rooms, rows, b):
             raise ValueError("Mismatched distribution room")
         air = t["services"]["air"]
         p = spaces.polygon(room)
-        grid = design.SightGrid(p)
+        grid = air_coverage.SightGrid(p)
         x, y, u, v = t["coords"]
         span = math.hypot(x - u, y - v)
         if not math.isfinite(span) or span <= 0 or len(grid.points) == 0:

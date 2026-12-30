@@ -1,18 +1,10 @@
 """Room thermostat values shared by sizing, EnergyPlus templates and hourly checks."""
 
 
-def _value(room, brief, field):
-    baseline = brief["loads"][field]
-    overrides = brief.get("_room_" + field)
-    return overrides.get(room["key"], baseline) if overrides else baseline
-
-
-def heating(room, brief):
-    return _value(room, brief, "heat_c")
-
-
-def cooling(room, brief):
-    return _value(room, brief, "cool_c")
+from bsa.unit_selection.temperatures import (
+    heating as heating,
+    cooling as cooling,
+)
 
 
 def thermostats(put, brief, rooms, *, shared=False):
