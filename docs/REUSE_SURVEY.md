@@ -7,6 +7,17 @@ See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
 ## Performance optimization
 
+The [life cycle cost calculation](optimization/COST.md) uses explicit asset
+cash flows and the present value convention in [NIST HB 135e2025](https://nvlpubs.nist.gov/nistpubs/hb/2025/NIST.HB.135e2025.pdf),
+chapters 3, 4 and section 8.6.6.1. The existing field route score lacks
+prices and service lives. [EnergyPlus life cycle costing](https://bigladdersoftware.com/epx/docs/23-2/input-output-reference/life-cycle-costing.html)
+can price simulation resources, but some networks use measured geometry
+and operating bins without a thermal model. BSA therefore keeps a common
+year-end cash ledger in a separate local module. No part of the EnergyPlus
+tariff engine was copied. Independent series sums and 810 direct tariff
+comparisons passed. Prices, disposal policy and applicability remain project
+inputs.
+
 The [decision layer](optimization/SEARCH.md) generalizes the finite catalogue
 search in `network_design` and the problem-specific frontiers in
 `plant.pressure.surface_frontier` and `split_system.layout.optimize`. Their
