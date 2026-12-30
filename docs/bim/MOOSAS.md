@@ -99,6 +99,14 @@ weather and template. The study checks the native model, runs hourly energy,
 Radiance and CONTAM, and exports a separate annual ideal-loads IDF. A
 geometry transfer never runs the simulations implicitly.
 
+## Return measured results to SketchUp
+
+For [overcast and annual workplane maps](../simulation/DAYLIGHT_MAPS.md),
+add `--map-to sketchup` to `bsa moosas daylight` or `bsa moosas daylight-year`.
+Open the included offline viewer to inspect a value and find its persistent
+group in the corresponding SKP. This path uses the standalone Radiance
+engine and the SketchUp C API. It does not install a desktop extension.
+
 ## Implementation
 
 ```text

@@ -1159,3 +1159,49 @@ produced the same reference PDF. The earlier five sheets replayed unchanged.
 The [IDF tests](../tests/test_moosas_materials.py), [native run](../tests/test_thermal_envelope_live.py)
 and [sheet tests](../tests/test_thermal_sheets.py) cover assignment changes,
 in-memory database edits, pagination, navigation and untrusted labels.
+
+## Measured daylight results in SketchUp
+
+The [MOOSAS SketchUp colour procedure](https://github.com/KLEGB/MOOSAS-Sketchup/blob/1a593f8d4a9a61864865173e470dbc40c20e4731/skp/src/MoosasDayligt.rb#L169-L214)
+is small and self-contained. The [BSA port](../src/bsa/_lighting/daylight_analysis/palette.py)
+preserves the two branches, clamping and byte truncation, with no
+dependency on Ruby or a running desktop. The [source manifest](../src/bsa/_lighting/daylight_analysis/palette.json)
+records the commit, original hashes and changes. The
+[MIT notice](../src/bsa/_lighting/daylight_analysis/palette.LICENSE) is included.
+Annual scale limits are separate BSA conventions. Clipping a display never
+changes a stored value.
+
+We also checked the older [radiation exports](https://github.com/KLEGB/MOOSAS/blob/f58eb88f5b114232fd75ef976119d9bf6d4c8d08/MoosasPy/simulation/radiation/__init__.py).
+The inspected 1.3.2, 1.3.3 and 1.3.4 revisions shared the same module
+(blob `554deb2f304e3ea042f833503358e354b5aa69e5`), without the
+`build_daylight_grids` symbol requested by the [desktop daylight job](https://github.com/KLEGB/MOOSAS-Sketchup/blob/1a593f8d4a9a61864865173e470dbc40c20e4731/skp/scripts/daylight_job.py).
+The [main job](https://github.com/KLEGB/MOOSAS-Sketchup/blob/1a593f8d4a9a61864865173e470dbc40c20e4731/skp/scripts/main_analysis.py)
+also imports the former model resources path. A downgrade would leave the
+grid mismatch. Kept the pinned standalone engine, existing BSA clipped
+cells, optical checks and annual matrix reconstruction. No automatic
+extension activation, upstream script patch or host downgrade.
+
+The [native adapter](../src/bsa/_bim/model_adapters/sketchup/maps/) uses
+the installed SketchUp C API for
+[faces](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_face_ref.html),
+[materials](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_material_ref.html),
+[text](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_text_ref.html)
+and [cameras](https://extensions.sketchup.com/developers/sketchup_c_api/sketchup/struct_s_u_camera_ref.html).
+The BSA [result grid](../src/bsa/_bim/readback/result_grid.py) checks exact
+sensor identities, readings, metric support areas, coverage and winding
+independently of the host. The [offline viewer](../src/bsa/_cad/result_viewer/)
+is original HTML, CSS, JavaScript and SVG. No scripts from the input or
+third-party browser runtime are shipped.
+
+The [example](simulation/DAYLIGHT_MAPS.md) ran through CLI and fresh MCP
+sessions. An overcast SKP used as the input for the annual study preserved
+all 4,204,800 values from the direct 48 and 192 point comparison, counting
+8,760 hours and two channels. The [host tests](../tests/test_sketchup_maps.py)
+measured 45.91 m² around an internal hole and rejected six independent
+native alterations. [Neutral tests](../tests/test_result_grid.py) and
+[solver replays](../tests/test_moosas_maps.py) cover clipping, point
+identity, profile selection and altered outputs. Headless Chrome with
+Playwright Core 1.56.1 in an isolated QA folder exercised both languages,
+cell selection, keyboard control, relative files and single-page A3 printing.
+Inspected rendered views and print pages. No GUI or construction acceptance
+is inferred from the standalone API, and the synthetic design retains HOLD.

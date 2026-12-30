@@ -139,6 +139,10 @@ See docs/air/SOURCE_CROSS_CANDIDATES.md for references and executed scope.
   `dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c`. Per-file upstream hashes,
   the licence and BSA geometry-only changes are recorded alongside the module.
   [Source manifest](src/bsa/_bim/moosas/upstream.json) · [Notice](src/bsa/_bim/moosas/NOTICE)
+- The [daylight colour scale](src/bsa/_lighting/daylight_analysis/palette.py) adapts
+  [MoosasDaylight.result_color](https://github.com/KLEGB/MOOSAS-Sketchup/blob/1a593f8d4a9a61864865173e470dbc40c20e4731/skp/src/MoosasDayligt.rb#L207-L214).
+  See the [MIT license](src/bsa/_lighting/daylight_analysis/palette.LICENSE)
+  and [source record](src/bsa/_lighting/daylight_analysis/palette.json).
 - The optional [MOOSAS host](docs/bim/MOOSAS.md) downloads a separate
   [MoosasPy](https://github.com/KLEGB/MOOSAS/tree/fc24f62a8054a69656eb0bb9d7fb4b2f35c0d664)
   distribution (Apache-2.0) and [SketchUp scripts](https://github.com/KLEGB/MOOSAS-Sketchup/tree/1a593f8d4a9a61864865173e470dbc40c20e4731)

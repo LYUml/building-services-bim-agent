@@ -22,19 +22,27 @@ def main():
         raise ValueError("SketchUp libraries changed after verification")
     api = API(path)
     try:
-        if action == "write":
+        if action in ("write", "write-map"):
             from .writer import populate
 
             model = read(job / "input.json")
             with api.model() as document:
-                populate(api, document, model)
+                populate(api, document, model, hide_spaces=action == "write-map")
+                if action == "write-map":
+                    from .maps.writer import add
+
+                    add(api, document, model, load_json(job / "grid.json"))
                 api.save(document, filename)
             result = dict(saved=True)
-        elif action == "read":
+        elif action in ("read", "read-map"):
             from .reader import inspect
 
             with api.model(filename) as document:
                 result = inspect(api, document, frame=load_json(job / "selection.json")["frame"])
+                if action == "read-map":
+                    from .maps.reader import extract
+
+                    result["map"] = extract(api, document)
             result["evidence"].update(api_sha256=api_digest, preferences_sha256=common_digest)
         else:
             raise ValueError("Unknown SketchUp operation")

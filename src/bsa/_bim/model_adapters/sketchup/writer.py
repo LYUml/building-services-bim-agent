@@ -77,9 +77,11 @@ def _element(api, view, root, e, connectors):
     return group
 
 
-def populate(api, document, model):
+def populate(api, document, model, *, hide_spaces=False):
     index = ensure_writable(model)
-    view = scene.View(api, document, show_rooms=not model.elements, show_glazing=bool(model.glazing))
+    view = scene.View(
+        api, document, show_rooms=not (model.elements or hide_spaces), show_glazing=bool(model.glazing)
+    )
     root = api.ref("ModelGetEntities", document)
     groups = {}
     connectors = {}

@@ -1,6 +1,6 @@
 """Audit one measured/native daylight calculation or compare two saved models."""
 
-from . import daylight_cases, moosas_inputs, moosas_runtime
+from . import daylight_cases, moosas_inputs, moosas_runtime, result_maps
 from .daylight_analysis import sensitivity, tables
 from .exchange_files import record, write_or_check
 from .exchange_session import directory
@@ -28,11 +28,14 @@ def _save(root, key, selection, calc, files, verify):
     )
 
 
-def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, sheet, verify):
+def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, sheet, map_targets, verify):
     root = directory(out, verify)
     case, digest, data = moosas_inputs.document(scenario)
     config, key, options = moosas_inputs.document(settings, "daylight review")
     profiles.validate(options)
+    selected = result_maps.targets(map_targets)
+    if selected and data.get("glazing_source") != "model":
+        raise ValueError("Maps require measured model glazing")
     if sheet is not None:
         from . import daylight_plots
 
@@ -79,11 +82,27 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, she
     )
     if sheet is not None:
         summary["sheet_set"] = daylight_plots.issue(root, register, results, options, pair, files, verify)
+    if selected:
+        from .result_maps import daylight
+
+        summary["maps"] = daylight.issue(root, models, results, summary, files, selected, verify)
     record(root, "daylight.json", dict(**summary, files=files), verify)
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "daylight.json"]))
 
 
-def run(source, scenario, settings, out, *, frame, compare=None, epw=None, blender=None, sheet=None):
+def run(
+    source,
+    scenario,
+    settings,
+    out,
+    *,
+    frame,
+    compare=None,
+    epw=None,
+    blender=None,
+    sheet=None,
+    map_targets=None,
+):
     return _audit(
         source,
         scenario,
@@ -94,11 +113,24 @@ def run(source, scenario, settings, out, *, frame, compare=None, epw=None, blend
         epw=epw,
         blender=blender,
         sheet=sheet,
+        map_targets=map_targets,
         verify=False,
     )
 
 
-def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None, blender=None, sheet=None):
+def verify(
+    source,
+    scenario,
+    settings,
+    run_dir,
+    *,
+    frame,
+    compare=None,
+    epw=None,
+    blender=None,
+    sheet=None,
+    map_targets=None,
+):
     return _audit(
         source,
         scenario,
@@ -109,5 +141,6 @@ def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None
         epw=epw,
         blender=blender,
         sheet=sheet,
+        map_targets=map_targets,
         verify=True,
     )

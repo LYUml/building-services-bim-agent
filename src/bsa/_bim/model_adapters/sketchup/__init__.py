@@ -17,7 +17,7 @@ PRECISION = dict(
 
 def _launch(job, action, *, frame=None):
     path, hashes = verified()
-    if action == "read":
+    if action in ("read", "read-map"):
         dump_json(job / "selection.json", dict(frame=frame))
     return isolated.execute(
         job,

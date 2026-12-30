@@ -48,7 +48,9 @@ bsa-mcp = "bsa.mcp_server:main"
 
 [tool.setuptools.package-data]
 "bsa._optimization.optimization" = ["report.html"]
+"bsa._cad.result_viewer" = ["viewer.html", "app.js", "plan.js", "theme.css"]
 "bsa._platform.moosas_runtime" = ["release.json"]
+"bsa._lighting.daylight_analysis" = ["palette.json", "palette.LICENSE"]
 "bsa.split_system" = ["*.json", "*.LICENSE"]
 "bsa.spatial_review" = ["*.json", "*.LICENSE"]
 "bsa.roomair" = ["*.json", "*.LICENSE"]

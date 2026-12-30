@@ -56,6 +56,7 @@ building-services-bim-agent/
 │   │   ├── exchange_options.py         Bind assumptions to selected writers
 │   │   ├── envelope_review.py          Compare saved OSM to a fresh import
 │   │   ├── daylight_cases.py           Shared model and evidence checks
+│   │   ├── result_maps/                Result export and independent readback
 │   │   ├── moosas_daylight.py          Overcast comparisons and drawings
 │   │   ├── daylight_year.py            Annual comparisons and independent replay
 │   │   ├── glazing_review/             Model-bound glass drawings and study replay
@@ -85,6 +86,7 @@ building-services-bim-agent/
 │   │   │   ├── ifc/                    Objects, service ports and space geometry
 │   │   │   ├── blender/                Static scenes and native mesh inspection
 │   │   │   ├── sketchup/               SKP faces, centrelines and connector groups
+│   │   │   │   ├── maps/               Saved workplane faces and display checks
 │   │   │   │   ├── paths.py            Native instance paths and transforms
 │   │   │   │   └── survey.py           Repeated rooms and attached glass
 │   │   │   ├── dxf/                    Tagged CAD entities and room outlines
@@ -97,6 +99,7 @@ building-services-bim-agent/
 │   │   │   └── exchange.py             Portable observation JSON
 │   │   └── readback/                   Shared model, ports and comparison
 │   │       ├── room_selection.py       Coordinate-preserving room extracts
+│   │       ├── result_grid.py          Coverage, sensors and measured readings
 │   │       └── glazing.py              Measured panes and host walls
 │   ├── _cad/                           Drawings, sheets and native CAD checks
 │   │   ├── sheet_templates/            Paper layout, title block and checks
@@ -105,6 +108,7 @@ building-services-bim-agent/
 │   │   ├── model_schedules/            Plan references, A3 tables and CSVs
 │   │   ├── glazing_sheets/             Wall elevations and optional analysis sheets
 │   │   ├── daylight_sheets/            Workplane maps and sampling checks
+│   │   ├── result_viewer/              Offline workplane inspection and printing
 │   │   └── dwelling_sheets/            Room sections, access plans and air duty
 │   ├── roomair/                        Survey-based indoor systems
 │   │   ├── optimization/               Sizing, annual replay and room comfort
@@ -316,6 +320,13 @@ Add a [sheet register](docs/simulation/DAYLIGHT_REVIEW.md#issue-a-daylight-drawi
 Use [`bsa moosas daylight-year`](docs/simulation/DAYLIGHT_YEAR.md) to test
 the same windows over 8,760 local hours. Check area fractions, direct
 exposure and sensitivity to the grid and solver settings.
+
+To [inspect a point or change the active case](docs/simulation/DAYLIGHT_MAPS.md),
+add `--map-to exchange` to either daylight command and open `maps/index.html`.
+Use `--map-to sketchup` to also save one editable SKP per metric and case.
+The saved files are reopened and checked before their values appear in the
+offline viewer. Repeat the same option on verification.
+
 For [independent EnergyPlus checks](docs/simulation/MOOSAS_STUDY.md#optional-ubuntu-simulation),
 run `bsa moosas install-annual` on a host with Ubuntu 24.04 in WSL.
 Include `--annual` on both commands below to check the actual window geometry,

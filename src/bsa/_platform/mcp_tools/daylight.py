@@ -17,9 +17,10 @@ def register(server, host: Session):
         out: str,
         compare: str | None = None,
         epw: str | None = None,
+        map_targets: list[str] | None = None,
         sheet: str | None = None,
     ) -> dict[str, Any]:
-        """Check a room's overcast daylight with nested sensors. Optionally compare a measured glazing alternative. Supply a sheet register for A3 plans. Preserve HOLD results."""
+        """Check a room's overcast daylight with nested sensors. Optionally compare a measured glazing alternative. Supply a sheet register for A3 plans. Use map_targets for measured workplanes. Preserve HOLD results."""
         return invoke(
             "bsa.moosas_daylight.run",
             local(source),
@@ -29,6 +30,7 @@ def register(server, host: Session):
             frame=frame,
             compare=local(compare) if compare is not None else None,
             epw=local(epw) if epw is not None else None,
+            map_targets=map_targets,
             sheet=local(sheet) if sheet is not None else None,
         )
 
@@ -41,9 +43,10 @@ def register(server, host: Session):
         run_dir: str,
         compare: str | None = None,
         epw: str | None = None,
+        map_targets: list[str] | None = None,
         sheet: str | None = None,
     ) -> dict[str, Any]:
-        """Regenerate daylight scenes, sensors and traces from the original sources and check saved evidence. Repeat the sheet register to verify the drawings."""
+        """Regenerate daylight scenes, sensors and traces from the original sources and check saved evidence. Repeat sheet and map_targets to check all exports."""
         return invoke(
             "bsa.moosas_daylight.verify",
             local(source),
@@ -53,6 +56,7 @@ def register(server, host: Session):
             frame=frame,
             compare=local(compare) if compare is not None else None,
             epw=local(epw) if epw is not None else None,
+            map_targets=map_targets,
             sheet=local(sheet) if sheet is not None else None,
         )
 
@@ -65,8 +69,9 @@ def register(server, host: Session):
         out: str,
         compare: str | None = None,
         epw: str | None = None,
+        map_targets: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Compute and independently check fixed-state daylight for two workplane grids and 8760 local hours. Optionally compare matching net glazing. Keep HOLD results."""
+        """Compute and independently check fixed-state daylight for two workplane grids and 8760 local hours. Optionally compare matching net glazing. Use map_targets to export measured workplanes. Keep HOLD results."""
         return invoke(
             "bsa.daylight_year.run",
             local(source),
@@ -76,6 +81,7 @@ def register(server, host: Session):
             frame=frame,
             compare=local(compare) if compare is not None else None,
             epw=local(epw) if epw is not None else None,
+            map_targets=map_targets,
         )
 
     @server.tool(annotations=READ)
@@ -87,8 +93,9 @@ def register(server, host: Session):
         run_dir: str,
         compare: str | None = None,
         epw: str | None = None,
+        map_targets: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Rerun the saved annual sunlight and illuminance study from its original inputs and compare all evidence. Supply the original alternative when applicable."""
+        """Rerun the saved annual sunlight and illuminance study from its original inputs and compare all evidence. Repeat the original alternative and map_targets when applicable."""
         return invoke(
             "bsa.daylight_year.verify",
             local(source),
@@ -98,4 +105,5 @@ def register(server, host: Session):
             frame=frame,
             compare=local(compare) if compare is not None else None,
             epw=local(epw) if epw is not None else None,
+            map_targets=map_targets,
         )

@@ -2,7 +2,13 @@
 
 from dataclasses import dataclass
 
-from . import daylight_cases, daylight_precision, moosas_inputs, moosas_runtime
+from . import (
+    daylight_cases,
+    daylight_precision,
+    moosas_inputs,
+    moosas_runtime,
+    result_maps,
+)
 from .annual_daylight import comparison, tables
 from .exchange_files import record, write_or_check
 from .exchange_session import directory
@@ -72,11 +78,14 @@ class Profile:
         return dict(cases=cases, comparison=self.pair, status=status)
 
 
-def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, verify):
+def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, map_targets, verify):
     root = directory(out, verify)
     case = moosas_inputs.document(scenario)
     path, digest, options = moosas_inputs.document(settings, "annual daylight")
     first, second = profiles.split(options)
+    selected = result_maps.targets(map_targets)
+    if selected and case[2].get("glazing_source") != "model":
+        raise ValueError("Maps require measured model glazing")
 
     def calculate(config):
         models, results, changed, weather = daylight_cases.solve(
@@ -122,17 +131,43 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, ver
         limitations=LIMITS,
         design_accepted=False,
     )
+    if selected:
+        from .result_maps import daylight
+
+        result = check if second else main
+        summary["maps"] = daylight.issue(
+            root,
+            result.models,
+            result.results,
+            summary,
+            files,
+            selected,
+            verify,
+            year=second or first,
+            prefix="check/" if second else "",
+        )
     record(root, "daylight-year.json", dict(**summary, files=files), verify)
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "daylight-year.json"]))
 
 
-def run(source, scenario, settings, out, *, frame, compare=None, epw=None, blender=None):
+def run(source, scenario, settings, out, *, frame, compare=None, epw=None, blender=None, map_targets=None):
     return _audit(
-        source, scenario, settings, out, frame=frame, compare=compare, epw=epw, blender=blender, verify=False
+        source,
+        scenario,
+        settings,
+        out,
+        frame=frame,
+        compare=compare,
+        epw=epw,
+        blender=blender,
+        map_targets=map_targets,
+        verify=False,
     )
 
 
-def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None, blender=None):
+def verify(
+    source, scenario, settings, run_dir, *, frame, compare=None, epw=None, blender=None, map_targets=None
+):
     return _audit(
         source,
         scenario,
@@ -142,5 +177,6 @@ def verify(source, scenario, settings, run_dir, *, frame, compare=None, epw=None
         compare=compare,
         epw=epw,
         blender=blender,
+        map_targets=map_targets,
         verify=True,
     )

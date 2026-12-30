@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/KLEGB/MOOSAS-Sketchup",
+  "commit": "1a593f8d4a9a61864865173e470dbc40c20e4731",
+  "license": "MIT",
+  "notice": "palette.LICENSE",
+  "files": {
+    "skp/src/MoosasDayligt.rb": "a84553d1c68ac9535caca1c9ecdd18cfda6ce2084e5ab3e6c8e8acf715c3180b",
+    "LICENSE": "e82f2ff21a6295dff1c1423a0c7a4862454e953fe1eaffb5180a683083fbb9d4"
+  },
+  "source": "MoosasDaylight.result_color, lines 207-214",
+  "changes": [
+    "Translated the clamping and two interpolation ranges to Python with integer truncation as in Ruby.",
+    "Return RGB components instead of a desktop colour object. Reject nonfinite data or invalid display ranges.",
+    "Keep the 15 percent overcast scale. BSA defines separate annual display ranges. Values in the measured record remain unclipped."
+  ]
+}

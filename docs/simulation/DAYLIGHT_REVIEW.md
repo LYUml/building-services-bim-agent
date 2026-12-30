@@ -6,6 +6,9 @@ reached Radiance, repeat the native sensors with more rays, then compare
 two clipped grids over the same measured floor. All readings refer to
 horizontal illuminance in lux.
 
+Use [interactive maps](DAYLIGHT_MAPS.md) to link these measurements to
+individual faces in SketchUp or inspect them offline in a browser.
+
 ## Run and repeat
 
 Use the [exchange setup](../bim/MODEL_EXCHANGE.md) and the

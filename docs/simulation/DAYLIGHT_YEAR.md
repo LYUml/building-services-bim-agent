@@ -5,6 +5,9 @@ The sample asks whether moving an east window by 125 mm helps an
 fraction of floor receiving the target illuminance disappears at
 higher sampling. Local changes remain important.
 
+Add [interactive maps](DAYLIGHT_MAPS.md) to inspect each sensor's daylight
+autonomy and hours of direct exposure in a browser or in a reopened SKP.
+
 ## Start with the saved model
 
 Use the [exchange installation](../bim/MODEL_EXCHANGE.md) and the

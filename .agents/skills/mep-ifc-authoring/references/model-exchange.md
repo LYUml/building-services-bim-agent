@@ -151,6 +151,13 @@ inputs. Check both grids and any additional `check_profile`. Retain
 weather alerts and inspect changed classifications even when total
 areas match. This is a fixed optical state. Do not infer electric savings.
 
+For an [interactive daylight map](../../../../docs/simulation/DAYLIGHT_MAPS.md)
+use `map_targets=["exchange"]` or `["sketchup"]` on either pair of tools.
+Repeat the same targets when verifying. Use measured net glazing. Check
+the final profile, clipped count, raw readings and status before sharing
+`maps/index.html` with its data. Compare persistent IDs only within their
+own saved SKP. These are room studies. Keep the original services model.
+
 ## From measured panes to drawings
 
 Use `bsa_create_glazing_set` with a saved `source`, verified `frame`, a new

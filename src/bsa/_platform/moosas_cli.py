@@ -26,7 +26,12 @@ def configure(sub):
     annual_light = actions.add_parser(
         "daylight-year", help="Compare fixed-state annual illuminance and exposure"
     )
+    from .result_maps import TARGETS
+
     for command in (daylight, annual_light):
+        command.add_argument(
+            "--map-to", nargs="+", choices=TARGETS, help="Export and reopen measured workplane results"
+        )
         command.add_argument("--settings", type=Path, required=True, help="Daylight settings JSON")
         command.add_argument("--compare", type=Path, help="An alternative model with the same room and panes")
     daylight.add_argument(
@@ -66,6 +71,7 @@ def dispatch(args):
             epw=args.epw,
             blender=args.blender,
             compare=args.compare,
+            map_targets=args.map_to,
             **extra,
         )
         print(json.dumps(report, indent=2))

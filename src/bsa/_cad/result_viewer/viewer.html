@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BSA · Daylight review</title>
+<style>/*THEME*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">BSA</span><span data-t="product"></span></div>
+  <div class="right"><button id="lang"></button><button id="print" data-t="print"></button></div>
+</header>
+<main>
+  <div class="intro">
+    <section><p class="kicker" id="room"></p><h1 data-t="title"></h1><p id="assumptions"></p></section>
+    <aside><strong id="status"></strong><p id="scope"></p></aside>
+  </div>
+  <div class="bar"><div class="buttons" id="metrics"></div><div class="buttons" id="cases"></div></div>
+  <article>
+    <div class="drawing">
+      <div class="plot-head"><span id="name"></span><span id="plane"></span></div>
+      <svg viewBox="0 0 800 504" id="plan" role="group" tabindex="0" aria-label="Measured workplane"></svg>
+      <div id="scale"><div id="ramp"></div><div id="ticks"></div></div>
+      <p class="caption" id="scale-caption"></p>
+    </div>
+    <div class="panel">
+      <div class="values">
+        <p class="kicker" data-t="mean"></p><div class="big" id="mean"></div>
+        <p id="test"></p>
+        <div id="limits"><button id="min"></button><button id="max"></button></div>
+      </div>
+      <div class="probe">
+        <div class="sensor"><span class="kicker" data-t="sensor"></span><button type="button" id="unlock"></button></div>
+        <div id="sensor"></div><strong id="reading"></strong><div id="other"></div>
+        <dl id="detail"></dl>
+      </div>
+    </div>
+  </article>
+  <p id="hint" data-t="hint"></p>
+  <footer><div><p id="source"></p><p id="notes"></p></div><div class="right" id="downloads"></div></footer>
+</main>
+<script type="application/json" id="records">/*PAYLOAD*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

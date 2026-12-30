@@ -13,22 +13,22 @@ IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 ZERO = (0.0, 0.0, 0.0)
 
 
-def tag(api, group, data, *, model=False):
+def tag(api, group, data, *, model=False, dictionary_name=DICTIONARY):
     owner, ref = ("Model", group) if model else ("Entity", api.cast("GroupToEntity", group))
-    dictionary = api.ref(owner + "GetAttributeDictionary", ref, DICTIONARY)
+    dictionary = api.ref(owner + "GetAttributeDictionary", ref, dictionary_name)
     value = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False, ensure_ascii=False)
     with api.owned("TypedValue") as typed:
         api.call("TypedValueSetString", typed, value.encode())
         api.call("AttributeDictionarySetValue", dictionary, KEY, typed)
 
 
-def record(api, group, *, model=False, kind="Group"):
+def record(api, group, *, model=False, kind="Group", dictionary_name=DICTIONARY):
     from ...readback.codec import parse_json
 
     owner, ref = ("Model", group) if model else ("Entity", api.cast(kind + "ToEntity", group))
     # Getting a nonexistent dictionary by name would create it in the open model.
     for d in api.collect(ref, owner, "AttributeDictionaries"):
-        if api.text("AttributeDictionaryGetName", d) == DICTIONARY.decode():
+        if api.text("AttributeDictionaryGetName", d) == dictionary_name.decode():
             with api.owned("TypedValue") as typed:
                 api.call("AttributeDictionaryGetValue", d, KEY, byref(typed))
                 data = parse_json(api.text("TypedValueGetString", typed))
