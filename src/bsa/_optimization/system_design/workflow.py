@@ -65,6 +65,7 @@ def _status(result, coverage, verify):
 
 
 def execute(problem, files, sources, root, *, workers, verify, radiance_bin):
+    viewer = report.snapshot()
     _settings(problem, files, workers, radiance_bin)
     manifest = root / "manifest.json"
     if verify:
@@ -110,7 +111,8 @@ def execute(problem, files, sources, root, *, workers, verify, radiance_bin):
         if annual.occupied:
             coverage["coordination"] = annual.occupied.finish(root, verify)
     evidence.record(root / "coverage.json", coverage, verify)
-    evidence.write(root / "report.html", report.render(domain, result, costs, coverage), verify)
+    page = report.render(domain, result, costs, coverage, viewer=viewer)
+    evidence.write(root / "report.html", page, verify)
     _same({k: file_hash(v) for k, v in files.items()}, sources, "distribution input during study")
     actual = dict(inputs=sources, artifacts=_manifest(root))
     if verify:

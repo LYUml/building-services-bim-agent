@@ -38,8 +38,30 @@ def _rows(ledger):
     return dict(metrics=metrics, choices=choices, reasons=list(failures), rows=rows)
 
 
-def render(domain, ledger, costs, coverage):
-    root = Path(__file__).parent
+_ROOT = Path(__file__).parent
+_ACCESS = "/* access extension */"
+_DATA = "<!-- design -->"
+
+
+def snapshot() -> tuple[str, str]:
+    """Freeze the offline viewer before any long-running simulation."""
+    def source(name, *slots):
+        text = (_ROOT / name).read_text(encoding="utf8")
+        if not text.strip():
+            raise ValueError(f"Empty distribution viewer resource: {name}")
+        for slot in slots:
+            if text.count(slot) != 1:
+                raise ValueError(f"Expected exactly one {slot} in {name}")
+        return text
+
+    html = source("viewer.html", "/* style */", "/* viewer */", _DATA)
+    html = html.replace("/* style */", source("theme.css"))
+    script = source("plan.js") + "\n" + source("app.js", _ACCESS)
+    return html.replace("/* viewer */", script), source("access.js")
+
+
+def render(domain, ledger, costs, coverage, *, viewer=None):
+    html, extension = snapshot() if viewer is None else viewer
     data = dict(
         **_grid(domain.grid.site), **_paths(domain.routes), **_rows(ledger),
         coverage=coverage, prices=domain.book.book, costs=costs, policy=ledger["policy"],
@@ -48,11 +70,5 @@ def render(domain, ledger, costs, coverage):
     )
     encoded = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True)
 
-    def source(name):
-        return (root / name).read_text(encoding="utf8")
-
-    html = source("viewer.html").replace("/* style */", source("theme.css"))
-    access = source("access.js") if coverage.get("coordination", {}).get("service_access") else ""
-    script = source("app.js").replace("/* access extension */", access)
-    html = html.replace("/* viewer */", source("plan.js") + "\n" + script)
-    return html.replace("<!-- design -->", encoded.replace("<", r"\u003c")).encode("utf8")
+    access = extension if coverage.get("coordination", {}).get("service_access") else ""
+    return html.replace(_ACCESS, access).replace(_DATA, encoded.replace("<", r"\u003c")).encode("utf8")

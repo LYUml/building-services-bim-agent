@@ -114,3 +114,40 @@ def test_escaped_quantities_and_strict_table_shape(host):
     assert path.read_text(encoding="utf-8-sig").splitlines() == ["name,cost", "'  =formula,-2", "'@id,0"]
     with pytest.raises(ValueError, match="Inconsistent"):
         evidence.table(host / "bad.csv", [dict(name="X"), dict(other="X")], False)
+
+@pytest.mark.parametrize("access", [False, True])
+def test_distribution_viewer_pinned_per_execution(host, monkeypatch, access):
+    from bsa.system_design import report, workflow
+
+    p = _short(host)
+    p["routing"].update(max_sources=1, max_rooms_per_source=2)
+    path, out = host / "blocked.json", host / "empty"
+    dump_json(path, p)
+    assets = ("viewer.html", "theme.css", "plan.js", "app.js", "access.js")
+    original = report._ROOT
+    monkeypatch.setattr(report, "_ROOT", host)
+    coverage = workflow._coverage
+
+    def during_run(*args):
+        for name in assets:
+            (host / name).write_text("changed", encoding="utf8")
+        data = coverage(*args)
+        if access:
+            data["coordination"] = {"service_access": {"assessed": True}}
+        return data
+
+    monkeypatch.setattr(workflow, "_coverage", during_run)
+    for action in (study.run, study.verify):
+        for name in assets:
+            shutil.copyfile(original / name, host / name)
+        action(path, out, model=host / "office.ifc")
+        html = (out / "report.html").read_text(encoding="utf8")
+        assert "/* access extension */" not in html
+        assert ((original / "access.js").read_text(encoding="utf8") in html) == access
+    with pytest.raises(ValueError, match="exactly one .* in viewer.html"):
+        report.snapshot()
+    for name in assets:
+        shutil.copyfile(original / name, host / name)
+    (host / "app.js").write_text("missing slot", encoding="utf8")
+    with pytest.raises(ValueError, match="exactly one .* in app.js"):
+        report.snapshot()
