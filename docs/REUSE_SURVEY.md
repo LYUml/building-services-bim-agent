@@ -5,6 +5,20 @@ capabilities BSA maintains and which need a host. The records below give the sou
 revision or hash, integration decision, checks run and limits of each result.
 See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
+## Drawing credits
+
+The README shows design studies for review. BSA added the services, annotations and analysis to the source geometry. Site conditions, equipment and installation still require verification.
+
+| Drawing | Source geometry |
+| --- | --- |
+| Mechanical floor and sales offices | Autodesk [Golden Nugget sample](../benchmarks/issued-revision/README.md) and [mechanical systems lesson](../benchmarks/floor-network/README.md) |
+| Office air distribution, exhaust and outdoor plant | [KIT IFC Examples](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples), Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT) |
+| Residential ductwork, system schematic and condensate sections | [SUM4Re](https://doi.org/10.5281/zenodo.23808860), Balado Frías et al. |
+| Apartment floor plans | [Swiss Dwellings v3](https://zenodo.org/records/7788422), Matthias Standfest et al. and Archilyse AG |
+| Daylight and equipment layouts | BSA daylight study and [equipment plan](evidence/hvac-drawing/sheet.pdf) |
+
+The SUM4Re and Swiss Dwellings models are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Performance optimization
 
 The [coordinated building search](optimization/BUILDING.md) combines
@@ -1318,7 +1332,7 @@ expects selected systems. None supplies the search graph for unconnected
 rooms with explicit door-head conditions. Preserve these specialised
 engines. Construct the new graph separately.
 
-The [Swiss Dwellings v3 data dictionary](https://zenodo.org/records/7788422)
+The Swiss Dwellings v3 data dictionary
 explains floor, unit, polygon and default height fields. Credit Matthias
 Standfest et al. and Archilyse AG under CC BY 4.0. Use the existing
 metric building extract in the external test area. Keep original geometry

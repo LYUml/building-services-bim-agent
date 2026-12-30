@@ -1,16 +1,13 @@
 # Building Services Agent (BSA)
 
+![Twelve engineering sheets with air distribution plans, sections, system diagrams, schedules and daylight analysis](docs/figures/showcase/drawings.png)
+
 I built this becuz my BIM course made me draw BIM models by hand and I hated it.
 
 BSA reads project briefs and building models, sizes equipment and produces drawings for HVAC, lighting, power and water systems.
 It reopens saved models to check geometry, connections and quantities.
 
-![M-101. Supply and extract ducts serving both wings of the KIT office floor](docs/figures/showcase/air-distribution.png)
-
-**M-101 · Air distribution** — Four air handling units serve 17 offices through 17 pairs of supply and extract terminals.
-The [nine A1 sheets](docs/figures/showcase/mechanical.pdf) include duct schematics, wall openings, condensate drains and controls. For design review only.
-
-Building model from [KIT IFC Examples](https://www.ifcwiki.org/index.php?title=KIT_IFC_Examples), Institute for Automation and Applied Informatics (IAI) / Karlsruhe Institute of Technology (KIT).
+[Office · 9 A1 sheets](docs/figures/showcase/mechanical.pdf) · [Housing · 13 A3 sheets](docs/figures/showcase/air-coordination.pdf) · [Drawing credits](docs/REUSE_SURVEY.md#drawing-credits)
 
 ## Optimization
 
