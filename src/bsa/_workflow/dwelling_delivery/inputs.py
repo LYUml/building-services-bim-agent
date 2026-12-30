@@ -79,7 +79,7 @@ class Inputs:
         summary = dict(
             scope=checks["scope"],
             metrics=result["metrics"],
-            units=metrics.UNITS,
+            units=engine.units,
             hours=checks["hours"],
             awake_room_hours=checks["awake_room_hours"],
             primary_pass=checks["primary_pass"],
@@ -91,6 +91,9 @@ class Inputs:
             "Annual design comparisons cover the served rooms and the specified weather only.",
             "Installed cooling is thermal capacity. Annual facility and HVAC electricity overlap.",
         )
+        if "outdoor_air" in checks:
+            summary["outdoor_air"] = checks["outdoor_air"]
+            notes += ("Mechanical intake electricity is included. Separate supply distribution is outside these recirculating room plans.",)
         documents = {"performance.json": dict(schema="bsa.room-performance/1", zones=records)}
         return Study(
             model,

@@ -30,6 +30,10 @@ def measure(model, brief):
             identifier(elem[field], field)
     levels = survey.prepare(model, brief)
     rooms = survey.flatten(levels)
+    if "_intake" in brief:
+        from .. import intake
+
+        intake.validate(brief["_intake"], rooms)
     areas = [e for e in model["elements"] if e["category"] == "area"]
     served = {r["id"] for r in rooms}
     scope = dict(

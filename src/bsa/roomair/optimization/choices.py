@@ -6,7 +6,7 @@ import json
 
 from bsa.readback.model import identifier, number
 
-from .. import design
+from .. import design, intake
 from . import zones
 
 SCHEMA = "bsa.roomair-options/1"
@@ -79,7 +79,7 @@ def validate(config):
     if (
         not isinstance(config, dict)
         or config.get("schema") != SCHEMA
-        or set(config) - zones.GROUP_FIELDS - {"group_options"}
+        or set(config) - zones.GROUP_FIELDS - {"group_options", "outdoor_air"}
         != {"schema", "source", "brief", "brief_sha256", "options", "baseline", "warning_policy"}
     ):
         raise ValueError("Expected explicit room-air optimization options")
@@ -90,6 +90,8 @@ def validate(config):
     if canonical_hash(brief) != config["brief_sha256"]:
         raise ValueError("The room-air brief has changed")
     _brief(brief)
+    if "outdoor_air" in config:
+        intake.validate(config["outdoor_air"])
     if not all(isinstance(d, dict) and set(d) == NAMES for d in (base, options)):
         raise ValueError("Provide heating, cooling and equipment choices")
     expected = dict(heating=brief["loads"]["heat_c"], cooling=brief["loads"]["cool_c"], equipment=0)
@@ -126,4 +128,6 @@ def resolve(config, candidate):
     brief["simulation"]["verify_setpoints"] = True
     design.validate(brief)
     zones.bind(config, candidate, brief)
+    if "outdoor_air" in config:
+        brief["_intake"] = copy.deepcopy(config["outdoor_air"])
     return brief, options["equipment"][candidate["equipment"]]

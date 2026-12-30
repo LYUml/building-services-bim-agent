@@ -310,6 +310,12 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
                     value,
                     k + " " + mode + " control",
                 )
+    intake = {}
+    if "_intake" in b:
+        from .intake.measure import review
+
+        intake["outdoor_air"], mechanical = review(con, b, result, val)
+        fans += mechanical
     equal(fans, hourly[3], "fan energy")
     equal(cooling, hourly[2], "coil cooling energy")
     steps = {}
@@ -332,6 +338,7 @@ def summary(con, rooms, rows, b, *, rating_points=None, detailed=False, emitter=
     return dict(
         meters=meters,
         **radiant,
+        **intake,
         **basis,
         **(dict(startup=start) if start else {}),
         **(dict(coil_steps=steps) if detailed else {}),
@@ -436,6 +443,10 @@ def replay_base(
     ]
     if [sha(v) for v in files] != expected:
         raise ValueError("Changed annual replay evidence")
+    if "_intake" in b:
+        from .intake.audit import check_idf
+
+        check_idf(model, b, rooms)
     diagnostics = completion.replay(folder, base, reviewed_warnings)
     extra = {"cooling": cooling} if cooling is not None else {}
     if ground is not None:
@@ -581,6 +592,10 @@ def annual(
         if detailed:
             text += coil_steps.requests(rooms)
         done = execute(out, epw, exe, text)
+        if "_intake" in settings:
+            from .intake.audit import check_idf
+
+            check_idf(out / "model.idf", settings, rooms)
         sql = out / "eplusout.sql"
         if sha(out / "climate.epw") != s["epw_sha256"]:
             raise ValueError("Changed weather")

@@ -15,6 +15,10 @@ def partitions(config):
 
 
 def validate(config, rooms):
+    if "outdoor_air" in config:
+        from .. import intake
+
+        intake.validate(config["outdoor_air"], rooms)
     for name, groups in partitions(config):
         _partition(name, groups, rooms)
 

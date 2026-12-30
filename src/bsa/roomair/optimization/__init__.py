@@ -30,7 +30,10 @@ class RoomAir:
 
     @property
     def units(self):
-        return metrics.UNITS.copy()
+        units = metrics.UNITS.copy()
+        if "outdoor_air" in self._config:
+            units["ventilation_fan_kwh"] = "kWh"
+        return units
 
     @property
     def variables(self):
@@ -65,6 +68,9 @@ class RoomAir:
             verify_setpoints=True,
             equipment_rank=rank,
         )
+        if "_intake" in brief:
+            source["zone_ids"] = self._identities
+            source["outdoor_air"] = brief["_intake"]
         for name, parameter in zones.SETPOINTS.items():
             if name + "_groups" in self._config:
                 source["zone_ids"] = self._identities

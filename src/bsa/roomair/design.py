@@ -10,7 +10,7 @@ from fluids.numerics import interp
 from bsa.field import spaces
 from bsa.field.design import files
 from .survey import prepare, flatten
-from . import capacity, placement, products
+from . import capacity, intake, placement, products
 from .placement import positions as positions
 from .setpoints import cooling as cooling, heating as heating
 
@@ -24,7 +24,7 @@ def duty(r, b, *, central_outdoor=False):
         + gl * params["glass"]
         + a * (r["base"] * params["base"] + r["roof"] * params["roof"])
     )
-    m = a * r["h"] * params["ach"] * params["rho"] / 3600
+    m = a * r["h"] * intake.background(b, r.get("key")) * params["rho"] / 3600
     ua += m * params["cp"]
     sens = (
         ua * (params["hot_c"] - cooling(r, b))
@@ -34,6 +34,14 @@ def duty(r, b, *, central_outdoor=False):
     wet = a * params["latent_w_m2"] + m * params["latent_heat"] * params["delta_w"]
     heat = ua * (sizing_heat(r, b) - params["cold_c"])
     evidence = {}
+    if r.get("key") in b.get("_intake", {}).get("zones", {}):
+        if central_outdoor or "room_program" in b:
+            raise ValueError("Select one outdoor-air model per room")
+        gains = intake.design(b, r["key"], cooling(r, b), sizing_heat(r, b))
+        sens += gains["outdoor_sensible_w"]
+        wet += gains["outdoor_latent_w"]
+        heat += gains["outdoor_heating_w"]
+        evidence["outdoor_air"] = gains
     if "room_program" in b:
         from .program import design_gains, requirements
 

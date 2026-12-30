@@ -1299,3 +1299,18 @@ An independent building with a door, column and low obstruction retained
 its graph through JSON, IFC, SketchUp C API and Blender. Tests also caught
 a thin obstruction between nodes, altered schedules and changed identities.
 These tests establish individual geometric access only.
+
+## Mechanical intake in the room-air optimizer
+
+The [seven-zone intake study](energy/ROOMAIR_INTAKE.md) reuses BSA's room
+program ventilation writer, duty selection and annual meter reader. Reviewed
+the [airflow object reference](https://bigladdersoftware.com/epx/docs/25-1/input-output-reference/group-airflow.html),
+the installed 25.2 IDD and the corresponding EnergyPlus source for
+[flow density](https://github.com/NatLabRockies/EnergyPlus/blob/v25.2.0/src/EnergyPlus/ZoneEquipmentManager.cc#L5387-L5405),
+[intake fan electricity and heat](https://github.com/NatLabRockies/EnergyPlus/blob/v25.2.0/src/EnergyPlus/ZoneEquipmentManager.cc#L5552-L5586)
+and [defrost and crankcase end uses](https://github.com/NatLabRockies/EnergyPlus/blob/v25.2.0/src/EnergyPlus/DXCoils.cc#L5277-L5295).
+The engine stays external. The new input validation, design increments and
+IDF, SQL and hourly comparisons are local code. The four intake cases
+and original no-intake selection were independently replayed. Old model
+decks, source, plan, results and zone schedule matched byte for byte.
+The alternate air-speed check still flags one room in three intake cases.

@@ -90,6 +90,8 @@ def idf(
     rooms, design, b, site, shgc, targets=(), *, cooling=None, shared=None, ground=None
 ):
     config = b["simulation"]
+    from .intake import background, objects
+
     params = b["loads"]
     lines = []
 
@@ -261,7 +263,7 @@ def idf(
             "",
             "",
             "",
-            params["ach"],
+            background(b, k),
             1,
             0,
             0,
@@ -365,6 +367,10 @@ def idf(
         )
     if shared is not None:
         shared(put)
+    if "_intake" in b:
+        if shared is not None or "room_program" in b:
+            raise ValueError("Use a single outdoor-air model")
+        objects.append(put, b["_intake"], rooms)
     put("Output:SQLite", "SimpleAndTabular")
     if "control_study" in b or timed or config.get("verify_setpoints"):
         for mode in ("Heating", "Cooling"):

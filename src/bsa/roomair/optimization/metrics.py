@@ -108,6 +108,10 @@ def score(rooms, plan, annual, warning_policy):
         missed = screens.other_speeds(row)
         if missed:
             taps[k] = missed
+    if "outdoor_air" in case:
+        from ..intake.measure import records_with_intake
+
+        records_with_intake(records, plan["rooms"], case)
     warnings = case["warnings"]
     if warning_policy == "require_valid_coil_ranges":
         for warning in warnings:
@@ -142,4 +146,7 @@ def score(rooms, plan, annual, warning_policy):
     products = {r["key"]: r["product_screen"] for r in plan["rooms"] if "product_screen" in r}
     if products:
         details["product_screens"] = products
+    if "outdoor_air" in case:
+        metrics["ventilation_fan_kwh"] = case["outdoor_air"]["ventilation_fan_kwh"]
+        details["outdoor_air"] = case["outdoor_air"]
     return dict(metrics=metrics, failures=failures, details=details), records

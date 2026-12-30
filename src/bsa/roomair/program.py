@@ -8,6 +8,8 @@ See ventilation.LICENSE and ventilation-source.json. Other logic is BSA's.
 import math
 import re
 
+from .intake.objects import FLOW as FLOW, POWER as POWER
+
 
 def outdoor_air(area, volume, people, policy):
     """One zone per space. Return L/s by component as well as the specified method."""
@@ -168,14 +170,10 @@ def design_gains(room, b):
 
     p = requirements(room, b)
     loads = b["loads"]
-    mass = p["outdoor_lps"] * 0.001 * loads["rho"]
-    p["outdoor_sensible_w"] = mass * loads["cp"] * (
-        loads["hot_c"] - cooling(room, b)
-    ) + p.get("sizing_fan_w", p["fan_each_w"])
-    p["outdoor_latent_w"] = mass * loads["latent_heat"] * loads["delta_w"]
-    p["outdoor_heating_w"] = (
-        mass * loads["cp"] * (sizing_heat(room, b) - loads["cold_c"])
-    )
+    from .intake import additions
+
+    p.update(additions(loads, p["outdoor_lps"], p.get("sizing_fan_w", p["fan_each_w"]),
+                       cooling(room, b), sizing_heat(room, b)))
     return p
 
 
@@ -253,40 +251,12 @@ def objects(put, k, p):
         ):
             raise ValueError("Missing ventilation system")
         return
-    put(
-        "ZoneVentilation:DesignFlowRate",
-        k + "Outdoor",
-        k,
-        "Running" if "duty_periods" in p else "Occupied",
-        "Flow/Zone",
-        p["outdoor_lps"] / 1000,
-        "",
-        "",
-        "",
-        "Balanced",
-        p["fan_pa"],
-        p["fan_efficiency"],
-        1,
-        0,
-        0,
-        0,
-        -100,
-        "",
-        100,
-        "",
-        -100,
-        "",
-        -100,
-        "",
-        100,
-        "",
-        40,
-        "Standard",
-    )
+    from .intake.objects import ventilation
+
+    ventilation(put, k, "Running" if "duty_periods" in p else "Occupied",
+                "Balanced", p["outdoor_lps"], p["fan_pa"], p["fan_efficiency"])
 
 
-FLOW = "Zone Ventilation Standard Density Volume Flow Rate"
-POWER = "Zone Ventilation Fan Electricity Energy"
 SENSIBLE = "Other Equipment Convective Heating Energy"
 LATENT = "Other Equipment Latent Gain Energy"
 TITLE = "Occupied loads and outdoor air"
