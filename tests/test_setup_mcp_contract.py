@@ -16,6 +16,8 @@ def test_setup_catalogue_covers_only_reachable_operations():
     receipt = asyncio.run(runpy.run_path(str(script))["audit"]())
     tools = {v["name"]: v["worker_operations"] for v in receipt["tools"]}
     assert tools["bsa_deliver_hvac"] == ["bsa.plant.routed_delivery.run"]
+    assert tools["bsa_optimize_design"] == ["bsa.design_search_workflow.run"]
+    assert tools["bsa_verify_optimization"] == ["bsa.design_search_workflow.verify"]
     resources = receipt["resource_worker_operations"]
     assert resources["reference"] == ["bsa.reference_library.read"]
     routes = [*tools.values(), *resources.values()]
