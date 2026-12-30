@@ -249,3 +249,51 @@ class Rules(unittest.TestCase):
         self.assertIn("runtime cycle", reports.markdown(a, []))
         self.assertTrue(reports.inventory(a)["imports"])
         self.assertNotIn(str(ROOT), str(reports.inventory(a)))
+
+class SolverBoundary(unittest.TestCase):
+    def test_required_surface_exists_and_is_closed(self):
+        from scripts.bsa_architecture.solver import SURFACE
+
+        expected = {"bsa", "bsa.optimization", "bsa.design_inputs"} | {
+            "bsa.optimization." + key for key in ("search", "policy", "regret", "tradeoffs")
+        }
+        self.assertEqual(SURFACE, expected)
+        self.assertFalse(expected - sources.catalog(sources.files(ROOT, None)).keys())
+
+    def test_evaluator_can_use_domain_calculation_and_solver(self):
+        a = scan({
+            "_optimization/optimization/__init__.py": "from .search import solve",
+            "_optimization/optimization/search.py": "from .policy import validate",
+            "_optimization/optimization/policy.py": "from ..design_inputs import keys",
+            "_platform/design_inputs.py": "from math import isfinite",
+            "_optimization/optimization/evaluator.py": "from . import search\nfrom bsa import flow",
+            "_air/flow.py": "import math",
+        })
+        self.assertEqual(list(budget.check(a, set())), [])
+
+    def test_no_solver_escape_even_with_matching_budget(self):
+        package = "_optimization/optimization/"
+        for filename, code, expected in (
+            ("_platform/design_inputs.py", "def f():\n    import bsa.flow", "design_inputs -> bsa.flow"),
+            (package + "__init__.py", "import bsa.flow", "optimization -> bsa.flow"),
+            ("__init__.py", INIT + "\nimport ifcopenshell", "bsa -> ifcopenshell"),
+            (package + "policy.py", "from bsa import runner", "policy -> bsa.runner"),
+            (package + "regret.py", "import importlib\nimportlib.import_module('bsa.flow')", "regret -> bsa.flow"),
+            (package + "tradeoffs.py", "from typing import TYPE_CHECKING\nif TYPE_CHECKING: import bpy", "tradeoffs -> bpy"),
+            (package + "search.py", "import importlib\nimportlib.import_module(name)", "computed"),
+            (package + "search.py", "from . import helper", "search -> bsa.optimization.helper"),
+        ):
+            with self.subTest(filename=filename, code=code):
+                a = scan({
+                    package + "__init__.py": "",
+                    package + "search.py": "from .policy import validate",
+                    package + "policy.py": "from ..design_inputs import keys",
+                    package + "helper.py": "import bsa.flow",
+                    "_platform/design_inputs.py": "",
+                    "_air/flow.py": "",
+                    "_workflow/runner.py": "",
+                    filename: code,
+                })
+                problems = list(budget.check(a, set(a.debt), parent=set(a.debt)))
+                self.assertTrue(any("solver boundary" in p and expected in p and filename + ":" in p
+                                    for p in problems), problems)

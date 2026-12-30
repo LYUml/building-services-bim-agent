@@ -14,30 +14,17 @@ from bsa.spatial_review import bimcraft
 from . import window_heads
 from .geometry import rectangle
 
+from .sleeve_envelope import (
+    HALF as HALF,
+    BACK as BACK,
+    FRONT as FRONT,
+    reservation as reservation,
+    sleeve as sleeve,
+    sweep_face as sweep_face,
+)
+
 EPS = 1e-6
-HALF = 0.215
-BACK = -0.12
-FRONT = 0.70
 TITLE = "Facade access and proposed wall cuts"
-
-
-def sleeve(slot):
-    return rectangle(slot["anchor"], slot["along"], BACK, FRONT, HALF)
-
-
-def sweep_face(slot):
-    return rectangle(slot["anchor"], slot["along"], -0.20, FRONT + 0.15, HALF)
-
-
-def reservation(slot, size, cfg):
-    w, d, _ = size
-    return rectangle(
-        slot["anchor"],
-        slot["along"],
-        cfg["back_from_inner_face_m"] - 0.20,
-        slot["setback_m"] + d + cfg["discharge_m"],
-        w / 2 + cfg["access_side_m"],
-    )
 
 
 def chords(wall, slot):

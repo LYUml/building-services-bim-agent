@@ -10,7 +10,7 @@ from shapely.affinity import affine_transform
 
 from bsa.field import spaces
 from . import geometry as g
-from .facade import HALF
+from .sleeve_envelope import HALF
 
 MARGIN = 0.020
 EPS = 1e-5

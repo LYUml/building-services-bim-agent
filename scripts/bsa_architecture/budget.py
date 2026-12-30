@@ -5,7 +5,7 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 
-from . import sources
+from . import solver, sources
 from .analysis import Analysis
 
 PATH = Path("locks/architecture.json")
@@ -56,6 +56,7 @@ def previous(root, revision):
 
 def check(result, budget, *, parent=None, exact=True):
     """A deleted edge cannot pay for another edge or a new participant in an SCC."""
+    yield from solver.violations(result)
     for row in result.imports:
         if row.origin == "unresolved":
             yield f"{row.location(result.modules)}: unresolved internal import {row.target}"

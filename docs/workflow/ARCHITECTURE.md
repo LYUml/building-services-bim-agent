@@ -170,6 +170,29 @@ remained acyclic. A comparison of 9,844 serialized selection and chart
 results matched the previous code. Four seven-room annual intake cases
 also reproduced their saved results with EnergyPlus 25.2.
 
+### Reusable optimization kernel
+
+The import closure of `optimization.search`, `policy`, `regret`, `tradeoffs`
+and `design_inputs` is limited to those five modules, the two package
+initializers and the Python standard library. The independent check in
+`solver.py` stops at the first outside dependency, even for local and
+type imports, or a helper classified as engineering. Computed imports
+detected by the scanner also fail. Evaluators may consume both the kernel
+and discipline calculations. Pass metrics into the solver.
+
+The rule cannot be waived through the lock. The architecture job checks
+the expected module set and exercises bypass attempts. Push and pull
+request jobs compare the lock against their event base. For a manual
+run or an initial branch push with no base, CI uses the first parent
+when available. Changes to the checker, tests and workflow itself still
+require code review.
+
+At `a8133787`, moving the shared facade sleeve geometry and proposed
+maintenance envelope into `split_system.sleeve_envelope` removed the
+facade/transit cycle. Runtime groups fell from 19 to 18 and participating
+files from 283 to 281. Load cycles stayed at zero. The original
+`facade.sleeve` and `facade.reservation` interfaces remain available.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves
