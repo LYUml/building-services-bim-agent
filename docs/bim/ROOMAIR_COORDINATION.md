@@ -137,3 +137,81 @@ units. Reopening this alternative yielded 88 ports and 630 tested pairs.
 Both single-source examples had the same nearest physical gap of 202.15 mm.
 Joint allowances are separate from straight lengths. No field acceptance
 follows from the model check.
+
+## Reopen the six files and draw a coordination book
+
+Use the exchange or HVAC Setup profile. Select the original coordination
+folder containing `combined.ifc`, `combined.json`, `duties.json`,
+`coordination.json`, `clearance.csv` and `sleeves.csv`. Keep the drawings
+in a separate directory. The example commands assume a project under
+`runs`. For an external project set `BSA_PROJECT_ROOT` and use the
+appropriate project paths.
+
+```sh
+bsa readback coordination runs/selected/coordinated --sheet examples/routing-site/swiss-coordination-sheet.json --solids --out runs/air-book
+bsa readback coordination runs/selected/coordinated --sheet examples/routing-site/swiss-coordination-sheet.json --solids --verify runs/air-book
+```
+
+The [example register](../../examples/routing-site/swiss-coordination-sheet.json)
+applies only to frame `swiss-14870-39204`. For another project, supply its
+own register or omit `--sheet`. The drawing number is a short prefix.
+Use the same options for verification. The optional `--solids` switch uses
+the pinned clash extra supplied by the exchange profile. The typed tools
+are `bsa_create_coordination_book(source, out, sheet, solids)` and
+`bsa_verify_coordination_book(source, run_dir, sheet, solids)`.
+
+| Sheet | Review task |
+| --- | --- |
+| M-001 | Select a sheet. Check the source digest, failed checks and unverified requirements. |
+| M-101 | Compare the measured building and service locations. Select a room to open its access review. |
+| M-102 | Trace each flow arrow and separate bore from outside reserve. Select a penetration label to open the local section. |
+| M-201 onwards | Read straight lengths between faces and locate the measured terminals. |
+| M-301 onwards | Check the measured gross wall and door projection at each proposed cut in plan and section. |
+| M-401 onwards | Compare the two panel arrangements, room-edge margins and obstruction marks for a unit. |
+
+The A3 PDF set is `drawings.pdf`. Each page has an editable DXF, its
+own vector PDF and a source drawing document. Use `ducts.csv` for the two
+end coordinates of every outdoor-air segment and `access.csv` for the
+individual panel outcomes. `review.json` binds these files to the original
+six hashes. It records the IFC evidence, independent native axis checks
+on both plans, measured opening geometry, service volumes and holds.
+
+The coordination reader checks a measured floor with five-member room
+circuits, horizontal supply runs, port-bounded fittings and single feeds
+per tree. It checks the entire allocation against the independent flow
+schedule. At each wall it measures the intersections again and independently
+searches the largest centred strip covered by the door projection. It
+never assumes that the wall above a door is open. The current A3 layout
+fits up to nine room circuits, six outside-air terminals and eighteen
+sheets per issue. It stops if the labels cannot fit.
+
+A successful replay can return **HOLD**. It means the evidence agrees
+and a conflict or missing service provision remains. **REVIEW** still
+requires site confirmation. A source and its hashes are supplied together.
+This check alone cannot establish source authenticity, an annual optimum,
+commercial availability, fabrication fit or native DWG acceptance.
+
+### Measured cross-check
+
+Eight storey packages covered 4,380 cross-system pairs. The optional
+solid check reconstructed boxes from the native IFC triangulation and
+the declared square prisms from native placements. Every gap classification
+agreed, including the seven overlaps in the control. The largest observed
+distance difference was below 1e-12 m. An unobstructed and an obstructed
+single-source case were issued and verified through CLI and MCP. The two
+13-page sets each contained 54 internal links. Independent rendering
+matched every bound page to the corresponding individual plot. The
+obstructed case retained the Z002 panel finding. The six source files
+were unchanged. Run `tests/test_coordination_book.py` for synthetic tests
+including changed IFC, duty, opening, schedule, DXF and PDF evidence.
+
+### Drawing references
+
+The layout follows conventions reviewed in the
+[Montana State University Renne Library mechanical plan, M101](https://www.montana.edu/pdc/documents_old/bid/18-2093%20Renne%20Library%20134%20Remodel%20Bid%20Documents%20Full%20Set%2024X36.pdf#page=10)
+and the [University of Florida M201 plan](https://procurement.ufl.edu/wp-content/uploads/2018/05/ITB18KO-131_Addendum_1.pdf#page=16).
+The building underlay, duct outlines, air quantities, detail references
+and keyed notes are drawn from the project measurements. The
+[Hong Kong ArchSD building services general specification](https://www.archsd.gov.hk/media/publications-publicity/general-specification-for-building-serivces/BSGS%202022%20Edition_wCorr%20GSBS03-2022%20%28Oct24%29.pdf#page=57)
+informed the review of scales, levels and clearances. These references do
+not establish regulatory compliance for a Swiss dwelling.

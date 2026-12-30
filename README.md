@@ -330,6 +330,9 @@ with and without new penetrations before optimising the network.
 Pass `--occupied existing.json` to reserve measured equipment and runs.
 [Coordinate the selected supply in IFC](docs/bim/ROOMAIR_COORDINATION.md)
 with the room circuits, measure separations and review proposed wall sleeves.
+[Draw the coordinated A3 set](docs/bim/ROOMAIR_COORDINATION.md#reopen-the-six-files-and-draw-a-coordination-book)
+from the reopened IFC and schedules. Check openings in section and compare
+both access-panel arrangements for each room unit.
 [Bind outdoor duty to the annual study](docs/energy/ROOMAIR_INTAKE.md)
 to include fan electricity and the additional heating and cooling loads.
 

@@ -36,6 +36,7 @@ def configure(sub):
     _glazing(actions)
     _envelope(actions)
     _routing(actions)
+    _coordination(actions)
     catalogue = actions.add_parser("formats", help="List model formats and check installed dependencies")
     catalogue.add_argument("--blender", type=Path)
     for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
@@ -66,6 +67,16 @@ def configure(sub):
             parser.add_argument("run_dir", type=Path)
         else:
             parser.add_argument("--out", type=Path, required=True)
+
+
+def _coordination(actions):
+    cmd = actions.add_parser("coordination", help="Reopen a coordinated air-services IFC and issue a separate linked A3 set")
+    cmd.add_argument("source", type=Path, help="Directory containing the six coordination files")
+    cmd.add_argument("--sheet", type=Path, help="Project register with a drawing prefix")
+    cmd.add_argument("--solids", action="store_true", help="Also check native 3D separations with the pinned clash extra")
+    output = cmd.add_mutually_exclusive_group(required=True)
+    output.add_argument("--out", type=Path, help="Fresh project folder separate from the source")
+    output.add_argument("--verify", type=Path, help="Independently reconstruct and check a saved drawing set")
 
 
 def _routing(actions):
@@ -172,6 +183,13 @@ def dispatch(args):
         )
         print(json.dumps(result, indent=2))
         return 0 if result["complete"] else 2
+    if args.readback_command == "coordination":
+        from . import coordination_book
+
+        operation = coordination_book.verify if args.verify else coordination_book.run
+        result = operation(args.source, args.verify or args.out, sheet=args.sheet, solids=args.solids)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0
     if args.readback_command == "routing-site":
         from . import routing_review
 

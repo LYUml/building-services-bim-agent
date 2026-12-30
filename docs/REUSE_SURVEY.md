@@ -1400,3 +1400,16 @@ at the same left-hand access opening. A fourth cleared both hands.
 The original six-file issues replayed unchanged, including the seven
 overlaps in the control. A synthetic pair of rooms exercises this
 distinction without the private study output.
+
+## Coordinated air-service drawing set
+
+[RoomAir coordination](bim/ROOMAIR_COORDINATION.md#drawing-references) records
+the mechanical plans and ArchSD drawing conventions reviewed for this set.
+Reuse the pinned IfcOpenShell 0.8.5 and Manifold3D 3.5.4 adapters, ezdxf 1.4.5,
+the existing sheet templates and PDF assembly. Keep service access, native
+IFC solids, sheet layout and linked output in separate modules. The label
+layout is shared with model plans through a compatible import. No external
+drawing geometry or source code was copied. Eight reopened packages agreed
+on 4,380 clearance comparisons. Two measured cases each produced thirteen
+A3 sheets and 54 verified links through CLI and MCP. The first retained a
+blocked access panel. These are coordination reviews pending site checks.

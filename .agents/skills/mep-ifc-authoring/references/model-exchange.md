@@ -112,6 +112,22 @@ with and without new penetrations. Inspect `connections.csv` and
 heights in the report. The graph contains alternatives. It has no selected
 network, verified equipment fit or permission to penetrate a wall.
 
+## Review a combined air-services floor
+
+When the selected floor has a six-file coordination issue, keep the
+original folder intact. Use `bsa_create_coordination_book` with that
+folder as `source` and a separate `out`. A project `sheet` may set a
+drawing prefix, project and documented north. Enable `solids` when the
+clash extra is installed. Supply the same options to
+`bsa_verify_coordination_book` with `run_dir`.
+
+Check the [combined floor guide](../../../../docs/bim/ROOMAIR_COORDINATION.md).
+Distinguish outside air from room recirculation. Check the A and B access
+panels for both possible hands. A measured gap between equipment does
+not prove that a panel can be removed. Report any HOLD with the affected
+zone, hand, panel and object. Review the true-length wall cuts and leave
+approval and site sign-off open.
+
 ## Prepare the sheet
 
 Use `bsa_create_model_plan` for a single-storey supply plan. Provide the
