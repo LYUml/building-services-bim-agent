@@ -1363,3 +1363,16 @@ absolute difference was below 1e-12 m. All seven overlaps in the control
 remained visible. No EXPRESS findings arose on these files. No library
 source was copied. CLI and MCP also cross-replayed the reserved graph with
 35 L/s and a separate 1.5 kW unit regression using synthetic power duties.
+
+## Ceiling access during supply selection
+
+[Service hand review](bim/ROOMAIR_COORDINATION.md#check-access-before-ranking-a-route)
+reuses the source-bound Samsung provisions, installation panel checks,
+local section plane and measured service envelope geometry. The model
+reader now owns the supply-tree check and common schedule columns.
+Table serialization has no drawing dependency. No external code or
+catalogue was added. Three unblocked network examples had an obstruction
+at the same left-hand access opening. A fourth cleared both hands.
+The original six-file issues replayed unchanged, including the seven
+overlaps in the control. A synthetic pair of rooms exercises this
+distinction without the private study output.

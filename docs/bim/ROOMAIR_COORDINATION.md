@@ -96,3 +96,44 @@ rebuilt equipment from tessellated IFC bodies and checked the declared
 reservations with 3D solids for all 2,070 pairs. All classifications agreed.
 The sample still requires confirmation of ceiling and plenum heights,
 supports, service access, equipment details and every proposed wall opening.
+
+## Check access before ranking a route
+
+```python
+from bsa.roomair.coordination import service_access
+
+result = service_access(occ, supply_model)
+print(result["conflicts"], result["zones"])
+```
+
+Use the same occupancy and supply model as `interferences`. The check
+caches panel geometry and individual supply envelopes per occupancy.
+Results are separate from the six issued files. Each zone has an
+`assessed` flag and a list of `clear_hands`. Choose either a conservative
+`both_hands_clear` policy or a documented site hand in each room. A true
+`any_hand_each_room` alone does not establish which hand can be installed.
+Unknown service provisions remain unresolved. The check does not choose
+a connection hand or impose a manufacturer-independent access allowance.
+
+The [AC026 study](../energy/LOW_STATIC.md) assumes a plasterboard ceiling
+with less than 0.5 m inside height for this screen. The
+[installation manual, page 7](https://wellair.dk/wp-content/uploads/2024/04/cac-slim-duct-installationsmanual.pdf#page=7)
+distinguishes this case from a deeper ceiling and removable tiles.
+[Page 10](https://wellair.dk/wp-content/uploads/2024/04/cac-slim-duct-installationsmanual.pdf#page=10)
+identifies the product geometry. The screen tests the 440 by 1,000 mm
+A panel and the 440 by 500 mm B panel on each side separately. Face the
+supply terminal from the indoor unit to identify left and right.
+The vertical screen extends from the allocation underside to the assumed
+centred casing top. Positive vertical overlap and more than 0.01 square mm
+of common plan area flag an obstruction. There is no extra access buffer.
+The ceiling construction and actual service hand both remain unverified.
+
+The original single, double and triple source examples in the annual study
+cleared 510, 600 and 570 cross-system pairs. All three still blocked the
+left B panel in Z002 with fitting reserve `J-n012_006`. The right option
+remained open. A separate single-source routing changed measured supply
+straight lengths from 7.80 to 8.20 m and cleared both options for all six
+units. Reopening this alternative yielded 88 ports and 630 tested pairs.
+Both single-source examples had the same nearest physical gap of 202.15 mm.
+Joint allowances are separate from straight lengths. No field acceptance
+follows from the model check.

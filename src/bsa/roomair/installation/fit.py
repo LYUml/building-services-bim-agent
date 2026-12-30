@@ -5,12 +5,15 @@ from shapely import Point
 from . import catalogue
 
 
+def obstructs(part, shape, low, high):
+    """Positive height overlap and more than 0.01 square mm in plan."""
+    return high > part.bottom and low < part.top and shape.intersection(part.footprint).area > 1e-8
+
+
 def overlaps(scene, shape, low, high, exclude):
     rows = []
     for part in (*scene.fabric, *scene.allocations.values()):
-        if part.uid in exclude or high <= part.bottom or low >= part.top:
-            continue
-        if shape.intersection(part.footprint).area > 1e-8:
+        if part.uid not in exclude and obstructs(part, shape, low, high):
             rows.append(part.uid)
     return sorted(rows)
 

@@ -158,7 +158,6 @@
       "bsa.plant.routed_seasons": ["bsa.plant.bank_sheet"],
       "bsa.product_ports": ["bsa.cad_intake", "bsa.cad_passage"],
       "bsa.pump_electrical": ["bsa.cad_overlay"],
-      "bsa.roomair.coordination.inspection": ["bsa.sheet_templates.schedule_csv"],
       "bsa.source_network_tag_pipeline": ["bsa.source_network_tags"],
       "bsa.source_network_tag_review": ["bsa.route_annotations", "bsa.source_network_tags", "bsa.view_tags"],
       "bsa.spatial_review.review": ["bsa.roomair.sheet", "bsa.split_system.detail", "bsa.split_system.outdoor_sheets", "bsa.split_system.schematic", "bsa.split_system.sheet_sets"],

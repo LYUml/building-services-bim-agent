@@ -1,7 +1,7 @@
 """Screen measured room-air and proposed supply assets in one survey frame."""
 
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from math import dist
 from types import MappingProxyType
 from typing import Callable
@@ -10,12 +10,14 @@ from bsa.readback.model import number, point
 
 from ..optimization import choices, zones
 from ..projection import Storey, storeys
+from . import maintenance
 from .bodies import TOL, body
 from .delivery import issue
 from .distance import index, interferences
+from .maintenance import service_access
 from .scope import Scope, check_plan, measure
 
-__all__ = ["Occupancy", "occupancy", "interferences", "filter_site", "issue"]
+__all__ = ["Occupancy", "occupancy", "interferences", "filter_site", "issue", "service_access"]
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,10 @@ class Occupancy:
     fixed: dict
     shape: Callable = field(repr=False)
     query: Callable = field(repr=False)
+
+    @cached_property
+    def access_index(self):
+        return maintenance.index(self)
 
     @property
     def frame(self):

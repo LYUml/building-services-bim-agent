@@ -302,3 +302,41 @@ def test_occupied_electrical_duties_keep_their_units_through_review(work):
     assert "electrical_kw" in rows and "flow_l_s" not in rows and "0.42" in rows
     with pytest.raises(ValueError, match="supply flow"):
         joint.occupancy(*args[:-1], load_json(root / "site.json"))
+
+def _slim(root):
+    source, _, _, _, site = _fixture(root)
+    config = load_json(workspace.ROOT / "examples/optimization/roomair-low-static.json")
+    config.pop("heating_groups", None)
+    config.pop("cooling_groups", None)
+    candidate = config["baseline"]
+    brief, rank = choices.resolve(config, candidate)
+    _, plan = planning.plan(source, brief, rank)
+    return joint.occupancy(source, config, candidate, plan, site)
+
+
+def test_service_hand_is_separate_from_physical_gap_and_cached_by_occupancy(work):
+    occ = _slim(work)
+    model = _supply(occ, feed=4.85, y=1.85)
+    assert not joint.interferences(occ, model)["failures"]
+    records = joint.service_access(occ, model)
+    assert not records["both_hands_clear"] and records["any_hand_each_room"]
+    assert records["zones"]["Z002"] == dict(assessed=True, clear_hands=["right"])
+    assert records["conflicts"] == [
+        dict(zone="Z002", hand="left", panel="B", inside_room=True, overlaps=["D", "s001"])
+    ]
+    assert not records["hand_confirmed"] and not records["ceiling_verified"]
+    assert not records["design_accepted"]
+    records["conflicts"].clear()
+    assert joint.service_access(occ, model)["conflicts"]
+    assert joint.service_access(occ, _supply(occ, y=1.85))["both_hands_clear"]
+    assert not joint.service_access(occ, _supply(occ, feed=4.85, y=1.65))["any_hand_each_room"]
+    with pytest.raises(ValueError, match="coordinates"):
+        joint.service_access(occ, replace(model, frame="another"))
+
+
+def test_unlisted_access_profile_never_passes_implicitly(work):
+    occ = joint.occupancy(*_fixture(work))
+    answer = joint.service_access(occ, _supply(occ, y=1.85))
+    assert not answer["both_hands_clear"] and not answer["any_hand_each_room"]
+    assert all(not z["assessed"] for z in answer["zones"].values())
+    assert all("no reviewed access profile" in x for x in answer["failures"])

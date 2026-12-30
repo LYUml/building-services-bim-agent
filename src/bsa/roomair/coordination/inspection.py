@@ -4,8 +4,8 @@ from dataclasses import replace
 from math import hypot
 
 from bsa import observed_air
+from bsa.readback.air_schedules import crossing_table, gap_table
 from bsa.readback.primitives import ensure_writable
-from bsa.sheet_templates.schedule_csv import csv_table
 
 from ..projection import audit
 from . import penetrations, systems
@@ -39,19 +39,7 @@ def _schedule(occ, moving, result):
             )
     if len(rows) != result["checks"] or abs(min(r["gap_m"] for r in rows) - result["minimum_gap_m"]) > TOL:
         raise ValueError("Incomplete measured clearances")
-    return csv_table(tuple(rows[0]), rows)
-
-
-def _crossing_rows(items):
-    for row in items:
-        yield dict(
-            **row,
-            entry_x_m=row["entry_m"][0],
-            entry_y_m=row["entry_m"][1],
-            exit_x_m=row["exit_m"][0],
-            exit_y_m=row["exit_m"][1],
-            z_m=row["entry_m"][2],
-        )
+    return gap_table(rows)
 
 
 def review(occ, source, model, brief):
@@ -79,10 +67,7 @@ def review(occ, source, model, brief):
     sleeves = penetrations.review(measured, supply)
     schedules = {
         "clearance.csv": _schedule(measured, supply, gaps),
-        "sleeves.csv": csv_table(
-            "duct wall opening_below entry_x_m entry_y_m exit_x_m exit_y_m z_m thickness_on_axis_m projected_clear_width_m door_head_clearance_m reserved_width_m approval".split(),
-            _crossing_rows(sleeves),
-        ),
+        "sleeves.csv": crossing_table(sleeves),
     }
     counts = dict(
         rooms=len(model.spaces),
