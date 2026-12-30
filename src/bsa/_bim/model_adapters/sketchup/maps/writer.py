@@ -3,10 +3,11 @@
 import ctypes as c
 from ctypes import byref
 
+from ... import result_layout as layout
 from .. import entities as ent
 from .. import mesh, scene
 from ..native import INCH, Count, Point, Ref
-from . import layout
+from . import ATTRIBUTES
 
 
 def _note(api, body, text, position, font):
@@ -71,7 +72,7 @@ def add(api, document, model, grid):
         return ref
 
     parent = container(layout.DATA, layout.group_name(field))
-    ent.tag(api, parent, field, dictionary_name=layout.ATTRIBUTES)
+    ent.tag(api, parent, field, dictionary_name=ATTRIBUTES)
     body = ent.items(api, parent)
     for row in grid["cells"]:
         group = _patch(api, body, layout.cell_name(row, field), row, paint(row))
@@ -79,7 +80,7 @@ def add(api, document, model, grid):
             api,
             group,
             {k: v for k, v in row.items() if k not in ("loops_m", "rgb")},
-            dictionary_name=layout.ATTRIBUTES,
+            dictionary_name=ATTRIBUTES,
         )
     for layer, items in ((layout.PANES, plan["panes"]), (layout.KEY, plan["key"])):
         body = ent.items(api, container(layer, layer))

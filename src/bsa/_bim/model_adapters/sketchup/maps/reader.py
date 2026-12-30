@@ -3,11 +3,12 @@
 import ctypes as c
 from ctypes import byref
 
+from ... import result_layout as layout
 from .. import entities as ent
 from .. import mesh, scene
 from ..coordinates import Pose
 from ..native import INCH, Point, Ref
-from . import layout
+from . import ATTRIBUTES
 
 
 def _visible(api, ref, kind="Group"):
@@ -112,13 +113,13 @@ def _find(api, document):
 def extract(api, document):
     layers = _find(api, document)
     group, body, pose = layers[layout.DATA]
-    field = ent.record(api, group, dictionary_name=layout.ATTRIBUTES)
+    field = ent.record(api, group, dictionary_name=ATTRIBUTES)
     if not field or api.text("GroupGetName", group) != layout.group_name(field):
         raise ValueError("Missing or relabelled result field")
     cells = []
     identities = {}
     for g in api.collect(body, "Entities", "Groups"):
-        values = ent.record(api, g, dictionary_name=layout.ATTRIBUTES)
+        values = ent.record(api, g, dictionary_name=ATTRIBUTES)
         if not values or api.text("GroupGetName", g) != layout.cell_name(values, field):
             raise ValueError("Missing or relabelled result on a sensor")
         cells.append(dict(**values, **_face(api, g, pose)))

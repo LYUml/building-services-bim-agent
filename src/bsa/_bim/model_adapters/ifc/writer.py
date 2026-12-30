@@ -36,12 +36,18 @@ def _units(m):
     return m.createIfcUnitAssignment([length, area, time, flow])
 
 
+def guid(frame, *parts):
+    from ifcopenshell.guid import compress
+
+    name = json.dumps(["BSA IFC4", frame, *parts], ensure_ascii=False, separators=(",", ":"))
+    return compress(uuid5(NAMESPACE_URL, name).hex)
+
+
 class Writer:
     def __init__(self, frame, count=0, panes=0):
         import ifcopenshell
 
         self.m = ifcopenshell.file(schema="IFC4")
-        self.compress = ifcopenshell.guid.compress
         self.frame = frame
         self.geom = Geometry(self.m)
         self.systems = defaultdict(list)
@@ -78,8 +84,7 @@ class Writer:
         self.aggregate(self.project, [self.building])
 
     def gid(self, *parts):
-        name = json.dumps(["BSA IFC4", self.frame, *parts], ensure_ascii=False, separators=(",", ":"))
-        return self.compress(uuid5(NAMESPACE_URL, name).hex)
+        return guid(self.frame, *parts)
 
     def aggregate(self, parent, objects):
         if objects:
@@ -200,12 +205,16 @@ class Writer:
             )
 
 
-def write(model, target, *, host):
-    if target.exists():
-        raise ValueError("Use a new IFC path")
+def projection(model):
     if version("ifcopenshell") != "0.8.5":
         raise ValueError("Pinned IfcOpenShell 0.8.5 required")
     index = ensure_writable(model)
     writer = Writer(model.frame, len(model.architecture), len(model.glazing))
     writer.build(model, index)
-    writer.m.write(str(target))
+    return writer
+
+
+def write(model, target, *, host):
+    if target.exists():
+        raise ValueError("Use a new IFC path")
+    projection(model).m.write(str(target))

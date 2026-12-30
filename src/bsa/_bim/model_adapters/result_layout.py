@@ -1,11 +1,11 @@
 """Scaled model-space key outside the room and an orthographic +Y-up camera."""
 
-from math import hypot
+from math import dist, hypot
 
-from ....readback.footprints import polygon
-from ....readback.glazing import locate
+from ..readback import result_grid
+from ..readback.footprints import polygon
+from ..readback.glazing import locate
 
-ATTRIBUTES = b"BSA.Analysis"
 DATA = "13 BSA Workplane"
 KEY = "14 BSA Value scale"
 PANES = "15 BSA Projected glass"
@@ -90,3 +90,29 @@ def plan(model, field):
             height_m=size * 1.39,
         ),
     )
+
+
+def check(expected, actual, *, eps=result_grid.TOLERANCE):
+    camera = actual["camera"]
+    if (
+        any(dist(camera[k], expected["camera"][k]) > eps for k in ("position", "target", "up"))
+        or abs(camera["height_m"] - expected["camera"]["height_m"]) > eps
+    ):
+        raise ValueError("Unexpected workplane camera")
+    labels = dict(actual["labels"])
+    if len(labels) != len(actual["labels"]) or len(labels) != len(expected["labels"]):
+        raise ValueError("Unexpected result label count")
+    for text, position in expected["labels"]:
+        if text not in labels or dist(position, labels[text]) > eps:
+            raise ValueError("Missing, moved or changed result label")
+    for name in ("panes", "key"):
+        if expected[name].keys() != actual[name].keys():
+            raise ValueError("Missing or extra map markers")
+        for key, ref in expected[name].items():
+            saved = actual[name][key]
+            if (
+                ref["rgb"] != saved["rgb"]
+                or len(saved["loops_m"]) != 1
+                or result_grid.match_loop(ref["loops_m"][0], saved["loops_m"][0], tolerance=eps) is None
+            ):
+                raise ValueError("Incorrect key, orientation or projected pane: " + key)

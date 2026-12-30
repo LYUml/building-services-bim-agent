@@ -44,7 +44,7 @@ def _compare(results, changed, settings):
         return None
     a, b = results["baseline"], results["alternative"]
     summary = comparison.pair(a.fields, b.fields, settings["max_grid_difference"])
-    summary["changed_windows"] = changed
+    summary.update(changed)
     for case, calc in results.items():
         for issue in calc.report["violations"]:
             if f"{case}:{issue}" not in summary["violations"]:
@@ -145,6 +145,7 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, map
             verify,
             year=second or first,
             prefix="check/" if second else "",
+            blender=blender,
         )
     record(root, "daylight-year.json", dict(**summary, files=files), verify)
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "daylight-year.json"]))

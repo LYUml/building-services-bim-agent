@@ -1,20 +1,19 @@
 """Write only to a fresh file. Inspect geometry and display data after reopening it."""
 
 import shutil
-from math import dist
 
 from .... import work_area
 from ....readback import from_document, result_grid, to_document
 from ....readback.codec import dump_json
 from ....readback.comparison import compare
 from ....source_refs import file_hash
+from ... import result_layout as layout
 from .. import PRECISION, _launch
-from . import layout
 
-EXTENSION = ".skp"
+ATTRIBUTES = b"BSA.Analysis"
 
 
-def write(model, grid, target):
+def write(model, grid, target, *, host=None):
     if target.exists():
         raise ValueError("Use a new map path")
     result_grid.inspect(model, grid)
@@ -26,34 +25,7 @@ def write(model, grid, target):
             shutil.copyfileobj(source, dest)
 
 
-def _check_plan(expected, actual):
-    eps = result_grid.TOLERANCE
-    camera = actual["camera"]
-    if (
-        any(dist(camera[k], expected["camera"][k]) > eps for k in ("position", "target", "up"))
-        or abs(camera["height_m"] - expected["camera"]["height_m"]) > eps
-    ):
-        raise ValueError("Unexpected SketchUp plan camera")
-    labels = dict(actual["labels"])
-    if len(labels) != len(actual["labels"]) or len(labels) != len(expected["labels"]):
-        raise ValueError("Unexpected result label count")
-    for text, position in expected["labels"]:
-        if text not in labels or dist(position, labels[text]) > eps:
-            raise ValueError("Missing, moved or changed result label")
-    for name in ("panes", "key"):
-        if expected[name].keys() != actual[name].keys():
-            raise ValueError("Missing or extra map markers")
-        for key, ref in expected[name].items():
-            saved = actual[name][key]
-            if (
-                ref["rgb"] != saved["rgb"]
-                or len(saved["loops_m"]) != 1
-                or result_grid.match_loop(ref["loops_m"][0], saved["loops_m"][0]) is None
-            ):
-                raise ValueError("Incorrect key, orientation or projected pane in SketchUp: " + key)
-
-
-def reopen(model, grid, source):
+def reopen(model, grid, source, *, host=None):
     before = file_hash(source)
     with work_area.scratch() as job:
         path = job / "model.skp"
@@ -70,7 +42,7 @@ def reopen(model, grid, source):
     mapped = result["map"]
     saved = mapped["grid"]
     geometry = result_grid.compare(observed, grid, saved)
-    _check_plan(layout.plan(model, grid["field"]), mapped["plan"])
+    layout.check(layout.plan(model, grid["field"]), mapped["plan"])
     ids = mapped["persistent_ids"]
     if len(set(ids.values())) != geometry["cells"] or any(not i for i in ids.values()):
         raise ValueError("Expected a unique native group for each result face")

@@ -4,11 +4,12 @@ from re import fullmatch
 
 from .. import readback
 from ..exchange_files import artifact, record
+from ..model_adapters import ADAPTERS, Host
 from ..readback import result_grid
 from ..readback.codec import load_json
 from ..source_refs import file_hash
 
-TARGETS = ("exchange", "sketchup")
+TARGETS = ("exchange", *(name for name, a in ADAPTERS.items() if a.workplane is not None))
 
 
 def targets(names):
@@ -24,20 +25,12 @@ def targets(names):
     return tuple(sorted(names))
 
 
-def _adapter(name):
-    if name == "sketchup":
-        from ..model_adapters.sketchup import maps
-
-        return maps
-    raise ValueError("Unsupported native result map")
-
-
-def _native(model, grid, root, stem, adapter, files, verify):
-    name = stem + adapter.EXTENSION
+def _native(model, grid, root, stem, adapter, files, verify, host):
+    name = stem + adapter.extension
     if not verify:
-        adapter.write(model, grid, root / name)
+        adapter.workplane.write(model, grid, root / name, host=host)
     path = artifact(root, name)
-    saved = adapter.reopen(model, grid, path)
+    saved = adapter.workplane.reopen(model, grid, path, host=host)
     digest = file_hash(path)
     if digest != saved["evidence"]["model_sha256"]:
         raise ValueError("Native map changed while recording its evidence")
@@ -47,7 +40,7 @@ def _native(model, grid, root, stem, adapter, files, verify):
     return dict(file=name, receipt=receipt, **saved["evidence"]["geometry"]), saved
 
 
-def publish(root, model, grid, selected, files, verify):
+def publish(root, model, grid, selected, files, verify, *, host=None):
     """Keep the solver-neutral JSON with any requested native projections."""
     info = grid["field"]
     if not all(
@@ -73,7 +66,7 @@ def publish(root, model, grid, selected, files, verify):
         if not verify:
             (root / directory).mkdir(exist_ok=True)
         result, observed = _native(
-            model, grid, root, directory + info["metric"], _adapter(key), files, verify
+            model, grid, root, directory + info["metric"], ADAPTERS[key], files, verify, host or Host()
         )
         report["native"][key] = result
         ids[key] = observed["ids"]

@@ -23,6 +23,7 @@ def formats(*, blender=None):
             writes=name in TARGETS,
             filename="model" + adapter.extension if name in TARGETS else None,
             projection=adapter.projection is not None,
+            workplane=adapter.workplane is not None or name == "exchange",
             net_glazing=adapter.net_glazing,
             **(
                 {

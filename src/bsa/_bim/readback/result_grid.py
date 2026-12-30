@@ -22,7 +22,7 @@ def _colour(rgb):
     )
 
 
-def _patch(row, z):
+def _patch(row, z, resolution):
     from shapely import Point, Polygon
 
     x, y, height = point(row["point_m"])
@@ -31,20 +31,25 @@ def _patch(row, z):
         height != z
         or not rings
         or any(len(ring) < 3 for ring in rings)
-        or any(abs(point(p)[2] - z) > TOLERANCE for ring in rings for p in ring)
+        or any(abs(point(p)[2] - z) > max(TOLERANCE, resolution) for ring in rings for p in ring)
     ):
         raise ValueError("Result face and sensor must share one workplane")
     footprint = Polygon(rings[0], rings[1:])
     if (
         not footprint.is_valid
         or not footprint.contains(Point(x, y))
-        or not isclose(footprint.area, number(row["area_m2"], positive=True), abs_tol=1e-9, rel_tol=1e-8)
+        or not isclose(
+            footprint.area,
+            number(row["area_m2"], positive=True),
+            abs_tol=max(1e-9, footprint.length * resolution),
+            rel_tol=1e-8,
+        )
     ):
         raise ValueError("Invalid result face, sensor position or support area")
     return footprint
 
 
-def inspect(model, grid):
+def inspect(model, grid, *, resolution=0.0):
     from shapely import union_all
 
     info = grid["field"]
@@ -69,11 +74,13 @@ def inspect(model, grid):
     values = [number(r["value"]) for r in rows]
     if not all(_colour(r["rgb"]) for r in rows):
         raise ValueError("Expected RGB bytes on every cell")
-    parts = [_patch(r, z) for r in rows]
+    parts = [_patch(r, z, resolution) for r in rows]
     area = fsum(p.area for p in parts)
     union = union_all(parts)
     tolerance = max(1e-7, floor.area * 1e-9)
-    if abs(area - union.area) > tolerance or union.symmetric_difference(floor).area > tolerance:
+    if abs(area - union.area) > tolerance or union.symmetric_difference(floor).area > max(
+        tolerance, resolution * floor.length
+    ):
         raise ValueError("Workplane faces overlap or differ from the measured room")
     mean = fsum(v * p.area for v, p in zip(values, parts, strict=True)) / area
     return dict(
@@ -81,16 +88,32 @@ def inspect(model, grid):
     )
 
 
-def match_loop(expected, saved):
+def match_loop(expected, saved, *, tolerance=TOLERANCE):
     if len(expected) != len(saved):
         return None
     # Kernels may change the starting vertex. Winding must agree.
     for i, p in enumerate(saved):
-        if dist(p, expected[0]) <= TOLERANCE:
+        if dist(p, expected[0]) <= tolerance:
             error = max(dist(q, saved[(i + j) % len(saved)]) for j, q in enumerate(expected))
-            if error <= TOLERANCE:
+            if error <= tolerance:
                 return error
     return None
+
+
+def _corners(source, observed, key, tolerance):
+    if len(source) != len(observed):
+        raise ValueError("Changed result openings on " + key)
+    remaining = list(observed)
+    for i, ring in enumerate(source):
+        # A host may reorder interior rings, never the boundary or its winding.
+        for j, candidate in enumerate(remaining if i else remaining[:1]):
+            error = match_loop(ring, candidate, tolerance=tolerance)
+            if error is not None:
+                remaining.pop(j)
+                yield error
+                break
+        else:
+            raise ValueError("Result face moved or changed winding on " + key)
 
 
 def _exact(record):
@@ -102,11 +125,13 @@ def _data(row):
     return _exact({k: v for k, v in row.items() if k != "loops_m"})
 
 
-def compare(model, expected, saved):
+def compare(model, expected, saved, *, resolution=0.0):
     """Check all observed polygon vertices against the recomputed support, by sensor ID."""
     if saved.keys() != expected.keys() or _exact(saved["field"]) != _exact(expected["field"]):
         raise ValueError("Changed result origin, scale or legend")
-    summary = inspect(model, saved)
+    if not 0.0 <= number(resolution) <= 1.0e-5:
+        raise ValueError("Invalid saved vertex resolution")
+    summary = inspect(model, saved, resolution=resolution)
     pending = {r["sensor"]: r for r in saved["cells"]}
     errors = []
     for source in expected["cells"]:
@@ -114,11 +139,7 @@ def compare(model, expected, saved):
         row = pending.pop(key, None)
         if not row or _data(source) != _data(row):
             raise ValueError("Result value, position or colour changed on " + key)
-        for a, b in zip(source["loops_m"], row["loops_m"], strict=True):
-            gap = match_loop(a, b)
-            if gap is None:
-                raise ValueError("Result face moved or changed winding on " + key)
-            errors.append(gap)
+        errors.extend(_corners(source["loops_m"], row["loops_m"], key, max(TOLERANCE, resolution)))
     if pending:
         raise ValueError("Extra result cells in the model")
     return dict(

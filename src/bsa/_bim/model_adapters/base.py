@@ -31,6 +31,13 @@ class Writer(Protocol):
     def __call__(self, model: Model, target: Path, *, host: Host) -> None: ...
 
 
+class Workplane(Protocol):
+    """Native analysis surface IO without changing the ordinary model projection."""
+
+    def write(self, model: Model, grid: dict, target: Path, *, host: Host) -> None: ...
+    def reopen(self, model: Model, grid: dict, source: Path, *, host: Host) -> dict: ...
+
+
 class Projection(Protocol):
     """Compare a partial format against its supported subset and declare omissions."""
 
@@ -60,6 +67,7 @@ class Adapter:
     modules: tuple[str, ...] = ()
     host_check: Callable[[Host], Path] | None = None
     options: TargetOptions | None = field(default=None, kw_only=True)
+    workplane: Workplane | None = field(default=None, kw_only=True)
     xml_root: str | None = None
     companions: Callable[[Model], Iterable[str]] | None = None
 

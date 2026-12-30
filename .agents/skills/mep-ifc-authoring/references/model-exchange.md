@@ -152,7 +152,9 @@ weather alerts and inspect changed classifications even when total
 areas match. This is a fixed optical state. Do not infer electric savings.
 
 For an [interactive daylight map](../../../../docs/simulation/DAYLIGHT_MAPS.md)
-use `map_targets=["exchange"]` or `["sketchup"]` on either pair of tools.
+use `map_targets=["exchange"]` or a list such as `["ifc","blender","sketchup"]`
+on either pair of tools. Check the `workplane` flag in `bsa readback formats`.
+Inspect each format's receipt and `comparison.window_resolution` when present.
 Repeat the same targets when verifying. Use measured net glazing. Check
 the final profile, clipped count, raw readings and status before sharing
 `maps/index.html` with its data. Compare persistent IDs only within their

@@ -117,6 +117,11 @@ bsa readback glazing $model --frame office-local --sheet $sheet --scenario $case
 bsa readback glazing $model --frame office-local --sheet $sheet --scenario $case --study runs/one-study --annual --verify runs/one-sheets
 ```
 
+For [colour-coded workplanes](../simulation/DAYLIGHT_MAPS.md), add
+`--map-to ifc blender sketchup` or a subset to both calls of
+`bsa moosas daylight` or `bsa moosas daylight-year`. These files carry
+one room and its glazing. Reuse the original building for coordination.
+
 Check the linked plan, two elevations, daylight and airflow sheet, and
 monthly energy sheet in `runs/one-sheets/drawings.pdf`. Review the warnings
 in `analysis.json`. Use the measured glass retained by IFC, SketchUp, Blender,

@@ -54,7 +54,7 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, she
     if compare is not None:
         base, option = results["baseline"], results["alternative"]
         pair = sensitivity.pair(base.fields, option.fields, base.report, option.report)
-        pair["changed_windows"] = changed
+        pair.update(changed)
         delta = tables.change(base.fields, option.fields)
     if sheet is not None and file_hash(sheet) != register[1]:
         raise ValueError("Sheet register changed during the daylight calculation")
@@ -85,7 +85,9 @@ def _audit(source, scenario, settings, out, *, frame, compare, epw, blender, she
     if selected:
         from .result_maps import daylight
 
-        summary["maps"] = daylight.issue(root, models, results, summary, files, selected, verify)
+        summary["maps"] = daylight.issue(
+            root, models, results, summary, files, selected, verify, blender=blender
+        )
     record(root, "daylight.json", dict(**summary, files=files), verify)
     return dict(**summary, replayed=verify, artifacts=sorted([*files, "daylight.json"]))
 

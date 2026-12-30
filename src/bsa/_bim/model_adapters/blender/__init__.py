@@ -57,7 +57,7 @@ def _launch(host, job, action, *, frame=None, panes=None):
             BLENDER_USER_EXTENSIONS=str(job / "extensions"),
         ),
     )
-    if action == "read" and "net_faces" in result:
+    if action in ("read", "read-map") and "net_faces" in result:
         from .survey import bind
 
         return bind(result, frame)

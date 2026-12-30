@@ -1205,3 +1205,35 @@ Playwright Core 1.56.1 in an isolated QA folder exercised both languages,
 cell selection, keyboard control, relative files and single-page A3 printing.
 Inspected rendered views and print pages. No GUI or construction acceptance
 is inferred from the standalone API, and the synthetic design retains HOLD.
+
+## Measured workplanes in IFC and Blender
+
+The [buildingSMART annotation template](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_2/FINAL/HTML/schema/templates/annotation-3d-geometry.htm)
+supports surface geometry in a geometric set. Use dedicated IFC4 annotations
+and typed property sets so analysis tiles do not become slabs or thermal
+surfaces. Retain the existing IfcOpenShell 0.8.5
+[geometry and style APIs](https://docs.ifcopenshell.org/autoapi/ifcopenshell/api/style/index.html).
+In a direct test of a bounded plane with a 0.09 m² inner loop, the tessellator
+returned 3.09 m² of triangles and a 3.00 m² union. Both should be 2.91 m².
+Reuse BSA's constrained prism triangulation for cells with holes and
+reconstruct support rings from measured facets. Test both area and coverage.
+
+The [Blender mesh API](https://docs.blender.org/api/current/bpy.types.Mesh.html)
+provides loop triangles for each saved polygon. Use the host's
+[colour conversions](https://docs.blender.org/api/current/mathutils.html)
+for workbench materials. Both native adapters implement the same workplane
+contract as SketchUp. Keep the colour scale, field and comparison rules
+independent of these adapters. No new dependency or copied host code.
+
+Exercised two synthetic window layouts with all three native targets.
+Checked four IFC4 files against EXPRESS and 768 reopened sensor records.
+Sampled 768 cell centres from four Blender 5.2.3 LTS renders within one
+8-bit channel level. [IFC](../tests/test_ifc_maps.py) and
+[Blender](../tests/test_blender_maps.py) tests cover geometry, colours,
+properties and deliberate edits. Both CLI and MCP replays retained HOLD.
+In the mixed-host comparison a 0.00000027 m coordinate change on the west
+pane was below the existing glazing tolerance. Report this drift separately
+from the 0.125 m east move and preserve the original analysis inputs.
+The [round trip](simulation/DAYLIGHT_MAPS.md) matched all 8,409,600 annual
+values on two grids. Only this room, its glass and these sensor fields
+were checked. Tolerances and coverage are binding even for a display copy.

@@ -1,6 +1,7 @@
 """Open project sources once, bind one observed room and track the original bytes."""
 
 from dataclasses import dataclass
+from math import dist
 from pathlib import Path
 
 from . import workspace
@@ -8,6 +9,7 @@ from .model_adapters import Host, Observation, read_model
 from .model_adapters.catalogue import detect
 from .moosas_case import inputs
 from .readback.codec import load_json
+from .readback.glazing import EPSILON
 from .source_refs import file_hash
 
 
@@ -41,7 +43,7 @@ def bind(source, data, *, frame, epw, blender, annual=False):
     return Source(path, adapter, digest, observation, geometry)
 
 
-def paired(original, alternative):
+def window_comparison(original, alternative):
     """Vary only measured net glazing within one fixed room and frame."""
     a, b = original.geometry, alternative.geometry
     if not (original.observation.model.glazing and alternative.observation.model.glazing):
@@ -49,4 +51,25 @@ def paired(original, alternative):
     fields = ("frame", "room_uid", "boundary", "floor_m", "height_m")
     if a["openings"].keys() != b["openings"].keys() or any(a[k] != b[k] for k in fields):
         raise ValueError("Expected the same measured room, frame and window identities for comparison")
-    return sorted(uid for uid, pane in a["openings"].items() if b["openings"][uid] != pane)
+    changed = []
+    subresolution = {}
+    for uid in sorted(a["openings"]):
+        pane, other = a["openings"][uid], b["openings"][uid]
+        if pane == other:
+            continue
+        error = max(dist(p, q) for p, q in zip(pane["polygon_m"], other["polygon_m"], strict=True))
+        if pane["face"] != other["face"] or error > EPSILON:
+            changed.append(uid)
+        else:
+            subresolution[uid] = dict(
+                max_corner_delta_m=error, area_delta_m2=other["area_m2"] - pane["area_m2"]
+            )
+    report = dict(changed_windows=changed)
+    if subresolution:
+        report["window_resolution"] = dict(corner_tolerance_m=EPSILON, within_tolerance=subresolution)
+    return report
+
+
+def paired(original, alternative):
+    """Names of pane changes resolved at the same tolerance as wall binding."""
+    return window_comparison(original, alternative)["changed_windows"]

@@ -17,10 +17,10 @@ def register(server, host: Session):
         out: str,
         compare: str | None = None,
         epw: str | None = None,
-        map_targets: list[str] | None = None,
         sheet: str | None = None,
+        map_targets: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Check a room's overcast daylight with nested sensors. Optionally compare a measured glazing alternative. Supply a sheet register for A3 plans. Use map_targets for measured workplanes. Preserve HOLD results."""
+        """Check a room's overcast daylight with nested sensors. Optionally compare a measured glazing alternative. Supply a sheet register for A3 plans. Use map_targets (exchange, ifc, blender, sketchup) for measured workplanes. Preserve HOLD results."""
         return invoke(
             "bsa.moosas_daylight.run",
             local(source),
@@ -43,8 +43,8 @@ def register(server, host: Session):
         run_dir: str,
         compare: str | None = None,
         epw: str | None = None,
-        map_targets: list[str] | None = None,
         sheet: str | None = None,
+        map_targets: list[str] | None = None,
     ) -> dict[str, Any]:
         """Regenerate daylight scenes, sensors and traces from the original sources and check saved evidence. Repeat sheet and map_targets to check all exports."""
         return invoke(
@@ -71,7 +71,7 @@ def register(server, host: Session):
         epw: str | None = None,
         map_targets: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Compute and independently check fixed-state daylight for two workplane grids and 8760 local hours. Optionally compare matching net glazing. Use map_targets to export measured workplanes. Keep HOLD results."""
+        """Compute and independently check fixed-state daylight for two workplane grids and 8760 local hours. Optionally compare matching net glazing. Use map_targets (exchange, ifc, blender, sketchup) for measured workplanes. Keep HOLD results."""
         return invoke(
             "bsa.daylight_year.run",
             local(source),

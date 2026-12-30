@@ -323,7 +323,8 @@ exposure and sensitivity to the grid and solver settings.
 
 To [inspect a point or change the active case](docs/simulation/DAYLIGHT_MAPS.md),
 add `--map-to exchange` to either daylight command and open `maps/index.html`.
-Use `--map-to sketchup` to also save one editable SKP per metric and case.
+Use `--map-to ifc blender sketchup` or a subset to return each metric to
+the model. See `bsa readback formats` for adapters with workplane support.
 The saved files are reopened and checked before their values appear in the
 offline viewer. Repeat the same option on verification.
 

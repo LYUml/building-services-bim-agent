@@ -21,7 +21,7 @@ def solve(source, scenario, config, *, frame, compare, epw, blender, execute):
     }
     changed = None
     if compare is not None:
-        changed = moosas_inputs.paired(models["baseline"], models["alternative"])
+        changed = moosas_inputs.window_comparison(models["baseline"], models["alternative"])
     results = {}
     for name, item in models.items():
         with work_area.scratch() as folder:

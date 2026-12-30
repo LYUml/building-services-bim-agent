@@ -20,6 +20,9 @@ from . import (
     sketchup,
 )
 from .base import Adapter, Host, Observation
+from .blender import maps as blender_maps
+from .ifc import maps as ifc_maps
+from .sketchup import maps as sketchup_maps
 
 ADAPTERS = MappingProxyType(
     {
@@ -53,6 +56,7 @@ ADAPTERS = MappingProxyType(
             ".skp",
             sketchup.write,
             sketchup.PRECISION,
+            workplane=sketchup_maps,
             net_glazing=True,
             modules=("shapely",),
             description="SKP connector groups and nested A-ROOM or A-GLAZ occurrences. Requires the signed standalone SketchUp C API on Windows.",
@@ -63,6 +67,7 @@ ADAPTERS = MappingProxyType(
             ".blend",
             blender.write,
             blender.PRECISION,
+            workplane=blender_maps,
             net_glazing=True,
             description="Tagged BSA scene or metric A-ROOM and A-GLAZ collections. Requires installed Blender.",
             host_check=blender.executable,
@@ -72,6 +77,7 @@ ADAPTERS = MappingProxyType(
             ".ifc",
             ifc.write,
             ifc.PRECISION,
+            workplane=ifc_maps,
             net_glazing=True,
             description="Read IFC2X3 or IFC4. Write IFC4 distribution objects, ports, spaces and net glass survey annotations.",
             modules=("ifcopenshell", "numpy", "manifold3d", "shapely"),
@@ -111,7 +117,7 @@ ADAPTERS = MappingProxyType(
         "openstudio": Adapter(
             osm.read,
             ".osm",
-            modules=("openstudio","shapely"),
+            modules=("openstudio", "shapely"),
             description="Saved OpenStudio spaces in site coordinates. Only declared unframed glass establishes net dimensions.",
         ),
         "revit": Adapter(

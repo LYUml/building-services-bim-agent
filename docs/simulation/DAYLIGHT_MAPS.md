@@ -1,7 +1,7 @@
 # Inspect a saved workplane
 
-Use a local browser to inspect every clipped cell, or open its saved group
-in SketchUp. Both paths start from the same measured room and the same
+Inspect a clipped cell in the offline viewer, SketchUp, Blender or IFC.
+Every path starts from the same measured room and the same
 refined calculation. A map keeps the study's status, including **HOLD**.
 
 ![Annual direct exposure in a saved test room](../evidence/model-readback/daylight-map.png)
@@ -19,9 +19,12 @@ bsa moosas daylight-year examples/model-readback/glazed-office.json --compare ex
 bsa moosas daylight-year examples/model-readback/glazed-office.json --compare examples/model-readback/glazed-office-shift.json --frame office-local --scenario examples/model-readback/moosas-glazing.json --settings examples/model-readback/daylight-year.json --map-to exchange --verify runs/office-maps
 ```
 
-For a saved [SKP](../bim/MODEL_EXCHANGE.md#sketchup) per case and metric,
-use `--map-to sketchup` on **both** commands and choose a fresh output.
-This includes the portable data. The same flag works for an
+To save editable models use `--map-to ifc blender sketchup` or a subset
+on **both** commands and choose a fresh output. Each target includes the
+portable data. Run `bsa readback formats` and look for `workplane`.
+[SKP](../bim/MODEL_EXCHANGE.md#sketchup) needs the standalone API.
+Blender needs the host executable. Use `--blender` for an explicit path.
+IFC uses IfcOpenShell in the exchange profile. The same flag works for an
 [overcast study with a drawing register](DAYLIGHT_REVIEW.md).
 
 ```sh
@@ -31,7 +34,7 @@ bsa moosas daylight examples/model-readback/glazed-office.json --compare example
 
 Keep `--compare` only for paired models. Omit `--map-to` when replaying
 older studies issued without maps. The four MCP tools accept the same
-optional `map_targets` list. For instance, supply `["sketchup"]` to
+optional `map_targets` list. For instance, supply `["ifc","blender","sketchup"]` to
 `bsa_review_moosas_daylight` and `bsa_verify_moosas_daylight`, or to
 `bsa_run_moosas_annual_daylight` and `bsa_verify_moosas_annual_daylight`.
 They use the current project root and the host's verified runtime.
@@ -84,6 +87,8 @@ maps/
 |-- baseline/
 |   |-- daylight-autonomy.json
 |   |-- direct-hours.json
+|   |-- ifc/                 IFC4 and receipt per metric
+|   |-- blender/             BLEND and receipt per metric
 |   `-- sketchup/
 |       |-- daylight-autonomy.skp
 |       |-- daylight-autonomy.json
@@ -93,7 +98,7 @@ maps/
 ```
 
 The overcast path uses `daylight-factor` in place of the two annual
-metrics. Each file contains the room shell on a hidden tag, the original
+metrics. Each SKP contains the room shell on a hidden tag, the original
 net panes and three separate visible tags for cells, key and projected
 glass. Panes in the projection are markers. Keep the original source model
 for all services, architectural context, assemblies and design edits.
@@ -109,6 +114,30 @@ must cover the room once and the saved vertices must agree within
 checked again after a fresh calculation. Editing a copy is fine. Keep the
 issued files unchanged for verification.
 
+### IFC and Blender
+
+In IFC4 select an `IfcAnnotation` by sensor key or GlobalId. Inspect the
+`BSA_Reading` properties and its assigned `BSA_WORKPLANE` group's
+`BSA_Workplane` properties. The annotation belongs to its space.
+Enable annotation surfaces if the viewer hides them. The check measures
+the actual surface triangles and colours with IfcOpenShell. Where a cell
+surrounds a void, simple patches keep the void open in the saved geometry.
+
+In Blender select a mesh in `13 BSA Workplane` and open its custom
+properties. The saved plan camera shows the projection and key. Each
+vertex must match the expected single-precision coordinate. Reopening also
+checks triangulation, material colour, visibility and metre units. A cell
+that collapses on conversion fails the issue. For both formats the receipt
+maps sensor keys to native IDs. Independent readers check the edges,
+area and coverage of the workplane before the viewer is written.
+
+When comparing different hosts, a pane on the same wall with a maximum
+corner displacement of 0.000001 m or less is within the geometric
+resolution. Nonzero differences in this range appear separately in
+`comparison.window_resolution`. Calculations retain actual coordinates.
+If an earlier comparison counted one of these differences as a move,
+keep its original evidence and issue the current comparison in a new folder.
+
 ## What was exercised
 
 The test office is a **synthetic** 48 m² room. It has two measured panes
@@ -116,7 +145,11 @@ totalling 3.84 m², a 0.78 m workplane and an assumed optical specification.
 The comparison moves the east pane by 125 mm. Direct input from the
 exchange model and a round trip through an overcast result SKP agreed
 exactly on 48 coarse and 192 refined sensors for 8,760 hours, with separate
-total and direct readings. A second test measured 45.91 m² around an
+total and direct readings. Another run read an IFC baseline and a Blender
+alternative, then used a Blender baseline and an SKP alternative for the
+annual calculation. All 8,409,600 illuminance values matched the original
+JSON study exactly. Only the east pane moved beyond the tolerance.
+A second test measured 45.91 m² around an
 internal hole with a trimmed corner. The tests also altered placement,
 reading, rear material, visibility, label and camera on separate copies.
 

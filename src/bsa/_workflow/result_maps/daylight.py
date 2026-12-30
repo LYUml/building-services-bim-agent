@@ -2,10 +2,11 @@
 
 from ..daylight_analysis import maps
 from ..exchange_files import write_or_check
+from ..model_adapters import Host
 from . import publish, room
 
 
-def issue(root, models, results, summary, files, selected, verify, *, year=None, prefix=""):
+def issue(root, models, results, summary, files, selected, verify, *, year=None, prefix="", blender=None):
     from .. import result_viewer
 
     cases = {}
@@ -37,7 +38,7 @@ def issue(root, models, results, summary, files, selected, verify, *, year=None,
         )
         layers = {}
         for grid in grids:
-            info, review = publish(root, model, grid, selected, files, verify)
+            info, review = publish(root, model, grid, selected, files, verify, host=Host(blender))
             layers[grid["field"]["metric"]] = info
             review["sources"] = dict(csv=table)
             if "drawings.pdf" in files:
