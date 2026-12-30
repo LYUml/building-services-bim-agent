@@ -56,14 +56,15 @@ def build(config: dict, *, model: Path, occupied=None) -> dict:
     site = Layer(rooms, obstacles, brief)
     nodes, edges = site.graph()
     sources, terminals = candidates(site, nodes, edges)
-    served = [dict(**p.row(), flow_l_s=brief.flow(p)) for p in rooms if p.kind in flows]
-    transit = [dict(**p.row(), flow_l_s=0.0) for p in rooms if p.kind not in flows]
+    key = brief.duty_key
+    served = [{**p.row(), key: brief.duty(p)} for p in rooms if p.kind in flows]
+    transit = [{**p.row(), key: 0.0} for p in rooms if p.kind not in flows]
     reach, failures = assess(served, edges, sources, terminals, brief.layer["clearance_m"])
     if file_hash(path) != digest:
         raise ValueError("Building changed during readback")
     result = dict(
         schema="bsa.routing-site/1",
-        units={"length": "m", "flow": "L/s"},
+        units={"length": "m", "flow": "L/s"} if key == "flow_l_s" else {"length": "m", "electrical": "kW"},
         model_sha256=digest,
         brief_sha256=hashlib.sha256(canonical(config).encode()).hexdigest(),
         brief=config,

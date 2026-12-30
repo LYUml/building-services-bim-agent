@@ -110,7 +110,7 @@ def candidates(site, nodes, edges):
                 alternatives=feeds,
             )
             for choice in choices:
-                terminals.append(dict(**choice, flow_l_s=brief.flow(room)))
+                terminals.append({**choice, brief.duty_key: brief.duty(room)})
     for label, group in (("s", feeds), ("t", terminals)):
         for i, r in enumerate(group, 1):
             r["id"] = f"{label}{i:03d}"

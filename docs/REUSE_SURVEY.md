@@ -7,6 +7,15 @@ See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
 ## Performance optimization
 
+[Service routing](networks/SERVICE_ROUTES.md) also carries explicitly typed
+electrical kW per room. The same MIT path-union code sums positive loads.
+BSA traces each downstream room set independently from the resulting branches.
+Electrical current, voltage drop and losses remain separate from fluid calculations.
+Every valid tree on the ten-link control matched the volumetric geometry with
+the electrical field substituted. The three-room IFC read back 8.5 electrical kW
+under test allowances, with mixed duties rejected. Reopening the routing fixture
+in IFC, SketchUp and Blender preserved the candidate connection graph.
+
 The [service routing generator](networks/SERVICE_ROUTES.md) uses the existing
 MIT [RouteOptions port](../src/bsa/plant/route_options.json) from
 [RevitAirflowDesigner b050519](https://github.com/RevitAirflowDesigner/RevitAirflowDesigner/blob/b0505195723ea8583849375b0f8cfe829a2d6c05/python/RevitAirflowDesigner.py)

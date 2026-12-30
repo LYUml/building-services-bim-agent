@@ -68,10 +68,15 @@ class Grid:
         self.rooms = _index(site["rooms"], "room")
         if self.sources.keys() & self.terminals.keys():
             raise ValueError("Expected distinct source and terminal identities")
-        self.demand = {r: number(v["flow_l_s"], r + " flow", positive=True) for r, v in self.rooms.items()}
+        electric = site.get("units", {}).get("electrical") == "kW"
+        key = self.duty_key = "electrical_kw" if electric else "flow_l_s"
+        for row in (*self.rooms.values(), *self.terminals.values()):
+            if set(row).intersection({"flow_l_s", "electrical_kw"}) != {key}:
+                raise ValueError("Mixed or missing service units")
+        self.demand = {r: number(v[key], r + " " + key, positive=True) for r, v in self.rooms.items()}
         self.outlets = {r: [] for r in self.rooms}
         for uid, t in self.terminals.items():
-            if t["room"] not in self.rooms or number(t["flow_l_s"], uid) != self.demand[t["room"]]:
+            if t["room"] not in self.rooms or number(t[key], uid) != self.demand[t["room"]]:
                 raise ValueError(f"Unmatched room requirement for {uid}")
             self.outlets[t["room"]].append(uid)
         if not all(self.outlets.values()):

@@ -7,6 +7,17 @@ several possible terminal positions. The generator selects one position and
 one source for every room. A source can serve a group or a single room.
 These are alternative connection designs, with no installed plant inferred.
 
+### Quantity carried by a branch
+
+The site brief accepts exactly one of `service.by_kind_l_s`,
+`service.by_kind_l_s_m2` or `service.by_kind_kw`. The last option assigns
+connected electrical kW at each zone service point. Space demand, terminal
+records, straight runs and tree totals then have an `electrical_kw` field.
+Volumetric systems retain `flow_l_s`. The separate calculation for each
+service must supply its own fluid properties or voltage, power factor,
+conductor data and protection assumptions. Route generation checks the
+connected demand sum and geometry only.
+
 ## Graph and physical allowances
 
 Use the grid in its declared metre frame. Its edges describe admissible

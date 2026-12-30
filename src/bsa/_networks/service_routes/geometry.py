@@ -85,8 +85,8 @@ def _run(grid, nodes, path, flow, minimum):
             raise Excluded("insufficient_crossing_width")
         if min(cross["entry_m"] - before, length - after - cross["exit_m"]) + TOL < grid.gap:
             raise Excluded("fitting_in_wall")
-    return dict(a=a, b=b, via=path, flow_l_s=flow, start_m=p, end_m=q, axis_length_m=length,
-                length_m=dist(p, q), crossings=crossings)
+    return dict(a=a, b=b, via=path, start_m=p, end_m=q, axis_length_m=length,
+                length_m=dist(p, q), crossings=crossings, **{grid.duty_key: flow})
 
 
 def tree(grid, source, outlets, flows, minimum):
@@ -120,7 +120,7 @@ def tree(grid, source, outlets, flows, minimum):
             if children or a not in ends[k]["last_nodes"]:
                 raise Excluded("invalid_terminal_approach")
             nodes[k] = dict(kind="terminal", connection=ends[k])
-            q = ends[k]["flow_l_s"]
+            q = ends[k][grid.duty_key]
         else:
             if not children or len(children) > 2:
                 raise Excluded("unsupported_junction")
@@ -142,9 +142,14 @@ def tree(grid, source, outlets, flows, minimum):
             runs.append(_run(grid, nodes, path, flows[a, b], minimum))
     result = dict(source=source, outlets={v["room"]: v["id"] for v in ends.values()},
                   nodes=nodes, stations=sorted(stations), reserved=sorted(reserved),
-                  runs=runs, flow_l_s=fsum(t["flow_l_s"] for t in ends.values()))
+                  runs=runs, **{grid.duty_key: fsum(t[grid.duty_key] for t in ends.values())})
     clear(grid, [result])
     return result
+
+
+def asset(node, item):
+    """Stable owner ID shared by the native model and the bill."""
+    return item["connection"]["id"] if "connection" in item else "J-" + node
 
 
 def quantities(trees):

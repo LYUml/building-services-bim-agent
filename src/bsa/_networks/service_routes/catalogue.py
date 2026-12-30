@@ -40,7 +40,7 @@ class Families:
     def _connect(self, source, outlets):
         grid = self.grid
         root = grid.sources[source]["node"]
-        demand = {grid.terminals[t]["node"]: grid.terminals[t]["flow_l_s"] for t in outlets}
+        demand = {grid.terminals[t]["node"]: grid.terminals[t][grid.duty_key] for t in outlets}
         if len(demand) != len(outlets) or root in demand:
             self.exclusions["duplicate_connection"] += 1
             return

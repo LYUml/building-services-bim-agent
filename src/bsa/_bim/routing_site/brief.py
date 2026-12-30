@@ -53,7 +53,11 @@ class Brief:
             or not fullmatch("[0-9a-f]{64}", model["sha256"])
         ):
             raise ValueError("Bind the building file by its SHA-256")
-        basis = "by_kind_l_s_m2" if "by_kind_l_s_m2" in service else "by_kind_l_s"
+        options = {"by_kind_l_s_m2", "by_kind_l_s", "by_kind_kw"}
+        selected = options.intersection(service) if isinstance(service, dict) else set()
+        if len(selected) != 1:
+            raise ValueError("Specify one room duty in L/s, L/s per m2 or electrical kW")
+        basis = next(iter(selected))
         sourced(service, basis + " transit_kinds source_kinds")
         flows = service[basis]
         if not isinstance(flows, dict) or not flows:
@@ -92,10 +96,21 @@ class Brief:
         return cls(model, service, layer, connections)
 
     @property
+    def duty_key(self):
+        return "electrical_kw" if "by_kind_kw" in self.service else "flow_l_s"
+
+    @property
     def duties(self):
+        if self.duty_key == "electrical_kw":
+            return self.service["by_kind_kw"]
         return self.service.get("by_kind_l_s") or self.service["by_kind_l_s_m2"]
 
     def flow(self, room):
+        if self.duty_key != "flow_l_s":
+            raise ValueError("Electrical loads cannot be read as volumetric flow")
+        return self.duty(room)
+
+    def duty(self, room):
         multiplier = room.p.area if "by_kind_l_s_m2" in self.service else 1.0
         return number(self.duties[room.kind] * multiplier, positive=True)
 
