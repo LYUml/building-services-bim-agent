@@ -152,3 +152,27 @@ is measured along the centre line from `a` to `b`. A source uses one of
 port exclusivity and their `keepout_nodes` and `keepout_edges` when
 combining paths. These constraints are necessary for a candidate layout.
 They do not certify system feasibility.
+
+## Existing equipment and branches
+
+Pass `occupied=existing_model` to both `routing_site.build` and
+`routing_site.verify` to reserve the equipment already in that storey.
+Use a neutral `bsa.readback.Model` in the **original survey coordinates**.
+The frame, demand-room IDs, outlines, base elevations and heights must
+match. Supply upright equipment or terminal boxes and horizontal round
+runs at their coordination diameters. Unsupported assets fail explicitly.
+
+The graph retains the original local axes and spacing. It tests each node,
+the complete swept length of every edge and both types of connection box
+against vertically overlapping objects. It then chooses new source and
+terminal alternatives from the surviving locations. An identifier such as
+`t001` belongs to that graph and can move when the candidates are rebuilt.
+Save the unfiltered study separately.
+
+`site["occupancy"]` lists the original counts and digest, occupied
+reservation digest, blocked nodes and edges with responsible object IDs,
+isolated nodes, and excluded connection box locations by type. The original
+room surfaces and reserved volumes remain available under `rooms` and
+`obstacles`. The filtered graph can still have no valid path. Check the
+selected physical layout again with actual fittings, straight lengths and
+service envelopes before using a candidate.

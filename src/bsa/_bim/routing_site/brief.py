@@ -1,9 +1,14 @@
 """Path-free, source-classified inputs to the service-space search."""
 
+import json
 from dataclasses import dataclass
 from re import fullmatch
 
 from bsa.readback.model import identifier, number
+
+
+def canonical(data):
+    return json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
 
 def fields(row, keys):

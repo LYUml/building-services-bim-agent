@@ -8,13 +8,9 @@ from bsa.source_refs import file_hash
 
 from bsa import workspace
 
-from .brief import Brief
+from .brief import Brief, canonical
 
 ADAPTERS = ("swiss", "exchange", "ifc", "sketchup", "blender")
-
-
-def _canonical(data):
-    return json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
 
 def _read(path, settings):
@@ -29,7 +25,7 @@ def _read(path, settings):
     return models.read(path, settings)
 
 
-def build(config: dict, *, model: Path) -> dict:
+def build(config: dict, *, model: Path, occupied=None) -> dict:
     from .connections import candidates
     from .geometry import Axes
     from .grid import Layer
@@ -69,7 +65,7 @@ def build(config: dict, *, model: Path) -> dict:
         schema="bsa.routing-site/1",
         units={"length": "m", "flow": "L/s"},
         model_sha256=digest,
-        brief_sha256=hashlib.sha256(_canonical(config).encode()).hexdigest(),
+        brief_sha256=hashlib.sha256(canonical(config).encode()).hexdigest(),
         brief=config,
         scope=context,
         frame=context["frame"] + ("-routing" if brief.layer["align"] != "model" else ""),
@@ -89,11 +85,16 @@ def build(config: dict, *, model: Path) -> dict:
         design_accepted=False,
         **{k: brief.layer[k] for k in ("grid_step_m", "max_outer_diameter_m", "clearance_m")},
     )
-    return json.loads(_canonical(result))
+    neutral = json.loads(canonical(result))
+    if occupied is not None:
+        from .occupied import prune
+
+        return prune(neutral, occupied)
+    return neutral
 
 
-def verify(config: dict, *, model: Path, site: dict) -> dict:
-    expected = build(config, model=model)
-    if _canonical(site) != _canonical(expected):
+def verify(config: dict, *, model: Path, site: dict, occupied=None) -> dict:
+    expected = build(config, model=model, occupied=occupied)
+    if canonical(site) != canonical(expected):
         raise ValueError("Routing site differs from fresh building measurements and decisions")
     return expected

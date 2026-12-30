@@ -1314,3 +1314,16 @@ IDF, SQL and hourly comparisons are local code. The four intake cases
 and original no-intake selection were independently replayed. Old model
 decks, source, plan, results and zone schedule matched byte for byte.
 The alternate air-speed check still flags one room in three intake cases.
+
+## Occupied service spaces
+
+[Occupied routing sites](bim/ROUTING_SITE.md#existing-equipment-and-branches)
+reuse the neutral equipment envelopes, grid, crossing checks and connection
+selector. Reviewed [Shapely distance](https://shapely.readthedocs.io/en/stable/reference/shapely.distance.html)
+and [buffer caps](https://shapely.readthedocs.io/en/stable/reference/shapely.buffer.html).
+BSA maps the original survey into local axes and applies full clear sweeps
+and connection boxes. No third-party code was copied. In Swiss Dwellings
+unit 130264, 30 existing reservations removed 55 blocked nodes, one isolated
+node and 138 edges. All 18 individual pairs still depend on proposed wall
+crossings. Native IFC, SketchUp and Blender input regression and a thin
+between-node obstruction were checked separately.

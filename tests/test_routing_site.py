@@ -365,3 +365,80 @@ def test_swiss_rotated_wall_and_forbidden_opening_control(work):
     assert blocked["edges"] == [e for e in site["edges"] if not e["penetrations"]]
     assert len(blocked["failures"]) == 3
     assert all(not v for v in blocked["reachability"]["with_declared_options"].values())
+
+
+def _occupied(center, size=(0.24, 0.24, 0.24)):
+    from bsa.readback import CoordinationBox, Element
+
+    box = CoordinationBox(kind="equipment", size_m=size, x_axis=(1, 0, 0))
+    unit = Element(uid="unit", role="equipment", ports=(), origin_m=tuple(center), box=box)
+    return Model(frame="test", elements=(unit,), spaces=fixture().spaces)
+
+
+def test_reservations_reselect_connections_and_replay_only_with_same_assets(work):
+    from bsa.routing_site.occupied import prune
+
+    path, cfg = project(work)
+    raw = routing_site.build(cfg, model=path)
+    original = deepcopy(raw)
+    node = raw["terminals"][0]["node"]
+    position = next(n["xyz_m"] for n in raw["nodes"] if n["id"] == node)
+    occupied = _occupied(position)
+    site = routing_site.build(cfg, model=path, occupied=occupied)
+    assert raw == original
+    assert prune(raw, occupied) == site
+    assert routing_site.verify(cfg, model=path, site=site, occupied=occupied) == site
+    assert node not in {n["id"] for n in site["nodes"]}
+    assert len(site["terminals"]) == len(raw["terminals"])
+    assert node not in {n["node"] for n in site["terminals"]}
+    assert len(site["edges"]) < len(raw["edges"])
+    report = site["occupancy"]
+    assert report["blocked_nodes"][node] == ["occupied/unit"]
+    assert report["blocked_box_nodes"]["terminal"][node] == ["occupied/unit"]
+    assert report["blocked_edges"] and report["reservations"] == 1
+    with pytest.raises(ValueError):
+        routing_site.verify(cfg, model=path, site=site)
+    with pytest.raises(ValueError, match="once"):
+        prune(site, occupied)
+    other = _occupied([*position[:2], 0.6])
+    low = routing_site.build(cfg, model=path, occupied=other)
+    assert low["terminals"] == original["terminals"] and low["edges"] == original["edges"]
+    with pytest.raises(ValueError):
+        routing_site.verify(cfg, model=path, site=site, occupied=other)
+
+
+def test_mask_checks_between_free_nodes_and_rejects_unregistered_frame(work):
+    from dataclasses import replace
+
+    path, cfg = project(work)
+    raw = routing_site.build(cfg, model=path)
+    nodes = {n["id"]: n["xyz_m"] for n in raw["nodes"]}
+    a, b = next((e["a"], e["b"]) for e in raw["edges"] if not e["penetrations"])
+    center = tuple((x + y) / 2 for x, y in zip(nodes[a], nodes[b], strict=True))
+    unit = _occupied(center, (0.04, 0.04, 0.2))
+    site = routing_site.build(cfg, model=path, occupied=unit)
+    report = site["occupancy"]
+    assert a not in report["blocked_nodes"] and b not in report["blocked_nodes"]
+    assert {"a": a, "b": b, "occupied": ["occupied/unit"]} in report["blocked_edges"]
+    wrong = replace(unit.spaces[-1], loops_m=loops(4.01, 0, 8, 4))
+    for model in (
+        replace(unit, frame="other"),
+        replace(unit, spaces=(wrong,)),
+        replace(unit, spaces=unit.spaces[:1]),
+        replace(unit, elements=()),
+    ):
+        with pytest.raises(ValueError):
+            routing_site.build(cfg, model=path, occupied=model)
+
+
+def test_connection_box_is_stricter_than_centreline(work):
+    path, cfg = project(work)
+    cfg["connections"]["terminal_box_m"] = [0.48, 0.48, 0.24]
+    raw = routing_site.build(cfg, model=path)
+    key = raw["terminals"][0]["node"]
+    x, y, z = next(n["xyz_m"] for n in raw["nodes"] if n["id"] == key)
+    site = routing_site.build(cfg, model=path, occupied=_occupied((x + 0.23, y, z), (0.02, 0.02, 0.2)))
+    report = site["occupancy"]
+    assert key in {n["id"] for n in site["nodes"]}
+    assert key in report["blocked_box_nodes"]["terminal"]
+    assert key not in {t["node"] for t in site["terminals"]}
