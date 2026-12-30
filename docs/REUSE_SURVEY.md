@@ -7,6 +7,18 @@ See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
 ## Performance optimization
 
+The [service routing generator](networks/SERVICE_ROUTES.md) uses the existing
+MIT [RouteOptions port](../src/bsa/plant/route_options.json) from
+[RevitAirflowDesigner b050519](https://github.com/RevitAirflowDesigner/RevitAirflowDesigner/blob/b0505195723ea8583849375b0f8cfe829a2d6c05/python/RevitAirflowDesigner.py)
+for combining outlet paths and accumulating shared flows. The pinned
+[NetworkX 3.7 simple path engine](https://networkx.org/documentation/stable/_modules/networkx/algorithms/simple_paths.html)
+supports optional routing shortlists. BSA supplies the turning states,
+source assignment, clearance and exact small-grid traversal. The existing
+`route_optimize` covers one fixed-bore pipe and `room_trees` proposes
+in-room outlet bands. Neither alone assigns several sources across rooms.
+A check of every subset of ten links found the same nine admissible forests.
+No additional upstream code or dependencies are needed.
+
 The [life cycle cost calculation](optimization/COST.md) uses explicit asset
 cash flows and the present value convention in [NIST HB 135e2025](https://nvlpubs.nist.gov/nistpubs/hb/2025/NIST.HB.135e2025.pdf),
 chapters 3, 4 and section 8.6.6.1. The existing field route score lacks
