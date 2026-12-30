@@ -11,7 +11,7 @@ Use project-relative paths under the selected project. Setup supplies the host p
 
 ## Deliver a simulated layout
 
-For rooms identified from the original IFC, start with the [room load brief](#start-with-room-loads) and add [thermal, fan and simulation inputs](#run-annual-simulations-and-write-the-selected-controls-to-the-model). The [usual delivery command](COORDINATION_TOOLS.md#deliver-a-room-hvac-design) selects this workflow from `bsa.routed-layout/1`. Use the selected project as the working directory in this example. Keep each command's JSON response separately. The tool also accepts explicit work directories.
+For rooms identified from the original IFC, start with the room load brief and add [thermal, fan and simulation inputs](#run-annual-simulations-and-write-the-selected-controls-to-the-model). The [usual delivery command](COORDINATION_TOOLS.md#deliver-a-room-hvac-design) selects this workflow from `bsa.routed-layout/1`. Use the selected project as the working directory in this example. Keep each command's JSON response separately. The tool also accepts explicit work directories.
 
 ```powershell
 $first = bsa coordination deliver-hvac building.ifc layout.json --weather study.epw --out First | ConvertFrom-Json
@@ -30,7 +30,7 @@ $second | ConvertTo-Json -Depth 40 | Set-Content -Encoding utf8 revised-receipt.
 python "$checkout/benchmarks/independent-hvac/check_routed_package.py" building.ifc layout.json study.epw First First-work/check $first.manifest_sha256 --order change.json --changed Revised --last-capture Revised-work/check --last-token $second.manifest_sha256
 ```
 
-For independent review set `$checkout` to the reviewer checkout and use its benchmark environment. Omit the four named options to check the first package alone. [Replay each simulation](#run-annual-simulations-and-write-the-selected-controls-to-the-model) using the corresponding issue digest. Preserve any failed work folder and the last verified delivery for rollback. For a design without annual simulation use the author and readback commands below.
+For independent review set `$checkout` to the reviewer checkout and use its benchmark environment. Omit the four named options to check the first package alone. Replay each simulation using the corresponding issue digest. Preserve any failed work folder and the last verified delivery for rollback. For a design without annual simulation use the author and readback commands below.
 
 ## Start with room loads
 
@@ -73,7 +73,7 @@ Pass every DWG in sheet order if the issue has more sheets. Use the original IFC
 * The search checks up to six equal supply and return pairs and 16 alternative cabinets. It tries room axes, offsets, branch locations and shared trunks. At the first feasible pair count it favours smaller capacity, fewer fittings, shorter straight runs, lower worst path pressure and shorter maximum plan distance, in that order. It makes no claim to cover every possible route. A failed search leaves a hold and the available trial record. Check `plan.json` under `room_layout` for rejected trials, selected equipment and issued duties.
 * `max_plan_distance_m` limits the distance from any point in the room to the nearest supply centre. `min_separation_m` applies between every supply and return centre. Check throw, short circuiting, ventilation, latent loads, sound, fan curves, annual performance and actual airflow separately. The study cannot establish those conditions.
 * `access_m` reserves the full end panel on one side of each cabinet, perpendicular to the connecting runs. Inspect the MA- solids in Revit and H-ACCESS on the plan. Confirm the actual access side, removal path and installation allowances before use. Where the short ducts cannot take a legible dimension, the drawing can show the distance between the two terminal connection faces. See the table for the individual duct lengths.
-* Keep the original `layout.json`, generated `design.json` and receipt. Use a [linked order](#change-a-terminal) for a terminal change. The whole layout must still meet the selected equipment, room loads, separation, clearance and distance limits. An infeasible revision leaves the prior issue intact.
+* Keep the original `layout.json`, generated `design.json` and receipt. Use a linked order for a terminal change. The whole layout must still meet the selected equipment, room loads, separation, clearance and distance limits. An infeasible revision leaves the prior issue intact.
 
 ### Size from IFC perimeter evidence
 
@@ -221,7 +221,7 @@ Include enough `fan_options` to cover the design range. The example curve only i
 
 The room search samples each confirmed exterior contact at intervals up to `step_m`. It checks both directions, headroom, collars, both access zones, the local system, setbacks and pressure. `hood_clear_m` separates the projected outlines of opposing hoods across all selected rooms. `opening_clear_m` separates the proposed hood and crossing from surveyed door and window openings on the storey. `min_separation_m` also protects opposed room terminals. These plan checks do not establish acceptable re-entry, discharge class, regulatory compliance or actual outdoor delivery. Check other openings, contaminants, wind, external obstructions and manufacturer requirements separately.
 
-Inspect `room_layout.rooms.<key>.facade_search` and `room_layout.issued.<key>.ventilation` in plan.json. Earlier rooms constrain later ones. The bounded search can reject an otherwise feasible design. Rooms outside the specified set remain without dedicated paths. The [load change](#re-select-the-room-system-after-a-load-change) releases the affected room's recirculation, intake and exhaust together. Inspect both duct systems, M-401, the fan schedule and the outdoor air tables in the report. Issue and reopen all DWGs in sheet order, including additional M-600 sheets.
+Inspect `room_layout.rooms.<key>.facade_search` and `room_layout.issued.<key>.ventilation` in plan.json. Earlier rooms constrain later ones. The bounded search can reject an otherwise feasible design. Rooms outside the specified set remain without dedicated paths. The load change releases the affected room's recirculation, intake and exhaust together. Inspect both duct systems, M-401, the fan schedule and the outdoor air tables in the report. Issue and reopen all DWGs in sheet order, including additional M-600 sheets.
 
 ### Connect a room unit to outdoor plant and a proposed air break
 
@@ -552,7 +552,7 @@ This optional restoration test is deliberately strict. Both orders need independ
 
 ## Prepare the design
 
-Obtain the original IFC digest, floor identifiers, storey names and room GUIDs with [survey-ifc-air](IFC_ROOM_AIR.md). Keep the IFC unchanged. Use the survey coordinate system in metres with X east, Y north and Z up. Use the project brief or calculated demand and keep its provenance in `source`. Put the object below in the project, replacing the example data. The example shows the field structure only. A real source needs matching room positions, sizes, system duties and pressure limits. The small example recirculates air and provides no outdoor air.
+Obtain the original IFC digest, floor identifiers, storey names and room GUIDs with survey-ifc-air. Keep the IFC unchanged. Use the survey coordinate system in metres with X east, Y north and Z up. Use the project brief or calculated demand and keep its provenance in `source`. Put the object below in the project, replacing the example data. The example shows the field structure only. A real source needs matching room positions, sizes, system duties and pressure limits. The small example recirculates air and provides no outdoor air.
 
 ```json
 {
@@ -624,11 +624,11 @@ Inspect SE- solids in Revit, H-EDGE on the plan, `soffit_edges` in the reopening
 
 For a selected [ceiling-limited section](IFC_ROOM_AIR.md), BSA automatically excludes the interval from the surveyed ceiling surface up to the soffit. See `room_cells` in plan.json for the IFC source and `ceiling_reserves` for the actual clearance by room. The depth in M-801 and the report describes this exclusion. Verify the real ceiling construction, hangers, insulation and maintenance space separately. Revit stores the exclusion as a coordination solid.
 
-A change may increase that depth while preserving the soffit. Use the original survey elevation and full precision from plan.json. For example, to reserve an extra 150 mm, add 0.150 to the previous depth in metres. A different soffit or relaxation of the source limit stops the issue. The [independent replay](#replay-the-native-files) checks the surface against the original IFC, the room outline and the reopened solid, schedule and report.
+A change may increase that depth while preserving the soffit. Use the original survey elevation and full precision from plan.json. For example, to reserve an extra 150 mm, add 0.150 to the previous depth in metres. A different soffit or relaxation of the source limit stops the issue. The independent replay checks the surface against the original IFC, the room outline and the reopened solid, schedule and report.
 
 #### Lower a released system if a new restriction conflicts
 
-Equipment stays fixed by default. For a [linked change](#change-a-terminal), add `max_drop_m` only for units whose installation allows the stated downward travel. Use a fresh output directory. The following illustrative order releases the whole recirculation assembly on one unit by up to 50 mm.
+Equipment stays fixed by default. For a linked change, add `max_drop_m` only for units whose installation allows the stated downward travel. Use a fresh output directory. The following illustrative order releases the whole recirculation assembly on one unit by up to 50 mm.
 
 ```json
 {
@@ -661,7 +661,7 @@ python "$checkout/benchmarks/independent-hvac/check_routed_change.py" building.i
 
 Use all issued DWGs in each capture. The last command requires the independent capture of the earlier issue as well.
 
-Add `ceiling_reserves` to the routed design or [linked order](#change-a-terminal). Use the design room key. The following example sets aside 150 mm below an assumed horizontal soffit at survey elevation +5.700 m. The lower limit for the exclusion is +5.550 m. With a project clearance of 20 mm the top of the air service must stay at or below +5.530 m.
+Add `ceiling_reserves` to the routed design or linked order. Use the design room key. The following example sets aside 150 mm below an assumed horizontal soffit at survey elevation +5.700 m. The lower limit for the exclusion is +5.550 m. With a project clearance of 20 mm the top of the air service must stay at or below +5.530 m.
 
 ```json
 {
@@ -840,6 +840,6 @@ Keep local room and equipment keys stable across issues. The author repeats the 
 
 Use the same author and change commands. Two unfilled cuts in opposing leaves may abut separate bounded cells. Supply a use and basis for each cell. Every cell must have terminals and must balance individually. Equal and opposite air deficits in adjoining rooms cannot establish a transfer path.
 
-Inspect `reserved_openings` in plan.json for the source GUIDs, common height and cavity. The model keeps the two cuts in separate wall solids. Proposed ducts and pipes must clear both cuts and the cavity. The author probes each leaf. The [independent replay](#replay-the-native-files) uses separately reopened wall faces. In the report compare both jamb measurements and individual heights with the IFC. Confirm infill, fire separation, access and any actual air path separately.
+Inspect `reserved_openings` in plan.json for the source GUIDs, common height and cavity. The model keeps the two cuts in separate wall solids. Proposed ducts and pipes must clear both cuts and the cavity. The author probes each leaf. The independent replay uses separately reopened wall faces. In the report compare both jamb measurements and individual heights with the IFC. Confirm infill, fire separation, access and any actual air path separately.
 
 On the floor plan an outlined X marks the reserved area. Where the local caption cannot fit, a leader points to the terminal. It may cross an architectural outline. The terminal table includes straight branch length in mm from reopened ports, including short runs with no space for dimension arrows. Above 24 terminals use the duct register. The register gives straight lengths in metres.

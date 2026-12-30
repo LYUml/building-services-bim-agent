@@ -6,4 +6,9 @@ Run `python -m bsa.epanet examples/hvac-circulation/project.json --out runs/new-
 
 The synthetic reference example has a separately supplied two-point pump curve and two 30 m pipes with explicit K allowances, bores, roughness, fluid conventions and elevations. Actual execution gives about 3.0373 L/s and 4.53284 m pump head with zero reference exchange. Raising the reference head by 10 m changes nodal static pressures by 10 m without changing circulation flow in the regression test. This distinguishes pressurization from loop friction head. `docs/evidence/hvac-circulation` preserves the native INP/RPT/output and audited results.
 
-This is a steady fully filled water hydraulic model. It does not establish thermal duty, required terminal flow, glycol or temperature-dependent properties, balancing/control-valve performance, heat-exchanger losses, pump efficiency/electric input, NPSH, expansion/air management or full HVAC/regulatory acceptance. No electrical power is inferred. IFC binding, regulatory water-pipe checks and automatic sizing for this circulation mode remain separate pending integrations.
+This is a steady fully filled water hydraulic model. It does not establish thermal duty, required terminal flow, glycol or temperature-dependent properties, balancing/control-valve performance, heat-exchanger losses, pump efficiency/electric input, NPSH, expansion/air management or full HVAC/regulatory acceptance. No electrical power is inferred.
+
+For model inputs and loss terms see [saved IFC bindings](WATER_BINDING.md).
+
+If the solver fails to start, [check the WNTR import](WATER_RUNTIME.md)
+before changing the network.

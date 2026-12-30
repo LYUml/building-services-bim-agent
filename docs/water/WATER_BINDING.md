@@ -61,3 +61,6 @@ Bindings may now include `fitting_sources` keyed by the exact fitting GUID with 
 Only the existing metre-based, source-parametric 90-degree circular hollow elbows are supported. The adapter verifies native wall mesh, bore, arc, placement and metadata against source geometry, then independently reads saved arc length and checks reversible ports against both arc ends. It sums straight lengths plus physical arc lengths and adds only declared excess K. Geometry never supplies manufacturer loss coefficients. Different bores still require separate hydraulic links. Non-metre finite-fitting files and arbitrary imported fitting products remain unsupported.
 
 The isolated examples/epanet-elbow fixture provides a 0.3 m centreline-radius bend between two 1.5 m straight pieces, with 80 mm bore, 100 mm OD and synthetic excess K=0.4. It exercises the native EPANET binding independently of the closed circulation fixture. Its endpoint node envelopes are still idealizations; this extension alone does not fix the circulation fixture's tees, pump interfaces or physical clash failures.
+
+See the [closed circulation check](CIRCULATION_ELBOWS.md) for a two-bend route
+that passes the geometry check but exceeds the supplied pump curve.

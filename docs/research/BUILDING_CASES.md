@@ -42,7 +42,7 @@ the direct BSA command rejected a box. The office layout was also adjusted.
 [The revised command](../workflow/ROOFTOP_HVAC.md) was then invoked without a submitted
 proposal at `5a8ff2b`. Three replays passed 69/69, reopening all three models, seven
 new DWGs and 22 report pages. These are known cases. No host edits or UI interventions
-during either set of jobs. The independent [route check](../../benchmarks/plant/trace_control.py)
+during either set of jobs. The independent route check
 uses standard Python only. It walks reopened port observations and checks ordered
 pressures, direction and balance. It also rejected four altered records on a
 development model. This extra check did not alter the anonymous grades.
@@ -79,7 +79,7 @@ An industrial supplemental pair was locked separately before running either grou
 Both supplemental operators stopped at a 2.76 mm endpoint-sum offset. Its BSA design
 command failed, and Codex provided its own plan. No submitted answer was overwritten.
 
-The [replication protocol](../../benchmarks/plant/PROTOCOL.md) excludes all 41 distinct ways
+The replication protocol excludes all 41 distinct ways
 queried during this selection. It requires evidence for actual use, local geometry translation
 before computing orientation, and independent area and facade closure checks. `plant.sheet`
 now dimensions the two actual extrema. Native drawing errors in the first run reached
@@ -188,7 +188,7 @@ These are in-sample design regressions. The original blinded results are unchang
 
 ## Dwelling field study results and reproducible checks
 
-The [frozen study](../../benchmarks/field/RESULTS.md) and [redacted invocation and issue evidence](../evidence/dwelling-field.json)
+The frozen study and [redacted invocation and issue evidence](../evidence/dwelling-field.json)
 separate the original six paired runs from two post-study presentation changes.
 The existing AutoCAD reader and BSA MCP IFC port inventory were applied to both arms.
 The supplementary contact list uses IfcOpenShell and Shapely on the saved centre lines.
@@ -419,7 +419,7 @@ a door arc over a terminal and an east-wall label overrun. The planner now
 tests reflection against door zones. The native view and detail author put
 the mark on the inside when needed. The DWG check rejected the earlier
 overrun and verified eight mark and flow labels on the regenerated detail.
-Door zones are a graphics screen only. The [qualification record](../evidence/model-case-qualification.json)
+Door zones are a graphics screen only. The qualification record
 links the case counts and negative controls. A local stale-copy test also
 confirmed that a change to the access source invalidates the stored review.
 
@@ -580,7 +580,7 @@ paper-space AutoCAD reopening are available through the installed MCP tools.
 Setup retains the signed pyRevit engine's upstream directory structure. Its 68 hashed files include
 the shared assemblies the loader resolves two directories above the engine. The native job requests
 exit after closing its own saved documents. The issuer waits for that process to finish before starting
-the next Revit stage. [Runtime lock](../../locks/pyrevit-runner-windows.json)
+the next Revit stage. Runtime lock
 
 The extra pyRevit source origin supplies the signed job-local runner. BSA maintains the native
 reader, family placement, connectors, sheet authoring and drawing reconciliation. [Native results and per-sheet hashes](../evidence/snowdon-l2-mcp-schedules.json) · [Floor work order](../../benchmarks/whole-floor/brief.json)
@@ -590,7 +590,7 @@ Setup uses a pinned Inno Setup archive reader in redirected Windows profiles to 
 BSA maintains the MOOSAS surface-to-room algorithm, space objects and XML/GEO readback
 in its Python package. The provider and native floor planner use this module by default.
 The upstream checkout is optional for independent comparison. NumPy, SciPy, Shapely and
-NetworkX remain pinned numerical dependencies installed by Setup. [Source and upstream hashes](../../src/bsa/_bim/moosas/upstream.json)
+NetworkX remain pinned numerical dependencies installed by Setup. Source and upstream hashes
 
 The [drawing upstream audit](../research/DRAWING_UPSTREAM_AUDIT.md) maps the named
 repositories to operations, source records and specific gaps. Run

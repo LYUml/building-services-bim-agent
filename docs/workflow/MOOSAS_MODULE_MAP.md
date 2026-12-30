@@ -79,8 +79,7 @@ projection is deliberately not an independent geometry extractor or proof that
 coherently rewritten source/audit/result bundles are authentic. Current evidence
 does not establish simulation readiness or complete architectural recognition.
 
-Priority foundation authorized by the user;module boundaries follow
-[../ROADMAP.md](../ROADMAP.md) and [MODULAR_ARCHITECTURE.md](MODULAR_ARCHITECTURE.md).
+See [module responsibilities](MODULAR_ARCHITECTURE.md) for the provider boundary.
 
 The local clean checkout was rechecked at commit
 dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c. Root licence is Apache-2.0.

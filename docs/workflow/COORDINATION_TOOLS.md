@@ -8,7 +8,7 @@ For an aligned IFC floor, an authorised shared alternative can include [external
 
 Controlled split systems also support [automatic outdoor position review](OUTDOOR_WIND.md#check-positions-before-native-authoring) before Revit authoring.
 
-Start with `bsa_deliver_hvac` for a [supported room-air brief](IFC_ROOM_AIR.md), its original IFC or surveyed room model, and matching weather. This uses the normal design, simulation and native issue workflow, including a permitted [shared alternative](SHARED_AIR.md) where applicable. The command takes project inputs and requires no project-specific Autodesk scripts. The brief must already express the engineering scope, assumptions and permitted product choices. Complete intake and resolve unsupported room geometry first.
+Start with `bsa_deliver_hvac` for a [supported room-air brief](IFC_ROOM_AIR.md), its original IFC or surveyed room model, and matching weather. This uses the normal design, simulation and native issue workflow, including a permitted shared alternative where applicable. The command takes project inputs and requires no project-specific Autodesk scripts. The brief must already express the engineering scope, assumptions and permitted product choices. Complete intake and resolve unsupported room geometry first.
 
 After Setup, run these commands from the installation root with a host-selected project. The CLI uses the Revit, runner and AutoCAD paths from Setup unless overridden explicitly. MCP takes them only at server startup. Keep two new locations on the same volume. `work` defaults to the output name with `-work` appended. To separate private history from a submission, give `--work` explicitly.
 
@@ -33,7 +33,7 @@ The working directory contains the full issue, recalculation history and a separ
 
 ## Issue from architecture
 
-Use `bsa_issue_plant` for [shared air](SHARED_AIR.md) or `bsa_issue_room_air` for [split rooms](IFC_ROOM_AIR.md). Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs and [annual shared floor changes](SHARED_AIR.md#change-an-issued-floor-programme).
+Use `bsa_issue_plant` for shared air or `bsa_issue_room_air` for split rooms. Provide the source model, supported brief, weather and a fresh output location. The [native author](HVAC_JOINTS.md#automatic-checks-during-issue) checks and can repair direct joints and generated terminal controls before an independent Revit process verifies the entire saved service inventory. Inspect `native_review` and unresolved engineering evidence separately. Keep the complete previous issue for `revise_from` on split jobs and [annual shared floor changes](SHARED_AIR.md#change-an-issued-floor-programme).
 
 ## Local HVAC review package
 

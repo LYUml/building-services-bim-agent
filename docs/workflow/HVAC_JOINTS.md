@@ -103,7 +103,7 @@ Compare `fitting-marks.json`, `work/edits.json` and `reconcile.json` with the be
 
 ## Recover air controls during design
 
-Use `bsa_reconcile_airflow(model, duties, out, stage_presets=True)` or add `--stage-presets` to the [reconciliation command](COORDINATION_TOOLS.md#reconcile-terminal-airflow) when a project schedule covers the full active air inventory but routing is still in progress. Use the SHA-256 of the exact working RVT. Keep the source model and the schedule. The flag requests an editable development copy at `work/Candidate.rvt`. The command deliberately returns `review` (CLI exit code 2), including for a closed test model. It cannot issue a final RVT, drawing or performance report. Check that `presets.json` and its matching receipt hash exist before interpreting a run. The default issue checks remain strict.
+Use `bsa_reconcile_airflow(model, duties, out, stage_presets=True)` or add `--stage-presets` to the reconciliation command when a project schedule covers the full active air inventory but routing is still in progress. Use the SHA-256 of the exact working RVT. Keep the source model and the schedule. The flag requests an editable development copy at `work/Candidate.rvt`. The command deliberately returns `review` (CLI exit code 2), including for a closed test model. It cannot issue a final RVT, drawing or performance report. Check that `presets.json` and its matching receipt hash exist before interpreting a run. The default issue checks remain strict.
 
 Start with the regular `bsa.air-duties/1` terminal definition. This mode excludes downstream pressure, drainage and comment revisions. Only include this optional object if the source explicitly identifies passive devices without MEP connectors or approves converting fixed equipment quantities to calculated totals.
 
@@ -154,13 +154,13 @@ Ran the combined MCP operation again from the original two development RVTs and 
 | Remaining nonpositive air ports | 88 | 11 |
 | Revit warnings after the airflow change | 82 | 47 |
 
-On the school model, two three-bend groups could each retain one ordinary elbow after changing the adjacent pair. The residential search admitted eight groups of four interacting bends. One group succeeded on the ninth try. Another exhausted 24 combinations against a refrigerant liquid line and was held. Six residential joints were held at planning, one during placement. Both models retained every previously closed terminal in the [independent audit](../../benchmarks/plant/check_staging.py). The 56 other active terminals, 23 passive transfers and incomplete networks still block issue. No final drawing or performance result is claimed.
+On the school model, two three-bend groups could each retain one ordinary elbow after changing the adjacent pair. The residential search admitted eight groups of four interacting bends. One group succeeded on the ninth try. Another exhausted 24 combinations against a refrigerant liquid line and was held. Six residential joints were held at planning, one during placement. Both models retained every previously closed terminal in the independent audit. The 56 other active terminals, 23 passive transfers and incomplete networks still block issue. No final drawing or performance result is claimed.
 
 The private `reconcile.json` SHA-256 digests in table order are `306516870ddf0b2aead51f42565fad25951dc98c1db66270f6bf00ec88b3a4ef` and `b2afc35d0b645736abdb9a0b7729f1f9936e972d5f7388657aaaf8631dd19866`.
 
 ## Native rectangular turns
 
-The [reopen check](COORDINATION_TOOLS.md#reopen-a-standalone-hvac-submission) compares the physical outline of each rectangular connection. At a direct duct-to-device joint, a 400 by 150 mm end and a 150 by 400 mm end require transverse width axes and opposing face normals. With parallel width axes those dimensions conflict. The check applies again after the model is saved. A change of local axis names provides no permission to rotate equipment or resize an existing opening.
+The reopen check compares the physical outline of each rectangular connection. At a direct duct-to-device joint, a 400 by 150 mm end and a 150 by 400 mm end require transverse width axes and opposing face normals. With parallel width axes those dimensions conflict. The check applies again after the model is saved. A change of local axis names provides no permission to rotate equipment or resize an existing opening.
 
 For a 90° rectangular duct bend add `rectangular_elbow` to the joint row in place of `round_elbow`. Use a project-specific `basis`, `radius_mm` to the centreline, `tail_mm` per end and `minimum_straight_mm`. The section must be constant. The solver checks both local width axes so it can distinguish a horizontal turn from a turn about the other section axis. It rejects twisted sections and nonpositive inside radii. The solid represents the nominal duct envelope. Allow separately for wall thickness, insulation, fabrication tolerance, joint hardware and access.
 
@@ -184,7 +184,7 @@ Started again from the same development RVT and design duties as the residential
 | Closed air ports / disagreements | 516 / 0 | 756 / 0 |
 | Air ports with missing or nonpositive duty | 187 | 73 |
 
-The [independent check](../../benchmarks/plant/check_staging.py) agreed on every active terminal. The 22 additions preserved all prior closed paths. Four original turns already worked with stock routing, so the net gain was 34 joints. Airflow regeneration cleared 53 missing-output warnings. The remaining 47 include 27 condensate calculation warnings and 20 sketch-axis warnings. The private receipt SHA-256 is `f4fba6afdcf18e491bde101a02fbc1ba23c29f9c81795f9eaa148bbbe737d629`. All job hosts exited. The case remains under review.
+The independent check agreed on every active terminal. The 22 additions preserved all prior closed paths. Four original turns already worked with stock routing, so the net gain was 34 joints. Airflow regeneration cleared 53 missing-output warnings. The remaining 47 include 27 condensate calculation warnings and 20 sketch-axis warnings. The private receipt SHA-256 is `f4fba6afdcf18e491bde101a02fbc1ba23c29f9c81795f9eaa148bbbe737d629`. All job hosts exited. The case remains under review.
 
 ## Terminal control replays
 

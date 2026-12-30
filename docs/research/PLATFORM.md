@@ -660,7 +660,7 @@ interfaces, current fixed worker registry and stdlib AST inspection. No new
 protocol engine, native implementation or dependency. Actual catalogue has
 40 tools, all39 fixed operations have source routes, and40 unknown-field calls
 reject before dispatch locally. This is a contract gate, not native acceptance.
-See workflow/CANDIDATE_SUPPORT.md; existing SDK attribution/license remain unchanged.
+See the [MCP contract check](../platform/MCP_SERVER.md#check-the-server-contract) for the current procedure.
 
 ## Candidate packaging and water import compatibility
 
@@ -690,7 +690,7 @@ existing workflow inventory/SDK validators. The synthetic rectangular PDF is a
 controlled producer fixture recorded before inventory, not an engineering or
 native-CAD result. No new dependency/solver was added. New CI reuses existing
 actions/checkout v4 and setup-python v5, pinned to resolved official source SHAs.
-Existing notices remain applicable. See [actual local profile evidence](../workflow/CI_PROFILES.md).
+Existing notices remain applicable. See [CI profiles](../workflow/CI_PROFILES.md).
 
 ## Bounded-memory worker transport
 

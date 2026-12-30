@@ -148,7 +148,7 @@ Each zone needs a positive deadband for every choice.
 
 For example, keep the heating groups above and allow a different cooling
 setting in three rooms. Use the cooling option IDs in
-[`roomair-config.json`](../../examples/optimization/roomair-config.json).
+`roomair-config.json`.
 
 ```python
 config["cooling_groups"] = {
@@ -167,7 +167,7 @@ The grouped quantity in `source.json` retains its base value in `cool_c`
 or `heat_c`. Read `cooling_c_by_zone` or `heating_c_by_zone` for the
 effective setting, including unchanged rooms. The same settings determine
 sensible design load, device selection, native controls, both room schedules
-and [drawing books](ROOMAIR_DELIVERY.md). BSA checks each room's
+and drawing books. BSA checks each room's
 hourly thermostat readings against the chosen values. A cooling
 choice changes the sensible design term. The assumed latent load and
 manufacturer ratings retain their separate bases.

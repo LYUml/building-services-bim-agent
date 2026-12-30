@@ -51,7 +51,7 @@ the electrical field substituted. The three-room IFC read back 8.5 electrical kW
 under test allowances, with mixed duties rejected. Reopening the routing fixture
 in IFC, SketchUp and Blender preserved the candidate connection graph.
 
-The [service routing generator](networks/SERVICE_ROUTES.md) uses the existing
+The service routing generator uses the existing
 MIT [RouteOptions port](../src/bsa/plant/route_options.json) from
 [RevitAirflowDesigner b050519](https://github.com/RevitAirflowDesigner/RevitAirflowDesigner/blob/b0505195723ea8583849375b0f8cfe829a2d6c05/python/RevitAirflowDesigner.py)
 for combining outlet paths and accumulating shared flows. The pinned
@@ -238,7 +238,7 @@ uses zone temperatures to compare matched studies independently of the
 optimizer's option IDs.
 
 The 3,200-choice control grid reuses this evidence and the existing
-[regret calculation](optimization/SEARCH.md#regret-under-uncertain-priorities).
+regret calculation.
 A separate calculation intersected rational weight intervals for all
 623 eligible outcomes under the example cap. Two of the eight efficient
 designs can win by weighting. The remaining six include the choice with the
@@ -248,7 +248,7 @@ observations across studies, the checker resolves constant thermostat
 references and checks all other IDF inputs, ratings and zone results.
 It requires no new engine or mathematical programming package.
 
-The [annual room schedule](energy/ROOMAIR_DELIVERY.md) reuses the existing
+The annual room schedule reuses the existing
 drawing and verification workflow. It now prints the recorded control
 values without rounding a quarter-degree setpoint to one decimal place.
 For the C01390 example the seven room values agreed across the input
@@ -456,7 +456,7 @@ For single rooms made from validated storey rings, BSA selects the existing
 [MOOSAS option](https://github.com/KLEGB/MOOSAS/blob/dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c/MoosasPy/transform/options.py)
 to skip [coplanar wall merging](https://github.com/KLEGB/MOOSAS/blob/dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c/MoosasPy/transform/geometry/cleanse.py#L581-L615).
 The general recognizer and upstream sources remain unchanged. A comparison
-on the [seven surveyed rooms](energy/ROOMAIR_OPTIMIZATION.md) isolated one
+on the seven surveyed rooms isolated one
 lost room and two displaced boundaries with the default merge. Across
 seven reloaded XML/GEO rooms the largest boundary distance was below
 6e-10 m with merging disabled, against the same 0.001 m file tolerance.
@@ -478,7 +478,7 @@ is a project allowance. The [Titus data](https://www.titus-hvac.com/file/827/TMR
 support an isothermal throw screen. Heating throw, actual transition losses,
 access and comfort in a particular occupied location remain open.
 
-Two floors from [Swiss Dwellings](energy/ROOMAIR_OPTIMIZATION.md) gave
+Two floors from Swiss Dwellings gave
 315 parts from 206 survey sources. The 7 served rooms and 35 service
 objects stayed separate. IFC4 EXPRESS reported no findings in either
 file. Recreating 357 shapes with IfcOpenShell at 0.005 mm linear and
@@ -492,7 +492,7 @@ inner ring, 3DM reservation or IFC railing failed the corresponding read.
 The [synthetic example](../examples/optimization/dwelling.json) can run
 the same checks without distributing survey or weather data.
 
-The [dwelling delivery](energy/ROOMAIR_DELIVERY.md) combines this mapping
+The dwelling delivery combines this mapping
 with the existing annual evaluator and shared file checks. A CLI issue of
 nine formats replayed through a separate MCP process with 179 matching
 files. A second test changed a return length and updated its SHA-256.
@@ -970,7 +970,7 @@ The [Radiance material description](https://radsite.lbl.gov/radiance/refer/refma
 and [irradiance options](https://radsite.lbl.gov/radiance/man_html/rtrace.1.html)
 inform the file checks and isolated repeats.
 
-The original and displaced [SKP fixture](../tests/fixtures/sketchup_glazing.py)
+The original and displaced SKP fixture
 each yielded 28 optical triangles, 176.16 m² of opaque surface and 3.84 m²
 of clear glass. The recovered normal transmittance agreed with the assumed
 0.70 within 0.000001. Reversing the fine sensor sequence changed the mean
@@ -1301,7 +1301,7 @@ properties and deliberate edits. Both CLI and MCP replays retained HOLD.
 In the mixed-host comparison a 0.00000027 m coordinate change on the west
 pane was below the existing glazing tolerance. Report this drift separately
 from the 0.125 m east move and preserve the original analysis inputs.
-The [round trip](simulation/DAYLIGHT_MAPS.md) matched all 8,409,600 annual
+The round trip matched all 8,409,600 annual
 values on two grids. Only this room, its glass and these sensor fields
 were checked. Tolerances and coverage are binding even for a display copy.
 

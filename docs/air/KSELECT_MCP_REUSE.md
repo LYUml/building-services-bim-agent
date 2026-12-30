@@ -50,8 +50,8 @@ curve knots are retained. Maximum14ft stays outside paired40/60 source domains.
 No actual load interpolation, accepted characteristic length or measured/native
 ADPI result follows. The toolkit explicitly does not automate ADPI.
 
-Course outputs: Diffuser Minimum Flow Review.html and
-KSelect_Minimum_Flow_Check.json. Private MCP/PDF/source/method records are under
-`07_Agent_Work/runs/kselect-mcp-existing-minimum`. The original rigid network
-remains30conditional fitting paths/33numerical gaps; complete fan duty, acoustic
-acceptance, installation and final delivery consistency are unresolved.
+The original rigid network still has 30 conditional fitting paths and 33 numerical gaps.
+Fan duty, acoustics and installation remain open.
+
+See the [maximum flow export audit](KSELECT_EXPORT_AUDIT.md) for the
+conflicting throw units and pressure convention.

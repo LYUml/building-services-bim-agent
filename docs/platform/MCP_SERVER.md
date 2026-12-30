@@ -1,52 +1,21 @@
-# Building Services Agent stdio MCP server
+# BSA MCP server
 
-The [module map](MODULARITY.md) shows where to change a skill, a tool binding,
-a CLI command or an engineering check. The [registration order](../../src/bsa/_platform/mcp_tools/__init__.py)
-is shared with the Setup catalogue audit. Each declaration has a single owner.
+Connect a local client over stdio to read briefs, run engineering tasks and
+verify saved results. Use the client’s `tools/list` request to see the tools
+and schemas available in that installation. The [registration code](../../src/bsa/_platform/mcp_tools/__init__.py)
+also supplies the Setup catalogue.
 
-For the composed source-native DWG/PDF run and independent-inspect tools, see
-[MCP source-network delivery](../workflow/MCP_SOURCE_NETWORK_DELIVERY.md); AutoCAD stays a
-host startup setting and returned project paths feed existing PDF-page viewing.
+## Connect a client
 
-For bounded saved fitting-request pages and exact directed details, see
-[fitting request access](../workflow/MCP_FITTING_REQUESTS.md). Inspect source/native ancestry
-first, then bind reads to the returned record SHA256.
+BSA uses the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v1.30.0)
+under its [MIT licence](../../third_party/licenses/mcp-1.30.0.txt).
+Install `pip install -e ".[mcp]"` in the selected engineering environment
+and start `bsa-mcp` or `python -m bsa.mcp_server`.
+Install the relevant domain extras and host applications separately.
 
-For the four executed native source-network/fitting run and independent-inspect
-tools, see [native network access](../workflow/MCP_NATIVE_NETWORK.md). They retain the same
-fixed host workspace/runtime and isolated-worker controls.
-
-The current server includes [complete interpreted HVAC execution](../workflow/MCP_HVAC_PROJECT.md), [bounded recovery](../workflow/RECOVERY_CONTROLLER.md), [recorded PDF pages](../workflow/MCP_ARTIFACTS.md), [artifact reads](../workflow/MCP_ARTIFACTS.md),
-[source-bound delivery review](../workflow/MCP_DELIVERY.md), [pump recovery](../workflow/MCP_PUMP_RECOVERY.md), a [committed reference library](REFERENCE_LIBRARY.md), actual source-page PNG delivery
-and [explicit visual transcription/source review](../workflow/VISUAL_TRANSCRIPTION.md);
-see also [PDF page viewing](../workflow/MCP_SOURCE_PAGE.md). The initial eight-tool trial below
-remains historical evidence; preserve its method hashes rather than updating them.
-
-The agent now exposes existing source intake, interpretation preparation,
-engineering execution and evidence verification through a real local MCP server.
-It reuses the official [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v1.30.0),
-pinned to the already installed `mcp==1.30.0` maintenance line. This is not a new
-LLM service or numerical engine. Official [server](https://py.sdk.modelcontextprotocol.io/v1/server/)
-and [client](https://py.sdk.modelcontextprotocol.io/v1/client/) interfaces were
-checked against the installed package and actually exercised. The retained MIT
-license is [here](../../third_party/licenses/mcp-1.30.0.txt). No SDK source is copied
-or modified; current v2 interfaces are not claimed compatible.
-
-Install into the selected engineering environment with `pip install -e ".[mcp]"`.
-The existing domain extras/runtimes remain required for the engineering tasks
-you choose; installing MCP does not install/approve every native engine.
-Start with `python -m bsa.mcp_server` or the installed `bsa-mcp` entry point.
-Only stdio is exposed; no HTTP listener or cloud deployment is configured.
-
-Select an existing project directory using host environment `BSA_PROJECT_ROOT`
-before startup. Without it, the existing tool-repository `runs` directory is
-used. All tool path parameters are relative to that fixed root; absolute,
-escaping and resolved out-of-root paths reject. Intake originals must already be
-in that selected tree. General tool code stays in the tool repository and real
-coursework stays in its independent selected project. Changing roots requires a
-new server process. No tool can change environment or select an executable.
-
-Generic client configuration (replace host placeholders yourself):
+Set `BSA_PROJECT_ROOT` to an existing project directory before starting the server.
+Use paths relative to that directory and restart the server to change projects.
+Replace the two absolute paths in this client configuration.
 
 ```json
 {
@@ -60,13 +29,13 @@ Generic client configuration (replace host placeholders yourself):
 }
 ```
 
-This describes a standard stdio client; no user's client configuration has been
-changed, and a specific desktop client's integration remains unverified.
 Host startup may additionally select the existing `--autocad`, `--energyplus`,
 `--radiance-bin`, `--ifcmcp-python`, `--three-phase-python`, `--graphviz`,
 `--pdf2plot-python`, `--honeybee-python`, `--moosas-upstream`, `--moosas-deps`
 and `--disable-module-provider` options. Tool calls and briefs cannot override
 those paths. Existing source, runtime and application-control failures remain.
+
+## Workflow tools
 
 | Tool | Existing implementation and result |
 |---|---|
@@ -98,24 +67,29 @@ only protocol success. Every result keeps engineering acceptance separate.
 `bsa://source-guide` additionally exposes the exact page-viewing and visual
 transcription/source-review contracts to clients without filesystem access.
 
-Protocol handling and engineering execute in separate processes. A fixed
-JSON-only worker whitelist calls the existing APIs; it cannot import an operation
-or execute a command supplied by the client. Runs are serialized. An initial
-in-process trial stopped during SciPy native module import while the asynchronous
-MCP server was active; its diagnostic stack was retained. The actual end-to-end
-test passes after worker isolation, using unchanged engineering libraries and
-host security policies. No policy bypass or unexecuted fallback is claimed.
+## Other operations
 
-Actual stdio client evidence includes initialization, eight listed schemas, all
-eight tool calls, resources, a full public authored five-passage handoff with
-electrical/air/water/IFC passes and manual review pending, and independent source
-verification. Uninterpreted execution remains incomplete. Blank interpretation,
-path escape, absolute paths, overwriting, executable-file output and an unknown
-worker operation reject. Twenty-two related tests pass. See
-[aggregate evidence](../evidence/mcp-server.json); full public trial and server logs
-remain locally under `runs`. No private coursework is committed.
+| Task | Guide |
+| --- | --- |
+| Inspect inputs and rendered pages | [Source pages](../workflow/MCP_SOURCE_PAGE.md), [transcription](../workflow/VISUAL_TRANSCRIPTION.md) |
+| Run HVAC tasks and inspect failures | [HVAC](../workflow/MCP_HVAC_PROJECT.md), [recovery](../workflow/RECOVERY_CONTROLLER.md) |
+| Check network models and fittings | [Native network](../workflow/MCP_NATIVE_NETWORK.md), [fitting requests](../workflow/MCP_FITTING_REQUESTS.md) |
+| Produce and inspect drawings | [DWG and PDF](../workflow/MCP_SOURCE_NETWORK_DELIVERY.md) |
+| Revise a pump selection | [Pump recovery](../workflow/MCP_PUMP_RECOVERY.md) |
+| Review the results | [Artifacts](../workflow/MCP_ARTIFACTS.md), [delivery](../workflow/MCP_DELIVERY.md) |
+| Look up a committed example | [Reference library](REFERENCE_LIBRARY.md) |
 
-This verifies a protocol adapter and scoped public engineering execution. It
-does not establish arbitrary-brief semantic design, a connected desktop AI UI,
-native DWG/RVT delivery, unblocked energy/lighting engines, complete Hong Kong
-coverage or full engineering acceptance. The overall agent goal remains active.
+## Check the server contract
+
+```powershell
+python scripts/check_mcp_contract.py --out runs/mcp-contract.json
+```
+
+Choose a fresh output path. The check compares SDK schemas with registered
+operations and tests rejection of unexpected fields. Engineering calls use
+a separate worker and a fixed registry. Source documents and tool arguments
+cannot select executables. Native applications and numerical engines require
+their own execution checks.
+
+The [initial stdio trial](../evidence/mcp-server.json) records the original eight
+tools, a five-passage handoff and outstanding manual review.

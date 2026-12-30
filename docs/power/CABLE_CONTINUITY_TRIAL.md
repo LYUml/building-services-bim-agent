@@ -2,7 +2,7 @@
 
 The reader/fixture author now also supports a sourced lead straight before the quarter and tail. Its native route workflow is recorded in [cable route drawings](CABLE_ROUTE_DRAWINGS.md); the initial three-piece drawing refusal described below is historical.
 
-Follow-up: [selected cable route drawings](CABLE_ROUTE_DRAWINGS.md) now provide a separately executed planar true-arc/straight/OD native drawing and inspected fixed-scale sheet. This is selected geometry only; obstacle-inclusive and workflow-controlled installation delivery remain pending.
+Follow-up: selected cable route drawings now provide a separately executed planar true-arc/straight/OD native drawing and inspected fixed-scale sheet. This is selected geometry only; obstacle-inclusive and workflow-controlled installation delivery remain pending.
 
 Executed 2026-11-10 using pinned IfcOpenShell 0.8.5 and the existing Manifold mesh validator. This is a synthetic geometry probe, not an engineering design or registered workflow capability.
 

@@ -332,7 +332,7 @@ assumptions and numerically small differences in simulated quantities.
 
 Use `"criterion": "minimax_regret"` in a decision file if the eventual
 relative importance of the objectives is uncertain. For example, after
-running the [individual room studies](../../benchmarks/optimization/README.md),
+running the individual room studies,
 run the following comparison.
 
 ```powershell
@@ -364,11 +364,11 @@ is the amount of the second quantity one would trade for a unit improvement
 in the first. For example, 500 kWh per 100 fewer awake room-hours implies
 5 kWh per room-hour. This expresses a preference, not an energy conversion.
 
-The [algorithm](SEARCH.md) keeps coincident options and identifies ties at
+The algorithm keeps coincident options and identifies ties at
 switching rates. Review `unsupported_ids` too. They are nondominated, yet
 no strictly positive weights make them first on this front. For those
 alternatives, consider a budget on one objective and minimize the other.
-The [residential example](../../benchmarks/optimization/README.md) demonstrates
+The residential example demonstrates
 both choices and includes a Chinese offline viewer.
 
 ### How many simulations did the search need?
@@ -476,7 +476,7 @@ positions are in optical scenes and the thermal equipment is in OSM and IDF.
 
 ### Surveyed dwelling
 
-Use [the residential evaluator](../energy/ROOMAIR_OPTIMIZATION.md) for an
+Use the residential evaluator for an
 eligible normalized survey, with its own catalogue, loads and comfort
 criteria. Supply the original project inputs in a separate workspace. The
 raw survey and EPW are not part of the repository.
@@ -550,7 +550,7 @@ to find the actual source folder for model generation. The response also
 maps the original choice, each front point and each objective bound.
 
 For AC026, the screen checks the modelled unit height, both clear duct runs,
-access and pressure against the [equipment assumptions](../energy/ROOMAIR_DELIVERY.md).
+access and pressure against the equipment assumptions.
 The optional 5 Pa allowance applies to the spare pressure at the assumed
 design point. Failing it does not determine the maximum available fan
 pressure. Use these results for layout and control decisions only. The

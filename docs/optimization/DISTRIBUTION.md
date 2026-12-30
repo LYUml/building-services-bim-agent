@@ -1,6 +1,6 @@
 # Optimize the supply system from a building
 
-Start with the saved building, a [routing brief](../networks/SERVICE_ROUTES.md),
+Start with the saved building, a routing brief,
 service requirements, equipment allowances and a [price book](COST.md).
 The solver decides which feed points to use, which rooms they serve, where to
 put terminals and where to branch. It then compares sizes and pressure

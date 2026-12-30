@@ -109,7 +109,7 @@ Use `--skip-floor` to skip the native floor example, `--profile cad` for the dra
 `--revit` for an existing Revit 2027 executable outside its usual location.
 All profiles install the manufacturer-report and vector-chart dependencies. BSA includes the GRD verifier, DIALux room-summary reader, CAD inventory/editor, fan-curve calibration, view packing and label placement code.
 [Floor workflow and host settings](COORDINATION_TOOLS.md)
-The HVAC profile also installs a private CadQuery worker and a hash-verified Node/web-ifc reader, plus IFC, IDS and BCF packages. These are larger downloads on first setup. Other simulation solvers remain opt-in; see [capabilities](CANDIDATE_SUPPORT.md).
+The HVAC profile also installs a private CadQuery worker and a hash-verified Node/web-ifc reader, plus IFC, IDS and BCF packages. These are larger downloads on first setup. Install additional simulation engines separately. Check the selected profile with `bsa doctor` and confirm each engine with a model run.
 Only one detected AutoCAD installation is selected automatically. With multiple
 installations, pass `--autocad` explicitly. No detected AutoCAD means native DWG
 execution remains unavailable; a successful MCP setup does not claim otherwise.
@@ -146,6 +146,16 @@ Native checks cover the declared two-room work order. Inspect the plot and
 apply the project's engineering criteria before issuing a drawing.
 The [beta.3 installation and native acceptance record](../evidence/windows-floor-release-beta3.json)
 identifies the tested download, model, plots, room areas and measured branch flows.
+## Check the installation
+
+Run the [lightweight HVAC workflow](../air/HVAC_LIGHT_PROFILE.md) for a smaller
+set of dependencies. The [MCP server](../platform/MCP_SERVER.md) uses the same
+engineering code. A connected client still needs the relevant host software
+and licences. Native DWG checks require reopening the file in AutoCAD and
+inspecting the plotted sheet.
+
+See [workflow support](CANDIDATE_SUPPORT.md) for platform coverage and version-specific results.
+
 ## Historical CAD evidence in source archives
 
 Source archives omit the historical CAD artifacts marked `export-ignore` in

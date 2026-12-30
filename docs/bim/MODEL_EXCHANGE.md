@@ -125,7 +125,7 @@ one room and its glazing. Reuse the original building for coordination.
 Check the linked plan, two elevations, daylight and airflow sheet, and
 monthly energy sheet in `runs/one-sheets/drawings.pdf`. Review the warnings
 in `analysis.json`. Use the measured glass retained by IFC, SketchUp, Blender,
-3DM, DXF, MOOSAS RDF or exchange JSON. The [optional gbXML envelope](GBXML_ENVELOPE.md)
+3DM, DXF, MOOSAS RDF or exchange JSON. The optional gbXML envelope
 also carries the selected panes. The default gbXML and MOOSAS XML/GEO files
 omit glass and fail a study that requires measured windows.
 
@@ -209,8 +209,8 @@ a pane with a hole and a sloping roof light cannot supply this measurement.
 | Rhino | One named quad mesh per pane on `A-GLAZ`. BSA associates the room extrusion by UUID. |
 | DXF | One four-corner `3DFACE` per pane on `A-GLAZ`. BSA links the room by the first ring's native handle. |
 | MOOSAS Turtle | Identified `MoosasGlazing` polygons, measured areas and parent walls. Unidentified openings stay in the native count. |
-| [OpenStudio](OPENSTUDIO.md) | Surveyed unframed subsurfaces named `A-GLAZ/<mark>` or tagged pane identities from the gbXML import. |
-| [gbXML 7.03](GBXML_ENVELOPE.md) | Absolute net polygons in tagged unframed openings. The declaration file supplies glazing properties and material layers. |
+| OpenStudio | Surveyed unframed subsurfaces named `A-GLAZ/<mark>` or tagged pane identities from the gbXML import. |
+| gbXML 7.03 | Absolute net polygons in tagged unframed openings. The declaration file supplies glazing properties and material layers. |
 | Exchange JSON | Explicit observations. Retain the native file as the geometric source. |
 
 Check `net_glazing` for each target in `bsa readback formats` or
@@ -424,7 +424,7 @@ For an independent architectural SKP, put each room in a **group or
 component instance** on tag `A-ROOM`. Name the occurrence. Use one horizontal
 face, or one closed vertical prism with outward faces. Inner loops represent
 voids. A face alone carries no height. Each marked object needs its own
-geometry. For [net glass](#net-glass), place one four-corner face in a
+geometry. For net glass, place one four-corner face in a
 separate named group or instance on tag `A-GLAZ`. Draw just the clear
 rectangle on its supporting wall and leave the room prism closed.
 Leave gaps between panes. Glass on a shared wall needs an explicit
@@ -481,7 +481,7 @@ units are metres, millimetres, centimetres, feet and inches. Inspect ignored
 object counts before reuse. Block definitions, curved rooms and arbitrary
 equipment solids do not provide service connectivity. Inspect 3DM document
 author metadata before sharing. File replay does not certify a desktop session.
-For [glass](#net-glass), place a single named four-vertex mesh per pane on
+For glass, place a single named four-vertex mesh per pane on
 `A-GLAZ` at its full height on the room extrusion. Use metre-scale local
 coordinates or double-precision vertices to avoid single-precision offsets.
 
@@ -514,7 +514,7 @@ cover two official sample files and two published schemas. The result is
 `spaces_only`. No interzone surfaces, constructions, openings, zone loads,
 schedules, HVAC networks or simulation results are created by this default.
 
-Use the [7.03 envelope workflow](GBXML_ENVELOPE.md) for one isolated room
+Use the 7.03 envelope workflow for one isolated room
 with measured glass, outdoor walls, roof, slab and declared thermal properties.
 Keep the project frame and the selected assumptions with the native file.
 
@@ -525,7 +525,7 @@ polygon. It skips the general coplanar line merger for this closed shell.
 Saved boundaries, heights and levels still have to match within 1 mm, and
 the symmetric footprint difference must stay within 0.02 square metres.
 
-For a **single Turtle file**, use [MOOSAS RDF](MOOSAS.md). The commands
+For a **single Turtle file**, use MOOSAS RDF. The commands
 below use the built-in XML and GEO route. Neither route needs SketchUp
 when starting from a neutral exchange model.
 
@@ -581,7 +581,7 @@ exchange. DWG acceptance requires separate native reopening and visual plot revi
 An untagged DXF must declare metres or millimetres. With the `spatial` extra
 installed the adapter can read closed horizontal straight-edged LWPOLYLINEs
 on `A-ROOM`. Positive thickness is the extrusion height. The reader leaves
-height unknown for zero thickness. For [glass](#net-glass), draw one
+height unknown for zero thickness. For glass, draw one
 four-corner `3DFACE` per pane on `A-GLAZ`. A plain DXF supplies IDs of the form
 `W-Dxf` followed by the native hexadecimal handle. Inspect the file for its
 exact IDs before entering controls. Other layers and text cannot define panes.
@@ -655,7 +655,7 @@ unknown fields blank. The original register is required for replay.
 | `plan-report.json` | File hashes, CAD and viewport readback, PDF size, scale reference and text checks. Replay regenerates the sheet and compares the saved evidence. |
 
 The dimensions cover projected model points. Room boundaries describe observed
-spaces. With a [floor context](#architectural-reference), `A-DOOR` and `A-GLAZ`
+spaces. With a floor context, `A-DOOR` and `A-GLAZ`
 ticks show nominal widths centred at recorded insertion points. They do
 not locate the actual jambs or indicate door swing. Room outlines are never
 cut by these symbols. Walls, fitting bodies and clearances require separate

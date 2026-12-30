@@ -45,7 +45,7 @@ Compare the proposed and reopened paths, residual pressure, settings and electri
 
 ## Condensate at air equipment
 
-To include gravity drainage in the same air change, add a `condensate` object. It works with or without the pressure block. Include every named gravity branch, its equipment and its receiver. Provide one branch per source, one receiving fixture, round sanitary connections and separate evidence for the clear bore. The example below is synthetic and refers to inlet I1 on the [example air schedule](COORDINATION_TOOLS.md#reconcile-terminal-airflow).
+To include gravity drainage in the same air change, add a `condensate` object. It works with or without the pressure block. Include every named gravity branch, its equipment and its receiver. Provide one branch per source, one receiving fixture, round sanitary connections and separate evidence for the clear bore. The example below is synthetic and refers to inlet I1 on the example air schedule.
 
 ```json
 {

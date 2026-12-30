@@ -97,7 +97,7 @@ review/
 Use the drawings for coordination. Confirm site levels, wall build-up,
 rough openings, framing, thermal and optical properties, shading and
 operation independently. A 2D elevation uses a local wall plane in mm.
-For 3D exchange use the original model or the [model converter](MODEL_EXCHANGE.md).
+For 3D exchange use the original model or the model converter.
 Review the vector PDF and perform a native plot before release. There is no
 DWG, fabrication, construction or code approval.
 

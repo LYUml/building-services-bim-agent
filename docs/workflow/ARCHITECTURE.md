@@ -1,10 +1,25 @@
 # BSA dependency rules
 
-Start with the [repository tree](WALKTHROUGH.md#repository-tree). The names
+Start with the [repository tree](../../README.md#repository-tree). The names
 in saved plans, Skills, CLI and MCP use the same Python package. A file in
 `src/bsa/_air` can be imported as `bsa.<name>`. Never import it a second
 time as `bsa._air.<name>`. Python can then construct two different classes
 or registries from one file.
+
+## Connect another application
+
+| What changes | Where to work |
+| --- | --- |
+| A different application supplies the same engineering inputs | Register a [model format](../../src/bsa/_bim/model_adapters/) or place native host calls in a [bridge](../../adapters/). Preserve object IDs, units, coordinate frames and source evidence. Reuse the existing calculation. |
+| A different engine implements an existing capability | Implement its [contract](../../contracts/modules/) and register the [provider](../../src/bsa/providers/__init__.py). The host selects the implementation. |
+| A new task needs its own plan inputs and results | Add validation rules and an execution handler in the matching discipline files. Add a receipt check when evidence needs replay. Test both valid and rejected inputs. |
+| Codex needs access to a new operation | Expose it in the relevant [MCP tool group](../../src/bsa/_platform/mcp_tools/) and link the procedure from the appropriate Skill. |
+
+A workflow task has three stages. Follow
+`ifc_port_gap_review` from [input checks](../../src/bsa/_workflow/workflow_validation/diagnostics.py)
+to [execution](../../src/bsa/_workflow/workflow_execution/ifc_checks.py) and
+[verification](../../src/bsa/_workflow/workflow_verification/diagnostics.py).
+A passing integrity check alone cannot approve a design.
 
 ## Run a check without a host
 

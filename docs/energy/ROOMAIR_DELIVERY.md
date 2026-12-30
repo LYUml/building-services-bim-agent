@@ -3,7 +3,7 @@
 | Starting point | Command | First schedule with `--book` |
 | --- | --- | --- |
 | Survey and room controls | `bsa readback layout` | Design duties, control settings and ratings |
-| [Evaluated candidate](#run) and original inputs | `bsa readback dwelling` | Room performance after annual replay |
+| Evaluated candidate and original inputs | `bsa readback dwelling` | Room performance after annual replay |
 
 ## Design before annual analysis
 
@@ -284,14 +284,14 @@ drawing sets, seven section PDFs and seven access PDFs were identical.
 The first schedule in the design book shows peak design duties. Only the
 candidate route reports simulated energy or occupied hours.
 
-The [two-room fixture](../../examples/optimization/dwelling.json) is a
+The two-room fixture is a
 synthetic negative control. Select that JSON as the survey during both
 evaluation and delivery with the same Zurich EPW. The baseline reproduced
 two failed comfort screens and 1,392 awake room-hours outside the screen.
 The IFC floor plan, tables and both details replayed. The checks must
 preserve both failures.
 
-On the [seven-room public survey](ROOMAIR_OPTIMIZATION.md), Z003 and Z006
+On the seven-room public survey, Z003 and Z006
 used 22.8 degrees C heating and the other five used 23 degrees C. All
 cooling setpoints were 24.5 degrees C. The 8,760-hour run returned
 13,546.59 kWh of facility electricity, including 7,626.04 kWh HVAC,

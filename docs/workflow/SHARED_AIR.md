@@ -295,7 +295,7 @@ Inspect the rejected and revised control sequences under `study`. The report giv
 
 ### Reproduce the KIT development change
 
-Use a fresh project folder with the [KIT example IFC](https://www.ifcwiki.org/images/9/98/AC20-Institute-Var-2.ifc) named `institute.ifc` and the weather file identified in [annual-settings.json](../../benchmarks/independent-hvac/annual-settings.json) named `station.epw`. Credit the Institute for Automation and Applied Informatics, Karlsruhe Institute of Technology. The exercise covers four end offices, with other spaces explicitly excluded. The second task adds two occupants in the largest office. The task builder only writes the two input files. For the read-only checks use the [independent review environment](../../benchmarks/independent-hvac/README.md).
+Use a fresh project folder with the [KIT example IFC](https://www.ifcwiki.org/images/9/98/AC20-Institute-Var-2.ifc) named `institute.ifc` and the weather file identified in `annual-settings.json` named `station.epw`. Credit the Institute for Automation and Applied Informatics, Karlsruhe Institute of Technology. The exercise covers four end offices, with other spaces explicitly excluded. The second task adds two occupants in the largest office. The task builder only writes the two input files. For the read-only checks use the [independent review environment](../../benchmarks/independent-hvac/README.md).
 
 ```powershell
 $suite = "benchmarks/independent-hvac"
