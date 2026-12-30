@@ -1,18 +1,10 @@
 """Compare saved inputs to a clean build without executing any saved model."""
 
 import json
-import re
 
+from ..osm_records import normalized as osm
 from ..readback.codec import load_json
 from ..source_refs import file_hash
-
-_HANDLE = re.compile(r"\{[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\}")
-
-
-def osm(text):
-    # Preserve every reference, including repeats. Fresh OpenStudio handles are random.
-    handles = {}
-    return _HANDLE.sub(lambda m: "{" + str(handles.setdefault(m[0], len(handles))) + "}", text)
 
 
 def _geometry(folder):

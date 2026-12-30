@@ -100,9 +100,20 @@ def annual_runtime(selected):
                 source='download' if checksum else 'existing', files_sha256=setup_energy.HOST_FILES)
 
 
+def setup_extras(profile, *, openstudio=False):
+    extras = list(PROFILES[profile])
+    if openstudio:
+        if profile not in ('exchange', 'hvac'):
+            raise ValueError('--openstudio requires the exchange or hvac profile')
+        if 'energy' not in extras:
+            extras.append('energy')
+    return extras
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--profile', choices=PROFILES, default='hvac')
+    parser.add_argument('--openstudio', action='store_true', help='Include the pinned OpenStudio SDK and verify an editable OSM envelope')
     parser.add_argument('--energyplus', metavar='auto|EXE', help='Use a verified Windows EnergyPlus download or an existing absolute 25.2.0 executable')
     parser.add_argument('--revit', type=Path, help='Existing Revit 2027 executable for the public floor')
     parser.add_argument('--skip-floor', action='store_true', help='Skip the native Revit and AutoCAD floor example')
@@ -127,6 +138,7 @@ def main(argv=None):
         raise ValueError('Existing AutoCAD Core Console executable required')
     if args.revit and not args.revit.resolve().is_file():
         raise ValueError('Existing Revit executable required')
+    extras = setup_extras(args.profile, openstudio=args.openstudio)
     annual = annual_option(args.profile, args.energyplus)
     dwg_options = []
     if args.dwg_dotnet is not None or args.dwg_worker is not None:
@@ -151,7 +163,6 @@ def main(argv=None):
         if environment.exists():
             raise ValueError('Incomplete environment preserved; choose a fresh source folder')
         venv.EnvBuilder(with_pip=True).create(environment)
-    extras = PROFILES[args.profile]
     command = [python, '-m', 'pip', 'install', '-e', str(ROOT) + '[' + ','.join(extras) + ']']
     if os.name == 'nt':
         command += ['-c', ROOT / 'locks/hvac-mcp-windows-py312.txt']
@@ -219,8 +230,10 @@ def main(argv=None):
     receipt['annual_engine'] = engine
     if args.profile in ('exchange', 'hvac'):
         print('Reopening file conversions and checking the A3 plan from IFC', flush=True)
-        checked = run([python, '-I', ROOT / 'scripts/check_model_exchange.py', '--out', sample / 'exchange'],
-                      env={**os.environ, 'BSA_PROJECT_ROOT': str(owned)}, stdout=subprocess.PIPE)
+        check = [python, '-I', ROOT / 'scripts/check_model_exchange.py', '--out', sample / 'exchange']
+        if args.openstudio:
+            check.append('--openstudio')
+        checked = run(check, env={**os.environ, 'BSA_PROJECT_ROOT': str(owned)}, stdout=subprocess.PIPE)
         receipt['model_exchange'] = json.loads(checked.stdout.splitlines()[-1])
         print('Coordination example: ' + receipt['model_exchange']['example_pdf'])
         print('Two-room layout example: ' + receipt['model_exchange']['room_layout']['example_set'])

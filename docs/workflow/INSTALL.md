@@ -26,6 +26,12 @@ configuration and skills in an existing project. Setup keeps the test files in
 its own example directory. It does not invoke the Revit or AutoCAD floor
 job or require a Rhino installation. EnergyPlus is optional for this profile.
 
+For [OpenStudio model exchange](../bim/OPENSTUDIO.md), run
+`.\Setup.cmd --profile exchange --openstudio`. This installs the pinned
+SDK and checks an editable OSM from measured gbXML geometry. In the setup
+receipt, look under `model_exchange.openstudio` for the XML, OSM and checks.
+The `hvac` profile includes the SDK. Add the same switch to run the example.
+
 | Profile | Local example check | Other requirements |
 | --- | --- | --- |
 | `cad` | Editable DXF | Native CAD work requires a configured host |

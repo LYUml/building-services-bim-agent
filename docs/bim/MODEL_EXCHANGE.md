@@ -159,6 +159,7 @@ runtimes and adapter code are configured by the host.
 | `sketchup` | Tagged SKP or groups and component instances on `A-ROOM` | `model.skp` | Native groups, measured geometry and persistent connector IDs. Requires the signed Windows C API. |
 | `blender` | Tagged metric BSA scene or named survey collections | `model.blend` | A self-contained scene with real spatial transforms and paired Blender object references. Requires Blender. |
 | `rhino` | Tagged 3DM, or linear profiles and vertical extrusions on `A-ROOM` | `model.3dm` | Native points, curves and solid extrusions. Only the tagged profile identifies services and peers. |
+| `openstudio` | [OpenStudio `.osm`](OPENSTUDIO.md) | `bsa readback envelope` builds an OSM from declared gbXML | Uses site coordinates and measured shells. Ordinary openings stay in native evidence. |
 | `gbxml` | Room shells in `.gbxml` or `.xml` | `model.gbxml` (6.01) or `model.xml` (7.03) | Uniform-height shell export. [Optional envelope](GBXML_ENVELOPE.md) adds exact window hosts and separate properties for one isolated room. |
 | `moosas_rdf` | Native MOOSAS Turtle | `model.ttl` | Closed room geometry and BSA identity. Uses the [optional Windows runtime](MOOSAS.md). |
 | `moosas` | Paired XML and GEO, or `model.moosas.json` | Room bundle and XML/GEO pairs | Closed vertical spaces. The host retains the original network separately. |
@@ -203,6 +204,7 @@ a pane with a hole and a sloping roof light cannot supply this measurement.
 | Rhino | One named quad mesh per pane on `A-GLAZ`. BSA associates the room extrusion by UUID. |
 | DXF | One four-corner `3DFACE` per pane on `A-GLAZ`. BSA links the room by the first ring's native handle. |
 | MOOSAS Turtle | Identified `MoosasGlazing` polygons, measured areas and parent walls. Unidentified openings stay in the native count. |
+| [OpenStudio](OPENSTUDIO.md) | Surveyed unframed subsurfaces named `A-GLAZ/<mark>` or tagged pane identities from the gbXML import. |
 | [gbXML 7.03](GBXML_ENVELOPE.md) | Absolute net polygons in tagged unframed openings. The declaration file supplies glazing properties and material layers. |
 | Exchange JSON | Explicit observations. Retain the native file as the geometric source. |
 

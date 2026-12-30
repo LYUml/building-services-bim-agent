@@ -95,6 +95,8 @@ opening alone does not establish a net glass measurement.
 The normal 6.01 file remains `model.gbxml`. The optional 7.03 file uses
 `model.xml` so OpenStudio 3.11.0 can run its built-in validator. See
 [upstream checks](../REUSE_SURVEY.md#gbxml-room-envelope).
+To obtain an editable OSM and compare the assigned SDK properties, use
+[the OpenStudio import](OPENSTUDIO.md#make-and-verify-an-editable-model).
 This is a geometric and material handoff. There are no schedules, weather,
 shading surfaces or HVAC controls in the file.
 

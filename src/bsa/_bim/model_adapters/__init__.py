@@ -14,6 +14,7 @@ from . import (
     ifc,
     moosas,
     moosas_rdf,
+    osm,
     revit,
     rhino,
     sketchup,
@@ -106,6 +107,12 @@ ADAPTERS = MappingProxyType(
             modules=("shapely",),
             host_check=moosas_runtime.locate,
             description="Native MOOSAS Turtle room shells and identified net glazing. Requires the optional pinned Windows runtime.",
+        ),
+        "openstudio": Adapter(
+            osm.read,
+            ".osm",
+            modules=("openstudio","shapely"),
+            description="Saved OpenStudio spaces in site coordinates. Only declared unframed glass establishes net dimensions.",
         ),
         "revit": Adapter(
             revit.read,

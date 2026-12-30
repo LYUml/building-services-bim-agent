@@ -15,6 +15,14 @@ SPEC.loader.exec_module(setup)
 
 
 class BootstrapTests(unittest.TestCase):
+    def test_openstudio_adds_only_the_pinned_sdk_without_changing_default_profiles(self):
+        original = list(setup.PROFILES["exchange"])
+        self.assertEqual(setup.setup_extras("exchange", openstudio=True), [*original, "energy"])
+        self.assertEqual(setup.setup_extras("exchange"), original)
+        self.assertEqual(setup.setup_extras("hvac", openstudio=True), setup.PROFILES["hvac"])
+        with self.assertRaisesRegex(ValueError, "openstudio"):
+            setup.setup_extras("cad", openstudio=True)
+
     def test_exchange_profile_installs_only_pinned_file_adapter_dependencies(self):
         import tomllib
         requirements = tomllib.loads((setup.ROOT / 'pyproject.toml').read_text(encoding='utf8'))

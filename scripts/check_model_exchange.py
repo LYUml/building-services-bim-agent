@@ -61,6 +61,47 @@ def check_rooms(out):
     )
 
 
+def check_openstudio(out):
+    from bsa import envelope_review
+
+    example = workspace.ROOT / "examples/model-readback"
+    frame = "office-local"
+    source = example / "office-pair.json"
+    target = out / "export"
+    args = dict(
+        frame=frame,
+        rooms=["skp-room-74.75.72"],
+        targets=["gbxml"],
+        target_options=example / "office-pair-envelope.json",
+    )
+    if not model_conversion.run(source, target, **args)["complete"]:
+        raise ValueError("The declared gbXML envelope did not round trip")
+    model_conversion.verify(source, target, **args)
+    xml = target / "gbxml/model.xml"
+    output = out / "native"
+    issued = envelope_review.run(xml, output, frame=frame)
+    checked = envelope_review.verify(xml, output, frame=frame)
+    data = checked["quantities"]
+    if (
+        checked != dict(issued, replayed=True)
+        or data["surfaces"] != 6
+        or data["openings"] != 2
+        or data["opaque_layers"] != 4
+        or abs(data["opaque_wall_m2"] - 80.16) > 1e-6
+        or abs(data["net_glass_m2"] - 3.84) > 1e-6
+    ):
+        raise ValueError("Unexpected OpenStudio envelope results")
+    return dict(
+        gbxml=str(xml),
+        osm=str(output / checked["model"]),
+        receipt=str(output / "envelope.json"),
+        quantities=data,
+        replayed=True,
+        simulation_executed=False,
+        design_accepted=False,
+    )
+
+
 def check(out):
     example = workspace.ROOT / "examples/model-readback"
     source = example / "model.json"
@@ -125,4 +166,10 @@ def check(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    print(json.dumps(check(parser.parse_args().out.resolve())))
+    parser.add_argument("--openstudio", action="store_true")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    report = check(out)
+    if args.openstudio:
+        report["openstudio"] = check_openstudio(out / "openstudio")
+    print(json.dumps(report))

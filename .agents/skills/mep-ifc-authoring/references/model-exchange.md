@@ -62,6 +62,15 @@ Use the two-office example in docs/bim/MODEL_EXCHANGE.md.
   source, frame and host. The 7.03 output is gbxml/model.xml. Review
   reopened-quality.json and comparison.json. A plain 6.01 shell drops glass.
   MOOSAS uses the separately chosen study template for materials.
+- To inspect an OSM, select `openstudio` and the site frame. Review
+  multipliers, thermal zone references, measured volumes and any overrides.
+  Count ordinary windows separately. Reserve `A-GLAZ/<mark>` for unframed
+  measured clear panes in a raw SDK model.
+  With the optional OpenStudio SDK, pass the declared gbXML output to
+  `bsa_create_openstudio_envelope` with `source`, `frame`, `out`. Replay
+  using `bsa_verify_openstudio_envelope` with `source`, `frame`, `run_dir`.
+  Inspect model.osm, faces.csv, windows.csv and layers.csv. The envelope
+  transfer has no annual loads or control simulation.
 - MOOSAS and gbXML return `spaces_only`. Inspect measured floor, volume, shafts,
   ceiling levels and declared quantity conflicts. Keep the entire XML and GEO
   bundle for `moosas`. For a single Turtle file, check `bsa_moosas_status`

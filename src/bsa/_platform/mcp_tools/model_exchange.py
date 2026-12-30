@@ -70,6 +70,16 @@ def register(server, host: Session):
         )
 
     @server.tool(annotations=WRITE)
+    def bsa_create_openstudio_envelope(source: str, out: str, frame: str) -> dict[str, Any]:
+        """Translate a BSA gbXML 7.03 envelope into an editable OSM. Reopen and check surfaces, windows and materials. No simulation."""
+        return invoke("bsa.envelope_review.run", local(source), local(out), frame=frame)
+
+    @server.tool(annotations=READ)
+    def bsa_verify_openstudio_envelope(source: str, run_dir: str, frame: str) -> dict[str, Any]:
+        """Rebuild the gbXML envelope in isolation and verify the saved OSM, measurements and tables."""
+        return invoke("bsa.envelope_review.verify", local(source), local(run_dir), frame=frame)
+
+    @server.tool(annotations=WRITE)
     def bsa_read_model(
         source: str,
         out: str,

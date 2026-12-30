@@ -1080,3 +1080,36 @@ series matched the direct SKP case for 8,760 hours, including checks against
 both SQLite outputs. The linked five-sheet PDF also matched byte for byte.
 These tests check geometry transfer. They do not establish that an
 independent simulation has applied the XML material properties.
+
+## OpenStudio site and envelope transfer
+
+Use the [pinned OpenStudio SDK](../pyproject.toml) for reading and writing
+native OSM objects. For 3.11.0, checked
+[Model.cpp](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/model/Model.cpp#L1891-L1912)
+at blob `47f31580b5e0b814de45de569ebd1451be30fe37`. Staging just the
+model and invoking VersionTranslator directly avoids the companion workflow
+lookup. Upstream [PlanarSurfaceGroup.cpp](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/model/PlanarSurfaceGroup.cpp#L51-L96)
+at `c32972f14c0c24fe817788e138ee6ecc94775430` and
+[Building.cpp](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/model/Building.cpp#L954-L957)
+at `dc23546c8073489b07c041ffef9907640e9d4285` establish the site transform.
+Checked [Space.cpp](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/model/Space.cpp#L1027-L1102)
+at `a35deddbe367e0cd1a5fb29eb8daf2053df017f9` for quantity overrides
+and [SubSurface.cpp](https://github.com/NatLabRockies/OpenStudio/blob/v3.11.0/src/model/SubSurface.cpp#L502-L519)
+at `b06e31377970e586efe2b0a18e91c97b93aed548` for frame handling.
+No OpenStudio sources are redistributed by this change.
+
+The [reader](../src/bsa/_bim/model_adapters/osm/) reuses BSA's shell,
+wall patch and glass checks. The [optional import](bim/OPENSTUDIO.md)
+uses the SDK translator, adds provenance and compares the actual saved
+layers, boundary conditions and exposed polygons. The annual evaluator
+and this transfer share OSM reference normalization.
+
+The existing three-zone design measured 48, 24 and 30 m² with a 30° building
+rotation. Four ordinary windows stayed in native evidence. A second SDK
+test combined relative north, placement, stacked spaces, zone multipliers
+and explicit quantity overrides. Two interface runs, two oblique placements,
+a concave L-shaped room and multilingual punctuation all passed independent
+translation and read-only replay. The tagged room round-tripped to identical
+gbXML bytes. MOOSAS using the same independent study template also matched
+the original seven hourly series and the five-page PDF after OSM transfer.
+See [SDK regressions](../tests/test_openstudio_exchange.py).

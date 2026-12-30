@@ -53,6 +53,8 @@ building-services-bim-agent/
 │   ├── _workflow/                      Plan validation, execution and review
 │   │   ├── exchange_session.py         Source checks and each model conversion
 │   │   ├── model_conversion.py         Select rooms, export formats and replay
+│   │   ├── exchange_options.py         Bind assumptions to selected writers
+│   │   ├── envelope_review.py          Compare saved OSM to a fresh import
 │   │   ├── daylight_cases.py           Shared model and evidence checks
 │   │   ├── moosas_daylight.py          Overcast comparisons and drawings
 │   │   ├── daylight_year.py            Annual comparisons and independent replay
@@ -89,6 +91,7 @@ building-services-bim-agent/
 │   │   │   ├── rhino/                  3DM points, curves and solid extrusions
 │   │   │   ├── gbxml/                  Room shells and optional 7.03 envelope
 │   │   │   │   └── envelope/           Surface hosts, openings and layer properties
+│   │   │   ├── osm/                    OpenStudio site geometry and assigned layers
 │   │   │   ├── moosas/                 Recognized XML and GEO room pairs
 │   │   │   ├── moosas_rdf/             Standalone Turtle model and measured shells
 │   │   │   └── exchange.py             Portable observation JSON
@@ -274,6 +277,9 @@ room shells. For [gbXML 7.03 with windows and construction layers](docs/bim/GBXM
 include `gbxml` in `--to` and pass
 `--target-options examples/model-readback/office-pair-envelope.json`.
 The separate file records which thermal properties and exposures you assumed.
+Add `--openstudio` to the exchange setup to [read existing OSM files](docs/bim/OPENSTUDIO.md)
+and translate that XML to an editable model. Use `bsa readback envelope`
+for independent reopening and the wall, glazing and material schedules.
 
 [Read, convert and verify a saved model](docs/bim/MODEL_EXCHANGE.md) with a
 shared representation of elements, ports and spaces. Revit inspection folders,

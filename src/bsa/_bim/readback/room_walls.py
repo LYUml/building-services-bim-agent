@@ -54,6 +54,27 @@ def _wall(points):
     return Wall(a, tangent, polygon, LineString([xy(low), xy(high)]))
 
 
+def check_opening(wall, opening):
+    """Require an outward face strictly within the actual supporting patch."""
+    from shapely import Polygon
+
+    host = _wall(wall)
+    coords = []
+    for point in opening:
+        x, offset = _project(point, host.origin, host.tangent)
+        if abs(offset) > EPS_M:
+            raise ValueError("Opening does not lie in its host wall")
+        coords.append((x, point[2]))
+    patch = Polygon(coords)
+    if (
+        not patch.is_valid
+        or not patch.exterior.is_ccw
+        or not host.patch.contains(patch)
+        or host.patch.boundary.distance(patch) <= EPS_M
+    ):
+        raise ValueError("Opening must face outward and fit its actual wall patch")
+
+
 def _strips(bands):
     from shapely import LineString, box, orient_polygons
 

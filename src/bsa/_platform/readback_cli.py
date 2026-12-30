@@ -34,6 +34,7 @@ def configure(sub):
     actions = group.add_subparsers(dest="readback_command", required=True)
     _dwelling(actions, TARGETS)
     _glazing(actions)
+    _envelope(actions)
     catalogue = actions.add_parser("formats", help="List model formats and check installed dependencies")
     catalogue.add_argument("--blender", type=Path)
     for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
@@ -64,6 +65,15 @@ def configure(sub):
             parser.add_argument("run_dir", type=Path)
         else:
             parser.add_argument("--out", type=Path, required=True)
+
+
+def _envelope(actions):
+    cmd = actions.add_parser("envelope", help="Import a declared gbXML envelope to OpenStudio and check saved geometry and materials")
+    cmd.add_argument("source", type=Path, help="BSA gbXML room envelope")
+    cmd.add_argument("--frame", required=True, help="Caller-confirmed project coordinate frame")
+    output = cmd.add_mutually_exclusive_group(required=True)
+    output.add_argument("--out", type=Path, help="Fresh project folder")
+    output.add_argument("--verify", type=Path, help="Recheck an existing delivery without writing to it")
 
 
 def _glazing(actions):
@@ -148,6 +158,13 @@ def dispatch(args):
         )
         print(json.dumps(result, indent=2))
         return 0 if result["complete"] else 2
+    if args.readback_command == "envelope":
+        from . import envelope_review
+
+        operation = envelope_review.verify if args.verify else envelope_review.run
+        result = operation(args.source, args.verify or args.out, frame=args.frame)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0
     if args.readback_command == "glazing":
         from . import glazing_review
 
