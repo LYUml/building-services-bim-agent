@@ -4,8 +4,8 @@ import math
 from pathlib import Path
 
 from . import drawing_document, workspace
-from ._air import section_duty
-from ._cad.duct_label import rectangular_mm
+from . import section_duty
+from .duct_label import rectangular_mm
 from .source_refs import file_hash
 
 

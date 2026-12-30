@@ -6,7 +6,7 @@ from . import drawing_document, workspace
 from .source_refs import file_hash as digest
 from .floor_branches import read, write
 from .floor_network_check import check
-from ._cad.ring_area import projected_area
+from .ring_area import projected_area
 
 
 def size_text(port):
@@ -35,7 +35,7 @@ def duct_marks(duct, elements):
 
 def recipe(native, checked):
     from shapely.geometry import Point, Polygon
-    from ._cad.room_label import polylabel
+    from .room_label import polylabel
     elements={e["id"]:e for e in native["elements"]}
     all_rooms=native["architecture"]["rooms"]
     rooms={r["number"]:r for r in all_rooms}

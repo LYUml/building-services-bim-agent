@@ -36,6 +36,11 @@ jobs:
           name: architecture
           path: runs/architecture
           if-no-files-found: warn
+      - name: Run independent engineering calculations without host SDKs
+        run: |
+          python -c 'import tomllib, pathlib; print(*tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["optional-dependencies"]["spatial"], sep="\n")' > "$RUNNER_TEMP/spatial.txt"
+          python -m pip install -r "$RUNNER_TEMP/spatial.txt"
+          python -B -m unittest discover -s tests -p test_module_isolation.py -v
   independent-dwg-readback:
     runs-on: windows-latest
     steps:

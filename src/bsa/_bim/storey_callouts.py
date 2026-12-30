@@ -16,7 +16,7 @@ def reserve(notes, rooms, elements, openings=()):
     import numpy as np
     import shapely
     from shapely import LineString, Point, Polygon, box
-    from bsa._cad.textalloc.overlap_functions import non_overlapping_with_boxes
+    from bsa.textalloc.overlap_functions import non_overlapping_with_boxes
 
     zones = {}
     for room in rooms:

@@ -9,8 +9,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from bsa import revit_storey_mcp, storey_connections, storey_schedule
-from bsa._cad.duct_label import rectangular_mm
-from bsa._cad.ring_area import projected_area
+from bsa.duct_label import rectangular_mm
+from bsa.ring_area import projected_area
 from bsa.drawing_upstreams import catalogue
 
 
@@ -117,7 +117,7 @@ class StoreyTests(unittest.TestCase):
             from shapely.geometry import Polygon
         except ImportError:
             self.skipTest("room geometry extra")
-        from bsa._cad.room_label import polylabel
+        from bsa.room_label import polylabel
         exterior=[(0,0),(12,0),(12,2),(5,2),(5,10),(0,10)]
         hole=[(1,1),(2,1),(2,2),(1,2)]
         room=Polygon(exterior,[hole])

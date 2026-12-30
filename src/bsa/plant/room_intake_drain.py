@@ -5,7 +5,8 @@ import math
 
 import shapely as sh
 
-from . import routed_air, routed_context, routed_piping, routed_sleeves
+from .wall_geometry import contacts
+from . import routed_air, route_geometry, routed_piping, routed_sleeves
 
 
 def validate(cfg):
@@ -110,8 +111,8 @@ def place(spec, room, scene, wall, plan, row, record):
     half = node["size"][2] / 2
     bay = (tag, row["zone"], z - half, z + half)
     policy = spec["clearance"]
-    shapes = routed_context.parts(plan, policy["clearance_m"])
-    cuts = routed_context.obstacles(plan, scene, shapes, policy)
+    shapes = route_geometry.parts(plan, policy["clearance_m"])
+    cuts = route_geometry.obstacles(plan, scene, shapes, policy)
     context = [*scene, dict(room, id=room["key"], category="area")]
     rejected = []
     for offset, line in options(spec, room, tag, node, wall):
@@ -156,8 +157,6 @@ def audit(spec, study, rooms, levels, current, plan, expected):
         demand = current[key]["ventilation"]["intake"]
         tag = demand["unit"]
         room = rooms[key]
-        from .room_outdoor import contacts
-
         walls = {
             w["guid"]: w
             for w, *_ in contacts(room, levels[room["floor"]])

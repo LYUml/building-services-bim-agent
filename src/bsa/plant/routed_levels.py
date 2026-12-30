@@ -5,7 +5,7 @@ import math
 
 import shapely as sh
 
-from . import routed_air, routed_context, wenta
+from . import routed_air, route_geometry, wenta
 
 
 def components(source, unit):
@@ -106,7 +106,7 @@ def adjust(source, previous, order):
         ):
             raise ValueError("Cannot lower risers on " + unit)
         candidates = []
-        for tag, p, low, high in routed_context.bodies(sizing):
+        for tag, p, low, high in route_geometry.bodies(sizing):
             if tag not in members:
                 continue
             for room, (shape, floor, top, base) in areas.items():
@@ -158,7 +158,7 @@ def verify(old, plan, initial, observed, order):
             raise ValueError("Unauthorized lowering at " + unit)
         cap = plan["ceiling_reserves"][row["room"]]
         tag = row["mark"]
-        upper = next(h for k, _, _, h in routed_context.bodies(plan) if k == tag)
+        upper = next(h for k, _, _, h in route_geometry.bodies(plan) if k == tag)
         actual = cap["underside_m"] - upper
         if not (
             tag in cap["checked"]

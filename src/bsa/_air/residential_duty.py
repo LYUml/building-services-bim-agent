@@ -5,7 +5,7 @@ from copy import deepcopy
 import math
 
 from . import air_load, air_tree_flow, network
-from ._air.section_duty import (
+from .section_duty import (
     rectangular_area,
     rectangular_hydraulic_diameter,
     velocity,

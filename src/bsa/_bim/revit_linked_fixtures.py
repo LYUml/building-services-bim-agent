@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-from bsa._platform import workspace
+from bsa import workspace
 
 
 def text(value):

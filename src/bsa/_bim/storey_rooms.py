@@ -7,7 +7,7 @@ from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
 from . import room_recognition
-from ._cad.room_label import polylabel
+from .room_label import polylabel
 from .source_refs import file_hash
 
 

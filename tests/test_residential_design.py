@@ -37,6 +37,12 @@ class DutyTests(unittest.TestCase):
         self.assertEqual([p["l_s"] for p in after], [35, 30, 29])
         self.assertEqual(terms[0]["l_s"], 30)
 
+    def test_single_public_section_identity(self):
+        from bsa import section_duty
+
+        self.assertIs(duty.rectangular_area, section_duty.rectangular_area)
+        self.assertIs(duty.velocity, section_duty.velocity)
+
     def test_no_guessed_use_or_floor(self):
         for k, v in (("level", "L2"), ("model_sha256", "wrong"), ("recognized", [])):
             with self.assertRaises(ValueError):

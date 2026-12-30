@@ -109,6 +109,36 @@ The initial loading cycle links `plant.room_intake_drain`, `room_outdoor`,
 `routed_sleeves` and `service_passage`. A cyclic group describes static
 coupling. It does not by itself establish an import failure.
 
+### Plant geometry and public import paths
+
+The first extraction takes the loading graph from four members to zero.
+The runtime graph drops from 298 to 296 members, including a reduction
+from 107 to 105 in the plant and room systems group. The package graph
+is unchanged. The lock retires all four loading edges, 18 runtime edges
+and all eight physical imports. No delayed import replaces a loading edge.
+
+| Module under `bsa.plant` | Responsibility |
+| --- | --- |
+| `wall_geometry` | Resolve surveyed external contacts and partitions. Check wall thickness, elevation and jambs. Keep approval open. |
+| `route_geometry` | Reserve rotated equipment, ducts, external hoods and maintainable access against obstacles. |
+| `sleeve_geometry` | Convert insulated outside dimensions in mm and gravity fall to clearances and proposed cuts in m. |
+| `passage_geometry` | Check the ordered room and wall sequence for an individual service. |
+| `service_passage` | Find possible paths and coordinate room changes. |
+| `routed_sleeves` | Review the complete group against adjacent openings, access and previous services. |
+| `routed_context` | Prepare the surveyed building context for those checks. |
+
+The previous geometry entry points remain available. Three rotated
+intake cases and seven crossing angles reproduced the original serialized
+plans and cut records byte for byte. The geometric fixture does not
+establish acceptance in Revit. The local routed-air test requiring a
+dedicated licensed host was skipped.
+
+Run `python -B -m unittest discover -s tests -p test_module_isolation.py -v`
+with the pinned spatial dependencies. Each calculation runs in a fresh
+process that records attempted SDK imports, including caught failures,
+and checks exactly which BSA modules loaded. The duct section calculation
+also runs with Python site packages disabled.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

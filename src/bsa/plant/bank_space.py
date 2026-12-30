@@ -5,6 +5,7 @@ import shapely as sh
 
 from bsa.field import spaces
 from bsa.roomair import native
+from .wall_geometry import cut_outline as cut_outline
 
 
 def coordinate_height(net, rooms, rows, air):
@@ -179,26 +180,6 @@ def additional_rooms(m, plan):
             )
         )
     return result
-
-
-def cut_outline(cut, trim=0):
-    """World footprint of the proposed square wall opening in metres."""
-    x, y, _ = cut["centre_m"]
-    half = cut["opening_m"] / 2 - trim
-    t = cut["depth_m"] / 2
-    if half <= 0 or t <= 0:
-        raise ValueError("Opening is smaller than the context allowance")
-    if "along" in cut:
-        u, v = cut["along"]
-        return sh.Polygon(
-            [
-                (x + a * v + b * u, y - a * u + b * v)
-                for a, b in ((-t, -half), (t, -half), (t, half), (-t, half))
-            ]
-        )
-    if cut.get("axis", 0) == 1:
-        return sh.box(x - half, y - t, x + half, y + t)
-    return sh.box(x - t, y - half, x + t, y + half)
 
 
 def context(m, level, plan):

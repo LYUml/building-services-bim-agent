@@ -5,9 +5,10 @@ import math
 
 import shapely as sh
 
-from . import routed_air, routed_context, routed_piping, routed_sleeves, room_outdoor
+from . import routed_air, route_geometry, routed_piping, routed_sleeves, room_outdoor
 from .wenta import number
 from . import service_passage
+from .wall_geometry import contacts
 
 
 def validate(spec):
@@ -96,7 +97,7 @@ def sides(room, node, scene, rooms=None, transit=None):
         yield from service_passage.shortlist(room, node, scene, rooms, transit)
     angle = node["angle"]
     x, y, _ = node["xyz"]
-    for wall, segment, _, _ in room_outdoor.contacts(room, scene):
+    for wall, segment, _, _ in contacts(room, scene):
         distance = 2 * max(math.dist((x, y), p) for p in segment.coords)
         for i in range(4):
             a = angle + i * math.pi / 2
@@ -129,8 +130,8 @@ def choose(spec, room, index, scene, partial, metrics, record, context=None):
         raise ValueError("Resolve the service room soffit before attaching plant")
     local = routed_air.size_network(dict(partial, limits=spec["limits"]))
     policy = spec["clearance"]
-    rows = routed_context.parts(local, policy["clearance_m"])
-    cuts = routed_context.obstacles(local, scene, rows, policy)
+    rows = route_geometry.parts(local, policy["clearance_m"])
+    cuts = route_geometry.obstacles(local, scene, rows, policy)
     check = dict(metrics)
     if key in room_outdoor.outdoor_rooms(spec):
         check["ventilation"] = {
@@ -145,8 +146,8 @@ def choose(spec, room, index, scene, partial, metrics, record, context=None):
         for part in ("nodes", "ducts"):
             local[part].update(other[part])
         bays.extend(access(local, known))
-        cuts = routed_context.obstacles(
-            local, scene, routed_context.parts(local, policy["clearance_m"]), policy
+        cuts = route_geometry.obstacles(
+            local, scene, route_geometry.parts(local, policy["clearance_m"]), policy
         )
     trial_scene = [
         *scene,

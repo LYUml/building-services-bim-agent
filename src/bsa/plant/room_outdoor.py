@@ -8,11 +8,12 @@ from collections import Counter
 import math
 
 import shapely as sh
-from shapely.geometry.polygon import orient
 
-from . import room_intake_drain, routed_air, routed_context, routed_fans, routed_intake
+from . import room_intake_drain, routed_air, route_geometry, routed_fans, routed_intake
 from .routed_air import fields
 from .wenta import number
+from .wall_geometry import contacts as contacts, cut_outline
+from .route_geometry import hoods as hoods
 
 SERVICE = "local_with_balanced_ventilation"
 PARTS = ("intake", "extract")
@@ -117,32 +118,6 @@ def treatment(spec, duty, watts):
         required=need,
         field_verified=False,
     )
-
-
-def contacts(room, scene):
-    """Intersect room edges with the surveyed full external wall faces."""
-    exposed = {
-        r["mark"]: r["wall"]
-        for r in room["exposure"]["faces"]
-        if r["role"] == "exposed" and r["opposite"] == "EXTERNAL"
-    }
-    lines = list(orient(room["p"]).exterior.coords)
-    for w in sorted((w for w in scene if w["id"] in exposed), key=lambda v: v["id"]):
-        if w["guid"] != exposed[w["id"]] or w["kind"] != "WALL":
-            raise ValueError("Missing exposed wall reference")
-        for a, b in zip(lines, lines[1:]):
-            length = math.dist(a, b)
-            if length < 1e-6:
-                continue
-            u, v = ((y - x) / length for x, y in zip(a, b))
-            # The left side of an anticlockwise edge points into the room.
-            cross = [(x - a[0]) * v - (y - a[1]) * u for x, y in w["p"].exterior.coords]
-            if abs(min(cross)) > 1e-5 or max(cross) <= 1e-5:
-                continue
-            line = sh.LineString([a, b])
-            for edge in sh.get_parts(line.intersection(w["p"].buffer(1e-6))):
-                if edge.length > 1e-5:
-                    yield w, edge, math.atan2(v, u), max(cross)
 
 
 def marks(index, kind):
@@ -264,8 +239,8 @@ def path(spec, room, index, kind, scene, plan):
         ):
             raise ValueError("Outdoor equipment changed at " + k)
     part = dict(nodes=nodes, ducts=ducts)
-    rows = routed_context.parts(part, gap)
-    cuts = routed_context.obstacles(part, scene, rows, spec["clearance"])
+    rows = route_geometry.parts(part, gap)
+    cuts = route_geometry.obstacles(part, scene, rows, spec["clearance"])
     exposed = {w["id"]: w for w, _, _, _ in contacts(room, scene)}
     if (
         len(cuts) != 1
@@ -295,7 +270,6 @@ def path(spec, room, index, kind, scene, plan):
                 raise ValueError("Outdoor run at soffit edge")
         elif not usable.covers(p):
             raise ValueError("Outside room setback at " + k)
-    from .bank_space import cut_outline
 
     face = cut_outline(cut)
     clear = min(
@@ -321,7 +295,7 @@ def path(spec, room, index, kind, scene, plan):
     zone = sh.from_wkt(bay["wkt"])
     z = node["xyz"][2]
     height = node["size"][2]
-    routed_context.obstacles(
+    route_geometry.obstacles(
         part,
         scene,
         [("access", zone, z - height / 2, z + height / 2)],
@@ -360,7 +334,7 @@ def room_space(plan, access):
     local = sh.from_wkt(access["wkt"])
     terminals = {"S": [], "E": []}
     shapes = [local]
-    for k, p, _, _ in routed_context.bodies(plan):
+    for k, p, _, _ in route_geometry.bodies(plan):
         shapes.append(p)
         if plan["nodes"].get(k, {}).get("kind") == "terminal":
             (sys,) = [
@@ -478,19 +452,6 @@ def select(spec, choices, sides, record):
     return []
 
 
-def hoods(source, omit=()):
-    # Protect the other selected rooms, including during a linked load change.
-    nodes = {
-        k: n
-        for k, n in source["nodes"].items()
-        if n["kind"] == "hood" and k not in omit
-    }
-    return [
-        dict(mark=k, kind="intake" if k.startswith("HI") else "extract", shape=p)
-        for k, p, _, _ in routed_context.bodies(dict(nodes=nodes, ducts={}))
-    ]
-
-
 def outdoor_rooms(spec):
     return set(spec.get("ventilation", {}).get("rooms", []))
 
@@ -547,7 +508,7 @@ def audit(spec, rooms, levels, plan, current):
             for k, q, _ in hoods_checked
         ):
             raise ValueError("Cross-room hood separation at " + tag)
-    bodies = list(routed_context.bodies(plan))
+    bodies = list(route_geometry.bodies(plan))
     for i, (tag, shape) in enumerate(volumes):
         node = plan["nodes"][tag]
         z = node["xyz"][2]
