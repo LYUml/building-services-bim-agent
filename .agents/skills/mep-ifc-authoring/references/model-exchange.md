@@ -101,6 +101,17 @@ and level conflicts separately from air checks. Door and window symbols
 show nominal widths around the insertion. Do not infer wall faces,
 jambs, door swing or airflow openings from those symbols.
 
+## Prepare service routes from a building
+
+Read [the routing site guide](../../../../docs/bim/ROUTING_SITE.md).
+Supply the original building, an explicit adapter, an independent
+source-bound brief and a new folder to `bsa_create_routing_site`. Reopen
+the same model with `bsa_verify_routing_site`. Check `access.csv` both
+with and without new penetrations. Inspect `connections.csv` and
+`crossings.csv` against the model. Keep inaccessible rooms and unverified
+heights in the report. The graph contains alternatives. It has no selected
+network, verified equipment fit or permission to penetrate a wall.
+
 ## Prepare the sheet
 
 Use `bsa_create_model_plan` for a single-storey supply plan. Provide the

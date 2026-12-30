@@ -1260,3 +1260,42 @@ from the 0.125 m east move and preserve the original analysis inputs.
 The [round trip](simulation/DAYLIGHT_MAPS.md) matched all 8,409,600 annual
 values on two grids. Only this room, its glass and these sensor fields
 were checked. Tolerances and coverage are binding even for a display copy.
+
+## Supply routing inputs from a measured building
+
+For the [routing study](bim/ROUTING_SITE.md), reuse
+[metric room and frame geometry](../src/bsa/field/spaces.py), saved
+[IFC prism checks](../src/bsa/_bim/ifc_space_surfaces.py), the
+[obstacle writer](../src/bsa/_bim/obstacle_boxes.py) and the neutral
+room and envelope readers. The existing [terminal grid search](../src/bsa/_air/spatial_terminal_search.py)
+selects room grids with a catalogue. [Pressure optimisation](../src/bsa/_networks/route_optimize.py)
+compares routes for one prescribed pipe. [Routed annual simulation](../src/bsa/plant/routed_annual.py)
+expects selected systems. None supplies the search graph for unconnected
+rooms with explicit door-head conditions. Preserve these specialised
+engines. Construct the new graph separately.
+
+The [Swiss Dwellings v3 data dictionary](https://zenodo.org/records/7788422)
+explains floor, unit, polygon and default height fields. Credit Matthias
+Standfest et al. and Archilyse AG under CC BY 4.0. Use the existing
+metric building extract in the external test area. Keep original geometry
+and replay the rigid transform. For IFC, use [IfcOpenShell geometry
+settings](https://docs.ifcopenshell.org/ifcopenshell/geometry_settings.html)
+and [world geometry](https://docs.ifcopenshell.org/ifcopenshell-python/geometry_processing.html)
+with subtraction disabled so openings cannot silently clear a wall.
+Shapely [oriented envelopes](https://shapely.readthedocs.io/en/stable/reference/shapely.oriented_envelope.html)
+provide the plan axes and [coverage](https://shapely.readthedocs.io/en/stable/reference/shapely.covered_by.html)
+checks the complete swept clearance. Retain the existing IfcOpenShell
+0.8.5, Manifold 3.5.4 and Shapely 2.2.0 dependencies and their native
+implementations. No new third-party code or runtime.
+
+[Tests](../tests/test_routing_site.py) mapped 517 edges back into
+the original plan and independently checked their round-capped footprints.
+All 18 residential feed and terminal pairs required at least one proposed
+crossing. Removing the eight crossing options disconnected all three rooms.
+The other test preserved every original IFC entity, checked the obstacle
+inventory and reopened the three rooms. All 18 pairs remained accessible.
+CLI and stdio MCP exchanged and replayed each report on the three cases.
+An independent building with a door, column and low obstruction retained
+its graph through JSON, IFC, SketchUp C API and Blender. Tests also caught
+a thin obstruction between nodes, altered schedules and changed identities.
+These tests establish individual geometric access only.

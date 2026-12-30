@@ -1,0 +1,49 @@
+{
+  "schema": "bsa.routing-brief/1",
+  "model": {
+    "adapter": "swiss",
+    "floor": "39204",
+    "unit": "130264",
+    "sha256": "16149a1afa36348c7b4150edd1825496cb1c491cbb69dbc862a93e1203ec928f"
+  },
+  "service": {
+    "classification": "design_target",
+    "source": "Swiss supply comparison brief. Give each bedroom 10 L/s and each living room 15 L/s for a repeatable routing study. No ventilation code or product duty is claimed.",
+    "by_kind_l_s": {
+      "BEDROOM": 10,
+      "LIVING_ROOM": 15
+    },
+    "transit_kinds": [
+      "CORRIDOR"
+    ],
+    "source_kinds": [
+      "CORRIDOR"
+    ]
+  },
+  "layer": {
+    "classification": "assumption",
+    "source": "Swiss supply comparison brief. Reserve a single level for insulated round ducts. Investigate a new sleeve above a recorded interior door only. Wall capacity, lintels, services, fire and acoustic details are unknown.",
+    "align": "source-major-axis",
+    "crossing": "above-internal-door",
+    "above_floor_m": 2.34,
+    "grid_step_m": 0.4,
+    "max_outer_diameter_m": 0.2,
+    "clearance_m": 0.025
+  },
+  "connections": {
+    "classification": "assumption",
+    "source": "Swiss supply comparison brief. Vertical feed spigots and ceiling terminals with square coordination boxes. Each location is an alternative, subject to product and access review. No fan casing or outside intake inferred.",
+    "source_count": 3,
+    "terminals_per_room": 2,
+    "source_box_m": [
+      0.3,
+      0.3,
+      0.24
+    ],
+    "terminal_box_m": [
+      0.3,
+      0.3,
+      0.24
+    ]
+  }
+}

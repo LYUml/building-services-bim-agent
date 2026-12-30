@@ -1,0 +1,52 @@
+{
+  "schema": "bsa.routing-brief/1",
+  "model": {
+    "adapter": "ifc",
+    "frame": "three-offices",
+    "sha256": "e1ad26bb469fd5bedbe20c92def8081d268514de253788bcfb1b404638fa1d4c",
+    "kinds_by_uid": {
+      "05Q4lNZvfMjRB3$ExNimBH": "Office",
+      "2XcneOpvjTTuGBPHTpB5KV": "East",
+      "0CWbJCzJzH9wlEfBdo1lqM": "Annex"
+    }
+  },
+  "service": {
+    "classification": "design_target",
+    "source": "Office basis and examples/optimization/annual-config.json, building.operation.ventilation.flow_m3_s_per_m2 = 0.0005. Match the three identities in examples/thermal-ifc/binding.json.",
+    "by_kind_l_s_m2": {
+      "Office": 0.5,
+      "East": 0.5,
+      "Annex": 0.5
+    },
+    "transit_kinds": [],
+    "source_kinds": [
+      "Office"
+    ]
+  },
+  "layer": {
+    "classification": "assumption",
+    "source": "Office basis. Open adjacency between thermal zones only. Use 0.40 m grid with declared coordination clearances. No crossings of recorded solids.",
+    "align": "model",
+    "crossing": "open-boundary",
+    "above_floor_m": 2.65,
+    "grid_step_m": 0.4,
+    "max_outer_diameter_m": 0.2,
+    "clearance_m": 0.025
+  },
+  "connections": {
+    "classification": "assumption",
+    "source": "Office basis. Square coordination reservations at vertical supply connections in Office and terminal connections in each zone. Not selected products.",
+    "source_count": 3,
+    "terminals_per_room": 2,
+    "source_box_m": [
+      0.3,
+      0.3,
+      0.24
+    ],
+    "terminal_box_m": [
+      0.3,
+      0.3,
+      0.24
+    ]
+  }
+}

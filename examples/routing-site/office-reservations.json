@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "sources": {
+    "trial": {
+      "path": "office-basis.md",
+      "locator": "Three-office distribution study, coordination reservation schedule",
+      "kind": "assumption",
+      "sha256": "06e65000892b192e21644e768d5dd0ddeea0da507e840a440c6b69c7eb94f65b"
+    }
+  },
+  "obstacles": [
+    {
+      "id": "west-bank",
+      "origin_m": [
+        5.5,
+        1.25,
+        2.35
+      ],
+      "size_m": [
+        0.7,
+        3.5,
+        0.5
+      ],
+      "source": "trial"
+    },
+    {
+      "id": "east-bank",
+      "origin_m": [
+        11.25,
+        2.5,
+        2.3
+      ],
+      "size_m": [
+        0.7,
+        3.5,
+        0.55
+      ],
+      "source": "trial"
+    },
+    {
+      "id": "low-counter",
+      "origin_m": [
+        14.25,
+        1.5,
+        0
+      ],
+      "size_m": [
+        1,
+        2.5,
+        1.1
+      ],
+      "source": "trial"
+    }
+  ]
+}

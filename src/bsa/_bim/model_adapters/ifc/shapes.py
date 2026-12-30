@@ -80,7 +80,7 @@ def _sweep(solid, matrix):
     return _apply(matrix, getattr(solid.SweptArea, "Position", None))
 
 
-def _bounds(profile):
+def profile_rings(profile):
     if profile.is_a("IfcRectangleProfileDef"):
         x, y = profile.XDim / 2, profile.YDim / 2
         return [[(-x, -y), (x, -y), (x, y), (-x, y)]]
@@ -135,7 +135,7 @@ def room(item, matrix, scale, *, strict, native):
         return (), None
     if solid.is_a("IfcExtrudedAreaSolid"):
         position = _sweep(solid, matrix)
-        rings = _bounds(solid.SweptArea)
+        rings = profile_rings(solid.SweptArea)
         if position is not None and dist(vector(position, 2), (0, 0, 1)) <= 1e-8 and rings:
             loops = tuple(tuple(world(position, scale, p) for p in ring) for ring in rings)
             return loops, solid.Depth * scale

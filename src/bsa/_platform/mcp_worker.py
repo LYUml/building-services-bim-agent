@@ -76,6 +76,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'model_adapters.catalogue':'formats',
     'model_conversion':'run verify',
     'envelope_review':'run verify',
+    'routing_review':'run verify',
     'plan_review':'run verify',
     'glazing_review':'run verify',
     'dwelling_delivery':'run verify',

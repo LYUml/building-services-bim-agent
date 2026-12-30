@@ -97,6 +97,7 @@ building-services-bim-agent/
 │   │   │   ├── moosas/                 Recognized XML and GEO room pairs
 │   │   │   ├── moosas_rdf/             Standalone Turtle model and measured shells
 │   │   │   └── exchange.py             Portable observation JSON
+│   │   ├── routing_site/               Measured obstacles, route space and connection options
 │   │   └── readback/                   Shared model, ports and comparison
 │   │       ├── room_selection.py       Coordinate-preserving room extracts
 │   │       ├── result_grid.py          Coverage, sensors and measured readings
@@ -297,6 +298,12 @@ The [example](examples/model-readback/) includes a separate terminal schedule
 and [floor context](docs/bim/MODEL_EXCHANGE.md#architectural-reference) for opening
 symbols and terminal level checks. Keep the context JSON with the model files.
 Conversions reopen the saved file and report field differences and check results.
+
+For a building without proposed ducts, [prepare a routing study](docs/bim/ROUTING_SITE.md).
+The saved geometry and a separate service brief determine the candidate
+feed points, terminal locations and allowed paths. Compare room access
+with and without new penetrations before optimising the network.
+
 The [gbXML](docs/bim/MODEL_EXCHANGE.md#gbxml) and MOOSAS adapters exchange
 closed room envelopes, check floor geometry and locate terminal insertion points.
 A room export reports the MEP data it omits.

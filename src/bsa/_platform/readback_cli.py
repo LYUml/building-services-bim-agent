@@ -35,6 +35,7 @@ def configure(sub):
     _dwelling(actions, TARGETS)
     _glazing(actions)
     _envelope(actions)
+    _routing(actions)
     catalogue = actions.add_parser("formats", help="List model formats and check installed dependencies")
     catalogue.add_argument("--blender", type=Path)
     for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
@@ -65,6 +66,18 @@ def configure(sub):
             parser.add_argument("run_dir", type=Path)
         else:
             parser.add_argument("--out", type=Path, required=True)
+
+
+def _routing(actions):
+    from .routing_site import ADAPTERS
+
+    cmd = actions.add_parser("routing-site", help="Measure rooms, obstacles and eligible connection paths")
+    cmd.add_argument("source", type=Path, help="Saved building model")
+    cmd.add_argument("--brief", type=Path, required=True, help="Source-bound routing assumptions and demands")
+    cmd.add_argument("--adapter", choices=ADAPTERS, required=True)
+    output = cmd.add_mutually_exclusive_group(required=True)
+    output.add_argument("--out", type=Path, help="Fresh project folder")
+    output.add_argument("--verify", type=Path, help="Recompile and check a saved routing study")
 
 
 def _envelope(actions):
@@ -158,6 +171,13 @@ def dispatch(args):
         )
         print(json.dumps(result, indent=2))
         return 0 if result["complete"] else 2
+    if args.readback_command == "routing-site":
+        from . import routing_review
+
+        operation = routing_review.verify if args.verify else routing_review.run
+        result = operation(args.source, args.verify or args.out, brief=args.brief, adapter=args.adapter)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0
     if args.readback_command == "envelope":
         from . import envelope_review
 
