@@ -37,6 +37,15 @@ class BootstrapTests(unittest.TestCase):
         for extra in profile:
             self.assertTrue({r.lower() for r in groups[extra]} <= lock, extra)
 
+    def test_hvac_installs_pinned_water_engine_for_building_search(self):
+        import tomllib
+        cfg = tomllib.loads((setup.ROOT / "pyproject.toml").read_text(encoding="utf8"))
+        pins = (setup.ROOT / "locks/hvac-mcp-windows-py312.txt").read_text().splitlines()
+        self.assertIn("water", setup.setup_extras("hvac"))
+        self.assertNotIn("water", setup.setup_extras("exchange"))
+        self.assertTrue(set(cfg["project"]["optional-dependencies"]["water"]) <= set(pins))
+        self.assertIn("wntr==1.5.0", pins)
+
     def test_annual_dependency_is_pinned_for_default_hvac_only(self):
         import tomllib
         pyproject = tomllib.loads((setup.ROOT / "pyproject.toml").read_text(encoding="utf8"))

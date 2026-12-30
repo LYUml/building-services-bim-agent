@@ -4,7 +4,32 @@ import json
 from pathlib import Path
 
 
+def building(args):
+    from . import building_design_workflow as study
+
+    action = study.verify if args.verify else study.run
+    report = action(args.model, args.verify or args.out, brief=args.brief, air_study=args.air_study,
+                    air=args.air, annual=args.annual, epw=args.epw, energyplus=args.energyplus,
+                    optics=args.optics, ies=args.ies, radiance_bin=args.radiance_bin, workers=args.workers)
+    print(json.dumps(report, indent=2, allow_nan=False))
+    return 0 if report["selected_id"] or args.verify else 2
+
+
 def configure(sub):
+    joint = sub.add_parser("optimize-building", help="Choose compatible air, lighting, water and power systems")
+    joint.add_argument("model", type=Path, help="Source IFC with measured room solids")
+    joint.add_argument("--brief", type=Path, required=True, help="Supply duties, prices and decision priorities")
+    source = joint.add_mutually_exclusive_group(required=True)
+    source.add_argument("--air-study", type=Path, help="Reuse all eligible designs of a recorded annual study")
+    source.add_argument("--air", type=Path, help="Run an annual distribution problem first")
+    for name in ("annual", "epw", "energyplus", "optics", "ies", "radiance-bin"):
+        joint.add_argument("--" + name, type=Path)
+    joint.add_argument("--workers", type=int, default=1, help="1 to 8 processes for new annual trials")
+    out = joint.add_mutually_exclusive_group(required=True)
+    out.add_argument("--out", type=Path, help="New integrated study directory")
+    out.add_argument("--verify", type=Path, help="Replay the study and reopen its IFCs")
+    joint.set_defaults(project_handler=building)
+
     decision = sub.add_parser("reselect", help="Apply new priorities to admissible trials of a saved study")
     decision.add_argument("run_dir", type=Path)
     decision.add_argument("preferences", type=Path, nargs="?", help="Decision JSON, defaults to existing priorities")

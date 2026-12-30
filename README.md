@@ -188,6 +188,13 @@ A passing integrity check alone cannot approve a design.
 
 ### Optimize a design
 
+For an IFC with annual zone loads, use the
+[coordinated building study](docs/optimization/BUILDING.md).
+`bsa optimize-building` generates and prices water and electrical networks
+alongside supply air, thermal controls and lighting. It compares compatible
+combinations, reports the best designs for several priorities and reopens
+the issued IFCs. The worked example uses test rates and bounded route lists.
+
 To start from a building with no supply ducts, run the
 [distribution study](docs/optimization/DISTRIBUTION.md). It generates feed
 locations, shared branches, terminal positions and routes, sizes the networks

@@ -32,6 +32,31 @@ def register(server, host: Session):
         return host.invoke("bsa.design_search_workflow.verify", host.local(problem), host.local(run_dir), workers=workers,
                            **inputs(model, annual, epw, optics, ies))
 
+    def settings(brief, air_study, air, annual, epw, optics, ies, workers):
+        paths = dict(brief=brief, air_study=air_study, air=air)
+        return dict(workers=workers, **{k: host.local(v) for k, v in paths.items() if v is not None},
+                    **inputs(None, annual, epw, optics, ies))
+
+    @server.tool(annotations=WRITE)
+    def bsa_optimize_building(
+        model: str, brief: str, out: str, air_study: str | None = None, air: str | None = None,
+        annual: str | None = None, epw: str | None = None, optics: str | None = None,
+        ies: str | None = None, workers: int = 1,
+    ) -> dict[str, Any]:
+        """Combine annual supply and lighting choices with water and power networks. Supply air_study or air."""
+        return host.invoke("bsa.building_design_workflow.run", host.local(model), host.local(out),
+                           **settings(brief, air_study, air, annual, epw, optics, ies, workers))
+
+    @server.tool(annotations=READ)
+    def bsa_verify_building_optimization(
+        model: str, brief: str, run_dir: str, air_study: str | None = None, air: str | None = None,
+        annual: str | None = None, epw: str | None = None, optics: str | None = None,
+        ies: str | None = None, workers: int = 1,
+    ) -> dict[str, Any]:
+        """Rebuild the common service search, check the optimality bounds and remeasure the issued models."""
+        return host.invoke("bsa.building_design_workflow.verify", host.local(model), host.local(run_dir),
+                           **settings(brief, air_study, air, annual, epw, optics, ies, workers))
+
     @server.tool(annotations=READ)
     def bsa_reselect_design(
         run_dir: str, preferences: str | None = None, benchmark_budget: int | None = None,

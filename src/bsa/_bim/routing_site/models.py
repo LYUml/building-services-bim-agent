@@ -15,6 +15,7 @@ KINDS = dict(
     window_opening="WINDOW",
     railing="RAILING",
     stair_zone="STAIRS",
+    obstacle="OBSTACLE",
 )
 
 

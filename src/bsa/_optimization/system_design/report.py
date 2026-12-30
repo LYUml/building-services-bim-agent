@@ -52,5 +52,7 @@ def render(domain, ledger, costs, coverage):
         return (root / name).read_text(encoding="utf8")
 
     html = source("viewer.html").replace("/* style */", source("theme.css"))
-    html = html.replace("/* viewer */", source("plan.js") + "\n" + source("app.js"))
+    access = source("access.js") if coverage.get("coordination", {}).get("service_access") else ""
+    script = source("app.js").replace("/* access extension */", access)
+    html = html.replace("/* viewer */", source("plan.js") + "\n" + script)
     return html.replace("<!-- design -->", encoded.replace("<", r"\u003c")).encode("utf8")

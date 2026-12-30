@@ -48,7 +48,8 @@ bsa-mcp = "bsa.mcp_server:main"
 
 [tool.setuptools.package-data]
 "bsa._optimization.optimization" = ["report.html"]
-"bsa._optimization.system_design" = ["viewer.html", "theme.css", "plan.js", "app.js"]
+"bsa._optimization.system_design" = ["viewer.html", "theme.css", "plan.js", "app.js", "access.js"]
+"bsa._workflow.building_design_workflow" = ["index.html", "theme.css", "plan.js", "graph.js", "viewer.js"]
 "bsa._cad.result_viewer" = ["viewer.html", "app.js", "plan.js", "theme.css"]
 "bsa._platform.moosas_runtime" = ["release.json"]
 "bsa._lighting.daylight_analysis" = ["palette.json", "palette.LICENSE"]

@@ -58,7 +58,7 @@ function annual(row){
  link(links,"simulations.json",tr("Annual records","全年指标与对应关系"));
  if(t.lighting_layouts)link(links,"lighting/reservations.json",tr("Fixture positions","灯具位置"));
  if(r.coverage.coordination)link(links,"coordination.json",tr("Clearance checks","净距记录"));
- const run=t.issued[row.id];
+/* access extension */ const run=t.issued[row.id];
  if(run){
   for(const file of ["source.json","result.json",t.method==="annual"?"hourly.csv":"zones.csv"])
    link(links,"annual/"+run+"/"+file,run+" / "+file);

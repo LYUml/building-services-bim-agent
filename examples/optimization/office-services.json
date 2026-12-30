@@ -1,0 +1,592 @@
+{
+  "schema": "bsa.building-design/1",
+  "source": "Coupled design of level services at three study zones. All pressure and electrical limits and prices are explicit research assumptions. Service points reserve only the indicated interfaces. Verify construction, fire, access, protection and utility data separately.",
+  "clearance_m": 0.035,
+  "water": {
+    "service": {
+      "classification": "design_target",
+      "source": "Sensitivity study. Simultaneous withdrawals at three reserved connection points. Phases and terminal flow diversity require a separate design basis.",
+      "by_kind_l_s": {
+        "Office": 0.16,
+        "East": 0.13,
+        "Annex": 0.1
+      },
+      "transit_kinds": [],
+      "source_kinds": [
+        "East"
+      ]
+    },
+    "connections": {
+      "classification": "assumption",
+      "source": "Connection volumes in this routing layer. Equipment, vertical connections and terminal devices beyond those faces remain outside the study.",
+      "source_count": 3,
+      "terminals_per_room": 2,
+      "source_box_m": [
+        0.18,
+        0.18,
+        0.16
+      ],
+      "terminal_box_m": [
+        0.16,
+        0.16,
+        0.12
+      ]
+    },
+    "layer": {
+      "classification": "assumption",
+      "source": "Measured plan. Explicit example service height, clearance and largest outside reservation. Crossings of room boundaries are permitted where there is no represented solid.",
+      "align": "model",
+      "crossing": "open-boundary",
+      "grid_step_m": 0.4,
+      "max_outer_diameter_m": 0.06,
+      "clearance_m": 0.025
+    },
+    "levels_m": [
+      2.45,
+      2.845
+    ],
+    "routing": {
+      "source": "One shortest route per initial direction, with physical fit and a cap per room assignment.",
+      "mode": "shortlist",
+      "paths_per_exit": 1,
+      "bend_penalty_m": 0.55,
+      "opening_penalty_m": 1.5,
+      "min_sources": 1,
+      "max_sources": 3,
+      "max_rooms_per_source": 3,
+      "min_straight_m": 0.08,
+      "layouts_per_assignment": 8
+    },
+    "hardware": {
+      "source": "Simultaneous full withdrawals at the reserved connection faces for the declared equivalent hours. Example steady pressure, K and velocity criteria for comparison. The source supplies the specified static head. Local loss factors lump entry, direction and section changes. Identify real pipe material, water quality and operating conditions before use. Study duty applies in each hour ending 08 and 18 every day. No tank storage or time-varying intake pressure.",
+      "roughness_m": 0.00001,
+      "relative_viscosity": 1,
+      "max_velocity_m_s": 2,
+      "entry_k": 0.5,
+      "elbow_k": 0.8,
+      "tee_through_k": 0.4,
+      "tee_turn_k": 1.1,
+      "terminal_head_m": 8,
+      "inlet_head_m": 9.4,
+      "sections": {
+        "B12": {
+          "inside_m": 0.012,
+          "outer_m": 0.022
+        },
+        "B16": {
+          "inside_m": 0.016,
+          "outer_m": 0.026
+        },
+        "B20": {
+          "inside_m": 0.02,
+          "outer_m": 0.03
+        },
+        "B25": {
+          "inside_m": 0.025,
+          "outer_m": 0.035
+        },
+        "B32": {
+          "inside_m": 0.032,
+          "outer_m": 0.042
+        }
+      },
+      "sizing": {
+        "slim": [
+          {
+            "through_l_s": 0.16,
+            "section": "B12"
+          },
+          {
+            "through_l_s": 0.3,
+            "section": "B16"
+          },
+          {
+            "through_l_s": 0.6,
+            "section": "B20"
+          }
+        ],
+        "normal": [
+          {
+            "through_l_s": 0.16,
+            "section": "B16"
+          },
+          {
+            "through_l_s": 0.3,
+            "section": "B20"
+          },
+          {
+            "through_l_s": 0.6,
+            "section": "B25"
+          }
+        ],
+        "full": [
+          {
+            "through_l_s": 0.16,
+            "section": "B20"
+          },
+          {
+            "through_l_s": 0.3,
+            "section": "B25"
+          },
+          {
+            "through_l_s": 0.6,
+            "section": "B32"
+          }
+        ]
+      },
+      "supply": {
+        "direct": {
+          "source": "Test incoming static head, no further booster energy. Only duty within connection limit is retained.",
+          "boost_m": 0,
+          "wire_to_water": 1,
+          "limit_l_s": 0.5
+        },
+        "lift": {
+          "source": "Test external pressure increment at simultaneous steady flow and explicit wire-to-water efficiency. No pump selection or curve claim.",
+          "boost_m": 3.2,
+          "wire_to_water": 0.55,
+          "limit_l_s": 0.5
+        }
+      },
+      "hour_endings": [
+        8,
+        18
+      ]
+    }
+  },
+  "power": {
+    "service": {
+      "classification": "design_target",
+      "source": "Sensitivity study. Three zonal electrical import allowances for room equipment, lighting and PTACs. Upstream intake fans are fed separately. Nominal connected load limits only.",
+      "by_kind_kw": {
+        "Office": 4,
+        "East": 2.5,
+        "Annex": 2
+      },
+      "transit_kinds": [],
+      "source_kinds": [
+        "Office"
+      ]
+    },
+    "connections": {
+      "classification": "assumption",
+      "source": "Connection volumes in this routing layer. Equipment, vertical connections and terminal devices beyond those faces remain outside the study.",
+      "source_count": 3,
+      "terminals_per_room": 2,
+      "source_box_m": [
+        0.18,
+        0.18,
+        0.16
+      ],
+      "terminal_box_m": [
+        0.16,
+        0.16,
+        0.12
+      ]
+    },
+    "layer": {
+      "classification": "assumption",
+      "source": "Measured plan. Explicit example service height, clearance and largest outside reservation. Crossings of room boundaries are permitted where there is no represented solid.",
+      "align": "model",
+      "crossing": "open-boundary",
+      "grid_step_m": 0.4,
+      "max_outer_diameter_m": 0.08,
+      "clearance_m": 0.025
+    },
+    "levels_m": [
+      2.45,
+      2.855
+    ],
+    "routing": {
+      "source": "One shortest route per initial direction, with physical fit and a cap per room assignment.",
+      "mode": "shortlist",
+      "paths_per_exit": 1,
+      "bend_penalty_m": 0.55,
+      "opening_penalty_m": 1.5,
+      "min_sources": 1,
+      "max_sources": 3,
+      "max_rooms_per_source": 3,
+      "min_straight_m": 0.08,
+      "layouts_per_assignment": 8
+    },
+    "hardware": {
+      "source": "A single-phase test project for zone service faces at nominal voltage. Dedicated returns, full coincident connected loads and one phase per independent supply. Synthetic conductor, loop resistance, breaker and capacity inputs include both directions. No tabulated product rating or code claim. Junctions bound each straight run. No drop or length for unmeasured internal wiring.",
+      "supply_voltage_v": 230,
+      "phase": "L1",
+      "power_factor": 0.9,
+      "max_vd_percent": 2,
+      "source_limit_a": 50,
+      "sections": {
+        "C1": {
+          "breaker_a": 16,
+          "tabulated_ampacity_a": 20,
+          "correction_factor": 0.9,
+          "vd_mv_a_m": 18,
+          "loop_resistance_ohm_m": 0.018,
+          "outer_m": 0.018
+        },
+        "C2": {
+          "breaker_a": 20,
+          "tabulated_ampacity_a": 25,
+          "correction_factor": 0.9,
+          "vd_mv_a_m": 11,
+          "loop_resistance_ohm_m": 0.011,
+          "outer_m": 0.022
+        },
+        "C3": {
+          "breaker_a": 32,
+          "tabulated_ampacity_a": 40,
+          "correction_factor": 0.9,
+          "vd_mv_a_m": 7.3,
+          "loop_resistance_ohm_m": 0.0073,
+          "outer_m": 0.026
+        },
+        "C4": {
+          "breaker_a": 50,
+          "tabulated_ampacity_a": 63,
+          "correction_factor": 0.9,
+          "vd_mv_a_m": 4.4,
+          "loop_resistance_ohm_m": 0.0044,
+          "outer_m": 0.032
+        },
+        "C5": {
+          "breaker_a": 63,
+          "tabulated_ampacity_a": 80,
+          "correction_factor": 0.9,
+          "vd_mv_a_m": 2.8,
+          "loop_resistance_ohm_m": 0.0028,
+          "outer_m": 0.037
+        }
+      },
+      "sizing": {
+        "lean": [
+          {
+            "through_kw": 3.1,
+            "section": "C1"
+          },
+          {
+            "through_kw": 4.1,
+            "section": "C2"
+          },
+          {
+            "through_kw": 6.5,
+            "section": "C3"
+          },
+          {
+            "through_kw": 10,
+            "section": "C3"
+          }
+        ],
+        "medium": [
+          {
+            "through_kw": 3.1,
+            "section": "C1"
+          },
+          {
+            "through_kw": 4.1,
+            "section": "C2"
+          },
+          {
+            "through_kw": 6.5,
+            "section": "C3"
+          },
+          {
+            "through_kw": 10,
+            "section": "C4"
+          }
+        ],
+        "low_loss": [
+          {
+            "through_kw": 3.1,
+            "section": "C2"
+          },
+          {
+            "through_kw": 4.1,
+            "section": "C3"
+          },
+          {
+            "through_kw": 6.5,
+            "section": "C4"
+          },
+          {
+            "through_kw": 10,
+            "section": "C5"
+          }
+        ]
+      }
+    }
+  },
+  "operation": {
+    "method": "annual_zone_meters",
+    "source": "Serve the measured room PTAC, lights and plug loads from the declared electrical distribution. Separate supply fan and external water booster power remain on upstream feeds. Plant electricity stays in the common facility boundary. No credit for reduced operation below connected limits."
+  },
+  "prices": {
+    "source": "Supplement the supply air and annual equipment bill in the original basis year and currency. Add in-floor water and electrical quantities, external booster allowance, cable losses and water use. Exclude unobserved service tails, supports, building work, site risks and upstream utilities. Flat test rates only.",
+    "rates": {
+      "water.entry": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 90,
+        "annual_maintenance": 1,
+        "life_years": 30,
+        "replacement": 90,
+        "removal": 5,
+        "residual_fraction": 0.5
+      },
+      "water.terminal": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 24,
+        "annual_maintenance": 0.5,
+        "life_years": 15,
+        "replacement": 24,
+        "removal": 3,
+        "residual_fraction": 0.5
+      },
+      "water.tee": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 7.5,
+        "annual_maintenance": 0,
+        "life_years": 30,
+        "replacement": 7.5,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "water.elbow": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 5,
+        "annual_maintenance": 0,
+        "life_years": 30,
+        "replacement": 5,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "water.direct": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 30,
+        "annual_maintenance": 0.3,
+        "life_years": 25,
+        "replacement": 30,
+        "removal": 5,
+        "residual_fraction": 0.5
+      },
+      "water.lift": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 135,
+        "annual_maintenance": 5,
+        "life_years": 13,
+        "replacement": 115,
+        "removal": 15,
+        "residual_fraction": 0.5
+      },
+      "power.entry": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 165,
+        "annual_maintenance": 2,
+        "life_years": 25,
+        "replacement": 165,
+        "removal": 10,
+        "residual_fraction": 0.5
+      },
+      "power.tee": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 35,
+        "annual_maintenance": 1,
+        "life_years": 25,
+        "replacement": 35,
+        "removal": 6,
+        "residual_fraction": 0.5
+      },
+      "power.terminal": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 33,
+        "annual_maintenance": 0.5,
+        "life_years": 20,
+        "replacement": 33,
+        "removal": 4,
+        "residual_fraction": 0.5
+      },
+      "power.elbow": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 12,
+        "annual_maintenance": 0.1,
+        "life_years": 25,
+        "replacement": 12,
+        "removal": 2,
+        "residual_fraction": 0.5
+      },
+      "power.protection": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 20,
+        "annual_maintenance": 0.2,
+        "life_years": 15,
+        "replacement": 20,
+        "removal": 2,
+        "residual_fraction": 0.5
+      },
+      "water.opening": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 60,
+        "annual_maintenance": 0,
+        "life_years": 40,
+        "replacement": 60,
+        "removal": 4,
+        "residual_fraction": 0.5
+      },
+      "power.opening": {
+        "unit": "item",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 50,
+        "annual_maintenance": 0,
+        "life_years": 40,
+        "replacement": 50,
+        "removal": 4,
+        "residual_fraction": 0.5
+      },
+      "water.pipe.B12": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 6,
+        "annual_maintenance": 0.06,
+        "life_years": 35,
+        "replacement": 6,
+        "removal": 0.7,
+        "residual_fraction": 0.5
+      },
+      "water.pipe.B16": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 8,
+        "annual_maintenance": 0.06,
+        "life_years": 35,
+        "replacement": 8,
+        "removal": 0.7,
+        "residual_fraction": 0.5
+      },
+      "water.pipe.B20": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 10,
+        "annual_maintenance": 0.06,
+        "life_years": 35,
+        "replacement": 10,
+        "removal": 0.7,
+        "residual_fraction": 0.5
+      },
+      "water.pipe.B25": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 14,
+        "annual_maintenance": 0.06,
+        "life_years": 35,
+        "replacement": 14,
+        "removal": 0.7,
+        "residual_fraction": 0.5
+      },
+      "water.pipe.B32": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 19,
+        "annual_maintenance": 0.06,
+        "life_years": 35,
+        "replacement": 19,
+        "removal": 0.7,
+        "residual_fraction": 0.5
+      },
+      "power.cable.C1": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 4,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 4,
+        "removal": 0.6,
+        "residual_fraction": 0.5
+      },
+      "power.cable.C2": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 6,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 6,
+        "removal": 0.6,
+        "residual_fraction": 0.5
+      },
+      "power.cable.C3": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 8,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 8,
+        "removal": 0.6,
+        "residual_fraction": 0.5
+      },
+      "power.cable.C4": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 12,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 12,
+        "removal": 0.6,
+        "residual_fraction": 0.5
+      },
+      "power.cable.C5": {
+        "unit": "m",
+        "source": "XTS test rate including labour. Cost, service life and remaining value are assumptions for comparison and have no tender basis.",
+        "installed": 17,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 17,
+        "removal": 0.6,
+        "residual_fraction": 0.5
+      }
+    },
+    "scenarios": {
+      "base": {
+        "water_per_m3": 1,
+        "real_water_growth": 0,
+        "item_factors": {}
+      },
+      "cheap": {
+        "water_per_m3": 0.7,
+        "real_water_growth": 0,
+        "item_factors": {}
+      },
+      "dear": {
+        "water_per_m3": 1.45,
+        "real_water_growth": 0.015,
+        "item_factors": {
+          "power.cable.C5": 0.9
+        }
+      },
+      "retrofit": {
+        "water_per_m3": 1,
+        "real_water_growth": 0,
+        "item_factors": {
+          "power.entry": 1.3,
+          "water.entry": 1.3,
+          "water.lift": 1.5
+        }
+      }
+    }
+  },
+  "policy": {
+    "source": "Protect upstream design constraints, require common clearance and minimize reference present cost plus 2 XTS per annual electrical kWh. Also report each price optimum, minimum energy, minimum capital and minimum worst regret.",
+    "criterion": "weighted",
+    "electricity_weight": 2,
+    "capital_budget": null
+  }
+}

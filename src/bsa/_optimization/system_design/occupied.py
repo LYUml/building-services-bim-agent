@@ -6,7 +6,7 @@ from bsa.readback.codec import load_json
 from bsa.roomair import coordination
 from bsa.roomair.optimization import choices, planning
 
-from . import evidence, thermal_input
+from . import evidence, maintenance, thermal_input
 
 
 class OccupiedFloor:
@@ -16,6 +16,10 @@ class OccupiedFloor:
         self.template, self.files, self.site = template, files, site
         self.baseline = baseline
         self.mode = operation["coordination"]
+        self.access = operation.get("service_access")
+        self.reviews = {}
+        if self.access:
+            self.units = dict(self.units, **maintenance.UNITS)
         self.model = load_json(files["model"])
         self.arrangements = {}
         self.geometry_by_job = {}
@@ -54,10 +58,16 @@ class OccupiedFloor:
         if (index, layout) not in self.checks:
             supply, _ = project(thermal.domain.grid, trees, cases)
             self.checks[index, layout] = coordination.interferences(occ, supply)
+            if self.access:
+                self.reviews[index, layout] = maintenance.check(self.access, coordination.service_access(occ, supply))
         record = self.checks[index, layout]
         result["metrics"].update(room_air_gap_m=record["minimum_gap_m"],
                                  room_air_conflicts=len(record["pairs"]))
         result["failures"].extend(record["failures"])
+        if self.access:
+            review = self.reviews[index, layout]
+            result["metrics"].update(review["metrics"])
+            result["failures"].extend(review["failures"])
 
     def issue(self, thermal, uid, layout, trees, cases, folder, verify):
         index = self.geometry_by_job[uid][0]
@@ -67,6 +77,13 @@ class OccupiedFloor:
         if checks != self.checks[index, layout]:
             raise ValueError("Room air clearance differs on design replay")
         evidence.record(folder / "clearance.json", checks, verify)
+        if self.access:
+            findings = maintenance.check(self.access, coordination.service_access(occupied, supply))
+            if findings != self.reviews[index, layout]:
+                raise ValueError("Room access differs on actual design replay")
+            evidence.record(folder / "service-access.json", findings, verify)
+            if findings["failures"]:
+                return
         if not checks["failures"]:
             saved = coordination.issue(occupied, supply, folder / "coordinated", verify=verify)
             if saved["failures"]:
@@ -80,5 +97,11 @@ class OccupiedFloor:
             design_accepted=False,
         )
         evidence.record(root / "coordination.json", data, verify, compact=True)
-        return dict(mode=self.mode, arrangements=len(self.arrangements), checked=len(self.checks),
-                    clear=sum(not v["failures"] for v in self.checks.values()))
+        result = dict(mode=self.mode, arrangements=len(self.arrangements), checked=len(self.checks),
+                      clear=sum(not v["failures"] for v in self.checks.values()))
+        if self.access:
+            records = [dict(arrangement=i, layout=k, **v) for (i, k), v in sorted(self.reviews.items())]
+            evidence.record(root / "service-access.json", records, verify, compact=True)
+            result["service_access"] = dict(requirement=self.access, checked=len(records),
+                                            clear=sum(not v["failures"] for v in records))
+        return result

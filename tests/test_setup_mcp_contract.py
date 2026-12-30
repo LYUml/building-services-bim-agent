@@ -18,6 +18,8 @@ def test_setup_catalogue_covers_only_reachable_operations():
     assert tools["bsa_deliver_hvac"] == ["bsa.plant.routed_delivery.run"]
     assert tools["bsa_optimize_design"] == ["bsa.design_search_workflow.run"]
     assert tools["bsa_verify_optimization"] == ["bsa.design_search_workflow.verify"]
+    assert tools["bsa_optimize_building"] == ["bsa.building_design_workflow.run"]
+    assert tools["bsa_verify_building_optimization"] == ["bsa.building_design_workflow.verify"]
     resources = receipt["resource_worker_operations"]
     assert resources["reference"] == ["bsa.reference_library.read"]
     routes = [*tools.values(), *resources.values()]

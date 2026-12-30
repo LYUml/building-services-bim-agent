@@ -10,7 +10,7 @@ from typing import TypeAlias
 
 Point: TypeAlias = tuple[float, float, float]
 Key: TypeAlias = tuple[str, str]
-ROLES = ("equipment", "terminal", "duct", "flex_duct", "fitting", "accessory", "pipe", "other")
+ROLES = ("equipment", "terminal", "duct", "flex_duct", "fitting", "accessory", "pipe", "cable", "other")
 DIRECTIONS = ("in", "out", "both")
 SHAPES = {"round": 1, "rectangular": 2, "oval": 2}
 
@@ -104,6 +104,8 @@ class Port:
             raise ValueError("Port size must match its shape")
         for size in self.size_m:
             number(size, positive=True)
+        if self.service == "electrical" and (self.flow_l_s is not None or self.assigned_l_s is not None):
+            raise ValueError("Electrical ports cannot carry volumetric flow")
         for value in (self.flow_l_s, self.assigned_l_s):
             if value is not None:
                 number(value)
@@ -130,7 +132,7 @@ class CoordinationBox:
     reference: str | None = None
 
     def __post_init__(self):
-        if self.kind not in ("equipment", "split_indoor", "terminal"):
+        if self.kind not in ("equipment", "split_indoor", "terminal", "light_fixture", "junction"):
             raise ValueError("Unknown coordination box kind")
         _check_point(self.size_m)
         for n in self.size_m:
@@ -173,6 +175,7 @@ class Element:
     flow_l_s: float | None = None
     fitting: str | None = None
     box: CoordinationBox | None = None
+    outer_diameter_m: float | None = None
 
     def __post_init__(self):
         identifier(self.uid, "element uid")
@@ -186,7 +189,8 @@ class Element:
         if self.box is not None:
             if not isinstance(self.box, CoordinationBox) or self.origin_m is None or self.axis_m:
                 raise ValueError("A coordination box requires a point-based owner")
-            if self.role != ("terminal" if self.box.kind == "terminal" else "equipment"):
+            roles = {"terminal": "terminal", "junction": "fitting"}
+            if self.role != roles.get(self.box.kind, "equipment"):
                 raise ValueError("Coordination box and element role disagree")
         _sequence(self.axis_m, tuple)
         if len(self.axis_m) == 1:
@@ -199,6 +203,16 @@ class Element:
             number(self.flow_l_s)
         _sequence(self.ports, Port)
         _unique((p.id for p in self.ports), "port id on " + self.uid)
+        if self.outer_diameter_m is not None:
+            d = number(self.outer_diameter_m, positive=True)
+            if (self.role not in ("duct", "pipe") or len(self.axis_m) != 2 or len(self.ports) != 2
+                    or any(p.shape != "round" or not p.size_m or p.size_m[0] > d for p in self.ports)
+                    or self.ports[0].size_m != self.ports[1].size_m):
+                raise ValueError("Outside diameter requires a matching round duct or pipe bore")
+        if self.role == "cable" and (self.flow_l_s is not None or any(
+            p.flow_l_s is not None or p.assigned_l_s is not None for p in self.ports
+        )):
+            raise ValueError("Cable observations cannot carry volumetric flow")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -228,7 +242,7 @@ class Space:
                 _check_point(p)
 
 
-ARCHITECTURE = ("wall", "column", "railing", "window_opening", "door_opening", "stair_zone")
+ARCHITECTURE = ("wall", "column", "railing", "window_opening", "door_opening", "stair_zone", "obstacle")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

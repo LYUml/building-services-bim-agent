@@ -7,6 +7,30 @@ See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
 ## Performance optimization
 
+The [coordinated building search](optimization/BUILDING.md) combines
+the existing service trees, `electrical_paths` voltage calculation,
+`epanet_energy.pipe_loss`, price ledger and EnergyPlus hourly meters.
+The [EPANET manual](https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P10113EM.TXT)
+and [WNTR simulator](https://usepa.github.io/WNTR/apidoc/wntr.sim.epanet.EpanetSimulator.html)
+support checking selected fixed-head networks through BSA's WNTR 1.5.0
+adapter. [pandapower's three-phase solver](https://pandapower.readthedocs.io/en/stable/powerflow/ac_3ph.html)
+addresses unbalanced power flows. This study has single-phase radial data
+and explicit loop resistances only. A separate
+[SciPy 1.18.1 MILP](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html)
+uses HiGHS to confirm minima for the finite alternatives. The small
+cross-product tests check individual geometry exclusions, simultaneous
+current losses, pump duty and discounted bills. The full office example
+retained 34,560 compatible choices and all eight bounds matched.
+
+For mixed-service export, the [buildingSMART cable description](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcCableSegment.htm)
+provided terminology. The writer uses the IFC4 schema installed with
+IfcOpenShell 0.8.5, validates EXPRESS and checks distribution ports,
+physical bodies, service assignment and measured clearance after reopening.
+The worked selection retained 92 ports, 46 pairs and five observed obstacles.
+Both measured bores and outside sizes survive the round trip. These are
+coordination envelopes, with separate upstream, protection, access and
+installation design still required. No new third-party source was copied.
+
 The [distribution study](optimization/DISTRIBUTION.md) joins the existing
 routing kernel, fluids 1.3.1 [tree calculator](networks/NETWORKS.md), isolated
 Radiance room studies, EnergyPlus 25.2 and IfcOpenShell 0.8.5 through their

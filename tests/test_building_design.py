@@ -1,0 +1,175 @@
+"""Native annual, electrical, EPANET and mixed IFC replay on a small search."""
+
+import asyncio
+import csv
+import os
+from pathlib import Path
+from shutil import copyfile
+
+import pytest
+
+from bsa import building_design_workflow as building, work_area, workspace
+from bsa.readback.codec import load_json, dump_json
+
+EXAMPLES = workspace.ROOT / "examples"
+DEMO = EXAMPLES / "optimization"
+OFFICE = EXAMPLES / "routing-site/office.ifc"
+EPW = EXAMPLES / "annual-energy/USA_IL_Chicago-OHare.Intl.AP.725300_TMY3.epw.gz"
+ENGINE = os.getenv("BSA_TEST_ENERGYPLUS")
+
+
+def sample(folder):
+    air = load_json(DEMO / "office-annual-distribution.json")
+    services = load_json(DEMO / "office-services.json")
+    annual = load_json(DEMO / "annual-config.json")
+    for opt in annual["baseline"]:
+        annual["options"][opt] = {"base": annual["options"][opt]["base"]}
+    hardware = air["distribution"]
+    hardware["fans"].pop("high")
+    del hardware["sizing"]["compact"], hardware["sizing"]["large"]
+    del hardware["operation"]["lighting"]
+    air["policy"]["constraints"] = air["policy"]["constraints"][:2]
+    for item in (air, services["water"], services["power"]):
+        item.get("site", item)["connections"].update(source_count=1, terminals_per_room=2)
+        item["routing"].update(paths_per_exit=1, max_sources=1, layouts_per_assignment=2)
+    services["water"]["levels_m"] = [2.30]
+    services["power"]["levels_m"] = [2.89]
+    for name, obj in [("air", air), ("services", services), ("annual", annual)]:
+        dump_json(folder / (name + ".json"), obj)
+    return dict(air=folder / "air.json", brief=folder / "services.json",
+                annual=folder / "annual.json", epw=EPW, energyplus=Path(ENGINE))
+
+
+@pytest.fixture(scope="module")
+def job():
+    if not ENGINE:
+        pytest.skip("An explicit EnergyPlus 25.2 engine is required")
+    for module in ("wntr", "scipy", "ifcopenshell"):
+        pytest.importorskip(module)
+    with work_area.scratch() as folder, pytest.MonkeyPatch.context() as env:
+        env.setenv("BSA_PROJECT_ROOT", str(folder))
+        out = folder / "embedded"
+        config = sample(folder)
+        result = building.run(OFFICE, out, **config)
+        yield folder, config, out, result
+
+
+def test_integrated_replay_balances_against_physical_meters(job):
+    folder, config, out, result = job
+    assert building.verify(OFFICE, out, **config) == result
+    assert result["stop"] == "generated_combinations_exhausted"
+    assert not result["complete_grid"] and not result["design_accepted"]
+    assert result["source_designs"] == 2 and result["profiles"] == 1
+    assert result["counts"]["eligible"] == 80
+    assert result["winners"]["capital"] != result["winners"]["electricity"]
+    assert result["winners"]["lcc.cheap"] != result["winners"]["lcc.dear"]
+    with (out / "combinations.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    proof = load_json(out / "optimality.json")
+    assert set(proof["outcomes"]) == result["winners"].keys()
+    labels = dict(capital="initial_cost", electricity="electricity_kwh", minimax_regret="max_regret")
+    for key, objective in proof["outcomes"].items():
+        best = min(float(row[labels.get(key, key)]) for row in rows)
+        assert objective["bound"] == pytest.approx(best)
+        assert objective["primal"] == pytest.approx(best)
+        assert objective["gap"] == 0
+    for record in result["issued"]:
+        root = out / record["id"]
+        assert record["hours"] == 8760 and record["minimum_gap_m"] >= .035 - 1e-8
+        network = load_json(root / "network.json")
+        variant = network["variant"]
+        hourly = network["hourly_electrical"]
+        engine = out / "air-study/annual" / variant["annual_job"] / "result.json"
+        original = load_json(engine)["metrics"]["electricity_kwh"]
+        assert hourly["import_kwh"] == pytest.approx(
+            original + hourly["cable_loss_kwh"] + variant["booster_kwh"])
+        assert hourly["import_peak_kw"] == pytest.approx(variant["peak_electric_kw"])
+        assert variant["water_m3"] == pytest.approx(.39 * 3.6 * 2 * 365)
+        for tree in network["epanet"]:
+            assert tree["runtime_version"] == 20200
+            assert max(tree["terminal_head_difference_m"].values()) < .001
+
+
+def test_native_classes_and_distinct_pipe_and_cable_diameters(job):
+    import ifcopenshell
+
+    _, _, out, result = job
+    root = out / result["selected_id"]
+    original = ifcopenshell.open(str(root / "combined.ifc"))
+    native = load_json(root / "readback.json")
+    assert native["geometry"]["express_findings"] == 0
+    assert native["references"] == 5 and native["comparison"]["status"] == "preserved"
+    assert 2 * native["counts"]["joints"] == len(original.by_type("IfcDistributionPort"))
+    assert set(native["membership"]["systems"].values()) == {"VENTILATION", "ELECTRICAL", "WATERSUPPLY"}
+    for role in ("IfcDuctSegment", "IfcPipeSegment", "IfcCableSegment", "IfcJunctionBox"):
+        assert original.by_type(role)
+    for mark, item in load_json(root / "sections.json").items():
+        assert item["OuterDiameter_m"] < item["ReservedDiameter_m"]
+        if mark.startswith("E-"):
+            assert item["DutyService"] == "electrical"
+            assert item["Connected_kW"] > 0 and item["DesignCurrent_A"] > 0
+            assert "Bore_m" not in item
+        else:
+            service = "water_distribution" if mark.startswith("W-") else "supply_air"
+            assert item["DutyService"] == service
+            assert item["Bore_m"] < item["OuterDiameter_m"]
+            assert "Connected_kW" not in item
+
+
+def test_reject_substitution_and_tampering(job):
+    folder, config, out, result = job
+    with pytest.raises(ValueError, match="fresh"):
+        building.run(OFFICE, out, **config)
+    with pytest.raises(ValueError, match="separate"):
+        building.run(OFFICE, out / "air-study/new", brief=config["brief"], air_study=out / "air-study")
+    changed = folder / "changed.ifc"
+    changed.write_bytes(OFFICE.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="building differs"):
+        building.run(changed, folder / "other", brief=config["brief"], air_study=out / "air-study")
+    path = out / result["selected_id"] / "combined.ifc"
+    original = path.read_bytes()
+    try:
+        path.write_bytes(original + b" ")
+        with pytest.raises(ValueError, match="inventory"):
+            building.verify(OFFICE, out, **config)
+    finally:
+        path.write_bytes(original)
+
+
+def test_impossible_capital_and_clearance_do_not_recommend_a_design(job):
+    folder, config, out, _ = job
+    for change, reason in (("capital", "over_capital_budget"), ("clearance", "no_common_clearance")):
+        spec = load_json(config["brief"])
+        if change == "capital":
+            spec["policy"]["capital_budget"] = 0
+        else:
+            spec["clearance_m"] = 100
+        brief = folder / (change + ".json")
+        dump_json(brief, spec)
+        settings = dict(brief=brief, air_study=out / "air-study")
+        r = building.run(OFFICE, folder / change, **settings)
+        assert r["stop"] == reason and r["selection"] is None and not r["issued"]
+        assert building.verify(OFFICE, folder / change, **settings) == r
+
+
+def test_mcp_can_bind_an_existing_annual_study(job):
+    pytest.importorskip("mcp")
+    from bsa.mcp_server import create_server
+
+    folder, config, _, original = job
+    copyfile(OFFICE, folder / "model.ifc")
+    spec = load_json(config["brief"])
+    spec["policy"].update(criterion="minimax_regret", capital_budget=5200)
+    dump_json(folder / "limited.json", spec)
+
+    async def check():
+        server = create_server()
+        params = dict(model="model.ifc", brief="limited.json", air_study="embedded/air-study")
+        _, result = await server.call_tool("bsa_optimize_building", dict(params, out="linked"))
+        _, replay = await server.call_tool("bsa_verify_building_optimization", dict(params, run_dir="linked"))
+        assert result["selection"] == replay["selection"]
+        assert result["selection"]["initial_cost"] <= 5200
+        assert result["annual_source"] == "linked" and result["counts"]["rejected_by_budget"]
+        assert result["selected_id"] == result["winners"]["minimax_regret"]
+        assert original["selection"]["initial_cost"] > 5200
+    asyncio.run(check())

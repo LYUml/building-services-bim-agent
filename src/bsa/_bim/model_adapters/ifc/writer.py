@@ -10,12 +10,23 @@ from ...readback.primitives import ensure_writable
 from ...readback.sections import delta
 from . import architecture, glazing
 from .geometry import ORIGIN, Geometry
-from .properties import AIR, CLASSES, FLOW, assign_port, attributes
+from .properties import AIR, CLASSES, DISTRIBUTION, FLOW, assign_port, attributes
 
 
 def _class(e):
     if e.box and e.box.kind == "split_indoor":
         return "IfcUnitaryEquipment"
+    if e.box and e.box.kind == "light_fixture":
+        return "IfcLightFixture"
+    if e.ports and all(p.service == "electrical" for p in e.ports):
+        if e.role == "fitting":
+            return "IfcJunctionBox"
+        if e.role == "terminal":
+            return "IfcOutlet"
+        if e.role == "equipment":
+            return "IfcElectricDistributionBoard"
+    if e.role == "fitting" and e.ports and all(p.service == "water_distribution" for p in e.ports):
+        return "IfcPipeFitting"
     if e.ports and all(p.service in AIR for p in e.ports):
         if e.role == "terminal":
             return "IfcAirTerminal"
@@ -105,8 +116,15 @@ class Writer:
                 kwargs.update(PredefinedType="SPLITSYSTEM")
         if e.role in ("duct", "flex_duct"):
             kwargs["PredefinedType"] = "FLEXIBLESEGMENT" if e.role == "flex_duct" else "RIGIDSEGMENT"
+        cls = _class(e)
+        if cls == "IfcCableSegment":
+            kwargs["PredefinedType"] = "CABLESEGMENT"
+        elif cls == "IfcJunctionBox":
+            kwargs["PredefinedType"] = "POWER"
+        elif cls == "IfcOutlet":
+            kwargs["PredefinedType"] = "POWEROUTLET"
         item = self.m.create_entity(
-            _class(e),
+            cls,
             GlobalId=self.gid("element", e.uid),
             Name=e.mark or e.uid,
             Tag=e.mark,
@@ -122,6 +140,7 @@ class Writer:
                 Role=e.role,
                 OriginObserved=e.origin_m is not None,
                 Length_m=e.length_m,
+                OuterDiameter_m=e.outer_diameter_m,
                 Flow_L_s=e.flow_l_s,
                 Fitting=e.fitting,
                 **envelopes.properties(e.box),
@@ -146,6 +165,9 @@ class Writer:
             if e.role == "pipe"
             else None
         )
+        system = "VENTILATION" if p.service in AIR else None
+        if p.service in DISTRIBUTION:
+            kind, system = DISTRIBUTION[p.service]
         native = self.m.create_entity(
             "IfcDistributionPort",
             GlobalId=self.gid("port", e.uid, p.id),
@@ -153,7 +175,7 @@ class Writer:
             ObjectPlacement=placement,
             FlowDirection=FLOW.get(p.direction),
             PredefinedType=kind,
-            SystemType="VENTILATION" if p.service in AIR else None,
+            SystemType=system,
         )
         assign_port(self.m, native, p, self.gid)
         self.ports[e.uid, p.id] = native

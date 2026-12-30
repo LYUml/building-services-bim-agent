@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 from ...readback import Port
-from .properties import DIRECTION, port_properties
+from .properties import DIRECTION, DISTRIBUTION, port_properties
 from .shapes import placement, vector
 
 
@@ -54,6 +54,9 @@ class Ports:
             data = port_properties(model, item, scale)
             if strict and (not data.get("PortID") or item.Name != data["PortID"]):
                 raise ValueError("IFC port identity changed")
+            if strict and data.get("Service") in DISTRIBUTION:
+                if (item.PredefinedType, item.SystemType) != DISTRIBUTION[data["Service"]]:
+                    raise ValueError("Distribution port type or service changed")
             self.ids[guid] = (uid, data.get("PortID", guid))
             self.members[uid].append((entry, item, data))
         seen = set()

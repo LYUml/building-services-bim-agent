@@ -6,6 +6,7 @@ CLASSES = {
     "duct": "IfcDuctSegment",
     "flex_duct": "IfcDuctSegment",
     "pipe": "IfcPipeSegment",
+    "cable": "IfcCableSegment",
     "fitting": "IfcFlowFitting",
     "accessory": "IfcFlowController",
     "terminal": "IfcFlowTerminal",
@@ -18,6 +19,7 @@ PSET = "BSA_ModelExchange"
 FLOW = {"in": "SINK", "out": "SOURCE", "both": "SOURCEANDSINK"}
 DIRECTION = {v: k for k, v in FLOW.items()}
 AIR = ("supply_air", "return_air", "exhaust_air")
+DISTRIBUTION = {"electrical": ("CABLE", "ELECTRICAL"), "water_distribution": ("PIPE", "WATERSUPPLY")}
 
 
 def attributes(model, owner, props, *, gid, name=PSET):

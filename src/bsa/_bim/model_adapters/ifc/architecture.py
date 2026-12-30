@@ -7,6 +7,7 @@ from .properties import attributes, properties
 CLASSES = {
     "wall": "IfcWall",
     "column": "IfcColumn",
+    "obstacle": "IfcBuildingElementProxy",
     "railing": "IfcRailing",
     "window_opening": "IfcVirtualElement",
     "door_opening": "IfcVirtualElement",
@@ -40,7 +41,7 @@ def read(model, metadata, scale, native):
     for cls in sorted(set(CLASSES.values())):
         for item in model.by_type(cls):
             props = properties(item)
-            if not props:
+            if not props or cls == "IfcBuildingElementProxy" and "PartKind" not in props:
                 continue
             uid, kind, source = props["UID"], props["PartKind"], props["SourceUID"]
             if (

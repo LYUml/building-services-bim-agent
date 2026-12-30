@@ -10,6 +10,11 @@ def check(operation, site, optics):
     fields = {"method", "source", "zones", "max_simulations", "option_items"}
     if operation["method"] == "roomair":
         fields.update({"background_ach", "coordination"})
+        if "service_access" in operation:
+            from . import maintenance
+
+            fields.add("service_access")
+            maintenance.validate(operation["service_access"])
         if operation.get("coordination") not in ("check", "reserve"):
             raise ValueError("Use check or reserve for room air equipment coordination")
         number(operation["background_ach"], "treated room background infiltration", minimum=0)

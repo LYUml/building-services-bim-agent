@@ -1,6 +1,7 @@
 """Transform selected centreline designs back to the measured building frame."""
 
 from collections import defaultdict
+from dataclasses import replace
 from math import dist
 
 from bsa import readback
@@ -57,7 +58,9 @@ def _owner(frame, origin, uid, part, ports):
                             origin_m=frame.point(origin), **values)
 
 
-def elements(frame, grid, tree, data):
+def elements(frame, grid, tree, data, *, service="supply_air", prefix="", reserve=False):
+    """Place runs between reserved faces, using bore and outside sizes separately."""
+    role = {"supply_air": "duct", "water_distribution": "pipe", "electrical": "cable"}[service]
     groups = defaultdict(list)
     for r, seg in zip(tree["runs"], data, strict=True):
         start, end = frame.point(r["start_m"]), frame.point(r["end_m"])
@@ -65,20 +68,27 @@ def elements(frame, grid, tree, data):
         vector = tuple((b - a) / length for a, b in zip(start, end, strict=True))
         ends = []
         uid = seg["id"]
+        flow = None if role == "cable" else r["flow_l_s"]
+        diameter = seg["outer_m"] if role == "cable" else seg["diameter_m"]
         for node, p, label, sign in ((r["a"], start, "in", -1), (r["b"], end, "out", 1)):
-            owner = asset(node, tree["nodes"][node])
-            values = dict(origin_m=p, shape="round", size_m=(seg["diameter_m"],),
-                          service="supply_air", system=tree["source"], flow_l_s=r["flow_l_s"], connected=True)
+            owner = prefix + asset(node, tree["nodes"][node])
+            values = dict(origin_m=p, shape="round", size_m=(diameter,),
+                          service=service, system=prefix + tree["source"], flow_l_s=flow, connected=True)
             side = "out" if label == "in" else "in"
             key = side if tree["nodes"][node]["kind"] != "tee" or side == "in" else side + "-" + uid
             ends.append(readback.Port(id=label, direction=label, normal=tuple(sign * x for x in vector),
                                       peers=((owner, key),), **values))
             groups[node].append(readback.Port(id=key, direction=side, normal=tuple(-sign * x for x in vector),
                                               peers=((uid, label),), **values))
-        yield readback.Element(uid=uid, mark=uid, role="duct", ports=tuple(ends), axis_m=(start, end),
-                               flow_l_s=r["flow_l_s"], length_m=length)
+        outer = seg["outer_m"] if reserve and role != "cable" else None
+        yield readback.Element(uid=uid, mark=uid, role=role, ports=tuple(ends), axis_m=(start, end),
+                               flow_l_s=flow, length_m=length, outer_diameter_m=outer)
     for node, part in sorted(tree["nodes"].items()):
-        yield _owner(frame, grid.xyz[node], asset(node, part), part, groups[node])
+        item = _owner(frame, grid.xyz[node], prefix + asset(node, part), part, groups[node])
+        if reserve and item.role == "fitting":
+            item = replace(item, box=readback.CoordinationBox(kind="junction", size_m=(grid.diameter,) * 3,
+                           x_axis=frame.x, reference="Branch or turn reservation only"))
+        yield item
 
 
 def project(grid, trees, results):

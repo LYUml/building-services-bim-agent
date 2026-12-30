@@ -13,6 +13,8 @@ def _role(item):
         return "flex_duct" if item.PredefinedType == "FLEXIBLESEGMENT" else "duct"
     for kind, name in (
         ("IfcPipeSegment", "pipe"),
+        ("IfcCableSegment", "cable"),
+        ("IfcLightFixture", "equipment"),
         ("IfcAirTerminal", "terminal"),
         ("IfcFlowFitting", "fitting"),
         ("IfcFlowController", "accessory"),
@@ -36,6 +38,8 @@ def _element(item, uid, props, ports, native, scale, strict):
             raise ValueError("Missing or incompatible IFC product role or placement flag")
         if role in ("duct", "flex_duct") and role != _role(item):
             raise ValueError("Duct type conflicts with recorded role")
+        if role == "cable" and item.PredefinedType != "CABLESEGMENT":
+            raise ValueError("Cable type conflicts with recorded role")
 
     def rotate(axis):
         from ...readback.sections import unit
@@ -46,6 +50,8 @@ def _element(item, uid, props, ports, native, scale, strict):
 
     box = envelopes.extract(props, rotate=rotate) if strict else None
     if box:
+        if box.kind == "light_fixture" and not item.is_a("IfcLightFixture"):
+            raise ValueError("Expected a lighting fixture for the reserved luminaire")
         if item.ObjectType != box.reference or (
             box.kind == "split_indoor"
             and (not item.is_a("IfcUnitaryEquipment") or item.PredefinedType != "SPLITSYSTEM")
@@ -60,6 +66,7 @@ def _element(item, uid, props, ports, native, scale, strict):
         origin_m=shapes.world(matrix, scale) if props.get("OriginObserved", True) else None,
         axis_m=shapes.axis(item, matrix, scale, strict=strict),
         length_m=props.get("Length_m"),
+        outer_diameter_m=props.get("OuterDiameter_m"),
         fitting=props.get("Fitting"),
         flow_l_s=props.get("Flow_L_s"),
     )

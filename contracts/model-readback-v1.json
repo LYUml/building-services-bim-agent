@@ -324,6 +324,7 @@
             "fitting",
             "accessory",
             "pipe",
+            "cable",
             "other"
           ]
         },
@@ -410,6 +411,10 @@
               "type": "null"
             }
           ]
+        },
+        "outer_diameter_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       },
       "if": {
@@ -430,7 +435,8 @@
           "role": {
             "enum": [
               "terminal",
-              "equipment"
+              "equipment",
+              "fitting"
             ]
           },
           "origin_m": {
@@ -459,13 +465,106 @@
           }
         },
         "else": {
-          "properties": {
-            "role": {
-              "const": "equipment"
+          "if": {
+            "properties": {
+              "box": {
+                "properties": {
+                  "kind": {
+                    "const": "junction"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "role": {
+                "const": "fitting"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "role": {
+                "const": "equipment"
+              }
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "outer_diameter_m"
+            ]
+          },
+          "then": {
+            "required": [
+              "axis_m"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "pipe",
+                  "duct"
+                ]
+              },
+              "axis_m": {
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "ports": {
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "required": [
+                    "shape",
+                    "size_m"
+                  ],
+                  "properties": {
+                    "shape": {
+                      "const": "round"
+                    },
+                    "size_m": {
+                      "minItems": 1,
+                      "maxItems": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "cable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "flow_l_s": {
+                "type": "null"
+              },
+              "ports": {
+                "items": {
+                  "properties": {
+                    "flow_l_s": {
+                      "type": "null"
+                    },
+                    "assigned_l_s": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "space": {
       "type": "object",
@@ -548,7 +647,9 @@
           "enum": [
             "equipment",
             "terminal",
-            "split_indoor"
+            "split_indoor",
+            "light_fixture",
+            "junction"
           ]
         },
         "size_m": {
@@ -600,7 +701,8 @@
             "railing",
             "window_opening",
             "door_opening",
-            "stair_zone"
+            "stair_zone",
+            "obstacle"
           ]
         },
         "loops_m": {

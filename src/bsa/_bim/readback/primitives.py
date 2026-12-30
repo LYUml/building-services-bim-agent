@@ -1,6 +1,6 @@
 """Conservative geometry shared by file writers. Never synthesize manufacturer bodies."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import dist
 
 from .model import Element, Point
@@ -26,7 +26,12 @@ def body_spec(element: Element):
     """A proved run or an explicitly declared coordination volume."""
     box = element.box
     if box is None:
-        return straight(element)
+        run = straight(element)
+        if element.outer_diameter_m is not None:
+            if not run:
+                raise ValueError("An outside envelope needs a measured straight run")
+            return replace(run, size=(element.outer_diameter_m,))
+        return run
     x, y, z = element.origin_m
     a, b, h = box.size_m
     return Sweep((x, y, z - h / 2), (0.0, 0.0, 1.0), box.x_axis, h, "rectangular", (a, b))
@@ -45,7 +50,7 @@ def _end(element, p):
 
 def straight(element: Element):
     """Require a straight run with matching, fully specified end sections."""
-    if element.role not in ("duct", "pipe") or len(element.axis_m) != 2:
+    if element.role not in ("duct", "pipe", "cable") or len(element.axis_m) != 2:
         return None
     start, end = element.axis_m
     length = dist(start, end)

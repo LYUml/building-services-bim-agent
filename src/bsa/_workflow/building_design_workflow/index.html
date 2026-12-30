@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>BSA · 建筑机电联合优化</title><style>/* style */</style></head>
+<body>
+<header><div class="wrap row">
+<div class="id"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true"><path d="M2 10 18 2 34 10 18 18Z" fill="#24bdab"/><path d="M2 17 18 25 34 17 M2 24 18 32 34 24" stroke="#195074" stroke-width="3" fill="none"/></svg>
+<b>BSA</b><span data-en="Building services" data-zh="建筑机电研究"></span></div>
+<div class="row"><span class="review" data-en="Design study" data-zh="研究方案"></span><button id="lang">English</button></div>
+</div></header>
+<main class="wrap">
+<section class="lead"><div><div class="kicker" id="project"></div><h1 data-zh="机电系统联合优化" data-en="Integrated services design"></h1><p id="summary"></p></div>
+<a class="primary" href="summary.json" data-zh="查看计算摘要 ↗" data-en="Open summary ↗"></a></section>
+<section id="no" class="panel" hidden></section>
+<div id="content" hidden>
+<section class="metrics" id="metrics"></section>
+<div class="grid">
+<section class="panel drawing">
+<div class="row"><h2 data-zh="管线与末端布置" data-en="Routes and terminals"></h2><span id="design" class="code"></span></div>
+<div id="toggles" class="row"></div>
+<svg id="plan" viewBox="0 0 920 424" role="img" aria-label="Services on measured floor plan"></svg>
+<div class="legend row" id="inspect"></div>
+<div id="system"></div>
+</section>
+<section class="panel priorities">
+<h2 data-zh="选择目标" data-en="Decision criteria"></h2>
+<div class="switches" id="modes"></div>
+<label class="field"><span data-zh="价格情景" data-en="Price case"></span><select id="scenario"></select></label>
+<label class="field"><span data-zh="入口数 · 风 / 水 / 电" data-en="Feeds · air / water / power"></span><select id="topology"></select></label>
+<div id="weightPanel"><div class="row"><label for="weight" data-zh="每年少用 1 kWh 的额外权重" data-en="Extra value per annual kWh saved"></label><output id="wt"></output></div>
+<input type="range" min="0" max="25" step=".25" id="weight"></div>
+<p id="priority" class="sub"></p>
+<div class="row"><button id="reset" data-zh="恢复原始决策" data-en="Reset selection"></button><span id="count"></span></div>
+<hr>
+<div id="evidence"></div>
+</section></div>
+<div class="grid lower">
+<section class="panel trade">
+<div class="row"><h2 data-zh="用电和成本的取舍" data-en="Electricity and cost"></h2><button id="zoom"></button></div>
+<p id="scope"></p>
+<canvas id="graph" height="295" role="img" aria-label="Annual electricity versus present cost"></canvas>
+<div class="row foot"><span id="hover" aria-live="polite"></span>
+<label><span data-zh="方案编号" data-en="Design"></span> <input id="jump" maxlength="14" size="10" placeholder="J…"></label></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="table"></tbody></table></div>
+</section>
+<section class="panel economics">
+<div class="row"><h2 data-zh="全生命周期成本" data-en="Life cycle cost"></h2><span class="sub" id="currency"></span></div>
+<div id="money"></div>
+<div id="cash"></div>
+</section>
+</div>
+<section class="panel checks">
+<h2 data-zh="筛选和复核" data-en="Screening and verification"></h2><div id="funnel"></div>
+<p id="bound"></p><p id="assumptions"></p><p id="sources"></p>
+<div class="links">
+<a href="combinations.csv" data-zh="全部可行组合" data-en="All eligible combinations"></a>
+<a href="optimality.json" data-zh="整数规划核对" data-en="MILP verification"></a>
+<a href="ranking.json" data-zh="排名与帕累托前沿" data-en="Ranking and frontier"></a>
+<a href="brief.json" data-zh="设计条件" data-en="Design brief"></a>
+<a href="price-book.json" data-zh="单价与寿命" data-en="Rates and lives"></a>
+<a href="manifest.json" data-zh="文件清单" data-en="Manifest"></a>
+</div></section>
+</div>
+<footer><p data-zh="计算结果适用于已声明的目标、负荷、价格和路线集合。安装、消防、检修和保护条件须另行核验，图示仅用于比较。" data-en="Results depend on the stated targets, loads, prices and route set. The schematic supports comparison. Installation, fire, access and protection require project checks."></p></footer>
+</main><script id="data" type="application/json"><!-- data --></script>
+<script>/* viewer */</script></body></html>

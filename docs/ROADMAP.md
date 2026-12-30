@@ -8,6 +8,12 @@ Each guide describes its input requirements, supported design changes and
 remaining checks. Use the [reuse survey](REUSE_SURVEY.md) to find maintained
 algorithms, external engines and the evidence behind each integration.
 
+[Building design](optimization/BUILDING.md) joins the eligible annual
+supply and lighting alternatives to cold water trees and single-phase
+radials. It uses hourly meters, electrical losses, EPANET, discounted costs
+and measured IFC reservations. The independent mixed-integer check covers
+the generated catalogues. Unmodelled levels and service systems remain open.
+
 [Distribution design](optimization/DISTRIBUTION.md) generates supply routes,
 feed assignments and branching topologies from measured obstacles and room
 duties. The finite search combines duct sizing, controls and discounted
@@ -90,7 +96,7 @@ Completion requires source-linked editable artifacts, native reopening and visua
 
 | Area | Remaining boundary |
 | --- | --- |
-| Optimization | Demonstrate coupled design and control on measured buildings. Extend routed supply and cost studies to multi-service coordination, equipment maps, lifecycle carbon and uncertainty. Distinguish a complete finite search from sampled alternatives. |
+| Optimization | Demonstrate coupled design and control on measured buildings. Extend coordinated floor searches to vertical distribution, plant alternatives, equipment maps, lifecycle carbon and uncertainty. Distinguish a complete finite search from sampled alternatives. |
 | Shared data | Broaden air/electrical/lighting projections while preserving other typed domain contracts; refine conservative dependency consumers |
 | Knowledge | Curate more applicable primary sources with edition/page/conditions; retrieval alone does not establish applicability |
 | CAD/BIM | Extend layouts/annotations and source geometry; retain GIS/site, room-program and shading gaps, broader native Revit networks and delivery beyond the [verified two-pipe elbow](../adapters/revit/README.md#create-and-reopen-a-native-two-pipe-elbow-route), and installation/product verification |

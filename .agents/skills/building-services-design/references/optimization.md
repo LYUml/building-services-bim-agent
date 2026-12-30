@@ -7,6 +7,15 @@ sources, fixed constraints, uncertain scenarios and design choices. Record
 the decision maker's objective directions, weights and unit scales. If these
 are illustrative, disclose that the selection is conditional.
 
+For annual supply, lighting, water and power together use
+`bsa_optimize_building` and `bsa_verify_building_optimization` or
+`bsa optimize-building`. Follow `docs/optimization/BUILDING.md`. Inspect
+the room and circuit load boundary, service levels, hourly peak, control
+side access, water pressure, tariffs and installation budget. Keep all
+eligible options for coordination. Report the weight, any ties and the
+limits of a finite catalogue certificate. Recheck linked annual evidence
+separately when the integrated command uses a saved air study.
+
 For a building without an existing network, read
 `docs/optimization/DISTRIBUTION.md`. Choose the distribution evaluator,
 declare room duties, admissible levels, connection reserves, obstacles,

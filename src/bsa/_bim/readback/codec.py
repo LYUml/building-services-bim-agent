@@ -60,6 +60,8 @@ def to_document(model: Model) -> dict:
             entry["box"] = e.box.record()
         else:
             del entry["box"]
+        if e.outer_diameter_m is None:
+            del entry["outer_diameter_m"]
         elements.append(entry)
     return dict(
         schema=SCHEMA,

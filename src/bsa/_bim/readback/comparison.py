@@ -77,6 +77,8 @@ def glazing_differences(before, after, *, tolerance):
 def compare(before: Model, after: Model, *, precision=None):
     """Tolerances cover serialization only. The separate design check uses project inputs."""
     limits = dict(precision or {})
+    if any(e.outer_diameter_m is not None for m in (before, after) for e in m.elements):
+        limits.setdefault("outer_diameter_m", limits.get("size_m", 0.0))
     if before.glazing or after.glazing:
         limits.setdefault("sill_center_m", limits.get("loops_m", 0.0))
         limits.setdefault("width_m", limits.get("height_m", 0.0))

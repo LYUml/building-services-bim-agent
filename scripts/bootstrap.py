@@ -19,7 +19,7 @@ EXCHANGE_EXTRAS = [*CAD_EXTRAS, 'spatial', 'rooms', 'clash', 'rhino', 'network']
 PROFILES = {
     'cad': CAD_EXTRAS,
     'exchange': EXCHANGE_EXTRAS,
-    'hvac': [*EXCHANGE_EXTRAS, 'ids', 'bcf', 'section', 'energy'],
+    'hvac': [*EXCHANGE_EXTRAS, 'ids', 'bcf', 'section', 'energy', 'water'],
 }
 
 

@@ -8,6 +8,10 @@ controls on those actual routes. Run an annual model to include interactions
 with the conditioned spaces. The quicker duty-bin mode charges supply fans
 only.
 
+For a common layout with pipework and cables, use the
+[coordinated building search](BUILDING.md). It retains all eligible annual
+choices, including designs outside the original Pareto set.
+
 ## Run the small IFC study
 
 Use the [HVAC environment](../../locks/hvac-mcp-windows-py312.txt). Choose a new
@@ -147,6 +151,29 @@ equipment. Regenerating the grid retained 2,420 clear layouts in that trial.
 Removing the permission to investigate above-door crossings disconnects all
 three rooms. Proposed crossings remain subject to structural, fire, acoustic
 and site review. A reservation does not create a physical hole.
+
+## Protect service access
+
+A clear physical route can still cover an access panel. For the example
+with an unconfirmed indoor unit control side, add the following field to
+`distribution.operation` in a copy of the dwelling problem and use a new
+output directory.
+
+```json
+"service_access": {
+  "source": "Test access to both sides pending field confirmation.",
+  "requirement": "both",
+  "zones": {}
+}
+```
+
+The optional `either` setting requires at least one clear side in each
+assessed room. For `specified` provide the full mapping from affected room
+IDs to `left` or `right` in `zones`. Missing product profiles fail this
+screen. See `service-access.json` for the individual opening and interfering
+elements. The solver tests modelled access volumes on the routed storey.
+Check the actual control side, ceiling and panel construction separately.
+Historical runs without this request retain their original scope.
 
 ## Audit a selection
 
