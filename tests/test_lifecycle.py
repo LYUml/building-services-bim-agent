@@ -80,6 +80,30 @@ class LifeCycleTests(TestCase):
             book["scenarios"]["central"].update(real_discount_rate=rate, real_energy_growth=rate)
             self.assertAlmostEqual(cost(book)["central"]["present"]["electricity"], 100 / (1 + rate))
 
+    def test_water_usage_and_real_prices_are_independent_of_electricity(self):
+        b = prices()
+        b["scenarios"]["central"].update(water_per_m3=2, real_water_growth=0.03)
+        with self.assertRaisesRegex(ValueError, "all scenarios"):
+            PriceBook(b)
+        b["scenarios"]["doubled"].update(water_per_m3=4, real_water_growth=-0.02)
+        p = PriceBook(b)
+        use = dict(electricity_kwh=50, peak_electric_kw=1.2, detail=True)
+        baseline = cost(prices())
+        result = p.evaluate([FAN], **use, water_m3=30)
+        for k, case in b["scenarios"].items():
+            charge = 30 * case["water_per_m3"]
+            growth = 1 + case["real_water_growth"]
+            expected = sum(charge * growth ** (year - 1) / 1.05 ** year for year in range(1, 11))
+            self.assertAlmostEqual(result[k]["present"]["water"], expected)
+            self.assertAlmostEqual(result[k]["life_cycle_cost"] - baseline[k]["life_cycle_cost"], expected)
+            self.assertEqual(result[k]["cash_flows"][0]["water"], 0)
+            self.assertEqual(result[k]["cash_flows"][1]["water"], charge)
+        for invalid in (None, -1, True, float("nan")):
+            with self.assertRaises(ValueError):
+                p.evaluate([FAN], **use, water_m3=invalid)
+        with self.assertRaises(ValueError):
+            PriceBook(prices()).evaluate([FAN], **use, water_m3=0)
+
     def test_no_implicit_zeroes(self):
         book = prices()
         for rows in ([], [FAN, FAN], [dict(FAN, unit="m")], [dict(FAN, quantity=0)],

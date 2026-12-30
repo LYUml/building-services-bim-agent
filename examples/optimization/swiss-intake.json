@@ -1,0 +1,212 @@
+{
+  "baseline": {
+    "cooling": "base",
+    "equipment": "minimum",
+    "heating": "base"
+  },
+  "brief": {
+    "cooling_speeds_lps": {
+      "AC026BNLDKG/EU": [
+        92,
+        108,
+        133
+      ]
+    },
+    "devices": [
+      [
+        "AC026BNLDKG/EU",
+        "AC026RXADKG/EU",
+        2400,
+        1900,
+        3300,
+        133,
+        25,
+        900,
+        254
+      ]
+    ],
+    "equipment_columns": [
+      "indoor",
+      "outdoor",
+      "UK total W",
+      "UK sensible W",
+      "nominal heating W",
+      "selected cooling L/s, high",
+      "standard external static Pa",
+      "width mm",
+      "project collar mm"
+    ],
+    "kinds": [
+      "ROOM",
+      "BEDROOM",
+      "LIVING_ROOM",
+      "LIVING_DINING",
+      "OFFICE",
+      "DINING"
+    ],
+    "limits": {
+      "free_m": 2.1,
+      "friction_factor": 0.023,
+      "k": 1.6,
+      "max_t50_ratio": 1.6,
+      "maximum_speed": 4,
+      "min_t50_ratio": 0.68,
+      "minimum_coverage": 0.82,
+      "return_pa": 5,
+      "terminal_wall_m": 0.3
+    },
+    "loads": {
+      "ach": 0.7,
+      "base": 0.38,
+      "cold_c": -7,
+      "cool_c": 24.5,
+      "cp": 1006,
+      "delta_w": 0.004,
+      "glass": 1.6,
+      "heat_c": 22.8,
+      "hot_c": 33,
+      "internal_w_m2": 11,
+      "latent_heat": 2500000,
+      "latent_w_m2": 3,
+      "margin": 1.1,
+      "rho": 1.2,
+      "roof": 0.32,
+      "solar_glass_w_m2": 96,
+      "wall": 0.55
+    },
+    "origin": "Independent AC026 slim duct study. UK total and sensible cooling at 23 DB / 16 WB indoors and 30 DB outdoors. Nominal heating at 20 DB indoors and 7 DB / 6 WB outdoors. Fixed 133 L/s with a 25 Pa design allowance. Project round collars and transitions require design. Keep the existing generic COP and DX curves for a controlled comparison. No product efficiency claim.",
+    "references": {
+      "capacity": "Samsung single split Europe R32 HP technical data book 4.1 p.108. https://www.climamarket.bg/wp-content/uploads/TDB-Single-for-Europe-R32-HP-ver.4.1_240221.pdf",
+      "capacity_sha256": "c0c43e84a23e5b1963d52e8470f84dcd4b6efadb4dc441e60be06dd7654e5211",
+      "mounting": "Samsung LSP Duct installation DB68-08131A-03 p.7. https://wellair.dk/wp-content/uploads/2024/04/cac-slim-duct-installationsmanual.pdf",
+      "mounting_sha256": "72e624ca2b789202e90af447cebf5f730544dcf52e1ad7d06c796d930df974c9",
+      "supply": "Titus TMRA F69 p.1. https://www.titus-hvac.com/file/827/TMRAperf_diffusers_2017.pdf",
+      "supply_sha256": "8b4c07a0cec57c1b9ed3dcc6e361281bf557dc8c6f9462da7bf055e0b8e5ea27",
+      "units": "Samsung UK Slim Ducted specifications p.2. https://samsung-climatesolutions.com/content/dam/dtnl-aem-samsung-seace/gb/en-gb/pi-sheets/cac/CAC%20-%20Slim%20Ducted%20%28DPM%29.pdf",
+      "units_sha256": "118462398883a0cf06db76f05d7f9a530b7cc5fd7e2550e7d5490fef47db2285",
+      "weather": "https://climate.onebuilding.org/WMO_Region_6_Europe/CHE_Switzerland/ZH_Zurich/CHE_ZH_Zurich.Affoltern.066640_TMYx.2009-2023.zip"
+    },
+    "scope": "Whole-building residential retrofit. Provide a self-contained recirculating ducted split and two short duct connections per habitable room. Retain existing background ventilation and wet-room systems as external assumptions. No outdoor unit siting, refrigerant line design, drainage or procurement release. Annual energy limited to served rooms.",
+    "simulation": {
+      "awake_hours": [
+        7,
+        8,
+        9,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "base_cooling_cop": 3,
+      "base_heating_cop": 2.75,
+      "comfort_fraction": 0.8,
+      "epw_sha256": "da3080bece54c41ab3021ed09eba7e268064bcbae64203a0f8ac81ca7ae340ec",
+      "equipment_w_m2": 7,
+      "fan_efficiency": 0.45,
+      "fan_internal_pa": 65,
+      "gain_fraction_off": 0.3,
+      "light_w_m2": 4,
+      "met": 1.1,
+      "notes": "Fixed selected airflow while cycling. Generic DX performance curves and COP assumptions from the E+ 25.2 PTHP example, not manufacturer seasonal performance. No supplemental heat. Fixed fractional occupancy gains. VR is relative air speed in occupied zone, not neck speed. Awake hours use hour-ending local standard time. No sleeping comfort inference. Lock cooling out below 0 C. Retain unmet hours. Confirm external static at selected tap.",
+      "pmv_limit": 0.5,
+      "ppd_limit": 10,
+      "reference_heat_c": 22,
+      "sensitivity_ms": 0.2,
+      "shgc": 0.45,
+      "station": "Zurich Affoltern 066640 TMYx 2009-2023, imposed comparison climate. No site weather inference.",
+      "summer_clo": 0.6,
+      "unmet_h_limit": 120,
+      "variant_shgc": 0.31,
+      "vr_ms": 0.1,
+      "winter_clo": 1
+    },
+    "tmra": {
+      "254": [
+        [
+          218,
+          7,
+          0.021
+        ],
+        [
+          273,
+          9,
+          0.033
+        ],
+        [
+          327,
+          11,
+          0.047
+        ]
+      ]
+    },
+    "tmra_columns": [
+      "cfm",
+      "horizontal T50 ft",
+      "total pressure inH2O"
+    ]
+  },
+  "brief_sha256": "9ffe9186e6bb722ec318b854e1d5e55cb18393a3253a28a51ed321e489bdbdf6",
+  "heating_groups": {
+    "Z001": [
+      "Z001"
+    ],
+    "Z002": [
+      "Z002"
+    ],
+    "Z003": [
+      "Z003"
+    ],
+    "Z004": [
+      "Z004"
+    ],
+    "Z005": [
+      "Z005"
+    ],
+    "Z006": [
+      "Z006"
+    ],
+    "Z007": [
+      "Z007"
+    ]
+  },
+  "options": {
+    "cooling": {
+      "base": 24.5
+    },
+    "equipment": {
+      "minimum": 0
+    },
+    "heating": {
+      "base": 22.8,
+      "warm": 23,
+      "raised": 23.2
+    }
+  },
+  "schema": "bsa.roomair-options/1",
+  "source": "Swiss dwelling intake study. Compare 22.8, 23.0 and 23.2 C for the first bedroom, 22.8 and 23.0 C for the other two rooms receiving additional ventilation. Keep all four other heating controls and all cooling controls at the original baseline. Equipment, supply clearances, weather and verification criteria remain unchanged.",
+  "warning_policy": "require_valid_coil_ranges",
+  "group_options": {
+    "heating.Z002": [
+      "base",
+      "warm"
+    ],
+    "heating.Z003": [
+      "base",
+      "warm"
+    ],
+    "heating.Z004": [
+      "base"
+    ],
+    "heating.Z005": [
+      "base"
+    ],
+    "heating.Z006": [
+      "base"
+    ],
+    "heating.Z007": [
+      "base"
+    ]
+  }
+}

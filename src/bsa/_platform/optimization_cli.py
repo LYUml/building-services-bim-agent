@@ -21,7 +21,7 @@ def configure(sub):
     decision.set_defaults(project_handler=reselect)
     cmd = sub.add_parser("optimize", help="Search or replay a constrained building design study")
     cmd.add_argument("problem", type=Path)
-    cmd.add_argument("--model", type=Path, help="Supply tree, bound thermal model or roomair building")
+    cmd.add_argument("--model", type=Path, help="Routing site building, supply tree, bound thermal model or roomair building")
     cmd.add_argument("--annual", type=Path, help="Annual design catalogue JSON")
     cmd.add_argument("--epw", type=Path, help="Annual weather input")
     cmd.add_argument("--energyplus", type=Path, help="Host EnergyPlus executable for annual studies")
@@ -49,7 +49,7 @@ def reselect(args):
 
 
 def dispatch(args):
-    from .optimization import study
+    from . import design_search_workflow as study
 
     action = study.verify if args.verify else study.run
     report = action(args.problem, args.verify or args.out, model=args.model,

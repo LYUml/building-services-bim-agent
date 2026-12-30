@@ -1,0 +1,153 @@
+{
+  "source": "Synthetic fixtures and sampled electric-light targets for a sensitivity test. Replace both template lighting densities with count times 40 W from examples/lighting/synthetic-1000cd.ies divided by zone floor area. Local regular grids, downward fixtures, closed diffuse rooms, no daylight. Not measured product data or a code target.",
+  "power_basis": "replace_template_lpd_from_ies_input_watts",
+  "surfaces": {
+    "wall_reflectance": 0.5,
+    "floor_reflectance": 0.2,
+    "ceiling_reflectance": 0.7
+  },
+  "mounting_m": 2.7,
+  "sensor_m": 0.8,
+  "maintenance_factor": 0.8,
+  "sensors": {
+    "Office": [
+      8,
+      6
+    ],
+    "East": [
+      5,
+      6
+    ],
+    "Annex": [
+      4,
+      6
+    ]
+  },
+  "targets": {
+    "average_lux": 300,
+    "minimum_lux": 120,
+    "minimum_over_average": 0.4
+  },
+  "simulation": {
+    "ambient_bounces": 3,
+    "ambient_divisions": 256,
+    "verification_bounces": 4,
+    "verification_divisions": 512,
+    "relative_tolerance": 0.1
+  },
+  "baseline": "dense",
+  "layouts": {
+    "dense": {
+      "Office": [
+        4,
+        4
+      ],
+      "East": [
+        5,
+        2
+      ],
+      "Annex": [
+        2,
+        4
+      ]
+    },
+    "distributed": {
+      "Office": [
+        4,
+        2
+      ],
+      "East": [
+        1,
+        5
+      ],
+      "Annex": [
+        2,
+        2
+      ]
+    },
+    "linear": {
+      "Office": [
+        8,
+        1
+      ],
+      "East": [
+        5,
+        1
+      ],
+      "Annex": [
+        4,
+        1
+      ]
+    },
+    "rotated": {
+      "Office": [
+        4,
+        2
+      ],
+      "East": [
+        1,
+        5
+      ],
+      "Annex": [
+        1,
+        4
+      ]
+    },
+    "row": {
+      "Office": [
+        4,
+        2
+      ],
+      "East": [
+        1,
+        5
+      ],
+      "Annex": [
+        4,
+        1
+      ]
+    },
+    "column": {
+      "Office": [
+        1,
+        8
+      ],
+      "East": [
+        1,
+        5
+      ],
+      "Annex": [
+        2,
+        2
+      ]
+    },
+    "parallel": {
+      "Office": [
+        1,
+        8
+      ],
+      "East": [
+        1,
+        5
+      ],
+      "Annex": [
+        1,
+        4
+      ]
+    },
+    "crossed": {
+      "Office": [
+        1,
+        8
+      ],
+      "East": [
+        1,
+        5
+      ],
+      "Annex": [
+        4,
+        1
+      ]
+    }
+  }
+}

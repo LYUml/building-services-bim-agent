@@ -1,33 +1,10 @@
 """Closed engineering study contracts. Objective scales never relax constraints."""
 
-from math import isfinite, prod
+from math import prod
 
+from ..design_inputs import identifier, keys, number, table
 
-def keys(data, names, label):
-    if not isinstance(data, dict) or set(data) != set(names):
-        raise ValueError(f"{label} requires exactly {sorted(names)}")
-    return data
-
-
-def identifier(value, label):
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Missing {label}")
-    return value
-
-
-def number(value, label, *, positive=False, minimum=None):
-    if (type(value) not in (int, float) or abs(value) > 1e100 or not isfinite(value)
-            or positive and value <= 0 or minimum is not None and value < minimum):
-        raise ValueError(f"Invalid finite value for {label}")
-    return value
-
-
-def table(data, label):
-    if not isinstance(data, dict) or not data:
-        raise ValueError(f"Expected nonempty {label} mapping")
-    for name in data:
-        identifier(name, label)
-    return data
+DISTRIBUTION_LIMIT = 100000
 
 
 def validate(policy, evaluator):
@@ -48,6 +25,8 @@ def validate(policy, evaluator):
     search = keys(policy["search"], ("method", "max_evaluations"), "Search")
     budget = search["max_evaluations"]
     maximum = 50000 if search["method"] == "factored" else 10000
+    if search["method"] == "exact":
+        maximum = getattr(evaluator, "exact_limit", maximum)
     if type(budget) is not int or not 1 <= budget <= maximum:
         raise ValueError(f"Expected an evaluation budget from 1 to {maximum}")
     if search["method"] not in ("exact", "adaptive", "factored"):

@@ -8,10 +8,10 @@ from .. import workspace
 from ..readback.codec import load_json
 from ..source_refs import file_hash
 from . import benchmark, option_rules
-from .policy import assess, keys, validate
+from .policy import DISTRIBUTION_LIMIT, assess, keys, validate
 from .regret import Regret
 from .search import Frontier, objective_values, solve
-from .study import _manifest, _same
+from .receipts import _manifest, _same
 from .tradeoffs import attainment, exchange_rates
 
 
@@ -22,6 +22,8 @@ def _history(saved):
         raise ValueError("Expected an optimization ledger with candidates")
     domain = SimpleNamespace(variables=saved["variables"], units=saved["units"],
                              baseline=rows[0]["choices"])
+    if saved["evaluator"] == "distribution":
+        domain.exact_limit = DISTRIBUTION_LIMIT
     policy = saved["policy"]
     stream = iter(rows)
 

@@ -7,6 +7,15 @@ sources, fixed constraints, uncertain scenarios and design choices. Record
 the decision maker's objective directions, weights and unit scales. If these
 are illustrative, disclose that the selection is conditional.
 
+For a building without an existing network, read
+`docs/optimization/DISTRIBUTION.md`. Choose the distribution evaluator,
+declare room duties, admissible levels, connection reserves, obstacles,
+opening policy, equipment limitations and the cost horizon. Inspect the
+original and the equipment-filtered grid where applicable. Distinguish a
+complete sweep of generated designs from coverage of all paths. Reopen
+the issued IFC and check measured run lengths, pressures, cash flows and
+retained interferences.
+
 Check the source tree, space mapping and duty schedule first. Bind terminal
 flows to the actual ventilation schedule. In a coupled case pass fan pressure
 to the annual engine once. For electric lighting service checks provide optical

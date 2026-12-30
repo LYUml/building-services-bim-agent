@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>BSA · Distribution design</title>
+<style>/* style */</style>
+</head>
+<body>
+<header><div class="bar"><span class="symbol">BSA</span><strong data-words="Distribution design|管网联合优化"></strong>
+<span class="spacer"></span><button id="language"></button><button id="print" data-words="Print|打印"></button></div></header>
+<main>
+<section class="head">
+<div><div class="eyebrow" id="mode"></div><h1 id="title"></h1></div><div class="flag" id="limit"></div>
+</section>
+<p id="scope"></p>
+<div id="empty" hidden></div>
+<div id="design">
+<nav id="shortcuts"></nav>
+<div class="focus"><strong id="active"></strong><span id="status"></span>
+<label class="lookup"><span data-words="Find ID|查找编号"></span> <input id="lookup" autocomplete="off" maxlength="7" placeholder="C00001" list="examples"></label><datalist id="examples"></datalist></div>
+<p id="reasons" class="warn" hidden></p>
+<div id="cards"></div>
+<article id="annualcase" hidden>
+<div class="bar"><h2 data-words="Annual performance|全年表现"></h2>
+<span class="spacer"></span><span class="note" id="simulations"></span></div>
+<div class="annualmetrics" id="measures"></div>
+<div id="setpoints"></div>
+<div class="bar" id="simulationlinks"></div>
+<p class="note" id="simulationnote"></p>
+</article>
+<div class="pair">
+<article>
+<div class="bar"><h2 data-words="Supply routes|送风路径"></h2><span class="spacer"></span><label><input type="checkbox" id="grid"> <span data-words="Grid|可走网格"></span></label><label><input type="checkbox" id="ghost"> <span data-words="Reference|叠加基准"></span></label></div>
+<svg id="plan" role="img" aria-label="Supply distribution plan"></svg>
+<div id="planlabels"></div>
+<p class="note" id="geometry"></p>
+</article>
+<article>
+<div class="bar"><h2 data-words="Electricity and cost|电耗与成本"></h2><span class="spacer"></span><label><input id="rejected" type="checkbox"> <span data-words="Rejected|淘汰项"></span></label></div>
+<canvas id="scatter" aria-label="Annual electricity versus present cost"></canvas>
+<div class="key"><i class="dot"></i><span data-words="Feasible|可行"></span><i class="dot front"></i><span data-words="Policy front|目标前沿"></span><i class="dot active"></i><span data-words="Viewed|当前"></span></div>
+<p class="note" data-words="Click a point to inspect its design. Open loops mark the reference.|点击数据点查看对应管网。空心圆为基准。"></p>
+</article>
+</div>
+<article>
+<div class="bar"><h2 data-words="Serving groups|供风分组"></h2><span class="spacer"></span><span id="assignment"></span></div>
+<div id="systems" class="scroll"></div>
+<div class="bar" id="links"></div>
+</article>
+<div class="pair">
+<article>
+<h2 data-words="Present cost by component|全生命周期成本现值"></h2>
+<div id="waterfall"></div>
+<p id="costnote" class="note"></p>
+</article>
+<article>
+<h2 data-words="When does the choice change?|电价改变，方案如何变化？"></h2>
+<div id="prices"></div><label id="pricelabel" for="tariff"></label>
+<input id="tariff" type="range" min="0" max="1" step="any">
+<div id="quote"></div>
+<p id="pricehelp" class="note"></p>
+</article>
+</div>
+<article>
+<div class="bar"><h2 data-words="Compare candidates|对比候选方案"></h2><span class="spacer"></span><select id="subset" aria-label="Filter candidates"></select></div>
+<div id="rows" class="scroll"></div>
+<div class="bar pager"><button id="prev">←</button><span id="page"></span><button id="next">→</button></div>
+</article>
+</div>
+<article>
+<h2 data-words="Assumptions and limits|计算边界与假设"></h2>
+<div id="assumptions"></div>
+<div class="bar"><a href="site.json">site.json</a><a href="problem.json">problem.json</a><a href="routes.json">routes.json</a><a href="search.json">search.json</a><a href="economics.json">economics.json</a><a href="coverage.json">coverage.json</a></div>
+</article>
+</main>
+<script id="data" type="application/json"><!-- design --></script>
+<script>/* viewer */</script>
+</body>
+</html>

@@ -51,6 +51,13 @@ when a cost is bundled elsewhere.
 }
 ```
 
+When including metered water, set `water_per_m3` and `real_water_growth`
+in every scenario and pass the annual volume as `water_m3` to
+`PriceBook.evaluate`. The first charge falls at the end of year one.
+Its real growth rate is independent of the electricity price. The volume
+and tariffs must be present together. Account separately for the electric
+input to any booster inside the study boundary.
+
 The bill contains unique asset and rate pairs. A row with `asset` U1,
 `rate` fan, `quantity` 1 and `unit` item prices the unit once. The same
 asset may use several distinct rates for separately measured work. A positive

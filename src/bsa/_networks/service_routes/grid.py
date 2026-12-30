@@ -2,7 +2,7 @@
 
 from math import dist, isclose
 
-from bsa.optimization.policy import identifier, number
+from bsa.design_inputs import identifier, number
 
 TOL = 1e-7
 

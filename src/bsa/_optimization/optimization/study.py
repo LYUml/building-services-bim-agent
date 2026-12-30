@@ -1,14 +1,13 @@
 """Record candidate evidence and recalculate against the original study inputs."""
 
-import json
 from pathlib import Path
-from stat import FILE_ATTRIBUTE_REPARSE_POINT
 
 from .. import workspace
 from ..readback.codec import dump_json, load_json
 from ..source_refs import file_hash
 from .parallel import evaluation, validate_workers
 from .policy import assess, keys, validate
+from .receipts import _manifest, _same, _summary
 from .search import solve
 
 
@@ -74,54 +73,20 @@ def _evaluator(spec, files, radiance_bin=None):
     return Coupled(spec, files["model"], config, optics=optics, **host)
 
 
-def _manifest(root):
-    hashes = {}
-
-    def walk(folder):
-        for path in folder.iterdir():
-            if path.is_symlink() or getattr(path.lstat(), "st_file_attributes", 0) & FILE_ATTRIBUTE_REPARSE_POINT:
-                raise ValueError("Linked optimization artifact")
-            if path.is_dir():
-                walk(path)
-            elif not path.is_file():
-                raise ValueError("Expected regular study artifact")
-            elif path != root / "manifest.json":
-                hashes[path.relative_to(root).as_posix()] = file_hash(path)
-
-    walk(root)
-    return hashes
-
-
-def _same(actual, expected, label):
-    def canonical(obj):
-        return json.dumps(obj, allow_nan=False, sort_keys=True)
-
-    if canonical(actual) != canonical(expected):
-        raise ValueError(f"Changed optimization {label}")
-
-
-def _summary(result, replayed):
-    keys = ("space_size", "evaluated_count", "search_complete", "stop", "feasible_count",
-            "baseline_id", "selected_id", "selected_minus_baseline", "units", "design_accepted")
-    chosen = next((r for r in result["candidates"] if r["id"] == result["selected_id"]), None)
-    return dict(
-        **{k: result[k] for k in keys}, pareto_count=len(result["pareto_ids"]),
-        selection=chosen, baseline=result["candidates"][0], recalculated_count=replayed,
-        front_scope="finite_catalogue" if result["search_complete"] else "evaluated_candidates_only",
-        report="report.html", ledger="search.json",
-    )
-
-
-def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw=None, energyplus=None,
-             optics=None, ies=None, radiance_bin=None):
-    from .report import matches, render
-
+def prepare(problem, folder, *, model=None, annual=None, epw=None, energyplus=None, optics=None, ies=None):
+    """Resolve and bind inputs once before the workflow chooses an evaluator."""
     files = _inputs(problem, model, annual, epw, energyplus, optics, ies)
     root = Path(folder).resolve()
     if not workspace.intake_output(root) or any(p.is_relative_to(root) for p in files.values()):
         raise ValueError("Use a separate run directory in runs or the host-selected project")
     sources = {k: file_hash(v) for k, v in files.items()}
     spec = load_json(files["problem"])
+    return spec, files, sources, root
+
+
+def execute(spec, files, sources, root, *, verify, workers=1, radiance_bin=None):
+    from .report import matches, render
+
     evaluator = _evaluator(spec, files, radiance_bin)
     validate(spec["policy"], evaluator)
     validate_workers(spec["policy"], workers)
@@ -200,6 +165,10 @@ def _execute(problem, folder, *, verify, workers=1, model=None, annual=None, epw
     if mapping:
         summary.update(factorization=mapping["counts"], evidence_map="factorization.json")
     return summary
+
+
+def _execute(problem, folder, *, verify, workers=1, radiance_bin=None, **inputs):
+    return execute(*prepare(problem, folder, **inputs), verify=verify, workers=workers, radiance_bin=radiance_bin)
 
 
 def run(problem, out, **inputs):

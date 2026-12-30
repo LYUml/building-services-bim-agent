@@ -3,7 +3,7 @@
 from collections import defaultdict
 from itertools import islice
 
-from bsa.optimization.policy import identifier, keys, number
+from bsa.design_inputs import identifier, keys, number
 
 
 def check(settings):

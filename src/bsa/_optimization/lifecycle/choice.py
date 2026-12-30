@@ -2,7 +2,7 @@
 
 from math import fsum
 
-from bsa.optimization.policy import identifier, number, table
+from bsa.design_inputs import identifier, number, table
 
 
 def regret(alternatives):

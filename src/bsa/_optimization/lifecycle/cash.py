@@ -7,7 +7,7 @@ assumptions supply every price, life, year-one rate and real escalation.
 from copy import deepcopy
 from math import fsum, isclose, isfinite
 
-from bsa.optimization.policy import number
+from bsa.design_inputs import number
 from .inputs import quantities, validate
 
 ASSET = ("installed", "maintenance", "replacement", "removal", "residual_credit")
@@ -63,23 +63,31 @@ class _Scenario:
             self.utility, self.discounts, strict=True
         )))
         self.annuity = fsum(self.discounts[1:])
+        if "water_per_m3" in spec:
+            water_growth = 1 + spec["real_water_growth"]
+            self.water = [0.0] + [water_growth ** y for y in range(horizon)]
+            self.water_factor = _checked(fsum(a * d for a, d in zip(self.water, self.discounts, strict=True)))
 
-    def present(self, bill, kwh, kw):
+    def present(self, bill, kwh, kw, water_m3=None):
         pv = {key: _checked(fsum(self.prices[k][key] * qty for k, qty in bill.items())) for key in ASSET}
         pv["electricity"] = _checked(self.energy_factor * self.spec["electricity_per_kwh"] * kwh)
         pv["peak"] = _checked(self.energy_factor * self.spec["peak_per_kw_year"] * kw)
+        if water_m3 is not None:
+            pv["water"] = _checked(self.water_factor * self.spec["water_per_m3"] * water_m3)
         total = _checked(fsum(pv.values()))
         return dict(present=pv, life_cycle_cost=total, equivalent_annual_cost=_checked(total / self.annuity),
                     kwh_present_factor=self.energy_factor)
 
-    def cash(self, bill, kwh, kw):
-        values = self.present(bill, kwh, kw)
+    def cash(self, bill, kwh, kw, water_m3=None):
+        values = self.present(bill, kwh, kw, water_m3)
         rows = []
         for year, d in enumerate(self.discounts):
             flows = {key: fsum(self.asset[k][year][key] * self.factors[k] * q for k, q in bill.items())
                      for key in ASSET}
             flows["electricity"] = self.utility[year] * self.spec["electricity_per_kwh"] * kwh
             flows["peak"] = self.utility[year] * self.spec["peak_per_kw_year"] * kw
+            if water_m3 is not None:
+                flows["water"] = self.water[year] * self.spec["water_per_m3"] * water_m3
             total = _checked(fsum(flows.values()))
             rows.append(dict(year=year, discount=d, **flows, cost=total, discounted=total * d))
         for name, pv in values["present"].items():
@@ -106,10 +114,15 @@ class PriceBook:
         self.scenarios = {name: _Scenario(spec, horizon, events)
                           for name, spec in self.book["scenarios"].items()}
 
-    def evaluate(self, rows, *, electricity_kwh, peak_electric_kw, detail=False):
+    def evaluate(self, rows, *, electricity_kwh, peak_electric_kw, water_m3=None, detail=False):
         """Annual kWh and coincident electric kW cover the same declared boundary."""
         bill = quantities(rows, self.rates)
         load = (number(electricity_kwh, "annual kWh", minimum=0),
                 number(peak_electric_kw, "annual electric peak kW", minimum=0))
-        return {name: (case.cash if detail else case.present)(bill, *load)
+        water_priced = "water_per_m3" in self.scenarios[self.reference].spec
+        if (water_m3 is not None) != water_priced:
+            raise ValueError("Water volume and tariff must be supplied together")
+        if water_m3 is not None:
+            number(water_m3, "annual water m3", minimum=0)
+        return {name: (case.cash if detail else case.present)(bill, *load, water_m3)
                 for name, case in self.scenarios.items()}

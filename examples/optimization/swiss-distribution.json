@@ -1,0 +1,440 @@
+{
+  "schema": "bsa.optimization/1",
+  "evaluator": "distribution",
+  "site": {
+    "schema": "bsa.routing-brief/1",
+    "model": {
+      "adapter": "swiss",
+      "floor": "39204",
+      "unit": "130264",
+      "sha256": "16149a1afa36348c7b4150edd1825496cb1c491cbb69dbc862a93e1203ec928f"
+    },
+    "service": {
+      "classification": "design_target",
+      "source": "Swiss supply comparison brief. Give each bedroom 10 L/s and each living room 15 L/s for a repeatable routing study. No ventilation code or product duty is claimed.",
+      "by_kind_l_s": {
+        "BEDROOM": 10,
+        "LIVING_ROOM": 15
+      },
+      "transit_kinds": [
+        "CORRIDOR"
+      ],
+      "source_kinds": [
+        "CORRIDOR"
+      ]
+    },
+    "layer": {
+      "classification": "assumption",
+      "source": "Swiss supply comparison brief. Reserve a single level for insulated round ducts. Investigate a new sleeve above a recorded interior door only. Wall capacity, lintels, services, fire and acoustic details are unknown.",
+      "align": "source-major-axis",
+      "crossing": "above-internal-door",
+      "above_floor_m": 2.34,
+      "grid_step_m": 0.4,
+      "max_outer_diameter_m": 0.2,
+      "clearance_m": 0.025
+    },
+    "connections": {
+      "classification": "assumption",
+      "source": "Swiss supply comparison brief. Vertical feed spigots and ceiling terminals with square coordination boxes. Each location is an alternative, subject to product and access review. No fan casing or outside intake inferred.",
+      "source_count": 3,
+      "terminals_per_room": 2,
+      "source_box_m": [
+        0.3,
+        0.3,
+        0.24
+      ],
+      "terminal_box_m": [
+        0.3,
+        0.3,
+        0.24
+      ]
+    }
+  },
+  "routing": {
+    "source": "Bounded proposal set in the measured grid. Penalties order routes and do not replace pricing. Allow one tee or turn per station and at least 90 mm between reserved faces.",
+    "mode": "shortlist",
+    "paths_per_exit": 2,
+    "bend_penalty_m": 0.55,
+    "opening_penalty_m": 1.5,
+    "min_sources": 1,
+    "max_sources": 3,
+    "max_rooms_per_source": 3,
+    "min_straight_m": 0.09,
+    "layouts_per_assignment": 12
+  },
+  "distribution": {
+    "source": "Illustrative supply duty from the routing brief. Uniform air and nominal bores from the BSA air example family. Outer diameters add 20 mm for an assumed total build-up. Flow schedules are design variables. Confirm every dimension before use.",
+    "fluid": {
+      "density_kg_m3": 1.2,
+      "dynamic_viscosity_pa_s": 0.0000181
+    },
+    "losses": {
+      "source": "Synthetic total-pressure allowances. Each local K includes its upstream fitting, section change and non-straight travel, referenced to leaving velocity. Terminal allowance includes outlet and minimum regulation loss. Fixed upstream allowance includes intake and filter. No vendor coefficients or compliance claims.",
+      "entry_k": 0.6,
+      "elbow_k": 0.45,
+      "tee_through_k": 0.35,
+      "tee_turn_k": 1.3,
+      "terminal_pa": 70,
+      "upstream_pa": 40,
+      "roughness_m": 0.00009,
+      "max_velocity_m_s": 4
+    },
+    "sections": {
+      "D80": {
+        "inside_m": 0.08,
+        "outer_m": 0.1
+      },
+      "D100": {
+        "inside_m": 0.1,
+        "outer_m": 0.12
+      },
+      "D125": {
+        "inside_m": 0.125,
+        "outer_m": 0.145
+      },
+      "D140": {
+        "inside_m": 0.14,
+        "outer_m": 0.16
+      },
+      "D160": {
+        "inside_m": 0.16,
+        "outer_m": 0.18
+      },
+      "D180": {
+        "inside_m": 0.18,
+        "outer_m": 0.2
+      }
+    },
+    "sizing": {
+      "compact": [
+        {
+          "through_l_s": 16,
+          "section": "D80"
+        },
+        {
+          "through_l_s": 30,
+          "section": "D100"
+        },
+        {
+          "through_l_s": 60,
+          "section": "D125"
+        }
+      ],
+      "medium": [
+        {
+          "through_l_s": 17,
+          "section": "D100"
+        },
+        {
+          "through_l_s": 28,
+          "section": "D125"
+        },
+        {
+          "through_l_s": 43,
+          "section": "D140"
+        },
+        {
+          "through_l_s": 60,
+          "section": "D160"
+        }
+      ],
+      "large": [
+        {
+          "through_l_s": 18,
+          "section": "D125"
+        },
+        {
+          "through_l_s": 30,
+          "section": "D140"
+        },
+        {
+          "through_l_s": 42,
+          "section": "D160"
+        },
+        {
+          "through_l_s": 60,
+          "section": "D180"
+        }
+      ]
+    },
+    "fans": {
+      "basic": {
+        "source": "Synthetic pressure, flow and electrical limits at assumed constant wire-to-air efficiency. No product or fan curve is asserted.",
+        "efficiency": 0.6,
+        "available_pa": 135,
+        "flow_limit_l_s": 60,
+        "input_limit_w": 14
+      },
+      "high": {
+        "source": "Synthetic pressure, flow and electrical limits at assumed constant wire-to-air efficiency. No product or fan curve is asserted.",
+        "efficiency": 0.72,
+        "available_pa": 165,
+        "flow_limit_l_s": 60,
+        "input_limit_w": 14
+      }
+    },
+    "controls": {
+      "hold": {
+        "source": "Assumed active balancing. Hold design rise or reset to critical pressure plus fixed reserve.",
+        "mode": "fixed",
+        "reserve_pa": 8
+      },
+      "trim": {
+        "source": "Assumed active balancing. Hold design rise or reset to critical pressure plus fixed reserve.",
+        "mode": "reset",
+        "reserve_pa": 2
+      }
+    },
+    "operation": {
+      "method": "bins",
+      "source": "Illustrative non-overlapping annual hours. Apply each fraction simultaneously to all outlets. Only the supply fans are metered in this study.",
+      "bins": {
+        "full": {
+          "fraction": 1,
+          "hours": 4000
+        },
+        "part": {
+          "fraction": 0.8,
+          "hours": 4760
+        }
+      }
+    },
+    "common_items": [],
+    "baseline": {
+      "source": "Reference uses the shortest admissible axis route in the generated catalogue with medium sections and a fixed reference fan.",
+      "layout_rule": "shortest_axis",
+      "sizing": "medium",
+      "fan": "basic",
+      "control": "hold"
+    }
+  },
+  "prices": {
+    "schema": "bsa.lifecycle/1",
+    "source": "20-year operating comparison in test units. Covers new supply equipment allowances, controls, openings and distribution from each feed to its terminals. Excludes common building works, upstream routes, tax, financing and downtime. Installation includes labour. Credits apply only to the unused recoverable share.",
+    "currency": "XTS",
+    "basis_date": "2026-01-01",
+    "period_years": 20,
+    "end_condition": "continued_use",
+    "reference": "base",
+    "rates": {
+      "duct.D80": {
+        "unit": "m",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 12,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 12,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "duct.D100": {
+        "unit": "m",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 15,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 15,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "duct.D125": {
+        "unit": "m",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 19,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 19,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "duct.D140": {
+        "unit": "m",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 23,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 23,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "duct.D160": {
+        "unit": "m",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 28,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 28,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "duct.D180": {
+        "unit": "m",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 34,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 34,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "entry": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 35,
+        "annual_maintenance": 0.5,
+        "life_years": 30,
+        "replacement": 30,
+        "removal": 3,
+        "residual_fraction": 0.5
+      },
+      "terminal": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 38,
+        "annual_maintenance": 1.5,
+        "life_years": 20,
+        "replacement": 30,
+        "removal": 3,
+        "residual_fraction": 0.5
+      },
+      "elbow": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 14,
+        "annual_maintenance": 0.08,
+        "life_years": 30,
+        "replacement": 14,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "tee": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 22,
+        "annual_maintenance": 0.1,
+        "life_years": 30,
+        "replacement": 22,
+        "removal": 2,
+        "residual_fraction": 0.5
+      },
+      "opening": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 55,
+        "annual_maintenance": 0,
+        "life_years": 40,
+        "replacement": 55,
+        "removal": 0,
+        "residual_fraction": 0.5
+      },
+      "fan.basic": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 105,
+        "annual_maintenance": 3,
+        "life_years": 12,
+        "replacement": 85,
+        "removal": 9,
+        "residual_fraction": 0.5
+      },
+      "fan.high": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 165,
+        "annual_maintenance": 4,
+        "life_years": 14,
+        "replacement": 140,
+        "removal": 9,
+        "residual_fraction": 0.5
+      },
+      "control.hold": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 15,
+        "annual_maintenance": 0.5,
+        "life_years": 12,
+        "replacement": 12,
+        "removal": 1,
+        "residual_fraction": 0.5
+      },
+      "control.trim": {
+        "unit": "item",
+        "source": "XTS test only. Arbitrary numerical units and replacement intervals for sensitivity tests, including labour. No market prices, service life evidence or supplier claims.",
+        "installed": 32,
+        "annual_maintenance": 1,
+        "life_years": 12,
+        "replacement": 24,
+        "removal": 2,
+        "residual_fraction": 0.5
+      }
+    },
+    "scenarios": {
+      "base": {
+        "source": "Illustrative real rates and flat year-one electricity tariff. No demand charge.",
+        "real_discount_rate": 0.035,
+        "real_energy_growth": 0.01,
+        "electricity_per_kwh": 0.25,
+        "peak_per_kw_year": 0,
+        "item_factors": {}
+      },
+      "cheap": {
+        "source": "Illustrative real rates and flat year-one electricity tariff. No demand charge.",
+        "real_discount_rate": 0.055,
+        "real_energy_growth": 0,
+        "electricity_per_kwh": 0.08,
+        "peak_per_kw_year": 0,
+        "item_factors": {}
+      },
+      "dear": {
+        "source": "Illustrative real rates and flat year-one electricity tariff. No demand charge.",
+        "real_discount_rate": 0.02,
+        "real_energy_growth": 0.03,
+        "electricity_per_kwh": 0.65,
+        "peak_per_kw_year": 0,
+        "item_factors": {}
+      },
+      "retrofit": {
+        "source": "Illustrative real rates and flat year-one electricity tariff. No demand charge.",
+        "real_discount_rate": 0.035,
+        "real_energy_growth": 0.01,
+        "electricity_per_kwh": 0.25,
+        "peak_per_kw_year": 0,
+        "item_factors": {
+          "entry": 2.5,
+          "opening": 2,
+          "fan.high": 1.35
+        }
+      }
+    }
+  },
+  "policy": {
+    "source": "Example decision. Minimize present cost of served supply duty with an additional preference of 2 test units per annual kWh. Retain at least 2 Pa beyond the command.",
+    "search": {
+      "method": "exact",
+      "max_evaluations": 10000
+    },
+    "objectives": {
+      "life_cycle_cost": {
+        "sense": "min",
+        "unit": "XTS",
+        "scale": 1,
+        "weight": 1
+      },
+      "electricity_kwh": {
+        "sense": "min",
+        "unit": "kWh",
+        "scale": 1,
+        "weight": 2
+      }
+    },
+    "constraints": [
+      {
+        "metric": "pressure_margin_pa",
+        "op": ">=",
+        "unit": "Pa",
+        "value": 2,
+        "source": "Screening target for this comparison only."
+      }
+    ]
+  }
+}

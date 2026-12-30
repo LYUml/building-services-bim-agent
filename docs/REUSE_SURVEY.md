@@ -7,6 +7,17 @@ See [third-party notices](../THIRD_PARTY.md) for attribution and licences.
 
 ## Performance optimization
 
+The [distribution study](optimization/DISTRIBUTION.md) joins the existing
+routing kernel, fluids 1.3.1 [tree calculator](networks/NETWORKS.md), isolated
+Radiance room studies, EnergyPlus 25.2 and IfcOpenShell 0.8.5 through their
+maintained adapters. It reuses the MIT route union logic below. Separate
+zone fan commands use the existing OpenStudio weekly intake. A label swap with unchanged total electricity failed the
+hourly zone check. Complete repeat calculations agreed on 59,052 office
+and 74,304 dwelling fan-only records. The office thermal study used
+1,088 annual requests for 50,688 engineering combinations. The IFC writer
+preserves branch duties and straight envelopes. Connection boxes, balancing
+assumptions and potential openings still require project review.
+
 [Service routing](networks/SERVICE_ROUTES.md) also carries explicitly typed
 electrical kW per room. The same MIT path-union code sums positive loads.
 BSA traces each downstream room set independently from the resulting branches.

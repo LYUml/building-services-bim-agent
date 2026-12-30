@@ -3,7 +3,7 @@
 from math import fsum, isclose
 from re import fullmatch
 
-from bsa.optimization.policy import keys, number, table
+from bsa.design_inputs import keys, number, table
 
 
 def options(values, label):

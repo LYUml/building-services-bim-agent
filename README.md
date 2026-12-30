@@ -183,6 +183,18 @@ A passing integrity check alone cannot approve a design.
 
 ### Optimize a design
 
+To start from a building with no supply ducts, run the
+[distribution study](docs/optimization/DISTRIBUTION.md). It generates feed
+locations, shared branches, terminal positions and routes, sizes the networks
+and compares [life cycle costs](docs/optimization/COST.md). The optional annual
+path also checks energy, comfort and room lighting. Inspect `report.html` and
+the reopened IFC alternatives in the new run directory.
+
+```powershell
+bsa optimize examples/optimization/office-distribution.json --model examples/routing-site/office.ifc --out runs/office-services
+bsa optimize examples/optimization/office-distribution.json --model examples/routing-site/office.ifc --verify runs/office-services
+```
+
 With the HVAC environment active, try the synthetic air distribution study.
 The first command evaluates 72 combinations of duct sizes and pressure controls.
 The second reopens each IFC and recalculates the entire search.

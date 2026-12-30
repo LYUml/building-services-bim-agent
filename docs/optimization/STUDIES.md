@@ -4,6 +4,11 @@ Choose a performance model, define a common baseline and declare priorities
 before evaluating designs. Start with the [finite search contract](SEARCH.md).
 This is an engineering study. Its feasible set covers only the checks shown.
 
+For unconnected rooms and obstacles, start with the
+[route, topology and life cycle study](DISTRIBUTION.md). It uses the same
+optimization and verification commands and generates complete candidate
+networks before costing them.
+
 ## Run and replay
 
 Use the HVAC environment with the pinned [Windows dependencies](../../locks/hvac-mcp-windows-py312.txt).

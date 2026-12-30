@@ -3,7 +3,7 @@
 from datetime import date
 import re
 
-from bsa.optimization.policy import identifier, keys, number, table
+from bsa.design_inputs import identifier, keys, number, table
 
 
 def _years(n, label):
@@ -12,14 +12,17 @@ def _years(n, label):
 
 
 def _case(case, items):
-    keys(case, ("source", "real_discount_rate", "real_energy_growth", "electricity_per_kwh",
-                "peak_per_kw_year", "item_factors"), "economic scenario")
+    fields = {"source", "real_discount_rate", "real_energy_growth", "electricity_per_kwh",
+              "peak_per_kw_year", "item_factors"}
+    if isinstance(case, dict) and "water_per_m3" in case:
+        fields.update(("water_per_m3", "real_water_growth"))
+    keys(case, fields, "economic scenario")
     identifier(case["source"], "economic scenario basis")
-    for name in ("real_discount_rate", "real_energy_growth"):
+    for name in fields.intersection(("real_discount_rate", "real_energy_growth", "real_water_growth")):
         rate = number(case[name], name)
         if not -0.5 <= rate <= 1:
             raise ValueError(f"Expected {name} in [-0.5, 1] as a fraction")
-    for name in ("electricity_per_kwh", "peak_per_kw_year"):
+    for name in fields.intersection(("electricity_per_kwh", "peak_per_kw_year", "water_per_m3")):
         number(case[name], name, minimum=0)
     factors = case["item_factors"]
     if not isinstance(factors, dict) or factors.keys() - items.keys():
@@ -60,6 +63,8 @@ def validate(book):
         if not re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,47}", name):
             raise ValueError(f"Invalid scenario name {name}")
         _case(case, book["rates"])
+    if len({"water_per_m3" in case for case in cases.values()}) > 1:
+        raise ValueError("Supply water tariffs for all scenarios or none")
 
 
 def quantities(rows, rates):
