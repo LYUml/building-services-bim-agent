@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import exchange_context, inlet_sections, workspace
-from .exchange_files import artifact, record
+from .exchange_files import artifact, directory as directory, record
 from .model_adapters import ADAPTERS, Host, Observation, read_model
 from .observed_air import review
 from .readback import floor_review, to_document
@@ -66,17 +66,6 @@ class Selection:
             key = "floor-context.json"
             files[key] = record(root, key, self.floor.document(), verify)
         return files
-
-
-def directory(root, verify):
-    root = Path(root).resolve()
-    if verify:
-        if not workspace.allowed(root) or not root.is_dir():
-            raise ValueError("Select a saved model exchange directory")
-    elif not workspace.intake_output(root) or root.exists():
-        raise ValueError("Select a fresh output directory under runs or the selected project")
-
-    return root
 
 
 def select(source, *, adapter, frame, brief, host, context=None):

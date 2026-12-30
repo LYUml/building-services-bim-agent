@@ -1,9 +1,22 @@
 """Local artifacts shared by exchange workflows and independent review replay."""
 
 import json
+from pathlib import Path
 
+from . import workspace
 from .readback.codec import dump_json, load_json
 from .source_refs import file_hash
+
+
+def directory(root, verify):
+    root = Path(root).resolve()
+    if verify:
+        if not workspace.allowed(root) or not root.is_dir():
+            raise ValueError("Select a saved model exchange directory")
+    elif not workspace.intake_output(root) or root.exists():
+        raise ValueError("Select a fresh output directory under runs or the selected project")
+
+    return root
 
 
 def artifact(root, name):

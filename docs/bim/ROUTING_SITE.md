@@ -176,3 +176,15 @@ room surfaces and reserved volumes remain available under `rooms` and
 `obstacles`. The filtered graph can still have no valid path. Check the
 selected physical layout again with actual fittings, straight lengths and
 service envelopes before using a candidate.
+
+The CLI accepts the measured exchange JSON as `--occupied existing.json`
+on creation and replay. The MCP tools accept the matching project-relative
+`occupied` path. Both record the original file digest and write
+`exclusions.csv` with one reservation per affected node, edge or box.
+See [combined room-air coordination](ROOMAIR_COORDINATION.md) for how to
+check the selected layout in IFC.
+
+For power-only studies, give `service.by_kind_kw` instead of a flow map.
+The report then carries `demand_kw` and the terminal schedule carries
+`electrical_kw`. An electrical demand does not establish a conductor size,
+diversity factor or circuit rating. The room-air coordinator requires L/s.

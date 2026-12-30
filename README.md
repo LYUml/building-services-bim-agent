@@ -303,6 +303,11 @@ For a building without proposed ducts, [prepare a routing study](docs/bim/ROUTIN
 The saved geometry and a separate service brief determine the candidate
 feed points, terminal locations and allowed paths. Compare room access
 with and without new penetrations before optimising the network.
+Pass `--occupied existing.json` to reserve measured equipment and runs.
+[Coordinate the selected supply in IFC](docs/bim/ROOMAIR_COORDINATION.md)
+with the room circuits, measure separations and review proposed wall sleeves.
+[Bind outdoor duty to the annual study](docs/energy/ROOMAIR_INTAKE.md)
+to include fan electricity and the additional heating and cooling loads.
 
 The [gbXML](docs/bim/MODEL_EXCHANGE.md#gbxml) and MOOSAS adapters exchange
 closed room envelopes, check floor geometry and locate terminal insertion points.

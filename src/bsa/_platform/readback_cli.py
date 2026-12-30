@@ -74,6 +74,7 @@ def _routing(actions):
     cmd = actions.add_parser("routing-site", help="Measure rooms, obstacles and eligible connection paths")
     cmd.add_argument("source", type=Path, help="Saved building model")
     cmd.add_argument("--brief", type=Path, required=True, help="Source-bound routing assumptions and demands")
+    cmd.add_argument("--occupied", type=Path, help="Existing equipment and runs as measured exchange JSON")
     cmd.add_argument("--adapter", choices=ADAPTERS, required=True)
     output = cmd.add_mutually_exclusive_group(required=True)
     output.add_argument("--out", type=Path, help="Fresh project folder")
@@ -175,7 +176,7 @@ def dispatch(args):
         from . import routing_review
 
         operation = routing_review.verify if args.verify else routing_review.run
-        result = operation(args.source, args.verify or args.out, brief=args.brief, adapter=args.adapter)
+        result = operation(args.source, args.verify or args.out, brief=args.brief, adapter=args.adapter, occupied=args.occupied)
         print(json.dumps(result, indent=2, allow_nan=False))
         return 0
     if args.readback_command == "envelope":

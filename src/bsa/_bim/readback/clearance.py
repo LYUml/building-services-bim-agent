@@ -29,7 +29,7 @@ def building(part):
     return Extent(part.uid, part.kind, polygon(part, z_tolerance_m=1e-6)[0], z, z + part.height_m)
 
 
-def allocation(e, *, tolerance):
+def allocation(e, *, tolerance, outer_diameter_m=None):
     if e.box:
         h = e.box.size_m[2] / 2
         shape = Polygon([p[:2] for p in corners(e)])
@@ -37,8 +37,11 @@ def allocation(e, *, tolerance):
     run = straight(e)
     if not run or run.shape != "round" or abs(run.ends[0][2] - run.ends[1][2]) > tolerance:
         raise ValueError("Expected a coordination box or horizontal round run: " + e.uid)
-    # A conservative rectangular projection. No cladding, hanger or separation is inferred.
-    r = run.size[0] / 2
+    # Use the project's explicit reservation where an airflow bore is not the outside diameter.
+    diameter = run.size[0] if outer_diameter_m is None else number(outer_diameter_m, positive=True)
+    if diameter + tolerance < run.size[0]:
+        raise ValueError("Duct reservation smaller than its section: " + e.uid)
+    r = diameter / 2
     trace = LineString([p[:2] for p in run.ends])
     if trace.length <= tolerance:
         raise ValueError("Degenerate horizontal run: " + e.uid)

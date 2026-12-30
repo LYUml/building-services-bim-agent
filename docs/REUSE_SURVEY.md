@@ -1336,3 +1336,19 @@ unit 130264, 30 existing reservations removed 55 blocked nodes, one isolated
 node and 138 edges. All 18 individual pairs still depend on proposed wall
 crossings. Native IFC, SketchUp and Blender input regression and a thin
 between-node obstruction were checked separately.
+
+## Combined room-air and outdoor supply readback
+
+[Storey coordination](bim/ROOMAIR_COORDINATION.md) reuses the BSA IFC
+adapter, air path reader, room projection, measured survey references,
+wall intervals and common exchange file checks. Local code reserves
+supply outside diameter separately from air bore and tests each measured
+prism against the existing system. Reviewed the [Manifold minimum gap
+API](https://manifoldcad.org/docs/html/classmanifold_1_1_manifold.html).
+An independent test used IfcOpenShell 0.8.5 and Manifold 3.5.4 to read
+native placements, tessellate equipment, reconstruct the specified outside
+reservations and check 2,070 solid pairs in four saved models. Maximum
+absolute difference was below 1e-12 m. All seven overlaps in the control
+remained visible. No EXPRESS findings arose on these files. No library
+source was copied. CLI and MCP also cross-replayed the reserved graph with
+35 L/s and a separate 1.5 kW unit regression using synthetic power duties.
