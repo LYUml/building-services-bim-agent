@@ -8,7 +8,8 @@ get_room_name_original and get_room_type. Copyright (c) 2024 Burak Yildiz,
 from collections import Counter
 import math
 
-from bsa.roomair import capacity, design
+from bsa.roomair import capacity, design_brief, thermal_loads
+from bsa.unit_selection.capacity import choose
 from . import ifc_connections, ifc_voids, storey_choice
 from .sheet_sets import CAPACITY
 from .room_labels import names as names, normal as normal
@@ -182,7 +183,7 @@ def record_envelope(model, report):
 def evaluate(model, brief, report):
     """Report load and outdoor flow even when the requested split route cannot fit."""
     record_envelope(model, report)
-    design.validate(brief)
+    design_brief.validate(brief)
     from . import service_zones
 
     multi = service_zones.policy(brief)
@@ -197,7 +198,7 @@ def evaluate(model, brief, report):
             row["direct_axes"] = len(mounts) - row["adjacent_axes"]
         if blocked := model.get("facade_conflicts", {}).get(z["key"]):
             row["facade_conflicts"] = blocked
-        duty = design.duty(z, brief)
+        duty = thermal_loads.duty(z, brief)
         row.update(
             key=z["key"],
             base=z["base"],
@@ -210,7 +211,7 @@ def evaluate(model, brief, report):
         if not mounts:
             failures.append(dict(code="no_direct_split_axis", guid=guid, key=z["key"]))
         try:
-            product = design.choose(duty, brief, z)
+            product = choose(duty, brief, z)
         except ValueError as err:
             row["capacity_gap"] = capacity.diagnose(duty, brief, z)
             if (

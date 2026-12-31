@@ -8,7 +8,7 @@ import re
 
 from bsa import workspace
 from bsa.issue_files import digest, locate as load
-from bsa.roomair import design, energy
+from bsa.roomair import design_brief, simulation_time
 from . import hood_allowance, layout, operation_change, outdoor_change
 from .siting import retain as retain
 
@@ -145,11 +145,11 @@ def plan(m, b, hashes, previous):
         raise ValueError("Use the same electricity basis or reissue both designs")
     if previous["annual"]["base"].get(
         "zone_timesteps_per_hour", 4
-    ) != energy.zone_steps(b):
+    ) != simulation_time.zone_steps(b):
         raise ValueError(
             "Use the same EnergyPlus zone timestep or reissue both designs"
         )
-    design.validate(b)
+    design_brief.validate(b)
     if "control_study" in previous["plan"]:
         from bsa.roomair import preheat
 

@@ -2,7 +2,8 @@
 
 from math import isfinite
 
-from . import samsung_data as data
+from ..product_specs import samsung as data
+from ..product_specs.samsung import referenced as referenced, validate as validate
 from . import study
 
 INDOOR = data.INDOOR
@@ -14,22 +15,6 @@ GUARD_THROUGH_MM = 2500
 MIN_RUN_MM = 300
 BODY_MM = 199
 GAP_MM = 20
-
-
-def referenced(brief):
-    return brief["references"].get("units_sha256") == data.UK["sha256"] or any(
-        row[0] == INDOOR or row[1] == data.OUTDOOR for row in brief["devices"]
-    )
-
-
-def validate(brief):
-    if (
-        brief["devices"] != [list(data.PAIR)]
-        or brief.get("cooling_speeds_lps") != {INDOOR: list(data.SPEEDS)}
-        or brief["tmra"].get("254") != [list(q) for q in data.TMRA]
-        or any(brief["references"].get(k) != v for k, v in data.references().items())
-    ):
-        raise ValueError("AC026 study requires the published pair, project collar, source records and speeds")
 
 
 def casing():

@@ -6,28 +6,7 @@ each failing room. No change is accepted before both whole-building runs.
 
 import math
 
-
-def validate(b):
-    cfg = b["control_study"]
-    if "solar_control" not in cfg:
-        return
-    authority = cfg["solar_control"]
-    s = b["simulation"]
-    if (
-        not isinstance(authority, dict)
-        or set(authority) != {"source", "basis"}
-        or authority["basis"] not in ("assumption", "project")
-        or not isinstance(authority["source"], str)
-        or not authority["source"].isascii()
-        or not authority["source"].isprintable()
-        or not authority["source"].strip()
-        or len(authority["source"]) > 130
-        or any(type(s.get(k)) not in (int, float) for k in ("shgc", "variant_shgc"))
-        or not 0 < s["variant_shgc"] < s["shgc"] < 1
-    ):
-        raise ValueError(
-            "Provide solar control authority, basis and a lower conditional SHGC"
-        )
+from .control_options import validate_solar as validate
 
 
 def warm(zone, limit):

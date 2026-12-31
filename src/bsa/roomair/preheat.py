@@ -1,55 +1,9 @@
 """Bounded pre-occupancy heating with fixed occupied thermostat settings."""
 
-import math
-
 import numpy as np
 
 from . import startup
-
-
-def validate(b):
-    cfg = b["control_study"].get("preheat")
-    s = b["simulation"]
-    if not isinstance(cfg, dict) or set(cfg) - {"refine_step_c"} != {
-        "hours_ending",
-        "heating_c",
-        "max_extra_peak_kw",
-    }:
-        raise ValueError("Specify preheat hours, temperatures and peak allowance")
-    if "operating_hours" not in s or "electricity_basis" not in s:
-        raise ValueError(
-            "Preheat requires scheduled operation and the project electricity basis"
-        )
-    hours = cfg["hours_ending"]
-    if (
-        not isinstance(hours, list)
-        or not hours
-        or any(type(t) is not int for t in hours)
-        or not set(hours) <= set(s["operating_hours"])
-        or hours != list(range(hours[0], min(s["awake_hours"])))
-    ):
-        raise ValueError(
-            "Preheat hours must end at first occupancy within the operating period"
-        )
-    values = cfg["heating_c"]
-    extra = cfg["max_extra_peak_kw"]
-    if (
-        not isinstance(values, list)
-        or not 1 <= len(values) <= 6
-        or any(
-            type(t) not in (int, float) or not math.isfinite(t)
-            for t in [*values, extra]
-        )
-        or len(set(values)) != len(values)
-        or extra < 0
-        or any(
-            not b["loads"]["heat_c"] < t < b["loads"]["cool_c"] or round(t, 2) != t
-            for t in values
-        )
-    ):
-        raise ValueError("Check preheat choices, cooling limit and peak allowance")
-    if "refine_step_c" in cfg:
-        startup.choices(b)
+from .preheat_options import choices, validate as validate
 
 
 def period(b):
@@ -62,7 +16,7 @@ def temperatures(b, k, hour, usual):
         return usual
     settings = b["control_study"]["preheat"]
     selected = b["_preheat"][k]
-    if selected not in startup.choices(b):
+    if selected not in choices(b):
         raise ValueError("Unauthorised preheat setpoint")
     return np.where(np.isin(hour, settings["hours_ending"]), selected, usual)
 

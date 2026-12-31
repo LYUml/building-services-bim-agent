@@ -1,74 +1,13 @@
 """Authorised thermostat choices in the split issue, before native authoring."""
 
-import math
-
 from bsa.split_system import layout, rating, wind_design
 from bsa.unit_selection import temperatures
-from . import annual, comfort_shift, energy, zoned_control, preheat, startup
+from . import annual, comfort_shift, energy, zoned_control, preheat, preheat_options
 from .control_checks import MODES as MODES, target_keys as target_keys, room_checks as room_checks
 from .control_evidence import load as load
+from .control_options import validate as validate
 from .control_prediction import prediction as prediction
 from .control_result import assess as assess, choose as choose, compact as compact
-
-
-def validate(b):
-    cfg = b["control_study"]
-    if (
-        not b.get("split")
-        or not isinstance(cfg, dict)
-        or set(cfg) - {"solar_control", "preheat", "ventilation_pressure", "radiant"}
-        != {"source", "heating_c", "max_extra_kwh"}
-    ):
-        raise ValueError(
-            "Specify split control alternatives, annual electricity allowance and source"
-        )
-    zoned_control.validate(b)
-    if "ventilation_pressure" in cfg:
-        from bsa.split_system import ventilation_pressure
-
-        ventilation_pressure.validate(b)
-    if "preheat" in cfg:
-        preheat.validate(b)
-    if "radiant" in cfg:
-        from . import radiant_model
-
-        radiant_model.validate(b)
-    values = cfg["heating_c"]
-    source = cfg["source"]
-    if (
-        not isinstance(source, str)
-        or not source.isascii()
-        or not source.isprintable()
-        or not source.strip()
-        or len(source) > 110
-    ):
-        raise ValueError("Provide a printable authority for the control choices")
-    if (
-        not isinstance(values, list)
-        or not (0 if "radiant" in cfg else 1)
-        <= len(values) + len(cfg.get("preheat", {}).get("heating_c", []))
-        <= 6
-        or any(
-            type(t) not in (int, float) or not math.isfinite(t)
-            for t in values + [cfg["max_extra_kwh"]]
-        )
-    ):
-        raise ValueError(
-            "One to six finite heating choices and a finite energy allowance required"
-        )
-    if (
-        cfg["max_extra_kwh"] < 0
-        or len(set(values)) != len(values)
-        or any(
-            not b["loads"]["cold_c"] < t < b["loads"]["cool_c"]
-            or t == b["loads"]["heat_c"]
-            or round(t, 2) != t
-            for t in values
-        )
-    ):
-        raise ValueError(
-            "Check heating alternatives, precision, deadband and annual limit"
-        )
 
 
 def study(root, m, b, plan, rooms, *, run=None):
@@ -167,7 +106,7 @@ def study(root, m, b, plan, rooms, *, run=None):
         if "preheat" in cfg:
             eligible = preheat.candidates(results[0], targets)
             if eligible:
-                for value in startup.choices(b):
+                for value in preheat_options.choices(b):
                     evaluate(
                         dict(heating_c=value, preheat=dict.fromkeys(eligible, value)),
                         {},

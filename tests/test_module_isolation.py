@@ -59,6 +59,37 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_room_brief_rejects_an_unverified_product_without_geometry_or_numpy(self):
+        result = isolated(
+            """
+            from pathlib import Path
+            from bsa.roomair import design_brief
+
+            path = Path(sys.argv[1]).parent / "examples/optimization/roomair-low-static.json"
+            brief = json.loads(path.read_bytes())["brief"]
+            design_brief.validate(brief)
+            brief["devices"][0][6] += 1
+            try:
+                design_brief.validate(brief)
+            except ValueError as exc:
+                result = str(exc)
+            else:
+                raise AssertionError("Accepted a different fan pressure for the published pair")
+            """,
+            {
+                "plant", "plant.wenta", "plant.ventilation_inputs", "roomair",
+                "roomair.control_options", "roomair.design_brief", "roomair.electricity_basis",
+                "roomair.occupancy_schedule", "roomair.outdoor_loads", "roomair.preheat_options",
+                "roomair.product_specs", "roomair.product_specs.samsung", "roomair.radiant_proposal",
+                "roomair.room_use", "roomair.simulation_time", "split_system",
+                "split_system.room_labels", "split_system.sanitary_inputs",
+                "split_system.ventilation_duty", "unit_selection", "unit_selection.catalogue",
+                "unit_selection.temperatures", "unit_selection.winter",
+            },
+            stdlib=True,
+        )
+        self.assertIn("AC026", result)
+
     def test_installed_air_pairs_recheck_without_importing_an_ifc_survey(self):
         result = isolated(
             """

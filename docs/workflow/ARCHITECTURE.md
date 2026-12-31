@@ -524,6 +524,30 @@ IDF generation. `emitter` and `emitter_steps` independently use
 and its EnergyPlus attribution are recorded in `roomair/emitter.json`.
 The fixed properties for nominal design flow retain their original basis.
 
+## Validate a room brief before reading geometry
+
+Use `bsa.roomair.design_brief.validate(brief)` on the project brief as
+supplied. This entry point requires only Python's standard library.
+`roomair.design.validate` remains the same callable for existing clients
+that also need the model planner.
+
+```text
+roomair.design_brief
+|-- product_specs     pair identity, source, duties and ordered throw data
+|   `-- samsung       AC026 tables and published source hashes
+|-- control_options   approved setpoints, preheat, solar and water options
+|-- electricity_basis effective COP and fan electricity accounting
+|-- simulation_time   supported calculation interval
+|-- unit_selection.winter
+|-- split_system.sanitary_inputs
+`-- split_system.ventilation_duty
+```
+
+The checked brief cannot supply decisions from an earlier trial. Geometry,
+service clearance and installed duty are verified later against the selected
+rooms. `products.samsung_data` re-exports the same tables used by the input
+checks. `products.slim` still owns the physical product checks.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

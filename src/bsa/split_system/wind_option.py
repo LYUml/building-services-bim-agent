@@ -7,9 +7,8 @@ from pathlib import Path
 
 from bsa import workspace
 from bsa.field.design import files
-from bsa.issue_files import save
-from bsa.roomair import design
-from bsa.roomair.energy import sha
+from bsa.issue_files import digest as sha, save
+from bsa.roomair import design_brief
 from . import layout, wind
 
 
@@ -113,7 +112,7 @@ def options(m, b, archive, service, receipt, annual, folder, *, protect_modes=Fa
 
 def run(model, brief, issued, out, *, protect_modes=False):
     (m, b), inputs, d = files(model, brief, out)
-    design.validate(b)
+    design_brief.validate(b)
     root = Path(issued).resolve()
     names = {
         "Revit": "Air.rvt",

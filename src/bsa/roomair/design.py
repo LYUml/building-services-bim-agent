@@ -1,7 +1,6 @@
 """Coupled sensible/latent load, catalogue, spatial, pressure and throw checks."""
 
 import json
-import math
 from pathlib import Path
 from bsa.air_coverage import (
     SightGrid as SightGrid,
@@ -10,7 +9,7 @@ from bsa.air_coverage import (
 from bsa.field import spaces
 from bsa.field.design import files
 from .survey import prepare, flatten
-from . import products
+from .design_brief import validate as validate
 from .selection import solve as solve
 from .thermal_loads import duty as duty
 from .air_path import (
@@ -21,77 +20,11 @@ from .air_path import (
 )
 from bsa.unit_selection.capacity import choose as choose
 from .placement import positions as positions
-from bsa.unit_selection import winter
 from bsa.unit_selection.temperatures import (
     heating as heating,
     cooling as cooling,
     sizing_heat as sizing_heat,
 )
-
-
-def validate(b):
-    from .simulation_time import zone_steps
-    from .electricity import validate as validate_electricity
-
-    zone_steps(b)
-    products.validate(b)
-    winter.validate(b)
-    validate_electricity(b.get("simulation", {}))
-    if "sanitary_exhaust" in (b.get("split") or {}):
-        from bsa.split_system import sanitary
-
-        sanitary.validate(b)
-    if "balanced_ventilation" in (b.get("split") or {}):
-        from bsa.split_system import outdoor_air
-
-        outdoor_air.parameters(b)
-    if "operating_hours" in b.get("simulation", {}):
-        from .occupancy_schedule import validate_hours
-
-        validate_hours(b["simulation"])
-        if "room_program" not in b:
-            raise ValueError(
-                "Scheduled outdoor air requires an explicit room programme"
-            )
-    if "_ventilation_pa" in b:
-        raise ValueError("Fan pressure decisions belong to the verified plan")
-    if "_room_cool_c" in b:
-        raise ValueError("Cooling decisions belong to the verified plan")
-    if "_room_heat_c" in b or "_preheat" in b:
-        raise ValueError("Heating decisions belong to the verified plan")
-    if "control_study" in b:
-        from .controls import validate
-
-        validate(b)
-    if "room_program" in b:
-        gains = b["simulation"]["light_w_m2"] + b["simulation"]["equipment_w_m2"]
-        if (
-            not math.isclose(b["loads"]["internal_w_m2"], gains)
-            or b["loads"]["latent_w_m2"] != 0
-        ):
-            raise ValueError(
-                "Use only lights and equipment in internal_w_m2 and zero latent_w_m2 with explicit people"
-            )
-    for row in b["devices"]:
-        if not all(math.isfinite(v) and v > 0 for v in row[2:]) or row[2] <= row[3]:
-            raise ValueError("Invalid catalogue duties")
-    if not b["references"].get("units") or not b["references"].get("supply"):
-        raise ValueError("Missing source")
-    if len({r[0] for r in b["devices"]}) != len(b["devices"]) or not b["devices"]:
-        raise ValueError("Duplicate or missing equipment")
-    for table in b["tmra"].values():
-        if len(table) < 2 or any(
-            len(row) != 3 or not all(math.isfinite(x) and x > 0 for x in row)
-            for row in table
-        ):
-            raise ValueError("Invalid throw data")
-    if (
-        type(b["loads"]["margin"]) not in (int, float)
-        or not math.isfinite(b["loads"]["margin"])
-        or b["loads"]["margin"] < 1
-        or b["loads"]["cool_c"] <= b["loads"]["heat_c"]
-    ):
-        raise ValueError("Check load criteria")
 
 
 def plan(m, b, hashes):

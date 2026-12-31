@@ -15,6 +15,19 @@ COIL_METERS = (
     "bsa.roomair.coil_steps", "bsa.roomair.simulation_time", "bsa.roomair.control_checks",
 )
 
+VENTILATION_DUTY = (
+    "bsa.split_system.ventilation_duty", "bsa.plant.ventilation_inputs", "bsa.plant.wenta",
+)
+CONTROL_OPTIONS = (
+    "bsa.roomair.control_options", "bsa.roomair.radiant_proposal", "bsa.roomair.preheat_options",
+    *VENTILATION_DUTY,
+)
+PRODUCT_SPECS = ("bsa.roomair.product_specs", "bsa.roomair.product_specs.samsung")
+SANITARY_INPUTS = (
+    "bsa.split_system.sanitary_inputs", "bsa.split_system.room_labels", "bsa.roomair.room_use",
+    "bsa.roomair.occupancy_schedule", "bsa.roomair.outdoor_loads", "bsa.unit_selection.temperatures",
+)
+
 COMPONENTS = (
     Boundary(
         "pair selection",
@@ -126,12 +139,18 @@ COMPONENTS = (
         ("bsa.plant.bank_history", "bsa.roomair.hourly_meters", "bsa.roomair.simulation_time"),
         ("numpy",),
     ),
+    Boundary("ventilation duty", VENTILATION_DUTY),
+    Boundary("sanitary inputs", SANITARY_INPUTS),
+    Boundary("control options", CONTROL_OPTIONS),
+    Boundary("catalogue data", PRODUCT_SPECS),
+    Boundary("electricity basis", ("bsa.roomair.electricity_basis",)),
+    Boundary("preheat options", ("bsa.roomair.preheat_options",)),
     Boundary(
-        "ventilation duty",
+        "room brief",
         (
-            "bsa.split_system.ventilation_duty",
-            "bsa.plant.ventilation_inputs",
-            "bsa.plant.wenta",
+            "bsa.roomair.design_brief", "bsa.roomair.simulation_time",
+            "bsa.roomair.electricity_basis", "bsa.unit_selection.catalogue",
+            "bsa.unit_selection.winter", *CONTROL_OPTIONS, *PRODUCT_SPECS, *SANITARY_INPUTS,
         ),
     ),
     Boundary("ventilation geometry", ("bsa.split_system.ventilation_geometry",), ("shapely",)),

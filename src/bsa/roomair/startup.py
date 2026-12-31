@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from .preheat_options import choices as choices
 from .control_checks import startup_check as check
 
 
@@ -28,34 +29,6 @@ def observe(hour, heating, cooling, slots):
         heating_thermal_kwh=float(heating[start].sum() / 3.6e6),
         cooling_thermal_kwh=float(cooling[start].sum() / 3.6e6),
     )
-
-
-def choices(b):
-    """Keep explicit points. Add only steps authorised from the usual setpoint."""
-    control = b["control_study"]
-    cfg = control["preheat"]
-    values = sorted(cfg["heating_c"])
-    if "refine_step_c" not in cfg:
-        return values
-    step = cfg["refine_step_c"]
-    base = b["loads"]["heat_c"]
-    if (
-        not isinstance(control["heating_c"], list)
-        or type(step) not in (int, float)
-        or not 0.01 <= step < max(values) - base
-        or round(step, 2) != step
-        or round(base, 2) != base
-    ):
-        raise ValueError("Invalid preheat refinement step")
-    first = round(base * 100)
-    end = round(max(values) * 100)
-    inc = round(step * 100)
-    if len(range(first + inc, end, inc)) > 5:
-        raise ValueError("Too many preheat refinements")
-    more = sorted({v / 100 for v in range(first + inc, end, inc)} - set(values))
-    if not more or len(more) + len(values) + len(control["heating_c"]) > 6:
-        raise ValueError("Authorise up to six distinct preheat and heating choices")
-    return values + more
 
 
 TITLE = "Heating and cooling during startup"
