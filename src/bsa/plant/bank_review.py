@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 
 from pypdf import PdfReader
 from . import (
@@ -18,6 +19,7 @@ from . import (
     system_choice,
 )
 from bsa.issue_files import digest
+from bsa.project_inputs import load_json
 from .bank_evidence import (
     same as same,
     check_json as check_json,
@@ -37,7 +39,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
     from . import bank_revision
 
     d, safe = inside(issued, evidence=evidence)
-    issue = json.loads(safe(d / "issue.json").read_text())
+    issue = load_json(safe(d / "issue.json"))
     hashes = issue["sha256"]
     if (d / "inputs").exists():
         same(digest(safe(d / "inputs/brief.json")), hashes["Brief"], "stored brief")
@@ -213,24 +215,12 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             revision=bank_revision.summary(delta), previous_replayed=bool(prior)
         )
     same([r["sheet"] for r in issue["sheets"]], list(sheets), "sheet set")
+    same({s for s in hashes if re.fullmatch("M-[0-9]{3}", s)}, set(sheets), "drawing hashes")
     count = 0
     for row in issue["sheets"]:
         name = row["sheet"]
         doc = sheets[name](m, level, live)
-        check_json(safe(d / (name + ".json")), doc)
-        path = d / name
-        same(row["reopened"], True, name + " status")
-        plot = row["plot"]
-        same(plot["dwg_unchanged"], True, name + " plot")
-        same(plot["pdf_reference_pass"], True, name + " scale check")
-        same(plot["scale_denominator"], doc["sheet"]["scale"], name + " denominator")
-        same(digest(safe(path / "Drawing.dwg")), hashes[name], name + " native drawing")
-        same(
-            digest(safe(path / "Drawing.pdf")), plot["pdf_sha256"], name + " plot file"
-        )
-        export = safe(path / "reopened/source-export.dxf")
-        same(bank_sheet.verify(doc, export), row["text_count"], name + " text")
-        count += row["text_count"]
+        count += bank_sheet.replay(d, safe, doc, row, hashes[name])
     reconstructed = io.BytesIO()
     same(
         bank_report.publish(reconstructed, m, b, plan, live, hashes),

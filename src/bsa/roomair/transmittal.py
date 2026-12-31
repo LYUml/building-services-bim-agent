@@ -224,7 +224,6 @@ def inspect(root, model, folder, previous):
     ) != bool(previous):
         raise ValueError("Provide the previous issue exactly for revisions")
     issue_audit.bind_previous(root, info, files=files)
-    names = sheets(root, info, files)
     brief = root / "inputs/brief.json"
     retain(files, root, brief, info["sha256"]["Brief"])
     retain(files, root, root / "Performance.pdf", info["report_sha256"])
@@ -238,8 +237,10 @@ def inspect(root, model, folder, previous):
         )
         if result["status"] != "replayed":
             raise ValueError("Shared issue replay is incomplete")
+        names = result["sheets"]
         kind = "shared"
     elif "Services" in info["sha256"]:
+        names = sheets(root, info, files)
         kind = split(root, model, folder, previous, files)
     else:
         raise ValueError("Select a shared-air or ducted split issue")

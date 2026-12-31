@@ -173,8 +173,29 @@ def test_dense_cross_hatching_cannot_replace_a_missing_vertical_or_horizontal_ed
     assert ink.covers((10, 40), (10, 20), .19)
 
 
+def synthetic_plot(out, spec):
+    """Populate a synthetic receipt using a temporary DXF stand-in for the host export."""
+    pdf = out / 'Drawing.pdf'
+    dxf = out / 'Drawing.dxf'
+    dwg = out / 'Drawing.dwg'
+    export = out / 'reopened/source-export.dxf'
+    export.parent.mkdir()
+    shutil.copyfile(dxf, export)
+    dwg.write_bytes(b'Synthetic test only')
+    print_sheet(pdf)
+    _, reference = drawing.author(spec)
+    paper, lines = pdf_lines(pdf)
+    mock_plot = dict(pdf_sha256=file_hash(pdf), dwg_unchanged=True, paper_mm=paper,
+                     scale_denominator=1, reference_handle=reference, reference_expected_mm=50.0,
+                     reference_measured_mm=lines[4][1][0] - lines[4][0][0],
+                     pdf_reference_pass=True, visual_review='pending', design_accepted=False)
+    (out / 'Drawing.json').write_text(json.dumps(mock_plot))
+    return dict(native_reopen_pass=True, native_audit=drawing.audit(dxf, export),
+                native_export_sha256=file_hash(export), dwg_sha256=file_hash(dwg),
+                plot=mock_plot, **audit(pdf, spec))
+
+
 def test_receipt_replay_checks_pdf_content_even_if_its_hash_is_updated(tmp_path, monkeypatch):
-    # Exercise the verifier with a temporary DXF stand-in for the host export.
     monkeypatch.setenv('BSA_PROJECT_ROOT', str(tmp_path))
     project = tmp_path / 'spec.json'
     spec = document()
@@ -186,27 +207,12 @@ def test_receipt_replay_checks_pdf_content_even_if_its_hash_is_updated(tmp_path,
     with pytest.raises(ValueError, match='requires a native plot'):
         drawing.verify(project, out)
     receipt.write_text(json.dumps(record))
-    pdf = out / 'Drawing.pdf'
-    dxf = out / 'Drawing.dxf'
-    dwg = out / 'Drawing.dwg'
-    export = out / 'reopened/source-export.dxf'
-    export.parent.mkdir()
-    shutil.copyfile(dxf, export)
-    dwg.write_bytes(b'Synthetic test only')
-    print_sheet(pdf)
+    record.update(synthetic_plot(out, spec))
     with pytest.raises(ValueError, match='native reopen record'):
         drawing.verify(project, out)
-    _, reference = drawing.author(spec)
-    paper, lines = pdf_lines(pdf)
-    mock_plot = dict(pdf_sha256=file_hash(pdf), dwg_unchanged=True, paper_mm=paper,
-                     scale_denominator=1, reference_handle=reference, reference_expected_mm=50.0,
-                     reference_measured_mm=lines[4][1][0] - lines[4][0][0],
-                     pdf_reference_pass=True, visual_review='pending', design_accepted=False)
+    pdf = out / 'Drawing.pdf'
     plot_path = out / 'Drawing.json'
-    plot_path.write_text(json.dumps(mock_plot))
-    record.update(native_reopen_pass=True, native_audit=drawing.audit(dxf, export),
-                  native_export_sha256=file_hash(export), dwg_sha256=file_hash(dwg),
-                  plot=mock_plot, **audit(pdf))
+    mock_plot = record['plot']
     receipt.write_text(json.dumps(record))
     assert drawing.verify(project, out)['integrity_pass']
     receipt.write_text(json.dumps(dict(record, paper_text=dict(status='pass'))))

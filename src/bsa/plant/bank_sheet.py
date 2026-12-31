@@ -5,7 +5,9 @@ import math
 import ezdxf
 import shapely as sh
 
+from bsa import drawing_document
 from bsa.field import spaces
+from bsa.project_inputs import load_json, same_json
 from .bank_space import solids
 from .sheet_template import Page
 
@@ -366,6 +368,48 @@ def section(m, level, measured):
         3.25,
     )
     return page.doc
+
+
+def replay(root, safe, doc, row, dwg_sha256):
+    """Bind a regenerated shared-air sheet and issue row to its complete CAD replay."""
+    name = doc["sheet"]["number"]
+    if row.get("sheet") != name:
+        raise ValueError("Shared issue mismatch at " + name + " sheet number")
+    folder = root / name
+    source = safe(root / (name + ".json"))
+    if not same_json(load_json(source), doc):
+        raise ValueError("Shared issue mismatch at " + source.name)
+    for file in (
+        "Drawing.dxf", "Drawing.dwg", "Drawing.pdf", "Drawing.json",
+        "reopened/source-export.dxf",
+    ):
+        safe(folder / file)
+    saved = load_json(safe(folder / "drawing-result.json"))
+    if (
+        row.get("reopened") is not True
+        or not isinstance(saved, dict)
+        or saved.get("native_reopen_pass") is not True
+    ):
+        raise ValueError("Shared issue mismatch at " + name + " status")
+    if saved.get("dwg_sha256") != dwg_sha256:
+        raise ValueError("Shared issue mismatch at " + name + " native drawing")
+    plot = row.get("plot")
+    if not isinstance(plot, dict) or plot.get("dwg_unchanged") is not True:
+        raise ValueError("Shared issue mismatch at " + name + " plot")
+    if plot.get("pdf_reference_pass") is not True:
+        raise ValueError("Shared issue mismatch at " + name + " scale check")
+    if not same_json(plot.get("scale_denominator"), doc["sheet"]["scale"]):
+        raise ValueError("Shared issue mismatch at " + name + " denominator")
+    if not same_json(saved.get("plot"), plot):
+        raise ValueError("Shared issue mismatch at " + name + " plot")
+    if drawing_document.verify(source, folder)["native_reopen_pass"] is not True:
+        raise ValueError("Unverified drawing " + name)
+    # The CAD replay matched each source entity to the reopened model, including
+    # text, location and layer. Count only the authored notes, excluding the frame.
+    notes = [e for e in doc["entities"] if e["kind"] == "text"]
+    if any(e["layer"] != "H-NOTE" for e in notes) or not same_json(row.get("text_count"), len(notes)):
+        raise ValueError("Shared issue mismatch at " + name + " text")
+    return len(notes)
 
 
 def verify(doc, path):
