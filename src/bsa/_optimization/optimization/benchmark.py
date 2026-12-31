@@ -5,6 +5,7 @@ from math import comb
 from .policy import validate
 from .regret import Regret, as_score
 from .search import _sweep
+from .tradeoffs import differences
 
 
 def _chance(total, count, successes):
@@ -66,6 +67,7 @@ def compare(saved, domain, policy, ranked, budget, *, priority_order=None, regre
     if sampled and not priority_order:
         gap = (as_score(regret.loss(sampled) - regret.loss(best)) if regret is not None
                else sampled["score"] - best["score"])
+    delta = differences(sampled["metrics"], best["metrics"]) if sampled else None
     return dict(
         method="adaptive", budget=budget, reference_count=total,
         feasible_count=limited["feasible_count"], trial_ids=order,
@@ -73,12 +75,9 @@ def compare(saved, domain, policy, ranked, budget, *, priority_order=None, regre
         first_optimal_trial=min((positions[uid] for uid in optimal if uid in positions), default=None),
         selected_id=visited.get(limited["selected_id"]),
         reference_selected_id=best["id"] if best else None,
-        selected_minus_reference=(
-            {k: v - best["metrics"][k] for k, v in sampled["metrics"].items()} if sampled else None
-        ),
+        selected_minus_reference=delta,
         score_gap=gap,
-        first_differing_priority=next((k for k in priority_order or ()
-                                      if sampled and sampled["metrics"][k] != best["metrics"][k]), None),
+        first_differing_priority=next((k for k in priority_order or () if delta and delta[k]), None),
         pareto_ids=[visited[uid] for uid in limited["pareto_ids"]],
         reference_pareto_count=len(front), recovered_pareto_ids=found,
         uniform_optimum_probability=chance, recalculated_count=0,

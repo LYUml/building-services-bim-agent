@@ -117,6 +117,13 @@ an efficient design on its worst gap but can never improve it. Report
 only efficient minimizers and use evaluation order to break their ties.
 The [implementation](../../src/bsa/_optimization/optimization/regret.py)
 compares rational values of the recorded decimals before formatting scores.
+It evaluates the gaps directly, without first ranking by absolute weighted
+levels. Repeated readings share a bounded cache local to one objective and
+one decision. Equal displayed scores can hide distinct rational losses.
+The list of optimal IDs includes only exact ties. For integer-valued
+floats of magnitude at least 2^53, objective comparisons use the decimal
+number written in the ledger. This keeps comparisons with integer readings
+consistent with the gap calculation. Observed metrics remain unchanged.
 The gap is dimensionless. It depends on the scales and the admitted set.
 This calculation models priority uncertainty only. Physical uncertainty
 needs a separate performance model or additional checks.

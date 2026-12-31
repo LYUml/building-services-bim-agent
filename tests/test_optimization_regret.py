@@ -133,3 +133,53 @@ def test_exact_ratios_before_report_rounding():
     for value in (Fraction(10**500), Fraction(1, 10**500)):
         with pytest.raises(ValueError, match="range"):
             as_score(value)
+
+
+def test_equal_display_scores_need_not_be_joint_winners():
+    goals = preferences()["objectives"]
+    data = [dict(id="a", metrics=dict(energy=10**16 + 1, margin=0)),
+            dict(id="b", metrics=dict(energy=0, margin=-(10**16)))]
+    regret = Regret(data, goals)
+    ranked = regret.rank(data)
+    assert ranked[0]["score"] == ranked[1]["score"]
+    assert regret.optimal_ids(ranked) == ["b"]
+
+
+def test_integer_and_float_with_equal_binary_values_have_distinct_decimal_losses():
+    x = 1e23
+    assert x == int(x) and int(x) != 10**23
+    goals = preferences()["objectives"]
+    for order in ((x, int(x)), (int(x), x)):
+        rows = [dict(id=type(v).__name__, metrics=dict(energy=v, margin=0)) for v in order]
+        regret = Regret(rows, goals)
+        assert {r["id"]: regret.loss(r) for r in rows} == {"int": 0, "float": 10**23 - int(x)}
+        assert regret.optimal_ids(regret.rank(rows)) == ["int"]
+
+    class Mixed(Study):
+        variables = {"layout": ["A", "B"]}
+
+        def evaluate(self, choices):
+            a = choices["layout"] == "A"
+            return dict(metrics=dict(energy=x if a else int(x), margin=int(a)), failures=[], details={})
+
+    policy = ledger()["policy"]
+    data = dict(solve(policy, Mixed()), policy=policy, inputs={}, evaluator="air",
+                schema="bsa.optimization-result/1")
+    result = decision._rank(data, preferences(), decision._history(data), benchmark_budget=2, compare_to="C00001")
+    assert result["pareto_ids"] == ["C00002", "C00001"]
+    assert result["selection"]["score"] == 1
+    assert result["attainment"]["objectives"]["energy"]["witness_id"] == "C00002"
+    assert result["selected_minus_baseline"]["energy"] == int(x) - 10**23
+    assert result["effects"]["metrics"]["energy"]["change"] == int(x) - 10**23
+    assert result["benchmark"]["score_gap"] == 0
+
+
+def test_regret_only_needs_reportable_gaps_not_reportable_absolute_levels():
+    data = ledger()
+    prefs = preferences()
+    prefs["fixed_choices"] = {"layout": "B"}
+    prefs["objectives"]["energy"]["scale"] = 1e-310
+    result = decision._rank(data, prefs, decision._history(data))
+    assert result["selected_id"] == "C00002"
+    assert result["regret"]["scaled_gaps"] == {"energy": 0, "margin": 0}
+    assert result["selection"]["score"] == 0

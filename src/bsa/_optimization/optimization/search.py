@@ -5,12 +5,12 @@ import itertools
 import math
 
 from .policy import assess, validate
-from .tradeoffs import Pareto
+from .tradeoffs import Pareto, differences, recorded
 
 
 def objective_values(goals, metrics, *, ordered=False):
     """Compare signed goals in priority order when requested, else apply the recorded scales."""
-    values = tuple(metrics[k] if goal["sense"] == "min" else -metrics[k] for k, goal in goals)
+    values = tuple(recorded(metrics[k] if goal["sense"] == "min" else -metrics[k]) for k, goal in goals)
     if ordered:
         return values, values
     score = math.fsum(v / goal["scale"] * goal["weight"]
@@ -139,8 +139,6 @@ def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_orde
         stop="catalogue_exhausted" if len(rows) == size else "budget_exhausted",
         feasible_count=sum(r["feasible"] for r in rows), baseline_id=baseline["id"],
         pareto_ids=[r["id"] for r in ranked], selected_id=best["id"] if best else None,
-        selected_minus_baseline=(
-            {k: best["metrics"][k] - v for k, v in baseline["metrics"].items()} if best else None
-        ),
+        selected_minus_baseline=differences(best["metrics"], baseline["metrics"]) if best else None,
         units=evaluator.units, variables=variables, candidates=rows, design_accepted=False,
     )

@@ -1,10 +1,18 @@
 """Worst loss against an informed choice over all mixtures of stated priorities."""
 
-from fractions import Fraction
+from functools import lru_cache
+
+from .tradeoffs import ratio, recorded
 
 
-def _ratio(value):
-    return Fraction(str(value))
+def _axis(best, factor):
+    # Repeated readings share work only within this objective and decision.
+    # An int and a float can compare equal but have different recorded decimals.
+    @lru_cache(typed=True)
+    def gap(value):
+        return (ratio(value) - best) * factor
+
+    return gap
 
 
 def as_score(value):
@@ -23,17 +31,18 @@ class Regret:
     def __init__(self, front, objectives):
         self.ideal = {}
         self.factor = {}
+        self._axes = {}
         for key, goal in sorted(objectives.items()):
             minimize = goal["sense"] == "min"
             direction = 1 if minimize else -1
-            self.factor[key] = direction * _ratio(goal["weight"]) / _ratio(goal["scale"])
+            self.factor[key] = direction * ratio(goal["weight"]) / ratio(goal["scale"])
             if front:
-                best = (min if minimize else max)(row["metrics"][key] for row in front)
-                self.ideal[key] = _ratio(best)
+                best = (min if minimize else max)(recorded(row["metrics"][key]) for row in front)
+                self.ideal[key] = ratio(best)
+                self._axes[key] = _axis(self.ideal[key], self.factor[key])
 
     def gaps(self, row):
-        return {key: (_ratio(row["metrics"][key]) - best) * self.factor[key]
-                for key, best in self.ideal.items()}
+        return {key: gap(row["metrics"][key]) for key, gap in self._axes.items()}
 
     def loss(self, row):
         return max(self.gaps(row).values())
@@ -48,7 +57,13 @@ class Regret:
         if not ranked:
             return []
         best = self.loss(ranked[0])
-        return [r["id"] for r in ranked if self.loss(r) == best]
+        # Exact losses are sorted. Two distinct losses can round to the same score.
+        ids = []
+        for row in ranked:
+            if self.loss(row) != best:
+                break
+            ids.append(row["id"])
+        return ids
 
     def summary(self, ranked):
         parts = self.gaps(ranked[0]) if ranked else {}

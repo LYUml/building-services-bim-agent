@@ -12,7 +12,7 @@ from .policy import DISTRIBUTION_LIMIT, assess, keys, validate
 from .regret import Regret
 from .search import Frontier, objective_values, solve
 from .receipts import _manifest, _same
-from .tradeoffs import attainment, exchange_rates
+from .tradeoffs import attainment, differences, exchange_rates
 
 
 def _history(saved):
@@ -100,13 +100,16 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         eligible.add(row["id"])
         for key, counts in available.items():
             counts[row["choices"][key]] += 1
-        values, score = objective_values(goals, row["metrics"], ordered=bool(order))
+        values, score = objective_values(goals, row["metrics"], ordered=criterion != "weighted_sum")
         front.add(values, dict(id=row["id"], choices=row["choices"], metrics=row["metrics"], score=score))
-    ranked = front.ranked()
     regret = None
     if criterion == "minimax_regret":
-        regret = Regret(ranked, policy["objectives"])
-        ranked = regret.rank(ranked)
+        # Absolute weighted levels may overflow even when every gap is zero.
+        efficient = list(front.rows())
+        regret = Regret(efficient, policy["objectives"])
+        ranked = regret.rank(efficient)
+    else:
+        ranked = front.ranked()
     best = ranked[0] if ranked else None
     original = saved["candidates"][0]["metrics"]
     result = dict(
@@ -121,7 +124,7 @@ def _rank(saved, preferences, domain, digest=None, *, benchmark_budget=None, exc
         exchange_rates=exchange_rates(ranked, policy["objectives"]) if criterion == "weighted_sum" else None,
         selected_id=best["id"] if best else None, selection=dict(best, score=None) if order and best else best,
         units=domain.units,
-        selected_minus_baseline=({k: best["metrics"][k] - v for k, v in original.items()} if best else None),
+        selected_minus_baseline=differences(best["metrics"], original) if best else None,
         front_scope="finite_catalogue" if saved["search_complete"] else "evaluated_candidates_only",
         recalculated_count=0, design_accepted=False,
     )

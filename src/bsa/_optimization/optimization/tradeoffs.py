@@ -80,20 +80,34 @@ def attainment(ranked, objectives, complete):
     bounds = {}
     for name, goal in sorted(objectives.items()):
         sign = 1 if goal["sense"] == "min" else -1
-        witness = min(ranked, key=lambda r: sign * r["metrics"][name])
+        witness = min(ranked, key=lambda r: sign * recorded(r["metrics"][name]))
         optimum = witness["metrics"][name]
         bounds[name] = dict(
             sense=goal["sense"], unit=goal["unit"], best_value=optimum, witness_id=witness["id"],
-            selected_shortfall=sign * (selected[name] - optimum) or 0,
+            selected_shortfall=sign * (recorded(selected[name]) - recorded(optimum)) or 0,
         )
     joint = [r["id"] for r in ranked
-             if all(r["metrics"][k] == v["best_value"] for k, v in bounds.items())]
+             if all(recorded(r["metrics"][k]) == recorded(v["best_value"]) for k, v in bounds.items())]
     return dict(scope=scope, status="joint_best" if joint else "trade_off", objectives=bounds, joint_best_ids=joint)
 
 
-def _number(x):
-    # Use the reported decimal values to avoid dropping near-collinear points by a tolerance.
-    return Fraction(str(x))
+def recorded(x):
+    """Keep comparisons consistent with the decimal numbers in the ledger.
+
+    Beyond 2**53 all finite binary64 values are integral, but their shortest
+    decimal rendering can differ from the integer obtained by casting.
+    """
+    if type(x) is float and abs(x) >= 2**53:
+        return int(Decimal(str(x)))
+    return x
+
+
+def ratio(x):
+    return Fraction(x if type(x) is int else Decimal(str(x)))
+
+
+def differences(selected, reference):
+    return {k: recorded(selected[k]) - recorded(value) for k, value in reference.items()}
 
 
 def _text(rate):
@@ -108,18 +122,18 @@ def _slope(a, b):
 
 def exchange_rates(ranked, objectives):
     """Minimize rate * signed(x) + signed(y). Retain exact ties on supporting lines."""
-    varying = [k for k in sorted(objectives) if len({r["metrics"][k] for r in ranked}) > 1]
+    varying = [k for k in sorted(objectives) if len({recorded(r["metrics"][k]) for r in ranked}) > 1]
     if len(varying) != 2:
         return None
     x, y = varying
 
     def signed(row, key):
-        v = _number(row["metrics"][key])
+        v = ratio(row["metrics"][key])
         return v if objectives[key]["sense"] == "min" else -v
 
     def coefficient(key):
         g = objectives[key]
-        return _number(g["weight"]) / _number(g["scale"])
+        return ratio(g["weight"]) / ratio(g["scale"])
 
     ids = {}
     for row in ranked:

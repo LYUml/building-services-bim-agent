@@ -2,9 +2,12 @@
 
 from math import comb, factorial, fsum
 
+from .tradeoffs import recorded
+
 
 def _by_metric(rows, variables, key, unit, weights):
-    values = [r["metrics"][key] for r in rows]
+    raw = [r["metrics"][key] for r in rows]
+    values = [recorded(x) for x in raw]
     change = values[-1] - values[0]
     changes = {}
     for i, name in enumerate(variables):
@@ -12,7 +15,7 @@ def _by_metric(rows, variables, key, unit, weights):
         terms = [(values[j | bit] - value, weights[j.bit_count()]) for j, value in enumerate(values) if not j & bit]
         changes[name] = dict(mean=fsum(delta * weight for delta, weight in terms),
                              minimum=min(d for d, _ in terms), maximum=max(d for d, _ in terms))
-    return dict(unit=unit, reference=values[0], selected=values[-1], change=change, by_variable=changes,
+    return dict(unit=unit, reference=raw[0], selected=raw[-1], change=change, by_variable=changes,
                 residual=change - fsum(v["mean"] for v in changes.values()))
 
 
