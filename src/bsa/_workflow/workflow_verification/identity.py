@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ..source_refs import file_hash as digest
 from ..workflow_artifacts import requirement_support
+from ..workflow_methods import BIM_VERIFICATION, bim_method_paths
 from ..workflow_sources import read_json
 from .evidence import Evidence
 
@@ -50,6 +51,10 @@ def _source_plan(evidence: Evidence, source_plan: dict) -> None:
         recorded = report["tasks"][task_id]
         if recorded["kind"] != original["kind"]:
             raise ValueError("Recorded task kind differs from source plan: " + task_id)
+        if recorded.get("status") == "pass":
+            for method in sorted(bim_method_paths(original)):
+                if str(method) not in report["inputs"]:
+                    raise ValueError(f"Missing BIM method for {task_id}: {method.name}")
         if original["kind"] == "duct_sheet" and recorded.get("writer", "builtin") != original.get(
             "writer", "builtin"
         ):
@@ -78,6 +83,11 @@ def _source_plan(evidence: Evidence, source_plan: dict) -> None:
 def verify_identity(evidence: Evidence) -> None:
     root, report, issues = evidence.root, evidence.report, evidence.issues
     source_plan = report.get("source_plan")
+    if "bim_verification" in report:
+        if report["bim_verification"] != BIM_VERIFICATION:
+            issues.append("Unsupported BIM verification method")
+        elif not source_plan:
+            issues.append("BIM verification requires the original workflow source plan")
     if source_plan:
         try:
             _source_plan(evidence, source_plan)

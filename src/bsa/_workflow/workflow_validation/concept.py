@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from ..engine import ProjectError
+from ..workflow_methods import bim_method_paths
 from ..workflow_sources import local_path, read_json
 from ..workspace import ROOT
 from .context import ValidationContext
@@ -106,17 +107,6 @@ def check_honeybee_scene(task: dict, context: ValidationContext) -> None:
     )
 
 
-def _pin_space_methods(inputs: set[Path], *, layout: bool) -> None:
-    from .. import bim, box_geometry, circular_geometry, concept_spaces, ifc_concept_spaces
-
-    methods = (bim, concept_spaces, ifc_concept_spaces, box_geometry, circular_geometry)
-    if layout:
-        from .. import concept_layout, thermal_binding, thermal_geometry, thermal_windows
-
-        methods += (concept_layout, thermal_binding, thermal_geometry, thermal_windows)
-    inputs.update(Path(m.__file__).resolve() for m in methods)
-
-
 def check_concept_facade(task: dict, context: ValidationContext) -> None:
     root = context.root
     inputs = context.inputs
@@ -134,14 +124,13 @@ def check_concept_facade(task: dict, context: ValidationContext) -> None:
     basis = local_path(root, task.get("basis"))
     inputs.add(basis)
     concept_facade.settings(read_json(basis))
-    inputs.add(Path(concept_facade.__file__).resolve())
-    _pin_space_methods(inputs, layout=True)
+    inputs.update(bim_method_paths(task))
 
 
 def check_bim(task: dict, context: ValidationContext) -> None:
     root = context.root
     inputs = context.inputs
-    _pin_space_methods(inputs, layout="concept_layout" in task)
+    inputs.update(bim_method_paths(task))
     if "concept_layout" in task:
         from .. import bim, concept_layout
 

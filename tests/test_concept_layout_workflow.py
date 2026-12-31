@@ -9,6 +9,53 @@ from bsa.engine import ProjectError
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/'runs/public-brief-intake-v1/sources'
 
+
+class ConceptMethodTests(unittest.TestCase):
+    def test_source_plan_requires_exact_method_paths_only_for_successful_tasks(self):
+        from bsa import module_source
+        from bsa.source_refs import file_hash
+        from bsa.workflow_methods import bim_method_paths
+
+        with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:
+            root=Path(folder).resolve()
+            plan=root/'plan.json';saved=root/'workflow.json'
+            for kind,name in [('bim','ifc_concept_spaces.py'),('concept_facade','concept_facade.py')]:
+                task=dict(id='geometry',kind=kind)
+                plan.write_text(json.dumps(dict(tasks=[task],requirements=[])),encoding='utf-8')
+                pins={str(p):file_hash(p) for p in bim_method_paths(task)}
+                pins[str(plan)]=file_hash(plan)
+                record=dict(kind=kind,status='pass')
+                report=dict(source_plan=dict(path=str(plan),sha256=pins[str(plan)]),inputs=pins,
+                            tasks=dict(geometry=record),requirements=[],artifact_hashes={})
+
+                def check():
+                    saved.write_text(json.dumps(report),encoding='utf-8')
+                    return verify(root)
+
+                self.assertTrue(check()['integrity_pass'])
+                method=module_source(name)
+                sha=pins.pop(str(method))
+                self.assertFalse(check()['integrity_pass'])
+                alternate=root/name
+                alternate.write_bytes(method.read_bytes())
+                pins[str(alternate)]=sha
+                self.assertIn(name,' '.join(check()['issues']))
+                for status in ('pending','fail','unavailable'):
+                    record['status']=status
+                    self.assertTrue(check()['integrity_pass'])
+                del report['source_plan']
+                record['status']='pass'
+                legacy=check()
+                self.assertTrue(legacy['integrity_pass'])
+                self.assertIn('bytes only',legacy['scope'])
+                report['bim_verification']='bsa.bim-source/1'
+                self.assertIn('original workflow source plan',' '.join(check()['issues']))
+                pins.clear()
+                self.assertIn('original workflow source plan',' '.join(check()['issues']))
+                report['bim_verification']='bsa.bim-source/99'
+                self.assertIn('Unsupported BIM verification',' '.join(check()['issues']))
+
+
 @unittest.skipUnless((CACHE/'assignment5.pdf').is_file(),'requires pinned public source cache')
 class ConceptLayoutWorkflowTests(unittest.TestCase):
     @classmethod
@@ -22,6 +69,7 @@ class ConceptLayoutWorkflowTests(unittest.TestCase):
         from bsa.source_refs import file_hash
 
         report=json.loads((self.root/'workflow/workflow.json').read_text(encoding='utf-8'))
+        self.assertEqual(report['bim_verification'],'bsa.bim-source/1')
         for name in ('bim.py','concept_spaces.py','ifc_concept_spaces.py','box_geometry.py','circular_geometry.py','concept_layout.py'):
             method=module_source(name)
             self.assertEqual(report['inputs'][str(method)],file_hash(method))

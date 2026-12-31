@@ -11,6 +11,7 @@ from ..workflow_bindings import (
     three_phase_model_bindings,
     three_phase_rule_bindings,
 )
+from ..workflow_methods import BIM_TASKS, BIM_VERIFICATION
 from ..workflow_sources import plan_documents
 from .context import Execution, Outcome, changed, file_hashes
 
@@ -85,6 +86,8 @@ def write_report(ctx: Execution) -> dict:
         design_accepted=False,
         acceptance_note="Host agent must compare each artifact to the complete acceptance text; execution is not engineering acceptance",
     )
+    if any(t["kind"] in BIM_TASKS and t["status"] == "pass" for t in ctx.tasks.values()):
+        result["bim_verification"] = BIM_VERIFICATION
     if ctx.reuse_record is not None:
         result["reuse"] = ctx.reuse_record
     if ctx.requirements_inventory is not None:
