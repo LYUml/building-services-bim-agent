@@ -63,6 +63,19 @@ coordinates and adjacent floating-point values.
 
 ## Sensitivity at a fixed set of observations
 
+Before reselecting, the reader checks the artifact inventory and the ledger
+digest. The [decision replay](../../src/bsa/_optimization/optimization/search.py)
+regenerates the schedule and validates each observation once. It checks the
+metric keys, numbers, units, evaluator findings and ordered constraint suffix
+before feeding the independently computed feasibility and score back into the
+traversal. It compares the parent, score, choices and other row fields in place,
+then checks the rebuilt front and summary. This avoids constructing another
+complete ledger. [Negative tests](../../tests/test_optimization_replay.py)
+include missing trials, altered units, false flags and signed zero.
+
+This replay treats measurements and the original evaluator findings as inputs.
+Use the native verification command to recalculate the engineering evidence.
+
 The [decision workflow](STUDIES.md#decide-which-goal-takes-precedence)
 can fix discrete choices, impose additional metric bounds and rank by strict
 priority order. The latter minimizes the tuple of signed objective values

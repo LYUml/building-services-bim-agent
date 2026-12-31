@@ -55,7 +55,7 @@ def validate(policy, evaluator):
     return size
 
 
-def assess(policy, units, result):
+def _findings(policy, units, result):
     keys(result, ("metrics", "failures", "details"), "Evaluation")
     metrics = keys(result["metrics"], units, "Metrics")
     for name, value in metrics.items():
@@ -63,8 +63,25 @@ def assess(policy, units, result):
     if not isinstance(result["failures"], list) or not isinstance(result["details"], dict):
         raise ValueError("Expected a failure list and evaluation details")
     failures = [identifier(item, "failure reason") for item in result["failures"]]
+    violations = []
     for i, rule in enumerate(policy["constraints"]):
         value, limit = metrics[rule["metric"]], rule["value"]
         if not (value <= limit if rule["op"] == "<=" else value >= limit):
-            failures.append(f"constraint[{i}] {rule['metric']} {rule['op']} {limit} {rule['unit']}")
+            violations.append(f"constraint[{i}] {rule['metric']} {rule['op']} {limit} {rule['unit']}")
+    return failures, violations
+
+
+def assess(policy, units, result):
+    failures, violations = _findings(policy, units, result)
+    failures.extend(violations)
+    return failures
+
+
+def checked_failures(policy, units, metrics, recorded):
+    """Recompute policy failures after validating all recorded observations."""
+    failures, violations = _findings(policy, units, dict(metrics=metrics, failures=recorded, details={}))
+    # Earlier entries are evaluator findings. Policy failures must appear last
+    # in their original order and must count just once in adaptive feedback.
+    if violations and failures[-len(violations):] != violations:
+        raise ValueError("Changed optimization constraint evidence")
     return failures

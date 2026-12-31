@@ -11,6 +11,16 @@ from bsa.optimization.policy import assess
 from . import pressure
 
 
+def no_routes(units, variables):
+    """The only distribution ledger that legitimately has no observations."""
+    if variables.get("layout") != []:
+        raise ValueError("Expected an empty layout catalogue")
+    return dict(space_size=0, evaluated_count=0, search_complete=True, stop="no_generated_layout",
+                feasible_count=0, baseline_id=None, pareto_ids=[], selected_id=None,
+                selected_minus_baseline=None, units=units, variables=variables,
+                candidates=[], design_accepted=False)
+
+
 def write(path, raw, verify):
     if verify:
         if not path.is_file() or path.read_bytes() != raw:

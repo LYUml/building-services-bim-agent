@@ -10,7 +10,7 @@ from ..source_refs import file_hash
 from . import benchmark, option_rules
 from .policy import DISTRIBUTION_LIMIT, assess, keys, validate
 from .regret import Regret
-from .search import Frontier, objective_values, solve
+from .search import Frontier, objective_values, replay
 from .receipts import _manifest, _same
 from .tradeoffs import attainment, differences, exchange_rates
 
@@ -18,31 +18,16 @@ from .tradeoffs import attainment, differences, exchange_rates
 def _history(saved):
     """Reconstruct the original search using only its ordered observations."""
     rows = saved["candidates"]
-    if saved["schema"] != "bsa.optimization-result/1" or not isinstance(rows, list) or not rows:
+    if (saved["schema"] != "bsa.optimization-result/1" or not isinstance(rows, list) or not rows
+            or not isinstance(rows[0], dict) or "choices" not in rows[0]):
         raise ValueError("Expected an optimization ledger with candidates")
     domain = SimpleNamespace(variables=saved["variables"], units=saved["units"],
                              baseline=rows[0]["choices"])
     if saved["evaluator"] == "distribution":
         domain.exact_limit = DISTRIBUTION_LIMIT
-    policy = saved["policy"]
-    stream = iter(rows)
-
-    def observe(uid, choices):
-        row = next(stream, None)
-        if not row or row["id"] != uid or row["choices"] != choices:
-            raise ValueError("Changed search order or decisions")
-        result = dict(metrics=row["metrics"], failures=[], details={})
-        # The saved failures consist of evaluator findings followed by policy violations.
-        violations = assess(policy, domain.units, result)
-        failures = row["failures"]
-        if violations:
-            _same(failures[-len(violations):], violations, "constraint evidence")
-            failures = failures[:-len(violations)]
-        return dict(result, failures=failures)
-
-    expected = solve(policy, domain, observe)
+    expected = replay(saved["policy"], domain, rows)
     expected.update({k: saved[k] for k in ("schema", "inputs", "evaluator", "policy")})
-    _same(saved, expected, "search history or front")
+    _same({k: v for k, v in saved.items() if k != "candidates"}, expected, "search history or front")
     return domain
 
 

@@ -4,7 +4,7 @@ import heapq
 import itertools
 import math
 
-from .policy import assess, validate
+from .policy import assess, checked_failures, validate
 from .tradeoffs import Pareto, differences, recorded
 
 
@@ -110,35 +110,70 @@ def solve(policy, evaluator, evaluate=None):
     return _sweep(policy, evaluator, evaluate, size, search["max_evaluations"], search["method"] == "adaptive")
 
 
-def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_order=None):
+def replay(policy, evaluator, observations):
+    """Rebuild the finite decision from observations, without running an evaluator."""
+    size = validate(policy, evaluator)
+    search = policy["search"]
+    if not isinstance(observations, list) or len(observations) != min(size, search["max_evaluations"]):
+        raise ValueError("Changed optimization search history length")
+    return _sweep(policy, evaluator, None, size, search["max_evaluations"],
+                  search["method"] == "adaptive", history=observations)
+
+
+def _check_row(actual, row):
+    # Metrics are checked inputs. For derived numeric fields ordinary dictionary
+    # equality would accept 1 for true, or an integer or signed zero for 0.0.
+    if (actual != row or actual["feasible"] is not row["feasible"]
+            or repr(actual["score"]) != repr(row["score"])):
+        raise ValueError(f"Changed optimization search history at {row['id']}")
+
+
+def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_order=None, history=None):
     """Shared traversal for validated new runs and bounded, already-recorded observations."""
     goals = [(k, policy["objectives"][k]) for k in priority_order or sorted(policy["objectives"])]
     stream, schedule, variables = _schedule(evaluator, len(goals) if adaptive else None)
     rows, front = [], Frontier()
     limit = min(size, budget)
+    count = feasible = 0
     for uid, choices, point, parent in itertools.islice(schedule, limit):
-        result = (evaluate(uid, choices.copy()) if evaluate is not None
-                  else evaluator.evaluate(choices.copy()))
-        failures = assess(policy, evaluator.units, result)
-        metrics = result["metrics"].copy()
+        if history is None:
+            result = (evaluate(uid, choices.copy()) if evaluate is not None
+                      else evaluator.evaluate(choices.copy()))
+            failures = assess(policy, evaluator.units, result)
+            metrics = result["metrics"].copy()
+        else:
+            actual = history[count]
+            if not isinstance(actual, dict) or actual.get("id") != uid or actual.get("choices") != choices:
+                raise ValueError("Changed search order or decisions")
+            metrics = actual.get("metrics")
+            failures = checked_failures(policy, evaluator.units, metrics, actual.get("failures"))
         values, score = objective_values(goals, metrics, ordered=bool(priority_order))
         row = dict(id=uid, parent=parent, choices=choices, metrics=metrics, score=score,
                    failures=failures, feasible=not failures)
+        if history is None:
+            rows.append(row)
+        else:
+            _check_row(actual, row)
+        if not count:
+            baseline = row
+        count += 1
         if not failures:
+            feasible += 1
             front.add(values, row)
-        rows.append(row)
         if adaptive:
             stream.feedback(point, row, values)
-    if len(rows) != limit:
+    if not count or count != limit:
         raise RuntimeError("Search terminated before covering its stated budget")
     ranked = front.ranked()
     best = ranked[0] if ranked else None
-    baseline = rows[0]
-    return dict(
-        space_size=size, evaluated_count=len(rows), search_complete=len(rows) == size,
-        stop="catalogue_exhausted" if len(rows) == size else "budget_exhausted",
-        feasible_count=sum(r["feasible"] for r in rows), baseline_id=baseline["id"],
+    summary = dict(
+        space_size=size, evaluated_count=count, search_complete=count == size,
+        stop="catalogue_exhausted" if count == size else "budget_exhausted",
+        feasible_count=feasible, baseline_id=baseline["id"],
         pareto_ids=[r["id"] for r in ranked], selected_id=best["id"] if best else None,
         selected_minus_baseline=differences(best["metrics"], baseline["metrics"]) if best else None,
-        units=evaluator.units, variables=variables, candidates=rows, design_accepted=False,
+        units=evaluator.units, variables=variables, design_accepted=False,
     )
+    if history is None:
+        summary["candidates"] = rows
+    return summary

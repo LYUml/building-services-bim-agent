@@ -2,6 +2,7 @@
 
 import asyncio
 import csv
+import json
 import os
 from pathlib import Path
 from shutil import copyfile
@@ -150,6 +151,37 @@ def test_impossible_capital_and_clearance_do_not_recommend_a_design(job):
         r = building.run(OFFICE, folder / change, **settings)
         assert r["stop"] == reason and r["selection"] is None and not r["issued"]
         assert building.verify(OFFICE, folder / change, **settings) == r
+
+
+def test_no_route_cannot_mask_truncated_annual_evidence(monkeypatch):
+    from bsa.source_refs import file_hash
+
+    if not ENGINE:
+        pytest.skip("An explicit EnergyPlus 25.2 engine is required")
+    pytest.importorskip("ifcopenshell")
+    with work_area.scratch() as folder:
+        monkeypatch.setenv("BSA_PROJECT_ROOT", str(folder))
+        config = sample(folder)
+        air = load_json(config["air"])
+        air["routing"].update(max_sources=1, max_rooms_per_source=2)
+        config["air"] = folder / "blocked.json"
+        dump_json(config["air"], air)
+        out = folder / "empty"
+        result = building.run(OFFICE, out, **config)
+        assert result["stop"] == "no_eligible_annual_design"
+        assert result["source_designs"] == 0 and result["selected_id"] is None
+        assert not result["issued"] and building.verify(OFFICE, out, **config) == result
+        source = out / "air-study"
+        path = source / "search.json"
+        ledger = load_json(path)
+        ledger.update(evaluated_count=1, selected_id="C00001")
+        path.write_text(json.dumps(ledger), encoding="utf8")
+        manifest = source / "manifest.json"
+        receipt = load_json(manifest)
+        receipt["artifacts"]["search.json"] = file_hash(path)
+        manifest.write_text(json.dumps(receipt), encoding="utf8")
+        with pytest.raises(ValueError, match="empty distribution history"):
+            building.run(OFFICE, folder / "linked", brief=config["brief"], air_study=source)
 
 
 def test_mcp_can_bind_an_existing_annual_study(job):

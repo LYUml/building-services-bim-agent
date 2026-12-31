@@ -11,13 +11,6 @@ from . import economics, evidence, report
 from .domain import Domain
 
 
-def _no_routes(domain):
-    return dict(space_size=0, evaluated_count=0, search_complete=True, stop="no_generated_layout",
-                feasible_count=0, baseline_id=None, pareto_ids=[], selected_id=None,
-                selected_minus_baseline=None, units=domain.units, variables=domain.variables,
-                candidates=[], design_accepted=False)
-
-
 def _settings(problem, files, workers, radiance_bin):
     keys(problem, ("schema", "evaluator", "policy", "distribution", "prices", "site", "routing"),
          "distribution study")
@@ -97,7 +90,7 @@ def execute(problem, files, sources, root, *, workers, verify, radiance_bin):
             annual.prepare(domain, root, problem["policy"], verify, workers)
         result = solve(problem["policy"], domain)
     else:
-        result = _no_routes(domain)
+        result = evidence.no_routes(domain.units, domain.variables)
     result.update(schema="bsa.optimization-result/1", evaluator=problem["evaluator"],
                   inputs=sources, policy=problem["policy"])
     costs = economics.summarize(domain, result)

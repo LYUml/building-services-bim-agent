@@ -56,18 +56,30 @@ def study(model, root, verify, *, air_study, air, workers, **thermal):
     if (problem["evaluator"] != "distribution" or problem["distribution"]["operation"]["method"] != "annual"
             or problem["site"]["model"]["adapter"] != "ifc"):
         raise ValueError("Expected a routed annual IFC distribution study")
-    ledger = load_json(upstream / "search.json")
-    if ledger["inputs"]["model"] != file_hash(model):
+    # The small coverage record distinguishes an empty route catalogue from
+    # a normal decision. Do not parse the full candidate ledger twice.
+    coverage = load_json(upstream / "coverage.json")
+    if coverage["model_sha256"] != file_hash(model):
         raise ValueError("The building differs from the one used for the annual study")
-    if ledger["candidates"]:
+    if coverage["layout_count"]:
         saved, digest, _ = decision.read_study(upstream)
     else:
         receipt = load_json(upstream / "manifest.json")
-        _same(dict(artifacts=_manifest(upstream), inputs=ledger["inputs"]), receipt, "empty air catalogue")
-        saved, digest = ledger, file_hash(upstream / "search.json")
-    if (saved["policy"] != problem["policy"] or saved["evaluator"] != problem["evaluator"]
-            or saved["inputs"]["model"] != file_hash(model)):
-        raise ValueError("Inconsistent annual catalogue, policy or model")
+        inventory = _manifest(upstream)
+        saved = load_json(upstream / "search.json")
+        _same(dict(artifacts=inventory, inputs=saved["inputs"]), receipt, "empty air catalogue")
+        _same(load_json(upstream / "routes.json")["layouts"], {}, "empty route catalogue")
+        empty = evidence.no_routes(saved["units"], saved["variables"])
+        empty.update(schema="bsa.optimization-result/1", evaluator=problem["evaluator"],
+                     inputs=saved["inputs"], policy=problem["policy"])
+        _same(saved, empty, "empty distribution history")
+        digest = file_hash(upstream / "search.json")
+        _same(digest, inventory["search.json"], "empty ledger during decision")
+    _same((saved["policy"], saved["evaluator"], saved["inputs"]["model"],
+           len(saved["variables"]["layout"]), saved["search_complete"]),
+          (problem["policy"], problem["evaluator"], file_hash(model),
+           coverage["layout_count"], coverage["candidate_search_complete"]),
+          "annual catalogue, policy or model")
     refs = dict(annual_inputs=saved["inputs"], search_sha256=digest,
                 annual_manifest_sha256=file_hash(upstream / "manifest.json"))
     return upstream, problem, saved, refs
