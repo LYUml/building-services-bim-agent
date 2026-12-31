@@ -3,36 +3,7 @@
 import json
 from pathlib import Path
 
-
-# Only these engine paths are shared by handoff and direct workflow execution.
-_ENGINE_PATHS = (
-    "energyplus", "autocad", "radiance_bin", "ifcmcp_python",
-    "three_phase_python", "graphviz", "pdf2plot_python", "honeybee_python",
-)
-
-
-def _execution_arguments(parser, *, workflow=False):
-    for name in _ENGINE_PATHS:
-        parser.add_argument("--" + name.replace("_", "-"), type=Path)
-    if workflow:
-        parser.add_argument("--requirements-result", type=Path)
-        parser.add_argument("--fds-release", type=Path)
-    parser.add_argument("--module-provider", action="append", default=[])
-    parser.add_argument("--disable-module-provider", action="append", default=[])
-    parser.add_argument("--moosas-upstream", type=Path)
-    parser.add_argument("--moosas-deps", type=Path)
-
-
-def _execution_options(args):
-    from .workflow_modules import parse_provider_options
-
-    runtime = {"upstream": args.moosas_upstream, "deps": args.moosas_deps}
-    return {
-        **{key: getattr(args, key) for key in _ENGINE_PATHS if getattr(args, key) is not None},
-        "module_providers": parse_provider_options(args.module_provider),
-        "disabled_module_providers": args.disable_module_provider,
-        "module_runtime": {key: value for key, value in runtime.items() if value is not None},
-    }
+from .workflow_cli import execution_arguments, execution_options
 
 
 def configure(sub):
@@ -48,7 +19,7 @@ def configure(sub):
     handoff.add_argument("interpretation", type=Path)
     handoff.add_argument("--target", type=Path, required=True)
     handoff.add_argument("--out", type=Path, required=True)
-    _execution_arguments(handoff)
+    execution_arguments(handoff)
     handoff.set_defaults(project_handler=_handoff)
 
     verify = sub.add_parser(
@@ -78,7 +49,7 @@ def configure_workflow(sub):
     workflow.add_argument("plan", type=Path)
     workflow.add_argument("--out", type=Path, required=True)
     workflow.add_argument("--review", type=Path, help="Create a pending delivery review outside the run directory")
-    _execution_arguments(workflow, workflow=True)
+    execution_arguments(workflow, workflow=True)
     workflow.set_defaults(project_handler=_workflow)
 
 
@@ -101,7 +72,7 @@ def _handoff_template(args):
 def _handoff(args):
     from .engineering_handoff import run
 
-    result = run(args.plan, args.interpretation, args.target, args.out, execute_options=_execution_options(args))
+    result = run(args.plan, args.interpretation, args.target, args.out, execute_options=execution_options(args))
     keys = ("status", "stages", "stage_errors", "design_accepted")
     print(json.dumps({key: result[key] for key in keys}, indent=2))
     return 2
@@ -134,7 +105,7 @@ def _workflow(args):
     from .workflow import execute
     from .workflow_status import diagnose
 
-    options = _execution_options(args)
+    options = execution_options(args)
     if args.review is not None:
         from . import workspace
         from .engine import ProjectError

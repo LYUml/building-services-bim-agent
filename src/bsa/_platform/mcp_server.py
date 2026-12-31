@@ -4,7 +4,7 @@ import argparse
 import importlib.metadata
 from pathlib import Path
 
-from .host_runtime import PATH_ARGUMENTS
+from .host_runtime import ENGINE_PATHS, PATH_ARGUMENTS
 
 SDK_VERSION = "1.30.0"
 
@@ -71,17 +71,7 @@ def main():
         p.add_argument("--" + name, type=Path)
     p.add_argument("--disable-module-provider", action="append", default=[])
     a = p.parse_args()
-    names = (
-        "energyplus",
-        "autocad",
-        "radiance_bin",
-        "ifcmcp_python",
-        "three_phase_python",
-        "graphviz",
-        "pdf2plot_python",
-        "honeybee_python",
-    )
-    options = {key: getattr(a, key).resolve() for key in names if getattr(a, key) is not None}
+    options = {key: getattr(a, key).resolve() for key in ENGINE_PATHS if getattr(a, key) is not None}
     options.update(
         disabled_module_providers=a.disable_module_provider,
         module_runtime={

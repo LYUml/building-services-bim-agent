@@ -42,22 +42,23 @@ class ProjectCLITests(unittest.TestCase):
         self.assertEqual(options['disabled_module_providers'],['bsa.source-requirements'])
         self.assertEqual(options['module_runtime'],dict(upstream=Path('host-upstream'),deps=Path('host-deps')))
 
-    def test_engine_arguments_match_across_handoff_and_workflow(self):
+    def test_engine_arguments_match_across_handoff_and_both_workflow_commands(self):
         from inspect import signature
-        from bsa.workflow import execute
+        from bsa.workflow import execute, main as legacy
 
         engines = (
             "energyplus", "autocad", "radiance-bin", "ifcmcp-python",
             "three-phase-python", "graphviz", "pdf2plot-python", "honeybee-python",
         )
-        flags = [value for name in engines for value in ("--" + name, "host-" + name)]
+        paths = {name: rf"C:\Host Tools\rev=2\{name}" for name in engines}
+        flags = [value for name, path in paths.items() for value in ("--" + name, path)]
         flags += ["--module-provider", "task=provider", "--disable-module-provider", "other",
                   "--moosas-upstream", "upstream", "--moosas-deps", "deps"]
         result = dict(status="needs_review", stages={}, stage_errors={}, design_accepted=False)
         with patch("bsa.engineering_handoff.run", return_value=result) as handoff:
             code, _ = self.invoke(["handoff", "plan", "input", "--target", "target", "--out", "out", *flags])
         self.assertEqual(code, 2)
-        expected = {name.replace("-", "_"): Path("host-" + name) for name in engines}
+        expected = {name.replace("-", "_"): Path(path) for name, path in paths.items()}
         expected.update(module_providers={"task": "provider"}, disabled_module_providers=["other"],
                         module_runtime={"upstream": Path("upstream"), "deps": Path("deps")})
         self.assertEqual(handoff.call_args.kwargs["execute_options"], expected)
@@ -72,9 +73,18 @@ class ProjectCLITests(unittest.TestCase):
             supplied = signature(execute).bind(*run.call_args.args, **run.call_args.kwargs).arguments
             self.assertEqual(supplied, dict(expected, plan=Path("plan"), out=out,
                                             requirements_result=Path("requirements"), fds_release=Path("fds")))
+        argv = ["bsa.workflow", "execute", "plan", "--out", str(out), *flags,
+                "--requirements-result", "requirements", "--fds-release", "fds", "--reuse-checkpoint", "reuse"]
+        with (
+            patch("sys.argv", argv), contextlib.redirect_stdout(io.StringIO()),
+            patch("bsa.workflow_execution.execute", return_value={"tasks": [], "execution_pass": True}) as run,
+        ):
+            self.assertEqual(legacy(), 0)
+        self.assertEqual(signature(execute).bind(*run.call_args.args, **run.call_args.kwargs).arguments,
+                         dict(supplied, reuse_checkpoint=Path("reuse")))
 
     def test_workflow_only_paths_do_not_reach_handoff(self):
-        for flag in ("--review", "--requirements-result", "--fds-release"):
+        for flag in ("--review", "--requirements-result", "--fds-release", "--reuse-checkpoint", "--module-sources"):
             with self.subTest(flag=flag), patch("bsa.engineering_handoff.run") as run, \
                     contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as error:
@@ -94,6 +104,20 @@ class ProjectCLITests(unittest.TestCase):
         with patch('bsa.engineering_handoff.run') as run,patch('sys.argv',['bsa','handoff','plan','review','--target','target','--out','out','--module-provider','invalid']),contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):main()
         run.assert_not_called()
+
+    def test_legacy_provider_overrides_use_the_same_strict_parser(self):
+        from bsa import host_runtime, workflow, workflow_modules
+
+        self.assertIs(workflow_modules.parse_provider_options, host_runtime.parse_provider_options)
+        for values in (["x=y=z"], ["=y"], ["x="], ["x=y", "x=z"]):
+            argv = ["bsa.workflow", "execute", "plan", "--out", "out"]
+            for value in values:
+                argv.extend(["--module-provider", value])
+            with self.subTest(values=values), patch("bsa.workflow_execution.execute") as run:
+                with patch("sys.argv", argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                    workflow.main()
+                self.assertEqual(error.exception.code, 2)
+                run.assert_not_called()
 
     def test_generated_interpretation_preserves_all_ids_and_cannot_execute_unfilled(self):
         from bsa.engineering_handoff import apply

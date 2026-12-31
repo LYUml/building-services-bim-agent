@@ -10,6 +10,26 @@ from bsa import mcp_worker
 ROOT=Path(__file__).resolve().parents[1]
 
 class MCPStartupTests(unittest.TestCase):
+    def test_only_workflow_paths_are_forwarded_to_execute(self):
+        from bsa import host_runtime, mcp_server
+
+        paths = {flag: Path("Host Tools") / ("runtime=" + flag) for flag in host_runtime.PATH_ARGUMENTS}
+        argv = ["bsa.mcp_server", "--disable-module-provider", "disabled"]
+        for flag, path in paths.items():
+            argv.extend(["--" + flag, str(path)])
+        with patch("sys.argv", argv), patch.object(mcp_server, "create_server") as create:
+            mcp_server.main()
+        options = create.call_args.kwargs["execute_options"]
+        engines = ("energyplus", "autocad", "radiance-bin", "ifcmcp-python",
+                   "three-phase-python", "graphviz", "pdf2plot-python", "honeybee-python")
+        expected = {flag.replace("-", "_"): paths[flag].resolve() for flag in engines}
+        expected.update(disabled_module_providers=["disabled"], module_runtime={
+            "upstream": paths["moosas-upstream"].resolve(), "deps": paths["moosas-deps"].resolve(),
+            "sources": paths["module-sources"].resolve(),
+        })
+        self.assertEqual(options, expected)
+        self.assertEqual(create.call_args.kwargs["fds_release"], paths["fds-release"].resolve())
+
     def test_server_import_with_optional_native_imports_denied(self):
         code='''import importlib.abc,sys,asyncio
 class Deny(importlib.abc.MetaPathFinder):
