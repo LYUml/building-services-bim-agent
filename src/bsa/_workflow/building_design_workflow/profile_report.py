@@ -8,6 +8,20 @@ def _item(tag, first, second, attrs=""):
             f'{escape(first)}</{tag}>')
 
 
+def coordination_notice(summary):
+    counts = summary["counts"]
+    eligible, kept = (f"{counts[k]:,}" for k in ("eligible", "retained"))
+    text = _item(
+        "p", f"通过约束的 {eligible} 个组合中，图表和 CSV 保留 {kept} 个。每个省略组合都有同供源数量、"
+             "初装费和各情景成本更低、用电与峰值不增加的替代方案。并列数计入全部可行组合。比较仅覆盖本次生成的路线。",
+        f"Charts and CSV show {kept} of {eligible} eligible combinations. Each omitted design has a substitute "
+        "with the same feed counts, lower capital and cost in every scenario, and no higher energy or peak. "
+        "Ties include all eligible combinations. The comparison covers the routes generated here.",
+    )
+    link = _item("a", "查看替代依据", "View substitution records", 'href="dominance.json"')
+    return f'<section class="panel">{text}{link}</section>\n'
+
+
 def notice(summary):
     rooms = summary["room_count"]
     if summary["bundled_epw"]:

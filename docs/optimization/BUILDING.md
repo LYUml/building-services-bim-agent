@@ -213,6 +213,99 @@ The routing example uses bounded paths, discretized placement and a limit
 per assignment. The procedure can therefore miss a better arrangement
 outside the generated set.
 
+## Compare more water and power routes
+
+Add this optional member to the services brief. The original brief keeps
+one CSV row per feasible combination. This mode produces a smaller table
+with the same recommendation, per-feed decisions, scenario minima,
+cost and energy frontier, and counts of ties at each optimum.
+
+```json
+{
+  "coordination": {
+    "method": "strict_dominance",
+    "source": "Check all compatible choices and retain a smaller decision table with witnesses."
+  }
+}
+```
+
+This setting controls comparison after routing. To expand the catalogues,
+change the water and power routing limits separately. For example, removing
+`layouts_per_source_count` leaves the path and allocation limits in force.
+The layer records in `summary.json` distinguish requested limits, tested
+route sets, valid sets, and the numbers entering sizing. The annual record
+distinguishes the candidate count, simulation ceiling, distinct simulations
+and hourly profiles that reached the utility search.
+
+The [comparison](../../src/bsa/_optimization/mep_design/dominance.py)
+matches air and power pairs within identical water compatibility sets and
+identical air and power feed counts. A substitute must have lower capital
+and lower asset present value in **every** scenario. Electricity and both
+peaks, on and off booster duty, must be no higher. Water choices must also
+agree on feed count, volume, booster power and electricity. With nonnegative
+tariffs the substitute stays cheaper under every price case when the other
+systems are added. The maximum of the scenario regrets falls too. An
+[example](../../tests/test_service_dominance.py) shows why a lower annual
+energy total alone would be insufficient. The pump can raise the peak of
+a lower-energy layout above its competitor's.
+
+Close comparisons are kept when an advantage could fall inside a reporting
+tie after rounding. The recorded guards are ten times the reporting
+tolerance at conservative bounds on the corresponding totals. A budget
+check compares the actual sum of installed costs against the exact limit.
+When the meter values agree, `equal_electricity_count` counts affordable
+members of the same replacement group with equal consumption, including
+the retained row. These multiplicities apply to counts at the energy
+minimum. Any strictly higher energy in that group must exceed the guard.
+
+- `counts.eligible` includes the entire affordable product after clearance
+  checks. `counts.retained` is the size of the CSV and chart. Each omitted
+  combination has a cheaper replacement. Some retained rows can still be
+  dominated. The frontier in `ranking.json` has its usual exact definition.
+- `dominance.json` lists air and power pairs in traversal order. `support`
+  identifies their ordered compatible water choices. Indexes start at zero.
+  The joint number is the pair offset plus the water index plus one,
+  counting combinations later rejected by budget. Each `witness` index
+  points to a retained choice in the corresponding list. A retained choice
+  points to itself. Compare service decisions and geometry across runs, as
+  the joint number can change when the catalogue grows.
+- `optimality.json` includes an independent full-product census of budget
+  passes, objective minima and decisions by feed count. It uses direct
+  hourly current sums and checks all compatible combinations in bounded
+  blocks. The separate MILP retains every original binary choice. With at
+  least 2,048 choices it skips HiGHS presolve on the wide assignment rows.
+  Its witness can have the same energy as a cheaper ranked design. That
+  witness is rebuilt from the full catalogue even when absent from the CSV.
+
+### Four-room coordination check
+
+On the [four-room IFC test geometry](../../tests/test_office_profile.py)
+the office study evaluated 162 air and lighting combinations using 42
+distinct annual simulations. The 94 admitted combinations shared 20 hourly
+profiles. Holding these fixed and removing only the water and power limits
+per source count increased compatible combinations from 35,156 to
+19,251,012. The 1,540 retained rows preserved 14 frontier members and
+6,696 ties at the minimum electricity use. The full 30,628-column binary
+model checked eight objective values. The separate direct census also
+matched all 18 groups of feed counts. The geometric and hydraulic replay
+covered 20 issued models and 38 water trees.
+
+The minimax choice still had one air feed, one direct water feed and two
+power feeds, with 20.55 m of ducts, 21.94 m of water pipe and 13.90 m of
+electrical runs. Metered imports including cable losses were 10,447.85
+kWh/year and 6.844 kW coincident peak. The reference 20-year present cost
+was 66,676.17 XTS. The expanded catalogue produced a second tie at the
+minimum worst regret. This is a test using an example climate and rates.
+
+In a linked repeat, the budget was set one floating-point step below the
+minimum capital of 7,189.28 XTS. Both calculation and replay rejected all
+19,251,012 combinations, issued no models and made no new annual or
+hydraulic simulations. Peak process working set across both was about
+378 MiB on the test host. The census holds at most 256 × 256 combinations
+per numeric block. Total memory still depends on the numbers of distinct
+service choices, pairs, supports and retained rows. Closely tied catalogues
+can retain every row. Routine regression uses small products.
+
 ## Worked office result
 
 The supplied IFC is a three-zone test floor with five obstacles. The study
@@ -258,8 +351,9 @@ geometry and independent hydraulic replay.
 - `sources.json`, `brief.json` and `price-book.json` establish the boundary.
 - `air.json`, `power.json`, `water.json`, per-layer sites and route lists
   retain decisions and first-stage rejections.
-- `combinations.csv`, `ranking.json` and `optimality.json` hold feasible
-  choices, the Pareto set, minima, ties and solver bounds.
+- `combinations.csv`, `ranking.json` and `optimality.json` hold the decision
+  table, Pareto set, minima and solver bounds. Check `summary.json` for
+  tie counts and `dominance.json` for substitutions when enabled.
 - In each issued directory inspect `combined.ifc`, `readback.json`,
   `sections.json`, `clearance.json`, `network.json`, section schedules,
   `quantities.csv`, `costs.json`, `cashflows.csv` and the EPANET evidence.

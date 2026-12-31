@@ -16,16 +16,17 @@ _criteria = {
 
 def tie_counts(indexed, winners):
     """Count near-equal values for reporting only, after the exact decisions."""
-    def count(value, winner):
+    def count(value, winner, *, energy=False):
         best = value(indexed[winner])
-        return sum(isclose(value(row), best, abs_tol=1e-7, rel_tol=1e-12) for row in indexed.values())
+        return sum(getattr(row, "electricity_ties", 1) if energy else 1 for row in indexed.values()
+                   if isclose(value(row), best, abs_tol=1e-7, rel_tol=1e-12))
 
     result = {}
     for key, winner in winners.items():
         if key.startswith("lcc."):
             result[key] = count(lambda row, case=key[4:]: row.prices[case], winner)
         else:
-            result[key] = count(_criteria[key], winner)
+            result[key] = count(_criteria[key], winner, energy=key == "electricity")
     return result
 
 

@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from itertools import product
 from math import fsum, isfinite, prod
 
-from .catalogue import total_utility
+from .catalogue import reduced, total_utility
+from .dominance import Reduction
 from .spatial import conflicts
 
 
@@ -72,6 +73,7 @@ class Outcome:
     lcc: float
     weighted: float
     regret: float = 0
+    electricity_ties: int = 1
 
     @property
     def ids(self):
@@ -122,19 +124,23 @@ class Join:
         self.minimum_capital = None
         self.counts = dict(pooled=prod(len(p.variants) for p in pools), coordinated=0,
                            rejected_by_budget=0, eligible=0)
-        self._search()
+        self.reduction = None
+        self._search(reduced(brief))
 
-    def _search(self):
+    def _search(self, reduce):
         a, w, e = map(_by_layout, (self.air, self.water, self.power))
         readings = {}
-        budget = self.policy["capital_budget"]
+        supports, alternatives, indices = {}, [], []
         for ga, air in a.items():
             for ge in sorted(self.clear.ae[ga]):
-                layouts = sorted(self.clear.intersect(ga, ge))
+                layouts = self.clear.intersect(ga, ge)
                 if not layouts:
                     continue
                 self.clear.output["compatible_geometries"] += len(layouts)
-                waters = [item for g in layouts for item in w[g]]
+                if layouts not in supports:
+                    supports[layouts] = len(alternatives)
+                    alternatives.append([item for g in sorted(layouts) for item in w[g]])
+                support = supports[layouts]
                 for mechanical, electrical in product(air, e[ge]):
                     key = mechanical.job, electrical.uid
                     if key not in readings:
@@ -143,17 +149,45 @@ class Join:
                         readings[key] = (profile.loss_kwh(segments), *profile.peaks(segments, self.hours))
                     pair = Pair(mechanical, electrical, *readings[key])
                     self.pairs.append(pair)
-                    for water in waters:
-                        self.counts["coordinated"] += 1
-                        capital = pair.installed + water.installed
-                        if self.minimum_capital is None or capital < self.minimum_capital:
-                            self.minimum_capital = capital
-                        if budget is not None and capital > budget:
-                            self.counts["rejected_by_budget"] += 1
-                            continue
-                        row = combine(self.counts["coordinated"], pair, water, self.book,
-                                      self.policy["electricity_weight"])
-                        self.eligible.append(row)
-        self.counts.update(eligible=len(self.eligible), loss_calculations=len(readings),
+                    indices.append(support)
+        if reduce:
+            self._reduced(indices, alternatives)
+        else:
+            self._full(indices, alternatives)
+        self.counts.update(loss_calculations=len(readings),
                            air_power_pairs=len(self.pairs), minimum_coordinated_capital=self.minimum_capital,
                            rejected_by_space=self.counts["pooled"] - self.counts["coordinated"])
+
+    def _full(self, indices, alternatives):
+        budget = self.policy["capital_budget"]
+        for pair, support in zip(self.pairs, indices, strict=True):
+            for water in alternatives[support]:
+                self.counts["coordinated"] += 1
+                capital = pair.installed + water.installed
+                if self.minimum_capital is None or capital < self.minimum_capital:
+                    self.minimum_capital = capital
+                if budget is not None and capital > budget:
+                    self.counts["rejected_by_budget"] += 1
+                    continue
+                self.eligible.append(combine(self.counts["coordinated"], pair, water, self.book,
+                                             self.policy["electricity_weight"]))
+        self.counts["eligible"] = len(self.eligible)
+
+    def _reduced(self, indices, alternatives):
+        study = self.reduction = Reduction(self.pairs, indices, alternatives, self.book, self.policy)
+        self.minimum_capital = study.minimum
+        for index, pair, water, ties in study.rows():
+            row = combine(index, pair, water, self.book, self.policy["electricity_weight"])
+            row.electricity_ties = ties
+            self.eligible.append(row)
+        self.counts.update(coordinated=study.coordinated, eligible=study.eligible,
+                           rejected_by_budget=study.coordinated - study.eligible,
+                           retained=len(self.eligible), strictly_dominated=study.eligible - len(self.eligible))
+
+    def omitted(self, ids, best_cost):
+        """Reconstruct a feasible non-retained MILP witness from the full catalogue."""
+        if self.reduction is not None and (entry := self.reduction.omitted(*ids)):
+            row = combine(*entry, self.book, self.policy["electricity_weight"])
+            row.regret = max(row.prices[k] - low for k, low in best_cost.items())
+            return row
+        return None

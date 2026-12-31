@@ -86,9 +86,21 @@ def economics(air_book, addendum):
                           rates=air_book["rates"] | extra, scenarios=merged))
 
 
+def reduced(brief):
+    if not isinstance(brief, dict) or "coordination" not in brief:
+        return False
+    search = keys(brief["coordination"], ("method", "source"), "Coordination search")
+    if search["method"] != "strict_dominance":
+        raise ValueError("Unsupported coordination search")
+    identifier(search["source"], "coordination search basis")
+    return True
+
+
 def check(brief):
-    keys(brief, ("schema", "source", "clearance_m", "operation", "water", "power", "prices", "policy"),
-         "Building design study")
+    required = {"schema", "source", "clearance_m", "operation", "water", "power", "prices", "policy"}
+    if reduced(brief):
+        required.add("coordination")
+    keys(brief, required, "Building design study")
     if brief["schema"] != "bsa.building-design/1":
         raise ValueError("Expected bsa.building-design/1")
     identifier(brief["source"], "study basis")

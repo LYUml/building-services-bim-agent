@@ -6,6 +6,8 @@ from math import isclose
 
 import numpy as np
 
+from . import census
+
 
 def _choices(join):
     """Derive support independently from the three pairwise clearance tables."""
@@ -66,6 +68,7 @@ class Bound:
 
     def __init__(self, join, decision, pairs, water, groups):
         self.pairs, self.water = pairs, water
+        self.groups = groups
         self.n = len(pairs) + len(water)
         self.compatibility = _compatibility(len(pairs), water, groups)
         self.lower = [1, 1] + [-np.inf] * len(groups)
@@ -169,12 +172,19 @@ class Bound:
         proof = dict(method="scipy.optimize.milp / HiGHS", scipy=scipy.__version__, binary=self.n,
                      continuous=2, constraints=len(self.lower), pair_choices=len(self.pairs),
                      water_choices=len(self.water), outcomes={})
+        options = dict(mip_rel_gap=0.0)
+        if self.join.reduction is not None:
+            proof["full_product"] = census.check(self, _value)
+            # On wide multiple-choice rows HiGHS presolve can cost more
+            # than solving the original model. Keep every binary column.
+            if self.n >= 2048:
+                proof["presolve"] = options["presolve"] = False
         cuts = {}
         for label, vector in self.objectives.items():
             while True:
                 result = milp(vector, integrality=integer, bounds=bounds,
                               constraints=[matrix, *cuts.values()] if cuts else matrix,
-                              options=dict(mip_rel_gap=0.0))
+                              options=options.copy())
                 if result.status == 2 and not self.join.eligible:
                     return dict(proof, status="infeasible")
                 if not result.success:
@@ -194,7 +204,10 @@ class Bound:
             if not self.join.eligible:
                 raise ValueError("MILP found an unrecorded feasible combination")
             a, e = self.pairs[idx]
-            row = lookup.get((a.uid, self.water[wid].uid, e.uid))
+            ids = a.uid, self.water[wid].uid, e.uid
+            row = lookup.get(ids)
+            if row is None:
+                row = self.join.omitted(ids, self.decision["best_cost"])
             winner = indexed[self.decision["winners"][label]]
             expected = _value(winner, label)
             if row is None or any(not isclose(v, expected, abs_tol=1e-6, rel_tol=1e-10)

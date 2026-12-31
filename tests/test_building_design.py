@@ -91,6 +91,34 @@ def test_integrated_replay_balances_against_physical_meters(job):
             assert max(tree["terminal_head_difference_m"].values()) < .001
 
 
+def test_smaller_coordination_table_replays_full_meters_and_original_ids(job):
+    folder, config, out, result = job
+    brief = load_json(config["brief"])
+    brief["coordination"] = dict(method="strict_dominance", source="Compare to the full annual joint study.")
+    path = folder / "witnesses.json"
+    dump_json(path, brief)
+    dest = folder / "witnesses"
+    args = dict(brief=path, air_study=out / "air-study")
+    reduced = building.run(OFFICE, dest, **args)
+    assert reduced == building.verify(OFFICE, dest, **args)
+    for field in ("selection", "winners", "ties", "pareto_count", "issued"):
+        assert reduced[field] == result[field]
+    assert load_json(dest / "ranking.json") == load_json(out / "ranking.json")
+    counts = reduced["counts"]
+    assert counts["eligible"] == counts["retained"] + counts["strictly_dominated"] == 80
+    assert load_json(dest / "optimality.json")["full_product"]["eligible"] == 80
+    with (dest / "combinations.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == counts["retained"]
+    assert all(int(row["equal_electricity_count"]) > 0 for row in rows)
+    report = (dest / "report.html").read_text(encoding="utf8")
+    assert "All eligible combinations" not in report and "dominance.json" in report
+    assert "D.energyTies" in report
+    assert reduced["coordination"]["annual"]["jobs"] == 1
+    assert reduced["coordination"]["routing"]["A"]["admitted"] == 2
+    assert load_json(dest / "dominance.json")["pairs"]
+
+
 def test_native_classes_and_distinct_pipe_and_cable_diameters(job):
     import ifcopenshell
 
@@ -189,9 +217,13 @@ def test_linked_trial_rechecks_the_request_and_hourly_sql_even_with_updated_hash
 
 def test_impossible_capital_and_clearance_do_not_recommend_a_design(job):
     folder, config, out, _ = job
-    for change, reason in (("capital", "over_capital_budget"), ("clearance", "no_common_clearance")):
+    for change, reason in (("capital", "over_capital_budget"), ("clearance", "no_common_clearance"),
+                           ("reduced", "over_capital_budget")):
         spec = load_json(config["brief"])
-        if change == "capital":
+        if change == "reduced":
+            spec["coordination"] = dict(method="strict_dominance", source="Over-budget replay.")
+            spec["water"]["routing"]["layouts_per_assignment"] = 1
+        if change in ("capital", "reduced"):
             spec["policy"]["capital_budget"] = 0
         else:
             spec["clearance_m"] = 100
@@ -201,6 +233,13 @@ def test_impossible_capital_and_clearance_do_not_recommend_a_design(job):
         r = building.run(OFFICE, folder / change, **settings)
         assert r["stop"] == reason and r["selection"] is None and not r["issued"]
         assert building.verify(OFFICE, folder / change, **settings) == r
+        if change == "reduced":
+            counts = r["counts"]
+            assert counts["retained"] == 0 and counts["rejected_by_budget"] == counts["coordinated"]
+            layer = r["coordination"]["routing"]["W1"]
+            assert layer["requested"]["layouts_per_assignment"] == layer["admitted"] == 1
+            assert r["certificate"] == "infeasible"
+            assert not list((folder / change).glob("J*"))
 
 
 def test_no_route_cannot_mask_truncated_annual_evidence(monkeypatch):
@@ -282,3 +321,15 @@ def test_joint_viewer_snapshot_preserves_decision_and_notice(monkeypatch, profil
         assert page == expected
         assert (b"load &lt; minimum" in page) == profile
         assert b"\\u003c/script>" in page
+
+
+def test_reduced_view_cannot_omit_tie_or_coverage_notices():
+    from bsa.building_design_workflow import report
+
+    values = dict(summary=dict(coordination={}, counts=dict(eligible=24, retained=4)))
+    frozen = report.snapshot()
+    page = report.html(values, viewer=frozen)
+    assert b"show 4 of 24" in page and b"D.energyTies" in page
+    for anchor in ('function numTies(){', 'All eligible combinations', 'No such eligible ID.'):
+        with pytest.raises(ValueError, match="coordination viewer slot"):
+            report.html(values, viewer=frozen.replace(anchor, "other"))

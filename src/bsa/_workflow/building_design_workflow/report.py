@@ -64,6 +64,8 @@ def data(root, summary, join, decision, spec, book):
         )
     result["points"] = [[x.uid, *x.ids, x.capital, x.kwh, x.peak, x.pair.loss, x.regret,
                          *[x.prices[k] for k in book.scenarios]] for x in join.eligible]
+    if "coordination" in summary:
+        result["energyTies"] = {x.uid: x.electricity_ties for x in join.eligible}
     return result
 
 
@@ -89,9 +91,35 @@ def snapshot() -> str:
     return view.replace("/* style */", contents("theme.css")).replace("/* viewer */", script)
 
 
+def _reduced(view, summary):
+    """Use the frozen legacy viewer for old inventories, with explicit slots for the smaller table."""
+    from .profile_report import coordination_notice
+
+    changes = {
+        _NOTICE: coordination_notice(summary) + _NOTICE,
+        'data-zh="全部可行组合" data-en="All eligible combinations"':
+            'data-zh="保留的组合" data-en="Retained combinations"',
+        't(" 个可选组合"," choices")': 't(" 个保留组合"," retained choices")',
+        't("没有该可行编号。","No such eligible ID.")':
+            't("保留表内无该编号。","ID outside the retained table.")',
+        'function numTies(){': '''function numTies(){
+  if(mode==="electricity"){
+    const kWh=ranking[0][5],tol=Math.max(1e-7,Math.abs(kWh)*1e-12);
+    return ranking.reduce((n,r)=>n+(Math.abs(r[5]-kWh)<=tol?D.energyTies[r[0]]:0),0);
+  }''',
+    }
+    for slot, replacement in changes.items():
+        if view.count(slot) != 1:
+            raise ValueError(f"Expected one coordination viewer slot for {slot}")
+        view = view.replace(slot, replacement)
+    return view
+
+
 def html(values, *, viewer=None):
     view = snapshot() if viewer is None else viewer
     encoded = json.dumps(values, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True)
+    if "coordination" in values.get("summary", {}):
+        view = _reduced(view, values["summary"])
     if "annual_rejections" in values.get("summary", {}):
         from .profile_report import notice
 

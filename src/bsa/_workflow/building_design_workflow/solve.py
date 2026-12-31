@@ -10,7 +10,7 @@ from bsa.optimization.receipts import _same
 from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
 from bsa.system_design import evidence
-from . import annual, intake, issue, sites
+from . import annual, coordination, intake, issue, sites
 from .annual_records import Records
 
 
@@ -60,7 +60,9 @@ def _joint(folder, upstream, problem, saved, brief, model, book, verify):
     proof = bound.certify(join, decision)
     evidence.record(folder / "optimality.json", proof, verify)
     evidence.record(folder / "ranking.json", decision, verify)
-    evidence.table(folder / "combinations.csv", (v.record() for v in join.eligible), verify)
+    rows = (v.record() if join.reduction is None else
+            dict(v.record(), equal_electricity_count=v.electricity_ties) for v in join.eligible)
+    evidence.table(folder / "combinations.csv", rows, verify)
     indexed = {v.uid: v for v in join.eligible}
     targets = sorted(set(decision["winners"].values()) | set(decision["best_by_feeds"].values()))
     issued = [issue.issue(join, indexed[uid], folder / uid, verify=verify) for uid in targets]
@@ -73,6 +75,8 @@ def _joint(folder, upstream, problem, saved, brief, model, book, verify):
                    winners=decision["winners"], ties=ties, certificate=proof["status"],
                    complete_grid=all(level["routes"]["exhaustive_on_grid"]
                                      for p in pools for level in p.levels.values()))
+    if join.reduction is not None:
+        results["coordination"] = coordination.record(folder, join, records, saved, verify)
     return results, join, decision
 
 
