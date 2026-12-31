@@ -5,7 +5,7 @@ from pathlib import Path
 import json
 import os
 from .source_refs import file_hash as digest
-from .module_contract import read_json
+from .module_contract import method_paths as contract_methods, read_json
 from .rule_assessment import assessment
 from .modules import ROOT,verify_result
 from .epanet_pipe_regulations import prepare
@@ -17,7 +17,7 @@ def paths(basis,pack,sources):
     if not data.get('rules') or any(r['method']!='hvac_water_piping' for r in data['rules']):raise ValueError('Existing HVAC water-piping rule method required')
     official=source_paths(data,sources)
     methods={Path(__file__),*[module_source(n) for n in ('epanet_pipe_regulations.py','regulations.py','water_pipe_rules.py')],*method_paths(data)}
-    methods.update({ROOT/'src/bsa/_platform/module_contract.py',ROOT/'src/bsa/_networks/rule_assessment.py',ROOT/'contracts/modules/rule-assessment-v1.json'})
+    methods.update({*contract_methods(),ROOT/'src/bsa/_networks/rule_assessment.py',ROOT/'contracts/modules/rule-assessment-v1.json'})
     return {Path(basis).resolve(),Path(pack).resolve(),*methods,*[p for p in official if p.is_file()]},official
 
 

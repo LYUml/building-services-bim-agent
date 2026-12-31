@@ -1,8 +1,8 @@
 """Versioned module contracts validated by pinned upstream JSON Schema tooling."""
-import importlib.metadata
-import json
 import math
 from pathlib import Path,PurePosixPath
+
+from . import project_inputs
 
 ROOT=Path(__file__).resolve().parents[3]
 RULE_SCHEMA='bsa.rule-assessment/1'
@@ -30,15 +30,13 @@ def artifact_references(schema,data):
     return ()
 
 
+def method_paths():
+    """Bind the contract checks and their shared input parser together."""
+    return Path(__file__).resolve(), Path(project_inputs.__file__).resolve()
+
+
 def read_json(path):
-    def pairs(items):
-        result={}
-        for key,value in items:
-            if key in result:raise ValueError('Duplicate contract key: '+key)
-            result[key]=value
-        return result
-    def invalid(value):raise ValueError('Nonfinite JSON number: '+value)
-    return json.loads(Path(path).read_text(encoding='utf-8-sig'),object_pairs_hook=pairs,parse_constant=invalid)
+    return project_inputs.load_json(path, duplicate_prefix="Duplicate contract key: ")
 
 
 def spatial_projection(frame,geometry,contacts):
@@ -51,6 +49,7 @@ def spatial_projection(frame,geometry,contacts):
 
 
 def validate(data,schema=None):
+    import importlib.metadata
     import jsonschema
     if not isinstance(data,dict):raise ValueError('Contract object required')
     if importlib.metadata.version('jsonschema')!='4.26.0':raise ValueError('Pinned jsonschema4.26.0 required')

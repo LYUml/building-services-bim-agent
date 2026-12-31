@@ -9,7 +9,7 @@ import sys
 import time
 from contextlib import contextmanager
 
-from ..module_contract import read_json
+from ..module_contract import method_paths as contract_methods, read_json
 from ..source_refs import file_hash, reference, resolve_reference
 from ..workspace import ROOT, intake_output
 from .manifest import load, ROLES
@@ -30,8 +30,8 @@ def runtime():
 
 
 def methods():
-    files = [*Path(__file__).parent.glob('*.py'),
-             *[module_source(n) for n in ('source_refs.py','workspace.py','module_contract.py',
+    files = [*Path(__file__).parent.glob('*.py'), *contract_methods(),
+             *[module_source(n) for n in ('source_refs.py','workspace.py',
                                         'documents.py','reference_library.py','engineering_data/context.py')]]
     return {p.relative_to(ROOT).as_posix(): file_hash(p) for p in sorted(files)}
 

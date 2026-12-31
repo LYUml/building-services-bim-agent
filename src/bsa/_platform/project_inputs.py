@@ -8,6 +8,45 @@ class ProjectError(ValueError):
     """An input violates a project requirement."""
 
 
+def parse_json(text, *, duplicate_prefix="Duplicate JSON field: "):
+    """Read JSON without silently replacing keys or accepting nonfinite numbers."""
+    import json
+    from math import isfinite
+
+    def distinct(pairs):
+        data = {}
+        for key, value in pairs:
+            if key in data:
+                raise ValueError(duplicate_prefix + key)
+            data[key] = value
+        return data
+
+    def reject(token):
+        raise ValueError(f"Nonfinite JSON number: {token}")
+
+    def finite_float(token):
+        # Valid exponent syntax may still overflow the native float.
+        value = float(token)
+        if not isfinite(value):
+            reject(token)
+        return value
+
+    return json.loads(text, object_pairs_hook=distinct, parse_constant=reject, parse_float=finite_float)
+
+
+def load_json(path, *, duplicate_prefix="Duplicate JSON field: "):
+    return parse_json(Path(path).read_text(encoding="utf-8-sig"), duplicate_prefix=duplicate_prefix)
+
+
+def dump_json(path, data):
+    """Write one new UTF-8 evidence file with stable key order and LF endings."""
+    import json
+
+    with Path(path).open("x", encoding="utf8", newline="\n") as stream:
+        json.dump(data, stream, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2)
+        stream.write("\n")
+
+
 def local_path(root, value):
     if not isinstance(value, str) or Path(value).is_absolute():
         raise ProjectError("plan inputs must use relative paths")

@@ -217,9 +217,6 @@
       "bsa.terminal_performance": ["bsa.delivery", "bsa.workflow"],
       "bsa.vav_recenter": ["bsa.workflow"]
     },
-    "direction/foundation/engineering": {
-      "bsa.candidate_evidence": ["bsa.readback.codec"]
-    },
     "direction/optimization/adapter": {
       "bsa.optimization.air_model": ["bsa.model_adapters", "bsa.model_adapters.ifc"]
     },

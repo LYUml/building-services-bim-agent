@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .module_contract import read_json
+from .module_contract import method_paths as contract_methods, read_json
 from .modules import ROOT,verify_result
 from .electrical_paths import calculate_paths,bind_facts
 from .regulations import evaluate,method_paths,source_paths
@@ -18,8 +18,8 @@ def paths(topology,basis,pack,sources):
     data=read_json(pack)
     if not data.get('rules') or any(r['method'] not in ('deemed_to_satisfy_maximum','prescriptive_maximum') or r.get('metric')!=METRIC for r in data['rules']):raise ValueError('Existing whole-path voltage-drop rules required')
     official=source_paths(data,sources)
-    methods={Path(__file__), *method_paths(data), ROOT/'contracts/modules/rule-assessment-v1.json'}
-    methods.update(module_source(n) for n in ('electrical_paths.py','rule_assessment.py','module_contract.py'))
+    methods={Path(__file__), *method_paths(data), *contract_methods(), ROOT/'contracts/modules/rule-assessment-v1.json'}
+    methods.update(module_source(n) for n in ('electrical_paths.py','rule_assessment.py'))
     return {Path(p).resolve() for p in (topology,basis,pack)}|methods|{p for p in official if p.is_file()},official
 
 

@@ -17,7 +17,7 @@ def method_paths(provider):
     ]
     return [
         Path(__file__),
-        Path(module_contract.__file__),
+        *module_contract.method_paths(),
         module_source("workspace.py"),
         module_source("source_refs.py"),
         module_source("runtime_evidence.py"),

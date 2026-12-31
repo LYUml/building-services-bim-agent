@@ -7,7 +7,7 @@ from pathlib import Path
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
 
 from . import workspace
-from .readback.codec import dump_json, load_json
+from .project_inputs import dump_json, load_json
 from .source_refs import file_hash
 
 INDEX = "evidence.json"

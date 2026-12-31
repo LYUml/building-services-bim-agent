@@ -1,9 +1,8 @@
 """The public, host-neutral model exchange format. No runtime or commands."""
 
-import json
 from dataclasses import fields
-from pathlib import Path
 
+from ..project_inputs import dump_json, load_json, parse_json as parse_json
 from .model import (
     ArchitecturalPart,
     CoordinationBox,
@@ -18,33 +17,6 @@ from .model import (
 
 SCHEMA = "bsa.model-readback/1"
 UNITS = {"length": "m", "flow": "L/s"}
-
-
-def _distinct(pairs):
-    data = {}
-    for key, value in pairs:
-        if key in data:
-            raise ValueError("Duplicate JSON field: " + key)
-        data[key] = value
-    return data
-
-
-def _reject(value):
-    raise ValueError(f"Nonfinite JSON number: {value}")
-
-
-def parse_json(text):
-    return json.loads(text, object_pairs_hook=_distinct, parse_constant=_reject)
-
-
-def load_json(path):
-    return parse_json(Path(path).read_text(encoding="utf-8-sig"))
-
-
-def dump_json(path, data):
-    with Path(path).open("x", encoding="utf8", newline="\n") as stream:
-        json.dump(data, stream, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2)
-        stream.write("\n")
 
 
 def _row(obj):

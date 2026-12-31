@@ -50,6 +50,42 @@ class ModuleContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):run(self.path,'ifcopenshell.box-spaces',self.root/'bad-capability')
         self.assertFalse((self.root/'bad-capability').exists())
 
+    def test_contract_and_json_reader_are_both_required_for_module_replay(self):
+        from bsa import module_contract, project_inputs
+
+        methods = {Path(m.__file__).resolve() for m in (module_contract, project_inputs)}
+        self.assertEqual(set(module_contract.method_paths()), methods)
+        result = self.execute(disabled=True)
+        receipt = self.root / 'out/result.json'
+        self.assertEqual(verify_result(receipt), result)
+        for method in methods:
+            with self.subTest(method=method.name):
+                changed = copy.deepcopy(result)
+                self.assertEqual(changed['inputs'].pop(str(method)), digest(method))
+                receipt.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError, 'omitted current method/schema evidence'):
+                    verify_result(receipt)
+
+    def test_rule_and_index_inventories_cover_the_shared_contract_methods(self):
+        from bsa import module_contract, module_electrical_rules, module_water_rules
+        from bsa.engineering_data import module_bridge
+        from bsa.knowledge import index
+
+        examples = ROOT / 'examples'
+        packs = ROOT / 'regulations/hk'
+        electrical, _ = module_electrical_rules.paths(
+            examples / 'electrical-paths/topology.json', examples / 'regulations-hk/project.json',
+            packs / '2026.11.08/pack.json', self.root,
+        )
+        water, _ = module_water_rules.paths(
+            examples / 'circulation-ifc/regulatory-bases.json', packs / 'hvac-water-2026.11.08/pack.json', self.root,
+        )
+        methods = set(module_contract.method_paths())
+        self.assertTrue(methods <= electrical and methods <= water)
+        for inventory in (module_bridge.methods(), index.methods()):
+            for method in methods:
+                self.assertEqual(inventory[method.relative_to(ROOT).as_posix()], digest(method))
+
     def test_retained_spatial_audits_reject_schema_valid_payload_substitution(self):
         for label,provider in [('native','ifcopenshell.box-spaces'),('moosas','moosas.box-space-exchange')]:
             target='bsa.providers.'+('ifc_boxes' if label=='native' else 'moosas_exchange')+'.execute'

@@ -1,5 +1,9 @@
 """One evidence contract for annual models and surveyed room-air candidates."""
 
+import math
+import subprocess
+import sys
+
 import pytest
 
 from bsa import candidate_evidence as evidence
@@ -11,6 +15,59 @@ def folder(monkeypatch):
     with work_area.scratch() as root:
         monkeypatch.setenv("BSA_PROJECT_ROOT", str(root))
         yield root
+
+
+def test_json_readers_do_not_load_the_model_or_contract_validators():
+    code = """
+import sys
+existing = set(sys.modules)
+from bsa import candidate_evidence
+assert 'bsa.module_contract' not in sys.modules
+from bsa import module_contract
+assert not (set(sys.modules) - existing) & {
+    'bsa.readback', 'bsa.readback.model', 'ifcopenshell', 'importlib.metadata', 'jsonschema', 'shapely'
+}
+"""
+    subprocess.run([sys.executable, "-B", "-c", code], check=True, timeout=10)
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity", "1e999", "-1e309"])
+def test_nonfinite_numbers_rejected_at_both_json_boundaries(folder, token):
+    from bsa import module_contract
+    from bsa.readback import codec
+
+    path = folder / "input.json"
+    text = '{"values": [0, ' + token + ']}'
+    path.write_text(text, encoding="utf-8-sig")
+    for reader, source in ((codec.parse_json, text), (evidence.load_json, path), (module_contract.read_json, path)):
+        with pytest.raises(ValueError) as error:
+            reader(source)
+        assert str(error.value) == "Nonfinite JSON number: " + token
+
+
+def test_json_values_duplicate_diagnostics_and_exclusive_output(folder):
+    from bsa import module_contract, project_inputs
+    from bsa.readback import codec
+
+    assert codec.load_json is evidence.load_json is project_inputs.load_json
+    assert codec.dump_json is evidence.dump_json is project_inputs.dump_json
+    path = folder / "input.json"
+    path.write_text('{"a":{"x": 1, "x": 2}}', encoding="utf-8-sig")
+    with pytest.raises(ValueError, match="^Duplicate JSON field: x$"):
+        codec.load_json(path)
+    with pytest.raises(ValueError, match="^Duplicate contract key: x$"):
+        module_contract.read_json(path)
+    path.write_text('[1, 1.0, 1.7976931348623157e308, -1e-999, "1e999"]', encoding="utf-8-sig")
+    for reader in (module_contract.read_json, evidence.load_json):
+        values = reader(path)
+        assert values == [1, 1.0, sys.float_info.max, 0.0, "1e999"]
+        assert type(values[0]) is int and type(values[1]) is float
+        assert math.copysign(1, values[3]) == -1
+    out = folder / "report.json"
+    evidence.dump_json(out, {"z": "µ", "a": 1})
+    with pytest.raises(FileExistsError):
+        codec.dump_json(out, {})
+    assert out.read_bytes() == '{\n  "a": 1,\n  "z": "µ"\n}\n'.encode("utf-8")
 
 
 @pytest.mark.parametrize(
