@@ -1,7 +1,7 @@
 """Flexible-duct restrictions from individual sourced inventory assertions."""
-import copy
 
 from .engine import ProjectError
+from .regulation_limits import prescriptive
 
 RESTRICTIONS={'main_distribution','fire_boundary','direct_damper'}
 
@@ -61,18 +61,14 @@ def findings(data,restriction):
 
 
 def check(pack,rule,project,root):
-    from .regulations import evaluate
     if rule.get('maximum')!=0 or rule.get('unit')!='connections':
         raise ProjectError('Zero forbidden-connection maximum in connections required')
     rows,unknown=findings(project.get('flexible_duct_inventory'),rule.get('restriction'))
     violations=sum(row['has_forbidden_condition'] for row in rows)
-    derived=copy.deepcopy(project);derived['facts']=copy.deepcopy(project.get('facts',{}))
     # Caller-supplied aggregate counts cannot replace individual declarations.
-    derived['facts'][rule['metric']]=dict(value=violations,unit='connections',
+    metric = dict(value=violations,unit='connections',
         source='Derived from individual sourced flexible-connection assertions;not native geometry or evidence authentication')
-    simple=copy.deepcopy(rule);simple['method']='prescriptive_maximum'
-    subpack=copy.deepcopy(pack);subpack['rules']=[simple]
-    result=evaluate(subpack,derived,root)['checks'][0]
+    result = prescriptive(pack, rule, project, root, {rule['metric']: metric}, maximum=rule['maximum'])
     if result['status'] not in ('pending','not_applicable'):
         if violations:result['status']='review_required'
         elif unknown:result.update(status='pending',reasons=unknown)

@@ -1,10 +1,9 @@
 """Sourced HVAC water-piping conditions; hydraulic bore is not code diameter."""
-import copy
 import math
+from .regulation_limits import prescriptive
 
 
 def check(pack,rule,project,root):
-    from .regulations import evaluate
     data=project.get('water_pipe',{});reasons=[];comparisons=[]
     if not isinstance(data,dict):data={}
     def item(key):
@@ -34,11 +33,9 @@ def check(pack,rule,project,root):
                     control=item('pump_control').get('value')
                     if not isinstance(control,str) or not control.strip():reasons.append('explicit pump control description required')
                     else:comparisons.append(dict(input='pump_control',value=control,allowed=rule['allowed_variable_pump_controls'],passed=control in rule['allowed_variable_pump_controls']))
-    p=copy.deepcopy(project);p['facts']=copy.deepcopy(project.get('facts',{}))
-    p['facts'][rule['metric']]=dict(value=sum(not row['passed'] for row in comparisons),unit=rule['unit'],source='Derived from sourced water_pipe conditions; diameter classification remains explicit')
-    derived=copy.deepcopy(rule);derived.update(method='prescriptive_maximum',maximum=0)
-    sub=copy.deepcopy(pack);sub['rules']=[derived]
-    result=evaluate(sub,p,root)['checks'][0]
+    metric = dict(value=sum(not row['passed'] for row in comparisons), unit=rule['unit'],
+                  source='Derived from sourced water_pipe conditions; diameter classification remains explicit')
+    result = prescriptive(pack, rule, project, root, {rule['metric']: metric})
     if reasons:
         result['reasons']=(result['reasons'] if result['status']=='pending' else [])+reasons
         result['status']='pending'

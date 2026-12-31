@@ -7,7 +7,7 @@ from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .three_phase import ROOT,fields
 from .three_phase_ifc import inspect
-from .regulations import evaluate,source_paths
+from .regulations import evaluate,method_paths,source_paths
 
 
 def classification_source(metadata):
@@ -44,13 +44,12 @@ def prepare(path):
 def run(project,ifc,binding,basis,pack,sources,out):
     import ifcopenshell
     import ifcopenshell.util.element as element
-    from . import regulations,cable_bend_rules
     project,ifc,binding,basis,pack,out=[Path(p).resolve() for p in (project,ifc,binding,basis,pack,out)]
     data,files=prepare(basis);rule_pack=json.loads(pack.read_text(encoding='utf-8-sig'))
     if rule_pack.get('jurisdiction')!='HK' or len(rule_pack.get('rules',[]))!=1 or rule_pack['rules'][0].get('method')!='pvc_stranded_copper_bend':raise ProjectError('one scoped Hong Kong cable-bend table pack required')
     geometry=inspect(project,ifc,binding)
     before=dict(geometry['inputs'])
-    extras={str(p):digest(p) for p in files|{pack,Path(regulations.__file__).resolve(),Path(cable_bend_rules.__file__).resolve()}}
+    extras={str(p):digest(p) for p in files | {pack} | method_paths(rule_pack)}
     if any(p in before and before[p]!=sha for p,sha in extras.items()):raise ProjectError('shared geometry/classification inputs changed between checks')
     before.update(extras)
     official={str(p):digest(p) if p.is_file() else None for p in source_paths(rule_pack,sources)}

@@ -1,11 +1,10 @@
 """Scoped EMSD PVC stranded-copper cable internal bend table, not product selection."""
-import copy
 import math
 from .engine import ProjectError
+from .regulation_limits import prescriptive
 
 
 def check(pack,rule,project,root):
-    from .regulations import evaluate
     limits=rule.get('limits',{})
     if limits!={'diameter_boundaries_mm':[10,25],'non_armoured_factors':[3,4,6],'armoured_factor':6}:
         raise ProjectError('verified CoP 2025 25C(1)(h) table required')
@@ -27,10 +26,9 @@ def check(pack,rule,project,root):
         minimum=factor*diameter
         # Numeric representation roundoff only, not construction/measurement tolerance.
         passed=inside>=minimum or math.isclose(inside,minimum,rel_tol=0,abs_tol=1e-9)
-    p=copy.deepcopy(project);p['facts']=copy.deepcopy(facts)
-    p['facts'][rule['metric']]=dict(value=0 if passed else 1,unit=rule['unit'],source='Derived from sourced overall diameter, armour and internal bend radius')
-    sub=copy.deepcopy(pack);derived=copy.deepcopy(rule);derived.update(method='prescriptive_maximum',maximum=0);sub['rules']=[derived]
-    row=evaluate(sub,p,root)['checks'][0]
+    metric = dict(value=0 if passed else 1, unit=rule['unit'],
+                  source='Derived from sourced overall diameter, armour and internal bend radius')
+    row = prescriptive(pack, rule, project, root, {rule['metric']: metric})
     if reasons:row.update(status='pending',reasons=row.get('reasons',[])+reasons)
     row.update(overall_diameter_mm=diameter,internal_bend_radius_mm=inside,armoured=armoured,multiplier=factor,minimum_internal_radius_mm=minimum,
                numeric_radius_comparison=passed,numerical_roundoff_mm=1e-9,manufacturer_selection_verified=False)

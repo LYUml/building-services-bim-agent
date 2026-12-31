@@ -1,10 +1,9 @@
 """Scoped emergency accommodation assertions, not a photometric model binding."""
-import copy
 import math
+from .regulation_limits import prescriptive
 
 
 def check(pack, rule, project, root):
-    from .regulations import evaluate
 
     data = project.get('emergency_accommodation', {})
     if not isinstance(data, dict):
@@ -55,15 +54,10 @@ def check(pack, rule, project, root):
             gross_area_m2=quantities['gross_area'], triggered=triggered,
             count=len(lamps), passed=not triggered or len(lamps) >= 2))
 
-    derived = copy.deepcopy(project)
-    derived.setdefault('facts', {})[rule['metric']] = dict(
+    metric = dict(
         value=sum(not c['passed'] for c in comparisons), unit='count',
         source='Derived from sourced emergency_accommodation assertions; not native photometry')
-    simple = copy.deepcopy(rule)
-    simple.update(method='prescriptive_maximum', maximum=0)
-    subpack = copy.deepcopy(pack)
-    subpack['rules'] = [simple]
-    row = evaluate(subpack, derived, root)['checks'][0]
+    row = prescriptive(pack, rule, project, root, {rule['metric']: metric})
     if reasons and row['status'] != 'not_applicable':
         row['reasons'] = row.get('reasons', []) + reasons
         row['status'] = 'pending'

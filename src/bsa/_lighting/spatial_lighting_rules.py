@@ -1,5 +1,4 @@
 """Bind neutral saved-space geometry to the existing source-pinned office LPD rules."""
-from bsa import module_source
 import argparse
 import copy
 import json
@@ -7,7 +6,7 @@ from pathlib import Path
 from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .modules import verify_result
-from .regulations import evaluate,source_paths
+from .regulations import evaluate,method_paths,source_paths
 
 
 def prepare(result,bases,pack):
@@ -41,7 +40,7 @@ def input_paths(basis,pack,sources):
     # Known methods are checked before native execution or output creation.
     if not data.get('rules') or any(r['method']!='office_lighting_power_density' for r in data['rules']):raise ValueError('Office LPD rule method required')
     official=source_paths(data,sources)
-    methods={Path(__file__),module_source('regulations.py'),module_source('lighting_rules.py')}
+    methods={Path(__file__), *method_paths(data)}
     return {Path(basis).resolve(),pack,*methods,*[p for p in official if p.is_file()]},official
 
 

@@ -1,10 +1,9 @@
 """Scoped load-design condition checks, distinct from thermostat operation."""
-import copy
 import math
+from .regulation_limits import prescriptive
 
 
 def design_conditions_check(pack,rule,project,root):
-    from .regulations import evaluate
     data=project.get('load_design_conditions',{})
     if not isinstance(data,dict):data={}
     reasons=[];comparisons=[]
@@ -48,13 +47,9 @@ def design_conditions_check(pack,rule,project,root):
                                   (wet<=limit['wet_bulb_max_degC'] and outdoor<limit['dry_bulb_max_degC'])))
     elif season=='winter':
         compare('outdoor_dry_bulb',outdoor,rule['outdoor_limits']['winter']['dry_bulb_min_degC'],'minimum')
-    p=copy.deepcopy(project)
-    p['facts']=copy.deepcopy(project.get('facts',{}))
-    p['facts'][rule['metric']]=dict(value=sum(not c['passed'] for c in comparisons),unit=rule['unit'],
+    metric = dict(value=sum(not c['passed'] for c in comparisons),unit=rule['unit'],
         source='Computed only from sourced load_design_conditions; no thermostat or weather-series substitution')
-    derived=copy.deepcopy(rule);derived.update(method='prescriptive_maximum',maximum=0)
-    subpack=copy.deepcopy(pack);subpack['rules']=[derived]
-    row=evaluate(subpack,p,root)['checks'][0]
+    row = prescriptive(pack, rule, project, root, {rule['metric']: metric})
     if reasons:
         existing=row.get('reasons',[]) if row['status']=='pending' else []
         row['status']='pending';row['reasons']=existing+reasons

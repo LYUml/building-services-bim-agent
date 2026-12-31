@@ -1,10 +1,9 @@
 """WSD sump/pump facts; asserted duty capacity is not an executed pump analysis."""
-import copy
 import math
+from .regulation_limits import prescriptive
 
 
 def check(pack, rule, project, root):
-    from .regulations import evaluate
     data = project.get('sump_pump', {})
     reasons = []
     comparisons = []
@@ -32,13 +31,9 @@ def check(pack, rule, project, root):
                                 available_m3_s=quantities['available_pumping_capacity'],
                                 required_m3_s=quantities['tank_design_outflow'],
                                 passed=quantities['available_pumping_capacity'] >= quantities['tank_design_outflow']))
-    data_project = copy.deepcopy(project)
-    data_project['facts'] = copy.deepcopy(project.get('facts', {}))
-    data_project['facts'][rule['metric']] = dict(value=sum(not c['passed'] for c in comparisons), unit=rule['unit'],
+    metric = dict(value=sum(not c['passed'] for c in comparisons), unit=rule['unit'],
         source='Derived from sourced sump_pump assertions; no native hydraulic or installed configuration proof')
-    simple = copy.deepcopy(rule); simple.update(method='prescriptive_maximum', maximum=0)
-    subpack = copy.deepcopy(pack); subpack['rules'] = [simple]
-    row = evaluate(subpack, data_project, root)['checks'][0]
+    row = prescriptive(pack, rule, project, root, {rule['metric']: metric})
     if reasons:
         row['reasons'] = (row['reasons'] if row['status']=='pending' else [])+reasons
         row['status'] = 'pending'

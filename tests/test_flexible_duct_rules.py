@@ -98,7 +98,8 @@ class FlexibleDuctRuleTests(unittest.TestCase):
         self.assertTrue(result['inputs_unchanged'])
         self.assertIn(str((ROOT/'src/bsa/_air/flexible_duct_rules.py').resolve()),result['inputs'])
         methods=method_paths(dict(rules=[dict(method='base_air_distribution_fan_power'),dict(method='flexible_duct_restrictions')]))
-        self.assertEqual({p.name for p in methods},{'regulations.py','fan_power_rules.py','flexible_duct_rules.py'})
+        self.assertEqual({p.name for p in methods},
+                         {'regulations.py', 'regulation_limits.py', 'fan_power_rules.py', 'flexible_duct_rules.py'})
 
     def test_workflow_method_binding_and_unknown_inventory_blocks_release(self):
         from bsa.workflow import execute,verify

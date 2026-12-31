@@ -101,7 +101,7 @@ def check_three_phase_producer(task: dict, context: ValidationContext) -> None:
             )
         )
     if kind == "three_phase_cable_regulations":
-        from .. import cable_bend_regulations, cable_bend_rules, regulations
+        from .. import cable_bend_regulations, regulations
 
         _, basis_files = cable_bend_regulations.prepare(local_path(root, task.get("basis")))
         pack = local_path(root, task.get("pack"))
@@ -112,11 +112,9 @@ def check_three_phase_producer(task: dict, context: ValidationContext) -> None:
             or not (root / directory).resolve().is_relative_to(root)
         ):
             raise ProjectError("contained official-source directory required")
-        inputs.update(
-            basis_files
-            | regulations.source_paths(read_json(pack), root / directory)
-            | {pack, Path(cable_bend_rules.__file__).resolve(), Path(regulations.__file__).resolve()}
-        )
+        rules = read_json(pack)
+        inputs.update(basis_files | {pack} | regulations.source_paths(rules, root / directory)
+                      | regulations.method_paths(rules))
 
 
 def check_three_phase_drawing(task: dict, context: ValidationContext) -> None:

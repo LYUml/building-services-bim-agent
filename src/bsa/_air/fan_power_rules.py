@@ -1,12 +1,11 @@
 """Scoped BEC 2024 CAV/VAV base fan-power comparison; no deduction or operating-point model."""
-import copy
 import math
 from .source_refs import file_hash as digest
 from .engine import ProjectError
+from .regulation_limits import prescriptive
 
 
 def check(pack,rule,project,root):
-    from .regulations import evaluate
     if rule.get('limits')!={'CAV':1.6,'VAV':2.1,'exempt_below_w':2500.,'base_clean_treatment_max_pa':250.}:raise ProjectError('verified BEC 2024 base fan-power limits required')
     facts=project.get('facts',{});reasons=[]
     def value(key,unit=None,boolean=False):
@@ -26,11 +25,12 @@ def check(pack,rule,project,root):
     maximum=rule['limits'][mode]*flow if mode is not None and flow is not None else None
     if maximum is not None and not math.isfinite(maximum):reasons.append('fan-power maximum overflow');maximum=None
     passed=power is not None and maximum is not None and power<=maximum
-    p=copy.deepcopy(project);p['facts']=copy.deepcopy(facts)
-    p['facts']['base_fan_power_path_applicable']=dict(value=not exempt,source='Derived from sourced unadjusted system power and explicit exemption assertions')
-    p['facts'][rule['metric']]=dict(value=0 if passed else 1,unit=rule['unit'],source='Unadjusted supply/return clean-condition drawn electrical motor watts versus supply design L/s')
-    sub=copy.deepcopy(pack);derived=copy.deepcopy(rule);derived.update(method='prescriptive_maximum',maximum=0);sub['rules']=[derived]
-    row=evaluate(sub,p,root)['checks'][0]
+    row = prescriptive(pack, rule, project, root, {
+        'base_fan_power_path_applicable': dict(value=not exempt,
+            source='Derived from sourced unadjusted system power and explicit exemption assertions'),
+        rule['metric']: dict(value=0 if passed else 1, unit=rule['unit'],
+            source='Unadjusted supply/return clean-condition drawn electrical motor watts versus supply design L/s'),
+    })
     guidance=pack['sources'][rule['guidance_source_id']];path=(root/guidance['cache_filename']).resolve()
     if not path.is_relative_to(root):raise ProjectError('fan guidance cache path escapes root')
     if not path.is_file() or digest(path)!=guidance['sha256']:reasons.append('pinned fan-power guidance unavailable or changed')
