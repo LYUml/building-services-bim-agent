@@ -36,10 +36,13 @@ def run(source,out):
         raise ValueError('Complete analysed/native product identity required')
     settings=ifcopenshell.geom.settings();settings.set(settings.USE_WORLD_COORDS,True);configure(settings)
     doc=ezdxf.new('R2018');doc.units=6;doc.appids.new('BSA_IFC');doc.layers.new('BSA_NETWORK_OUTLINE');doc.layers.new('BSA_SECTION_REFERENCE');msp=doc.modelspace();rows=[]
+    projection_review_records=[]
     for obj in objects:
         shape=ifcopenshell.geom.create_shape(settings,obj);mesh=shape.geometry
         vertices=np.asarray(mesh.verts).reshape(-1,3);faces=np.asarray(mesh.faces).reshape(-1,3)
-        polygons=project(vertices,faces);handles=[]
+        review=[]
+        polygons=project(vertices,faces,review=review);handles=[]
+        if review:projection_review_records.append(dict(guid=obj.GlobalId,items=review))
         for p in polygons:
             for ring in [p.exterior,*p.interiors]:
                 entity=msp.add_lwpolyline(list(ring.coords)[:-1],close=True,dxfattribs={'layer':'BSA_NETWORK_OUTLINE'})
@@ -62,6 +65,7 @@ def run(source,out):
     record=dict(inputs=pins,products=rows,product_count=len(rows),original_requirement_ids=data['original_requirement_ids'],
         artifacts={p.name:digest(p) for p in (drawing,out/'sheet.json')},runtime={k:metadata.version(k) for k in ('shapely','ifcopenshell','ezdxf')},
         projection_grid_m=GRID_M,maximum_allowed_cleanup_displacement_m=2*GRID_M,
+        projection_review_records=projection_review_records,
         native_reopen_pass=False,plot_visual_review='pending',design_accepted=False,
         scope='Tessellated native-material XY silhouette only; no hidden-line removal between products, architectural context, insulation/joints, supports, installation dimensions or engineering acceptance.')
     (out/'drawing.json').write_text(json.dumps(record,indent=2));return record

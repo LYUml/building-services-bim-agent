@@ -60,6 +60,18 @@ def methods():
     return [Path(m.__file__).resolve() for m in (analysis,native,cad_overlay,cad_sheet,cad_intake,native_cad,circular_geometry)]+[Path(__file__).resolve(),*drawing.methods()]
 
 
+def _check_rings(parts, handles, saved):
+    """Match each component's exterior and holes to the emitted DXF handles."""
+    expected = [ring for part in parts for ring in (part.exterior, *part.interiors)]
+    if len(handles) != len(expected) or len(saved) != len(expected) or set(handles) != set(saved):
+        raise ValueError('Projected ring count or handles differ from original native material')
+    # The source DXF stores the grid coordinates directly. Polygon equality
+    # ignores winding and starting vertex, while retaining the hole's location.
+    for handle, ring in zip(handles, expected, strict=True):
+        if not saved[handle].exterior.equals(ring):
+            raise ValueError('Projected ring geometry differs from original native material')
+
+
 def audit_projection(folder,source):
     """Reconstruct projected material from the original saved IFC, not output hashes."""
     import ifcopenshell
@@ -68,22 +80,32 @@ def audit_projection(folder,source):
     from .circular_geometry import configure
     data=checked_projection(folder);case=json.loads((Path(source)/'analysis.json').read_text())
     model=ifcopenshell.open(str(Path(case['source'])/'Supply Network.ifc'))
-    objects=model.by_type('IfcDistributionElement');guids={o.GlobalId for o in objects}
-    if guids!={r['guid'] for r in data['products']} or data['product_count']!=len(objects):
+    objects=sorted(model.by_type('IfcDistributionElement'),key=lambda obj:obj.GlobalId)
+    guids={o.GlobalId for o in objects}
+    rows={r['guid']:r for r in data['products']}
+    if set(rows)!=guids or len(rows)!=len(data['products']) or data['product_count']!=len(objects):
         raise ValueError('Projection product/source coverage differs')
     doc=ezdxf.readfile(Path(folder)/'Supply Network Plan.dxf');native.validate_contours(doc);groups={}
     for e in doc.modelspace().query('LWPOLYLINE'):
-        guid=e.get_xdata('BSA_IFC')[0].value;groups.setdefault(guid,[]).append(Polygon(list(e.get_points('xy'))))
+        guid=e.get_xdata('BSA_IFC')[0].value
+        groups.setdefault(guid,{})[e.dxf.handle]=Polygon(list(e.get_points('xy')))
     if set(groups)!=guids:raise ValueError('Projected contour identities differ')
     settings=ifcopenshell.geom.settings();settings.set(settings.USE_WORLD_COORDS,True);configure(settings)
+    projection_review_records=[]
     for obj in objects:
         shape=ifcopenshell.geom.create_shape(settings,obj)
-        expected=union_all(mesh_projection.project(np.array(shape.geometry.verts).reshape(-1,3),np.array(shape.geometry.faces).reshape(-1,3)))
+        review=[]
+        parts=mesh_projection.project(np.array(shape.geometry.verts).reshape(-1,3),np.array(shape.geometry.faces).reshape(-1,3),review=review)
+        if review:projection_review_records.append(dict(guid=obj.GlobalId,items=review))
+        _check_rings(parts,rows[obj.GlobalId]['handles'],groups[obj.GlobalId])
+        expected=union_all(parts)
         actual=Polygon()
-        for ring in groups[obj.GlobalId]:actual=actual.symmetric_difference(ring)
+        for ring in groups[obj.GlobalId].values():actual=actual.symmetric_difference(ring)
         g=mesh_projection.GRID_M
         if actual.is_empty or not actual.is_valid or not actual.buffer(2*g).covers(expected) or not expected.buffer(2*g).covers(actual) or abs(actual.area-expected.area)>2*expected.length*g+4*g*g:
             raise ValueError('Saved projected contours differ from original native material')
+    if data.get('projection_review_records')!=projection_review_records:
+        raise ValueError('Projection review differs from original native material')
     if data['original_requirement_ids']!=case['original_requirement_ids']:
         raise ValueError('Original requirement identities differ')
 
