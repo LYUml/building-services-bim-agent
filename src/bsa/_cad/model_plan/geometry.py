@@ -5,7 +5,6 @@ from shapely.geometry import Polygon
 from ..room_label import polylabel
 from ..sheet_templates import printable
 from .interfaces import draw_markers
-from .labels import Labels
 from .symbols import draw_connections, draw_run, marker
 
 
@@ -89,34 +88,5 @@ def draw(sheet, model, schedule):
         from shapely.geometry import box
 
         obstacles.append(box(231, 96, 327, 272))
-    labels = Labels(sheet, obstacles)
-    for row, p, colour, outline in markers:
-        labels.place(row["uid"], p, row["ref"], layer=colour, priority=True, outline=outline)
-    for uid, line, label, radius in sections:
-        first = label.splitlines()[0]
-        for value in dict.fromkeys(
-            [label, label.replace("  ", "\n", 1), first, first.replace("  ", "\n", 1)]
-        ):
-            if _section_label(labels, uid, line, value, radius):
-                break
-        else:
-            labels.gaps.append(dict(uid=uid, label=label, reason="no_clear_label_position"))
-    for uid, p, label, name, shape in rooms:
-        if schedule.get("room_circuits"):
-            labels.place(uid, p, label.removeprefix("R "), layer="BSA-INK", h=2.30, priority=True, room=shape)
-            continue
-        if name and printable(name) and len(name) <= 36:
-            if labels.place(uid, p, label + "\n" + name.upper(), layer="A-TAG", h=2.05, room=shape):
-                continue
-            labels.gaps.pop()
-        labels.place(uid, p, label, layer="A-TAG", h=2.15, room=shape)
-    return dict(labels=labels.placed, issues=issues + labels.gaps, runs=entries)
-
-
-def _section_label(labels, uid, line, label, radius):
-    for ratio in (0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9):
-        p = tuple(line.interpolate(ratio, normalized=True).coords[0])
-        if labels.place(uid, p, label, layer="M-DIM", h=2.05, offset=radius):
-            return True
-        labels.gaps.pop()
-    return False
+    schedule.update(issues=issues, runs=entries)
+    return dict(obstacles=obstacles, markers=markers, sections=sections, rooms=rooms)

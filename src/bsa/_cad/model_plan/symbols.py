@@ -94,11 +94,6 @@ def draw_run(sheet, item, obstacles, issues, labels=None, entries=None):
     layer = "M-" + code if code else "M-SEGMENT"
     row["service"] = code
 
-    def callout(section):
-        title = (code + "  " if code else "") + section
-        level = row["centreline_z_m"]
-        return title if level is None else f"{title}\nCL Z {level:.3f} m"
-
     if item.role == "flex_duct":
         layer = "M-FLEX"
     line = LineString(pts)
@@ -110,7 +105,7 @@ def draw_run(sheet, item, obstacles, issues, labels=None, entries=None):
             sizes = {(p.shape, p.size_m) for p in item.ports}
             if labels is not None and len(sizes) == 1 and item.ports[0].size_m and line.length >= 20:
                 row["section_mm"] = _size(*next(iter(sizes)))
-                labels.append((item.uid, line, callout(row["section_mm"]), 0.35))
+                labels.append((item.uid, line, 0.35))
         obstacles.append(line.buffer(0.32))
         return line, 0.32
     a, b = pts
@@ -130,7 +125,7 @@ def draw_run(sheet, item, obstacles, issues, labels=None, entries=None):
         sheet.line((a[0] + x, a[1] + y), (b[0] + x, b[1] + y), layer, item.uid)
     obstacles.append(line.buffer(radius + 0.16, cap_style="flat"))
     if labels is not None and length >= 18:
-        labels.append((item.uid, line, callout(_size(spec.shape, spec.size)), radius))
+        labels.append((item.uid, line, radius))
     return line, radius
 
 

@@ -667,6 +667,10 @@ The sheet uses printable ASCII and retains the full native marks in the index.
 The bottom strip can show 16 terminals, six branch summaries and eight
 equipment entries. For up to eight terminals the second table shows up to
 eight ducts. Read the full schedule and inspection records for overflow.
+With schedules enabled, follow the same duct number from the plan to the
+inlet row and detail. On a standalone plan, only unique printable marks
+identify ducts. The schedule records any references or levels that did
+not fit beside the duct.
 The open circle, triangle and cross locate open, unresolved and faulty
 interfaces. These symbols have distinct shapes in a monochrome print.
 The PDF check measures text and compares its bounds with reserved labels,

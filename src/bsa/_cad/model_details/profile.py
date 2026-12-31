@@ -1,9 +1,7 @@
 """Render connected owners at their original coordinates and tag every visible duct."""
 
-from math import hypot
-
 from ..model_plan.interfaces import draw_markers
-from ..model_plan.labels import Labels
+from ..model_plan.labels import Labels, place_duct
 from ..model_plan.symbols import draw_connections, draw_run, marker
 from .reference import CROP, dimensions, floor
 
@@ -13,17 +11,8 @@ def _tag(labels, row, geometry):
     uid, ref = row["uid"], row["ref"]
     if trace.geom_type == "Point":
         return labels.place(uid, tuple(trace.coords[0]), ref, layer="M-TAG", offset=radius)
-    for f in (0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9):
-        centre = trace.interpolate(f, normalized=True)
-        a = trace.interpolate(f - 0.02, normalized=True)
-        b = trace.interpolate(f + 0.02, normalized=True)
-        length = hypot(b.x - a.x, b.y - a.y)
-        if length < 1e-6:
-            continue
-        normal = (-(b.y - a.y) / length, (b.x - a.x) / length)
-        if labels.place(uid, (centre.x, centre.y), ref, layer="M-TAG", h=2.4, offset=radius, normal=normal):
-            return True
-        labels.gaps.pop()
+    if place_duct(labels, uid, trace, ref, radius, layer="M-TAG", h=2.4):
+        return True
     labels.gaps.append(dict(uid=uid, label=ref, reason="no_clear_duct_tag"))
     return False
 

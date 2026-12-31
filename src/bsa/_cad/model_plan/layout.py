@@ -57,12 +57,12 @@ def _legend(sheet, floor, cut=None, glazing=None):
         t(356, y - 0.85, label, 2.05)
 
 
-def _notes(sheet, schedule, geometry, review, counts):
+def _notes(sheet, schedule, review, counts):
     sheet.line((337, 219), (413, 219), "BSA-RULE")
     sheet.text(339.5, 213.8, "GENERAL NOTES", 2.55, bold=True)
     sheet.line((337, 211.5), (413, 211.5))
     checked = sum(r["status"] != "unscoped" for r in schedule["terminals"])
-    centre = sum(r["reason"] == "centreline_only" for r in geometry["issues"])
+    centre = sum(r["reason"] == "centreline_only" for r in schedule["issues"])
     entries = len(schedule["terminals"])
     coverage = f"{checked} OF {entries} TERMINALS SCHEDULED." if review else "DESIGN DUTIES NOT PROVIDED."
     circuits = schedule.get("room_circuits")
@@ -108,7 +108,8 @@ def graphic_scale(sheet):
     return length, (a, b)
 
 
-def _view(sheet, review, geometry, floor):
+def _view(sheet, review, schedule):
+    floor = schedule.get("floor")
     sheet.circle((21, 86), 6, "BSA-RULE")
     sheet.text(21, 84.5, "1", 3.3, align="center", bold=True)
     sheet.line((27, 86), (98, 86), "BSA-RULE")
@@ -130,17 +131,17 @@ def _view(sheet, review, geometry, floor):
 
         message = level_note(floor)
         sheet.fit_text(128, 78, message, 111, 2.0, minimum=1.87, bold=message.startswith("CHECK"))
-    elif geometry["issues"]:
-        sheet.text(128, 78, str(len(geometry["issues"])) + " PLAN NOTES IN THE MODEL SCHEDULE.", 1.87)
+    elif schedule["issues"]:
+        sheet.text(128, 78, str(len(schedule["issues"])) + " PLAN NOTES IN THE MODEL SCHEDULE.", 1.87)
 
 
-def decorate(sheet, schedule, geometry, review, counts, register, source, *, pages=1):
+def decorate(sheet, schedule, review, counts, register, source, *, pages=1):
     draw_border(sheet)
-    tables(sheet, schedule, geometry, review)
+    tables(sheet, schedule, review)
     _legend(sheet, schedule.get("floor"), schedule.get("architectural_cut"), schedule.get("net_glazing"))
-    _notes(sheet, schedule, geometry, review, counts)
+    _notes(sheet, schedule, review, counts)
     draw_title_block(sheet, register, source, discipline="MECHANICAL SERVICES", title=TITLE, pages=pages)
-    _view(sheet, review, geometry, schedule.get("floor"))
+    _view(sheet, review, schedule)
     if pages > 1:
         message = "SCHEDULE ON SHEET 2" if pages == 2 else f"SCHEDULES ON SHEETS 2 - {pages}"
         if schedule.get("details"):

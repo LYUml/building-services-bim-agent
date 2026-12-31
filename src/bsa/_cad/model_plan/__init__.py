@@ -6,6 +6,7 @@ from ..sheet_templates.canvas import Sheet
 from . import circuit_key, cut
 from .geometry import draw
 from .interfaces import markers
+from .labels import annotate
 from .layout import TITLE, decorate
 from .page import LAYERS, fit
 from .schedule import table
@@ -36,8 +37,7 @@ def compose(
         register_floor(schedule, floor, floor_hash, assessment["floor"])
     if details:
         sheet.frame = circuit_key.prepare(model, sheet.frame, schedule)
-    geometry = draw(sheet, model, schedule)
-    schedule.update(geometry)
+    pending = draw(sheet, model, schedule)
     schedule.update(
         schema="bsa.model-plan-schedule/1",
         frame=model.frame,
@@ -59,7 +59,9 @@ def compose(
             pages += index(model, schedule, pages + 1)
             circuit_key.draw(sheet, schedule)
         schedule["sheets"]["total"] = pages
+    # The schedule assigns duct references in inlet order, independently of drawing order.
+    annotate(sheet, schedule, **pending)
     length, bar = decorate(
-        sheet, schedule, geometry, review, assessment["inventory"], register, register_hash, pages=pages
+        sheet, schedule, review, assessment["inventory"], register, register_hash, pages=pages
     )
     return sheet.spec(length, TITLE, register.drawing_no), schedule, bar

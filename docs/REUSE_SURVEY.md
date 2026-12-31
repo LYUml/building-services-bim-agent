@@ -759,6 +759,12 @@ from `set_operations.py` (SHA-256
 `e0e3184600f849f84955f9a1e3c7558666ce433432aa2f60773642e66d2d244c`).
 Only the API is used. BSA draws from its own measured axis and section data.
 
+The plan and detail views share the leader placement routine. Both take
+duct references from the inlet schedule. Reopening two sets matched all
+seven long-run callouts to the corresponding DXF entities and inlet rows.
+The dense plan showed four callouts and retained all 26 references in
+the details. Short runs and unresolved geometry still need review.
+
 Five reopened IFCs produced five six-page A3 sets. Each had one floor plan,
 two schedules and three details at 1:50, 1:25 and 1:25. All 26 runs per set
 had tagged positions. A detached terminal no longer contributed projected

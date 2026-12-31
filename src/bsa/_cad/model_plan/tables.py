@@ -55,12 +55,16 @@ def _terminal(sheet, x, rows, issues, suffix, overflow):
         grid.cell(top, 7, 1, "SEE INDEX", bold=True)
 
 
-def _duct(sheet, runs, issues):
-    grid = Grid(sheet, 117, 75, (31, 17, 38, 24), 8)
-    top = grid.draw(
-        "DUCT SCHEDULE" + ("   /   FIRST 8" if len(runs) > 8 else ""),
-        ("MARK", "SYS.", "SIZE (mm)", "LENGTH (m)"),
-    )
+def _duct(sheet, schedule):
+    runs, issues = schedule["runs"], schedule["issues"]
+    order = {r["uid"]: i for i, r in enumerate(schedule.get("inlets", ()))}
+    widths = (12, 30, 14, 34, 20) if order else (31, 17, 38, 24)
+    headings = ("MARK", "SYS.", "SIZE (mm)", "LENGTH (m)")
+    if order:
+        runs = sorted(runs, key=lambda r: order.get(r["uid"], len(order)))
+        headings = ("REF.", *headings)
+    grid = Grid(sheet, 117, 75, widths, 8)
+    top = grid.draw("DUCT SCHEDULE" + ("   /   FIRST 8" if len(runs) > 8 else ""), headings)
     for i, r in enumerate(runs[:8]):
         values = (
             _short(r["mark"], 28, issues, r["uid"]),
@@ -68,8 +72,11 @@ def _duct(sheet, runs, issues):
             _short(r["section_mm"], 35, issues, r["uid"], "size_in_index_only"),
             quantity(r["length_m"]),
         )
-        for col, value in enumerate(values):
-            grid.cell(top, i, col, value, source=r["uid"], align="left" if col == 0 else "center")
+        if order:
+            values = (r.get("ref") or "-", *values)
+        for col, (heading, value) in enumerate(zip(headings, values, strict=True)):
+            align = "left" if heading == "MARK" else "center"
+            grid.cell(top, i, col, value, source=r["uid"], align=align, bold=heading == "REF.")
     issues.extend(dict(uid=r["uid"], reason="duct_in_index_only") for r in runs[8:])
 
 
@@ -121,8 +128,8 @@ def _equipment(sheet, rows, issues, grid):
     issues.extend(dict(uid=r["uid"], reason="equipment_in_index_only") for r in rows[8:])
 
 
-def tables(sheet, schedule, geometry, review):
-    issues = geometry["issues"]
+def tables(sheet, schedule, review):
+    issues = schedule["issues"]
     rows = schedule["terminals"]
     for x in (117, 227):
         sheet.line((x, 7), (x, 75), "BSA-RULE")
@@ -134,7 +141,7 @@ def tables(sheet, schedule, geometry, review):
         issues.extend(dict(uid=r["uid"], reason="terminal_in_index_only") for r in rows[len(entries) :])
     else:
         _terminal(sheet, 7, rows, issues, "", False)
-        _duct(sheet, geometry["runs"], issues)
+        _duct(sheet, schedule)
     # Share the available 44.5 mm of data rows between the two tables.
     n = min(6, max(3, len(review["branches"]) if review else 0))
     k = 4 if n == 3 else min(4, max(1, (len(schedule["equipment"]) + 1) // 2))
