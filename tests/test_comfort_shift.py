@@ -215,9 +215,13 @@ def test_incomplete_evidence_cannot_support_a_control_choice():
 
 def test_old_issue_must_have_original_sql(tmp_path, monkeypatch):
     previous = dict(root=tmp_path, files={})
-    sql = tmp_path / "eplusout.sql"
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    sql = tmp_path / "energy" / "base" / "eplusout.sql"
+    sql.parent.mkdir(parents=True)
+    with pytest.raises(ValueError, match="Missing project evidence"):
+        shift.prior_states(previous, "base", dict(sql_sha256="abc"), S)
     sql.write_bytes(b"modified")
-    monkeypatch.setattr(revision, "load", lambda root, path: sql)
+    assert revision.load(tmp_path, "energy/base/eplusout.sql") == sql
     with pytest.raises(ValueError, match="database"):
         shift.prior_states(previous, "base", dict(sql_sha256="abc"), S)
 

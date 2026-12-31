@@ -17,11 +17,11 @@ def checked(rooms, rows, b, *, circuits=None):
         t = by[r["key"]]
         enclosure = None
         if circuits is not None:
-            from bsa.split_system import parallel
+            from bsa.split_system import service_zones
 
             part = circuits[i]
             scene = {}
-            parallel.bind(scene, r, part, b)
+            service_zones.bind(scene, r, part, b)
             loads = scene["circuit_duty"]
             enclosure = scene["route_boundary"]
             loads.update(zone_key=part["parent"]["key"], circuit_count=part["count"])

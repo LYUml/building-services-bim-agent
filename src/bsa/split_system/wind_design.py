@@ -185,10 +185,10 @@ def search(m, b, plan, profiles, *, coordinated=True):
     zones = m["zones"]
     sectors = {}
     if "parallel_service" in b["split"]:
-        from . import parallel
+        from . import service_zones
 
         sectors = {
-            q["zone"]["key"]: q for q in parallel.mapping(zones, b, plan["choices"])
+            q["zone"]["key"]: q for q in service_zones.mapping(zones, b, plan["choices"])
         }
         zones = [part["zone"] for part in sectors.values()]
     els = spaces.parse(m)
@@ -218,7 +218,7 @@ def search(m, b, plan, profiles, *, coordinated=True):
         )
         scene = dict(geometry.geo(els[z["floor"]]), survey=survey)
         if sectors:
-            parallel.bind(scene, z, sectors[key], b)
+            service_zones.bind(scene, z, sectors[key], b)
         group, info = option_group(
             z,
             originals[key],
@@ -305,9 +305,9 @@ def study(m, b, plan, folder, report, *, coordinated=True):
     if "outlet_review" in plan or "ifc_scope" in m:
         regions = m["zones"]
         if "parallel_service" in b["split"]:
-            from . import parallel
+            from . import service_zones
 
-            regions = [p["zone"] for p in parallel.mapping(regions, b, choices)]
+            regions = [p["zone"] for p in service_zones.mapping(regions, b, choices)]
         update["outlet_review"] = reach.study(
             regions, rows, b, network=reach.use_network(b)
         )

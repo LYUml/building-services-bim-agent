@@ -8,7 +8,7 @@ import pytest
 import shapely as sh
 
 from bsa.plant.issue import digest
-from bsa.split_system import joint, revision
+from bsa.split_system import joint, revision, siting
 
 
 def option(x, score=80, energy=1, keep=False):
@@ -62,7 +62,9 @@ def test_rebind_by_coordinates_and_orientation(monkeypatch):
         assert slot == stale and choice == dict(mount=1, setback_m=1.2)
         return dict(choice=choice, ok=True)
 
-    monkeypatch.setattr(revision.layout, "select", select)
+    assert revision.retain is siting.retain
+    assert revision.layout.select is siting.select
+    monkeypatch.setattr(siting, "select", select)
     slots = [dict(stale, along=[0, 1]), stale]
     group = []
     revision.retain(prior, z, slots, {}, [], {}, group)

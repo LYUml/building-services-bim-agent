@@ -268,6 +268,26 @@ plant group from 77 to 74. The remaining groups include indirect paths
 through room validation, routing and revision planning. Eight targeted
 suites passed 180 tests. The 20 architecture tests also passed.
 
+### One room, several service circuits
+
+`split_system.service_zones` owns equal-area connected coverage regions,
+stable circuit keys and the mapping back to a thermal room. It counts
+occupants and outdoor air once and refuses to combine unequal fan duties.
+`siting.select` reconstructs one choice. `siting.retain` rebinds the old
+coordinates and checks them under the current limits. `siting_search`
+generates and prunes station alternatives. The `layout` and `parallel`
+workflows choose groups of candidates. Their old public imports remain
+available. Historical SQL lookup now uses the same root and file checks
+as issue replay through `issue_files.locate`.
+
+From `e932ba1f` the main plant group fell from 74 to 63 members.
+A field-measurement loop became separate, leaving 20 runtime groups
+across 225 files. The lock retired 44 entries. Nine cases with different
+internal loads reproduced the same candidate and search data. Two
+circuits in a single room reproduced the same service allocation and
+aggregate thermal inputs. The focused suites passed 499 tests including
+the public Swiss survey cases. They did not start a new annual simulation.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

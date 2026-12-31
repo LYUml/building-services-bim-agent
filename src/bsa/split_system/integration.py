@@ -12,9 +12,9 @@ def compile_submission(m, b, p, levels, rooms):
             raise ValueError("Missing split decisions")
         _, source, routes, scored = layout.resolve(m, b, p["choices"])
         if "parallel_service" in b["split"]:
-            from . import parallel
+            from . import service_zones
 
-            parts = parallel.mapping(rooms, b, p["choices"])
+            parts = service_zones.mapping(rooms, b, p["choices"])
             rooms = [c["zone"] for c in parts]
             if p.get("service_zones") != {r["key"]: r["zone_key"] for r in rooms}:
                 raise ValueError("Changed circuit service zones")

@@ -6,7 +6,7 @@ import json
 import sqlite3
 
 from bsa import workspace
-from bsa.split_system import parallel, rating
+from bsa.split_system import service_zones, rating
 from . import (
     annual,
     coil_steps,
@@ -187,7 +187,7 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True, rate
     equipment, problem = controls.prediction(rooms, selected, b)
     if problem:
         raise ValueError("Radiant trial could not recover selected system. " + problem)
-    rows, settings = parallel.thermal(rooms, equipment, b)
+    rows, settings = service_zones.thermal(rooms, equipment, b)
     by_key = {r["key"]: r for r in rooms}
     chosen = {}
     if rated:

@@ -183,12 +183,12 @@ def load(path, root):
 
 def prediction(rooms, rows, b):
     if "parallel_service" in b.get("split", {}):
-        from bsa.split_system import parallel
+        from bsa.split_system import service_zones
 
         aligned = []
-        for c, t in zip(parallel.mapping(rooms, b, rows), rows, strict=True):
+        for c, t in zip(service_zones.mapping(rooms, b, rows), rows, strict=True):
             scene = {}
-            parallel.bind(scene, c["zone"], c, b)
+            service_zones.bind(scene, c["zone"], c, b)
             duty = scene["circuit_duty"]
             try:
                 product = capacity.choose(duty, b, c["parent"])
@@ -252,9 +252,9 @@ def study(root, m, b, plan, rooms, *, run=None):
             trial["reasons"] = [problem]
             results.append(None)
             return
-        from bsa.split_system import parallel
+        from bsa.split_system import service_zones
 
-        prepared, current = parallel.thermal(rooms, prepared, current)
+        prepared, current = service_zones.thermal(rooms, prepared, current)
         points = rating.estimate(prepared, current)["rooms"]
         if set(points) != {r["key"] for r in rooms}:
             raise ValueError("Verified product pairing needed for control study")

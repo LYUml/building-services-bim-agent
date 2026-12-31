@@ -1,6 +1,8 @@
 """Reduced fan checks at the reopened terminal. Preserve the H balancing resistance."""
 
-from . import layout, reach
+from bsa.air_coverage import coverage
+
+from . import reach
 
 TITLE = "Low fan setting on the installed circuit"
 
@@ -12,7 +14,7 @@ def assess(p, points, source, air, b):
         point = values[key]
         if point is None:
             continue
-        point["coverage"] = layout.coverage(
+        point["coverage"] = coverage(
             p, points, source, [point["t50_m"]], stable=True
         )[0]
         point["reach_review"] = point["coverage"] < limits["minimum_coverage"]

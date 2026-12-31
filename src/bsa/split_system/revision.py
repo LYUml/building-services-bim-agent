@@ -7,22 +7,12 @@ from pathlib import Path
 import re
 
 from bsa import workspace
-from bsa.issue_files import digest
+from bsa.issue_files import digest, locate as load
 from bsa.roomair import design, energy
-from . import hood_allowance, layout, operation_change, outdoor_change, reach, terminals
+from . import hood_allowance, layout, operation_change, outdoor_change
+from .siting import retain as retain
 
 TITLE = "Changes from the previous issue"
-
-
-def load(root, path):
-    resolved = (root / path).resolve()
-    if (
-        not resolved.is_relative_to(root)
-        or not workspace.allowed(resolved)
-        or not resolved.is_file()
-    ):
-        raise ValueError("Missing project evidence " + path)
-    return resolved
 
 
 def read(path):
@@ -126,51 +116,6 @@ def bind_controls(root, decision, files):
                 ("climate.epw", data["weather_sha256"]),
             ):
                 files[load(root, folder + mode + "/" + name)] = expected
-
-
-def retain(prior, zone, slots, scene, windows, b, group):
-    """Recover physical coordinates. A regenerated station index is never an identity."""
-    if prior["zone"]["floor"] != zone["floor"] or prior["zone"]["key"] != zone["key"]:
-        raise ValueError("Source room or level mapping changed")
-    old = prior["slot"]
-    if abs(prior["zone"]["z"] + prior["zone"]["h"] - zone["z"] - zone["h"]) > 0.0002:
-        prior["reason"] = "Installation elevation changed"
-        return
-    hits = [
-        i
-        for i, s in enumerate(slots)
-        if all(math.dist(s[k], old[k]) < 1e-7 for k in ("anchor", "along"))
-    ]
-    if len(hits) != 1:
-        prior["reason"] = "Prior station unavailable or ambiguous"
-        return
-    choice = dict(prior["choice"], mount=hits[0], setback_m=old["setback_m"])
-    try:
-        item = layout.select(zone, b, slots[hits[0]], choice, scene, windows)
-    except ValueError as e:
-        prior["reason"] = str(e)
-        return
-    if not item["ok"]:
-        prior["reason"] = "Prior selection failed room checks"
-        return
-    # A locally dominated candidate may be the best zero-move option.
-    prior["candidate"] = choice
-    group.append(dict(item, retained=True))
-    if any(reach.priority(item)):
-        prior["reason"] = (
-            "Fixed flow review" if reach.misses(item) else "Low fan and filter review"
-        )
-        prior["duty_before"] = item["row"].get("low_duty")
-        for model in terminals.models(b):
-            if model == choice.get("terminal", "TMRA"):
-                continue
-            new = dict(choice, terminal=model)
-            try:
-                alt = layout.select(zone, b, slots[hits[0]], new, scene, windows)
-            except ValueError:
-                continue
-            if alt["ok"] and reach.priority(alt) < reach.priority(item):
-                group.append(dict(alt, terminal_only=True))
 
 
 def plan(m, b, hashes, previous):

@@ -8,6 +8,8 @@ import sqlite3
 
 import numpy as np
 
+from bsa.issue_files import locate
+
 from . import annual
 
 MODES = ("base", "near_rating", "ground", "partition")
@@ -43,10 +45,9 @@ def clock(s):
 
 def prior_states(previous, mode, case, s):
     """Read pre-trace issues from their signed SQL. No changes to the previous issue."""
-    from bsa.split_system.revision import load
 
     root = previous["root"]
-    sql = load(root, f"energy/{mode}/eplusout.sql")
+    sql = locate(root, f"energy/{mode}/eplusout.sql")
     expected = case["sql_sha256"]
     if annual.sha(sql) != expected:
         raise ValueError("Changed previous comfort database " + mode)

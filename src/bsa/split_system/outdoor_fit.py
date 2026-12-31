@@ -105,11 +105,11 @@ def compatible(item, entries, air):
 def check(m, b, chosen, *, prior=None):
     regions = m["zones"]
     if "parallel_service" in b["split"]:
-        from . import parallel
+        from . import service_zones
 
         regions = [
             p["zone"]
-            for p in parallel.mapping(regions, b, [v["choice"] for v in chosen])
+            for p in service_zones.mapping(regions, b, [v["choice"] for v in chosen])
         ]
     rows = [v["row"] for v in chosen]
     routes = {v["row"]["key"]: v["route"] for v in chosen}

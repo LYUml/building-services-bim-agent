@@ -183,9 +183,9 @@ def evaluate(model, brief, report):
     """Report load and outdoor flow even when the requested split route cannot fit."""
     record_envelope(model, report)
     design.validate(brief)
-    from . import parallel
+    from . import service_zones
 
-    multi = parallel.policy(brief)
+    multi = service_zones.policy(brief)
     failures = report["issues"]
     counts = Counter()
     for z in model["zones"]:

@@ -2,7 +2,7 @@
 
 import math
 import shapely as sh
-from bsa.roomair.native import loops
+from bsa.roomair.architecture import loops
 from .geometry import at
 from .sleeve_envelope import reservation, sleeve
 from . import transit
