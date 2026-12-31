@@ -8,15 +8,6 @@ def get_provider(id):
     if id=='fluids.native-stub-friction':
         from . import stub_friction
         return stub_friction
-    if id=='ifcopenshell.polygon-spaces':
-        from . import ifc_polygon_spaces
-        return ifc_polygon_spaces
-    if id=='moosas.ifc-room-recognition':
-        from . import moosas_ifc_recognition
-        return moosas_ifc_recognition
-    if id=='moosas.surface-room-recognition':
-        from . import moosas_recognition
-        return moosas_recognition
     if id=='bsa.classified-air-allocation':
         from . import air_allocation
         return air_allocation
@@ -47,10 +38,22 @@ def get_provider(id):
     if id=='ifcopenshell.bim-authoring':
         from . import ifc_authoring
         return ifc_authoring
-    if id=='ifcopenshell.box-spaces':
+    from .. import spatial_results
+
+    contract = spatial_results.CONTRACTS.get(id)
+    if contract is spatial_results.ifc_boxes:
         from . import ifc_boxes
         return ifc_boxes
-    if id=='moosas.box-space-exchange':
+    if contract is spatial_results.ifc_polygon_spaces:
+        from . import ifc_polygon_spaces
+        return ifc_polygon_spaces
+    if contract is spatial_results.moosas_exchange:
         from . import moosas_exchange
         return moosas_exchange
+    if contract is spatial_results.moosas_ifc_recognition:
+        from . import moosas_ifc_recognition
+        return moosas_ifc_recognition
+    if contract is spatial_results.moosas_recognition:
+        from . import moosas_recognition
+        return moosas_recognition
     raise ValueError('Unknown registered module provider: '+str(id))

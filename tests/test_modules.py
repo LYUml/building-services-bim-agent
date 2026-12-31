@@ -151,6 +151,7 @@ class ModuleContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_plan(plan)
 
     def test_workflow_thermal_inherits_and_simulation_waits_for_real_engine(self):
+        from bsa import module_thermal, spatial_thermal_input
         from bsa.workflow import execute,verify,validate_plan
         plan=self.workflow_plan();data=json.loads(plan.read_text())
         (self.root/'thermal.json').write_bytes((ROOT/'examples/thermal-ifc/project.json').read_bytes())
@@ -165,6 +166,15 @@ class ModuleContractTests(unittest.TestCase):
         bound=json.loads((self.root/'thermal-run/thermal/bound-project.json').read_text())
         self.assertEqual(bound['building']['spaces'][0]['size_m'],[2,3,4])
         self.assertFalse((self.root/'thermal-run/annual').exists())
+        method = Path(spatial_thermal_input.__file__).resolve()
+        for key in ('inputs', 'runtime_inputs'):
+            self.assertEqual(result[key][str(method)], digest(method))
+        receipt = self.root/'thermal-run/thermal/inheritance.json'
+        changed = json.loads(receipt.read_bytes())
+        self.assertEqual(changed['inputs'].pop(str(method)), digest(method))
+        receipt.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError, 'method inventory'):
+            module_thermal.verify(receipt.parent)
         data['tasks'][2]['project']='thermal.json';plan.write_text(json.dumps(data))
         with self.assertRaises(ValueError):validate_plan(plan)
 

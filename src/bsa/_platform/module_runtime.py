@@ -21,10 +21,12 @@ def runtime_methods():
 
 
 def method_paths(provider):
-    schemas = ("bsa.module-request/1", "bsa.module-result/1", provider.PAYLOAD)
+    evidence = getattr(provider, "EVIDENCE", provider)
+    schemas = ("bsa.module-request/1", "bsa.module-result/1", evidence.PAYLOAD)
     return [
         *runtime_methods(),
-        Path(provider.__file__),
+        Path(evidence.__file__),
+        *(module_source(name) for name in getattr(evidence, "EVIDENCE_METHODS", ())),
         *(ROOT / "contracts/modules" / module_contract.SCHEMAS[schema] for schema in schemas),
     ]
 

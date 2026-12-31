@@ -138,7 +138,7 @@ def check_module_thermal_project(task: dict, context: ValidationContext) -> None
     if set(mapping) != {"source", "spaces", "north_axis_deg"}:
         raise ProjectError("Thermal module mapping cannot bind native equipment")
     validate_contract(read_json(project), mapping)
-    inputs.add(module_source("module_thermal.py"))
+    inputs.update(module_source(name) for name in ("module_thermal.py", "spatial_thermal_input.py"))
 
 
 def check_provider_inputs(task: dict, context: ValidationContext) -> None:
