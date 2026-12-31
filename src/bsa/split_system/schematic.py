@@ -3,7 +3,7 @@
 from math import ceil
 
 from bsa.plant.bank_schematic import arrow
-from bsa.plant.bank_sheet import Page
+from bsa.plant.sheet_template import Page
 from bsa.roomair.sheet import source_note
 
 from .air_paths import register

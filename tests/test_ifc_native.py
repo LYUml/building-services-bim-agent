@@ -103,7 +103,7 @@ class NativeDiagramTests(unittest.TestCase):
             path=root/'plan.json';path.write_text(json.dumps(plan))
             _,inputs=validate_plan(path)
             for name in ('ifc_native.py', 'native_cad.py', 'cad_intake.py', 'cad_overlay.py',
-                         'cad_sheet.py', 'pdf_geometry.py'):
+                         'cad_path_checks.py', 'cad_sheet.py', 'pdf_geometry.py'):
                 self.assertIn(module_source(name), inputs)
             with patch('bsa.ifc_native.run',return_value=dict(native_reopen_pass=True,plot=dict(pdf_reference_pass=True))) as native:
                 result=execute(path,root/'run',autocad=engine)

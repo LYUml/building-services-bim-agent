@@ -2,7 +2,7 @@
 import heapq
 import itertools
 import math
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 EPS = 1e-10
 MAX_NODES = 20000

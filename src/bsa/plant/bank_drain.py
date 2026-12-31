@@ -119,7 +119,7 @@ def sheets(live):
 
 
 def sheet(m, level, measured, *, index):
-    from .bank_sheet import Page
+    from .sheet_template import Page
 
     lines = list(measured["condensate"]["lines"].items())[index : index + 12]
     width = max(v["run_m"] + 0.26 for _, v in lines)

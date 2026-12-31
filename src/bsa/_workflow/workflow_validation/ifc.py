@@ -83,7 +83,9 @@ def check_ifc_source(task: dict, context: ValidationContext) -> None:
         inputs.add(settings)
         validate_settings(read_json(settings))
         inputs.update(
-            module_source(name) for name in ("ifc_views.py", "ifc_drawing.py", "ifc_native.py", "cad_overlay.py")
+            module_source(name) for name in (
+                "ifc_views.py", "ifc_drawing.py", "ifc_native.py", "cad_overlay.py", "cad_path_checks.py"
+            )
         )
         if read_json(settings).get("annotation_mode") == "keyed-schedule":
             inputs.update(module_source(name) for name in ("view_tags.py", "route_annotations.py"))
@@ -132,6 +134,7 @@ def check_ifc_views_native(task: dict, context: ValidationContext) -> None:
             "native_cad.py",
             "cad_intake.py",
             "cad_overlay.py",
+            "cad_path_checks.py",
             "cad_sheet.py",
             "pdf_geometry.py",
         )
@@ -179,8 +182,10 @@ def check_ifc_native(task: dict, context: ValidationContext) -> None:
     prior = context.prior
     inputs.update(
         module_source(name)
-        for name in ("ifc_native.py", "native_cad.py", "cad_intake.py", "cad_overlay.py", "cad_sheet.py",
-                     "pdf_geometry.py")
+        for name in (
+            "ifc_native.py", "native_cad.py", "cad_intake.py", "cad_overlay.py",
+            "cad_path_checks.py", "cad_sheet.py", "pdf_geometry.py",
+        )
     )
     from ..ifc_native import validate_settings
 

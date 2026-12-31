@@ -11,6 +11,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RouteDrawingBoundaries(unittest.TestCase):
+    def test_general_drawing_checks_do_not_load_electrical_rules(self):
+        probe = """
+import sys
+sys.path.insert(0, 'src')
+from bsa import cad_path_checks, cad_text_layout, cad_intake, cad_sheet, native_cad, route_annotations
+from bsa import drawing_document, drawing_layout, drawing_labels, drawing_plot
+assert 'bsa.engine' not in sys.modules and 'bsa.cad_overlay' not in sys.modules
+assert drawing_document.equivalent is drawing_layout.equivalent is cad_path_checks.equivalent
+methods = drawing_document.methods()
+assert 'cad_path_checks.py' in methods and 'cad_overlay.py' not in methods
+"""
+        subprocess.run([sys.executable, "-B", "-c", probe], check=True, cwd=ROOT, timeout=30)
+
+    def test_overlay_snapshot_api_does_not_activate_the_electrical_command(self):
+        probe = """
+import sys
+sys.path.insert(0, 'src')
+from bsa import cad_overlay, cad_path_checks
+assert cad_overlay.equivalent is cad_path_checks.equivalent
+assert cad_overlay.equivalent({'points': [[0.0, 3]]}, {'points': [[1e-8, 3.0]]})
+forbidden = {'bsa.engine', 'bsa.native_cad', 'bsa.cad_intake', 'ezdxf', 'numpy'}
+assert forbidden.isdisjoint(sys.modules), sorted(forbidden.intersection(sys.modules))
+"""
+        subprocess.run([sys.executable, "-I", "-S", "-B", "-c", probe], check=True, cwd=ROOT, timeout=30)
+
     def test_geometry_and_readback_load_without_hosts_or_writers(self):
         # A fresh interpreter keeps prior test imports from concealing eager SDK work.
         probe = """

@@ -10,7 +10,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 DEFAULT_EXE = Path("C:/Program Files/Autodesk/AutoCAD 2027/accoreconsole.exe")
 

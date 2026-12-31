@@ -2,7 +2,8 @@
 
 from collections import defaultdict, deque
 
-from . import bank_sheet, duct_cluster
+from . import duct_cluster
+from .sheet_template import Page
 from .bank_schematic import arrow
 
 SIDES = {
@@ -216,7 +217,7 @@ def drawings(plan, receipt, cover):
             credit="Path and balancing losses are design targets. Confirm damper authority and terminal measurements during balancing.",
             note="Follow the arrows for airflow. Repeated equipment marks refer to the same device. See M-601 onwards for straight runs.",
         )
-        page = bank_sheet.Page(
+        page = Page(
             meta,
             name,
             "Air distribution    /    System schematic",

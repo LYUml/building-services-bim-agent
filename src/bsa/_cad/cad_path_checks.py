@@ -3,9 +3,24 @@
 import math
 from pathlib import Path
 
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 TOL = 1e-8
+
+
+def equivalent(a, b):
+    """Compare saved CAD values in order, allowing only the established numeric roundoff."""
+    if isinstance(a, dict):
+        return isinstance(b, dict) and a.keys() == b.keys() and all(
+            equivalent(value, b[key]) for key, value in a.items()
+        )
+    if isinstance(a, list):
+        return isinstance(b, list) and len(a) == len(b) and all(
+            equivalent(x, y) for x, y in zip(a, b)
+        )
+    if type(a) in (int, float) and type(b) in (int, float):
+        return math.isclose(a, b, rel_tol=1e-12, abs_tol=TOL)
+    return a == b
 
 
 def raw_space_markers(path):

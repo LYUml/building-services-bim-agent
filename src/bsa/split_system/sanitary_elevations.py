@@ -1,7 +1,7 @@
 """Show the survey wall, door envelopes and each new clear opening in elevation."""
 
 from bsa.field import spaces
-from bsa.plant.bank_sheet import Page
+from bsa.plant.sheet_template import Page
 
 
 def rect(p, x, y, w, h, layer):

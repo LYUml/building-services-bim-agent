@@ -11,7 +11,7 @@ from .workspace import allowed
 
 def methods():
     return [Path(m.__file__).resolve() for m in (tags,review,native)] + [
-        Path(__file__).resolve(), module_source("cad_overlay.py")
+        Path(__file__).resolve(), module_source("cad_overlay.py"), module_source("cad_path_checks.py")
     ]
 
 

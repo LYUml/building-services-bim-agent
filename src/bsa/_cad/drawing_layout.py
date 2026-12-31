@@ -8,7 +8,7 @@ from decimal import Decimal, ROUND_FLOOR
 from ezdxf import bbox
 
 from . import drawing_document as drawing, workspace
-from .cad_overlay import equivalent
+from .cad_path_checks import equivalent
 from .source_refs import file_hash as digest
 
 

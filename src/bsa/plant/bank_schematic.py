@@ -2,7 +2,7 @@
 
 from functools import partial
 
-from .bank_sheet import Page
+from .sheet_template import Page
 from .bank_field import summary
 
 WIDTH = 7

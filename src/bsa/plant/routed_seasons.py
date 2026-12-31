@@ -1,6 +1,6 @@
 """Seasonal reset schedule and performance pages from the same issue."""
 
-from . import bank_sheet
+from .sheet_template import Page
 
 
 def drawings(plan, receipt, header):
@@ -53,7 +53,7 @@ def drawings(plan, receipt, header):
         )
     for start in range(0, len(rows), 24):
         name = f"M-{901 + start // 24}"
-        page = bank_sheet.Page(
+        page = Page(
             header,
             name,
             "Air distribution    /    Operating targets",

@@ -4,7 +4,8 @@ import math
 import ezdxf
 import shapely as sh
 
-from . import bank_annotation, bank_sheet, routed_piping, routed_sheets
+from . import bank_annotation, routed_piping, routed_sheets
+from .sheet_template import Page
 from .routed_context import bodies
 
 TYPES = {"L": "Liquid", "G": "Gas", "C": "Condensate"}
@@ -85,7 +86,7 @@ def drawings(plan, receipt):
             credit="Study envelopes. Confirm actual connection points, pipe selection, service clearances and supports.",
             plan_note="Check outdoor air paths, refrigerant charge, trap, air break and downstream drainage on site.",
         )
-        page = bank_sheet.Page(
+        page = Page(
             meta,
             name,
             "Plant connections    /    " + tag,

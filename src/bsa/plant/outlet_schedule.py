@@ -1,6 +1,6 @@
 """Print the same outlet states in the performance report and native CAD."""
 
-from . import bank_sheet
+from .sheet_template import Page
 
 
 HEAD = [
@@ -100,7 +100,7 @@ def drawings(plan, receipt, cover, index):
         if index >= 800:
             raise ValueError("Split the fan and outlet schedules by building")
         name = "M-" + str(index)
-        page = bank_sheet.Page(
+        page = Page(
             header, name, "Air distribution    /    " + TITLE, 1, [0, 0], register=True
         )
         page.text(14, 512, limits(rule), 4, True)

@@ -1,6 +1,6 @@
 """Equipment sizing in L/h, separate from estimated production and site evidence."""
 
-from . import bank_sheet
+from .sheet_template import Page
 
 
 def pages(data):
@@ -37,7 +37,7 @@ def drawings(data):
         note="Confirm trap, air break, icing protection and downstream waste connection before installation.",
     )
     for i, branches in enumerate(pages(data)):
-        page = bank_sheet.Page(
+        page = Page(
             header,
             "M-%03d" % (710 + i),
             "Condensate drainage and sizing flows",

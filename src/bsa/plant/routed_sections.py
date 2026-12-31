@@ -7,7 +7,8 @@ host face. The wall continues above and below the displayed cut.
 import math
 import ezdxf
 
-from . import bank_sheet, routed_sheets
+from . import routed_sheets
+from .sheet_template import Page
 
 
 def rows(plan, receipt):
@@ -231,7 +232,7 @@ def drawings(plan, receipt, cover):
             credit="Section along pipe axis. Air break shown as a proposed envelope. Provide a trapped outlet and confirm downstream drainage.",
             plan_note="Service band only. Confirm structure, waterproofing, fire stopping and supports before drilling.",
         )
-        page = bank_sheet.Page(
+        page = Page(
             meta, name, "Condensate    /    Installation sections", scale, (0, 0)
         )
         for layer, color, weight in [

@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 import ezdxf
-from bsa.cad_overlay import run,snapshot,reconcile,validate_settings
+from bsa import module_source
+from bsa.cad_overlay import equivalent,run,snapshot,reconcile,validate_settings
 from bsa.cli import digest
 from bsa.engine import ProjectError
 from bsa.native_cad import DEFAULT_EXE
@@ -28,6 +29,25 @@ def inputs(root):
 
 
 class CADOverlayTests(unittest.TestCase):
+    def test_saved_value_roundoff_keeps_order_and_structure(self):
+        self.assertTrue(equivalent({"a": [0, 1e8]}, {"a": [1e-8, 1e8 + 5e-5]}))
+        self.assertFalse(equivalent([0], [1.01e-8]))
+        self.assertFalse(equivalent([1e8], [1e8 + 2e-4]))
+        self.assertFalse(equivalent({"a": [0, 1]}, {"a": [1, 0]}))
+        self.assertFalse(equivalent({"a": [0]}, {"b": [0]}))
+        self.assertFalse(equivalent({"a": [0]}, {"a": [0, 0]}))
+
+    def test_electrical_overlay_still_checks_the_project_before_writing(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "runs") as folder:
+            root = Path(folder)
+            args = inputs(root)
+            project = json.loads(args[0].read_text())
+            project["circuits"][0]["phase"] = "invalid"
+            args[0].write_text(json.dumps(project))
+            with self.assertRaisesRegex(ProjectError, "phase must be L1/L2/L3"):
+                run(*args, root / "rejected")
+            self.assertFalse((root / "rejected").exists())
+
     def test_mm_base_preserved_three_devices_and_tamper_detected(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'runs') as folder:
             root=Path(folder);args=inputs(root);original=snapshot(ezdxf.readfile(args[1]));before=digest(args[1])
@@ -71,9 +91,17 @@ class CADOverlayTests(unittest.TestCase):
             path=root/'plan.json';path.write_text(json.dumps(plan));report=execute(path,root/'run')
             self.assertEqual(report['tasks']['overlay']['status'],'pass')
             self.assertTrue(verify(root/'run')['integrity_pass'])
+            for name in ("cad_overlay.py", "cad_path_checks.py", "cad_intake.py", "native_cad.py",
+                         "engine.py", "project_inputs.py", "source_refs.py"):
+                method = module_source(name)
+                self.assertEqual(report["inputs"][str(method)], digest(method))
             for name in ('project.json','base.dxf','selection.json','settings.json'):self.assertIn(str((root/name).resolve()),report['inputs'])
             (root/'sheet.json').write_text('{}');task['sheet']='sheet.json';path.write_text(json.dumps(plan))
             pending=execute(path,root/'pending')
+            for name in ("cad_sheet.py", "cad_text_layout.py", "pdf_geometry.py"):
+                method = module_source(name)
+                self.assertNotIn(str(method), report["inputs"])
+                self.assertEqual(pending["inputs"][str(method)], digest(method))
             self.assertEqual(pending['tasks']['overlay']['status'],'pending')
             self.assertFalse(pending['design_accepted'])
 

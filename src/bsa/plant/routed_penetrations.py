@@ -4,7 +4,7 @@ from collections import Counter
 
 import ezdxf
 import math
-from . import bank_sheet
+from .sheet_template import Page
 
 
 def groups(plan):
@@ -88,7 +88,7 @@ def drawings(plan, cover):
         standard = dict(
             cover, plan_units="Opening dimensions and survey coordinates in mm"
         )
-        page = bank_sheet.Page(
+        page = Page(
             standard,
             name,
             "Air distribution    /    Proposed wall openings",

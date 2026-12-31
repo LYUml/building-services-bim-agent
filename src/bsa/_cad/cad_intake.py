@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import shutil
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .native_cad import DEFAULT_EXE, execute, lisp_string
 
 METRES_PER_UNIT={1:0.0254,2:0.3048,4:0.001,5:0.01,6:1.0}

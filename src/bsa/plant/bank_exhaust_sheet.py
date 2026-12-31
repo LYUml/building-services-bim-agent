@@ -8,7 +8,7 @@ import shapely as sh
 
 from bsa.field import spaces
 from . import bank_annotation
-from .bank_sheet import Page
+from .sheet_template import Page
 from .bank_space import solids
 from .bank_schematic import arrow
 

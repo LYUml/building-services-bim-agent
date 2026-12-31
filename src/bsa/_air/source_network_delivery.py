@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import ezdxf
 from . import source_network_drawing as drawing,source_network_analysis as analysis,ifc_native as native
-from . import cad_overlay,cad_sheet,cad_intake,native_cad
+from . import cad_overlay,cad_path_checks,cad_sheet,cad_intake,native_cad
 from . import circular_geometry,mesh_projection
 from .source_refs import file_hash as digest
 from .workspace import allowed
@@ -57,7 +57,8 @@ def compose(folder,scale=None):
 
 
 def methods():
-    return [Path(m.__file__).resolve() for m in (analysis,native,cad_overlay,cad_sheet,cad_intake,native_cad,circular_geometry)]+[Path(__file__).resolve(),*drawing.methods()]
+    modules = (analysis, native, cad_overlay, cad_path_checks, cad_sheet, cad_intake, native_cad, circular_geometry)
+    return [Path(m.__file__).resolve() for m in modules] + [Path(__file__).resolve(), *drawing.methods()]
 
 
 def _check_rings(parts, handles, saved):

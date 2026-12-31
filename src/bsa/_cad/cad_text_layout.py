@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from .cad_path_checks import enters
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 
 def text_box(entity):

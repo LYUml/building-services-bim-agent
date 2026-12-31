@@ -3,6 +3,7 @@
 import shapely as sh
 from bsa.field import spaces
 from bsa.plant import bank_annotation, bank_exhaust_sheet, bank_sheet, bank_space
+from bsa.plant.sheet_template import Page
 from . import sanitary_sheets
 
 TITLE = "Dedicated outdoor supply and exhaust"
@@ -100,7 +101,7 @@ def sheets(m, level, vent):
         raise ValueError("Separate the ventilation plan into smaller viewports")
     result = {}
     for tag, subset in groups(vent):
-        page = bank_sheet.Page(
+        page = Page(
             m,
             tag,
             "01    " + TITLE,

@@ -4,6 +4,7 @@ from pathlib import Path
 from bsa import drawing_document, revit_services
 from bsa.source_refs import file_hash
 from . import bank_sheet
+from .sheet_template import Page
 
 SIDES = {"S": "Supply", "E": "Extract"}
 
@@ -75,7 +76,7 @@ def drawings(data):
             source="Reopened model    /    RVT    " + data["model_sha256"][:20],
             credit="Design duties    /    " + data["design_sha256"][:20],
         )
-        page = bank_sheet.Page(
+        page = Page(
             header, "M-%03d" % (610 + index), title, 1, (0, 0), register=True
         )
 

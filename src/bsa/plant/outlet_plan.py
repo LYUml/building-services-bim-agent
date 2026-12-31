@@ -4,7 +4,8 @@ import math
 
 import shapely as sh
 
-from . import bank_sheet, room_outlets, room_trees
+from . import room_outlets, room_trees
+from .sheet_template import Page
 
 
 def limits(study):
@@ -256,7 +257,7 @@ def drawings(plan, cover):
             caption = (
                 "Supply coverage    /    " + plan["storey_names"][plan["storeys"][i]]
             )
-            page = bank_sheet.Page(
+            page = Page(
                 header,
                 name,
                 caption,

@@ -4,7 +4,8 @@ import math
 import ezdxf
 import shapely as sh
 
-from . import bank_annotation, bank_sheet, ceiling_reserve
+from . import bank_annotation, ceiling_reserve
+from .sheet_template import Page
 from .air_tables import terminal_branches
 from .bank_schematic import arrow
 from .routed_context import bodies
@@ -252,7 +253,7 @@ def floor(plan, receipt, index, name, *, side=False, fill=False):
     )
     if not scale:
         raise ValueError("Use smaller coordinated plan areas")
-    page = bank_sheet.Page(
+    page = Page(
         cover(plan),
         name,
         "Air distribution    /    " + plan["storey_names"][plan["storeys"][index]],
@@ -610,7 +611,7 @@ def drawings(plan, receipt):
         )
     for i, (schedule, critical) in enumerate(register_pages(rows, summary)):
         name = "M-" + str(601 + i)
-        page = bank_sheet.Page(
+        page = Page(
             cover(plan, register=True),
             name,
             "Air distribution    /    Duct schedule",
@@ -739,7 +740,7 @@ def ceiling_schedules(plan):
             header["note"] = (
                 "IFC ceiling surfaces restrict service height. Depth denotes excluded space. Confirm thickness, supports and insulation."
             )
-        page = bank_sheet.Page(
+        page = Page(
             header,
             name,
             "Ceiling coordination    /    Overhead exclusions",
@@ -807,7 +808,7 @@ def fan_schedules(plan, receipt):
         header["units"] = (
             "Air in m3/h    /    Total pressure in Pa    /    Electrical input in W"
         )
-        page = bank_sheet.Page(
+        page = Page(
             header,
             name,
             "Air distribution    /    Fan schedule",

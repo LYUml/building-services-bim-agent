@@ -12,9 +12,9 @@ from pathlib import Path
 
 import ezdxf
 
-from . import drawing_plot, workspace
+from . import drawing_frame, drawing_plot, workspace
 from .cad_intake import export_dwg
-from .cad_overlay import equivalent
+from .cad_path_checks import equivalent
 from .cad_sheet import plot
 from .project_inputs import load_json, parse_json, relative_file, same_json
 from .source_refs import file_hash as digest
@@ -113,7 +113,7 @@ def validate(spec):
     for rows in spec['blocks'].values(): entities(rows, True)
     entities(spec['entities'])
     s = spec['sheet']
-    if set(s) - {'typeface', 'not_to_scale'} != {'paper', 'window', 'scale', 'title', 'number', 'reference_length'}:
+    if set(s) - {'typeface', 'not_to_scale', 'title_block'} != {'paper', 'window', 'scale', 'title', 'number', 'reference_length'}:
         raise ValueError('Explicit sheet paper/window/scale/title/number/reference required')
     if 'typeface' in s and s['typeface'] != 'sans':
         raise ValueError('Unsupported sheet typeface')
@@ -130,6 +130,7 @@ def validate(spec):
         if any(e['kind'] == 'dimension' for e in spec['entities']):
             raise ValueError('NTS cannot relabel measured drawing dimensions')
     text(s['title']);text(s['number'])
+    drawing_frame.check_title_block(spec)
     return spec
 
 
@@ -172,26 +173,7 @@ def editable_content(spec):
 
 def author(spec):
     doc=editable_content(spec)
-    body_style,title_style=('BSA_BODY','BSA_HEADING') if spec['sheet'].get('typeface')=='sans' else ('Standard','Standard')
-    # Model-space frame: paper dimensions converted to explicit model units.
-    s=spec['sheet'];factor=s['scale']*(1 if spec['units']=='mm' else .001)
-    x0,y0,x1,y1=s['window'];margin=5*factor;h=2.5*factor
-    if x1-x0 <= 30*factor or y1-y0 <= 30*factor: raise ValueError('Window too small for sheet frame')
-    doc.layers.new('BSA_DOC_FRAME');doc.layers.new('BSA_DOC_REFERENCE')
-    m=doc.modelspace();m.add_lwpolyline([(x0+margin,y0+margin),(x1-margin,y0+margin),(x1-margin,y1-margin),(x0+margin,y1-margin)],close=True,dxfattribs={'layer':'BSA_DOC_FRAME'})
-    m.add_text(s['title'],dxfattribs={'layer':'BSA_DOC_FRAME','insert':(x0+8*factor,y1-11*factor),'height':h*(1.7 if s.get('typeface') else 1.3),'style':title_style})
-    if s.get('not_to_scale'):
-        caption = s['number'] + ' | NTS'
-        reference = str(s['reference_length']) + ' mm on paper'
-    else:
-        caption = s['number'] + ' | 1:' + str(s['scale']) + ' | ' + spec['units']
-        reference = 'Reference ' + str(s['reference_length']) + ' ' + spec['units']
-    m.add_text(caption,dxfattribs={'layer':'BSA_DOC_FRAME','insert':(x0+8*factor,y0+8*factor),'height':h,'style':title_style})
-    start=(x0+8*factor,y0+16*factor);end=(start[0]+s['reference_length'],start[1])
-    if end[0]>x1-margin: raise ValueError('Plot reference exceeds frame')
-    ref=m.add_line(start,end,dxfattribs={'layer':'BSA_DOC_REFERENCE'})
-    m.add_text(reference,dxfattribs={'layer':'BSA_DOC_FRAME','insert':(start[0],start[1]+2*factor),'height':h if s.get('typeface') else h*.8,'style':body_style})
-    return doc, ref.dxf.handle
+    return doc, drawing_frame.add(doc, spec)
 
 
 def _record(entity):
@@ -255,9 +237,9 @@ def compare_documents(a,b):
 
 def methods():
     return {name:digest(module_source(name)) for name in
-            ('drawing_document.py','drawing_plot.py','plot_coverage.py','pdf_geometry.py',
+            ('drawing_document.py','drawing_frame.py','drawing_plot.py','plot_coverage.py','pdf_geometry.py',
              'drawing_text.py','cad_path_checks.py','project_inputs.py',
-             'cad_sheet.py','cad_intake.py','cad_overlay.py','native_cad.py')}
+             'cad_sheet.py','cad_intake.py','native_cad.py')}
 
 
 def verify(project, output):

@@ -1,5 +1,7 @@
 """Input checks for drawings tasks."""
 
+from bsa import module_source
+
 from ..engine import ProjectError
 from ..workflow_sources import local_path, read_json
 from .context import ValidationContext
@@ -37,8 +39,14 @@ def check_base_overlay(task: dict, context: ValidationContext) -> None:
     for field in ("project", "drawing", "selection", "settings"):
         inputs.add(local_path(root, task.get(field)))
     validate_settings(read_json(local_path(root, task["settings"])))
+    methods = [
+        "cad_overlay.py", "cad_path_checks.py", "cad_intake.py", "native_cad.py",
+        "engine.py", "project_inputs.py", "source_refs.py",
+    ]
     if task.get("sheet"):
         inputs.add(local_path(root, task["sheet"]))
+        methods.extend(("cad_sheet.py", "cad_text_layout.py", "pdf_geometry.py"))
+    inputs.update(module_source(name) for name in methods)
 
 
 def check_native_cad(task: dict, context: ValidationContext) -> None:

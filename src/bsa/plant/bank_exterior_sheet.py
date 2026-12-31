@@ -4,7 +4,7 @@ from functools import partial
 
 import shapely as sh
 from bsa.field import spaces
-from .bank_sheet import Page
+from .sheet_template import Page
 from .bank_space import solids
 
 

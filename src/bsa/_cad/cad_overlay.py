@@ -3,10 +3,8 @@ import argparse
 import json
 import math
 from pathlib import Path
-from .source_refs import file_hash as digest
-from .engine import ProjectError,validate
-from .cad_intake import run as intake,export_dwg,METRES_PER_UNIT
-from .native_cad import execute,lisp_string
+from .cad_path_checks import equivalent
+from .project_inputs import ProjectError
 
 SUPPORTED={'LINE','LWPOLYLINE','CIRCLE','ARC','TEXT','MTEXT','INSERT','POINT'}
 
@@ -58,13 +56,6 @@ def snapshot(doc):
     return records
 
 
-def equivalent(a,b):
-    if isinstance(a,dict):return isinstance(b,dict) and a.keys()==b.keys() and all(equivalent(v,b[k]) for k,v in a.items())
-    if isinstance(a,list):return isinstance(b,list) and len(a)==len(b) and all(equivalent(x,y) for x,y in zip(a,b))
-    if type(a) in (int,float) and type(b) in (int,float):return math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-8)
-    return a==b
-
-
 def reconcile(expected,path):
     import ezdxf
     actual=snapshot(ezdxf.readfile(path))
@@ -86,6 +77,10 @@ def validate_settings(settings):
 
 def run(project,drawing,selection,settings,out,exe=None,sheet=None):
     import ezdxf
+    from .cad_intake import METRES_PER_UNIT, export_dwg, run as intake
+    from .engine import validate
+    from .source_refs import file_hash as digest
+
     project,drawing,selection,settings,out=[Path(p).resolve() for p in (project,drawing,selection,settings,out)]
     sheet=Path(sheet).resolve() if sheet else None
     if sheet and not exe:raise ProjectError('AutoCAD required for fixed-scale sheet')
@@ -115,6 +110,8 @@ def run(project,drawing,selection,settings,out,exe=None,sheet=None):
     reconcile(original,output)
     combined=snapshot(ezdxf.readfile(output));native=False;plot_result=None
     if exe:
+        from .native_cad import execute, lisp_string
+
         dwg=out/'coordinated.dwg';script=out/'save.scr'
         condition=f'(= (strcase (vl-string-translate (chr 92) "/" (strcat (getvar "DWGPREFIX") (getvar "DWGNAME")))) (strcase {lisp_string(output)}))'
         script.write_text(f'(if {condition} (progn (setvar "FILEDIA" 0) (command "_.SAVEAS" "2018" {lisp_string(dwg)})))\n_.QUIT\n_Y\n',encoding='ascii')
