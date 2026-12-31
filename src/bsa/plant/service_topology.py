@@ -67,6 +67,56 @@ def intended(nodes, ducts):
     return result
 
 
+def handler_paths(net):
+    """Build ordered paths from outdoor hoods to each terminal on one air handler.
+
+    Both pressure trees are rooted outside. On the return side the traversal
+    therefore goes against the duct arrow. Recover the indoor legs from port
+    ownership without using the hydraulic solver's list of runs.
+    """
+    nodes, ducts = net["nodes"], net["ducts"]
+    handlers = [key for key, node in nodes.items() if node["kind"] == "AHU"]
+    if len(handlers) != 1:
+        raise ValueError("Expected one air handler in a shared network")
+    unit = handlers[0]
+    weather = {}
+    covered_nodes = {unit}
+    for name, run in ducts.items():
+        a, b = run["a"], run["b"]
+        if a == b or a not in nodes or b not in nodes:
+            raise ValueError("Invalid shared duct endpoints at " + name)
+        service = run["system"]
+        if service not in {"OA", "EA"}:
+            continue
+        hood, handler, side = (a, b, "S") if service == "OA" else (b, a, "E")
+        if (
+            handler != unit
+            or nodes[hood]["kind"] != "hood"
+            or side in weather
+            or hood in covered_nodes
+        ):
+            raise ValueError("Ambiguous shared weather connection at " + name)
+        weather[side] = name
+        covered_nodes.add(hood)
+    if weather.keys() != {"S", "E"}:
+        raise ValueError("Expected intake and discharge hoods for " + unit)
+
+    paths = {}
+    covered_ducts = set()
+    for terminal, route in intended(nodes, ducts).items():
+        side = ducts[route["branch"]]["system"]
+        if side not in weather or route["equipment"] != unit:
+            raise ValueError("Wrong shared air connection at " + terminal)
+        chain = route["owners"]
+        runs = [weather[side], *reversed(chain[1::2])]
+        paths[terminal] = side, runs
+        covered_nodes.update(chain[::2])
+        covered_ducts.update(runs)
+    if covered_nodes != nodes.keys() or covered_ducts != ducts.keys():
+        raise ValueError("Unassigned nodes or ducts in shared air network " + unit)
+    return paths
+
+
 def members(source, unit, issued=None):
     """Identify local circuits, ducts and nodes, including any paired outdoor units."""
     circuits = {k: r for k, r in source["circuits"].items() if r["unit"] == unit}

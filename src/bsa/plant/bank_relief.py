@@ -4,6 +4,7 @@ from copy import deepcopy
 import math
 
 from bsa.field import spaces
+from . import bank_changes, bank_prediction
 from . import bank_filter, bank_graph, bank_rooms, bank_space, banks, pressure
 
 NAME = "resize"
@@ -204,10 +205,8 @@ def compare(m, b, parent, candidates, results, attempts, test, basis, *, bounded
     )
     effect = review(results[parent], result)
     if basis:
-        from . import bank_response, bank_revision
-
-        state = bank_response.predicted(m, option, result, b)
-        checked = bank_revision.compare(
+        state = bank_prediction.predicted(m, option, result, b)
+        checked = bank_changes.compare(
             basis["previous_issue_sha256"], basis["previous"], state
         )
         effect["regressions"] = checked["review"]

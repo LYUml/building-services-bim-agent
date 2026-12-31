@@ -1,27 +1,9 @@
 """Bounded trials after a changed load degrades an otherwise qualified floor."""
 
 from copy import deepcopy
-from . import banks, gravity_branch, bank_season, bank_revision, bank_exhaust, bank_space
 
-
-def predicted(model, plan, result, b):
-    """Compare all planned services before committing to a native issue."""
-    state = dict(
-        banks=plan["banks"],
-        annual=result,
-        openings=len(bank_space.openings(plan)),
-    )
-    if "separate_exhaust" in plan:
-        state["separate_exhaust"] = plan["separate_exhaust"]
-        bank_exhaust.reconcile(state)
-    if "condensate" in plan:
-        state["condensate"] = deepcopy(plan["condensate"])
-        for unit, branch in state["condensate"]["lines"].items():
-            branch.update(pipe="C" + unit, receiver="T" + unit)
-        gravity_branch.compare_annual(state, b)
-    if "heat_rejection" in plan:
-        state["heat_rejection"] = plan["heat_rejection"]
-    return bank_revision.details(model, state)
+from . import bank_changes, bank_season, bank_snapshot, banks
+from .bank_prediction import predicted as predicted
 
 
 def initial_plan(model, b, hashes, basis):
@@ -43,7 +25,7 @@ def initial_plan(model, b, hashes, basis):
             duty = thermal_loads.duty(room, b, central_outdoor=True)
             rooms[guid] = dict(
                 key=room["key"],
-                requirements=bank_revision.requirements(
+                requirements=bank_snapshot.requirements(
                     duty, duty["program"]["outdoor_lps"]
                 ),
             )
@@ -164,7 +146,7 @@ def disrupted(model, basis, plan, result, b):
     """Detect an adverse physical change before retrying the same layout with new controls."""
     before = basis["previous"]
     after = predicted(model, plan, result, b)
-    change = bank_revision.compare(basis["previous_issue_sha256"], before, after)
+    change = bank_changes.compare(basis["previous_issue_sha256"], before, after)
     moved = any("unit" in v["changed"] for v in change["effects"].values())
     return moved and any(
         set(item["worse"]).intersection({"available_m", "reach_fraction", "nc_bound"})
@@ -201,7 +183,7 @@ def evaluate(
 
     def screen(name, choice, result):
         state = predicted(model, choice, result, b)
-        comparison = bank_revision.compare(sha, before, state)
+        comparison = bank_changes.compare(sha, before, state)
         item = record["trials"][name] = dict(
             regressions=comparison["review"],
             status=result["status"],

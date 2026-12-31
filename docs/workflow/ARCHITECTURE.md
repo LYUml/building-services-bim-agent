@@ -439,6 +439,29 @@ records matched across seven passage angles, four facade orientations and
 one two-room load change. The isolation tests cover a rotated cabinet
 with one blocked end, a repeated wall and reversed drain flow.
 
+### Shared-air route and change records
+
+`plant.bank_prediction.services` binds trial exhaust and condensate duties to
+a proposed installation. Both trials and returned systems pass through
+`bank_snapshot.details`. It keys rooms by source GUID, checks duty in L/s
+against both sets of terminal branches in m3/h, and recovers the ordered
+physical paths with `service_topology.handler_paths`. The pressure solver
+starts at an outdoor hood. The independent traversal starts at a terminal,
+follows its actual joint and heater connections to the unit, and adds the
+corresponding outdoor leg. The two paths must agree on every duct in order
+and cover the entire network.
+
+`bank_changes.compare` distinguishes changed loads, physical work, control
+changes and effects on retained rooms. The snapshot and change rules run
+with the standard library alone. `bank_revision` retains the public functions,
+prior-issue evidence checks and reporting. Planned routes remain provisional
+until independently confirmed in the delivered model.
+
+The regression includes mixed return air, terminal heat and both together.
+Corrupt paths, disconnected runs, missing terminal assignments and swapped
+hoods are rejected. A three-room annual replay preserved the original
+heating shortfall, room duties and change hold.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

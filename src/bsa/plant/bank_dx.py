@@ -7,6 +7,8 @@ import shapely as sh
 
 from bsa.split_system import sound
 from . import bank_erq, bank_exterior, gravity_branch, service_clearance
+from .bank_changes import dx_effects as effects
+from .bank_snapshot import dx_detail as detail
 from .service_clearance import blocked as blocked
 
 
@@ -386,44 +388,3 @@ def summary(live):
             scope=dx["scope"],
         )
     )
-
-
-def detail(dx):
-    return {
-        k: dict(
-            outdoor=v["outdoor"],
-            model=v["unit"]["model"],
-            valve=v["unit"]["valve"],
-            position_m=[round(x, 5) for x in v["xyz"]],
-            gas_od_mm=v["unit"]["gas_mm"],
-            liquid_od_mm=v["unit"]["liquid_mm"],
-            run_m=round(v["inventory"]["external_m"], 5),
-            charge_kg=v["inventory"]["study_total_kg"],
-            solver_limits_kw_th=v["unit"]["solver_limits_kw_th"],
-            taps_m=[
-                [round(n, 5) for n in v["lines"][side]["start"]] for side in ("G", "L")
-            ],
-        )
-        for k, v in dx["pairs"].items()
-    }
-
-
-def effects(previous, current):
-    old = previous.get("pairs", {})
-    new = current.get("pairs", {})
-    if old and not new or new and new.keys() != current["units"].keys():
-        raise ValueError("Incomplete DX pairs on changed floor")
-    return {
-        k: (
-            "Removed"
-            if k not in new
-            else "Added"
-            if k not in old
-            else "Reselected"
-            if new[k]["model"] != old[k]["model"] or new[k]["valve"] != old[k]["valve"]
-            else "Revised"
-            if new[k] != old[k]
-            else "Retained"
-        )
-        for k in sorted(set(old) | set(new))
-    }

@@ -145,7 +145,7 @@ def test_never_buy_energy_savings_by_harming_an_unchanged_room(
             else [{"guid": "Q"}]
         )
 
-    monkeypatch.setattr(bank_response.bank_revision, "compare", compare)
+    monkeypatch.setattr("bsa.plant.bank_changes.compare", compare)
 
     def test(name, reason, initial, **kw):
         attempts[name] = dict(

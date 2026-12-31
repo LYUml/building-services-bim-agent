@@ -196,16 +196,15 @@ def test_capacity_and_peak_use_distinct_units():
         drain.routes(plan["banks"], b, [])
 
 
-def test_trial_carries_revised_drain_not_previous_peak_or_host_capture(monkeypatch):
-    from bsa.plant import bank_response
+def test_trial_carries_revised_drain_not_previous_peak_or_host_capture():
+    from bsa.plant import bank_prediction
 
     _, plan, b, _ = example()
     plan["banks"][0]["cuts"] = []
     b["shared_air"]["condensate"]["density_kg_m3"] = 990
     original = deepcopy(plan)
-    monkeypatch.setattr(bank_response.bank_revision, "details", lambda m, x: x)
     annual = dict(systems=dict(AHNE=dict(peak_drain_kg_h=9.9, drain_kg=780)))
-    state = bank_response.predicted({}, plan, annual, b)
+    state = bank_prediction.services(plan, annual, b)
     item = state["condensate"]["lines"]["AHNE"]
     assert (item["pipe"], item["receiver"]) == ("CAHNE", "TAHNE")
     assert item["peak_lph"] == pytest.approx(10)
@@ -213,7 +212,7 @@ def test_trial_carries_revised_drain_not_previous_peak_or_host_capture(monkeypat
     assert plan == original
     annual["systems"].clear()
     with pytest.raises(ValueError, match="units differ"):
-        bank_response.predicted({}, plan, annual, b)
+        bank_prediction.services(plan, annual, b)
 
 
 def test_submission_discloses_unmodelled_services():

@@ -16,6 +16,8 @@ COMPONENTS = (
     Boundary("indoor mounting", ("bsa.split_system.mounting", "bsa.split_system.product_data")),
     Boundary("room labels", ("bsa.split_system.room_labels",)),
     Boundary("service topology", ("bsa.plant.service_topology",)),
+    Boundary("handler snapshot", ("bsa.plant.bank_snapshot", "bsa.plant.service_topology")),
+    Boundary("handler changes", ("bsa.plant.bank_changes",)),
     Boundary("design fields", ("bsa.plant.design_fields",)),
     Boundary("passage rules", ("bsa.plant.passage_rules", "bsa.plant.design_fields")),
     Boundary(

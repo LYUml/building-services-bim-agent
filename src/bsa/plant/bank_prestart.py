@@ -11,6 +11,7 @@ import math
 
 import numpy as np
 
+from . import bank_changes, bank_prediction
 from . import bank_history, bank_startup
 from .prestart_control import (
     POLICY as POLICY,
@@ -161,10 +162,8 @@ def compare(m, b, parent, candidates, results, attempts, test, basis, folder):
     if not any(v["duration_h"] for v in stages.values()):
         effect["holds"].append("inactive")
     if basis and not effect["holds"]:
-        from . import bank_response, bank_revision
-
-        state = bank_response.predicted(m, proposal, alt, b)
-        checked = bank_revision.compare(
+        state = bank_prediction.predicted(m, proposal, alt, b)
+        checked = bank_changes.compare(
             basis["previous_issue_sha256"], basis["previous"], state
         )
         effect["regressions"] = checked["review"]

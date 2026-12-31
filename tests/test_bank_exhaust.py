@@ -17,7 +17,7 @@ from bsa.plant import (
     bank_field,
     bank_issue,
     bank_measurements,
-    bank_response,
+    bank_prediction,
     bank_revision,
     bank_rooms,
     bank_space,
@@ -283,7 +283,7 @@ def test_shared_face_probe_and_electric_ledger():
         bank_exhaust.reconcile(bad)
 
 
-def test_predicted_revision_preserves_exhaust_and_still_detects_real_loss(monkeypatch):
+def test_predicted_revision_preserves_exhaust_and_still_detects_real_loss():
     m, b, _ = project()
     plan = banks.plan(m, b, ["x", "y"])
     watts = plan["separate_exhaust"]["clean_w"]
@@ -293,8 +293,7 @@ def test_predicted_revision_preserves_exhaust_and_still_detects_real_loss(monkey
         hvac_kwh=80 + watts,
         separate_fans_kwh=watts,
     )
-    monkeypatch.setattr(bank_revision, "details", lambda model, state: state)
-    predicted = bank_response.predicted(m, plan, annual, b)
+    predicted = bank_prediction.services(plan, annual, b)
     assert predicted["openings"] == 12
     assert predicted["separate_exhaust"] == plan["separate_exhaust"]
     old = dict(

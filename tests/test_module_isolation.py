@@ -89,6 +89,27 @@ class HostFreeTests(unittest.TestCase):
         self.assertAlmostEqual(result["fan_each_w"], 5.76)
         self.assertAlmostEqual(result["sizing_fan_w"], 7.2)
 
+    def test_run_comparison_keeps_duty_units_and_reports_reselection(self):
+        result = isolated(
+            """
+            from bsa.plant import bank_changes, bank_snapshot
+            duty = dict(program=dict(use="test", people=3), cooling_w=1250., heating_w=840.)
+            original = dict(pairs={"A":dict(model="u", valve="v")})
+            revised = dict(units={"A":{}}, pairs={"A":dict(model="u", valve="w")})
+            result = [
+                bank_snapshot.requirements(duty, 12.3456),
+                bank_changes.dx_effects(original, revised),
+            ]
+            """,
+            {"plant", "plant.bank_snapshot", "plant.bank_changes", "plant.service_topology"},
+            stdlib=True,
+        )
+        self.assertEqual(
+            result[0],
+            dict(use="test", people=3, outdoor_lps=12.346, cooling_w=1250., heating_w=840.),
+        )
+        self.assertEqual(result[1], {"A": "Reselected"})
+
     def test_restricted_end_panel_rotates_with_the_selected_cabinet(self):
         result = isolated(
             """

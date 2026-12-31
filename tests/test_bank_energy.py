@@ -107,7 +107,7 @@ def test_bounded_search_uses_the_last_qualified_controls(
         "predicted",
         lambda m, p, r, b: dict(r, rooms={"g": dict(key="P", requirements=2)}),
     )
-    monkeypatch.setattr(bank_response.bank_revision, "compare", compare)
+    monkeypatch.setattr("bsa.plant.bank_changes.compare", compare)
     monkeypatch.setattr(bank_response, "winter_loads", lambda *a: {})
     monkeypatch.setattr(bank_zoning, "assignment", lambda *a: dict(assist=["Q"]))
     monkeypatch.setattr(
