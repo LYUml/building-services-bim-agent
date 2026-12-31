@@ -10,7 +10,7 @@ import math
 
 from bsa.roomair import capacity, design_brief, thermal_loads
 from bsa.unit_selection.capacity import choose
-from . import ifc_connections, ifc_voids, storey_choice
+from . import space_boundaries, storey_choice
 from .sheet_sets import CAPACITY
 from .room_labels import names as names, normal as normal
 
@@ -150,12 +150,12 @@ def classify(data, brief):
     scope = {g: r["use"] for g, r in rows.items() if r["status"] == "selected"}
     if data.get("shading_assemblies"):
         report["shading_assemblies"] = data["shading_assemblies"]
-        for guid in ifc_connections.conflicts(data, scope):
+        for guid in space_boundaries.conflicts(data, scope):
             failures.append(dict(code="shading_interference", guid=guid))
     for guid in scope:
         if "connection_review" in data["rooms"][guid]:
             rows[guid]["connection_review"] = data["rooms"][guid]["connection_review"]
-    for guid, voids in ifc_voids.affected(data, scope).items():
+    for guid, voids in space_boundaries.affected(data, scope).items():
         failures.append(dict(code="unfilled_void", guid=guid, openings=voids))
         rows[guid]["unfilled_voids"] = voids
     for guid in sorted(scope.keys() & data.get("area_review", {}).keys()):

@@ -10,9 +10,8 @@ import math
 import shapely as sh
 
 from bsa.field import spaces
-from . import ifc_faces
+from .space_boundaries import GRID as GRID
 
-GRID = ifc_faces.GRID
 SOURCE = "closed_wall_sections"
 NOTE = "Wall exposure and window assignment inferred from closed sections. Confirm on site. IFC space boundaries were absent."
 

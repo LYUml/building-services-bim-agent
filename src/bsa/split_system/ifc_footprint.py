@@ -15,6 +15,7 @@ import numpy as np
 import shapely as sh
 from shapely import affinity
 
+from .space_boundaries import selected_holds as selected_holds
 from . import ifc_section
 
 GRID = 1e-6
@@ -191,10 +192,6 @@ def space(item, body_settings, curve_settings, quantities, rotation, reviews):
         raise ValueError("Unverified FootPrint and body elevations")
     info.update(source="plan", bottom_m=low, extent_m=high - low)
     return plan, low, high - low, "footprint", item.GlobalId
-
-
-def selected_holds(data, selected):
-    return sorted(data.get("area_review", {}).keys() & set(selected))
 
 
 def height_evidence(space, scale, row):

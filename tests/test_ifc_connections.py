@@ -225,3 +225,135 @@ def test_glazed_fraction_has_physical_bounds(fraction):
     cfg["thermal_openings"]["door_fractions"]["exit"] = fraction
     with pytest.raises(ValueError, match="glazed share"):
         openings.allocation(data, ["east"], cfg)
+
+
+def test_explicit_contact_is_recomputed_once_and_never_loses_its_basis(monkeypatch):
+    from bsa.split_system import space_boundaries
+
+    room, walls, links, lines = perimeter()
+    parts, evidence = connections.verify(room, walls, links, lines)
+    source = dict(
+        wall_boundaries=links,
+        connection_review=dict(evidence, adiabatic_assumption="Common conditioned lobby"),
+    )
+    calls = []
+    original = space_boundaries.partitions
+
+    def count(*args):
+        calls.append(args[0]["id"])
+        return original(*args)
+
+    monkeypatch.setattr(space_boundaries, "partitions", count)
+    assert space_boundaries.physical(room, walls, source) == parts
+    assert calls == [room["id"]]
+    del source["connection_review"]["adiabatic_assumption"]
+    with pytest.raises(ValueError, match="connection evidence"):
+        space_boundaries.physical(room, walls, source)
+    del source["wall_boundaries"]
+    with pytest.raises(ValueError, match="Missing wall"):
+        space_boundaries.physical(room, walls, source)
+
+
+@pytest.fixture
+def assigned_rooms():
+    from bsa.split_system import opening_policy
+
+    data, cfg = glazing()
+    data["ifc_sha256"] = "a" * 64
+    data["rooms"]["west"]["exterior_windows"].append("physical")
+    extra = dict(data["elements"][2], guid="physical", id="w2", h=1.5)
+    data["elements"].append(extra)
+    allocation = openings.allocation(data, data["rooms"], cfg)
+    mapping = opening_policy.Assignments(allocation)
+    model = dict(
+        ifc_sha256=data["ifc_sha256"],
+        scope_ids=["west", "east"],
+        ifc_rooms={k: dict(guid=k) for k in data["rooms"]},
+        thermal_openings=allocation,
+        zones=[],
+    )
+    for name in model["scope_ids"]:
+        visible = [dict(id="window")]
+        if name == "west":
+            visible.append(dict(id="w2", m2=1.5))
+        kept = mapping.windows(name, visible)
+        assert kept == openings.apply(model, dict(id=name), visible)
+        assert visible[0] == {"id": "window"}
+        area = sum(w["m2"] for w in kept)
+        model["zones"].append(
+            dict(id=name, windows=kept, edges=[dict(out=True, glass=area)], glass_m2=area)
+        )
+    return data, model, cfg
+
+
+def test_measured_window_and_assumed_door_glass_stay_distinct(assigned_rooms):
+    from bsa.split_system import ifc_survey, survey_rooms
+
+    data, model, cfg = assigned_rooms
+    assert ifc_survey.verify_glazing is survey_rooms.verify_glazing
+    survey_rooms.verify_glazing(data, model, cfg=cfg)
+    west, east = model["zones"]
+    assert sum(w["m2"] for w in west["windows"] if not w.get("thermal_only")) == 1.5
+    assert east["glass_m2"] == pytest.approx(4.8)
+    assert data["elements"][3]["kind"] == "DOOR"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "missing room", "scope", "duplicate id", "duplicate guid", "source", "wrong room",
+        "foreign window", "unknown transfer", "owner", "fraction", "policy", "face",
+        "double credit", "load area", "face area", "indoor glass", "booked as window",
+        "measured area and totals", "revised reference",
+    ],
+)
+def test_glazing_and_zone_evidence_before_thermal_calculation(assigned_rooms, fault):
+    from bsa.split_system import survey_rooms
+
+    data, model, cfg = assigned_rooms
+    west, east = model["zones"]
+    door = model["thermal_openings"]["exit"]
+    if fault == "missing room":
+        model["zones"].pop()
+    elif fault == "scope":
+        model["scope_ids"].pop()
+    elif fault == "duplicate id":
+        data["elements"].append(dict(data["elements"][0], guid="extra"))
+    elif fault == "duplicate guid":
+        data["elements"].append(dict(data["elements"][0], id="extra"))
+    elif fault == "source":
+        model["ifc_sha256"] = "b" * 64
+    elif fault == "wrong room":
+        model["ifc_rooms"]["east"]["guid"] = "west"
+    elif fault == "foreign window":
+        west["windows"][0]["id"] = "unknown"
+    elif fault == "unknown transfer":
+        door["id"] = "other"
+    elif fault == "owner":
+        door["owner"] = "west"
+    elif fault == "fraction":
+        door["fraction"] *= 0.5
+    elif fault == "policy":
+        cfg["thermal_openings"]["door_fractions"]["exit"] = 1
+    elif fault == "face":
+        east["windows"][0]["north"] += 0.2
+    elif fault == "double credit":
+        west["windows"].append(east["windows"][0])
+    elif fault == "load area":
+        east["glass_m2"] *= 0.5
+    elif fault == "face area":
+        east["edges"][0]["glass"] -= 0.2
+    elif fault == "indoor glass":
+        east["edges"][0]["out"] = False
+    elif fault == "booked as window":
+        east["windows"][0]["thermal_only"] = False
+    elif fault == "measured area and totals":
+        west["windows"][0]["m2"] += 1
+        west["glass_m2"] += 1
+        west["edges"][0]["glass"] += 1
+    elif fault == "revised reference":
+        data["opening_contacts"]["exit"]["opening_m2"] *= 2
+    else:
+        pytest.fail(fault)
+    with pytest.raises(ValueError):
+        survey_rooms.verify_glazing(data, model, cfg=cfg)

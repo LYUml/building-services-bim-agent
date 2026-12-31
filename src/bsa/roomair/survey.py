@@ -3,6 +3,7 @@
 import math
 import shapely as sh
 from bsa.field import spaces
+from bsa.split_system import opening_policy, space_boundaries
 from .room_use import flatten as flatten
 
 
@@ -21,9 +22,7 @@ def envelope(r, occupied, windows, *, physical=None):
         if length < 0.01:
             raise ValueError("Very short wall in " + r["id"])
         if physical is not None:
-            from bsa.split_system.ifc_faces import edges as classified
-
-            edges.extend(classified(a, b, physical))
+            edges.extend(space_boundaries.edges(a, b, physical))
             continue
         n = math.ceil(length / 0.2)
         dx, dy = [v - u for u, v in zip(a, b)]
@@ -66,9 +65,7 @@ def envelope(r, occupied, windows, *, physical=None):
             left = w["m2"]
             for e in sorted(external, key=cost):
                 if w.get("thermal_only"):
-                    from bsa.split_system.ifc_apertures import check_face
-
-                    check_face(w, e, e["length"] * r["h"] * 0.9 - e["glass"])
+                    opening_policy.check_face(w, e, e["length"] * r["h"] * 0.9 - e["glass"])
                 if e["length"] < 0.12:
                     continue
                 extra = min(left, e["length"] * r["h"] * 0.90 - e["glass"])
@@ -76,7 +73,7 @@ def envelope(r, occupied, windows, *, physical=None):
                 left -= extra
                 if left < 1e-7:
                     break
-            if left > 0.0001:
+            if left > opening_policy.AREA_TOLERANCE_M2:
                 raise ValueError("Check facade assignment for " + r["id"])
     return dict(
         edges=edges,
@@ -93,6 +90,7 @@ def prepare(m, b, *, scoped=False):
     scope = set(m["scope_ids"]) if scoped or b.get("split") else None
     if scope is not None and (not scope or len(scope) != len(m["scope_ids"])):
         raise ValueError("List distinct source rooms to retrofit")
+    assignments = opening_policy.Assignments(m.get("thermal_openings", {}))
     floors = spaces.parse(m)
     for floor, els in floors.items():
         occupied = [
@@ -133,28 +131,10 @@ def prepare(m, b, *, scoped=False):
         walls = {e["guid"]: e for e in els if e["kind"] == "WALL" and "guid" in e}
         for r in served:
             wins = [dict(w, center=centres[w["id"]]) for w in exp[r["id"]]["windows"]]
-            if m.get("thermal_openings"):
-                from bsa.split_system import ifc_apertures
-
-                wins = ifc_apertures.apply(m, r, wins)
-            physical = None
             source = m.get("ifc_rooms", {}).get(r["id"], {})
-            if "wall_boundaries" in source:
-                from bsa.split_system.ifc_faces import partitions
-
-                physical = partitions(r, walls, source["wall_boundaries"])
-                if "connection_review" in source:
-                    from bsa.split_system.ifc_connections import verify
-
-                    review = source["connection_review"]
-                    physical, live = verify(
-                        r, walls, source["wall_boundaries"], review["segments"]
-                    )
-                    if (
-                        any(review.get(k) != v for k, v in live.items())
-                        or live["virtual_internal_m"] and not review.get("adiabatic_assumption")
-                    ):
-                        raise ValueError("Check IFC connection evidence for " + r["id"])
+            if m.get("thermal_openings"):
+                wins = assignments.windows(source.get("guid"), wins)
+            physical = space_boundaries.physical(r, walls, source)
             rooms.append(
                 dict(
                     id=r["id"],

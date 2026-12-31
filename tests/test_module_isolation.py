@@ -59,6 +59,39 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_measured_glass_and_wall_contacts_need_only_plan_geometry(self):
+        result = isolated(
+            """
+            import shapely as sh
+            from bsa.roomair.survey import envelope
+            from bsa.split_system import space_boundaries, survey_rooms
+
+            boxes = [(-.2, 0, 0, 3), (0, -.2, 4, 0), (4, 0, 4.2, 3), (0, 3, 4, 3.2)]
+            walls = {str(i): dict(p=sh.box(*v), z=0, h=3, kind="WALL") for i,v in enumerate(boxes)}
+            links = [dict(wall=k, kind="PHYSICAL", boundary="EXTERNAL" if k == "1" else "INTERNAL")
+                     for k in walls]
+            room = dict(id="a", p=sh.box(0, 0, 4, 3), h=3, z=0)
+            faces = space_boundaries.physical(room, walls, dict(wall_boundaries=links))
+            win = dict(id="w", m2=1.5, center=[2, -.1], east=0, north=-1)
+            zone = dict(id="a", **envelope(room, None, [win], physical=faces))
+            data = dict(
+                elements=[dict(id="a", guid="A"), dict(
+                    id="w", guid="W", kind="WINDOW", wkt=sh.box(1.5, -.2, 2.5, 0).wkt, h=1.5,
+                )],
+                rooms={"A": dict(exterior_windows=["W"])},
+            )
+            survey_rooms.verify_glazing(data, dict(zones=[zone], scope_ids=["a"]))
+            result = zone["glass_m2"], zone["facade_m"], sum(e["glass"] for e in zone["edges"])
+            """,
+            {
+                "roomair", "roomair.survey", "roomair.room_use", "roomair.occupancy_schedule",
+                "roomair.outdoor_loads", "unit_selection", "unit_selection.temperatures",
+                "split_system", "split_system.space_boundaries", "split_system.opening_policy",
+                "split_system.survey_rooms", "field", "field.spaces",
+            },
+        )
+        self.assertEqual(result, [1.5, 4, 1.5])
+
     def test_installed_air_choice_and_provisional_heat_need_no_pdf_or_solver(self):
         result = isolated(
             """

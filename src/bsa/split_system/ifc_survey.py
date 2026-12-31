@@ -4,7 +4,6 @@ from collections import Counter
 import json
 import math
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
 
 import ifcopenshell
@@ -17,6 +16,11 @@ from shapely import affinity
 from bsa import workspace
 from bsa.issue_files import digest, save
 from . import ifc_apertures, ifc_connections, ifc_faces, ifc_footprint, ifc_voids, room_scope, storey_choice, wall_cells
+from .survey_rooms import (
+    architecture as architecture,
+    drawing_label as drawing_label,
+    verify_glazing as verify_glazing,
+)
 from .ifc_section import body
 from .intake import intake
 from . import window_heads
@@ -208,79 +212,12 @@ def survey(path, fingerprint):
     return data
 
 
-def verify_glazing(data, model):
-    by_id = {e["id"]: e["guid"] for e in data["elements"]}
-    seen = set()
-    for room in model["zones"]:
-        key = by_id[room["id"]]
-        actual = {by_id[w["id"]] for w in room["windows"]}
-        expected = set(data["rooms"][key]["exterior_windows"])
-        for guid, item in model.get("thermal_openings", {}).items():
-            expected.discard(guid)
-            if item["owner"] == key:
-                expected.add(guid)
-        if not expected or expected != actual or seen.intersection(actual) or len(actual) != len(room["windows"]):
-            raise ValueError("Check external IFC window boundaries for space " + key)
-        seen.update(actual)
-
-
-def drawing_label(value, fallback, length):
-    if not value or len(value) > length or not re.fullmatch(r"[A-Za-z0-9._ /+-]+", value):
-        return fallback
-    return value
-
-
-def architecture(data, brief, scope):
-    cfg = brief["ifc"]
-    if not isinstance(scope, dict) or not scope or set(scope) - data["rooms"].keys():
-        raise ValueError("Select existing IFC space GUIDs")
-    if set(scope.values()) - set(brief["kinds"]):
-        raise ValueError("Unrecognised room use in the brief")
-    if data["pending"]:
-        raise ValueError("Unresolved geometry in the IFC survey")
-    ifc_voids.check_rooms(data, scope)
-    connections = ifc_connections.adopt(data, scope, cfg)
-    if held := ifc_footprint.selected_holds(data, scope):
-        raise ValueError("Check IFC FootPrint and body before sizing " + ", ".join(held))
-    for name, width in (("building", 18), ("source", 80), ("credit", 118)):
-        v = cfg.get(name)
-        if not isinstance(v, str) or not v.strip() or len(v) > width or not v.isprintable():
-            raise ValueError("Check IFC source label " + name)
-    m = dict(
-        building=cfg["building"], site=data["site_guid"], credit=cfg["credit"],
-        source=cfg["source"], units="metres, +X east +Y north +Z up",
-        ifc_sha256=data["ifc_sha256"], building_guid=data["building_guid"],
-        rotation_to_north_deg=data["rotation_to_north_deg"],
-        scope_ids=sorted(data["rooms"][guid]["id"] for guid in scope),
-        elements=[dict(r, kind=scope.get(r["guid"], r["kind"])) for r in data["elements"]],
-    )
-    m["ifc_rooms"] = {}
-    if "facade_context" in data:
-        m["facade_context"] = data["facade_context"]
-    if openings := ifc_apertures.allocation(data, scope, cfg):
-        m["thermal_openings"] = openings
-    if data.get("shading_assemblies"):
-        m["shading_assemblies"] = data["shading_assemblies"]
-    m["ifc_floors"] = {}
-    for guid in scope:
-        r = data["rooms"][guid]
-        m["ifc_rooms"][r["id"]] = dict(
-            guid=guid, number=drawing_label(r["number"], r["id"], 10),
-            windows=r["exterior_windows"],
-            **(dict(connection_review=connections[guid]) if guid in connections else {}),
-            **(dict(boundary_source=r["boundary_source"]) if "boundary_source" in r else {}),
-            **(dict(wall_boundaries=r["wall_boundaries"]) if "wall_boundaries" in r else {}),
-        )
-        m["ifc_floors"][r["floor"]] = drawing_label(r["storey"], r["floor"], 28)
-    return m
-
-
 def assemble(data, brief, scope):
     m = architecture(data, brief, scope)
     if not brief.get("split"):
         raise ValueError("An explicit split retrofit brief is required")
     survey_model = intake(m, brief)
-    verify_glazing(data, survey_model)
+    verify_glazing(data, survey_model, cfg=brief["ifc"])
     return survey_model
 
 

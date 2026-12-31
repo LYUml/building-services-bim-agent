@@ -5,6 +5,10 @@ import shapely as sh
 from shapely import affinity
 
 from bsa.field import spaces
+from .space_boundaries import (
+    affected as affected,
+    check_rooms as check_rooms,
+)
 from . import ifc_enclosures, ifc_section
 
 # Metres. This is a geometric witness for a keep-out, never a fabrication tolerance.
@@ -262,20 +266,3 @@ def flag_rooms(observations, rows, rooms):
                 affected.append(key)
         if affected:
             room["unfilled_voids"] = sorted(affected)
-
-
-def affected(data, scope):
-    return {
-        key: data["rooms"][key]["unfilled_voids"]
-        for key in sorted(set(scope) & data["rooms"].keys())
-        if data["rooms"][key].get("unfilled_voids")
-    }
-
-
-def check_rooms(data, scope):
-    if not data.get("void_review"):
-        return
-    holds = affected(data, scope)
-    if holds:
-        guid, voids = next(iter(holds.items()))
-        raise ValueError("Confirm unfilled wall void " + voids[0] + " at room " + guid)

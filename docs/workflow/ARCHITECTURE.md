@@ -599,6 +599,31 @@ Both the trial records and the table callbacks run with the standard library
 alone. Neither can import a solver or PDF library through an intermediate
 module. A passed numerical comparison still carries its installation hold.
 
+### Room geometry after host readback
+
+`split_system.ifc_survey.survey` reads the source file. The geometry and
+thermal checks below work on its metric records. They require Shapely and
+the Python standard library. The original IFC imports remain available.
+
+- `split_system.space_boundaries` checks physical wall segments, virtual
+  contacts, returns, exclusions and storey-specific holds. Explicit surfaces
+  and ordinary physical links each go through a single partition check.
+- `split_system.opening_policy` indexes approved glazing assignments once per
+  model. A glazed door stays a door. Its assumed glazed share affects the
+  thermal model only.
+- `split_system.survey_rooms` binds the room list, element identities and
+  glazing to the source and project decision. It checks the measured window
+  area, heat-load total and outdoor edge allocation. The latter uses the
+  existing unallocated-area tolerance of 0.0001 square metres per opening.
+- `roomair.survey` prepares the same rings and load inputs for split systems
+  and shared air. Hosts must supply the actual geometry and identity evidence
+  required by the selected workflow.
+
+The IFC reader records even an explicit zero-degree section rotation. A cut at
+zero keeps its identifiers, geometry and door incidence. A missing true north
+still stops intake. A wall enclosure without a declared room remains a review
+item until its use and vertical limits are established.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

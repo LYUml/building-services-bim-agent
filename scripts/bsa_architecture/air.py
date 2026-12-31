@@ -38,6 +38,11 @@ WATER_TRIALS = (
     "bsa.roomair.radiant_trials", "bsa.roomair.control_checks", "bsa.roomair.simulation_time",
 )
 
+BOUNDARY_GEOMETRY = ("bsa.split_system.space_boundaries", "bsa.split_system.opening_policy")
+ROOM_GEOMETRY = (
+    "bsa.roomair.survey", "bsa.field.spaces", *BOUNDARY_GEOMETRY, *ROOM_LOADS[1:],
+)
+
 COMPONENTS = (
     Boundary(
         "pair selection",
@@ -51,6 +56,14 @@ COMPONENTS = (
     ),
     Boundary("indoor mounting", ("bsa.split_system.mounting", "bsa.split_system.product_data")),
     Boundary("room labels", ("bsa.split_system.room_labels",)),
+    Boundary("room geometry", ROOM_GEOMETRY, ("shapely",)),
+    Boundary("wall contacts", ("bsa.split_system.space_boundaries",), ("shapely",)),
+    Boundary("thermal openings", ("bsa.split_system.opening_policy",), ("shapely",)),
+    Boundary(
+        "surveyed room records",
+        ("bsa.split_system.survey_rooms", "bsa.field.spaces", *BOUNDARY_GEOMETRY),
+        ("shapely",),
+    ),
     Boundary("room boundaries", ("bsa.roomair.room_boundaries",), ("shapely",)),
     Boundary("service capture", ("bsa.plant.service_capture", "bsa.project_inputs")),
     Boundary(
