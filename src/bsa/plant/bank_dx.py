@@ -303,7 +303,7 @@ def install(a, plan):
 def review(m, b, live_banks, plan, items, *, separate=None):
     """After the physical port trace, rebuild both services and receiver levels."""
     from copy import deepcopy
-    from bsa.split_system.audit import compare
+    from .pipe_receipt import compare
 
     air = b["shared_air"]
     cfg = air["heat_rejection"]

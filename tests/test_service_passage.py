@@ -212,7 +212,7 @@ def test_invalid_transit_rejected_at_brief_intake():
 def test_neighbour_movement_requires_a_possible_path_and_a_full_recheck(
     monkeypatch, local_block
 ):
-    from bsa.plant import room_layout
+    from bsa.plant import room_candidate
 
     _, rooms, walls, _, _ = route()
     spec = {"plant": {"S": {"transit": {"rooms": ["Q"]}}}}
@@ -233,9 +233,9 @@ def test_neighbour_movement_requires_a_possible_path_and_a_full_recheck(
             raise ValueError(next(iter(rec["plant_holds"])))
         return {"nodes": {"unverified": {}}}
 
-    monkeypatch.setattr(room_layout, "local", local)
+    monkeypatch.setattr(room_candidate, "local", local)
     monkeypatch.setattr(
-        "bsa.plant.room_reselection.members", lambda *args: (set(), set(), set())
+        "bsa.plant.service_topology.members", lambda *args: (set(), set(), set())
     )
     reason = "Drain crosses return" if local_block else "No clear passage"
     with pytest.raises(ValueError, match=reason):

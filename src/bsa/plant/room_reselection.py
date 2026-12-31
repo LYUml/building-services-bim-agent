@@ -3,7 +3,8 @@
 from copy import deepcopy
 import math
 
-from . import room_layout, room_outdoor, design_fields
+from . import design_fields, room_candidate, room_layout, room_outdoor, service_passage
+from .service_topology import members as members
 
 
 CHANGE = "bsa.routed-load-change/1"
@@ -33,28 +34,6 @@ def revised_brief(prior, order):
     return spec
 
 
-def members(source, unit, issued=None):
-    circuits = {k: r for k, r in source["circuits"].items() if r["unit"] == unit}
-    if len(circuits) != 2 or {c["system"] for c in circuits.values()} != {"S", "E"}:
-        raise ValueError("Expected two independent room circuits at " + unit)
-    if issued and "ventilation" in issued:
-        for kind, systems in (("intake", {"OA", "S"}), ("extract", {"X", "EA"})):
-            side = issued["ventilation"][kind]
-            extra = {
-                k: r for k, r in source["circuits"].items() if r["unit"] == side["unit"]
-            }
-            if (
-                sorted(extra) != side["circuits"]
-                or len(extra) != 2
-                or {v["system"] for v in extra.values()} != systems
-            ):
-                raise ValueError("Changed outdoor service identity " + unit)
-            circuits.update(extra)
-    ducts = {k: r for c in circuits.values() for k, r in c["ducts"].items()}
-    nodes = {n for d in ducts.values() for n in (d["a"], d["b"])}
-    return set(circuits), set(ducts), nodes
-
-
 def reselect(data, previous, order, study):
     """Only replace the released rooms. Preserve earlier changes everywhere else."""
     original, plan, observed = previous
@@ -68,8 +47,6 @@ def reselect(data, previous, order, study):
     study.update(deepcopy(old))
     study["brief"] = spec
     del study["issued"], study["brief_sha256"]
-    from . import service_passage
-
     study.pop("retained_service_runs", None)
     locks = service_passage.retained(plan, order["loads"])
     if locks:
@@ -114,7 +91,7 @@ def reselect(data, previous, order, study):
                     fixed=[s["id"] for s in blocked], attempts=attempts
                 )
             try:
-                fresh = room_layout.local(
+                fresh = room_candidate.local(
                     spec,
                     room,
                     index,

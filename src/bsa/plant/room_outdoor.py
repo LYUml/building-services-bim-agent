@@ -13,7 +13,7 @@ from . import room_intake_drain, routed_air, route_geometry, routed_fans, routed
 from .design_fields import fields, vector
 from .wenta import number
 from .wall_geometry import contacts as contacts, cut_outline
-from .route_geometry import hoods as hoods
+from .route_geometry import access, hoods as hoods
 
 SERVICE = "local_with_balanced_ventilation"
 PARTS = ("intake", "extract")
@@ -206,8 +206,6 @@ def branch(spec, room, index, kind, point, angle, depth, q):
 
 def path(spec, room, index, kind, scene, plan):
     """Check one complete two-sided unit in a trial or the final network."""
-    from .room_layout import access
-
     cfg = spec["ventilation"]
     ids = marks(index, kind)
     box, h, t, fan = [ids[k] for k in ("A", "H", "V", "F")]

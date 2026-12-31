@@ -65,3 +65,26 @@ def intended(nodes, ducts):
             route.extend([k, owner])
         result[tag] = dict(owners=route, equipment=owner, branch=name, target_m3h=edge["q"])
     return result
+
+
+def members(source, unit, issued=None):
+    """Identify local circuits, ducts and nodes, including any paired outdoor units."""
+    circuits = {k: r for k, r in source["circuits"].items() if r["unit"] == unit}
+    if len(circuits) != 2 or {c["system"] for c in circuits.values()} != {"S", "E"}:
+        raise ValueError("Expected two independent room circuits at " + unit)
+    if issued and "ventilation" in issued:
+        for kind, systems in (("intake", {"OA", "S"}), ("extract", {"X", "EA"})):
+            side = issued["ventilation"][kind]
+            extra = {
+                k: r for k, r in source["circuits"].items() if r["unit"] == side["unit"]
+            }
+            if (
+                sorted(extra) != side["circuits"]
+                or len(extra) != 2
+                or {v["system"] for v in extra.values()} != systems
+            ):
+                raise ValueError("Changed outdoor service identity " + unit)
+            circuits.update(extra)
+    ducts = {k: r for c in circuits.values() for k, r in c["ducts"].items()}
+    nodes = {n for d in ducts.values() for n in (d["a"], d["b"])}
+    return set(circuits), set(ducts), nodes

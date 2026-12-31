@@ -181,3 +181,26 @@ def adequate(unit, demand):
     if "thermal" in demand:
         return all(unit[k] >= v for k, v in demand["thermal"]["required"].items())
     return unit["sensible_w"] >= demand["required_w"]
+
+
+def requirement(spec, room):
+    area = room["p"].area
+    task = spec["loads"][room["key"]]
+    w = area * task["sensible_w_m2"] + task["fixed_sensible_w"]
+    thermal = {}
+    if "thermal" in spec:
+        thermal = evaluate(spec, room)
+        w = thermal["design"]["sensible_w"]
+    capacity = w * (1 + spec["reserve_fraction"])
+    flow = 3600 * w / (spec["limits"]["rho"] * spec["cp_j_kgk"] * spec["delta_k"])
+    # The additional capacity is held in reserve, not scheduled as airflow.
+    q = max(flow, task["min_m3h"])
+    if not math.isfinite(q + capacity) or q <= 0:
+        raise ValueError("No positive room duty at " + room["key"])
+    return dict(
+        area_m2=area,
+        load_w=w,
+        required_w=capacity,
+        required_m3h=q,
+        **(dict(thermal=thermal) if thermal else {}),
+    )

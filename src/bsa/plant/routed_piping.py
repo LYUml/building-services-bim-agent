@@ -3,8 +3,8 @@
 import math
 import re
 
-from bsa.split_system import audit
-from . import drain_hydraulics, drain_duties, gravity_branch
+from .pipe_receipt import trace
+from . import drain_hydraulics, drain_duties, gravity_branch, passage_rules
 from .design_fields import fields, identity, vector
 from .wenta import number
 
@@ -33,9 +33,7 @@ def validate(tag, kind, group):
     )
     if "passage" in group:
         ref = group["passage"]
-        from . import service_passage
-
-        service_passage.validate(ref)
+        passage_rules.validate(ref)
     for k in ("source", "selection"):
         value = group[k]
         if not (
@@ -381,7 +379,7 @@ def schedule(plan, tags, tables):
 
 
 def verify(plan, receipt):
-    items = audit.trace(plan, receipt)
+    items = trace(plan, receipt)
     return dict(
         routes=evaluate(plan, items, receipt["items"]),
         pipes=len(plan["services"]["pipes"]),

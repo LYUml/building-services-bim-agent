@@ -5,118 +5,25 @@ individual pipe. A cabinet ray only shortlists possible passages.
 """
 
 import math
-import shapely as sh
 
-from . import design_fields, routed_air
-from .wall_geometry import contacts, partition as partition
+from . import room_candidate, routed_air, service_topology
+from .wall_geometry import partition as partition
 from .route_geometry import hoods
 from .sleeve_geometry import extents
-from .passage_geometry import path as path, review as review
-
-
-def permitted(rule, origin, keys):
-    design_fields.fields(rule, "rooms source")
-    rooms = rule["rooms"]
-    if not (
-        isinstance(rooms, list)
-        and rooms
-        and all(isinstance(t, str) and t in keys for t in rooms)
-        and len(set(rooms)) == len(rooms)
-        and origin not in rooms
-        and isinstance(rule["source"], str)
-        and rule["source"].strip()
-        and rule["source"].isprintable()
-    ):
-        raise ValueError("Identify permitted transit rooms and the basis at " + origin)
-
-
-def validate(ref):
-    design_fields.fields(ref, "room wall_guid", "via source")
-    design_fields.identity(ref["room"])
-    if not isinstance(ref["wall_guid"], str) or not ref["wall_guid"].strip():
-        raise ValueError("Identify the surveyed exterior wall")
-    if "via" not in ref and "source" not in ref:
-        return
-    steps = ref.get("via")
-    if (
-        not isinstance(steps, list)
-        or not steps
-        or not isinstance(ref.get("source"), str)
-        or not ref["source"].strip()
-        or not ref["source"].isprintable()
-    ):
-        raise ValueError("Give the source and ordered room crossings")
-    seen = {ref["room"]}
-    hosts = {ref["wall_guid"]}
-    for step in steps:
-        design_fields.fields(step, "room wall_guid")
-        design_fields.identity(step["room"])
-        wall = step["wall_guid"]
-        if (
-            not isinstance(wall, str)
-            or not wall.strip()
-            or wall in hosts
-            or step["room"] in seen
-        ):
-            raise ValueError("Repeated or missing room or host on a service passage")
-        seen.add(step["room"])
-        hosts.add(wall)
-
-
-def shortlist(room, node, scene, rooms, rule):
-    """Trace a normal from each equipment panel to an exposed face."""
-    x, y = node["xyz"][:2]
-    floor = room["floor"]
-    valid = {
-        k: rooms[k]
-        for k in rule["rooms"]
-        if rooms[k]["floor"] == floor
-        and not rooms[k].get("soffit_edge")
-        and not rooms[k].get("ceiling_reserve")
-    }
-    walls = [w for w in scene if w["kind"] == "WALL" and w["floor"] == floor]
-    if not valid or not walls:
-        return
-    length = (
-        max(math.dist((x, y), p) for w in walls for p in w["p"].exterior.coords) + 1
-    )
-    for i in range(4):
-        angle = node["angle"] + i * math.pi / 2
-        ray = sh.LineString(
-            [(x, y), (x + length * math.cos(angle), y + length * math.sin(angle))]
-        )
-        hits = []
-        for wall in walls:
-            part = ray.intersection(wall["p"])
-            if part.geom_type == "LineString" and part.length > 1e-5:
-                hits.append((ray.project(part.centroid), wall, part))
-        current = room
-        via = []
-        for _, wall, part in sorted(hits, key=lambda row: row[0]):
-            start, end = (sh.Point(p) for p in (part.coords[0], part.coords[-1]))
-            if current["p"].boundary.distance(start) > 1e-5:
-                break
-            if not partition(current, wall):
-                if via and any(
-                    side.distance(start) < 1e-5
-                    for _, side, _, _ in contacts(current, [wall])
-                ):
-                    yield (
-                        (i % 2, 1 if i < 2 else -1),
-                        dict(wall, via=via, basis=rule["source"]),
-                    )
-                break
-            destinations = [
-                v
-                for v in valid.values()
-                if v is not current
-                and partition(v, wall)
-                and v["p"].boundary.distance(end) < 1e-5
-            ]
-            if len(destinations) != 1:
-                break
-            current = destinations[0]
-            via.append(dict(room=current["key"], wall_guid=wall["guid"]))
+from .passage_geometry import (
+    path as path,
+    review as review,
+    shortlist as shortlist,
+)
+from .passage_offsets import (
+    displaced as displaced,
+    moves as moves,
+    placements as placements,
+)
+from .passage_rules import (
+    permitted as permitted,
+    validate as validate,
+)
 
 
 def retained(plan, changes):
@@ -178,7 +85,6 @@ def context(spec, key, rooms, source, study):
     group = spec.get("plant", {}).get(key, {})
     if "transit" not in group:
         return None
-    from . import room_reselection
 
     known = {
         k: v["initial"]
@@ -188,7 +94,7 @@ def context(spec, key, rooms, source, study):
     circuits = set()
     devices = set()
     for item in known.values():
-        names, _, nodes = room_reselection.members(source, item["unit"], item)
+        names, _, nodes = service_topology.members(source, item["unit"], item)
         circuits.update(names)
         devices.update(nodes)
     prior = dict(nodes={}, ducts={})
@@ -206,61 +112,6 @@ def context(spec, key, rooms, source, study):
         prior = routed_air.size_network(network)
     nearby = {k: v for k, v in source.get("services", {}).items() if k in devices}
     return rooms, prior, known, nearby
-
-
-def moves(spec):
-    """Sample in both directions with the smallest permitted spool as a scale."""
-    step = spec["min_run_m"]
-    for ratio in (0.75, 0.5, 1, 0.25):
-        for sign in (1, -1):
-            yield round(sign * ratio * step, 6)
-
-
-def placements(shape, count, unit, spec, plant, move, transit):
-    from . import room_trees
-
-    for pos in room_trees.placements(shape, count, unit, spec, end_feed=plant):
-        if move is None:
-            yield pos
-            continue
-        if count != 1:
-            continue
-
-        x, y = pos["centre"]
-        a = pos["angle"]
-        dx, dy = -math.sin(a), math.cos(a)
-        move_m, advance = (move, 0.0) if transit else move[:2]
-        centre = x + move_m * dx + advance * dy, y + move_m * dy - advance * dx
-        if not shape.contains(sh.Point(centre)):
-            continue
-        for flip in (1, -1):
-            t = pos["offset"] * flip
-            supply = (centre[0] + t * dx, centre[1] + t * dy)
-            other = (centre[0] - t * dx, centre[1] - t * dy)
-            if not all(shape.contains(sh.Point(pt)) for pt in (supply, other)):
-                continue
-            radius = room_trees.reach(shape, [supply])
-            if radius <= spec["max_plan_distance_m"] + 1e-8:
-                yield dict(
-                    pos,
-                    centre=centre,
-                    radius=radius,
-                    angle=a + (math.pi if flip < 0 else 0),
-                    translate_m=[advance, move_m],
-                )
-
-
-def displaced(shape, count, unit, spec, plant, move, transit):
-    if isinstance(move, dict):
-        from .room_trees import retained_pairs
-
-        yield from retained_pairs(shape, count, unit, spec, move)
-        return
-    variants = [move] if not transit or move is not None else [None, *moves(spec)]
-    if count != 1 and transit:
-        variants = [None]
-    for offset in variants:
-        yield from placements(shape, count, unit, spec, plant, offset, transit)
 
 
 def alternatives(spec, rooms, origin, record, source):
@@ -314,14 +165,13 @@ def can_receive(room, origin, scene):
 
 def initial(spec, key, rooms, levels, source, study):
     """Retry one eligible neighbouring layout on an initial design only."""
-    from . import room_layout, room_reselection
     from copy import deepcopy
 
     def calc(target, existing, evidence, move=None):
         room = rooms[target]
         index = sorted(rooms).index(target) + 1
         rec = evidence["rooms"][target] = {}
-        return room_layout.local(
+        return room_candidate.local(
             spec,
             room,
             index,
@@ -372,7 +222,7 @@ def initial(spec, key, rooms, levels, source, study):
                 neighbor, {}
             ):
                 continue
-            names, _, devices = room_reselection.members(source, former["unit"], former)
+            names, _, devices = service_topology.members(source, former["unit"], former)
             clean = deepcopy(source)
             for field, marks in [
                 ("nodes", devices),

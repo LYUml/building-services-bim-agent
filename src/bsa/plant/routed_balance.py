@@ -5,7 +5,7 @@ import sqlite3
 import numpy as np
 
 from bsa.roomair import annual_checks, hourly_meters, program
-from .routed_envelope import RATINGS
+from .envelope_inputs import RATINGS
 from . import routed_moisture, routed_condensate
 
 

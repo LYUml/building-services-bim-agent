@@ -387,6 +387,36 @@ Against `dd627267` the handler dispatch and issue review ceased calling
 back into each other. The main plant group fell from 31 files to 29.
 Runtime membership fell from 158 to 156, retiring seven lock entries.
 
+### Room routing and service verification
+
+`plant.room_layout` accepts a brief and surveyed room profiles. It coordinates
+the initial search and checks the issued layout. For local changes,
+`room_reselection` releases the affected rooms and retains the other service
+identities through `service_topology.members`. Neither operation provides
+rules to the lower-level search.
+
+| Task | Entry point under `bsa.plant` |
+| --- | --- |
+| Calculate airflow in m3/h and reserve in W | `room_thermal.requirement` |
+| Check annual schedule and rating fields before constructing geometry | `envelope_inputs.validate` |
+| Rank one room, then check placed duty and clearance | `room_candidate.local`, `room_clearance.check` |
+| Test either end of a rotated cabinet in metres | `route_geometry.access` |
+| Authorize transit and check ordered wall identities | `passage_rules.permitted`, `passage_rules.validate` |
+| Find possible crossings and offset a terminal pair | `passage_geometry.shortlist`, `passage_offsets.displaced` |
+| Derive wall taps and verify the returned inventory and flow directions | `room_connections.connections_at_wall`, `pipe_receipt.trace` |
+
+`service_passage.initial` owns any retry with a neighbouring room. Each
+candidate must still pass the pipe and sleeve checks. A proposed crossing
+requires approval. Existing callers can still use the original functions
+in `room_layout`, `room_plant`, `room_reselection`, `routed_envelope`,
+`service_passage` and `split_system.audit`.
+
+Against `e68fab75`, all nine members of the room routing cycle left the
+runtime graph's cyclic components. The lock lost 21 entries. Full serialized
+records matched across seven passage angles, four facade orientations and
+one two-room load change. The isolation tests cover a rotated cabinet
+with one blocked end, a repeated wall and reversed drain flow.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

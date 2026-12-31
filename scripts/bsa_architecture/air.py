@@ -17,6 +17,16 @@ COMPONENTS = (
     Boundary("room labels", ("bsa.split_system.room_labels",)),
     Boundary("service topology", ("bsa.plant.service_topology",)),
     Boundary("design fields", ("bsa.plant.design_fields",)),
+    Boundary("passage rules", ("bsa.plant.passage_rules", "bsa.plant.design_fields")),
+    Boundary(
+        "pipe receipt",
+        (
+            "bsa.plant.pipe_receipt",
+            "bsa.plant.service_topology",
+            "bsa.plant.drain_hydraulics",
+            "bsa.plant.design_fields",
+        ),
+    ),
     Boundary("fan curve", ("bsa.plant.fan_curve", "bsa.plant.wenta")),
     Boundary("drain hydraulics", ("bsa.plant.drain_hydraulics", "bsa.plant.design_fields")),
     Boundary("service clearance", ("bsa.plant.service_clearance",), ("shapely",)),

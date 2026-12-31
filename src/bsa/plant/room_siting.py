@@ -8,7 +8,7 @@ from copy import deepcopy
 import heapq
 import math
 
-from . import room_layout, room_outdoor as outdoor, room_reselection
+from . import room_layout, room_outdoor as outdoor, service_topology
 from . import routed_air, routed_exterior
 
 MAX_TRIALS = 24
@@ -18,7 +18,7 @@ MAX_PAIRS = 4096
 def pairs(spec, source, zone, index, scene, record, log):
     """Fit replacement paths against the actual room tree and all other hoods."""
     initial = record["initial"]
-    names, _, devices = room_reselection.members(source, initial["unit"], None)
+    names, _, devices = service_topology.members(source, initial["unit"], None)
     local = routed_air.size_network(
         dict(
             nodes={k: source["nodes"][k] for k in devices},

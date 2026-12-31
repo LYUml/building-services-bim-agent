@@ -5,6 +5,7 @@ import math
 
 import shapely as sh
 
+from .room_connections import connections_at_wall, validate_taps
 from .wall_geometry import contacts
 from . import design_fields, route_geometry, routed_piping, routed_sleeves
 
@@ -42,7 +43,6 @@ def supported_duty(spec):
 
 
 def validate_dx(spec):
-    from .room_plant import validate_taps
     from .wenta import number
 
     cfg = spec["ventilation"]
@@ -81,8 +81,6 @@ def validate_dx(spec):
 
 
 def options(spec, room, tag, node, wall):
-    from .room_plant import connections_at_wall
-
     cfg = spec["ventilation"]
     cabinet = dict(cfg["intake"], **supported_duty(spec))
     drain = deepcopy(cfg["intake_drain"])

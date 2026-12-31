@@ -13,6 +13,25 @@ from .interference import SectionConflict
 from .wall_geometry import cut
 
 
+def access(cabinet, unit, outline, rows, gap, *, side=None):
+    """Clear the full local end panel on either side orthogonal to the runs."""
+    x, y, z = cabinet["xyz"]
+    width, depth, h = unit["size"]
+    for sign in unit.get("access_sides", (1, -1)):
+        if side is not None and side != sign:
+            continue
+        a = x + sign * width / 2
+        bay = affinity.rotate(
+            sh.box(a, y - depth / 2, a + sign * unit["access_m"], y + depth / 2),
+            cabinet["angle"],
+            origin=(x, y),
+            use_radians=True,
+        )
+        if outline.covers(bay) and all(p.distance(bay) >= gap - 1e-7 for p in rows):
+            return dict(side=sign, depth_m=unit["access_m"], wkt=bay.wkt)
+    raise ValueError("No clear end panel at unit")
+
+
 def bodies(plan):
     for tag, n in plan["nodes"].items():
         x, y, z = n["xyz"]

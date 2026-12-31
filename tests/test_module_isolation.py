@@ -59,6 +59,64 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_restricted_end_panel_rotates_with_the_selected_cabinet(self):
+        result = isolated(
+            """
+            import math
+            import shapely as sh
+            from bsa.plant.route_geometry import access
+            cabinet = dict(xyz=[2, 2, 2.6], angle=math.pi / 2)
+            unit = dict(size=[1.0, .6, .4], access_m=.5)
+            walls = sh.box(0, 0, 4, 4)
+            blocked = [sh.box(1, 2.95, 3, 3.05)]
+            try:
+                access(cabinet, unit, walls, blocked, .05, side=1)
+            except ValueError:
+                bay = access(cabinet, unit, walls, blocked, .05)
+                result = [bay["side"], sh.from_wkt(bay["wkt"]).bounds]
+            else:
+                raise AssertionError("Blocked side accepted")
+            """,
+            {
+                "plant", "plant.route_geometry", "plant.wall_geometry",
+                "plant.interference", "plant.segment",
+            },
+        )
+        self.assertEqual(result[0], -1)
+        for value, expected in zip(result[1], [1.7, 1, 2.3, 1.5], strict=True):
+            self.assertAlmostEqual(value, expected)
+
+    def test_transit_identity_and_drain_direction_need_no_survey_reader(self):
+        result = isolated(
+            """
+            from bsa.plant import passage_rules, pipe_receipt
+            passage = dict(room="A", wall_guid="outer", source="survey",
+                           via=[dict(room="B", wall_guid="partition")])
+            pipe = dict(a="A", b="B", service="C")
+            outlet = dict(assigned_direction="Out", direction="Out")
+            passage_rules.permitted(dict(rooms=["B"], source="brief"), "A", {"A", "B"})
+            passage_rules.validate(passage)
+            pipe_receipt.check_flow_direction(pipe, "A", "D1", outlet)
+            result = []
+            for validate, args in [
+                (passage_rules.validate, [dict(passage, wall_guid="partition")]),
+                (pipe_receipt.check_flow_direction, [pipe, "B", "D1", outlet]),
+            ]:
+                try:
+                    validate(*args)
+                except ValueError as exc:
+                    result.append(str(exc))
+            """,
+            {
+                "plant", "plant.passage_rules", "plant.design_fields", "plant.pipe_receipt",
+                "plant.drain_hydraulics", "plant.service_topology",
+            },
+            stdlib=True,
+        )
+        self.assertEqual(len(result), 2)
+        self.assertIn("Repeated", result[0])
+        self.assertIn("requires In", result[1])
+
     def test_project_input_uses_a_relative_file_and_explicit_pointer(self):
         result = isolated(
             """

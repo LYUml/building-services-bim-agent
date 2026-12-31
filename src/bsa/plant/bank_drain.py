@@ -62,7 +62,7 @@ def install(a, plan, b):
 
 
 def review(a, plan, b, receipt):
-    from bsa.split_system.audit import trace
+    from .pipe_receipt import trace
 
     info = plan["condensate"]
     items = trace(a, receipt)

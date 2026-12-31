@@ -7,7 +7,7 @@ supply. Keep the two dry-air streams separate until the zone inlet.
 
 from bsa.roomair import energy
 from . import bank_control, routed_moisture
-from .routed_envelope import RATINGS
+from .envelope_inputs import RATINGS
 
 
 def coil(device, s, outdoor, *, drying=()):

@@ -1,5 +1,7 @@
 """Verify each traversed space and host in order, independently of route search."""
 
+import math
+
 import shapely as sh
 
 from .sleeve_geometry import opening, section
@@ -64,3 +66,59 @@ def review(tag, line, path, scene, policy):
         cuts.append(c)
         previous = right
     return cuts
+
+
+def shortlist(room, node, scene, rooms, rule):
+    """Trace a normal from each equipment panel to an exposed face."""
+    x, y = node["xyz"][:2]
+    floor = room["floor"]
+    valid = {
+        k: rooms[k]
+        for k in rule["rooms"]
+        if rooms[k]["floor"] == floor
+        and not rooms[k].get("soffit_edge")
+        and not rooms[k].get("ceiling_reserve")
+    }
+    walls = [w for w in scene if w["kind"] == "WALL" and w["floor"] == floor]
+    if not valid or not walls:
+        return
+    length = (
+        max(math.dist((x, y), p) for w in walls for p in w["p"].exterior.coords) + 1
+    )
+    for i in range(4):
+        angle = node["angle"] + i * math.pi / 2
+        ray = sh.LineString(
+            [(x, y), (x + length * math.cos(angle), y + length * math.sin(angle))]
+        )
+        hits = []
+        for wall in walls:
+            part = ray.intersection(wall["p"])
+            if part.geom_type == "LineString" and part.length > 1e-5:
+                hits.append((ray.project(part.centroid), wall, part))
+        current = room
+        via = []
+        for _, wall, part in sorted(hits, key=lambda row: row[0]):
+            start, end = (sh.Point(p) for p in (part.coords[0], part.coords[-1]))
+            if current["p"].boundary.distance(start) > 1e-5:
+                break
+            if not partition(current, wall):
+                if via and any(
+                    side.distance(start) < 1e-5
+                    for _, side, _, _ in contacts(current, [wall])
+                ):
+                    yield (
+                        (i % 2, 1 if i < 2 else -1),
+                        dict(wall, via=via, basis=rule["source"]),
+                    )
+                break
+            destinations = [
+                v
+                for v in valid.values()
+                if v is not current
+                and partition(v, wall)
+                and v["p"].boundary.distance(end) < 1e-5
+            ]
+            if len(destinations) != 1:
+                break
+            current = destinations[0]
+            via.append(dict(room=current["key"], wall_guid=wall["guid"]))

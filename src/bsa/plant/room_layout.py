@@ -4,25 +4,26 @@ No geometry or routing decisions are read from the project as executable code.
 The ordinary routed plan is the sole model, drawing and change source.
 """
 
-from collections import Counter
 from copy import deepcopy
-from itertools import product
-import math
 
 import shapely as sh
-from shapely import affinity
 
 from bsa.field import spaces
 from bsa.split_system import ifc_cells
-from . import room_trees, routed_air, routed_context, room_thermal, routed_fans
+from . import envelope_inputs, room_outdoor, room_outlets, room_plant
+from . import room_thermal, routed_fans, service_passage
 from .design_fields import fields, identity, vector
+from .room_candidate import (
+    MAX_PAIRS as MAX_PAIRS,
+    local as local,
+)
+from .room_clearance import check as check
+from .route_geometry import access as access
+from .room_thermal import requirement as requirement
 from .wenta import number
-from . import room_outdoor, room_plant
-from . import room_outlets, routed_response
 
 SCHEMA = "bsa.routed-layout/1"
 SCOPE = "local_recirculation_only"
-MAX_PAIRS = 6
 
 
 def validate(spec, sha):
@@ -63,9 +64,7 @@ def validate(spec, sha):
             )
         routed_exterior.validate(spec["exterior"])
     if "simulation" in spec:
-        from . import routed_envelope
-
-        routed_envelope.validate(spec)
+        envelope_inputs.validate(spec)
     for key, load in spec["loads"].items():
         identity(key)
         if "thermal" in spec:
@@ -187,401 +186,6 @@ def profiles(data, spec):
     return {k: dict(r, key=k) for k, r in rooms.items()}, levels
 
 
-def requirement(spec, room):
-    area = room["p"].area
-    task = spec["loads"][room["key"]]
-    w = area * task["sensible_w_m2"] + task["fixed_sensible_w"]
-    thermal = {}
-    if "thermal" in spec:
-        thermal = room_thermal.evaluate(spec, room)
-        w = thermal["design"]["sensible_w"]
-    capacity = w * (1 + spec["reserve_fraction"])
-    flow = 3600 * w / (spec["limits"]["rho"] * spec["cp_j_kgk"] * spec["delta_k"])
-    # The additional capacity is held in reserve, not scheduled as airflow.
-    q = max(flow, task["min_m3h"])
-    if not math.isfinite(q + capacity) or q <= 0:
-        raise ValueError("No positive room duty at " + room["key"])
-    return dict(
-        area_m2=area,
-        load_w=w,
-        required_w=capacity,
-        required_m3h=q,
-        **(dict(thermal=thermal) if thermal else {}),
-    )
-
-
-def access(cabinet, unit, outline, rows, gap, *, side=None):
-    """Clear the full local end panel on either side orthogonal to the runs."""
-    x, y, z = cabinet["xyz"]
-    width, depth, h = unit["size"]
-    for sign in unit.get("access_sides", (1, -1)):
-        if side is not None and side != sign:
-            continue
-        a = x + sign * width / 2
-        bay = affinity.rotate(
-            sh.box(a, y - depth / 2, a + sign * unit["access_m"], y + depth / 2),
-            cabinet["angle"],
-            origin=(x, y),
-            use_radians=True,
-        )
-        if outline.covers(bay) and all(p.distance(bay) >= gap - 1e-7 for p in rows):
-            return dict(side=sign, depth_m=unit["access_m"], wkt=bay.wkt)
-    raise ValueError("No clear end panel at unit")
-
-
-def check(
-    spec, room, plan, unit, unit_mark, members, scene, demand, *, side=None, panels=None
-):
-    """Use the same service and duty tests on the first layout and later edits."""
-    gap = spec["clearance"]["clearance_m"]
-    rows = routed_context.parts(plan, gap)
-    usable = room["p"].buffer(-gap + 1e-7)
-    if edge := room.get("soffit_edge"):
-        usable = usable.difference(sh.from_wkt(edge["wkt"]))
-    parts = []
-    floor = room["z"] + spec["clearance"]["free_m"]
-    limit = (
-        room["z"] + room["h"] - room.get("ceiling_reserve", {}).get("depth_m", 0) - gap
-    )
-    for k, p, a, b in rows:
-        if k not in members:
-            continue
-        if k in plan["ducts"] and plan["ducts"][k]["m"] < spec["min_run_m"] - 1e-7:
-            raise ValueError("Insufficient straight length at " + k)
-        if not usable.covers(p):
-            raise ValueError("Outside room setback")
-        if a < floor - 1e-6 or b > limit + 1e-6:
-            raise ValueError("Headroom or ceiling reserve")
-        parts.append((k, p, a, b))
-    if routed_context.obstacles(plan, scene, parts, spec["clearance"]):
-        raise ValueError("Local layout would cut a wall")
-    u = plan["nodes"][unit_mark]
-    z = u["xyz"][2]
-    h = u["size"][2]
-    blocked = [p for k, p, _, _ in parts if k != unit_mark]
-    clear = []
-    for sign in [side] if side is not None else unit.get("access_sides", (1, -1)):
-        try:
-            candidate = access(u, unit, usable, blocked, gap, side=sign)
-            routed_context.obstacles(
-                plan,
-                scene,
-                [("access", sh.from_wkt(candidate["wkt"]), z - h / 2, z + h / 2)],
-                spec["clearance"],
-            )
-        except ValueError:
-            continue
-        clear.append(candidate)
-        if panels is None:
-            break
-    if not clear:
-        raise ValueError("No clear end panel at unit " + unit_mark)
-    bay = clear[0]
-    if panels is not None:
-        panels.extend(clear)
-    ends = {"S": [], "E": []}
-    supply = []
-    for tag in members & plan["nodes"].keys():
-        node = plan["nodes"][tag]
-        if node["kind"] != "terminal":
-            continue
-        (branch,) = [r for r in plan["ducts"].values() if tag in (r["a"], r["b"])]
-        if (
-            not spec["terminal"]["min_m3h"]
-            <= branch["q"]
-            <= spec["terminal"]["max_m3h"]
-        ):
-            raise ValueError("Terminal outside selected duty range at " + tag)
-        ends[branch["system"]].append(tuple(node["xyz"][:2]))
-        if branch["system"] == "S":
-            supply.append(tag)
-    q = plan["unit_m3h"][unit_mark]["S"]
-    if (
-        abs(q - plan["unit_m3h"][unit_mark]["E"]) > 0.01
-        or q < demand["required_m3h"] - 1e-7
-        or q > unit["max_m3h"] + 1e-7
-        or not room_thermal.adequate(unit, demand)
-    ):
-        raise ValueError("Air duty or capacity at " + unit_mark)
-    distance = room_trees.reach(room["p"], sorted(ends["S"]))
-    separation = min(math.dist(a, b) for a in ends["S"] for b in ends["E"])
-    if (
-        separation < spec["min_separation_m"] - 1e-7
-        or distance > spec["max_plan_distance_m"] + 1e-7
-    ):
-        raise ValueError("Supply reach or return separation at " + unit_mark)
-    losses = [
-        v["final"]["required_pa"]
-        for v in plan["pressure"].values()
-        if v["final"]["root"] == unit_mark
-    ]
-    drive = {}
-    if "fan_control" in spec:
-        (mark,) = [k for k, r in plan["fans"].items() if r["unit"] == unit_mark]
-        fan = plan["fans"][mark]
-        trial = fan["candidates"][fan["selected"]]
-        minimum = spec["fan_control"]["minimum_retained_fraction"]
-        if (
-            fan["selected"] not in unit["fan_options"]
-            or fan["minimum_retained_fraction"] != minimum
-            or trial["retained_fraction"] < minimum - 1e-9
-        ):
-            raise ValueError("Room fan duty at " + unit_mark)
-        drive["fan"] = dict(
-            mark=mark,
-            selected=fan["selected"],
-            clean_pa=fan["clean"]["pressure_pa"],
-            loaded_pa=fan["loaded"]["pressure_pa"],
-            loaded_w=fan["loaded"]["electric_w"],
-            retained_fraction=trial["retained_fraction"],
-            minimum_retained_fraction=minimum,
-        )
-        if "supply_outlets" in spec:
-            drive["outlets"] = room_outlets.assess(spec, room, plan, mark, supply)
-    return dict(
-        unit=unit_mark,
-        **drive,
-        selection=unit["selection"],
-        sensible_w=unit["sensible_w"],
-        pairs=len(ends["S"]),
-        scheduled_m3h=q,
-        max_plan_distance_m=distance,
-        separation_m=separation,
-        access=bay,
-        worst_pa=max(losses),
-        straight_m=sum(d["m"] for k, d in plan["ducts"].items() if k in members),
-        joints=sum(
-            n["kind"] == "joint" for k, n in plan["nodes"].items() if k in members
-        ),
-    )
-
-
-def local(spec, room, index, scene, record, protected=(), *, context=None, move=None):
-    from . import service_passage
-
-    demand = requirement(spec, room)
-    device = spec["terminal"]
-    policy = spec["clearance"]
-    rejects = Counter()
-    fan_holds = {}
-    choices = []
-    trials = 0
-    record.update(demand, holds=rejects, options=[])
-    outdoor = None
-    if room["key"] in room_outdoor.outdoor_rooms(spec):
-        outdoor = room_outdoor.pool(spec, room, index, scene, demand, record, protected)
-        if move is not None:
-            anchors = move["hoods"] if isinstance(move, dict) else move[2]
-            for kind, variants in outdoor.items():
-                hood = room_outdoor.marks(index, kind)["H"]
-                outdoor[kind] = [
-                    row
-                    for row in variants
-                    if math.dist(row["network"]["nodes"][hood]["xyz"], anchors[hood])
-                    <= 1e-6
-                ]
-    capacity = max(unit["sensible_w"] for unit in spec["units"])
-    flow = max(
-        (
-            unit["max_m3h"]
-            for unit in spec["units"]
-            if room_thermal.adequate(unit, demand)
-        ),
-        default=0,
-    )
-    record.update(
-        maximum_capacity_w=capacity,
-        maximum_eligible_m3h=flow,
-        maximum_terminal_m3h=MAX_PAIRS * device["max_m3h"],
-    )
-    if capacity < demand["required_w"]:
-        raise ValueError(
-            f"{room['key']} requires {demand['required_w']:.2f} W sensible with reserve. Largest offered unit provides {capacity:g} W"
-        )
-    if flow == 0:
-        raise ValueError(
-            "No single candidate meets the simultaneous sensible, latent, total cooling and heating duties at "
-            + room["key"]
-        )
-    start = max(1, math.ceil(demand["required_m3h"] / device["max_m3h"]))
-    if (
-        start > MAX_PAIRS
-        or max(demand["required_m3h"], start * device["min_m3h"]) > flow + 1e-8
-    ):
-        raise ValueError(
-            f"{room['key']} requires {demand['required_m3h']:.3f} m3/h before rounding. Check the eligible unit limit of {flow:g} m3/h and {MAX_PAIRS} pairs at {device['max_m3h']:g} m3/h per terminal"
-        )
-    extras = spec.get("supply_outlets", {}).get("extra_m3h_per_outlet", [])
-    for n, extra in product(range(start, MAX_PAIRS + 1), [0, *extras]):
-        base = (
-            math.ceil(10 * max(demand["required_m3h"] / n, device["min_m3h"]) - 1e-9)
-            / 10
-        )
-        duty = round(base + extra, 1)
-        if duty > device["max_m3h"] or duty * n > flow + 1e-8:
-            rejects["Flow step above outlet or unit limit"] += 1
-            continue
-        for outlet, unit in product(
-            room_outlets.eligible(spec, duty, rejects),
-            sorted(spec["units"], key=lambda r: (r["sensible_w"], r["selection"])),
-        ):
-            if (
-                not room_thermal.adequate(unit, demand)
-                or n * duty > unit["max_m3h"] + 1e-8
-            ):
-                rejects["Undersized " + unit["selection"]] += 1
-                continue
-            max_h = max(
-                d["size"][2]
-                for d in [device, unit] + ([spec["joint"]] if n > 1 else [])
-            )
-            top = (
-                room["z"]
-                + room["h"]
-                - room.get("ceiling_reserve", {}).get("depth_m", 0)
-                - policy["clearance_m"]
-            )
-            floor = room["z"] + policy["free_m"]
-            if top - floor < max_h - 1e-7:
-                rejects["No vertical space for " + unit["selection"]] += 1
-                continue
-            plant = room["key"] in spec.get("plant", {})
-            if outlet is not None:
-                rule = spec["supply_outlets"]
-                throw = room_outlets.duty(rule["options"][outlet], duty)["t50_m"]
-            for pos in service_passage.displaced(
-                room["p"],
-                n,
-                unit,
-                spec,
-                plant,
-                move,
-                "transit" in spec.get("plant", {}).get(room["key"], {}),
-            ):
-                # Every station on this local tree has the same scheduled
-                # flow. A clean shortfall cannot be repaired by resizing
-                # ducts for that same layout and controlled volume.
-                if (
-                    outlet is not None
-                    and throw / pos["radius"] < rule["min_reach_fraction"] - 1e-8
-                ):
-                    rejects["Short throw / " + outlet + " / clean layout"] += 1
-                    continue
-                for tree in room_trees.trees(
-                    pos["stations"], pos["bands"], pos["offset"], duty
-                ):
-                    trials += 1
-                    partial, predicted = room_trees.make(
-                        room, index, spec, unit, pos, tree, (top + floor) / 2
-                    )
-                    if "fan_control" in spec:
-                        partial["fans"] = {
-                            f"F{index:02d}": dict(
-                                spec["fan_control"],
-                                circuits=sorted(partial["circuits"]),
-                                options=unit["fan_options"],
-                            )
-                        }
-                    try:
-                        room_outlets.apply(spec, partial, outlet)
-                        network = dict(partial, limits=spec["limits"])
-                        plan = routed_air.size_network(network)
-                        if outlet is not None:
-                            routed_response.evaluate(network, plan)
-                        if any(
-                            abs(plan["ducts"][tag]["q"] - q) > 0.001
-                            for tag, q in predicted.items()
-                        ):
-                            raise ValueError("Route and pressure tree duties disagree")
-                        members = set(plan["nodes"]) | set(plan["ducts"])
-                        alternatives = []
-                        result = check(
-                            spec,
-                            room,
-                            plan,
-                            unit,
-                            "U" + f"{index:02d}",
-                            members,
-                            scene,
-                            demand,
-                            panels=alternatives if plant or outdoor else None,
-                        )
-                    except ValueError as exc:
-                        rejects[str(exc)] += 1
-                        if isinstance(exc, routed_fans.FanSelectionError):
-                            sample = fan_holds.setdefault(
-                                exc.stage, dict(count=0, example=str(exc))
-                            )
-                            sample["count"] += 1
-                        continue
-                    metrics = {k: v for k, v in result.items() if k != "access"}
-                    metrics.update(
-                        candidate=trials, angle=pos["angle"], offset_m=pos["offset"]
-                    )
-                    if "cross_feed" in pos:
-                        metrics["cross_feed"] = pos["cross_feed"]
-                    if "translate_m" in pos:
-                        metrics["translate_m"] = pos["translate_m"]
-                    record["options"].append(metrics)
-                    if "shift_m" in pos:
-                        metrics["shift_m"] = pos["shift_m"]
-                    if pos.get("aligned"):
-                        metrics["aligned"] = True
-                    score = (
-                        unit["sensible_w"],
-                        int("shift_m" in pos),
-                        round(result.get("fan", {}).get("loaded_w", 0), 5),
-                        result["joints"],
-                        round(result["straight_m"], 5),
-                        round(result["worst_pa"], 5),
-                        round(result["max_plan_distance_m"], 5),
-                        trials,
-                    )
-                    choices.append((score, partial, result))
-                    if outdoor or room["key"] in spec.get("plant", {}):
-                        for panel in alternatives[1:]:
-                            choices.append(
-                                (score, deepcopy(partial), dict(result, access=panel))
-                            )
-        if choices and room["key"] in spec.get("plant", {}):
-            choices = room_plant.select(
-                spec, room, index, scene, choices, outdoor, record, context
-            )
-            if not choices:
-                rejects["No room layout with exterior plant and gravity route"] += 1
-        elif choices and outdoor:
-            choices = room_outdoor.select(spec, choices, outdoor, record)
-            if not choices:
-                rejects["No paired ventilation route clear of the local system"] += 1
-        if choices:
-            break
-    record.update(trials=trials)
-    if not choices:
-        why = (
-            rejects.most_common(1)[0][0]
-            if rejects
-            else "No room pattern within the distance and pair limits"
-        )
-        if fan_holds:
-            record["fan_holds"] = fan_holds
-            summary = [
-                f"{s['count']} layouts {stage}. Example {s['example']}"
-                for stage, s in fan_holds.items()
-            ]
-            if not any(s["example"] == why for s in fan_holds.values()):
-                summary.append("Most frequent hold / " + why)
-            why = " / ".join(summary)
-        if holds := record.get("plant_holds"):
-            # A viable fan may already have reached plant routing. Keep those
-            # physical failures ahead of the other rejected fan candidates.
-            issues = [message for message, _ in Counter(holds).most_common(3)]
-            why = "Plant routing / " + " / ".join([*issues, why])
-        raise ValueError("No feasible local layout for " + room["key"] + " / " + why)
-    score, selected, metrics = min(choices, key=lambda row: row[0])
-    record.update(selected=score[-1], initial=metrics)
-    return selected
-
-
 def develop(data, spec, sha, study):
     validate(spec, sha)
     rooms, levels = profiles(data, spec)
@@ -607,8 +211,6 @@ def develop(data, spec, sha, study):
             else "Recirculation only. No outdoor air, throw, acoustics or annual performance verified."
         ),
     )
-    from . import service_passage
-
     for _, key in service_passage.order(spec, rooms):
         local_plan = service_passage.initial(spec, key, rooms, levels, source, study)
         for part, entries in local_plan.items():
