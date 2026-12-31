@@ -1,41 +1,15 @@
-"""Thin isolated provider for the existing native IfcOpenShell BIM authoring engine."""
-from bsa import module_source
+"""Launch the pinned IfcOpenShell worker for source-backed BIM authoring."""
 import importlib.metadata
 import json
-from pathlib import Path
 import subprocess
 import sys
-from ..module_contract import read_json
+
+from .. import ifc_model_evidence as EVIDENCE
+from ..ifc_model_evidence import (
+    ACCEPTANCE_SCOPE, CAPABILITY, DESCRIPTION, PAYLOAD, ROOT, _method_pins, _payload,
+    validate_request, verify_evidence,
+)
 from ..source_refs import file_hash as digest
-
-ROOT=Path(__file__).resolve().parents[3]
-CAPABILITY='authoring.ifc.bim'
-PAYLOAD='bsa.model-artifact/1'
-DESCRIPTION=dict(id='ifcopenshell.bim-authoring',version='0.8.5',license='LGPL-3.0-or-later')
-ACCEPTANCE_SCOPE='Scoped native IFC authoring/reopening checks only;visual,product,coordination,analysis,regulatory and full design acceptance remain separate'
-
-
-def validate_request(request):
-    if request['capability']!=CAPABILITY or set(request['sources'])!={'project'}:raise ValueError('BIM authoring requires exact project source and supported capability')
-
-
-def _method_pins():
-    names=('bim.py','source_refs.py','engine.py','circular_geometry.py','circular_elbow.py',
-           'rectangular_geometry.py','rectangular_elbow.py','ifc_concept_spaces.py','box_geometry.py')
-    return {str(path):digest(path) for path in map(module_source,names)}
-
-
-def _payload(request,project_sha,native):
-    report=read_json(native/'bim-verification.json')
-    model_sha=digest(native/'model.ifc')
-    if (report['ifcopenshell_version']!=DESCRIPTION['version'] or report['input_sha256']!=project_sha
-            or report['ifc_sha256']!=model_sha or report['model_checks_pass'] is not True
-            or not report['checks'] or not all(v is True for v in report['checks'].values())):
-        raise ValueError('Native authoring source/reopen checks differ')
-    return dict(schema=PAYLOAD,coordinate_frame=request['coordinate_frame'],length_unit='m',
-                model=dict(path='native/model.ifc',sha256=model_sha,format='IFC4'),
-                verification=dict(path='native/bim-verification.json',sha256=digest(native/'bim-verification.json')),
-                geometry_scope=report['geometry_scope'],checks=report['checks'],design_accepted=False)
 
 
 def execute(request,paths,runtime,out):
@@ -55,12 +29,3 @@ def execute(request,paths,runtime,out):
         payload=_payload(request,digest(paths['project']),native)
     except (OSError,ValueError,KeyError) as exc:return outcome('failed','provider_evidence_invalid',str(exc))
     return dict(status='completed',diagnostics=[],payload=payload,pins=pins)
-
-
-def verify_evidence(result,result_path):
-    if result['execution']['status']!='completed':return
-    for path,sha in _method_pins().items():
-        if result['inputs'].get(path)!=sha:raise ValueError('Native authoring method evidence differs: '+path)
-    request=read_json(Path(result['request']['path']))
-    expected=_payload(request,request['sources']['project']['sha256'],Path(result_path).parent/'native')
-    if result['payload']!=expected:raise ValueError('Native authoring payload differs from the saved report')

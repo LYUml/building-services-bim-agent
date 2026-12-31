@@ -102,6 +102,15 @@ def authored_artifact(path, result):
     return (path.parent / payload["model"]["path"]).resolve(), payload["coordinate_frame"]
 
 
+def authored_model(run, producer):
+    """Open a verified IFC artifact without importing unrelated module providers."""
+    from . import ifc_model_evidence
+    from .module_runtime import SavedResult
+
+    path = result_path(run, producer)
+    return authored_artifact(path, SavedResult(path).verify(ifc_model_evidence))
+
+
 def template_roles(capability):
     if capability == "analysis.air.native-stub-friction":
         return {"basis"}

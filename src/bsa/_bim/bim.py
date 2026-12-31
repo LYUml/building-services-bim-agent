@@ -12,6 +12,7 @@ from . import rectangular_geometry as rectangular
 from . import rectangular_elbow
 
 CONCEPT_SCOPE='axis-aligned concept space envelopes'
+_WALLS = {module.WALL: module for module in (circular, elbow, rectangular, rectangular_elbow)}
 
 CLASSES={'IfcLightFixture','IfcOutlet','IfcElectricDistributionBoard','IfcAirTerminal',
          'IfcFan','IfcPump','IfcPipeSegment','IfcDuctSegment','IfcSensor',
@@ -131,27 +132,55 @@ def inspect_spaces(model,source):
     return readback(model,p)
 
 
-def run(project,out):
+def _source(project):
+    before = digest(project)
+    return before, validate(json.loads(project.read_text(encoding='utf-8-sig')))
+
+
+def _identities(project):
+    if not project.get('project_uuid'):
+        return None
     import ifcopenshell
+
+    namespace = uuid.UUID(project['project_uuid'])
+
+    def stable_guid(cls, *keys):
+        key = json.dumps([cls, *keys], ensure_ascii=False, separators=(',', ':'))
+        return ifcopenshell.guid.compress(uuid.uuid5(namespace, key).hex)
+
+    return stable_guid
+
+
+def _box_mesh(size):
+    """The local eight corners and oriented quadrilaterals written by this author."""
+    w, d, h = size
+    vertices = [(0., 0., 0.), (w, 0., 0.), (w, d, 0.), (0., d, 0.),
+                (0., 0., h), (w, 0., h), (w, d, h), (0., d, h)]
+    faces = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    return vertices, faces
+
+
+def _device_properties(project, row):
+    values = dict(Source=project['sources'][row['source']], GeometryScope=project['geometry_scope'],
+                  InputID=row['id'], BodyShape=row.get('body_shape', 'bounding envelope'))
+    values.update(row.get('properties', {}))
+    if 'electrical_kw' in row:
+        values['ElectricalInput_kW'] = float(row['electrical_kw'])
+    return values
+
+
+def run(project,out):
     import ifcopenshell.api as api
-    import ifcopenshell.geom
-    import ifcopenshell.validate
-    import ifcopenshell.util.element as element
-    import ifcopenshell.util.placement as placement
-    import ifcopenshell.util.system as system_util
-    import ifcopenshell.util.unit as unit_util
     import numpy as np
     project,out=project.resolve(),out.resolve()
     if out==project or out in project.parents:raise ProjectError('output must not contain input')
-    before=digest(project);p=validate(json.loads(project.read_text(encoding='utf-8-sig')))
+    before, p = _source(project)
     out.mkdir(parents=True,exist_ok=False)
     model=api.run('project.create_file',version='IFC4')
-    namespace=uuid.UUID(p['project_uuid']) if p.get('project_uuid') else None
-    def stable_guid(cls,*keys):
-        return ifcopenshell.guid.compress(uuid.uuid5(namespace,json.dumps([cls,*keys],ensure_ascii=False,separators=(',',':'))).hex)
+    stable_guid = _identities(p)
     def create(cls,name,**kw):
         obj=api.run('root.create_entity',model,ifc_class=cls,name=name,**kw)
-        if namespace:obj.GlobalId=stable_guid(cls,'Project' if cls=='IfcProject' else name)
+        if stable_guid:obj.GlobalId=stable_guid(cls,'Project' if cls=='IfcProject' else name)
         return obj
     pr=create('IfcProject',p['name'])
     unit=api.run('unit.add_si_unit',model,unit_type='LENGTHUNIT')
@@ -181,9 +210,7 @@ def run(project,out):
         for row in p['storeys']:
             props(storeys[row['id']],dict(Source=p['sources'][row['source']],GeometryScope=CONCEPT_SCOPE,InputID=row['id'],ConceptHeight_m=row['height_m']))
     def box(obj,origin,size):
-        w,d,h=size
-        vertices=[(0.,0.,0.),(w,0.,0.),(w,d,0.),(0.,d,0.),(0.,0.,h),(w,0.,h),(w,d,h),(0.,d,h)]
-        faces=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+        vertices, faces = _box_mesh(size)
         rep=api.run('geometry.add_mesh_representation',model,context=body,vertices=[vertices],faces=[faces])
         api.run('geometry.assign_representation',model,product=obj,representation=rep)
         matrix=np.eye(4);matrix[:3,3]=origin
@@ -201,21 +228,18 @@ def run(project,out):
         obj=create(d['ifc_class'],d['id']);obj.Tag=d['id'];devices[d['id']]=obj
         api.run('spatial.assign_container',model,products=[obj],relating_structure=spaces[d['space']])
         api.run('system.assign_system',model,products=[obj],system=systems[d['system']])
-        if d.get('body_shape')==rectangular_elbow.WALL:rectangular_elbow.author(model,body,obj,d)
-        elif d.get('body_shape')==rectangular.WALL:rectangular.author(model,body,obj,d)
-        elif d.get('body_shape')==circular.WALL:circular.author(model,body,obj,d)
-        elif d.get('body_shape')==elbow.WALL:elbow.author(model,body,obj,d)
-        else:box(obj,d['origin_m'],d['size_m'])
-        values=dict(Source=p['sources'][d['source']],GeometryScope=p['geometry_scope'],InputID=d['id'],BodyShape=d.get('body_shape','bounding envelope'))
-        values.update(d.get('properties',{}))
-        if 'electrical_kw' in d:values['ElectricalInput_kW']=float(d['electrical_kw'])
-        props(obj,values)
+        wall = _WALLS.get(d.get('body_shape'))
+        if wall:
+            wall.author(model, body, obj, d)
+        else:
+            box(obj, d['origin_m'], d['size_m'])
+        props(obj, _device_properties(p, d))
+        normals = wall.specification(d)['normals'] if wall else None
         for port in d.get('ports',[]):
             objport=api.run('system.add_port',model,element=obj)
             objport.Name=port['id'];objport.FlowDirection=port['direction']
-            if namespace:objport.GlobalId=stable_guid('IfcDistributionPort',d['id'],port['id'])
-            module=rectangular_elbow if d.get('body_shape')==rectangular_elbow.WALL else rectangular if d.get('body_shape')==rectangular.WALL else elbow if d.get('body_shape')==elbow.WALL else circular
-            matrix=circular.frame(module.specification(d)['normals'][port['id']]) if d.get('body_shape') in (circular.WALL,elbow.WALL,rectangular.WALL,rectangular_elbow.WALL) else np.eye(4)
+            if stable_guid:objport.GlobalId=stable_guid('IfcDistributionPort',d['id'],port['id'])
+            matrix = circular.frame(normals[port['id']]) if wall else np.eye(4)
             matrix[:3,3]=np.array(d['origin_m'])+np.array(port['offset_m'])
             api.run('geometry.edit_object_placement',model,product=objport,matrix=matrix,is_si=True)
             props(objport,dict(Source=p['sources'][port['source']]))
@@ -227,66 +251,197 @@ def run(project,out):
             for relation in port.ConnectedTo:
                 if relation.RelatedPort==other:relation.Description=p['sources'][c['source']]
     path=out/'model.ifc';model.write(str(path))
-    reopened=ifcopenshell.open(path)
-    logger=ifcopenshell.validate.json_logger()
-    ifcopenshell.validate.validate(reopened,logger,express_rules=True)
-    (out/'schema-validation.json').write_text(json.dumps(logger.statements,default=str,indent=2),encoding='utf-8')
-    settings=ifcopenshell.geom.settings();settings.set(settings.USE_WORLD_COORDS,True)
+    result, _ = _readback(project, path, before, p, schema_output=out/'schema-validation.json')
+    (out/'bim-verification.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    if not result['model_checks_pass']:raise ProjectError('IFC verification failed; inspect run evidence')
+    return result
+
+
+def inspect_saved(project, path):
+    """Reopen an authored IFC against its original project without writing any files."""
+    project = Path(project).resolve()
+    return _readback(project, Path(path).resolve(), *_source(project))
+
+
+def _check_box(obj, row):
+    """Compare this author's native mesh and world placement to the declaration."""
+    import ifcopenshell.util.placement as placement
+    import numpy as np
+
+    vertices, faces = _box_mesh(row['size_m'])
+    body, = obj.Representation.Representations
+    mesh, = body.Items
+    if (body.RepresentationIdentifier != 'Body' or not mesh.is_a('IfcPolygonalFaceSet')
+            or mesh.PnIndex or getattr(obj, 'HasOpenings', ())
+            or any(face.is_a() != 'IfcIndexedPolygonalFace' for face in mesh.Faces)
+            or [tuple(i - 1 for i in face.CoordIndex) for face in mesh.Faces] != faces
+            or len(mesh.Coordinates.CoordList) != len(vertices)
+            or not np.allclose(mesh.Coordinates.CoordList, vertices, atol=1e-7, rtol=0)):
+        raise ProjectError('IFC envelope mesh differs from source')
+    matrix = np.eye(4)
+    matrix[:3, 3] = row['origin_m']
+    if not np.allclose(placement.get_local_placement(obj.ObjectPlacement), matrix, atol=1e-7, rtol=0):
+        raise ProjectError('IFC envelope placement differs from source')
+
+
+def _check_inputs(obj, expected):
+    """Check the occurrence's own sourced properties without inherited or duplicate values."""
+    groups = [rel.RelatingPropertyDefinition for rel in obj.IsDefinedBy
+              if rel.is_a('IfcRelDefinesByProperties')
+              and rel.RelatingPropertyDefinition.is_a('IfcPropertySet')
+              and rel.RelatingPropertyDefinition.Name == 'BSA_DesignInputs']
+    if len(groups) != 1 or len(groups[0].HasProperties) != len(expected):
+        raise ProjectError('IFC design property inventory differs')
+    items = {prop.Name: prop for prop in groups[0].HasProperties}
+    if set(items) != set(expected):
+        raise ProjectError('IFC design property names differ')
+    for name, value in expected.items():
+        prop = items[name]
+        if not prop.is_a('IfcPropertySingleValue') or prop.Unit is not None or prop.NominalValue is None:
+            raise ProjectError('IFC design property type or unit differs: ' + name)
+        actual = prop.NominalValue.wrappedValue
+        if type(value) is not type(actual) or not (
+            math.isclose(value, actual) if type(value) is float else value == actual
+        ):
+            raise ProjectError('IFC ' + obj.is_a() + ' property differs from source: ' + name)
+
+
+def _check_context(model, project, stable_guid):
+    root, = model.by_type('IfcProject')
+    if root.Name != project['name'] or (stable_guid and root.GlobalId != stable_guid('IfcProject', 'Project')):
+        raise ProjectError('IFC project identity differs from source')
+    for kind, collection in (('IfcDistributionSystem', 'systems'), ('IfcSpace', 'spaces')):
+        if kind == 'IfcSpace' and project['geometry_scope'] == CONCEPT_SCOPE:
+            continue  # The concept readback checks the complete space and storey model.
+        saved = model.by_type(kind)
+        named = {obj.Name: obj for obj in saved}
+        rows = project[collection]
+        if len(saved) != len(rows) or set(named) != {row['id'] for row in rows}:
+            raise ProjectError('IFC ' + collection + ' differ from source')
+        for row in rows:
+            obj = named[row['id']]
+            if stable_guid and obj.GlobalId != stable_guid(kind, row['id']):
+                raise ProjectError('IFC ' + collection + ' identity differs')
+            source = project['sources'][row['source']]
+            if kind == 'IfcSpace':
+                _check_inputs(obj, dict(Source=source, GeometryScope=project['geometry_scope']))
+                _check_box(obj, row)
+            else:
+                if obj.PredefinedType != row['predefined_type']:
+                    raise ProjectError('IFC system type differs from source')
+                _check_inputs(obj, dict(Source=source, **row.get('properties', {})))
+
+
+def _check_ports(obj, device, sources, stable_guid, wall):
+    import ifcopenshell.util.placement as placement
+    import ifcopenshell.util.system as system_util
+    import numpy as np
+
+    ports = system_util.get_ports(obj)
+    by_name = {port.Name: port for port in ports}
+    declared = device.get('ports', [])
+    if len(ports) != len(declared) or set(by_name) != {row['id'] for row in declared}:
+        raise ProjectError('IFC port count or identity mismatch')
+    normals = wall.specification(device)['normals'] if wall else None
+    for row in declared:
+        native = by_name[row['id']]
+        _check_inputs(native, dict(Source=sources[row['source']]))
+        if stable_guid and native.GlobalId != stable_guid('IfcDistributionPort', device['id'], row['id']):
+            raise ProjectError('IFC stable port identity mismatch')
+        matrix = placement.get_local_placement(native.ObjectPlacement)
+        expected = np.array(device['origin_m']) + row['offset_m']
+        if native.FlowDirection != row['direction'] or not np.allclose(matrix[:3, 3], expected, atol=1e-7, rtol=0):
+            raise ProjectError('IFC port direction/coordinate mismatch')
+        if wall and not np.allclose(matrix[:3, 2], normals[row['id']], atol=1e-8, rtol=0):
+            raise ProjectError('IFC port outward axis mismatch')
+    return {device['id'] + '.' + name: port for name, port in by_name.items()}
+
+
+def _check_device(model, settings, project, row, stable_guid):
+    import ifcopenshell.util.element as element
+    import numpy as np
+
+    matches = [obj for obj in model.by_type(row['ifc_class']) if obj.Name == row['id']]
+    if len(matches) != 1 or matches[0].Tag != row['id'] or matches[0].is_a() != row['ifc_class']:
+        raise ProjectError('IFC device identity or tag mismatch')
+    obj = matches[0]
+    if stable_guid and obj.GlobalId != stable_guid(row['ifc_class'], row['id']):
+        raise ProjectError('IFC stable device identity mismatch')
+    wall = _WALLS.get(row.get('body_shape'))
+    if not wall:
+        _check_box(obj, row)
+    shape = circular.native_shape(settings, obj)
+    vertices = np.array(shape.geometry.verts).reshape(-1, 3)
+    bounds = np.array([vertices.min(axis=0), vertices.max(axis=0)])
+    expected = np.array([row['origin_m'], np.array(row['origin_m']) + np.array(row['size_m'])])
+    container = element.get_container(obj)
+    groups = {r.RelatingGroup.Name for r in obj.HasAssignments if r.is_a('IfcRelAssignsToGroup')}
+    tolerance = circular.BOUNDS_TOLERANCE_M if wall else 1e-7
+    if (not np.allclose(bounds, expected, atol=tolerance, rtol=0) or not container
+            or container.Name != row['space'] or groups != {row['system']}):
+        raise ProjectError('IFC geometry/space/system mismatch')
+    checks = wall.verify(obj, row, shape) if wall else None
+    _check_inputs(obj, _device_properties(project, row))
+    ports = _check_ports(obj, row, project['sources'], stable_guid, wall)
+    if checks:
+        checks['outward_port_axes_pass'] = True
+    record = dict(id=row['id'], ifc_class=obj.is_a(), global_id=obj.GlobalId, space=container.Name,
+                  systems=sorted(groups), bounds_m=bounds.tolist(), body_shape=row.get('body_shape', 'bounding envelope'),
+                  circular_checks=checks if wall in (circular, elbow) else None,
+                  rectangular_checks=checks if wall in (rectangular, rectangular_elbow) else None)
+    return record, ports
+
+
+def _check_connections(model, project, ports):
+    if len(ports) != len(model.by_type('IfcDistributionPort')):
+        raise ProjectError('IFC distribution port inventory differs')
+    expected = {}
+    for row in project.get('connections', []):
+        a, b = ports[row['from']], ports[row['to']]
+        source = project['sources'][row['source']]
+        expected[a, b] = source
+        if a.FlowDirection == 'SOURCEANDSINK':
+            expected[b, a] = source
+    links = model.by_type('IfcRelConnectsPorts')
+    actual = {}
+    for relation in links:
+        actual[relation.RelatingPort, relation.RelatedPort] = relation.Description
+    return len(links) == len(expected), actual == expected
+
+
+def _readback(project, path, before, p, *, schema_output=None):
+    import ifcopenshell.geom
+    import ifcopenshell.validate
+    import ifcopenshell.util.unit as unit_util
+
+    stable_guid = _identities(p)
+    try:
+        reopened = ifcopenshell.open(path)
+    except ifcopenshell.Error as exc:
+        raise ProjectError('IFC cannot be reopened') from exc
+    if reopened.schema != 'IFC4':
+        raise ProjectError('Expected an authored IFC4 model')
+    logger = ifcopenshell.validate.json_logger()
+    ifcopenshell.validate.validate(reopened, logger, express_rules=True)
+    if schema_output is not None:
+        schema_output.write_text(json.dumps(logger.statements, default=str, indent=2), encoding='utf-8')
+    _check_context(reopened, p, stable_guid)
+    settings = ifcopenshell.geom.settings()
+    settings.set(settings.USE_WORLD_COORDS, True)
     circular.configure(settings)
-    records=[];native_ports={}
-    for d in p['devices']:
-        matches=[x for x in reopened.by_type(d['ifc_class']) if x.Name==d['id']]
-        if len(matches)!=1:raise ProjectError('IFC device identity mismatch')
-        obj=matches[0]
-        if namespace and obj.GlobalId!=stable_guid(d['ifc_class'],d['id']):raise ProjectError('IFC stable device identity mismatch')
-        shape=circular.native_shape(settings,obj)
-        verts=np.array(shape.geometry.verts).reshape(-1,3)
-        bounds=np.array([verts.min(axis=0),verts.max(axis=0)])
-        expected=np.array([d['origin_m'],np.array(d['origin_m'])+np.array(d['size_m'])])
-        container=element.get_container(obj)
-        groups={r.RelatingGroup.Name for r in obj.HasAssignments if r.is_a('IfcRelAssignsToGroup')}
-        bounds_tolerance=circular.BOUNDS_TOLERANCE_M if d.get('body_shape') in (circular.WALL,elbow.WALL,rectangular.WALL,rectangular_elbow.WALL) else 1e-7
-        if not np.allclose(bounds,expected,atol=bounds_tolerance,rtol=0) or container.Name!=d['space'] or groups!={d['system']}:
-            raise ProjectError('IFC geometry/space/system mismatch')
-        properties=element.get_psets(obj)['BSA_DesignInputs']
-        if properties.get('Source')!=p['sources'][d['source']] or properties.get('InputID')!=d['id']:
-            raise ProjectError('IFC provenance mismatch')
-        if properties.get('BodyShape')!=d.get('body_shape','bounding envelope'):raise ProjectError('IFC body-shape metadata mismatch')
-        rectangular_checks=rectangular_elbow.verify(obj,d,shape) if d.get('body_shape')==rectangular_elbow.WALL else rectangular.verify(obj,d,shape) if d.get('body_shape')==rectangular.WALL else None
-        circular_checks=circular.verify(obj,d,shape) if d.get('body_shape')==circular.WALL else elbow.verify(obj,d,shape) if d.get('body_shape')==elbow.WALL else None
-        if 'electrical_kw' in d and not math.isclose(properties.get('ElectricalInput_kW',-1),d['electrical_kw']):
-            raise ProjectError('IFC electrical input mismatch')
-        actual_ports=system_util.get_ports(obj)
-        if len(actual_ports)!=len(d.get('ports',[])):raise ProjectError('IFC port count mismatch')
-        for port in d.get('ports',[]):
-            matches=[x for x in actual_ports if x.Name==port['id']]
-            if len(matches)!=1:raise ProjectError('IFC port identity mismatch')
-            native=matches[0];native_ports[d['id']+'.'+port['id']]=native
-            if namespace and native.GlobalId!=stable_guid('IfcDistributionPort',d['id'],port['id']):raise ProjectError('IFC stable port identity mismatch')
-            origin=placement.get_local_placement(native.ObjectPlacement)[:3,3]
-            if native.FlowDirection!=port['direction'] or not np.allclose(origin,np.array(d['origin_m'])+port['offset_m'],atol=1e-7,rtol=0):
-                raise ProjectError('IFC port direction/coordinate mismatch')
-            module=rectangular_elbow if d.get('body_shape')==rectangular_elbow.WALL else rectangular if d.get('body_shape')==rectangular.WALL else elbow if d.get('body_shape')==elbow.WALL else circular
-            if d.get('body_shape') in (circular.WALL,elbow.WALL,rectangular.WALL,rectangular_elbow.WALL) and not np.allclose(placement.get_local_placement(native.ObjectPlacement)[:3,2],module.specification(d)['normals'][port['id']],atol=1e-8,rtol=0):
-                raise ProjectError('IFC circular port outward axis mismatch')
-        if circular_checks:circular_checks['outward_port_axes_pass']=True
-        if rectangular_checks:rectangular_checks['outward_port_axes_pass']=True
-        records.append(dict(id=d['id'],ifc_class=obj.is_a(),global_id=obj.GlobalId,space=container.Name,
-                            systems=sorted(groups),bounds_m=bounds.tolist(),body_shape=d.get('body_shape','bounding envelope'),circular_checks=circular_checks,rectangular_checks=rectangular_checks))
-    expected_links={(c['from'],c['to']) for c in p.get('connections',[])}
-    expected_links.update((c['to'],c['from']) for c in p.get('connections',[]) if ports[c['from']].FlowDirection=='SOURCEANDSINK')
-    actual_links=set()
-    for relation in reopened.by_type('IfcRelConnectsPorts'):
-        a,b=relation.RelatingPort,relation.RelatedPort
-        actual_links.add((system_util.get_port_element(a).Name+'.'+a.Name,
-                          system_util.get_port_element(b).Name+'.'+b.Name))
+    records, native_ports = [], {}
+    for row in p['devices']:
+        record, ports = _check_device(reopened, settings, p, row, stable_guid)
+        records.append(record)
+        native_ports.update(ports)
+    count_match, endpoints_match = _check_connections(reopened, p, native_ports)
     concept_records=[]
     if p['geometry_scope']==CONCEPT_SCOPE:
         from .ifc_concept_spaces import readback
         concept_records=readback(reopened,p)
     checks=dict(schema_valid=not logger.statements,device_count_match=len(reopened.by_type('IfcDistributionElement'))==len(p['devices']),
-                connection_count_match=len(reopened.by_type('IfcRelConnectsPorts'))==len(expected_links),
-                connection_endpoints_match=actual_links==expected_links,
+                connection_count_match=count_match,
+                connection_endpoints_match=endpoints_match,
                 metre_units=math.isclose(unit_util.calculate_unit_scale(reopened),1),
                 space_count_match=len(reopened.by_type('IfcSpace'))==len(p['spaces']),
                 source_unchanged=digest(project)==before)
@@ -297,11 +452,9 @@ def run(project,out):
         result.update(spaces=concept_records,total_gross_footprint_area_m2=math.fsum(r['gross_footprint_area_m2'] for r in concept_records),floor_area_basis=p['floor_area_basis'],pending=['visual concept-model review','site/geolocation, walls/openings and facade design','net usable area/program and thermal boundary model','daylight/energy/MEP and full engineering acceptance'])
         if len(reopened.by_type('IfcBuildingStorey'))!=len(p['storeys']):raise ProjectError('saved concept storey coverage differs')
     result['connection_scope']='logical topology only; no physical route is inferred between separated ports'
-    result['identity_scope']='stable namespace/class/input-ID object and port GUIDs' if namespace else 'generated GUIDs; no stable namespace supplied'
+    result['identity_scope']='stable namespace/class/input-ID object and port GUIDs' if stable_guid else 'generated GUIDs; no stable namespace supplied'
     result['project_uuid']=p.get('project_uuid')
-    (out/'bim-verification.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-    if not result['model_checks_pass']:raise ProjectError('IFC verification failed; inspect run evidence')
-    return result
+    return result, logger.statements
 
 
 def main():

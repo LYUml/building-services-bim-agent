@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ..engine import ProjectError
 from ..source_refs import file_hash as digest
-from ..workflow_artifacts import IFC_ARTIFACTS, ROUTE_MODEL_ARTIFACTS
+from ..workflow_artifacts import IFC_ARTIFACTS, ROUTE_MODEL_ARTIFACTS, authored_model
 from .context import Execution, Outcome
 
 
@@ -33,8 +33,6 @@ def ifc_views(ctx: Execution, task: dict) -> Outcome:
     from ..ifc_views import run
 
     if dependency and ctx.tasks[dependency]["kind"] == "module_authoring":
-        from ..workflow_modules import authored_model
-
         producer = ctx.producer(dependency)
         source, _ = authored_model(ctx.out, producer)
     else:

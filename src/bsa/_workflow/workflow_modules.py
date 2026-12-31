@@ -8,7 +8,7 @@ from .source_refs import file_hash as digest
 from .modules import ROOT,method_paths
 from .providers import get_provider
 from .workspace import allowed
-from .workflow_artifacts import authored_artifact, inherited_sources, result_path as result_path, template_roles
+from .workflow_artifacts import authored_model as authored_model, inherited_sources, result_path as result_path, template_roles
 from .module_fan import bound_air_context as bound_air_context
 
 RULE_PROVIDERS={'module_electrical_rules':'bsa.electrical-path-rules','module_water_rules':'bsa.hvac-water-rules'}
@@ -58,14 +58,6 @@ def selection_inputs(tasks,root,selection):
             provider=selected_rule_provider(task,selection)
             if provider:paths.update(method_paths(get_provider(provider)))
     return paths
-
-
-def authored_model(run, producer):
-    """Resolve a verified common artifact rather than guessing a provider filename."""
-    from .modules import verify_result
-
-    path = result_path(run, producer)
-    return authored_artifact(path, verify_result(path))
 
 
 def inherited_request(task, tasks, root, run):
@@ -121,6 +113,9 @@ def inputs(request_path,provider_id,*,inherited=False):
         if request['capability']!=provider.CAPABILITY or set(request['sources'])!=expected:raise ValueError('Inherited module template has wrong source roles;replacement IFC forbidden')
     else:provider.validate_request(request)
     paths={request_path,Path(__file__),*method_paths(provider)}
+    if provider.CAPABILITY == 'authoring.ifc.bim':
+        from .ifc_model_evidence import authoring_methods
+        paths.update(authoring_methods())
     for row in request['sources'].values():
         if Path(row['path']).is_absolute():raise ValueError('Relative module sources required')
         path=(request_path.parent/row['path']).resolve()
