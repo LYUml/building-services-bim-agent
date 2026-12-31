@@ -158,3 +158,42 @@ def test_north_transform_follows_wall_and_soffit_overlay(monkeypatch, angle):
             assert before.symmetric_difference(back).area < 1e-10
             if kind == "cells":
                 assert old["walls"] == new["walls"] and old["doors"] == new["doors"]
+
+
+@pytest.mark.parametrize("angle", [0, -0.0, -16.383333333, 90])
+def test_exposure_has_an_explicit_frame_even_when_aligned(angle):
+    from bsa.split_system import ifc_exposure
+
+    section = run(partitions())
+    before = deepcopy(section)
+    ifc_enclosures.orient({"L": section}, angle)
+    assert section["output_rotation_deg"] == angle
+    assert section["section_frame"] == "IFC world metres before rotation"
+    if angle == 0:
+        assert section == dict(
+            before,
+            section_frame="IFC world metres before rotation",
+            output_rotation_deg=angle,
+        )
+    else:
+        assert section["openings"][0]["adjacent"] == ["L-P001", "L-P002"]
+        for original, moved in zip(before["cells"], section["cells"], strict=True):
+            p = affinity.rotate(sh.from_wkt(moved["wkt"]), -angle, origin=(0, 0))
+            assert p.hausdorff_distance(sh.from_wkt(original["wkt"])) < 1e-9
+
+    # With no vertical evidence we still owe the user a per-cell review.
+    for cell in section["cells"]:
+        cell["vertical"] = {}
+    ifc_exposure.annotate(None, None, {"L": section}, [], {}, set())
+    assert not section["construction_approved"]
+    assert all(c["exposure"]["status"] == "review" for c in section["cells"])
+    assert all("soffit" in c["exposure"]["reason"] for c in section["cells"])
+
+
+@pytest.mark.parametrize("angle", [None, False, "0", float("nan"), float("inf")])
+def test_absent_or_invalid_orientation_never_means_true_north(angle):
+    section = run(partitions())
+    before = deepcopy(section)
+    with pytest.raises(ValueError, match="rotation"):
+        ifc_enclosures.orient({"L": section}, angle)
+    assert section == before

@@ -1,5 +1,6 @@
 """Review-only plan enclosures from same-plane wall cuts and hosted IFC fills."""
 
+import math
 from collections import Counter, defaultdict
 
 import shapely as sh
@@ -140,9 +141,16 @@ def enclosures(sections, prior, *, level, cut):
 
 def orient(sections, rotation):
     """Rotate the completed survey once, after all face and wall intersections."""
-    if not rotation:
-        return
+    if type(rotation) not in (int, float) or not math.isfinite(rotation):
+        raise ValueError("An explicit finite survey rotation is required")
     for floor, section in sections.items():
+        section.update(
+            section_frame="IFC world metres before rotation",
+            output_rotation_deg=rotation,
+        )
+        if rotation == 0:
+            # Preserve the native identifiers, incidence and exact WKT for an aligned cut.
+            continue
         # Northing sort order can change when a cut is solved in the IFC frame.
         # Give the revised frame a distinct namespace to reject stale selections.
         names = {"unbounded": "unbounded"}
@@ -159,10 +167,6 @@ def orient(sections, rotation):
                 raise ValueError("Invalid survey orientation on " + floor)
             # Avoid a second precision reduction through geometry.wkt.
             row["wkt"] = sh.to_wkt(survey, rounding_precision=-1)
-        section.update(
-            section_frame="IFC world metres before rotation",
-            output_rotation_deg=rotation,
-        )
 
 
 def diagnostic(model, settings, elements, findings):
