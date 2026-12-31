@@ -1,25 +1,27 @@
 """Source-bound multi-view preview of terminal envelopes against retained IFC context."""
 import argparse
+import importlib.metadata
 import json
 from pathlib import Path
-import numpy as np
-import ifcopenshell
-from . import spatial_terminal_ifc as author,ifc_preview,spatial_terminal_model as model_source
+from . import spatial_terminal_ifc as author, spatial_terminal_model as model_source
+from . import ifc_spatial_terminals as native
 from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
 
 
 def selection(source):
+    from . import ifc_preview
+
     target,report=model_source.resolve(source)
-    model=ifcopenshell.open(str(target))
+    pins = dict(report["inputs"])
+    for method in (author.__file__, ifc_preview.__file__, native.__file__, __file__):
+        file = Path(method).resolve()
+        pins.setdefault(str(file), digest(file))
     terminals=sorted(report['terminals'],key=lambda r:r['id']);foreground=[r['guid'] for r in terminals]
-    context=[o.GlobalId for o in [*model.by_type('IfcSpace'),*model.by_type('IfcElement')] if o.GlobalId not in foreground and o.Representation]
+    context = native.represented_context(target, foreground)
     labels={r['guid']:f'T{i:02}' for i,r in enumerate(terminals,1)}
     bindings={labels[r['guid']]:dict(terminal_id=r['id'],guid=r['guid'],space_guid=r['space_guid']) for r in terminals}
-    pins=dict(report['inputs']);pins[str(source)]=digest(source);pins[str(target)]=digest(target)
-    for module in (author,ifc_preview):pins[str(Path(module.__file__).resolve())]=digest(Path(module.__file__))
-    pins[str(Path(__file__).resolve())]=digest(Path(__file__))
     return target,foreground,context,labels,bindings,pins
 
 
@@ -28,6 +30,7 @@ def run(source,out):
     if not allowed(source) or not allowed(out) or out.exists():raise ValueError('Selected verified source and fresh preview output required')
     before=digest(source);target,foreground,context,labels,bindings,pins=selection(source)
     if pins[str(source)]!=before or any(out==Path(p) or out in Path(p).parents for p in pins):raise ValueError('Preview source changed or output overlaps sources')
+    from . import ifc_preview
     preview=ifc_preview.run(target,foreground[0],out/'overview',foreground[1:],context_guids=context,element_labels=labels)
     model_source.resolve(source)
     if any(digest(Path(p))!=sha for p,sha in pins.items()):raise ValueError('Preview source/method changed')
@@ -47,16 +50,10 @@ def verify(folder):
     if result['inputs']!=pins or result['bindings']!=bindings or any(digest(Path(p))!=sha for p,sha in pins.items()):raise ValueError('Preview source/method/identity bindings differ')
     if result['preview_report_sha256']!=digest(folder/'overview/preview.json') or result['preview']!=preview or preview['preview_sha256']!=digest(folder/'overview/preview.png'):raise ValueError('Preview output pins differ')
     if preview['ifc']!=str(target) or preview['ifc_sha256']!=digest(target) or preview['included_element_guids']!=foreground+context or preview['context_element_guids']!=context or preview['element_labels']!=labels:raise ValueError('Preview replaced selected source/roles')
-    vertices=[];triangles=0;ports=[];context_ports=[];omitted=None
-    for guid in foreground+context:
-        v,f,p,missing=ifc_preview.extract(target,guid);vertices.append(v);triangles+=len(f)
-        if omitted is None:omitted=[g for g in missing if g not in foreground+context]
-        if guid in context:context_ports+=p
-        else:ports+=p
-    cloud=np.concatenate(vertices)
-    if preview['vertices']!=len(cloud) or preview['triangles']!=triangles or preview['world_bounds_m']!=[cloud.min(axis=0).tolist(),cloud.max(axis=0).tolist()]:raise ValueError('Preview mesh inventory differs from saved native geometry')
-    if preview['ports']!=ports or preview['context_ports_not_drawn']!=context_ports or preview['omitted_element_guids']!=omitted or preview['display_origin_m']!=((cloud.min(axis=0)+cloud.max(axis=0))/2).tolist():raise ValueError('Preview port/context/origin replay differs')
-    versions={n:ifc_preview.importlib.metadata.version(n) for n in ('ifcopenshell','matplotlib','numpy')}
+    native.verify_preview_geometry(target, foreground, context, preview)
+    if digest(target) != pins[str(target)]:
+        raise ValueError("Preview source changed during native replay")
+    versions={n:importlib.metadata.version(n) for n in ('ifcopenshell','matplotlib','numpy')}
     if preview['runtime']!=versions or preview['design_accepted'] is not False or preview['visual_review']!='pending':raise ValueError('Preview runtime/acceptance differs')
     return result
 

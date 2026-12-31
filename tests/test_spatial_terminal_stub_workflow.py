@@ -1,5 +1,6 @@
 import json
 import unittest
+from bsa import module_source
 from bsa.cli import digest
 from bsa.documents import extract
 from bsa.workflow import execute,verify
@@ -16,6 +17,11 @@ class StubWorkflowTests(unittest.TestCase):
         for name,disabled in [('native',False),('disabled',True)]:
             out=f.root/name;r=execute(f.plan,out,module_providers={'recognition':'ifcopenshell.polygon-spaces'},disabled_module_providers=['ifcopenshell.polygon-spaces'] if disabled else [])
             self.assertTrue(verify(out)['integrity_pass']);context(f.plan,out);self.assertEqual(r['tasks']['stubs']['status'],'pending' if disabled else 'pass');self.assertEqual(r['tasks']['coordination']['status'],'pending' if disabled else 'fail');self.assertEqual(r['tasks']['independent-electrical']['status'],'pass');self.assertEqual(r['tasks']['review']['status'],'pending')
+            for method in ("ifc_spatial_terminals.py", "ifc_spatial_inlets.py", "ifc_spatial_stubs.py"):
+                path = module_source(method).resolve()
+                self.assertEqual(r["inputs"][str(path)], digest(path))
+                if not disabled:
+                    self.assertEqual(r["runtime_inputs"][str(path)], digest(path))
             if not disabled:
                 report=json.loads((out/'coordination/terminal-coordination.json').read_text());self.assertEqual(report['terminal_ifc'],str(out/'stubs/terminal-stubs.json'));self.assertGreater(report['calculation']['clearance_violation_pair_count'],0)
                 image=preview(out/'stubs/terminal-stubs.json',f.root/'stub-preview');self.assertEqual(len(image['preview']['ports']),3);self.assertEqual(len(image['preview']['context_ports_not_drawn']),8)

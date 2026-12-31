@@ -30,12 +30,14 @@ def check_terminal_model(task: dict, context: ValidationContext) -> None:
     if parent not in prior or prior[parent]["kind"] not in parent_kind:
         raise ProjectError("Spatial BIM task requires earlier " + str(parent_kind))
     inputs.add(local_path(root, task.get(field)))
-    names = ["spatial_terminal_ifc.py", "box_geometry.py"]
+    names = ["spatial_terminal_ifc.py", "ifc_spatial_terminals.py", "box_geometry.py"]
     if kind in ("spatial_terminal_inlets", "spatial_terminal_stubs", "spatial_terminal_coordination"):
         names += [
             "spatial_terminal_inlets.py",
+            "ifc_spatial_inlets.py",
             "spatial_terminal_model.py",
             "spatial_terminal_stubs.py",
+            "ifc_spatial_stubs.py",
             "circular_geometry.py",
         ]
     if kind == "spatial_terminal_coordination":
@@ -69,6 +71,7 @@ def check_spatial_terminal_native(task: dict, context: ValidationContext) -> Non
             "spatial_terminal_drawing.py",
             "duct_sheet_native.py",
             "cad_sheet.py",
+            "pdf_geometry.py",
             "cad_intake.py",
             "native_cad.py",
         )
