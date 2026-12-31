@@ -5,6 +5,8 @@ import sys
 from dataclasses import dataclass
 from importlib.util import resolve_name
 
+from .bindings import GUARDS, LOADERS, Bindings, paths
+from .dynamic import request
 from .sources import Catalog, Source
 
 
@@ -23,25 +25,13 @@ class Import:
         return f"{modules[self.source].path}:{self.line}"
 
 
-def _name(node):
-    if isinstance(node, ast.Name):
-        return node.id
-    if isinstance(node, ast.Attribute):
-        return _name(node.value) + "." + node.attr
-    return ""
-
-
-def _literal(node):
-    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
-
-
 class Imports(ast.NodeVisitor):
     def __init__(self, modules: Catalog, src: Source):
         self.modules = modules
         self.src = src
         self.rows = []
         self.scope = "top"
-        self.aliases = {}
+        self.names = Bindings()
 
     def collect(self):
         self.visit(ast.parse(self.src.data, filename=self.src.path))
@@ -78,24 +68,85 @@ class Imports(ast.NodeVisitor):
     def visit_Import(self, node):
         for entry in node.names:
             self.record(entry.name, entry)
-            self.aliases[entry.asname or entry.name.split(".")[0]] = (
-                entry.name if entry.asname else entry.name.split(".")[0]
-            )
+            name = entry.name if entry.asname else entry.name.partition(".")[0]
+            self.names.bind(entry.asname or name, paths(name))
+
+    def _is_child(self, base, name):
+        # Unknown symbols at the flat root must also be reported as unresolved.
+        if base == "bsa" and name not in self.modules.exports and name != "*":
+            return True
+        return self.modules.public(base + "." + name) in self.modules
 
     def visit_ImportFrom(self, node):
         base = self.relative("." * node.level + (node.module or ""), node, self.src.package)
         for entry in node.names:
             child = base + "." + entry.name
-            self.aliases[entry.asname or entry.name] = child
-            # A non-module symbol belongs to the named module or package initializer.
-            # A relative 'from . import x' can also mean a symbol defined in __init__.
-            module = self.modules.public(child) in self.modules
-            unknown = base == "bsa" and entry.name not in self.modules.exports and entry.name != "*"
-            self.record(child if module or unknown else base, entry)
+            self.names.bind(entry.asname or entry.name, paths(child))
+            self.record(child if self._is_child(base, entry.name) else base, entry)
 
-    def _qualname(self, node):
-        head, sep, tail = _name(node).partition(".")
-        return self.aliases.get(head, head) + sep + tail
+    def visit_Assign(self, node):
+        self.visit(node.value)
+        for target in node.targets:
+            self.visit(target)
+            self.names.assign(target, node.value)
+
+    def visit_AnnAssign(self, node):
+        self.generic_visit(node)
+        if node.value is not None:
+            self.names.assign(node.target, node.value)
+
+    def visit_NamedExpr(self, node):
+        self.generic_visit(node)
+        self.names.assign(node.target, node.value)
+
+    def visit_AugAssign(self, node):
+        self.generic_visit(node)
+        self.names.assign(node.target)
+
+    def visit_Delete(self, node):
+        self.generic_visit(node)
+        for target in node.targets:
+            self.names.assign(target)
+
+    def visit_For(self, node):
+        self.visit(node.iter)
+        before = self.names.copy()
+        self.visit(node.target)
+        self.names.assign(node.target)
+        self._body(node.body, self.scope)
+        self.names.include(before)  # the iterable can be empty
+        self._body(node.orelse, self.scope)
+
+    visit_AsyncFor = visit_For
+
+    def visit_With(self, node):
+        for item in node.items:
+            self.visit(item.context_expr)
+            if item.optional_vars:
+                self.visit(item.optional_vars)
+                self.names.assign(item.optional_vars)
+        self._body(node.body, self.scope)
+
+    visit_AsyncWith = visit_With
+
+    def visit_ListComp(self, node):
+        outer = self.names
+        for index, loop in enumerate(node.generators):
+            self.visit(loop.iter)
+            if not index:
+                self.names = outer.nested()
+            self.names.assign(loop.target)
+            self._body(loop.ifs, self.scope)
+        if isinstance(node, ast.DictComp):
+            self.visit(node.key)
+            self.visit(node.value)
+        else:
+            self.visit(node.elt)
+        self.names = outer
+
+    visit_SetComp = visit_ListComp
+    visit_DictComp = visit_ListComp
+    visit_GeneratorExp = visit_ListComp
 
     def _body(self, body, scope):
         saved = self.scope
@@ -108,12 +159,18 @@ class Imports(ast.NodeVisitor):
         self.visit(node.test)
         inverse = isinstance(node.test, ast.UnaryOp) and isinstance(node.test.op, ast.Not)
         test = node.test.operand if inverse else node.test
-        guard = self._qualname(test) in ("typing.TYPE_CHECKING", "typing_extensions.TYPE_CHECKING")
-        self._body(node.body, "type" if guard and not inverse else self.scope)
-        self._body(node.orelse, "type" if guard and inverse else self.scope)
+        guarded = self.names.resolve(test) <= GUARDS
+        original = self.names.copy()
+        self._body(node.body, "type" if guarded and not inverse else self.scope)
+        positive, self.names = self.names, original
+        self._body(node.orelse, "type" if guarded and inverse else self.scope)
+        if not guarded:
+            self.names.include(positive)
+        elif inverse:
+            self.names = positive
 
-    def visit_FunctionDef(self, node):
-        # Decorators, defaults and annotations live in the defining scope.
+    def _definition(self, node, *, is_class):
+        # Decorators, defaults, bases and annotations live in the defining scope.
         for _, value in ast.iter_fields(node):
             if value is node.body:
                 continue
@@ -123,33 +180,42 @@ class Imports(ast.NodeVisitor):
                 for item in value:
                     if isinstance(item, ast.AST):
                         self.visit(item)
-        saved = self.aliases.copy()
-        self._body(node.body, "type" if self.scope == "type" else "local")
-        self.aliases = saved
+        outer = self.names
+        self.names = outer.nested(is_class=is_class)
+        if not is_class:
+            self.names.arguments(node.args)
+        scope = self.scope if is_class or self.scope == "type" else "local"
+        self._body(node.body if isinstance(node.body, list) else [node.body], scope)
+        self.names = outer
+        if not isinstance(node, ast.Lambda):
+            self.names.bind(node.name)
+
+    def visit_FunctionDef(self, node):
+        self._definition(node, is_class=False)
 
     visit_AsyncFunctionDef = visit_FunctionDef
-
-    def visit_Lambda(self, node):
-        self.visit(node.args)
-        self._body([node.body], "type" if self.scope == "type" else "local")
+    visit_Lambda = visit_FunctionDef
 
     def visit_ClassDef(self, node):
-        saved = self.aliases.copy()
-        self.generic_visit(node)
-        self.aliases = saved
+        self._definition(node, is_class=True)
+
+    def _dynamic(self, method, node):
+        name, package, children = request(method, node, self.src.package)
+        if name and name.startswith("."):
+            name = self.relative(name, node, package) if package else None
+        if not name:
+            self.record(method, node, dynamic=True, origin="computed")
+            return
+        self.record(name, node, dynamic=True)
+        if name.partition(".")[0] != "bsa":
+            return
+        for child in children:
+            if child is None:
+                self.record(method, node, dynamic=True, origin="computed")
+            elif self._is_child(name, child):
+                self.record(name + "." + child, node, dynamic=True)
 
     def visit_Call(self, node):
-        method = self._qualname(node.func)
-        if method in ("importlib.import_module", "__import__", "builtins.__import__"):
-            kwargs = {k.arg: k.value for k in node.keywords}
-            first = node.args[0] if node.args else kwargs.get("name")
-            name = _literal(first)
-            if name and name.startswith(".") and method == "importlib.import_module":
-                arg = node.args[1] if len(node.args) > 1 else kwargs.get("package")
-                parent = self.src.package if _name(arg) == "__package__" else _literal(arg)
-                name = self.relative(name, node, parent) if parent else None
-            if name and not name.startswith("."):
-                self.record(name, node, dynamic=True)
-            else:
-                self.record(method, node, dynamic=True, origin="computed")
+        for method in sorted(self.names.resolve(node.func) & LOADERS):
+            self._dynamic(method, node)
         self.generic_visit(node)

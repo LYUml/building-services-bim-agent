@@ -215,7 +215,15 @@ class Rules(unittest.TestCase):
 
     def test_gate_returns_nonzero_for_the_same_counterexample_as_ci(self):
         bad = {"_air/a.py": "def solve():\n    import bsa.b", "_air/b.py": "import bsa.a"}
-        for problem, code in ((bad, 1), ({"_air/a.py": "import math"}, 0)):
+        loader = {
+            "_air/a.py": "import importlib as lib\nload = lib.import_module\ndef solve():\n    load('bsa.b')",
+            "_air/b.py": "import bsa.a",
+        }
+        for problem, code, line in (
+            (bad, 1, 2),
+            (loader, 1, 4),
+            ({"_air/a.py": "import math"}, 0, None),
+        ):
             log = io.StringIO()
             with (
                 patch.object(sources, "files", return_value=files(problem)),
@@ -225,7 +233,7 @@ class Rules(unittest.TestCase):
             ):
                 self.assertEqual(cli.main([]), code)
             if code:
-                self.assertIn("src/bsa/_air/a.py:2 [local]", log.getvalue())
+                self.assertIn(f"src/bsa/_air/a.py:{line} [local]", log.getvalue())
 
     def test_budget_cannot_grow_by_tightening(self):
         a = scan({"_air/f.py": "import bsa.f"})
@@ -299,11 +307,86 @@ class SolverBoundary(unittest.TestCase):
                                     for p in problems), problems)
 
 class DynamicLoaderTests(unittest.TestCase):
+    def test_assignment_chains_and_fromlists_close_real_cycles(self):
+        for code in (
+            "import importlib as lib\nread = load = lib.import_module\nread('bsa.editor_cli')",
+            "from importlib import import_module\nload: object = import_module\nload('.editor_cli', __package__)",
+            "import importlib\nload = getattr(importlib, 'import_module')\nload(name='bsa.editor_cli')",
+            "import builtins as b\ngetattr(b, '__import__')('bsa.editor_cli')",
+            "__builtins__['__import__']('bsa.editor_cli')",
+            "load = __import__\nload('bsa', fromlist=['editor_cli'])",
+            "__import__('', globals(), locals(), ('editor_cli',), 1)",
+            "from importlib import import_module as load\nif fallback: load = other\nload('bsa.editor_cli')",
+            "if fallback:\n    load = other\nelse:\n    load = __import__\nload('bsa.editor_cli')",
+        ):
+            with self.subTest(code=code):
+                a = scan({"_air/flow.py": code, "_platform/editor_cli.py": "import bsa.flow"})
+                self.assertEqual(a.groups["load"], [("bsa.editor_cli", "bsa.flow")])
+                edge, = a.graphs["load"]["bsa.flow", "bsa.editor_cli"]
+                self.assertTrue(edge.dynamic)
+                self.assertEqual(edge.line, len(code.splitlines()))
+                problems = list(budget.check(a, set()))
+                self.assertTrue(any("direction/" in issue and "bsa.editor_cli" in issue
+                                    for issue in problems), problems)
+
+    def test_lexical_scope_distinguishes_methods_defaults_and_rebindings(self):
+        code = """import importlib
+load = importlib.import_module
+class Example:
+    load = log
+    load('bsa.ignored')
+    def f(self, key=load('bsa.ignored')):
+        load('bsa.internal')
+def f(load=load('bsa.default')):
+    load('bsa.ignored')
+callback = lambda load: load('bsa.ignored')
+callbacks = [load('bsa.ignored') for load in readers]
+for load in readers:
+    load('bsa.ignored')
+with stream() as load:
+    load('bsa.ignored')
+load = log
+load('bsa.ignored')
+"""
+        a = scan({"_air/flow.py": code, "_air/internal.py": "", "_air/default.py": ""})
+        self.assertEqual(
+            {(row.target, row.kind) for row in a.imports if row.dynamic},
+            {("bsa.default", "top"), ("bsa.internal", "local")},
+        )
+        self.assertFalse(list(budget.check(a, set())))
+
+    def test_conditional_type_aliases_require_an_unambiguous_guard(self):
+        src = """from typing import TYPE_CHECKING as guard
+alias = guard
+if alias: import bsa.b
+if condition: alias = True
+if alias: import bsa.c
+def check(guard):
+    if guard: import bsa.d
+"""
+        a = scan({"_air/a.py": src, **{f"_air/{k}.py": "" for k in "bcd"}})
+        self.assertEqual(
+            [(row.target, row.kind) for row in a.imports if row.origin == "internal"],
+            [("bsa.b", "type"), ("bsa.c", "top"), ("bsa.d", "local")],
+        )
+
+    def test_dynamic_child_or_package_cannot_silently_pass(self):
+        for code in (
+            "loader = __import__\nloader('bsa', fromlist=names)",
+            "__import__('', env, None, ('editor_cli',), 1)",
+            "import importlib as lib\nloader = lib.import_module\nloader('.mod', package=selected)",
+        ):
+            with self.subTest(code=code):
+                a = scan({"_air/flow.py": code})
+                self.assertTrue(any(key[0] == "computed" for key in a.debt), a.debt)
+
     def test_alias_restriction_is_local_to_the_kernel(self):
         for code in (
             "import importlib\nload = importlib.import_module\nload('bsa.flow')",
             "from importlib import import_module as load",
             "load = __import__",
+            "import builtins\nload = getattr(builtins, '__import__')",
+            "load = __builtins__['__import__']",
             "from builtins import __import__ as load",
             "import builtins as b\nload = b.__import__",
         ):
@@ -311,7 +394,7 @@ class DynamicLoaderTests(unittest.TestCase):
                 policy = "_optimization/optimization/policy.py"
                 a = scan({policy: code})
                 self.assertTrue(any("solver boundary" in v for v in budget.check(a, set(a.debt))))
-                outside = scan({"_air/provider.py": code})
+                outside = scan({"_air/provider.py": code, "_air/flow.py": ""})
                 self.assertFalse(list(budget.check(outside, set(outside.debt))))
 
 

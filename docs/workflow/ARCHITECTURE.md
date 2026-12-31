@@ -332,10 +332,14 @@ licensed Revit checks remain outstanding.
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves
-  relative imports, subpackages, aliases, explicit re-exports, literal
-  `importlib.import_module` calls and simple `__import__` calls. It never
-  imports BSA. A symbol resolves to the named module or package initializer
+  relative imports, subpackages, aliases and explicit re-exports without
+  importing BSA. A symbol resolves to the named module or package initializer
   unless a matching child module exists. It cannot prove symbol existence.
+- The scanner follows direct assignments to `importlib.import_module` and
+  `__import__`, including common literal attribute lookups, relative levels
+  and literal child lists. A computed module, package for a relative call
+  or child list under BSA needs review. A local argument can shadow a loader.
+  A possible loader in either branch of an ordinary `if` remains visible.
 - Loading includes module and class bodies, decorators, defaults and
   conditional branches. Local includes functions, methods and lambdas.
   Simple `typing.TYPE_CHECKING` guards and their inverses are tracked
@@ -343,8 +347,10 @@ licensed Revit checks remain outstanding.
   outside those guards is counted conservatively.
 - The file graph covers explicit imports. It does not add an edge for
   every implicit parent initializer, execute plugin discovery, evaluate
-  generated code, interpret arbitrary alias reassignment or inspect
-  dependencies inside a third-party library. Computed targets in the
+  generated code, follow arbitrary callbacks, mutable containers or
+  reflective names, or inspect dependencies inside a third-party library.
+  The binding analysis is lexical and does not model all exception paths,
+  loop iterations, wildcard exports or late global rebinding. Computed targets in the
   worker registry and provider selection require separate review.
 - The package graph collapses to the first public name under `bsa` and
   removes within-package edges. Opposite dependencies across different

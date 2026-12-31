@@ -5,6 +5,8 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 from functools import cached_property
 
+from .bindings import literal
+
 
 @dataclass(frozen=True)
 class Boundary:
@@ -49,6 +51,14 @@ class Boundary:
                         isinstance(node, ast.Name) and node.id == "__import__"
                         or isinstance(node, ast.Attribute) and node.attr == "__import__"
                         or isinstance(node, ast.alias) and node.name == "__import__"
+                        or isinstance(node, ast.Subscript) and literal(node.slice) == "__import__"
+                        or (
+                            isinstance(node, ast.Call)
+                            and isinstance(node.func, ast.Name)
+                            and node.func.id == "getattr"
+                            and len(node.args) >= 2
+                            and literal(node.args[1]) == "__import__"
+                        )
                     ):
                         yield f"{src.path}:{node.lineno} {self.label} boundary {name} references __import__"
                 parent = name.rpartition(".")[0]
