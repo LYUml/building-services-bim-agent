@@ -195,7 +195,13 @@ class HVACProjectTests(unittest.TestCase):
             with patch.dict(os.environ, {'BSA_PROJECT_ROOT': str(root)}):
                 plan = runpy.run_path(str(ROOT/'examples/hvac-package/build_inputs.py'))['build'](root/'inputs')
                 configuration = root/'project.json'
-                create(plan, configuration)
+                data = create(plan, configuration)
+                self.assertEqual(data['schema'], 'bsa.hvac_project/2')
+                self.assertEqual(data['files'], {'plan': 'inputs/plan.json'})
+                self.assertEqual(data['method_hashes']['src/bsa/_platform/workspace.py'],
+                                 digest(ROOT / 'src/bsa/_platform/workspace.py'))
+                for name in (*data['input_hashes'], *data['method_hashes']):
+                    self.assertFalse(Path(name).anchor or '..' in Path(name).parts)
                 files, _, pins = load(configuration)
                 self.assertEqual(files['plan'], plan)
                 self.assertIn(plan.parent/'source.dxf', pins)
@@ -212,6 +218,39 @@ class HVACProjectTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'source changed'):
                     load(configuration)
 
+    def test_external_snapshot_rejects_aliases_and_paths_outside_their_own_roots(self):
+        from bsa import hvac_refresh, source_refs
+
+        method = ROOT / 'src/bsa/_platform/workspace.py'
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, BSA_PROJECT_ROOT=folder), \
+                patch('bsa.hvac_project.method_inputs', return_value={method}):
+            root = Path(folder).resolve()
+            plan = runpy.run_path(str(ROOT / 'examples/hvac-package/build_inputs.py'))['build'](root / 'inputs')
+            config = root / 'project.json'
+            data = create(plan, config)
+
+            def reject(candidate):
+                config.write_text(json.dumps(candidate), encoding='utf-8')
+                for operation in (load, hvac_refresh.inspect):
+                    with self.assertRaises(ValueError):
+                        operation(config)
+
+            for name in ('../outside.py', 'src/bsa/../scripts/example.py', 'src//bsa/test.py',
+                         'C:/tool.py', '//host/share/tool.py', r'scripts\alias.py', 'scripts/a.py:stream',
+                         'examples/hvac-package/build_inputs.py', 'contracts/wrong.py'):
+                with self.subTest(method=name):
+                    reject(dict(data, method_hashes={name: digest(method)}))
+            for name in ('inputs/../inputs/plan.json', '../outside.json', 'C:other.json', r'\other.json'):
+                with self.subTest(project=name):
+                    reject(dict(data, files={'plan': name}))
+            with patch('bsa.hvac_project.workspace_path', return_value=method):
+                reject(dict(data, method_hashes={'src/bsa/_platform/alias.py': digest(method)}))
+            reject(dict(data, method_hashes={}))
+            reject(dict(data, workspace=str(ROOT)))
+            with self.assertRaises(ValueError):
+                source_refs.resolve_reference(dict(workspace='tool', path='src/bsa/_platform/workspace.py',
+                                                   sha256='0' * 64))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=ROOT/'runs')
         self.addCleanup(self.temp.cleanup)
@@ -225,6 +264,8 @@ class HVACProjectTests(unittest.TestCase):
 
     def test_source_inventory_settings_handoff_and_receipt(self):
         data = self.create()
+        self.assertEqual(data['schema'], 'bsa.hvac_project')
+        self.assertNotIn('method_hashes', data)
         files, selectors, pins = load(self.configuration)
         self.assertIn(self.plan.parent/'source.dxf', pins)
         self.assertIn(self.plan.parent/'brief.md', pins)

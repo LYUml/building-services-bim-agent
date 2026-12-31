@@ -91,9 +91,24 @@ class HVACRefreshTests(unittest.TestCase):
             root=Path(folder).resolve()
             with patch.dict(os.environ,{'BSA_PROJECT_ROOT':str(root)}):
                 plan=runpy.run_path(str(ROOT/'examples/hvac-package/build_inputs.py'))['build'](root/'inputs')
-                hvac_project.create(plan,root/'original.json')
+                original = root / 'original.json'
+                data = hvac_project.create(plan, original)
+                method = 'src/bsa/_platform/workspace.py'
+                removed = 'src/bsa/_retired_fixture.py'
+                data['method_hashes'][method] = '0' * 64
+                data['method_hashes'][removed] = '1' * 64
+                original.write_text(json.dumps(data))
+                before = original.read_bytes()
+                drift = hvac_refresh.inspect(original)
+                self.assertTrue(drift['source_unchanged'])
+                self.assertEqual([p['path'] for p in drift['tool_drift']['removed']], [str(ROOT / removed)])
+                self.assertEqual([p['path'] for p in drift['tool_drift']['changed']], [str(ROOT / method)])
+                with self.assertRaisesRegex(ValueError, 'tool-only drift'):
+                    hvac_project.load(original)
                 result=hvac_refresh.run(root/'original.json',root/'fresh.json',root/'refresh')
                 self.assertEqual(result['status'],'prepared');self.assertTrue(hvac_refresh.verify(root/'refresh')['integrity_pass'])
+                self.assertEqual(original.read_bytes(), before)
+                self.assertEqual(hvac_project.load(root / 'fresh.json')[2][ROOT / method], digest(ROOT / method))
             with patch.dict(os.environ,{'BSA_PROJECT_ROOT':''}):
                 with self.assertRaisesRegex(ValueError,'host-selected'):hvac_refresh.inspect(root/'original.json')
 

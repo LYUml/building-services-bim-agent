@@ -3,7 +3,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 
 from . import hvac_project,modules
 from .source_refs import file_hash as digest
@@ -12,37 +11,22 @@ from .module_contract import read_json
 SCOPE='Tool-change replay preparation only; original project sources preserved, no old review acceptance transferred or engineering approval established'
 
 
-def method_path(path):
-    return any(path.is_relative_to(hvac_project.ROOT/folder) and path.suffix==suffix
-        for folder,suffix in [('src/bsa','.py'),('scripts','.py'),('contracts','.json')])
-
-
 def inspect(configuration):
-    configuration=hvac_project.local(configuration);data=read_json(configuration)
-    if set(data)!=hvac_project.KEYS or data['schema']!='bsa.hvac_project':raise ValueError('Exact HVAC configuration required')
-    def resolve(value):
-        if not isinstance(value,str) or not value.strip() or Path(value).is_absolute():raise ValueError('Relative selected-workspace configuration reference required')
-        return hvac_project.local(configuration.parent/value)
-    if not isinstance(data['files'],dict) or 'plan' not in data['files'] or set(data['files'])-set(hvac_project.FILES):raise ValueError('Supported explicit project files required')
-    files={key:resolve(value) for key,value in data['files'].items()}
-    if not isinstance(data['selectors'],dict) or set(data['selectors'])!=set(hvac_project.SELECTORS):raise ValueError('Exact original review selectors required')
-    expected=data['input_hashes']
-    if not isinstance(expected,dict) or not expected or any(not isinstance(sha,str) or not re.fullmatch('[0-9a-f]{64}',sha) for sha in expected.values()):raise ValueError('Original complete source hashes required')
-    pins={resolve(name):sha for name,sha in expected.items()}
-    if len(pins)!=len(expected) or configuration in pins or any(path not in pins for path in files.values()):raise ValueError('Distinct pinned project files required')
+    configuration = hvac_project.local(configuration)
+    files, selectors, pins = hvac_project.snapshot(configuration)
     changed=[];missing=[];project_changes=[]
     for path,sha in pins.items():
         actual=digest(path) if path.is_file() else None
         if actual==sha:continue
         row=dict(path=str(path),before=sha,after=actual)
-        if not method_path(path):project_changes.append(row)
+        if not hvac_project.method_path(path):project_changes.append(row)
         elif actual is None:missing.append(row)
         else:changed.append(row)
     current=hvac_project.method_inputs()
     added=sorted(str(p) for p in current if p not in pins)
-    source_pins={str(p):sha for p,sha in pins.items() if not method_path(p)}
+    source_pins={str(p):sha for p,sha in pins.items() if not hvac_project.method_path(p)}
     return dict(configuration=str(configuration),configuration_sha256=digest(configuration),
-        files={key:str(path) for key,path in files.items()},selectors=data['selectors'],source_inputs=source_pins,
+        files={key:str(path) for key,path in files.items()},selectors=selectors,source_inputs=source_pins,
         tool_drift=dict(changed=changed,removed=missing,added=added),project_changes=project_changes,
         source_unchanged=not project_changes,design_accepted=False,scope=SCOPE)
 

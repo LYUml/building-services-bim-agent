@@ -2,10 +2,11 @@
 import argparse
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 
-from .source_refs import file_hash as digest
+from .module_contract import read_json
+from .source_refs import file_hash as digest, workspace_path
 from . import hvac_package, workspace
 from .workflow import validate_plan
 
@@ -13,13 +14,23 @@ ROOT = Path(__file__).resolve().parents[3]
 FILES = ('plan', 'terminal_review', 'adpi_settings', 'plan_clearance', 'terminal_performance', 'requirements_result')
 SELECTORS = ('junction_review_native_task', 'system_paths_native_task')
 KEYS = {'schema', 'files', 'selectors', 'input_hashes'}
+EXTERNAL_SCHEMA = 'bsa.hvac_project/2'
+METHODS = (('src/bsa', '.py'), ('scripts', '.py'), ('contracts', '.json'))
+
+
+def method_path(path):
+    return any(path.is_relative_to(ROOT / folder) and path.suffix == suffix for folder, suffix in METHODS)
 
 
 def method_inputs():
     """Strict own-code snapshot,not a claim that every file executes in a project."""
-    paths=set()
-    for folder,pattern in ((ROOT/'src/bsa','*.py'),(ROOT/'scripts','*.py'),(ROOT/'contracts','*.json')):
-        paths.update(local(p) for p in folder.rglob(pattern) if p.is_file())
+    paths = set()
+    for folder, suffix in METHODS:
+        for path in (ROOT / folder).rglob('*' + suffix):
+            if path.is_file():
+                if local(path) != path:
+                    raise ValueError('Linked HVAC method path')
+                paths.add(path)
     return paths
 
 
@@ -57,6 +68,8 @@ def inventory(files, selectors):
 
 
 def relative(path, parent):
+    if not parent.is_relative_to(ROOT) and path.is_relative_to(ROOT):
+        raise ValueError('External project files must stay in the selected project')
     return Path(os.path.relpath(path, parent)).as_posix()
 
 
@@ -75,36 +88,74 @@ def create(plan, configuration, *, terminal_review=None, adpi_settings=None,
     pins = inventory(files, selectors)
     if configuration in pins:
         raise ValueError('Configuration cannot replace an input')
+    # A selected project and the installed tool can be on different volumes.
+    # Only method names use the tool root. The document never supplies a root.
     data = dict(schema='bsa.hvac_project', files={k: relative(v, configuration.parent) for k, v in files.items()},
-                selectors=selectors, input_hashes={relative(p, configuration.parent): sha for p, sha in pins.items()})
+                selectors=selectors, input_hashes={})
+    if not configuration.is_relative_to(ROOT):
+        data.update(schema=EXTERNAL_SCHEMA, method_hashes={})
+    for path, sha in pins.items():
+        if 'method_hashes' in data and method_path(path):
+            data['method_hashes'][path.relative_to(ROOT).as_posix()] = sha
+        else:
+            data['input_hashes'][relative(path, configuration.parent)] = sha
     configuration.parent.mkdir(parents=True, exist_ok=True)
     with configuration.open('x', encoding='utf-8') as stream:
         json.dump(data, stream, indent=2)
     return data
 
 
-def load(configuration):
+def snapshot(configuration):
+    """Read the original pins for both verification and read-only drift inspection."""
     configuration = local(configuration)
-    configuration_hash = digest(configuration)
-    data = json.loads(configuration.read_text(encoding='utf-8-sig'))
-    if not isinstance(data, dict) or set(data) != KEYS or data['schema'] != 'bsa.hvac_project':
+    data = read_json(configuration)
+    external = isinstance(data, dict) and data.get('schema') == EXTERNAL_SCHEMA
+    if external:
+        if set(data) != KEYS | {'method_hashes'} or configuration.is_relative_to(ROOT):
+            raise ValueError('Exact HVAC configuration in a host-selected external project required')
+    elif not isinstance(data, dict) or set(data) != KEYS or data['schema'] != 'bsa.hvac_project':
         raise ValueError('Exact HVAC project configuration required; no engine or command fields permitted')
     if not isinstance(data['files'], dict) or 'plan' not in data['files'] or set(data['files']) - set(FILES):
         raise ValueError('Explicit supported project files required')
     if not isinstance(data['selectors'], dict) or set(data['selectors']) != set(SELECTORS):
         raise ValueError('Exact review selectors required; omitted reviews must remain null')
     def resolve(value):
-        if not isinstance(value, str) or not value.strip() or Path(value).is_absolute():
+        if not isinstance(value, str) or not value.strip() or PureWindowsPath(value).anchor or ':' in value:
             raise ValueError('Nonempty relative workspace reference required')
-        return local(configuration.parent / value)
+        path = local(configuration.parent / value)
+        if path != Path(os.path.abspath(configuration.parent / value)):
+            raise ValueError('Linked HVAC project path')
+        if external and relative(path, configuration.parent) != value:
+            raise ValueError('Normalized relative project path required')
+        return path
+
     files = {key: resolve(value) for key, value in data['files'].items()}
-    expected = data['input_hashes']
-    if not isinstance(expected, dict) or not expected or any(
-            not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v) for v in expected.values()):
-        raise ValueError('Explicit source input hashes required')
-    pins = {resolve(p): sha for p, sha in expected.items()}
-    if len(pins) != len(expected) or configuration in pins:
-        raise ValueError('Distinct source paths separate from configuration required')
+    pins = {}
+    for key in ('input_hashes', 'method_hashes') if external else ('input_hashes',):
+        table = data[key]
+        if not isinstance(table, dict) or not table:
+            raise ValueError('Explicit source input hashes required')
+        for name, sha in table.items():
+            if not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{64}', sha):
+                raise ValueError('Explicit source input hashes required')
+            if key == 'method_hashes':
+                path = workspace_path('tool', name)
+                if not method_path(path) or path.relative_to(ROOT).as_posix() != name:
+                    raise ValueError('Canonical HVAC method path required')
+            else:
+                path = resolve(name)
+            if path in pins or path == configuration:
+                raise ValueError('Distinct source paths separate from configuration required')
+            pins[path] = sha
+    if not set(files.values()) <= pins.keys():
+        raise ValueError('Complete current plan/settings input inventory required')
+    return files, data['selectors'], pins
+
+
+def load(configuration):
+    configuration = local(configuration)
+    configuration_hash = digest(configuration)
+    files, selectors, pins = snapshot(configuration)
     if any(not p.is_file() or digest(p) != sha for p, sha in pins.items()):
         # Reuse the existing read-only classifier; never refresh sources implicitly.
         from .hvac_refresh import inspect as inspect_drift
@@ -119,13 +170,13 @@ def load(configuration):
         raise ValueError('Project source changed: '+summary+'; '+str(len(details))+
                          ' affected files. First paths: '+', '.join(details[:5])+
                          '. Full read-only diagnosis: python -m bsa.hvac_refresh inspect "'+str(configuration)+'"')
-    actual = inventory(files, data['selectors'])
+    actual = inventory(files, selectors)
     if pins != actual:
         raise ValueError('Complete current plan/settings input inventory required')
     if digest(configuration) != configuration_hash:
         raise ValueError('Project configuration changed during input validation')
     pins[configuration] = configuration_hash
-    return files, data['selectors'], pins
+    return files, selectors, pins
 
 
 def run(configuration, output, *, font, autocad=None, module_providers=None, disabled_module_providers=()):
