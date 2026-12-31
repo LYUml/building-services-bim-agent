@@ -89,11 +89,30 @@ def economics(air_book, addendum):
 def reduced(brief):
     if not isinstance(brief, dict) or "coordination" not in brief:
         return False
-    search = keys(brief["coordination"], ("method", "source"), "Coordination search")
+    search = brief["coordination"]
+    fields = {"method", "source"}
+    if isinstance(search, dict) and "clearance_checks_m" in search:
+        fields.add("clearance_checks_m")
+        clearance_checks(brief)
+    keys(search, fields, "Coordination search")
     if search["method"] != "strict_dominance":
         raise ValueError("Unsupported coordination search")
     identifier(search["source"], "coordination search basis")
     return True
+
+
+def clearance_checks(brief):
+    """Keep the design gap fixed. Only additional, more restrictive trials are allowed."""
+    values = brief["coordination"]["clearance_checks_m"]
+    if not isinstance(values, list) or not 1 <= len(values) <= 16:
+        raise ValueError("Specify 1 to 16 clearance checks in metres")
+    base = number(brief.get("clearance_m"), "design clearance", minimum=0)
+    for value in values:
+        if number(value, "trial clearance", positive=True) <= base:
+            raise ValueError("Each trial clearance must exceed the design clearance")
+    if len(set(values)) != len(values):
+        raise ValueError("Repeated trial clearance")
+    return sorted(values)
 
 
 def check(brief):

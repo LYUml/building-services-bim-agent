@@ -119,6 +119,34 @@ def test_smaller_coordination_table_replays_full_meters_and_original_ids(job):
     assert load_json(dest / "dominance.json")["pairs"]
 
 
+def test_clearance_diagnostics_are_separate_from_the_issued_models(job):
+    folder, config, out, original = job
+    brief = load_json(config["brief"])
+    trial = folder / "gap-trials"
+    trial.mkdir()
+    path, dest = trial / "brief.json", trial / "assessment"
+    brief["coordination"] = dict(method="strict_dominance", source="Study clearances in SI units.",
+                                 clearance_checks_m=[1.0, .03500005, .04])
+    dump_json(path, brief)
+    args = dict(brief=path, air_study=out / "air-study")
+    summary = building.run(OFFICE, dest, **args)
+    assert summary == building.verify(OFFICE, dest, **args)
+    assert summary["selection"] == original["selection"] and summary["issued"] == original["issued"]
+    study = load_json(dest / "clearance-study.json")
+    steps = study["trials"]
+    assert [s["required_m"] for s in steps] == [.035, .03500005, .04, 1.0]
+    assert steps[0]["selection"]["air"] == summary["selection"]["air"]
+    assert steps[0]["hourly_check"]["samples"] == 8760
+    assert steps[-1]["selection"] is None and steps[-1]["status"] == "no_coordinated_choice"
+    with (dest / "clearance-study.csv").open(encoding="utf-8-sig") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 4 and rows[-1]["power"] == ""
+    assert rows[0]["closest"] == " / ".join(steps[0]["reservation_check"]["closest"])
+    page = (dest / "report.html").read_text(encoding="utf8")
+    assert "No coordinated choice" in page and 'href="clearance-study.csv"' in page
+    assert 'href="clearance-study.json"' in page and "diagnostics without issued" in page
+
+
 def test_native_classes_and_distinct_pipe_and_cable_diameters(job):
     import ifcopenshell
 

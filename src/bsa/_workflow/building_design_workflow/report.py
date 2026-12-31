@@ -124,6 +124,10 @@ def html(values, *, viewer=None):
         from .profile_report import lighting_notice
 
         view = view.replace(_NOTICE, lighting_notice(values["summary"]["room_selection"]) + _NOTICE)
+    if "clearance_study" in values.get("summary", {}):
+        from .clearance_report import notice as clearance_notice
+
+        view = view.replace(_NOTICE, clearance_notice(values["summary"]) + _NOTICE)
     if "annual_rejections" in values.get("summary", {}):
         from .profile_report import notice
 

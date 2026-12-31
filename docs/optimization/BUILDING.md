@@ -429,6 +429,72 @@ weather. Savings at the import meter were 141.48 kWh/year after the
 thermal response and cable losses. These results cover the tested grid
 options and generated service trees only.
 
+### Test tighter service clearances
+
+To check how much the joint design relies on one clearance assumption,
+add `clearance_checks_m` to the services brief's `coordination` object.
+For example, keep the design requirement at 35 mm and add five trials.
+
+```json
+{
+  "clearance_m": 0.035,
+  "coordination": {
+    "method": "strict_dominance",
+    "source": "Compare stricter cross-service gaps on the same study floor.",
+    "clearance_checks_m": [0.04, 0.05, 0.051, 0.06, 0.061]
+  }
+}
+```
+
+Use one to sixteen distinct, finite values in metres, each greater than
+`clearance_m`. The design requirement still controls the main ranking and
+issued models. The [diagnostic](../../src/bsa/_optimization/mep_design/clearance_study.py)
+uses the **original** service catalogues at every requested gap. Filtering
+the CSV would miss a layout that lost to a cheaper route at the design
+gap but still clears a tighter constraint. Supply ducts and lights count
+as one group for separation from water and power. Fixture-to-duct and
+obstacle clearances retain their own limits.
+
+The report shows the design gap first and then the additional gaps in
+ascending order. `clearance-study.csv` uses persistent air, water and
+power IDs. A joint number can mean something different in a new search.
+`clearance-study.json` records the original requests, feasible counts,
+price minima, ties, alternatives by feed count and the closest marks in
+each pair of services. Each trial recomputes regret against its own
+feasible price minima. Each selected combination gets a direct box
+distance check and a second hourly current and peak calculation. The
+previous feasible choice is rechecked against the new gap even when the
+trial has no solution.
+
+**Additional trials are comparisons only.** To issue a different level,
+put that value in `clearance_m`, remove `clearance_checks_m` and use
+`--air-study` with the unchanged annual study in a new output directory.
+Run `--verify` on that new study. New air routes, room loads, controls or
+weather require a corresponding annual study.
+
+For the four-room lighting example, separate 35, 50, 60 and 61 mm runs
+and replays gave the following results. These are distances between
+declared reservation boxes. The assumed gaps and prices are illustrative.
+
+| Required (mm) | Eligible | Closest service pair | Minimum (mm) | Import (kWh/year) | Reference present cost (XTS) |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 35 | 28,876,518 | Air and power | 40 | 10,306.37 | 66,014.31 |
+| 50 | 1,309,680 | Water and power | 50 | 10,306.85 | 66,090.47 |
+| 60 | 16,350 | Air and power | 60 | 10,307.41 | 66,117.03 |
+| 61 | 0 | No compatible air and power routes | — | — | — |
+
+The 50 mm choice changed the air and power routes. The 60 mm choice
+changed water and power again. The separate runs reopened 33 IFCs and
+checked 54 water trees in total. Rebuilding every installed, maintenance,
+replacement, removal, residual and utility entry with decimal arithmetic
+matched all 2,772 cash-flow rows (33 designs, four scenarios and years
+0 through 20) to within 0.000001 XTS. An independent reconstruction from the
+saved stations, straight runs and lights covered 1,542,024 geometry
+triples with 115,506,072 combinations of engineering selections. The
+largest achievable gap in this fixed catalogue was 60 mm. The numerical
+tolerance of `1e-7` m kept the 40 mm group at 40.00005 mm and excluded
+it at 40.00011 mm. This tolerance addresses arithmetic roundoff only.
+
 ## Worked office result
 
 The supplied IFC is a three-zone test floor with five obstacles. The study

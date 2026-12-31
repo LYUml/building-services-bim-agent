@@ -145,6 +145,10 @@ def execute(model, folder, *, brief=None, verify, air_study=None, air=None, work
                    criterion=spec["policy"]["criterion"], currency=book.currency,
                    period_years=book.book["period_years"], design_accepted=False,
                    scope="recorded_annual_and_generated_service_candidates", report="report.html")
+    if "clearance_checks_m" in spec.get("coordination", {}):
+        from . import clearance_report
+
+        summary["clearance_study"] = clearance_report.publish(root, spec, summary, join, decision, verify)
     if profile is not None:
         summary.update(profile=profile, assumptions="inputs/profile.json", bundled_epw=info["bundled_epw"])
         if "optical_sampling" in info:
