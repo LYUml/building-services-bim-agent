@@ -1,11 +1,8 @@
 """Share annual simulations only when every annual decision and intake duty agrees."""
 
-from math import isclose
 from pathlib import Path
 
-from bsa.lifecycle.inputs import quantities
 from bsa.optimization.parallel import evaluation
-from bsa.optimization.policy import keys
 from bsa.optimization.search import exact_trials
 from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
@@ -69,12 +66,7 @@ class Thermal:
         self.jobs = _Jobs(files, template, operation)
         self.equivalent_lighting = {}
         if self.lights:
-            # Equal building watts can mean different heat gains in individual rooms.
-            # Geometry, illuminance and fixture costs stay on the requested option.
-            representatives = {}
-            for key, value in sorted(template["options"]["lighting"].items()):
-                loads = tuple(sorted(value.items())) if isinstance(value, dict) else value
-                self.equivalent_lighting[key] = representatives.setdefault(loads, key)
+            self.equivalent_lighting = thermal_input.lighting_representatives(template["options"]["lighting"])
         self.results = {}
         self.assigned = {}
         self.requests = {}
@@ -102,14 +94,7 @@ class Thermal:
         self.root = root / "annual"
         self.verify = verify
         self.adaptive = policy["search"]["method"] == "adaptive"
-        for name, options in self.operation["option_items"].items():
-            if name not in self.variables or self.lights and name == "lighting":
-                raise ValueError(f"Unknown annual option or duplicate luminaire bill: {name}")
-            for rows in keys(options, self.variables[name], "annual option prices").values():
-                if not isinstance(rows, list):
-                    raise ValueError("Expected a list of option bill items")
-                if rows:
-                    quantities(rows, domain.book.rates)
+        thermal_input.check_items(self.operation, self.variables, domain.book)
         if self.lights:
             self.lights.prepare(domain, root, verify)
         if self.adaptive:
@@ -148,9 +133,8 @@ class Thermal:
             if not hasattr(self, "_scheduled_hours"):
                 self._scheduled_hours = sum(fractions(weekly, project["calendar_year"]))
             hours = self._scheduled_hours
-        expected = result["metrics"]["fan_design_w"] * hours / 1000
-        if not isclose(expected, item["metrics"]["ventilation_fan_kwh"], abs_tol=1e-5, rel_tol=1e-7):
-            raise ValueError("Annual fan meter differs from the routed flow and command")
+        thermal_input.check_fan_meter(result["metrics"]["fan_design_w"], hours,
+                                      item["metrics"]["ventilation_fan_kwh"])
 
     def finish(self, domain, root, ledger, costs, verify):
         assignments = {}

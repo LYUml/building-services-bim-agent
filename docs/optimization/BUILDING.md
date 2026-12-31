@@ -82,9 +82,20 @@ bsa optimize-building @linked --verify runs/linked
 ```
 
 An embedded replay verifies the annual study and the joint search together.
-A linked replay checks the annual inventory, inputs and decision records,
-regenerates the routes, reads hourly meters and recomputes the joint search.
-Use the original `bsa optimize --verify` command separately to replay the
+A linked replay checks the inventory and the recorded assignment of every
+evaluated air design to an annual trial. It regenerates the route catalogue
+and checks the IFC room identities, airflow, units, baseline and option sets.
+For each eligible design it reconstructs the fan commands and thermostats.
+Only identical lighting loads in every room can share a thermal trial.
+The workflow checks each distinct admitted trial against its original SQL,
+including its completion evidence, facility peak, end uses, occupied
+discomfort, unmet hours and limits. It then reads the circuit meters and
+recomputes the joint search. The search stores compact pressure results and
+rebuilds full flow records for every issued alternative before IFC readback.
+
+This checks consistency of the supplied records. A linked run has no
+independent copy of the original unbound template or the solver executable.
+Use the original `bsa optimize --verify` command separately to rerun the
 linked native simulations. Keep the source study intact throughout.
 
 ## Set the design basis

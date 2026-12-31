@@ -11,6 +11,7 @@ from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
 from bsa.system_design import evidence
 from . import annual, intake, issue, sites
+from .annual_records import Records
 
 
 def _stop(join):
@@ -39,14 +40,8 @@ def _registries(folder, pool, verify):
 
 
 def _joint(folder, upstream, problem, saved, brief, model, book, verify):
-    site = load_json(upstream / "site.json")
-    sample = next(row for row in saved["candidates"] if row["feasible"])
-    job = load_json(upstream / "simulations.json")["assignments"][sample["id"]]
-    if not isinstance(job, str) or not job.startswith("E") or not job[1:].isdecimal():
-        raise ValueError("Invalid annual assignment")
-    hours = load_json(upstream / "annual" / job / "result.json")["details"]["hours"]
-    if type(hours) is not int or hours not in (8760, 8784):
-        raise ValueError("Complete hourly annual operation required")
+    records = Records(upstream, model, saved, problem)
+    site, hours = records.site, records.hours
 
     def pool(name):
         config = brief[name]
@@ -54,7 +49,7 @@ def _joint(folder, upstream, problem, saved, brief, model, book, verify):
         return services.generate(name, config, site, planes, book, days=hours // 24)
 
     power, water = pool("power"), pool("water")
-    air, profiles = annual.generate(upstream, model, saved, problem, book, power)
+    air, profiles = annual.generate(records, saved, book, power)
     if any(len(p.facility_w) != hours for p in profiles.values()):
         raise ValueError("Calendar length differs from the annual meter data")
     pools = air, water, power

@@ -70,7 +70,10 @@ def issue(join, row, folder, *, verify=False):
     for pool, variant in zip(pools, variants, strict=True):
         layout = pool.layouts[variant.geometry]
         layouts[pool.service] = layout
-        groups[pool.service] = (layout.grid, layout.trees, variant.cases)
+        # The search caches compact pressure results. Rebuild full flow evidence
+        # only for issued designs, then check again against reopened dimensions.
+        cases = _air(pool, variant, layout, None)[1] if pool.service == "air" else variant.cases
+        groups[pool.service] = (layout.grid, layout.trees, cases)
     settings = join.air.config["operation"].get("lighting", {})
     lights = [(item, settings["size_m"]) for item in layouts["air"].fixtures]
     dimensions, _, native = services_model.reopen(groups, lights, folder, verify=verify)

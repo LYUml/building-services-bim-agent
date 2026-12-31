@@ -3,6 +3,7 @@
 from copy import deepcopy
 from math import isclose
 
+from bsa.lifecycle.inputs import quantities
 from bsa.optimization.policy import identifier, keys, number
 
 
@@ -32,6 +33,17 @@ def check(operation, site, optics):
         raise ValueError("Declare additional bill items for annual options or supply an empty mapping")
 
 
+def check_items(operation, variables, book):
+    for name, options in operation["option_items"].items():
+        if name not in variables or name == "lighting" and "lighting" in operation:
+            raise ValueError(f"Unknown annual option or duplicate luminaire bill: {name}")
+        for rows in keys(options, variables[name], "annual option prices").values():
+            if not isinstance(rows, list):
+                raise ValueError("Expected a list of option bill items")
+            if rows:
+                quantities(rows, book.rates)
+
+
 def office(config, site, operation):
     """Bind the original space solids before any additional MEP has been written."""
     if "binding" in config or site["brief"]["model"]["adapter"] != "ifc":
@@ -40,6 +52,14 @@ def office(config, site, operation):
     v = building["operation"]["ventilation"]
     if v["type"] != "Intake" or "fans_by_zone" in v:
         raise ValueError("Supply a common Intake template to be replaced by the air designs")
+    config["binding"] = office_binding(building, site, operation)
+
+
+def office_binding(building, site, operation):
+    """Reconstruct zone identities and check room duties, including on archived trials."""
+    v = building["operation"]["ventilation"]
+    if v["type"] != "Intake":
+        raise ValueError("Expected outdoor air from a mechanical Intake")
     source = operation["source"]
     mapping = operation["zones"]
     expected = {r["id"] for r in building["spaces"]}
@@ -56,7 +76,7 @@ def office(config, site, operation):
     guids = {v["id"]: k for k, v in records.items() if v["entity"] == "IfcSpace"}
     if set(guids) != set(mapping) or len(guids) != sum(v["entity"] == "IfcSpace" for v in records.values()):
         raise ValueError("Require one measured IFC space identity per thermal zone")
-    config["binding"] = dict(
+    return dict(
         source=source, north_axis_deg=building["north_axis_deg"],
         spaces=[dict(guid=guids[uid], id=zone, source=source) for uid, zone in sorted(mapping.items())],
     )
@@ -90,16 +110,34 @@ def command(config, rooms, trees, cases):
     return dict(sorted(demand.items()))
 
 
+def lighting_representatives(options):
+    """Only identical room loads may reuse a thermal trial, regardless of total watts."""
+    representatives, aliases = {}, {}
+    for key, value in sorted(options.items()):
+        loads = tuple(sorted(value.items())) if isinstance(value, dict) else value
+        aliases[key] = representatives.setdefault(loads, key)
+    return aliases
+
+
+def fans_by_zone(duty):
+    return {
+        zone: dict(fan_pressure_rise_pa=row["pressure_pa"], fan_total_efficiency=row["total_efficiency"])
+        for zone, row in duty.items()
+    }
+
+
+def check_fan_meter(fan_w, hours, kwh):
+    if not isclose(fan_w * hours / 1000, kwh, abs_tol=1e-5, rel_tol=1e-7):
+        raise ValueError("Annual fan meter differs from the routed flow and command")
+
+
 def bind(template, operation, duty):
     config = deepcopy(template)
     if operation["method"] == "annual":
         v = config["project"]["building"]["operation"]["ventilation"]
         v.pop("fan_pressure_rise_pa")
         v.pop("fan_total_efficiency")
-        v["fans_by_zone"] = {
-            zone: dict(fan_pressure_rise_pa=row["pressure_pa"], fan_total_efficiency=row["total_efficiency"])
-            for zone, row in duty.items()
-        }
+        v["fans_by_zone"] = fans_by_zone(duty)
         v["source"] += " " + operation["source"]
     else:
         config["outdoor_air"] = dict(source=operation["source"], background_ach=operation["background_ach"],

@@ -5,7 +5,7 @@ import csv
 import json
 import os
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, copytree
 
 import pytest
 
@@ -135,6 +135,56 @@ def test_reject_substitution_and_tampering(job):
             building.verify(OFFICE, out, **config)
     finally:
         path.write_bytes(original)
+
+
+def test_linked_trial_rechecks_the_request_and_hourly_sql_even_with_updated_hashes(job):
+    from bsa.building_design_workflow.annual_records import Records
+    from bsa.source_refs import file_hash
+
+    folder, config, out, _ = job
+    source = copytree(out / "air-study", folder / "linked-inputs")
+    problem = load_json(source / "problem.json")
+    saved = load_json(source / "search.json")
+    row = saved["candidates"][0]
+    records = Records(source, OFFICE, saved, problem)
+    trees, cases = records.domain.assemble(row["choices"])
+    uid = records.job(row, trees, cases)
+    trial = source / "annual" / uid
+    settings = records.index["requests"][uid]["zones"]
+    settings["Office"]["pressure_pa"] += 1
+    with pytest.raises(ValueError, match="annual request"):
+        records.job(row, trees, cases)
+    settings["Office"]["pressure_pa"] -= 1
+
+    def replace(name, data):
+        path = source / name
+        path.write_text(json.dumps(data), encoding="utf8")
+        return file_hash(path)
+
+    # Preserve every outer inventory and both occurrences of the reported value.
+    # None of these quantities enters the sample's objectives or constraints.
+    manifest = load_json(source / "manifest.json")
+    index = load_json(source / "simulations.json")
+    evidence = load_json(trial / "evidence.json")
+    result = load_json(trial / "result.json")
+    key = "heating_thermal_kwh"
+    altered = result["metrics"][key] + 1
+    result["metrics"][key] = index["results"][uid]["metrics"][key] = altered
+    for r in saved["candidates"]:
+        r["metrics"][key] = altered
+    prefix = "annual/" + uid + "/"
+    evidence["files"]["result.json"] = replace(prefix + "result.json", result)
+    manifest["artifacts"][prefix + "result.json"] = evidence["files"]["result.json"]
+    for name, record in [(prefix + "evidence.json", evidence), ("simulations.json", index), ("search.json", saved)]:
+        manifest["artifacts"][name] = replace(name, record)
+    replace("manifest.json", manifest)
+    with pytest.raises(ValueError, match="annual SQL result"):
+        building.run(OFFICE, folder / "repackaged", brief=config["brief"], air_study=source)
+
+    # Quantities cannot quietly change to a different physical unit either.
+    saved["units"][key] = "kW"
+    with pytest.raises(ValueError, match="distribution and annual units"):
+        Records(source, OFFICE, saved, problem)
 
 
 def test_impossible_capital_and_clearance_do_not_recommend_a_design(job):
