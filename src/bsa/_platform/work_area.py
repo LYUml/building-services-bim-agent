@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shutil
 import stat
 import sys
@@ -254,12 +255,25 @@ def _raise_error(exc):
     raise exc
 
 
+def _new_job(parent):
+    # On Windows tempfile.mkdtemp can retry an ACL denial as a name collision
+    # billions of times. Retry only genuine collisions, with the same short names.
+    for _ in range(16):
+        path = parent / ("j-" + secrets.token_urlsafe(6))
+        try:
+            path.mkdir(mode=0o700)
+        except FileExistsError:
+            continue
+        return _plain(path)
+    raise FileExistsError(f"Unable to allocate a unique job in {parent}")
+
+
 @contextmanager
 def scratch():
     """One short, private path per process/call. Exits also cover errors and Ctrl+C."""
     parent = _area("Temp")
     _retry_locks(parent)
-    path = Path(tempfile.mkdtemp(prefix="j-", dir=parent))
+    path = _new_job(parent)
     identity = path.lstat()
     try:
         yield path
@@ -274,8 +288,12 @@ def environment(job):
 
 
 @contextmanager
-def command():
+def command(*, needs_scratch=True):
     """For single-use CLI and Setup processes, including their child processes."""
+    if not needs_scratch:
+        _plain(root() / "Temp")  # Discovery still rejects unsafe host settings.
+        yield None
+        return
     with scratch() as job:
         values = environment(job)
         previous = {key: os.environ.get(key) for key in values}

@@ -1,5 +1,5 @@
 import concurrent.futures
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import importlib.util
 import io
@@ -40,6 +40,57 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(cli.main(), 0)
         self.assertEqual(json.loads(stream.getvalue())["root"], str(self.base))
         self.assertFalse(self.base.exists())
+
+    def test_format_discovery_checks_paths_without_allocating_scratch(self):
+        stream = io.StringIO()
+        with patch.object(sys, "argv", ["bsa", "readback", "formats"]), redirect_stdout(stream):
+            self.assertEqual(cli.main(), 0)
+            self.assertIn("ifc", json.loads(stream.getvalue())["formats"])
+            self.assertFalse(self.base.exists())
+            (self.base / "Temp").mkdir(parents=True)
+            error = io.StringIO()
+            with (
+                patch.object(work_area, "_link", side_effect=lambda path: path == self.base / "Temp"),
+                redirect_stderr(error), self.assertRaises(SystemExit) as exit_code,
+            ):
+                cli.main()
+            self.assertEqual(exit_code.exception.code, 2)
+            self.assertIn("Linked work directory", error.getvalue())
+
+    def test_readback_job_stops_at_first_scratch_permission_denial(self):
+        parent = self.base / "Temp"
+        parent.mkdir(parents=True)
+        mkdir = os.mkdir
+        attempts = []
+
+        def deny_job(path, mode):
+            if Path(path).parent != parent:
+                return mkdir(path, mode)
+            self.assertFalse(attempts, "Retried a permission denial")
+            attempts.append(mode)
+            raise PermissionError("scratch denied")
+
+        argv = ["bsa", "readback", "inspect", "model.json", "--adapter", "exchange",
+                "--frame", "local", "--out", str(self.home / "review")]
+        error = io.StringIO()
+        with (
+            patch.object(sys, "argv", argv), patch.object(os, "mkdir", side_effect=deny_job),
+            redirect_stderr(error), self.assertRaises(SystemExit) as exit_code,
+        ):
+            cli.main()
+        self.assertEqual(exit_code.exception.code, 2)
+        self.assertIn("scratch denied", error.getvalue())
+        self.assertEqual(attempts, [0o700])
+
+    def test_scratch_retries_collisions_without_claiming_another_job(self):
+        existing = self.base / "Temp" / "j-occupied"
+        existing.mkdir(parents=True)
+        with patch.object(work_area.secrets, "token_urlsafe", side_effect=["occupied", "freshjob"]):
+            with work_area.scratch() as job:
+                self.assertEqual(job.name, "j-freshjob")
+                self.assertTrue(job.is_dir())
+        self.assertTrue(existing.is_dir())
+        self.assertFalse(job.exists())
 
     @unittest.skipUnless(os.name == "nt", "Windows bootstrap")
     def test_private_python_location_before_network_access(self):

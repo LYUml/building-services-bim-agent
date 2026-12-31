@@ -38,6 +38,7 @@ def configure(sub):
     _routing(actions)
     _coordination(actions)
     catalogue = actions.add_parser("formats", help="List model formats and check installed dependencies")
+    catalogue.set_defaults(needs_scratch=False)
     catalogue.add_argument("--blender", type=Path)
     for action in ("inspect", "convert", "verify", "plan", "verify-plan"):
         parser = actions.add_parser(action)

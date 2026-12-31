@@ -209,7 +209,7 @@ def _main(stack):
         if a.command == "test-upstream":
             from . import upstream_tests
             return upstream_tests.run(a.suite, a.source)
-        stack.enter_context(work_area.command())
+        stack.enter_context(work_area.command(needs_scratch=getattr(a, "needs_scratch", True)))
         if a.command == "optimize":
             return optimization_cli.dispatch(a)
         if a.command == "moosas":
