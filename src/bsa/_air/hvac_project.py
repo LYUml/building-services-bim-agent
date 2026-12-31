@@ -23,20 +23,21 @@ def method_path(path):
 
 
 def method_inputs():
-    """Strict own-code snapshot,not a claim that every file executes in a project."""
+    """Pin all method sources, including those unused by this specific project."""
     paths = set()
-    for folder, suffix in METHODS:
-        for path in (ROOT / folder).rglob('*' + suffix):
-            if path.is_file():
-                if local(path) != path:
-                    raise ValueError('Linked HVAC method path')
-                paths.add(path)
+    with workspace.input_batch() as selected:
+        for folder, suffix in METHODS:
+            for path in (ROOT / folder).rglob('*' + suffix):
+                if path.is_file():
+                    if local(path, selected=selected) != path:
+                        raise ValueError('Linked HVAC method path')
+                    paths.add(path)
     return paths
 
 
-def local(path):
-    path = Path(path).resolve()
-    if not workspace.allowed(path):
+def local(path, *, selected=None):
+    path = (selected or workspace.selection()).resolve(path)
+    if path is None:
         raise ValueError('Repository-local or explicitly host-selected project configuration and inputs required')
     return path
 
@@ -107,7 +108,11 @@ def create(plan, configuration, *, terminal_review=None, adpi_settings=None,
 
 def snapshot(configuration):
     """Read the original pins for both verification and read-only drift inspection."""
-    configuration = local(configuration)
+    with workspace.input_batch() as selected:
+        return _snapshot(local(configuration, selected=selected), selected)
+
+
+def _snapshot(configuration, selected):
     data = read_json(configuration)
     external = isinstance(data, dict) and data.get('schema') == EXTERNAL_SCHEMA
     if external:
@@ -122,7 +127,7 @@ def snapshot(configuration):
     def resolve(value):
         if not isinstance(value, str) or not value.strip() or PureWindowsPath(value).anchor or ':' in value:
             raise ValueError('Nonempty relative workspace reference required')
-        path = local(configuration.parent / value)
+        path = local(configuration.parent / value, selected=selected)
         if path != Path(os.path.abspath(configuration.parent / value)):
             raise ValueError('Linked HVAC project path')
         if external and relative(path, configuration.parent) != value:
@@ -139,7 +144,7 @@ def snapshot(configuration):
             if not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{64}', sha):
                 raise ValueError('Explicit source input hashes required')
             if key == 'method_hashes':
-                path = workspace_path('tool', name)
+                path = workspace_path('tool', name, selected=selected)
                 if not method_path(path) or path.relative_to(ROOT).as_posix() != name:
                     raise ValueError('Canonical HVAC method path required')
             else:
@@ -152,16 +157,35 @@ def snapshot(configuration):
     return files, data['selectors'], pins
 
 
+def differences(pins, *, include_additions=False):
+    """Compare one set of original pins without reopening the configuration."""
+    changed, removed, project = [], [], []
+    for path, expected in pins.items():
+        actual = digest(path) if path.is_file() else None
+        if actual == expected:
+            continue
+        row = dict(path=str(path), before=expected, after=actual)
+        if not method_path(path):
+            project.append(row)
+        elif actual is None:
+            removed.append(row)
+        else:
+            changed.append(row)
+    # Clean loads check additions in the full inventory below.
+    added = []
+    if include_additions or project or changed or removed:
+        added = sorted(str(p) for p in method_inputs() if p not in pins)
+    return project, dict(changed=changed, removed=removed, added=added)
+
+
 def load(configuration):
     configuration = local(configuration)
     configuration_hash = digest(configuration)
     files, selectors, pins = snapshot(configuration)
-    if any(not p.is_file() or digest(p) != sha for p, sha in pins.items()):
-        # Reuse the existing read-only classifier; never refresh sources implicitly.
-        from .hvac_refresh import inspect as inspect_drift
-        drift = inspect_drift(configuration)
-        changes = drift['project_changes']
-        methods = drift['tool_drift']
+    changes, methods = differences(pins)
+    if changes or any(methods.values()):
+        if digest(configuration) != configuration_hash:
+            raise ValueError('Project configuration changed during input validation')
         summary = ('project inputs changed or missing; source review required' if changes else
                    'project inputs unchanged; tool-only drift requires fresh configuration and execution')
         details = [row['path'] for row in changes]
@@ -180,6 +204,7 @@ def load(configuration):
 
 
 def run(configuration, output, *, font, autocad=None, module_providers=None, disabled_module_providers=()):
+    configuration = local(configuration)
     files, selectors, pins = load(configuration)
     output = local(output)
     if output.exists() or any(p == output or p.is_relative_to(output) for p in pins):
@@ -191,9 +216,11 @@ def run(configuration, output, *, font, autocad=None, module_providers=None, dis
         **(dict(module_providers=module_providers,disabled_module_providers=disabled_module_providers) if module_providers or disabled_module_providers else {}))
     if any(not p.is_file() or digest(p) != sha for p, sha in pins.items()):
         raise ValueError('Project configuration or source changed during package execution')
-    if inventory(files,selectors)!={p:h for p,h in pins.items() if p!=local(configuration)}:
+    if inventory(files, selectors) != {p: h for p, h in pins.items() if p != configuration}:
         raise ValueError('Project method/input inventory changed during package execution')
-    receipt = dict(configuration=str(Path(configuration).resolve()), configuration_sha256=digest(Path(configuration).resolve()),
+    if digest(configuration) != pins[configuration]:
+        raise ValueError('Project configuration changed during final inventory')
+    receipt = dict(configuration=str(configuration), configuration_sha256=pins[configuration],
         input_hashes={str(p): sha for p, sha in pins.items()},
         package_sha256=digest(output/'package.json'), generator_sha256=digest(Path(__file__)),
         status=result['status'], module_selection=result.get('module_selection'), design_accepted=False,

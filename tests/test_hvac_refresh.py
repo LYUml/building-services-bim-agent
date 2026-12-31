@@ -39,6 +39,25 @@ class HVACRefreshTests(unittest.TestCase):
         self.assertEqual(selectors['system_paths_native_task'],'native')
         self.assertEqual(self.original.read_bytes(),before);self.assertEqual(self.plan.read_bytes(),plan_before)
 
+    def test_inspect_rejects_configuration_replacement_while_listing_methods(self):
+        methods = hvac_project.method_inputs
+
+        def replace():
+            self.original.write_bytes(self.original.read_bytes() + b' ')
+            return methods()
+
+        with patch.object(hvac_project, 'method_inputs', side_effect=replace):
+            with self.assertRaisesRegex(ValueError, 'configuration changed during drift inspection'):
+                hvac_refresh.inspect(self.original)
+        self.assertFalse(self.target.exists() or self.out.exists())
+
+    def test_diagnosis_uses_the_same_snapshot_as_preflight(self):
+        self.stale_method()
+        with patch.object(hvac_project, 'snapshot', wraps=hvac_project.snapshot) as read:
+            with self.assertRaisesRegex(ValueError, 'tool-only drift'):
+                hvac_project.load(self.original)
+        read.assert_called_once_with(self.original)
+
     def test_project_data_drift_cannot_be_reclassified_as_tool_upgrade(self):
         self.stale_method();path=self.plan.parent/'source.dxf';path.write_bytes(path.read_bytes()+b'\n')
         self.assertFalse(hvac_refresh.inspect(self.original)['source_unchanged'])

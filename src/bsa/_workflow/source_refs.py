@@ -1,7 +1,7 @@
 """Hash-bound host-workspace references shared by data and knowledge adapters."""
 import hashlib
 from pathlib import Path, PurePosixPath
-from .workspace import ROOT, allowed, project_root
+from .workspace import ROOT, allowed, project_root, selection
 
 
 def file_hash(path):
@@ -19,15 +19,16 @@ def reference(path):
     return dict(workspace='tool', path=path.relative_to(ROOT).as_posix(), sha256=file_hash(path))
 
 
-def workspace_path(workspace, name):
+def workspace_path(workspace, name, *, selected=None):
     """Locate a normalized reference, including a missing source during drift inspection."""
     if not isinstance(name, str) or not name or '\\' in name or ':' in name or PurePosixPath(name).is_absolute() or any(p in ('', '.', '..') for p in name.split('/')):
         raise ValueError('Normalized workspace-relative source reference required')
-    root = ROOT if workspace == 'tool' else project_root() if workspace == 'project' else None
+    selected = selected or selection()
+    root = selected.tool if workspace == 'tool' else selected.project if workspace == 'project' else None
     if root is None:
         raise ValueError('Selected source workspace is unavailable')
-    path = (root/name).resolve()
-    if not path.is_relative_to(root) or not allowed(path):
+    path = selected.resolve(root / name)
+    if path is None or not path.is_relative_to(root):
         raise ValueError('Source missing, changed or outside workspace')
     return path
 

@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from . import hvac_project,modules
+from . import hvac_project, modules, workspace
 from .source_refs import file_hash as digest
 from .module_contract import read_json
 
@@ -13,21 +13,15 @@ SCOPE='Tool-change replay preparation only; original project sources preserved, 
 
 def inspect(configuration):
     configuration = hvac_project.local(configuration)
+    original = digest(configuration)
     files, selectors, pins = hvac_project.snapshot(configuration)
-    changed=[];missing=[];project_changes=[]
-    for path,sha in pins.items():
-        actual=digest(path) if path.is_file() else None
-        if actual==sha:continue
-        row=dict(path=str(path),before=sha,after=actual)
-        if not hvac_project.method_path(path):project_changes.append(row)
-        elif actual is None:missing.append(row)
-        else:changed.append(row)
-    current=hvac_project.method_inputs()
-    added=sorted(str(p) for p in current if p not in pins)
+    project_changes, methods = hvac_project.differences(pins, include_additions=True)
+    if digest(configuration) != original:
+        raise ValueError('Project configuration changed during drift inspection')
     source_pins={str(p):sha for p,sha in pins.items() if not hvac_project.method_path(p)}
-    return dict(configuration=str(configuration),configuration_sha256=digest(configuration),
+    return dict(configuration=str(configuration),configuration_sha256=original,
         files={key:str(path) for key,path in files.items()},selectors=selectors,source_inputs=source_pins,
-        tool_drift=dict(changed=changed,removed=missing,added=added),project_changes=project_changes,
+        tool_drift=methods,project_changes=project_changes,
         source_unchanged=not project_changes,design_accepted=False,scope=SCOPE)
 
 
@@ -72,7 +66,13 @@ def run(configuration,target,out):
 def verify(out):
     out=hvac_project.local(out);result=read_json(out/'refresh.json')
     if result.get('schema')!='bsa.hvac-project-refresh/1' or result.get('status')!='prepared' or result.get('scope')!=SCOPE or result.get('design_accepted') is not False or result.get('source_and_tools_unchanged') is not True:raise ValueError('Complete unaccepted refresh preparation required')
-    if not result.get('inputs') or any(not hvac_project.local(p).is_file() or digest(Path(p))!=sha for p,sha in result['inputs'].items()):raise ValueError('Refresh source or method changed')
+    if not result.get('inputs'):
+        raise ValueError('Refresh source or method changed')
+    with workspace.input_batch() as selected:
+        for path, expected in result['inputs'].items():
+            source = hvac_project.local(path, selected=selected)
+            if not source.is_file() or digest(source) != expected:
+                raise ValueError('Refresh source or method changed')
     original=inspect(result['original']['configuration'])
     if original!=result['original'] or original['project_changes']:raise ValueError('Original configuration/source drift differs')
     methods={str(p):digest(p) for p in hvac_project.method_inputs()}

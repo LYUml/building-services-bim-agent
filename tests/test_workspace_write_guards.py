@@ -55,6 +55,38 @@ class WorkspaceWriteGuards(unittest.TestCase):
                     with self.assertRaises(ValueError):run(project,history/'output')
                     self.assertFalse((history/'output').exists())
 
+    def test_batch_never_reuses_a_project_after_host_reselection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            left, right = root/'left', root/'right'
+            left.mkdir()
+            right.mkdir()
+            with patch.dict(os.environ, BSA_PROJECT_ROOT=str(left)):
+                with self.assertRaisesRegex(ValueError, 'workspace changed'):
+                    with workspace.input_batch() as selected:
+                        self.assertEqual(selected.resolve(left/'missing'), left/'missing')
+                        os.environ['BSA_PROJECT_ROOT'] = str(right)
+                        self.assertIsNone(selected.resolve(right/'unreviewed'))
+                with workspace.input_batch() as selected:
+                    self.assertIsNone(selected.resolve(left/'missing'))
+                    self.assertEqual(selected.resolve(right/'current'), right/'current')
+
+    def test_batch_rechecks_protected_roots_and_resolves_every_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            tool, history = root/'agent', root/'polyu_bse3124'
+            tool.mkdir()
+            history.mkdir()
+            with patch.object(workspace, 'ROOT', tool), patch.dict(os.environ, BSA_PROJECT_ROOT=str(root)):
+                with workspace.input_batch() as selected:
+                    self.assertIsNone(selected.resolve(tool/'..'/'polyu_bse3124'/'source'))
+                    self.assertEqual(selected.resolve(tool/'source'), tool/'source')
+                    self.assertIsNone(selected.resolve(root.parent/'external'))
+                with self.assertRaisesRegex(ValueError, 'workspace changed'):
+                    with patch.object(workspace, '_history', return_value=workspace._history()) as excluded:
+                        with workspace.input_batch():
+                            excluded.return_value = frozenset({history, root/'another-archive'})
+
     def test_actual_history_path_is_only_queried_not_modified(self):
         historical=workspace.ROOT.parent/'polyu_bse3124'
         with patch.dict(os.environ,{'BSA_PROJECT_ROOT':str(workspace.ROOT.parent)}):

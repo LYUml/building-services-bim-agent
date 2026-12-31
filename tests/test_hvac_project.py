@@ -353,6 +353,32 @@ class HVACProjectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'separate'):
             run(self.configuration, self.root, font='host font')
 
+    def test_configuration_change_during_final_inventory_cannot_issue_receipt(self):
+        from bsa import hvac_project
+
+        output = self.root / 'late-change'
+        with patch.object(hvac_project, 'method_inputs', return_value={ROOT/'src/bsa/_air/hvac_project.py'}):
+            self.create()
+            inventory = hvac_project.inventory
+
+            def after_inputs(*args):
+                pins = inventory(*args)
+                if output.exists():
+                    self.configuration.write_bytes(self.configuration.read_bytes() + b' ')
+                return pins
+
+            def package(plan, out, **options):
+                out.mkdir()
+                (out/'package.json').write_text('{}')
+                return dict(status='review_required')
+
+            with patch.object(hvac_project, 'inventory', side_effect=after_inputs), \
+                    patch('bsa.hvac_project.hvac_package.run', side_effect=package):
+                with self.assertRaisesRegex(ValueError, 'configuration changed during final inventory'):
+                    run(self.configuration, output, font='host font')
+        self.assertTrue((output/'package.json').is_file())
+        self.assertFalse((output/'project-run.json').exists())
+
     def test_mutation_during_execution_keeps_completion_receipt_absent(self):
         self.create()
         for target in (self.configuration, self.plan.parent/'source.dxf'):
