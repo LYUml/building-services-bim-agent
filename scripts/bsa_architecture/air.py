@@ -40,6 +40,18 @@ COMPONENTS = (
         ),
         ("shapely",),
     ),
+    Boundary("outdoor loads", ("bsa.roomair.outdoor_loads",)),
+    Boundary("occupancy schedule", ("bsa.roomair.occupancy_schedule",)),
+    Boundary(
+        "room loads",
+        (
+            "bsa.roomair.thermal_loads",
+            "bsa.roomair.room_use",
+            "bsa.roomair.occupancy_schedule",
+            "bsa.roomair.outdoor_loads",
+            "bsa.unit_selection.temperatures",
+        ),
+    ),
     Boundary("control checks", ("bsa.roomair.control_checks",)),
     Boundary("coil dispatch", ("bsa.plant.bank_startup",)),
     Boundary(

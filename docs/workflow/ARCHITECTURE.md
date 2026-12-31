@@ -193,6 +193,28 @@ remained acyclic. A comparison of 9,844 serialized selection and chart
 results matched the previous code. Four seven-room annual intake cases
 also reproduced their saved results with EnergyPlus 25.2.
 
+### Room use and outdoor air
+
+For design duties, start at `roomair.thermal_loads.duty`. Its import
+boundary contains the following calculations plus their package initializers.
+
+- `roomair.room_use` selects a sourced use profile, applies any room-specific
+  headcount, and computes sensible and latent gains in W and fresh air in L/s.
+  The [OpenStudio adaptation](../../src/bsa/roomair/ventilation-source.json)
+  retains the original licence and pinned upstream file hashes.
+- `roomair.outdoor_loads` separates background infiltration from mechanical
+  intake and accounts for fan heat at design conditions.
+- `roomair.occupancy_schedule` checks hour-ending values and preserves the
+  distinction between equipment operating hours and occupied hours.
+- `unit_selection.temperatures` resolves per-room temperature settings.
+
+The `roomair.program` and `roomair.intake` entry points re-export the
+corresponding functions. The calculation imports no readback or drawing
+package. Profile validation, schedule validation and the checks against
+double-counting outdoor air still run at their previous entry points.
+A standard-library-only process exercises the separate design and operating
+pressures, an overnight schedule, fan heat and room preheat.
+
 ### Reusable optimization kernel
 
 The import closure of `optimization.search`, `policy`, `regret`, `tradeoffs`

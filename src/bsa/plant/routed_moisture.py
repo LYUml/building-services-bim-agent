@@ -4,7 +4,7 @@ Use the zone moisture balance to derive a coil target. Never assume a trim
 heater, simultaneous compressor heating or additional downstream equipment.
 """
 
-from bsa.roomair import program
+from bsa.roomair import room_use
 from .design_fields import fields
 from .wenta import number
 
@@ -65,7 +65,7 @@ def request(r, b):
     required outlet. Count actual heater electricity, including part load.
     """
     p = b["loads"]
-    g = program.requirements(r, b, central=True)
+    g = room_use.requirements(r, b, central=True)
     vapour = g["latent_w"] / p["latent_heat"]
     inf = p["rho"] * p["ach"] * r["h"] * r["sim_area_m2"] / 3600
     dev = r["machines"]["Local"]

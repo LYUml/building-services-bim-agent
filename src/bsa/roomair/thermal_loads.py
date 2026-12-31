@@ -4,8 +4,8 @@ import math
 
 from bsa.unit_selection.temperatures import cooling, sizing_heat
 
-from . import intake
-from .program import design_gains, requirements
+from . import outdoor_loads
+from .room_use import design_gains, requirements
 
 
 def duty(r, b, *, central_outdoor=False):
@@ -17,7 +17,7 @@ def duty(r, b, *, central_outdoor=False):
         + gl * params["glass"]
         + a * (r["base"] * params["base"] + r["roof"] * params["roof"])
     )
-    m = a * r["h"] * intake.background(b, r.get("key")) * params["rho"] / 3600
+    m = a * r["h"] * outdoor_loads.background(b, r.get("key")) * params["rho"] / 3600
     ua += m * params["cp"]
     sens = (
         ua * (params["hot_c"] - cooling(r, b)) + a * params["internal_w_m2"] + gl * params["solar_glass_w_m2"]
@@ -28,7 +28,7 @@ def duty(r, b, *, central_outdoor=False):
     if r.get("key") in b.get("_intake", {}).get("zones", {}):
         if central_outdoor or "room_program" in b:
             raise ValueError("Select one outdoor-air model per room")
-        gains = intake.design(b, r["key"], cooling(r, b), sizing_heat(r, b))
+        gains = outdoor_loads.design(b, r["key"], cooling(r, b), sizing_heat(r, b))
         sens += gains["outdoor_sensible_w"]
         wet += gains["outdoor_latent_w"]
         heat += gains["outdoor_heating_w"]

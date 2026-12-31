@@ -11,7 +11,7 @@ import math
 import shapely as sh
 
 from bsa.field import spaces
-from bsa.roomair import exhaust, program
+from bsa.roomair import exhaust, room_use
 from .room_labels import normal
 
 NUMBERS = {
@@ -40,9 +40,9 @@ def validate(b):
         raise ValueError(
             "Separate sanitary air requires a named floor, source and balanced room ventilation"
         )
-    program.reference(p["source"])
+    room_use.reference(p["source"])
     for k in NUMBERS:
-        program.number(p[k], k, True)
+        room_use.number(p[k], k, True)
     for k in CHOICES:
         v = p[k]
         if (
@@ -63,7 +63,7 @@ def validate(b):
         or not heights
         or p["free_fraction"] > 1
         or any(
-            program.number(x, "transfer height", True)
+            room_use.number(x, "transfer height", True)
             <= p["opening_m"] / 2 + p["edge_margin_m"]
             for x in heights
         )
@@ -282,7 +282,7 @@ def survey(path, data, m, b):
                 key=r["key"],
                 use=r["kind"],
                 section_m2=r["net_area_m2"],
-                available_lps=program.requirements(r, b)["outdoor_lps"],
+                available_lps=room_use.requirements(r, b)["outdoor_lps"],
             )
     constant = set(m["facade_context"]["constant_walls"])
     allowed = sorted(

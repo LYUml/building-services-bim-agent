@@ -1,6 +1,6 @@
 """Validate the shared-air brief before selecting an annual model."""
 
-from bsa.roomair import program, simulation_time
+from bsa.roomair import occupancy_schedule, simulation_time
 from . import bank_history, bank_trim
 from .wenta import number
 
@@ -11,7 +11,7 @@ def validate(b):
     for name in ("station", "notes"):
         if not isinstance(s[name], str) or not s[name].strip():
             raise ValueError("Identify climate and control assumptions")
-    program.validate_hours(s)
+    occupancy_schedule.validate_hours(s)
     for name in (
         "shgc",
         "base_cooling_cop",

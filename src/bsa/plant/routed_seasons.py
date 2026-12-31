@@ -4,7 +4,7 @@ from . import bank_sheet
 
 
 def drawings(plan, receipt, header):
-    from bsa.roomair.program import periods
+    from bsa.roomair.occupancy_schedule import periods
 
     t = plan["room_layout"]
     cfg = t["brief"]["simulation"]
@@ -112,7 +112,7 @@ def drawings(plan, receipt, header):
 
 
 def pages(book, plan, annual):
-    from bsa.roomair.program import periods
+    from bsa.roomair.occupancy_schedule import periods
 
     cfg = plan["room_layout"]["brief"]["simulation"]
     times = periods(cfg)

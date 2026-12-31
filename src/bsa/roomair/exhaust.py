@@ -12,7 +12,7 @@ import shapely as sh
 
 from bsa.field import spaces, transfer
 from bsa.split_system.room_labels import normal
-from .program import number
+from .room_use import number
 
 
 def exhaust_duty(parts, fraction):

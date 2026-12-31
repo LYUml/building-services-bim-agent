@@ -2,7 +2,7 @@
 
 import re
 
-from bsa.roomair import program, simulation_time
+from bsa.roomair import occupancy_schedule, simulation_time
 from . import routed_intake, routed_moisture
 from .design_fields import fields
 from .wenta import number
@@ -33,7 +33,7 @@ def validate(spec):
         or s["filter"] not in ("loaded", "clean")
     ):
         raise ValueError("Identify one station, fan condition and control assumptions")
-    program.validate_hours(s)
+    occupancy_schedule.validate_hours(s)
     check_targets(s["targets"], spec["thermal"])
 
     routed_moisture.validate(spec)

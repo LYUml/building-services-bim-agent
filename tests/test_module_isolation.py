@@ -59,6 +59,36 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_scheduled_outdoor_duty_keeps_the_source_and_design_pressure(self):
+        result = isolated(
+            """
+            from bsa.roomair.room_use import requirements
+            policy = dict(method="Sum", lps_person=4, lps_m2=.4, ach=.6, fixed_lps=6,
+                          fan_pa=100, fan_efficiency=.5)
+            use = dict(outdoor=policy, m2_person=10, sensible_w_person=70, latent_w_person=50)
+            room = dict(id="x", key="Z", kind="office", net_area_m2=20, h=3)
+            brief = dict(
+                room_program=dict(
+                    source="brief", basis="study", uses=dict(office=use),
+                    rooms={"x":dict(people=3, source="survey")},
+                ),
+                simulation=dict(awake_hours=[1, 23], operating_hours=[1, 2, 22, 23, 24]),
+                _ventilation_pa={"Z":80},
+            )
+            result = requirements(room, brief)
+            """,
+            {
+                "unit_selection", "unit_selection.temperatures", "roomair",
+                "roomair.room_use", "roomair.occupancy_schedule", "roomair.outdoor_loads",
+            },
+            stdlib=True,
+        )
+        self.assertEqual(result["source"], "survey")
+        self.assertEqual(result["outdoor_lps"], 36)
+        self.assertEqual(result["duty_periods"]["air"], "00-02, 21-24")
+        self.assertAlmostEqual(result["fan_each_w"], 5.76)
+        self.assertAlmostEqual(result["sizing_fan_w"], 7.2)
+
     def test_restricted_end_panel_rotates_with_the_selected_cabinet(self):
         result = isolated(
             """
@@ -276,14 +306,11 @@ class HostFreeTests(unittest.TestCase):
             {
                 "unit_selection",
                 "unit_selection.temperatures",
-                "readback",
-                "readback.codec",
-                "readback.model",
                 "roomair",
                 "roomair.thermal_loads",
-                "roomair.program",
-                "roomair.intake",
-                "roomair.intake.objects",
+                "roomair.room_use",
+                "roomair.occupancy_schedule",
+                "roomair.outdoor_loads",
             },
             stdlib=True,
         )

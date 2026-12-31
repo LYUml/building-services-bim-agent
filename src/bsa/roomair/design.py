@@ -46,7 +46,7 @@ def validate(b):
 
         outdoor_air.parameters(b)
     if "operating_hours" in b.get("simulation", {}):
-        from .program import validate_hours
+        from .occupancy_schedule import validate_hours
 
         validate_hours(b["simulation"])
         if "room_program" not in b:

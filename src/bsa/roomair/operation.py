@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .program import periods, validate_hours
+from .occupancy_schedule import periods, validate_hours
 
 
 def verify_clock(s, hour, awake, val, equal):

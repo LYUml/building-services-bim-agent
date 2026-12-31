@@ -20,7 +20,7 @@ from bsa.plant import (
     service_clearance,
     wenta,
 )
-from bsa.roomair import program
+from bsa.roomair import room_use
 
 from . import facade, hood_allowance, installation, sound
 
@@ -101,7 +101,7 @@ def entries(m, b):
     for r in m["zones"]:
         key = r["key"]
         ref = m["ifc_rooms"][r["id"]]
-        gains = program.requirements(r, b)
+        gains = room_use.requirements(r, b)
         for code, hood in (("S", "OA"), ("X", "EA")):
             k = "V" + code + key[1:]
             result[k] = dict(
