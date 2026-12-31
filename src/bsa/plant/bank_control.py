@@ -225,9 +225,9 @@ def conditioner(bank, b):
     dispatch = []
     prestart = None
     if "prestart" in bank:
-        from . import bank_prestart
+        from . import prestart_control
 
-        prestart = bank_prestart.validate(bank, b)
+        prestart = prestart_control.validate(bank, b)
     if "startup" in bank:
         from . import bank_startup
 

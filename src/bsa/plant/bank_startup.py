@@ -17,9 +17,45 @@ RATINGS = {
 }
 
 
-def limit(unit, fan_w, *, prestart=None):
-    from . import bank_prestart
+def wet_sequence(rule):
+    # At treated fraction f the residual trim per kg dry air is
+    # Trim - (1-f) * [Cold - (Wmix-Ws)*(2501000+1860*Ts)].
+    # Independently require Wmix - f*(Wmix-Ws) <= limit. Never lift
+    # the original capacity limit or change the temperature request.
+    return [
+        "SET RequestedTs = Ts",
+        f"IF (Hour == {rule['hour_end'] - 1}) && (Trim > 0) && (Wmix > (Ws + 0.00000001))",
+        "SET MoistLoad = (Wmix - Ws) * (2501000 + (1860 * Ts))",
+        "SET Sensible = Cold - MoistLoad",
+        "SET DemandCap = 0",
+        "IF Sensible > Trim",
+        "SET DemandCap = Cold * (1 - (Trim / Sensible))",
+        "ENDIF",
+        f"SET Guard = @Max 0 (Wmix - {rule['limit_w']:.10f})",
+        "SET FloorDuty = Cold * (Guard / (Wmix - Ws))",
+        "SET DemandCap = @Max DemandCap FloorDuty",
+        "IF (DemandCap < MaxCold) && (DemandCap < Cold)",
+        "SET RevisedTrim = Trim - ((1 - (DemandCap / Cold)) * Sensible)",
+        "IF RevisedTrim <= MaxTrim",
+        "SET MaxCold = DemandCap",
+        "SET PeakClip = 1",
+        "ENDIF",
+        "ENDIF",
+        "ENDIF",
+    ]
 
+
+def verify_wet_step(rule):
+    return [
+        "IF PeakClip > 0",
+        f"IF (Ws > {rule['limit_w'] + 1e-8:.10f}) || ((@Abs (Ts - RequestedTs)) > 0.001)",
+        "SET PeakFault = 1",
+        "ENDIF",
+        "ENDIF",
+    ]
+
+
+def limit(unit, fan_w, *, prestart=None):
     cool, heat, trim = (unit[k] * 1000 for k in RATINGS.values())
     return [
         "SET Reduced = 0",
@@ -28,7 +64,7 @@ def limit(unit, fan_w, *, prestart=None):
         f"SET MaxCold = {cool:.5f} / FlowTotal",
         f"SET MaxHot = {heat:.5f} / FlowTotal",
         f"SET MaxTrim = {trim:.5f} / FlowTotal",
-        *(bank_prestart.sequence(prestart) if prestart else []),
+        *(wet_sequence(prestart) if prestart else []),
         "IF (Cold > MaxCold) || (Hot > MaxHot) || (Trim > MaxTrim)",
         "SET Reduced = 1",
         "IF Cold > MaxCold",
@@ -45,7 +81,7 @@ def limit(unit, fan_w, *, prestart=None):
         "SET NeedTrim = (CpSup * (Ts - CoilTarget)) - FanRise",
         "SET Trim = @Max 0 (@Min NeedTrim MaxTrim)",
         "SET Ts = CoilTarget + ((Trim + FanRise) / CpSup)",
-        *(bank_prestart.verify_step(prestart) if prestart else []),
+        *(verify_wet_step(prestart) if prestart else []),
         "ENDIF",
         "ENDIF",
     ]

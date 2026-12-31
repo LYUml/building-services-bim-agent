@@ -329,6 +329,26 @@ regressions also exercised both capped-coil weather cases with EnergyPlus
 25.2 and reopened the SketchUp office selection through IFC. The two
 licensed Revit checks remain outstanding.
 
+### Per-handler records, wind and first-hour control
+
+`plant.bank_history.profiles` opens the verified floor database once
+or each assigned handler database once in read-only mode. Weather and
+meter lookup share the same handler label check. The hourly reader
+detaches the data before closing SQLite. `wind_exposure` and
+`intake_checks` evaluate supplied time masks and recheck the selected
+position. `bank_startup` generates the coil dispatch statements.
+`prestart_control` checks the permitted hour and measured limits.
+`bank_result` compares both the aggregate and each occupied room, since
+a worse room need not move a system minimum.
+
+Against `7d4f6d00`, the 48-file group split into a 31-file plant group
+and nine routing files. Runtime membership fell from 207 to 199 files
+in 20 groups. The lock retired 42 entries. Reapplying the new control
+boundary to the parent catches the old local import of the trial runner.
+The wind fixture, control text and legend matched their earlier outputs.
+The history tests reject an invalid handler path and a missing database,
+check a write attempt and confirm the connection closes.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

@@ -11,7 +11,13 @@ import math
 import numpy as np
 
 from bsa.field import spaces
-from . import bank_exhaust_route, bank_rooms, bank_weather, banks
+from . import bank_exhaust_route, bank_rooms, bank_weather, banks, wind_exposure
+from .intake_checks import (
+    counts as counts,
+    improvement as improvement,
+    source_set as source_set,
+    confirm as confirm,
+)
 
 NAME = "intake"
 
@@ -30,40 +36,6 @@ def equivalent(a, b):
     )
 
 
-def counts(mark, position, source, weather, cooling):
-    angles, speed = weather
-    on = np.isin(np.arange(8760) % 24 + 1, source["hours"])
-    move = on & (speed > 0)
-    result = {}
-    for name, body in source["bodies"].items():
-        mask = cooling[name[1:]] if name.startswith("OAH") else on
-        rows = []
-        for shift in bank_weather.SHIFTS:
-            theta = np.deg2rad(angles + shift)
-            row = bank_weather.alignment(
-                body, position, move, mask, -np.sin(theta), -np.cos(theta)
-            )
-            if row["aligned_h"] is None:
-                if row["moving_h"]:
-                    raise ValueError(
-                        "Overlapping outdoor footprints " + name + " / " + mark
-                    )
-                continue
-            rows.append(row["aligned_h"])
-        if rows:
-            result[name] = rows
-    return result
-
-
-def improvement(old, new):
-    if old.keys() != new.keys() or not old:
-        return 0
-    if any(y > x for k in old for x, y in zip(old[k], new[k], strict=True)):
-        return 0
-    i = bank_weather.SHIFTS.index(0)
-    return sum(old[k][i] - new[k][i] for k in old)
-
-
 def sound_delta(old, new):
     a = {w["id"]: w["total_dba"] for w in old["windows"]}
     b = {w["id"]: w["total_dba"] for w in new["windows"]}
@@ -77,38 +49,6 @@ def sound_delta(old, new):
     return max(b[k] - a[k] for k in a)
 
 
-def source_set(plan, sim):
-    bodies = {
-        k: net["nodes"][k]
-        for k, net, _, _ in bank_weather.hoods(plan, 0)
-        if k.startswith("EA")
-    }
-    bodies.update(
-        {
-            o["outdoor"]: dict(xyz=o["xyz"], size=o["unit"]["size"])
-            for o in plan["heat_rejection"]["pairs"].values()
-        }
-    )
-    return dict(bodies=bodies, hours=sim["operating_hours"])
-
-
-def confirm(live, sim, series, cooling, study):
-    mark = study["hood"]
-    circuit = live["separate_exhaust"]["circuits"][study["circuit"]]
-    node = circuit["network"]["nodes"][mark]
-    if (
-        study["shifts_deg"] != list(bank_weather.SHIFTS)
-        or math.dist(node["xyz"], study["to_m"]) > 0.0002
-        or study["wall"] != circuit["cut"]["guid"]
-        or counts(mark, node, source_set(live, sim), series, cooling) != study["after"]
-        or improvement(study["before"], study["after"]) != study["fewer_pair_hours"]
-        or study["fewer_pair_hours"] <= 0
-    ):
-        raise ValueError(
-            "Reopened intake differs from the selected weather study " + mark
-        )
-
-
 def propose(m, b, plan, annual, folder):
     dx = plan.get("heat_rejection", {})
     if "separate_exhaust" not in plan or "combined" not in dx:
@@ -116,7 +56,7 @@ def propose(m, b, plan, annual, folder):
     series, cooling = bank_weather.read(m, b, dict(plan, annual=annual), folder)
     sim = b["simulation"]
     report = dict(
-        status="retained", shifts_deg=list(bank_weather.SHIFTS), site_verified=False
+        status="retained", shifts_deg=list(wind_exposure.SHIFTS), site_verified=False
     )
     if not np.isfinite(
         series[:, np.isin(np.arange(8760) % 24 + 1, sim["operating_hours"])]
@@ -208,7 +148,7 @@ def propose(m, b, plan, annual, folder):
 
 
 def compare(m, b, parent, candidates, results, attempts, test, folder):
-    from .bank_feedback import check_rooms
+    from .bank_result import check_rooms
 
     base = results[parent]
     option, study = propose(m, b, candidates[parent], base, folder / parent)

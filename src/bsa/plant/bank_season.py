@@ -1,12 +1,11 @@
 """Test a two-season branch heat reset against the accepted constant settings."""
 
-from contextlib import closing
 from copy import deepcopy
-import sqlite3
 
 import numpy as np
 
-from bsa.roomair import annual
+from bsa.roomair import comfort
+from .bank_history import profiles as profiles
 
 POLICY = "seasonal-trim/1"
 
@@ -24,7 +23,7 @@ def discomfort(month, hour, values, k, s):
         rh = values(k, "Zone Air Relative Humidity", "%")[active]
         counts = []
         for speed in ("vr_ms", "sensitivity_ms"):
-            vote, dissatisfied = annual.pmv_ppd(
+            vote, dissatisfied = comfort.pmv_ppd(
                 db, mrt, s[speed], rh, s["met"], s[name + "_clo"]
             )
             if not (np.isfinite(vote).all() and np.isfinite(dissatisfied).all()):
@@ -45,29 +44,6 @@ def reversal(periods):
         return sum(t["warm"] - t["cold"] for t in periods[k])
 
     return net("winter") > 0 and net("summer") < 0
-
-
-def profiles(folder, s, records):
-    """Read each relevant handler once, from verified simulation folders."""
-    from . import bank_domains
-
-    if not records:
-        return
-    if bank_domains.enabled(s):
-        for tag in sorted({r["unit"] for r in records.values()}):
-            raw = bank_domains.series(folder, tag)
-            for key in sorted(records):
-                if records[key]["unit"] == tag:
-                    yield key, raw
-    else:
-        with closing(
-            sqlite3.connect(
-                (folder / "eplusout.sql").resolve().as_uri() + "?mode=ro", uri=True
-            )
-        ) as db:
-            raw = annual.series(db)
-            for key in sorted(records):
-                yield key, raw
 
 
 def propose(plan, baseline, folder, s):

@@ -7,6 +7,7 @@ import pytest
 from bsa.plant import (
     bank_season as season,
     bank_feedback,
+    bank_history,
     bank_control,
     banks,
     bank_annual,
@@ -89,7 +90,7 @@ def test_occupied_reversal_both_speeds_and_data(monkeypatch):
         return np.array([1, -1, 0.12, 1])
 
     monkeypatch.setattr(
-        season.annual, "pmv_ppd", lambda db, *args: (db, np.array([9.0] * len(db)))
+        season.comfort, "pmv_ppd", lambda db, *args: (db, np.array([9.0] * len(db)))
     )
     month = np.array([4, 5, 9, 10])
     hour = np.array([10, 9, 17, 18])
@@ -104,7 +105,7 @@ def test_occupied_reversal_both_speeds_and_data(monkeypatch):
     assert season.reversal(a)
     a["winter"][1] = dict(warm=0, cold=1)
     assert not season.reversal(a)
-    monkeypatch.setattr(season.annual, "pmv_ppd", lambda db, *args: (db * np.nan, db))
+    monkeypatch.setattr(season.comfort, "pmv_ppd", lambda db, *args: (db * np.nan, db))
     with pytest.raises(ValueError, match="Unavailable"):
         evidence()
     hour[0] = 20
@@ -189,6 +190,7 @@ def test_seasonal_fallback_and_input_preservation(tmp_path, monkeypatch, loss):
 
     def run(path, rooms, units, *args):
         path.mkdir()
+        (path / "eplusout.sql").touch()
         result = response(units, path.name in {"modulate", "seasonal"})
         result.update(hvac_peak_hour_kw=9)
         for r in result["zones"].values():
@@ -203,12 +205,7 @@ def test_seasonal_fallback_and_input_preservation(tmp_path, monkeypatch, loss):
         return result
 
     monkeypatch.setattr(bank_annual, "run", run)
-    monkeypatch.setattr(
-        season.sqlite3,
-        "connect",
-        lambda *args, **kw: type("Connection", (), {"close": lambda self: None})(),
-    )
-    monkeypatch.setattr(season.annual, "series", lambda con: (1, 2, 3))
+    monkeypatch.setattr(bank_history.hourly_meters, "series", lambda con: (1, 2, 3))
     monkeypatch.setattr(
         season,
         "discomfort",

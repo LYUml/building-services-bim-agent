@@ -55,7 +55,7 @@ def test_coil_mask_ignores_roundoff_only_and_verifies_unfiltered_energy(monkeypa
     power = np.zeros(8760)
     power[:5] = (0, 2.1e-12, 1e-6, 2e-6, 2000)
     history = (None, np.arange(8760) % 24 + 1, lambda *args: power)
-    monkeypatch.setattr(weather.bank_season, "profiles", lambda *a: [("R", history)])
+    monkeypatch.setattr(weather.bank_history, "profiles", lambda *a: [("R", history)])
     unit = dict(cooling_kwh_th=power.sum() / 1000)
     record = dict(zones={"R": {"unit": "A"}}, systems={"A": unit})
     mask = weather.cooling_hours(None, SIM, record)["A"]
@@ -63,6 +63,14 @@ def test_coil_mask_ignores_roundoff_only_and_verifies_unfiltered_energy(monkeypa
     unit["cooling_kwh_th"] += 0.001
     with pytest.raises(ValueError, match="cooling history"):
         weather.cooling_hours(None, SIM, record)
+
+
+def test_per_handler_weather_requires_the_same_unit_tag_as_the_meter_reader(tmp_path):
+    sim = dict(SIM, thermal_domains="independent_air_handlers")
+    plan = example()
+    plan["banks"][0]["tag"] = "01W/../02E"
+    with pytest.raises(ValueError, match="handler profile"):
+        weather.read({"units": weather.wind.AXES}, {"simulation": sim}, plan, tmp_path)
 
 
 def test_wind_from_north_and_west_with_coil_and_fan_schedules():

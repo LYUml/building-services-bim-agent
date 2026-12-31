@@ -5,19 +5,20 @@ Keep each engine result intact and sum electricity at coincident hours.
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 import math
 import re
-import sqlite3
 
 import numpy as np
 
-from bsa.roomair import annual, energy
-from . import bank_control
+from bsa.roomair import energy
 from bsa.issue_files import save, digest
+from . import bank_control
+from .bank_history import (
+    POLICY as POLICY,
+    enabled as enabled,
+    series as series,
+)
 
-
-POLICY = "independent_air_handlers"
 # Closed list for the single-line objects emitted by energy.idf and bank_control.
 # New exchanges, shadow objects and plant types need a coupling review first.
 LOCAL_OBJECTS = frozenset(
@@ -35,13 +36,6 @@ EnergyManagementSystem:ProgramCallingManager Output:Variable Output:Meter
 Output:SQLite Output:Table:SummaryReports
 """.split()
 )
-
-
-def enabled(s):
-    value = s.get("thermal_domains", "floor")
-    if value not in ("floor", POLICY):
-        raise ValueError("Unknown annual thermal domains")
-    return value == POLICY
 
 
 def check_faces(text, owners):
@@ -311,11 +305,3 @@ def replay(out, rooms, banks, b, safe):
     check_json(safe(out / "balance.json"), result)
     check_json(safe(out / "proof.json"), proof(out, groups, result))
     return result
-
-
-def series(folder, tag):
-    if not re.fullmatch("AH[0-9]+[EW]", tag):
-        raise ValueError("Invalid handler profile reference")
-    path = folder / tag / "eplusout.sql"
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        return annual.series(db)

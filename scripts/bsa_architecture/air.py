@@ -31,7 +31,20 @@ COMPONENTS = (
         ("shapely",),
     ),
     Boundary("control checks", ("bsa.roomair.control_checks",)),
+    Boundary("coil dispatch", ("bsa.plant.bank_startup",)),
+    Boundary(
+        "prestart control",
+        ("bsa.plant.prestart_control", "bsa.plant.bank_startup"),
+        ("numpy",),
+    ),
     Boundary("hourly meters", ("bsa.roomair.hourly_meters", "bsa.roomair.coil_steps"), ("numpy",)),
+    Boundary(
+        "handler history",
+        ("bsa.plant.bank_history", "bsa.roomair.hourly_meters", "bsa.roomair.coil_steps"),
+        ("numpy",),
+    ),
+    Boundary("wind exposure", ("bsa.plant.wind_exposure",), ("numpy",)),
+    Boundary("intake checks", ("bsa.plant.intake_checks", "bsa.plant.wind_exposure"), ("numpy",)),
     Boundary("air coverage", ("bsa.air_coverage",), ("numpy", "shapely")),
     Boundary("issue files", ("bsa.issue_files", "bsa.source_refs", "bsa.workspace")),
 )

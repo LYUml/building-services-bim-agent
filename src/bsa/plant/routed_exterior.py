@@ -13,7 +13,7 @@ import re
 import numpy as np
 
 from bsa.split_system import sound, wind
-from . import bank_exterior, bank_weather
+from . import bank_exterior, wind_exposure
 from bsa.issue_files import digest
 from .design_fields import fields
 from .wenta import number
@@ -158,9 +158,9 @@ def exposure(sources, station):
             if rec["role"] != "OA":
                 continue
             counts = []
-            for delta in bank_weather.SHIFTS:
+            for delta in wind_exposure.SHIFTS:
                 radians = np.deg2rad(direction + delta)
-                path = bank_weather.alignment(
+                path = wind_exposure.alignment(
                     item, rec, moving, all_hours, -np.sin(radians), -np.cos(radians)
                 )
                 if path["aligned_h"] is None:
@@ -222,7 +222,7 @@ def evaluate(cfg, windows, station, sources, *, option=None):
         headroom_db=headroom,
         field_verified=False,
         calm_h=int(np.count_nonzero(station[1] == 0)),
-        shifts_deg=list(bank_weather.SHIFTS),
+        shifts_deg=list(wind_exposure.SHIFTS),
         paths=paths,
         maximum_h=worst["worst_h"],
         minimum_gap_m=near["gap_m"],

@@ -1,11 +1,12 @@
 """Thermal separation is an explicit design assumption. It cannot repair a coupled floor."""
 
 from copy import deepcopy
+import sqlite3
 
 import numpy as np
 import pytest
 
-from bsa.plant import bank_domains as d, bank_season
+from bsa.plant import bank_domains as d, bank_history, bank_season
 
 
 def floor(x=-1):
@@ -172,6 +173,33 @@ def test_no_passing_partial_results(error):
         d.combine({"A": part("A", "P", 1), "B": (row, profile)}, 2)
 
 
+@pytest.mark.parametrize("domain", [False, True])
+def test_profile_source_is_never_created_or_opened_for_writing(monkeypatch, tmp_path, domain):
+    sim = {"thermal_domains": d.POLICY} if domain else {}
+    folder = tmp_path / "AH01W" if domain else tmp_path
+    folder.mkdir(exist_ok=True)
+    source = folder / "eplusout.sql"
+    selected = {"Q": {"unit": "AH01W"}, "P": {"unit": "AH01W"}}
+    with pytest.raises(sqlite3.OperationalError):
+        list(bank_history.profiles(tmp_path, sim, selected))
+    assert not source.exists()
+    source.touch()
+    visits = []
+
+    def inspect(con):
+        with pytest.raises(sqlite3.OperationalError, match="readonly"):
+            con.execute("CREATE TABLE forbidden (id INTEGER)")
+        visits.append(con)
+        return 123
+
+    monkeypatch.setattr(bank_history.hourly_meters, "series", inspect)
+    assert list(bank_history.profiles(tmp_path, sim, selected)) == [("P", 123), ("Q", 123)]
+    assert len(visits) == 1
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        visits[0].execute("SELECT 1")
+    assert source.read_bytes() == b""
+
+
 def test_only_read_the_assigned_domain_once_per_reset(monkeypatch, tmp_path):
     opened = []
 
@@ -181,7 +209,7 @@ def test_only_read_the_assigned_domain_once_per_reset(monkeypatch, tmp_path):
 
     with pytest.raises(ValueError):
         d.series(tmp_path, "../AH")
-    monkeypatch.setattr(d, "series", read)
+    monkeypatch.setattr(bank_history, "series", read)
     selected = {"Q": {"unit": "AH02E"}, "P": {"unit": "AH01W"}, "R": {"unit": "AH01W"}}
     data = dict(
         bank_season.profiles(tmp_path, dict(thermal_domains=d.POLICY), selected)

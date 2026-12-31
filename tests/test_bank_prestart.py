@@ -157,7 +157,7 @@ def test_coincident_demand_includes_independent_ventilation_and_reheat(
         return vector
 
     monkeypatch.setattr(
-        stage.bank_season, "profiles", lambda *args: [("Z9", (None, h, val))]
+        stage.bank_history, "profiles", lambda *args: [("Z9", (None, h, val))]
     )
     p.update(hvac_peak_hour_kw=5.1, hvac_kwh=365 * 16 * 0.6 + 7.5)
     info, data = stage.profiles(tmp_path, s, {"banks": [design()]}, p)

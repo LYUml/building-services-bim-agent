@@ -11,132 +11,23 @@ import math
 
 import numpy as np
 
-from . import bank_season, bank_startup
+from . import bank_history, bank_startup
+from .prestart_control import (
+    POLICY as POLICY,
+    hour as hour,
+    setting as setting,
+    validate as validate,
+    measure as measure,
+    check as check,
+)
 
+
+# Existing callers can still inspect the exact control statements.
+sequence = bank_startup.wet_sequence
+verify_step = bank_startup.verify_wet_step
 
 NAME = "prestart"
 TITLE = "Preconditioning and peak electricity"
-POLICY = "first_hour_wet_bypass"
-
-
-def hour(s):
-    """Hourly SQL is end labelled. Require an uninterrupted recovery hour."""
-    running = s["operating_hours"]
-    start = min(running)
-    arrival = min(s["awake_hours"])
-    if arrival - start < 2 or not set(range(start, arrival + 1)) <= set(running):
-        return None
-    return start
-
-
-def setting(b):
-    air = b["shared_air"]
-    if "heat_rejection" not in air or air.get("coil_bypass") is not True:
-        return None
-    start = hour(b["simulation"])
-    if start is None:
-        return None
-    return dict(policy=POLICY, hour_end=start, limit_w=air["room_w"])
-
-
-def validate(bank, b):
-    rule = setting(b)
-    if (
-        not rule
-        or bank["prestart"] != rule
-        or bank.get("startup") != bank_startup.POLICY
-    ):
-        raise ValueError("Unapproved preconditioning sequence")
-    return rule
-
-
-def sequence(rule):
-    # At treated fraction f the residual trim per kg dry air is
-    # Trim - (1-f) * [Cold - (Wmix-Ws)*(2501000+1860*Ts)].
-    # Independently require Wmix - f*(Wmix-Ws) <= limit. Never lift
-    # the original capacity limit or change the temperature request.
-    return [
-        "SET RequestedTs = Ts",
-        f"IF (Hour == {rule['hour_end'] - 1}) && (Trim > 0) && (Wmix > (Ws + 0.00000001))",
-        "SET MoistLoad = (Wmix - Ws) * (2501000 + (1860 * Ts))",
-        "SET Sensible = Cold - MoistLoad",
-        "SET DemandCap = 0",
-        "IF Sensible > Trim",
-        "SET DemandCap = Cold * (1 - (Trim / Sensible))",
-        "ENDIF",
-        f"SET Guard = @Max 0 (Wmix - {rule['limit_w']:.10f})",
-        "SET FloorDuty = Cold * (Guard / (Wmix - Ws))",
-        "SET DemandCap = @Max DemandCap FloorDuty",
-        "IF (DemandCap < MaxCold) && (DemandCap < Cold)",
-        "SET RevisedTrim = Trim - ((1 - (DemandCap / Cold)) * Sensible)",
-        "IF RevisedTrim <= MaxTrim",
-        "SET MaxCold = DemandCap",
-        "SET PeakClip = 1",
-        "ENDIF",
-        "ENDIF",
-        "ENDIF",
-    ]
-
-
-def verify_step(rule):
-    return [
-        "IF PeakClip > 0",
-        f"IF (Ws > {rule['limit_w'] + 1e-8:.10f}) || ((@Abs (Ts - RequestedTs)) > 0.001)",
-        "SET PeakFault = 1",
-        "ENDIF",
-        "ENDIF",
-    ]
-
-
-def measure(bank, b, key, q, val, hour_end):
-    rule = validate(bank, b)
-    active = val("EMS", key + " Prestart", "")
-    fault = val("EMS", key + " PrestartFault", "")
-    window = hour_end == rule["hour_end"]
-    awake = np.isin(hour_end, b["simulation"]["awake_hours"])
-    if (
-        any(
-            x.shape != window.shape or not np.isfinite(x).all() for x in (active, fault)
-        )
-        or np.any(active[~window] != 0)
-        or np.any((active < 0) | (active > 1 + 1e-8) | (active > q["Limited"] + 1e-8))
-        or np.any((fault < 0) | (fault > active + 1e-8))
-    ):
-        raise ValueError("Invalid preconditioning history " + key)
-    return dict(
-        **rule,
-        duration_h=float(active.sum()),
-        hours_touched=int(np.count_nonzero(active)),
-        fault_h=float(fault.sum()),
-        start_max_w=float(q["Humidity"][window].max()),
-        occupied_max_w=float(q["Humidity"][awake].max()),
-    )
-
-
-def check(before, after):
-    def traces(data):
-        return {
-            k: v["prestart"]
-            for k, v in data.get("systems", {}).items()
-            if "prestart" in v
-        }
-
-    old, new = traces(before), traces(after)
-    if old.keys() != new.keys():
-        raise ValueError("Changed preconditioning units after native reopening")
-    for k, t in old.items():
-        u = new[k]
-        if (
-            any(
-                t[f] != u[f] for f in ("policy", "hour_end", "limit_w", "hours_touched")
-            )
-            or u["fault_h"] != 0
-            or abs(t["duration_h"] - u["duration_h"]) > 1e-4
-            or any(abs(t[f] - u[f]) > 1e-8 for f in ("start_max_w", "occupied_max_w"))
-        ):
-            raise ValueError(
-                "Changed preconditioning history after native reopening " + k
-            )
 
 
 def profiles(folder, s, design, result):
@@ -146,7 +37,7 @@ def profiles(folder, s, design, result):
     power = np.zeros(8760)
     duties = {}
     loads = {}
-    for k, (_, h, val) in bank_season.profiles(folder, s, people):
+    for k, (_, h, val) in bank_history.profiles(folder, s, people):
         occupied = np.isin(h, s["awake_hours"])
         loads[k] = (
             val(k, "Zone Mean Air Temperature", "C")[occupied],

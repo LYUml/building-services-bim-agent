@@ -12,6 +12,7 @@ from . import (
     bank_annual,
     bank_control,
     bank_feedback,
+    bank_result,
     bank_issue,
     bank_report,
     bank_sheet,
@@ -211,8 +212,8 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             "reopened annual run",
         )
         result = simulation(d / "annual", m["zones"], live["banks"], b, safe)
-        bank_feedback.check_replay(result, plan, record)
-        bank_feedback.check_rooms(trials[record["selected"]], result)
+        bank_result.check_replay(result, plan, record)
+        bank_result.check_rooms(trials[record["selected"]], result)
         live.update(annual=result, comparison=record)
         if "separate_exhaust" in live:
             from . import bank_exhaust
@@ -225,7 +226,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             selected=record["selected"],
             simulations=1
             + sum(v["status"] != "infeasible" for v in record["attempts"].values()),
-            annual=bank_feedback.decision(plan, result),
+            annual=bank_result.decision(plan, result),
         )
         if "weather_review" in issue:
             from . import bank_weather
