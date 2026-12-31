@@ -4,7 +4,7 @@ from copy import copy
 import math
 from pathlib import Path
 
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .source_refs import file_hash as digest
 
 

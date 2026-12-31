@@ -1,6 +1,6 @@
 """Scoped EMSD PVC stranded-copper cable internal bend table, not product selection."""
 import math
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .regulation_limits import prescriptive
 
 

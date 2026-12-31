@@ -4,9 +4,9 @@ import copy
 import json
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .pump import prepare, run as pump_run
-from .regulations import evaluate, source_paths
+from .regulations import evaluate, method_paths, source_paths
 
 
 def run(project, curve, basis, pack, sources, out):
@@ -38,6 +38,7 @@ def run(project, curve, basis, pack, sources, out):
     if len(rules.get('rules', [])) != 1 or rules['rules'][0].get('method') != 'wsd_sump_pump':
         raise ProjectError('single scoped WSD sump-pump rule required')
     official = source_paths(rules, sources)
+    hashes.update({str(p): digest(p) for p in sorted(method_paths(rules))})
     if any(out == p or out in p.parents for p in set(files) | official):raise ProjectError('output must not contain inputs')
     cached = {str(p): digest(p) if p.is_file() else None for p in official}
     out.mkdir(parents=True, exist_ok=False)

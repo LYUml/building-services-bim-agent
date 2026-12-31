@@ -6,7 +6,7 @@ from pathlib import Path
 from .source_refs import file_hash as digest
 from .coordination import compile_model
 from .engine import calculate, ProjectError
-from .regulations import evaluate,source_paths
+from .regulations import evaluate, method_paths, source_paths
 
 
 def prepare(electrical,geometry,bases):
@@ -41,6 +41,7 @@ def run(project,geometry,basis,pack,sources,out):
     before={str(p):digest(p) for p in files}
     electrical,geometric,bases,data=[json.loads(p.read_text(encoding='utf-8-sig')) for p in files]
     official=source_paths(data,sources)
+    before.update({str(p): digest(p) for p in sorted(method_paths(data))})
     if any(out==p or out in p.parents for p in set(files)|official):raise ProjectError('output must not contain source inputs')
     cached={str(p):digest(p) if p.is_file() else None for p in official}
     projects,omitted=prepare(electrical,geometric,bases)

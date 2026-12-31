@@ -6,8 +6,8 @@ import json
 import math
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .engine import ProjectError
-from .regulations import evaluate,source_paths
+from .project_inputs import ProjectError
+from .regulations import evaluate, method_paths, source_paths
 from .three_phase import fields,ROOT
 from .three_phase_drawing import context
 
@@ -46,7 +46,7 @@ def run(project,study_root,basis_path,pack_path,sources,out):
     if type(threshold) not in (int,float) or not math.isfinite(threshold) or threshold<=0:raise ProjectError('sourced positive protective-device threshold required')
     if not isinstance(basis['circuits'],dict) or set(basis['circuits'])!={r['id'] for r in p['lines']}:raise ProjectError('exact line/circuit basis coverage required')
     before.update({str(f):digest(f) for f in (basis_path,pack_path,Path(__file__).resolve(),module_source('three_phase_drawing.py'))})
-    before.update({str(f):digest(f) for f in basis_files})
+    before.update({str(f): digest(f) for f in sorted(basis_files | method_paths(pack))})
     official={str(f):digest(f) if f.is_file() else None for f in source_paths(pack,sources)}
     if not out.is_relative_to(ROOT) or any(out==Path(f) or out in Path(f).parents for f in list(before)+list(official)):raise ProjectError('separate repository output required')
     if out.exists():raise ProjectError('refusing to overwrite regulation result')

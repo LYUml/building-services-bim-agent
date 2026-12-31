@@ -5,8 +5,8 @@ import json
 import math
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .engine import ProjectError
-from .regulations import evaluate,source_paths
+from .project_inputs import ProjectError
+from .regulations import evaluate, method_paths, source_paths
 from .sizing_humidity import METHOD
 
 
@@ -96,6 +96,7 @@ def run(idf,basis,pack,sources,out):
     files=[Path(p).resolve() for p in (idf,basis,pack)];out=Path(out).resolve()
     before={str(p):digest(p) for p in files};bases,data=[json.loads(p.read_text(encoding='utf-8-sig')) for p in files[1:]]
     official=source_paths(data,sources)
+    before.update({str(p): digest(p) for p in sorted(method_paths(data))})
     if any(out==p or out in p.parents for p in set(files)|official):raise ProjectError('output must not contain source inputs')
     cached={str(p):digest(p) if p.is_file() else None for p in official}
     projects=extract(files[0],bases)

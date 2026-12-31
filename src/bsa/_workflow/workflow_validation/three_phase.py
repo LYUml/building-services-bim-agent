@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ..engine import ProjectError
+from ..project_inputs import ProjectError
 from ..workflow_sources import local_path, read_json
 from .context import ValidationContext
 
@@ -210,14 +210,16 @@ def check_three_phase_regulations(task: dict, context: ValidationContext) -> Non
         or not (root / directory).resolve().is_relative_to(root)
     ):
         raise ProjectError("relative plan-local official source directory required")
-    from ..regulations import source_paths
+    from ..regulations import method_paths, source_paths
 
-    official = source_paths(read_json(pack), (root / directory).resolve())
+    rules = read_json(pack)
+    official = source_paths(rules, (root / directory).resolve())
     if any(not f.is_file() for f in official):
         raise ProjectError("download required official sources before workflow execution")
     inputs.update(
         basis_files
         | official
+        | method_paths(rules)
         | {
             pack,
             Path(three_phase_regulations.__file__).resolve(),

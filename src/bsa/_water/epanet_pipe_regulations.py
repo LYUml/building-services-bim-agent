@@ -5,9 +5,9 @@ import json
 import math
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .epanet import run as run_network, validate
-from .regulations import evaluate,source_paths
+from .regulations import evaluate, method_paths, source_paths
 
 
 def prepare(network,bases,hydraulic,origin):
@@ -45,6 +45,7 @@ def run(project,basis,pack,sources,out):
     before={str(p):digest(p) for p in files}
     network,bases,rules=[json.loads(p.read_text(encoding='utf-8-sig')) for p in files]
     official=source_paths(rules,sources)
+    before.update({str(p): digest(p) for p in sorted(method_paths(rules))})
     if any(out==p or out in p.parents for p in set(files)|official):raise ProjectError('output must not contain inputs')
     cached={str(p):digest(p) if p.is_file() else None for p in official}
     prepare(network,bases,dict(pipes=[]),'input validation')

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from . import regulation_limits
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 
 def _specialist(method):

@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from bsa.engine import ProjectError
+from bsa.regulations import method_paths
+from bsa.source_refs import file_hash
 from bsa.workflow import execute,three_phase_rule_bindings,validate_plan
 from bsa.delivery import context
 
@@ -39,6 +41,12 @@ class RuleWorkflowTests(unittest.TestCase):
     def tearDownClass(cls):cls.temp.cleanup()
 
     def test_actual_scenarios_keep_missing_exceeded_and_full_acceptance_pending(self):
+        folder = self.root / 'conditional-pass'
+        methods = method_paths(json.loads((folder / 'pack.json').read_bytes()))
+        for receipt in ('workflow.json', 'hk-rule/phase-regulations.json'):
+            inputs = json.loads((folder / 'run' / receipt).read_bytes())['inputs']
+            for method in methods:
+                self.assertEqual(inputs[str(method)], file_hash(method))
         self.assertTrue(self.result['expected_behaviors_pass'])
         for item in self.result['scenarios']:
             self.assertEqual(item['tasks']['power-flow']['status'],'pass')

@@ -1,6 +1,6 @@
 """Flexible-duct restrictions from individual sourced inventory assertions."""
 
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .regulation_limits import prescriptive
 
 RESTRICTIONS={'main_distribution','fire_boundary','direct_damper'}
