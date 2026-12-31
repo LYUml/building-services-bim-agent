@@ -89,6 +89,22 @@ def test_long_elevation_split_links_and_inert_ids(project):
     assert glazing_review.verify(source, root, frame=FRAME)["replayed"]
 
 
+def test_total_saved_glass_area_is_checked_before_binding(project, monkeypatch):
+    from bsa import plan_files
+    from bsa.glazing_sheets import audit
+
+    inspect = audit.inspect
+
+    def wrong_area(view, document):
+        check = inspect(view, document)
+        return dict(check, net_m2=check["net_m2"] + 0.01)
+
+    monkeypatch.setattr(audit, "inspect", wrong_area)
+    monkeypatch.setattr(plan_files, "bind", lambda *a, **kw: pytest.fail("Bound inconsistent elevations"))
+    with pytest.raises(ValueError, match="Total net glass"):
+        glazing_review.run(BASE, project / "wrong-area", frame=FRAME)
+
+
 def test_reject_resealed_changed_files_and_unrelated_source(project):
     root = project / "saved"
     glazing_review.run(BASE, root, frame=FRAME)

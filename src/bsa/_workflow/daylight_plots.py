@@ -3,11 +3,11 @@
 from functools import partial
 
 from . import daylight_sheets as sheets
-from . import plan_files
+from . import linked_sheets, plan_files
 from .daylight_analysis.local_change import screen
 from .daylight_analysis.sensitivity import local
 from .daylight_sheets import audit
-from .exchange_files import record, write_or_check
+from .exchange_files import write_or_check
 from .sheet_templates.schedule_csv import csv_table
 
 
@@ -84,39 +84,23 @@ def _bands(book):
     return csv_table(list(rows[0]), rows)
 
 
+def _views(book):
+    for view in book.views:
+        inspector = partial(audit.inspect, book, view) if view.case else None
+        yield "sheet-" + view.key, book.number(view), view.title, sheets.compose(book, view), inspector
+
+
 def issue(root, sheet, results, options, pair, files, verify):
     book = layout(sheet, results, options, pair, files)
     files["bands.csv"] = write_or_check(root, "bands.csv", _bands(book), verify)
-    entries, links, records = [], [], []
-    for view in book.views:
-        spec, bar, jumps = sheets.compose(book, view)
-        links.extend(jumps)
-        stem = "sheet-" + view.key
-        name = stem + ".json"
-        files[name] = record(root, name, spec, verify)
-        drawing, plot, saved = plan_files.draw(
-            root,
-            stem,
-            spec,
-            bar,
-            [],
-            verify,
-            layers=sheets.LAYERS,
-            inspect_geometry=partial(audit.inspect, book, view) if view.case else None,
-        )
-        files.update(saved)
-        pdf = stem + ".pdf"
-        entries.append((book.number(view) + "   " + view.title, pdf, files[pdf]))
-        records.append(dict(number=book.number(view), stem=stem, drawing=drawing, pdf=plot, links=len(jumps)))
-    name, digest = plan_files.bind(
-        root, book.register.drawing_no + " - Daylight review", entries, verify, links=links
+    title = book.register.drawing_no + " - Daylight review"
+    outputs = {}
+    result = linked_sheets.issue(
+        root, title, _views(book), layers=sheets.LAYERS, files=outputs, verify=verify
     )
-    files[name] = digest
+    files.update(outputs)
     return dict(
-        file=name,
-        pages=len(entries),
-        sheets=records,
-        links=len(links),
+        **result,
         register_sha256=book.register_hash,
         table="bands.csv",
         status=book.status,

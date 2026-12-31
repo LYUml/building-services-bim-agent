@@ -145,3 +145,33 @@ def test_issue_reopen_and_check_each_point_and_all_page_destinations(tmp_path, p
         f.write(b"changed")
     with pytest.raises(ValueError, match="bands.csv"):
         daylight_plots.issue(tmp_path, *parts, True)
+
+
+def test_replay_rejects_missing_extra_and_tampered_numbered_sheets(tmp_path):
+    parts = _parts(False)
+    report = daylight_plots.issue(tmp_path, *parts, False)
+    (tmp_path / "review-notes.pdf").write_bytes(b"unrelated")
+    assert daylight_plots.issue(tmp_path, *parts, True) == report
+    for suffix in (".json", ".dxf", ".pdf"):
+        sheet = tmp_path / ("sheet-01" + suffix)
+        extra = tmp_path / ("sheet-99" + suffix)
+        sheet.rename(extra)
+        with pytest.raises(ValueError, match="Missing or external"):
+            daylight_plots.issue(tmp_path, *parts, True)
+        sheet.write_bytes(extra.read_bytes())
+        with pytest.raises(ValueError, match="Unexpected.*sheet-99"):
+            daylight_plots.issue(tmp_path, *parts, True)
+        extra.unlink()
+    with (tmp_path / "sheet-01.pdf").open("ab") as stream:
+        stream.write(b"changed")
+    with pytest.raises(ValueError, match="PDF differs"):
+        daylight_plots.issue(tmp_path, *parts, True)
+
+
+def test_duplicate_page_is_rejected_before_binding(tmp_path, monkeypatch):
+    parts = _parts(False)
+    book = daylight_plots.layout(*parts)
+    monkeypatch.setattr(daylight_plots.sheets, "views", lambda _: (book.views[0],) * 2)
+    with pytest.raises(ValueError, match="Duplicate sheet name sheet-01"):
+        daylight_plots.issue(tmp_path, *parts, False)
+    assert not (tmp_path / "drawings.pdf").exists()
