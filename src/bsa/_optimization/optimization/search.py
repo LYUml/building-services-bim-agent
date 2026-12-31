@@ -5,10 +5,7 @@ import itertools
 import math
 
 from .policy import assess, validate
-
-
-def _dominates(a, b):
-    return a != b and all(x <= y for x, y in zip(a, b, strict=True))
+from .tradeoffs import Pareto
 
 
 def objective_values(goals, metrics, *, ordered=False):
@@ -23,24 +20,11 @@ def objective_values(goals, metrics, *, ordered=False):
     return values, score
 
 
-class Frontier:
+class Frontier(Pareto):
     """Keep *all* equally performing designs, even if selection needs a tie break."""
 
-    def __init__(self):
-        self.points = {}
-
-    def add(self, values, row):
-        if values in self.points:
-            self.points[values].append(row)
-        elif not any(_dominates(p, values) for p in self.points):
-            for p in list(self.points):
-                if _dominates(values, p):
-                    del self.points[p]
-            self.points[values] = [row]
-
     def ranked(self):
-        return sorted(itertools.chain.from_iterable(self.points.values()),
-                      key=lambda row: (row["score"], row["id"]))
+        return sorted(self.rows(), key=lambda row: (row["score"], row["id"]))
 
 
 def _enumerate(lengths, start):

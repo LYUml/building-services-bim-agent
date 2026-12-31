@@ -1,17 +1,17 @@
 """Stable decisions, Pareto ties and scenario opportunity costs."""
 
-from itertools import groupby
 from operator import attrgetter
+
+from bsa.optimization.tradeoffs import Pareto
 
 
 def front(rows):
     """Keep all ties on the two-dimensional cost and annual energy frontier."""
-    ordered = sorted(rows, key=lambda row: (row.lcc, row.kwh, row.ids))
-    best = float("inf")
-    for (_, use), group in groupby(ordered, key=attrgetter("lcc", "kwh")):
-        if use < best:
-            best = use
-            yield from group
+    points = Pareto()
+    for row in rows:
+        # Many layouts have identical annual use but different installed costs.
+        points.add((row.kwh, row.lcc), row)
+    yield from sorted(points.rows(), key=attrgetter("lcc", "kwh", "ids"))
 
 
 def rank(join):

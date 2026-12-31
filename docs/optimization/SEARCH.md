@@ -36,6 +36,31 @@ design. The independent all-pairs regression in
 [the search tests](../../tests/test_optimization_search.py) covers ties,
 constraints, mixed objective senses, adaptive feedback and incomplete searches.
 
+## Computing the front
+
+The [shared Pareto collector](../../src/bsa/_optimization/optimization/tradeoffs.py)
+receives signed coordinates and an opaque candidate. For a fixed sequence of
+all but the last coordinate, a larger last coordinate is dominated. Retain
+every tie at its minimum. Once the evaluation budget is spent, scan the
+remaining groups in lexicographic order. Adaptive feedback still uses each
+individual observation as it arrives.
+
+With two goals, a new group survives exactly when its second coordinate
+strictly improves the running minimum. With three, a Fenwick tree records
+the smallest third coordinate for prefixes of the second coordinate. The
+query includes equal second coordinates because an earlier group already
+improves at least one of the first two coordinates. Both scans take at most
+O(n log n) time and O(n) storage for n eligible rows. Higher dimensions
+compare against retained points and can still take quadratic time.
+
+The building workflow groups by annual energy first, then orders surviving
+designs by reference cost, energy and service IDs. The general solver orders
+survivors by policy score and candidate ID. Price scenarios, capital and
+regret still use all eligible combinations, including those outside the
+cost and energy front. [Independent tests](../../tests/test_optimization_pareto.py)
+cover every subset of three binary objectives, shuffled observations, tied
+coordinates and adjacent floating-point values.
+
 ## Sensitivity at a fixed set of observations
 
 The [decision workflow](STUDIES.md#decide-which-goal-takes-precedence)

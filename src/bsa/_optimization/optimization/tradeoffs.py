@@ -1,7 +1,74 @@
-"""Individual objective bounds, joint attainment and switching rates on a finite Pareto set."""
+"""Finite Pareto sets, objective bounds, joint attainment and switching rates."""
 
 from decimal import Decimal, localcontext
 from fractions import Fraction
+from math import inf, isfinite
+
+
+class Pareto:
+    """Collect signed objectives for minimization, retaining the payload of every tie.
+
+    For a fixed prefix only minima of the last coordinate can survive. Defer
+    comparisons between prefixes until the caller requests the front. No score
+    or tie breaker participates in the dominance relation.
+    """
+
+    def __init__(self):
+        self._width = None
+        self._groups = {}
+
+    def add(self, values, row):
+        if not values or self._width not in (None, len(values)):
+            raise ValueError("Expected a fixed positive number of objectives")
+        for value in values:
+            if type(value) is not int and (type(value) is not float or not isfinite(value)):
+                raise ValueError("Expected finite objective values")
+        self._width = len(values)
+        prefix, last = tuple(values[:-1]), values[-1]
+        group = self._groups.get(prefix)
+        if group is None or last < group[0]:
+            self._groups[prefix] = last, [row]
+        elif last == group[0]:
+            group[1].append(row)
+
+    def rows(self):
+        """Yield nondominated rows in coordinate order, stable within ties."""
+        if self._width == 3:
+            yield from _three_goals(self._groups)
+            return
+        best = inf
+        kept = []
+        for prefix in sorted(self._groups):
+            last, rows = self._groups[prefix]
+            # Earlier prefixes are strictly smaller in at least one coordinate.
+            if len(prefix) <= 1:
+                if last >= best:
+                    continue
+                best = last
+            else:
+                tail = (*prefix[1:], last)
+                if any(all(x <= y for x, y in zip(p, tail, strict=True)) for p in kept):
+                    continue
+                kept.append(tail)
+            yield from rows
+
+
+def _three_goals(groups):
+    """A Fenwick tree stores the lowest z over prefixes of compressed y."""
+    ranks = {y: i for i, y in enumerate(sorted({y for x, y in groups}), 1)}
+    tree = [inf] * (len(ranks) + 1)
+    for key in sorted(groups):
+        z, rows = groups[key]
+        i = ranks[key[1]]
+        while i and tree[i] > z:
+            i -= i & -i
+        if i:  # A point already visited has x' <= x, y' <= y and z' <= z.
+            continue
+        i = ranks[key[1]]
+        while i < len(tree) and tree[i] > z:
+            tree[i] = z
+            i += i & -i
+        yield from rows
 
 
 def attainment(ranked, objectives, complete):
