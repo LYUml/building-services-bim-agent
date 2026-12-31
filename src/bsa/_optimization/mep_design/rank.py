@@ -1,8 +1,44 @@
 """Stable decisions, Pareto ties and scenario opportunity costs."""
 
+from collections import defaultdict
+from math import isclose
 from operator import attrgetter
 
+from bsa.lifecycle.choice import PriceMinima
 from bsa.optimization.tradeoffs import Pareto
+
+_tie = attrgetter("lcc", "kwh", "capital", "ids", "uid")
+_criteria = {
+    "weighted": attrgetter("weighted"), "capital": attrgetter("capital"),
+    "electricity": attrgetter("kwh"), "minimax_regret": attrgetter("regret"),
+}
+
+
+def tie_counts(indexed, winners):
+    """Count near-equal values for reporting only, after the exact decisions."""
+    def count(value, winner):
+        best = value(indexed[winner])
+        return sum(isclose(value(row), best, abs_tol=1e-7, rel_tol=1e-12) for row in indexed.values())
+
+    result = {}
+    for key, winner in winners.items():
+        if key.startswith("lcc."):
+            result[key] = count(lambda row, case=key[4:]: row.prices[case], winner)
+        else:
+            result[key] = count(_criteria[key], winner)
+    return result
+
+
+def _best(rows, value):
+    """Compare service IDs only when two designs tie on the primary criterion."""
+    candidates = iter(rows)
+    best = next(candidates)
+    low = value(best)
+    for row in candidates:
+        current = value(row)
+        if current < low or (current == low and _tie(row) < _tie(best)):
+            best, low = row, current
+    return best.uid
 
 
 def front(rows):
@@ -19,28 +55,17 @@ def rank(join):
     if not rows:
         return dict(selected=None, winners={}, best_cost={}, best_by_feeds={}, pareto_ids=[])
 
-    def best(function):
-        return min(rows, key=lambda r: (function(r), r.lcc, r.kwh, r.capital, r.ids))
-
-    cases = {k: best(lambda row: row.prices[k]) for k in join.book.scenarios}
-    low = {k: row.prices[k] for k, row in cases.items()}
+    minima = PriceMinima(join.book.scenarios, ((r, r.prices) for r in rows))
+    groups = defaultdict(list)
     for r in rows:
-        r.regret = max(v - low[k] for k, v in r.prices.items())
+        r.regret = minima.worst(r.prices)
+        groups[r.feeds].append(r)
 
-    decision = {
-        "weighted": attrgetter("weighted"), "capital": attrgetter("capital"),
-        "electricity": attrgetter("kwh"), "minimax_regret": attrgetter("regret"),
-    }
-    winners = {k: best(fn).uid for k, fn in decision.items()}
-    winners.update({"lcc." + k: v.uid for k, v in cases.items()})
+    winners = {k: _best(rows, fn) for k, fn in _criteria.items()}
+    winners.update({"lcc." + k: min(v, key=_tie).uid for k, v in minima.witnesses.items()})
     criterion = join.policy["criterion"]
-    value = decision[criterion]
-    by_feeds = {}
-    for r in rows:
-        label = "/".join(map(str, r.feeds))
-        entry = (value(r), r.lcc, r.kwh, r.capital, r.ids, r.uid)
-        if label not in by_feeds or entry < by_feeds[label]:
-            by_feeds[label] = entry
-    return dict(selected=winners[criterion], winners=winners, best_cost=low,
-                best_by_feeds={key: by_feeds[key][-1] for key in sorted(by_feeds)},
+    value = _criteria[criterion]
+    by_feeds = {"/".join(map(str, key)): _best(group, value) for key, group in groups.items()}
+    return dict(selected=winners[criterion], winners=winners, best_cost=minima.costs,
+                best_by_feeds=dict(sorted(by_feeds.items())),
                 pareto_ids=[r.uid for r in front(rows)])

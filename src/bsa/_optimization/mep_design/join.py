@@ -79,7 +79,8 @@ class Outcome:
 
     @property
     def feeds(self):
-        return tuple(s.metrics["source_count"] for s in (self.pair.air, self.water, self.pair.power))
+        return (self.pair.air.metrics["source_count"], self.water.metrics["source_count"],
+                self.pair.power.metrics["source_count"])
 
     def record(self):
         a, w, e = self.ids

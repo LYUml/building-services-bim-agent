@@ -1,12 +1,11 @@
 """Run the complete physical join, prove the objective and reopen the issued alternatives."""
 
 from collections import Counter
-from math import isclose
 from pathlib import Path
 
 from bsa.mep_design import bound, catalogue, services
 from bsa.mep_design.join import Join
-from bsa.mep_design.rank import rank
+from bsa.mep_design.rank import rank, tie_counts
 from bsa.optimization.receipts import _same
 from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
@@ -71,17 +70,12 @@ def _joint(folder, upstream, problem, saved, brief, model, book, verify):
     targets = sorted(set(decision["winners"].values()) | set(decision["best_by_feeds"].values()))
     issued = [issue.issue(join, indexed[uid], folder / uid, verify=verify) for uid in targets]
     selected = indexed.get(decision["selected"])
-    ties = Counter()
-    for row in join.eligible:
-        for key, winner in decision["winners"].items():
-            if isclose(bound._value(row, key), bound._value(indexed[winner], key),
-                       abs_tol=1e-7, rel_tol=1e-12):
-                ties[key] += 1
+    ties = tie_counts(indexed, decision["winners"])
     results = dict(stop=_stop(join), selected_id=decision["selected"],
                    selection=selected.record() if selected else None, issued=issued,
                    profiles=len(profiles), hours=hours, counts=join.counts, spatial=join.clear.output,
                    services={p.service: p.counts() for p in pools}, pareto_count=len(decision["pareto_ids"]),
-                   winners=decision["winners"], ties=dict(ties), certificate=proof["status"],
+                   winners=decision["winners"], ties=ties, certificate=proof["status"],
                    complete_grid=all(level["routes"]["exhaustive_on_grid"]
                                      for p in pools for level in p.levels.values()))
     return results, join, decision

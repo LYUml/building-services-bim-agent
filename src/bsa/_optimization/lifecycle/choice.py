@@ -1,26 +1,44 @@
 """Financial comparisons on a common set of technically admissible alternatives."""
 
-from math import fsum
+from math import fsum, inf
 
 from bsa.design_inputs import identifier, number, table
+
+
+class PriceMinima:
+    """Keep all witnesses to each minimum over the same admissible alternatives."""
+
+    def __init__(self, names, alternatives):
+        self.costs = dict.fromkeys(names, inf)
+        self.witnesses = {k: [] for k in self.costs}
+        for candidate, costs in alternatives:
+            if not isinstance(costs, dict) or costs.keys() != self.costs.keys():
+                raise ValueError("Different economic coverage across alternatives")
+            for name, value in costs.items():
+                number(value, name)
+                if value < self.costs[name]:
+                    self.costs[name] = value
+                    self.witnesses[name] = [candidate]
+                elif value == self.costs[name]:
+                    self.witnesses[name].append(candidate)
+        if not self.costs or inf in self.costs.values():
+            raise ValueError("Expected alternatives with complete price cases")
+
+    def worst(self, costs):
+        """Evaluate one of the observed alternatives without a matrix of losses."""
+        return max(costs[k] - low for k, low in self.costs.items())
 
 
 def regret(alternatives):
     """Absolute present-cost opportunity loss under each complete price case."""
     table(alternatives, "admissible alternatives")
     names = sorted(table(next(iter(alternatives.values())), "price cases"))
-    for uid, costs in alternatives.items():
-        if not isinstance(costs, dict) or set(costs) != set(names):
-            raise ValueError(f"Different economic coverage for {uid}")
-        for name, value in costs.items():
-            number(value, name)
-    minima = {name: min(costs[name] for costs in alternatives.values()) for name in names}
-    losses = {uid: {n: costs[n] - minima[n] for n in names} for uid, costs in alternatives.items()}
-    worst = {uid: max(losses[uid].values()) for uid in losses}
+    minima = PriceMinima(names, alternatives.items())
+    worst = {uid: minima.worst(costs) for uid, costs in alternatives.items()}
     best = min(worst.values())
     return dict(
-        minimum_cost=minima,
-        minimizing_ids={n: sorted(uid for uid in losses if losses[uid][n] == 0) for n in names},
+        minimum_cost=minima.costs,
+        minimizing_ids={k: sorted(ids) for k, ids in minima.witnesses.items()},
         minimax_regret=best, minimax_ids=sorted(uid for uid in worst if worst[uid] == best),
         worst_by_id=worst,
     )

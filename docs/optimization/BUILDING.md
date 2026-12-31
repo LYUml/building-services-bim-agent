@@ -159,6 +159,17 @@ in the cost measure. Constraints on performance and feasible connections
 remain in force under every choice. Ties are ordered by reference cost,
 energy, installed cost and stable service identifiers.
 
+The [price comparison](../../src/bsa/_optimization/lifecycle/choice.py) used
+for both duct studies and joint designs keeps all minimizers under each
+price case, then measures each alternative's worst shortfall in present
+currency. Every eligible combination must cover every case. A design
+dominated in reference cost and annual energy can still win on initial cost
+or worst shortfall. The [joint ranking tests](../../tests/test_joint_ranking.py)
+check this against a full opportunity-loss matrix. The counts in
+`summary.json` include values close to each winner within absolute tolerance
+1e−7 or relative tolerance 1e−12. These reporting tolerances do not affect
+dominance, price minima or selection.
+
 The three-dimensional clearance test compares the complete reserved
 volumes for ducts, pipes, cables, fittings, terminals, sources and lights.
 Compatible triples use pairwise intersection. A second formulation in
