@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 
 def run(ifc,patch,out,python):

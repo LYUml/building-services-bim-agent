@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 import unittest
@@ -5,6 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import ifcopenshell
 import ifcopenshell.api as api
+from bsa.box_geometry import box_mesh
 from bsa.ifc_preview import extract, run
 from bsa.ifc_spatial_terminals import verify_preview_geometry
 from bsa.engine import ProjectError
@@ -12,23 +15,132 @@ from bsa.engine import ProjectError
 ROOT=Path(__file__).resolve().parents[1]
 
 
+def rotated_body(unit="millimetre"):
+    model = ifcopenshell.file(schema="IFC4")
+    api.run("root.create_entity", model, ifc_class="IfcProject")
+    if unit in ("foot", "inch"):
+        length = api.run("unit.add_conversion_based_unit", model, name=unit)
+    else:
+        prefix = "MILLI" if unit == "millimetre" else None
+        length = api.run("unit.add_si_unit", model, unit_type="LENGTHUNIT", prefix=prefix)
+    api.run("unit.assign_unit", model, units=[length])
+    context = api.run("context.add_context", model, context_type="Model")
+    body = api.run("context.add_context", model, context_type="Model", context_identifier="Body",
+                   target_view="MODEL_VIEW", parent=context)
+    obj = api.run("root.create_entity", model, ifc_class="IfcPipeFitting")
+    rep = api.run("geometry.add_wall_representation", model, context=body, length=2, height=1, thickness=.3)
+    api.run("geometry.assign_representation", model, product=obj, representation=rep)
+    matrix = np.array([[0.,-1,0,10],[1,0,0,20],[0,0,1,30],[0,0,0,1]])
+    api.run("geometry.edit_object_placement", model, product=obj, matrix=matrix, is_si=True)
+    port = api.run("system.add_port", model, element=obj)
+    port.Name = "Independent fixture"
+    matrix[:3, 3] = [10, 22, 30.5]
+    api.run("geometry.edit_object_placement", model, product=port, matrix=matrix, is_si=True)
+    return model, obj, port, body
+
+
 class IFCPreviewTests(unittest.TestCase):
+    def test_adapters_and_workflow_methods_do_not_load_electrical_rules(self):
+        probe = """
+import sys
+sys.path.insert(0, "src")
+from bsa import ids_check, ifc_metadata, ifc_query, ifc_property_units, workflow_methods
+methods = workflow_methods.bim_method_paths({"kind": "ifc_preview"})
+assert {p.name for p in methods} == {"ifc_preview.py", "ifc_port_inventory.py", "box_geometry.py"}
+assert {"ifcopenshell", "numpy"}.isdisjoint(sys.modules)
+from bsa import box_geometry, ifc_preview, ifc_spatial_terminals
+assert {"bsa.engine", "bsa.three_phase"}.isdisjoint(sys.modules)
+from bsa import engine, project_inputs
+for adapter in (ids_check, ifc_metadata, ifc_query, ifc_property_units, box_geometry, ifc_preview):
+    assert adapter.ProjectError is engine.ProjectError is project_inputs.ProjectError
+"""
+        subprocess.run([sys.executable, "-B", "-c", probe], cwd=ROOT, check=True, timeout=30)
+
+    def test_metre_and_conversion_units_align_saved_ports_and_body(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "runs") as tmp:
+            for unit in ("metre", "foot", "inch"):
+                with self.subTest(unit=unit):
+                    model, obj, _, _ = rotated_body(unit)
+                    path = Path(tmp) / (unit + ".ifc")
+                    model.write(str(path))
+                    vertices, _, ports, _ = extract(path, obj.GlobalId)
+                    np.testing.assert_allclose(vertices.min(axis=0), [9.7, 20, 30])
+                    np.testing.assert_allclose(vertices.max(axis=0), [10, 22, 31])
+                    np.testing.assert_allclose(ports[0]["position_m"], [10, 22, 30.5])
+
+    def test_saved_nested_conversion_cannot_mix_native_and_port_scales(self):
+        model, obj, _, _ = rotated_body("inch")
+        inch, = model.by_type("IfcProject")[0].UnitsInContext.Units
+        foot = api.run("unit.add_conversion_based_unit", model, name="foot")
+        inch.ConversionFactor.UnitComponent = foot
+        inch.ConversionFactor.ValueComponent.wrappedValue = 1 / 12
+        with tempfile.TemporaryDirectory(dir=ROOT / "runs") as tmp:
+            path, out = Path(tmp) / "model.ifc", Path(tmp) / "preview"
+            model.write(str(path))
+            with self.assertRaisesRegex(ProjectError, "native mesh and project length scales differ"):
+                run(path, obj.GlobalId, out)
+            self.assertFalse(out.exists())
+
+    def test_invalid_saved_units_fail_before_native_meshing(self):
+        model, obj, _, _ = rotated_body()
+        project, = model.by_type("IfcProject")
+        assignment = project.UnitsInContext
+        mm, = assignment.Units
+        metre = api.run("unit.add_si_unit", model, unit_type="LENGTHUNIT")
+        second = api.run("unit.add_si_unit", model, unit_type="TIMEUNIT")
+        foot = api.run("unit.add_conversion_based_unit", model, name="foot")
+        with tempfile.TemporaryDirectory(dir=ROOT / "runs") as tmp:
+            path, out = Path(tmp) / "model.ifc", Path(tmp) / "preview"
+
+            def reject(label, error):
+                model.write(str(path))
+                with self.subTest(case=label), patch("ifcopenshell.geom.create_shape") as mesher:
+                    with self.assertRaisesRegex(ProjectError, error):
+                        run(path, obj.GlobalId, out)
+                    mesher.assert_not_called()
+                    self.assertFalse(out.exists())
+
+            project.UnitsInContext = None
+            reject("no assignment", "one explicit length unit")
+            project.UnitsInContext = assignment
+            for units in ([second], [mm, metre], [metre, mm]):
+                assignment.Units = units
+                reject(str(units), "one explicit length unit")
+            assignment.Units = [foot]
+            for factor in (0., -1.):
+                foot.ConversionFactor.ValueComponent.wrappedValue = factor
+                reject(str(factor), "conversion factor")
+            foot.ConversionFactor.ValueComponent.wrappedValue = 1.
+            foot.ConversionFactor.UnitComponent = second
+            reject("wrong unit", "SI metre")
+            foot.ConversionFactor.UnitComponent = foot
+            with patch("ifcopenshell.util.unit.calculate_unit_scale", side_effect=AssertionError):
+                reject("cycle", "Cyclic")
+
+    def test_mesh_indices_must_describe_real_vertices(self):
+        with tempfile.TemporaryDirectory(dir=ROOT / "runs") as tmp:
+            model, obj, _, _ = rotated_body()
+            path = Path(tmp) / "model.ifc"
+            model.write(str(path))
+            vertices, faces, _, _ = extract(path, obj.GlobalId)
+            for kind in (np.int32, np.int64, np.uint32, np.uint64):
+                self.assertAlmostEqual(box_mesh(vertices, faces.astype(kind))[2], .6)
+            last = faces == len(vertices) - 1
+            for invalid in (np.where(last, -1, faces), np.where(last, len(vertices), faces),
+                            faces.astype(float), faces.astype(bool), faces[:, :2], faces.flatten(), faces[:0]):
+                with self.subTest(dtype=invalid.dtype, shape=invalid.shape):
+                    with self.assertRaisesRegex(ProjectError, "integer vertex indices"):
+                        box_mesh(vertices, invalid)
+                    with patch("bsa.ifc_preview.shape.get_faces", return_value=invalid):
+                        with self.assertRaisesRegex(ProjectError, "integer vertex indices"):
+                            extract(path, obj.GlobalId)
+            for invalid in (vertices[:, :2], vertices.flatten(), vertices[:0], vertices * np.nan):
+                with self.assertRaisesRegex(ProjectError, "finite nonempty 3D"):
+                    box_mesh(invalid, faces)
+
     def test_millimetre_rotated_body_and_port_use_world_metres(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'runs') as tmp:
-            f=ifcopenshell.file(schema='IFC4')
-            api.run('root.create_entity',f,ifc_class='IfcProject')
-            length=api.run('unit.add_si_unit',f,unit_type='LENGTHUNIT',prefix='MILLI')
-            api.run('unit.assign_unit',f,units=[length])
-            context=api.run('context.add_context',f,context_type='Model')
-            body=api.run('context.add_context',f,context_type='Model',context_identifier='Body',target_view='MODEL_VIEW',parent=context)
-            obj=api.run('root.create_entity',f,ifc_class='IfcPipeFitting')
-            rep=api.run('geometry.add_wall_representation',f,context=body,length=2,height=1,thickness=.3)
-            api.run('geometry.assign_representation',f,product=obj,representation=rep)
-            matrix=np.array([[0.,-1,0,10],[1,0,0,20],[0,0,1,30],[0,0,0,1]])
-            api.run('geometry.edit_object_placement',f,product=obj,matrix=matrix,is_si=True)
-            p=api.run('system.add_port',f,element=obj);p.Name='Independent fixture'
-            pm=matrix.copy();pm[:3,3]=[10,22,30.5]
-            api.run('geometry.edit_object_placement',f,product=p,matrix=pm,is_si=True)
+            f, obj, p, body = rotated_body()
             other=api.run('root.create_entity',f,ifc_class='IfcPump')
             path=Path(tmp)/'model.ifc';f.write(str(path))
             v,faces,ports,omitted=extract(path,obj.GlobalId)

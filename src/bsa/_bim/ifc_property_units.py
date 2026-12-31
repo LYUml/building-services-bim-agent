@@ -1,6 +1,6 @@
 """Explicit typed IFC4 scenario properties using the existing IfcOpenShell API."""
 import math
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 CONTRACTS={
     'power_kw':('IfcPowerMeasure',('SI','POWERUNIT','WATT','KILO')),

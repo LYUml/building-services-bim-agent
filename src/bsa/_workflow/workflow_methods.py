@@ -4,7 +4,7 @@ from pathlib import Path
 
 from . import module_source, project_inputs
 
-BIM_TASKS = ("bim", "concept_facade")
+BIM_TASKS = ("bim", "concept_facade", "ifc_preview")
 BIM_VERIFICATION = "bsa.bim-source/1"
 _WORKFLOW = Path(__file__).resolve().parent
 _SHARED = (
@@ -28,10 +28,17 @@ def method_paths() -> set[Path]:
     return files
 
 
+def preview_method_paths() -> tuple[Path, ...]:
+    """Bind preview geometry and units without loading the native IFC SDK."""
+    return tuple(module_source(name).resolve() for name in ("ifc_preview.py", "ifc_port_inventory.py", "box_geometry.py"))
+
+
 def bim_method_paths(task: dict) -> set[Path]:
     """Resolve the source-plan methods without loading authoring engines."""
     if task["kind"] not in BIM_TASKS:
         return set()
+    if task["kind"] == "ifc_preview":
+        return set(preview_method_paths())
     names = ("bim.py", "concept_spaces.py", "ifc_concept_spaces.py", "box_geometry.py", "circular_geometry.py")
     if "concept_layout" in task or task["kind"] == "concept_facade":
         names += ("concept_layout.py", "thermal_binding.py", "thermal_geometry.py", "thermal_windows.py")

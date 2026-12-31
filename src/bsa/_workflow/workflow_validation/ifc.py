@@ -4,6 +4,7 @@ from bsa import module_source
 
 from ..engine import ProjectError
 from ..workflow_artifacts import IFC_ARTIFACTS, ROUTE_MODEL_ARTIFACTS
+from ..workflow_methods import bim_method_paths
 from ..workflow_sources import local_path, read_json
 from .context import ValidationContext
 
@@ -18,6 +19,7 @@ def check_ifc_source(task: dict, context: ValidationContext) -> None:
             raise ProjectError("unexpected IFC preview task fields")
         if not isinstance(task.get("guid"), str) or len(task["guid"]) != 22:
             raise ProjectError("explicit IFC preview GlobalId required")
+        inputs.update(bim_method_paths(task))
     elif kind == "ifc_network":
         from ..network_binding import prepare
 

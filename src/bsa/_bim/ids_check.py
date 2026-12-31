@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
 
 
 def run(ids,ifc,out):

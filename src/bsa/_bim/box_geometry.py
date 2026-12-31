@@ -1,13 +1,28 @@
-"""Strict closed axis-aligned box mesh validation shared by thermal and CAD adapters."""
+"""Triangle mesh checks and strict axis-aligned box validation for IFC geometry."""
 from collections import Counter
 import itertools
 import math
 import numpy as np
-from .engine import ProjectError
+from .project_inputs import ProjectError
+
+
+def validate_triangle_mesh(vertices, faces):
+    """Reject invalid native indices before NumPy can wrap negative ones."""
+    try:
+        vertices, faces = np.asarray(vertices), np.asarray(faces)
+    except (TypeError, ValueError) as exc:
+        raise ProjectError("rectangular arrays of vertices and triangles required") from exc
+    if (vertices.ndim != 2 or vertices.shape[1] != 3 or not len(vertices)
+            or vertices.dtype.kind not in "iuf" or not np.isfinite(vertices).all()):
+        raise ProjectError("finite nonempty 3D mesh vertices required")
+    if (faces.ndim != 2 or faces.shape[1] != 3 or not len(faces) or faces.dtype.kind not in "iu"
+            or faces.min() < 0 or faces.max() >= len(vertices)):
+        raise ProjectError("triangles require three in-range integer vertex indices")
+    return vertices, faces
 
 
 def box_mesh(vertices,faces):
-    if not len(vertices) or not len(faces) or not np.isfinite(vertices).all():raise ProjectError('finite closed space mesh required')
+    vertices, faces = validate_triangle_mesh(vertices, faces)
     lo=vertices.min(axis=0);hi=vertices.max(axis=0);size=hi-lo;tol=1e-7
     if np.any(size<.001):raise ProjectError('positive thermal space solid required')
     # Every vertex must be a box corner, and every triangle must occupy one

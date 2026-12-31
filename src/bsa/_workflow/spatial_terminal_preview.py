@@ -7,15 +7,14 @@ from . import spatial_terminal_ifc as author, spatial_terminal_model as model_so
 from . import ifc_spatial_terminals as native
 from .source_refs import file_hash as digest
 from .module_contract import read_json
+from .workflow_methods import preview_method_paths
 from .workspace import allowed
 
 
 def selection(source):
-    from . import ifc_preview
-
     target,report=model_source.resolve(source)
     pins = dict(report["inputs"])
-    for method in (author.__file__, ifc_preview.__file__, native.__file__, __file__):
+    for method in (author.__file__, *preview_method_paths(), native.__file__, __file__):
         file = Path(method).resolve()
         pins.setdefault(str(file), digest(file))
     terminals=sorted(report['terminals'],key=lambda r:r['id']);foreground=[r['guid'] for r in terminals]

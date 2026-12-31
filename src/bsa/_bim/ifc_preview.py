@@ -2,6 +2,7 @@
 import argparse
 import importlib.metadata
 import json
+import math
 from pathlib import Path
 import numpy as np
 import ifcopenshell
@@ -10,8 +11,28 @@ import ifcopenshell.util.shape as shape
 import ifcopenshell.util.placement as placement
 import ifcopenshell.util.system as system
 import ifcopenshell.util.unit as unit
+from .box_geometry import validate_triangle_mesh
+from .ifc_port_inventory import validate_length_unit
 from .source_refs import file_hash as digest
-from .engine import ProjectError
+from .project_inputs import ProjectError
+
+
+def _length_scale(model):
+    """Check the project declaration before either native geometry or port conversion."""
+    projects = model.by_type("IfcProject")
+    assignment = projects[0].UnitsInContext if len(projects) == 1 else None
+    units = getattr(assignment, "Units", None) or ()
+    lengths = [u for u in units if getattr(u, "UnitType", None) == "LENGTHUNIT"]
+    if len(lengths) != 1:
+        raise ProjectError("one IFC project with one explicit length unit required")
+    try:
+        validate_length_unit(lengths[0])
+    except ValueError as exc:
+        raise ProjectError(str(exc)) from exc
+    scale = unit.calculate_unit_scale(model)
+    if not np.isfinite(scale) or scale <= 0:
+        raise ProjectError("positive finite IFC length scale required")
+    return scale
 
 
 def _ports(obj, guid, scale):
@@ -23,8 +44,12 @@ def _ports(obj, guid, scale):
         axis = matrix[:3, 2]
         if not np.isfinite(matrix).all() or not np.isclose(np.linalg.norm(axis), 1):
             raise ProjectError("finite unit port axis required")
+        with np.errstate(over="ignore"):
+            position = matrix[:3, 3] * scale
+        if not np.isfinite(position).all():
+            raise ProjectError("finite IFC port position in metres required")
         ports.append(dict(guid=p.GlobalId, owner_guid=guid, name=p.Name,
-                          position_m=(matrix[:3, 3] * scale).tolist(), axis=axis.tolist()))
+                          position_m=position.tolist(), axis=axis.tolist()))
     if len(ports) > 12:
         raise ProjectError("preview supports at most twelve port labels")
     return ports
@@ -33,6 +58,7 @@ def _ports(obj, guid, scale):
 def meshes(path, guids):
     """Read one selection in order. Only the first object determines the omission inventory."""
     model = ifcopenshell.open(str(path))
+    scale = _length_scale(model)
     settings = ifcopenshell.geom.settings()
     settings.set("use-world-coords", True)
     for index, guid in enumerate(guids):
@@ -40,13 +66,13 @@ def meshes(path, guids):
         if not (obj.is_a("IfcElement") or obj.is_a("IfcSpace")) or not obj.Representation:
             raise ProjectError("selected represented IFC element required")
         body = ifcopenshell.geom.create_shape(settings, obj)
-        vertices, faces = shape.get_vertices(body.geometry), shape.get_faces(body.geometry)
-        if not len(vertices) or not len(faces) or len(faces) > 200000 or not np.isfinite(vertices).all():
-            raise ProjectError("finite nonempty mesh of at most 200000 triangles required")
-        if index == 0:
-            scale = unit.calculate_unit_scale(model)
-            if not np.isfinite(scale) or scale <= 0:
-                raise ProjectError("positive finite IFC length scale required")
+        # The native mesher can fall back to metres for nested conversions.
+        mesh_scale = body.geometry.settings().get_("length-unit")
+        if not math.isclose(mesh_scale, scale, rel_tol=1e-12):
+            raise ProjectError("native mesh and project length scales differ")
+        vertices, faces = validate_triangle_mesh(shape.get_vertices(body.geometry), shape.get_faces(body.geometry))
+        if len(faces) > 200000:
+            raise ProjectError("preview supports at most 200000 triangles")
         ports = _ports(obj, guid, scale)
         omitted = None
         if index == 0:
