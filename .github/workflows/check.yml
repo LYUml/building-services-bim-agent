@@ -143,7 +143,8 @@ jobs:
           python -m pytest -q -W error::pytest.PytestUnraisableExceptionWarning
           tests/test_a3_register.py tests/test_sheet_proof.py tests/test_model_plan_quality.py
           tests/test_coordination_book.py tests/test_coordination_sheet_quality.py
-          tests/test_drawing_plot.py tests/test_drawing_text.py tests/test_candidate_evidence.py
+          tests/test_drawing_plot.py tests/test_drawing_text.py tests/test_drawing_dimensions.py
+          tests/test_candidate_evidence.py tests/test_bank_drawing_replay.py
           tests/test_bank_measurements.py tests/test_branch_annotation.py
           tests/test_hvac_transmittal.py tests/test_routed_delivery.py
           tests/test_optimization_pareto.py tests/test_optimization_regret.py tests/test_joint_ranking.py

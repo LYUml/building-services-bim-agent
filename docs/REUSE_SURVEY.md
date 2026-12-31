@@ -19,13 +19,11 @@ The README shows design studies for review. BSA added the services, annotations 
 
 The SUM4Re and Swiss Dwellings models are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-AutoCAD 2027 reopened and plotted all nine KIT office sheets. Each A1 sheet has one title and scale label. The two diagrams and control schedule read NTS. The 50 mm bar measured 49.996 mm on every plot. All 1,623 labels and 31 dimension annotations matched the source sheets.
+AutoCAD 2027 reopened and plotted all nine KIT sheets. The 50 mm bar measured 49.996 mm throughout. The two schematics and the control schedule are marked NTS.
 
-For generated DWGs, BSA uses ezdxf for model coordinates and pypdf for printed paths.
-It checks the full length of each line, polyline, arc and circle against the plot at a
-0.2 mm tolerance. This caught a clipped schedule rule on two older plant sheets.
-Five A1 replots passed after the rule was aligned with the frame. Dimensions and
-visual approval still require review.
+BSA sets a shared [dimension text style](https://help.autodesk.com/view/ACD/2025/ENU/?guid=GUID-38DAEEF0-AB44-4C58-8D0E-955BFCFF71A7) in ezdxf 1.4.5. It compares the [editable dimension and its graphics](https://ezdxf.readthedocs.io/en/stable/dxfentities/dimension.html) after reopening. On paper, pypdf and fontTools checked 1,654 labels, including 31 searchable dimensions. The smallest capital measured 2.50 mm high.
+
+The plot check traced 3,488 segments, including extension lines and ticks, within 0.2 mm. It caught a clipped table rule on two earlier plant sheets. Five replots passed after the rule was aligned with the frame. Visual and engineering approval remain separate.
 
 ## Performance optimization
 

@@ -21,7 +21,7 @@ class DrawingWorkflowInputTests(unittest.TestCase):
             project=self.stage(name);files=drawing_access.workflow_inputs(project)
             self.assertIn(pin,files)
             self.assertTrue(any(p.parent==pin.parent and p.name=='__init__.py' for p in files))
-            for method in ('drawing_document.py', 'drawing_frame.py', 'drawing_plot.py', 'plot_coverage.py', 'pdf_geometry.py',
+            for method in ('drawing_document.py', 'drawing_frame.py', 'drawing_readback.py', 'drawing_plot.py', 'plot_coverage.py', 'pdf_geometry.py',
                            'drawing_text.py', 'cad_path_checks.py', 'project_inputs.py'):
                 self.assertIn(module_source(method), files)
             self.assertFalse(drawing_access.needs_graphviz(project))

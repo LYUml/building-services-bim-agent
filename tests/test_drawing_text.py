@@ -18,21 +18,25 @@ def dictionary(**fields):
     return DictionaryObject({NameObject("/" + key): value for key, value in fields.items()})
 
 
-def synthetic_face():
+def synthetic_face(chars='AB', first_left=50):
     """Two visible rectangles and a space in the AutoCAD Identity-H convention."""
     face = FontBuilder(1000, isTTF=True)
     names = [".notdef", "A", "B", "space"]
     face.setupGlyphOrder(names)
-    face.setupCharacterMap({65: "A", 66: "B", 32: "space"})
-    pen = TTGlyphPen(None)
-    pen.moveTo((50, 0))
-    pen.lineTo((50, 700))
-    pen.lineTo((550, 700))
-    pen.lineTo((550, 0))
-    pen.closePath()
-    box, empty = pen.glyph(), TTGlyphPen(None).glyph()
-    face.setupGlyf(dict(zip(names, [empty, box, box, empty], strict=True)))
-    face.setupHorizontalMetrics({k: (600, 50) for k in names})
+    face.setupCharacterMap({ord(chars[0]): "A", ord(chars[1]): "B", 32: "space"})
+
+    def box(left):
+        pen = TTGlyphPen(None)
+        pen.moveTo((left, 0))
+        pen.lineTo((left, 700))
+        pen.lineTo((550, 700))
+        pen.lineTo((550, 0))
+        pen.closePath()
+        return pen.glyph()
+
+    empty = TTGlyphPen(None).glyph()
+    face.setupGlyf(dict(zip(names, [empty, box(first_left), box(50), empty], strict=True)))
+    face.setupHorizontalMetrics({k: (600, first_left if k == "A" else 50) for k in names})
     face.setupHorizontalHeader(ascent=800, descent=-200)
     face.setupNameTable({"psName": "ArialMT"})
     face.setupOS2(sCapHeight=700)
@@ -129,6 +133,37 @@ def test_intersections_are_review_only_without_disclosing_text(sheet):
     assert result["issues"] == [dict(reason="overlapping_glyph_boxes", entities=["one", "two"]),
                                 dict(reason="stroke_through_glyph_box", entities=["one"])]
     assert "AB" not in json.dumps(result)
+
+
+def test_inclined_dimension_line_only_hits_empty_corners_of_paper_bounds(sheet):
+    from math import degrees, atan2
+
+    doc, _ = sheet
+    doc.modelspace().query("TEXT").first.dxf.rotation = degrees(atan2(0.8, 0.6))
+    run = "BT 0.6 0.8 -0.8 0.6 20 40 Tm <00010002> Tj ET"
+    # The first stroke runs parallel to the baseline, 0.5 mm below it.
+    assert audit(sheet, run, lines="20.4 39.7 m 24 44.5 l S")["status"] == "pass"
+    hit = audit(sheet, run, lines="19.6 40.3 m 23.2 45.1 l S")
+    assert hit["issues"] == [dict(reason="stroke_through_glyph_box", entities=["one"])]
+
+
+def test_parallel_rotated_labels_keep_the_gap_between_rows(sheet):
+    from math import degrees, atan2
+
+    doc, _ = sheet
+    angle = degrees(atan2(0.8, 0.6))
+    doc.modelspace().query("TEXT").first.dxf.rotation = angle
+    second = label(doc, "two", angle=angle)
+
+    def rows(gap):
+        x, y = 20 - 0.8 * gap, 40 + 0.6 * gap
+        second.dxf.insert = (x, y)
+        run = (f"BT 0.6 0.8 -0.8 0.6 20 40 Tm <00010002> Tj "
+               f"0.6 0.8 -0.8 0.6 {x} {y} Tm <00010002> Tj ET")
+        return audit(sheet, run)
+
+    assert rows(4)["status"] == "pass"
+    assert rows(3)["issues"] == [dict(reason="overlapping_glyph_boxes", entities=["one", "two"])]
 
 
 def test_whitespace_and_unsupported_inputs(sheet):

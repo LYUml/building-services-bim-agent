@@ -57,7 +57,8 @@ def _segments(entity, scale):
                 emitted = True
         if not emitted:
             raise ValueError('Cannot verify an empty drawing curve')
-    elif kind == 'INSERT':
+    elif kind in ('INSERT', 'DIMENSION'):
+        # Aligned dimensions include witness lines and inserted tick marks.
         for part in entity.virtual_entities():
             yield from _segments(part, scale)
 

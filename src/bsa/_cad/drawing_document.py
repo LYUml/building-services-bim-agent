@@ -5,7 +5,6 @@ editable geometry; it does not infer a building design from a brief.
 """
 from bsa import module_source
 import argparse
-from collections import Counter
 import json
 import math
 from pathlib import Path
@@ -14,7 +13,8 @@ import ezdxf
 
 from . import drawing_frame, drawing_plot, workspace
 from .cad_intake import export_dwg
-from .cad_path_checks import equivalent
+from .cad_path_checks import equivalent as equivalent
+from .drawing_readback import audit as audit, compare_documents as compare_documents
 from .cad_sheet import plot
 from .project_inputs import load_json, parse_json, relative_file, same_json
 from .source_refs import file_hash as digest
@@ -146,6 +146,8 @@ def editable_content(spec):
         for name, font, bold in [(body_style, 'arial.ttf', False), (title_style, 'arialbd.ttf', True)]:
             style = doc.styles.new(name, dxfattribs={'font': font})
             style.set_extended_font_data('Arial', bold=bold)
+        if any(e['kind'] == 'dimension' for e in spec['entities']):
+            doc.dimstyles.duplicate_entry("EZDXF", "BSA_DIM").dxf.dimtxsty = body_style
     for name, attrs in spec['layers'].items():
         if name in doc.layers:
             layer=doc.layers.get(name);layer.dxf.color=attrs['color'];layer.dxf.lineweight=attrs['lineweight']
@@ -161,8 +163,18 @@ def editable_content(spec):
             obj=layout.add_text(e['text'],dxfattribs=dict(a,insert=e['insert'],height=e['height'],rotation=e['rotation'],style=style))
         elif k=='insert': obj=layout.add_blockref(e['block'],e['insert'],dxfattribs=dict(a,xscale=e['scale'],yscale=e['scale'],rotation=e['rotation']))
         else:
-            dim=layout.add_aligned_dim(e['p1'],e['p2'],e['distance'],dimstyle='EZDXF',override={'dimlfac':1.,'dimscale':1.,'dimtxt':e['text_height'],'dimasz':e['text_height']*.6,'dimgap':e['text_height']*.3,'dimexo':e['text_height']*.3,'dimexe':e['text_height']*.5,'dimdec':e.get('decimals',2)},dxfattribs=a)
-            dim.render();obj=dim.dimension
+            height = e['text_height']
+            style = dict(dimlfac=1., dimscale=1., dimtxt=height, dimasz=height*.6,
+                         dimgap=height*.3, dimexo=height*.3, dimexe=height*.5,
+                         dimdec=e.get('decimals', 2))
+            sans = body_style == 'BSA_BODY'
+            if sans:
+                style.update(dimzin=8, dimdsep=ord('.'))
+            dim = layout.add_aligned_dim(e['p1'], e['p2'], e['distance'],
+                                         dimstyle='BSA_DIM' if sans else 'EZDXF',
+                                         override=style, dxfattribs=a)
+            dim.render()
+            obj = dim.dimension
         obj.set_xdata('BSA_DRAWING',[(1000,e['id'])])
     for name, rows in spec['blocks'].items():
         layout=doc.blocks.new(name)
@@ -176,68 +188,9 @@ def author(spec):
     return doc, drawing_frame.add(doc, spec)
 
 
-def _record(entity):
-    k=entity.dxftype()
-    fields={'LINE':['start','end'],'LWPOLYLINE':['elevation'], 'CIRCLE':['center','radius'],
-            'ARC':['center','radius','start_angle','end_angle'],'TEXT':['text','insert','height','rotation','style','width','oblique','halign','valign'],
-            'INSERT':['name','insert','xscale','yscale','zscale','rotation'],
-            'DIMENSION':['dimtype','defpoint','defpoint2','defpoint3','text','text_midpoint','dimstyle']}[k]
-    def plain(v):
-        if isinstance(v,(int,float,str,bool)): return v
-        return list(v)
-    r={'type':k,'layer':entity.dxf.layer}
-    for f in ('color','lineweight','linetype','ltscale','invisible'):
-        r[f]=plain(getattr(entity.dxf,f))
-    if entity.dxf.hasattr('true_color'):
-        r['color']=('rgb',entity.dxf.true_color)
-    if entity.dxf.is_supported('extrusion'):r['extrusion']=plain(entity.dxf.extrusion)
-    for f in fields:r[f]=plain(getattr(entity.dxf,f))
-    if k=='TEXT' and (entity.dxf.halign or entity.dxf.valign):
-        r['align_point']=plain(entity.dxf.align_point)
-        if entity.dxf.halign not in (3,5):
-            # AutoCAD regenerates the unused left-baseline point for justified text.
-            del r['insert']
-    if k=='LWPOLYLINE':r.update(points=[[float(c) for c in v] for v in entity.get_points()],closed=entity.closed)
-    if k=='DIMENSION':
-        r['measurement']=float(entity.get_measurement())
-        style=entity.get_dim_style()
-        overrides=entity.get_acad_dstyle(style)
-        r['dimension_style']={key:overrides.get(key,getattr(style.dxf,key)) for key in ('dimlfac','dimscale','dimtxt','dimasz','dimgap','dimexo','dimexe','dimdec')}
-    if entity.has_xdata('BSA_DRAWING'):r['identity']=[v.value for v in entity.get_xdata('BSA_DRAWING')]
-    return r
-
-
-def audit(source, actual):
-    """Compare editable model entities and authored symbol definitions after reopening."""
-    return compare_documents(ezdxf.readfile(source),ezdxf.readfile(actual))
-
-
-def compare_documents(a,b):
-    if a.units!=b.units: raise ValueError('Native drawing units changed')
-    def layer_style(layer):
-        appearance=layer.rgb if layer.rgb is not None else abs(layer.dxf.color)
-        return (appearance,layer.is_off(),layer.dxf.flags,layer.dxf.linetype,layer.dxf.lineweight,layer.dxf.plot)
-    for layer in a.layers:
-        if layer.dxf.name not in b.layers or layer_style(layer)!=layer_style(b.layers.get(layer.dxf.name)):
-            raise ValueError('Native layer styling or visibility changed')
-    for name in ('BSA_BODY', 'BSA_HEADING'):
-        if name in a.styles:
-            original = a.styles.get(name)
-            actual = b.styles.get(name) if name in b.styles else None
-            if (actual is None or original.dxf.font.casefold() != actual.dxf.font.casefold()
-                    or original.get_extended_font_data() != actual.get_extended_font_data()):
-                raise ValueError('Native sheet typeface changed: ' + name)
-    for layout in [None]+[x.name for x in a.blocks if not x.is_any_layout and any(e.has_xdata('BSA_DRAWING') for e in x)]:
-        x,y=(a.modelspace(),b.modelspace()) if layout is None else (a.blocks[layout],b.blocks[layout])
-        if not equivalent([_record(e) for e in x],[_record(e) for e in y]):
-            raise ValueError('Native editable entity or symbol mismatch: '+str(layout))
-    return {'model_entities':len(a.modelspace()),'entity_types':dict(Counter(e.dxftype() for e in a.modelspace())),
-            'editable_entity_correspondence':True,'dimension_rendering_visual_review':'pending'}
-
-
 def methods():
     return {name:digest(module_source(name)) for name in
-            ('drawing_document.py','drawing_frame.py','drawing_plot.py','plot_coverage.py','pdf_geometry.py',
+            ('drawing_document.py','drawing_frame.py','drawing_readback.py','drawing_plot.py','plot_coverage.py','pdf_geometry.py',
              'drawing_text.py','cad_path_checks.py','project_inputs.py',
              'cad_sheet.py','cad_intake.py','native_cad.py')}
 
