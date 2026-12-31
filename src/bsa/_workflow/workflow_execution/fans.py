@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from ..engine import ProjectError
+from ..workflow_artifacts import result_path
 from .context import Execution, Outcome, changed, file_hashes
 
 
@@ -151,7 +152,6 @@ def rectangular_fan_operating_point(ctx: Execution, task: dict) -> Outcome:
         producer = ctx.producer(parent)
         if producer["kind"] == "module_analysis":
             from ..module_fan import run as solve_module_fan
-            from ..workflow_modules import result_path
 
             payload = solve_module_fan(result_path(ctx.out, producer), ctx.local(task["curve"]), folder)
             ctx.outputs.module_fan.append(folder)

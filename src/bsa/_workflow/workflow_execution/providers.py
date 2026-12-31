@@ -1,5 +1,6 @@
 """Module exchange, rule providers and reusable engineering data."""
 
+from ..workflow_artifacts import result_path
 from .context import Execution, Outcome
 
 
@@ -41,7 +42,6 @@ def module_electrical_rules(ctx: Execution, task: dict) -> Outcome:
         return Outcome("pending", "upstream electrical analysis did not pass;rules not executed")
     from ..module_electrical_rules import run as check_electrical_rules
     from ..module_electrical_rules import verify as verify_electrical_rules
-    from ..workflow_modules import result_path
 
     producer = ctx.producer(parent)
     args = (
@@ -73,7 +73,6 @@ def module_water_rules(ctx: Execution, task: dict) -> Outcome:
         return Outcome("pending", "upstream native water analysis did not pass;water rules not executed")
     from ..module_water_rules import run as check_water_rules
     from ..module_water_rules import verify as verify_water_rules
-    from ..workflow_modules import result_path
 
     producer = ctx.producer(parent)
     args = (
@@ -107,7 +106,6 @@ def module_thermal_project(ctx: Execution, task: dict) -> Outcome:
         )
     from ..module_thermal import run as inherit_thermal
     from ..module_thermal import verify as verify_thermal
-    from ..workflow_modules import result_path
 
     producer = ctx.producer(parent)
     payload = inherit_thermal(
@@ -130,7 +128,7 @@ def module_request(ctx: Execution, task: dict) -> Outcome:
         return Outcome(
             "pending", "upstream IFC producer " + parent + " did not pass;module exchange not executed"
         )
-    from ..workflow_modules import materialize, result_path
+    from ..workflow_modules import materialize
 
     request = (
         materialize(task, ctx.plan["tasks"], ctx.root, ctx.out) if parent else ctx.local(task["request"])

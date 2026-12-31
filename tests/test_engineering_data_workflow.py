@@ -49,6 +49,14 @@ class CommonDataWorkflowTests(unittest.TestCase):
     def test_source_bound_workflow_and_delivery_keep_all_requirements(self):
         out = self.root/'run'
         result = execute(self.plan, out)
+        from bsa import workflow_artifacts, workflow_modules
+
+        self.assertIs(workflow_modules.result_path, workflow_artifacts.result_path)
+        self.assertEqual(workflow_artifacts.result_path(out, self.plan_data['tasks'][0]), out / 'analysis/result.json')
+        self.assertEqual(workflow_artifacts.result_path(out, dict(id='child', depends_on='analysis')),
+                         out / 'child/exchange/result.json')
+        method = Path(workflow_artifacts.__file__).resolve()
+        self.assertEqual(result['inputs'][str(method)], digest(method))
         self.assertEqual([t['status'] for t in result['tasks'].values()], ['pass', 'pass', 'pending'])
         self.assertTrue(verify(out)['integrity_pass'])
         from bsa.delivery import context

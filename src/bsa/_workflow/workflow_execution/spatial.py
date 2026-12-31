@@ -1,5 +1,6 @@
 """Spatial terminal authoring, coordination and room analysis."""
 
+from ..workflow_artifacts import result_path
 from .context import Execution, Outcome
 
 
@@ -128,7 +129,6 @@ def spatial_air_balance(ctx: Execution, task: dict) -> Outcome:
     if ctx.tasks[parent]["status"] != "pass":
         return Outcome("pending", "upstream neutral geometry did not pass;air balance not executed")
     from ..spatial_air_balance import run as balance_spaces
-    from ..workflow_modules import result_path
 
     producer = ctx.producer(parent)
     payload = balance_spaces(result_path(ctx.out, producer), ctx.local(task["basis"]), folder)
@@ -144,7 +144,6 @@ def spatial_lighting_rules(ctx: Execution, task: dict) -> Outcome:
         )
     from ..spatial_lighting_rules import run as check_spatial_lighting
     from ..spatial_lighting_rules import verify as verify_spatial_rules
-    from ..workflow_modules import result_path
 
     producer = ctx.producer(parent)
     payload = check_spatial_lighting(

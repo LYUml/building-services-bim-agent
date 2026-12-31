@@ -41,7 +41,7 @@ def inputs(root, plan, task, earlier):
 
 
 def source_path(run, task, tasks):
-    from ..workflow_modules import result_path
+    from ..workflow_artifacts import result_path
     return result_path(run, parent_task(task, tasks))
 
 
