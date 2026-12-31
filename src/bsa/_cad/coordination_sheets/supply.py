@@ -58,7 +58,6 @@ def draw(book, view):
         obstacles.append(box)
         links.append((str(301 + i), box.bounds))
     links.extend(_callouts(book, sheet, targets, obstacles))
-    links.append(("201", (337, 209, 412, 249)))
     height = next(iter(level.runs)).axis_m[0][2]
     return close(
         book,

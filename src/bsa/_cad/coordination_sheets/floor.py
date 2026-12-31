@@ -143,5 +143,5 @@ def draw(book, view):
         "Combined services plan",
         "RC and OA use separate circuits.",
         sections,
-        [*links, ("102", (338, 213, 411, 288))],
+        links,
     )

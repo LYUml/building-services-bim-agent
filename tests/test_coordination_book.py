@@ -1,6 +1,9 @@
 """End-to-end air coordination drawings from the redistributable two-room fixture."""
 
 from copy import deepcopy
+from io import BytesIO
+import re
+from types import SimpleNamespace
 
 import pytest
 from bsa.air_coordination import review
@@ -33,6 +36,63 @@ def _snapshot(folder):
     return {p.name: (p.stat().st_mtime_ns, file_hash(p)) for p in folder.iterdir()}
 
 
+def _printed_references(path):
+    """Click the centre of each printed margin reference and read the destination title block."""
+    from pypdf import PdfReader
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    reader = PdfReader(path)
+    pages = {p.indirect_reference.idnum: p for p in reader.pages}
+    hits = []
+    for page in reader.pages:
+        links = [ref.get_object() for ref in page.annotations or ()]
+
+        def visit(text, cm, tm, font, size):
+            if tm[4] < 337 or tm[5] < 167:
+                return
+            for number in re.finditer(r"\bV(?:-01)?-[0-9]{3}\b", text):
+                face = font["/BaseFont"][1:]
+                width = stringWidth(number[0], face, size)
+                x = (tm[4] + stringWidth(text[:number.start()], face, size) + width / 2) * cm[0]
+                y = (tm[5] + size / 3) * cm[3]
+                (target,) = [item for item in links for a, b, c, d in [item["/Rect"]]
+                             if a < x < c and b < y < d]
+                left, _, right, _ = target["/Rect"]
+                assert right - left == pytest.approx(width * cm[0], abs=0.01)
+                actual = pages[target["/Dest"][0].idnum]
+                assert number[0] in actual.extract_text().splitlines()
+                hits.append((number[0], tm[5]))
+
+        page.extract_text(visitor_text=visit)
+    return hits
+
+
+def test_margin_references_share_a_line_repeat_and_wrap():
+    pytest.importorskip("reportlab")
+    from bsa.coordination_sheets.common import Book, Frame, LAYERS, Register, View, begin, close
+    from bsa.sheet_templates import binding, pdf
+
+    views = (View("001", "INDEX", "index"), View("101", "FLOOR", "floor"),
+             View("102", "PLAN", "supply"), View("201", "DUCTS", "runs"))
+    book = Book(SimpleNamespace(failures=()), Register("V-01"), "fixture", views)
+    pages, links = [], []
+    for view in views:
+        frame = Frame(100, 1234, -3210, ()) if view.kind in ("floor", "supply") else None
+        sheet = begin(book, view, view.title, frame=frame)
+        lines = [
+            "V-01-102 / V-01-201, V-01-102.",
+            "Check supply and ventilation conditions in the duct register V-01-201.",
+        ] if view.kind == "floor" else []
+        sections = [("NOTES", lines), ("DETAILS", []), ("REVIEW", [])]
+        spec, _, refs = close(book, view, sheet, "01", "Air", "Review only.", sections)
+        pages.append((book.number(view), BytesIO(pdf.render(spec, LAYERS))))
+        links.extend(refs)
+    hits = _printed_references(BytesIO(binding.join("References", pages, links)))
+    assert [number for number, _ in hits] == ["V-01-102", "V-01-201"] * 2
+    assert hits[0][1] == hits[1][1] == hits[2][1]
+    assert hits[0][1] - hits[3][1] > 8
+
+
 @pytest.mark.parametrize("slim", [True, False])
 def test_a3_book_rereads_all_sources_and_never_approves(work, slim):
     pytest.importorskip("reportlab")
@@ -47,6 +107,9 @@ def test_a3_book_rereads_all_sources_and_never_approves(work, slim):
     answer = coordination_book.run(target, out, **opts)
     assert answer["status"] == "HOLD"
     assert answer["pages"] == 7 and answer["links"] >= 12 and answer["cross_system_pairs"] == 30
+    assert [key for key, _ in _printed_references(out / "drawings.pdf")] == [
+        "V-102", "V-201", "V-201", "V-102", "V-102", "V-101", "V-101",
+    ]
     assert (
         not answer["construction_approved"]
         and not answer["design_accepted"]

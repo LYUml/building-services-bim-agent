@@ -7,7 +7,7 @@ from math import ceil
 from bsa.air_coordination.model import Level
 from bsa.sheet_templates import FRAME_LAYERS, Register, draw_border, draw_title_block
 from bsa.sheet_templates.binding import Jump
-from bsa.sheet_templates.canvas import Frame, Sheet
+from bsa.sheet_templates.canvas import Frame, Sheet, text_width
 from bsa.sheet_templates.grid import Grid
 from bsa.sheet_templates.views import finish, strip
 
@@ -122,16 +122,36 @@ def begin(book, view, heading, *, frame=None, subtitle=""):
     return sheet
 
 
+def _references(book, frame, rows):
+    """Use each printed number's position after fitting and wrapping the notes."""
+    numbers = {book.number(v): v.key for v in book.views}
+    for item in rows:
+        if item["kind"] != "text":
+            continue
+        value = item["text"]
+        for word in re.finditer(r"[\w-]+", value):
+            if word[0] not in numbers:
+                continue
+            x, y = frame.paper([v / 1000 for v in item["insert"]])
+            h = item["height"] / frame.scale
+            bold = item.get("emphasis") == "bold"
+            left = x + text_width(value[:word.start()], h, bold)
+            right = left + text_width(word[0], h, bold)
+            yield numbers[word[0]], (left, y - h / 2, right, y + 1.5 * h)
+
+
 def close(book, view, sheet, key, caption, note, sections, links=()):
+    first = len(sheet.rows)
     for y, (title, lines) in zip((290, 249, 208), sections, strict=True):
+        lines = [part for line in lines for part in sheet.wrap(line, 70, 1.84)]
         if len(lines) > 5:
             raise ValueError("Too many margin notes")
         strip(sheet, y, title, lines)
+    jumps = [*links, *_references(book, sheet.frame, sheet.rows[first:])]
     spec, bar = finish(
         sheet, caption, book.number(view), key, note, scaled=view.kind not in ("index", "runs")
     )
     spec["sheet"]["title"] = view.title
-    jumps = list(links)
     if view.kind != "index":
         jumps.append(("001", (8, 8, 126, 32)))
     return spec, bar, book.jumps(view, jumps)

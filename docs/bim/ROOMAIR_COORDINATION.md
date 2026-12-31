@@ -201,8 +201,9 @@ distance difference was below 1e-12 m. An unobstructed and an obstructed
 single-source case were issued and verified through CLI and MCP. Independent rendering
 matched every bound page to the corresponding individual plot. The
 obstructed case retained the Z002 panel finding. The six source files
-were unchanged. The current 13-page example has 57 links, including
-three direct jumps from openings to sections. Run `tests/test_coordination_book.py` for synthetic tests
+were unchanged. The 13-page example has 59 links, including three direct
+jumps from openings to sections. All 104 printed cross-references across
+four sets opened the correct sheets. Run `tests/test_coordination_book.py` for synthetic tests
 including changed IFC, duty, opening, schedule, DXF and PDF evidence.
 
 ### Drawing references
