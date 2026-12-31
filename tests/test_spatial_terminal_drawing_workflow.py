@@ -19,13 +19,20 @@ class SpatialDrawingWorkflowTests(unittest.TestCase):
         f.plan.write_text(json.dumps(plan))
 
     def test_execution_and_disabled_provider_gate(self):
+        from bsa import module_source
+        from bsa.source_refs import file_hash
+
+        adapter = module_source('terminal_airflow_dxf.py')
         for name,kwargs in [('native',{}),('disabled',dict(disabled_module_providers=['ifcopenshell.polygon-spaces']))]:
             out=self.f.root/name;record=execute(self.f.plan,out,module_providers={'recognition':'ifcopenshell.polygon-spaces'},**kwargs)
             self.assertTrue(verify(out)['integrity_pass']);context(self.f.plan,out)
             self.assertEqual(record['tasks']['drawing']['status'],'pass' if name=='native' else 'pending')
             self.assertEqual((out/'drawing/drawing.json').exists(),name=='native')
             self.assertEqual(record['tasks']['independent-electrical']['status'],'pass');self.assertEqual(record['tasks']['review']['status'],'pending')
-            if name=='native':self.assertFalse(verify_drawing(out/'drawing')['native_reopen_pass'])
+            self.assertEqual(record['inputs'][str(adapter)], file_hash(adapter))
+            if name == 'native':
+                self.assertEqual(record['runtime_inputs'][str(adapter)], file_hash(adapter))
+                self.assertFalse(verify_drawing(out/'drawing')['native_reopen_pass'])
 
     def test_replacement_geometry_and_wrong_producer_rejected(self):
         plan=json.loads(self.f.plan.read_text());task=next(t for t in plan['tasks'] if t['id']=='drawing');task['allocation']='replacement.json';self.f.plan.write_text(json.dumps(plan))

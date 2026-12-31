@@ -5,18 +5,9 @@ from pathlib import Path
 from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import allowed
+from .terminal_operating_points import comparison
 from . import spatial_air_allocation as allocation
 from . import spatial_terminal_performance as performance
-
-
-def comparison(before,after,old_allocation,new_allocation):
-    if old_allocation['balance_result']!=new_allocation['balance_result']:raise ValueError('Candidate replaced original room balance')
-    a,b=before['calculation'],after['calculation']
-    return dict(original_outside_cases=a['outside_catalogue_cases'],candidate_outside_cases=b['outside_catalogue_cases'],
-        original_terminal_count=old_allocation['calculation']['terminal_count'],candidate_terminal_count=new_allocation['calculation']['terminal_count'],
-        original_maximum_flow_L_s=old_allocation['calculation']['maximum_flow_L_s'],candidate_maximum_flow_L_s=new_allocation['calculation']['maximum_flow_L_s'],
-        catalogue_range_covered=b['outside_catalogue_cases']==0,design_accepted=False,
-        scope='Explicit candidate comparison only;range coverage is not product selection,ADPI,acoustics,physical installation,regulatory or full engineering acceptance')
 
 
 def run(original,basis,products,out):

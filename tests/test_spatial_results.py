@@ -48,6 +48,17 @@ for module in ('bsa.modules', 'bsa.providers', 'bsa.workflow_validation', 'bsa.w
 """
         subprocess.run([sys.executable, '-I', '-S', '-B', '-c', probe, str(ROOT / 'src')], check=True)
 
+    def test_terminal_readers_do_not_import_the_provider_registry_or_workflow_dispatch(self):
+        probe = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from bsa import spatial_terminal_ifc, spatial_terminal_search, spatial_stub_friction, spatial_terminal_drawing
+for module in ('bsa.providers', 'bsa.modules', 'bsa.workflow_modules', 'bsa.workflow',
+               'bsa.workflow_validation', 'bsa.workflow_verification', 'ifcopenshell'):
+    assert module not in sys.modules, module
+"""
+        subprocess.run([sys.executable, '-I', '-B', '-c', probe, str(ROOT / 'src')], check=True)
+
     def test_all_five_spatial_providers_share_identity_replay_and_method_owners(self):
         roles = {
             'ifcopenshell.box-spaces': ('ifc', 'binding'),

@@ -7,7 +7,7 @@ from pathlib import Path
 from .source_refs import file_hash as digest
 from .workspace import allowed
 from . import delivery,spatial_terminal_search as search,spatial_terminal_candidate_plan as candidate_plan
-from . import workflow,workflow_status,modules
+from . import modules, terminal_grid_search, workflow, workflow_status
 from .workflow_modules import host_selection,parse_provider_options
 
 from .host_runtime import OPTIONS
@@ -42,7 +42,7 @@ def input_pins(plan,original_run,policy,geometry_policy,report,original):
         sha=digest(p)
         if str(p) in pins and pins[str(p)]!=sha:raise ValueError('Original snapshot changed before iteration')
         pins[str(p)]=sha
-    for module in (delivery,search,candidate_plan,workflow,workflow_status,modules):
+    for module in (delivery,search,terminal_grid_search,candidate_plan,workflow,workflow_status,modules):
         p=Path(module.__file__).resolve();sha=digest(p)
         if str(p) in pins and pins[str(p)]!=sha:raise ValueError('Original method changed before iteration')
         pins[str(p)]=sha

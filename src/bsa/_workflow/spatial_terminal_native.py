@@ -3,9 +3,15 @@ import argparse
 import json
 from pathlib import Path
 from . import spatial_terminal_drawing as drawing
-from . import duct_sheet_native,cad_sheet,cad_intake,native_cad
+from . import duct_sheet_native,cad_sheet,pdf_geometry,cad_intake,native_cad
 from .source_refs import file_hash as digest
 from .workspace import allowed
+
+
+def _methods():
+    modules = (drawing, duct_sheet_native, cad_sheet, pdf_geometry, cad_intake, native_cad)
+    paths = (Path(__file__).resolve(), *(Path(m.__file__).resolve() for m in modules))
+    return {str(path): digest(path) for path in paths}
 
 
 def check_title_scale(report,sheet):
@@ -22,8 +28,7 @@ def run(source,settings,out,exe):
     if set(spec)!={'layers','sheet'} or set(spec['layers'])!={'BSA_ROOM','BSA_TERMINAL_CENTER','BSA_FLOW','BSA_ROOM_LABEL'}:raise ValueError('Exact inherited spatial drawing layers and sheet required')
     check_title_scale(report,spec['sheet'])
     pins=dict(report['inputs']);pins[str(source)]=before;pins[str(settings)]=digest(settings)
-    for module in (drawing,duct_sheet_native,cad_sheet,cad_intake,native_cad):pins[str(Path(module.__file__).resolve())]=digest(Path(module.__file__))
-    pins[str(Path(__file__).resolve())]=digest(Path(__file__))
+    pins.update(_methods())
     if any(out==Path(p) or out in Path(p).parents for p in pins):raise ValueError('Native output overlaps sources')
     native=duct_sheet_native.run(source.parent/'Terminal Airflow Schematic.dxf',settings,out,exe,inherited_source_sha256=report['dxf_sha256'])
     drawing.verify(source.parent)
@@ -42,8 +47,7 @@ def verify(folder):
     report=drawing.verify(source.parent);native=json.loads((folder/'native-sheet.json').read_text())
     if native!=result['native'] or native.get('native_reopen_pass') is not True or native.get('design_accepted') is not False:raise ValueError('Native report differs')
     pins=dict(report['inputs']);pins[str(source)]=digest(source)
-    for module in (drawing,duct_sheet_native,cad_sheet,cad_intake,native_cad):pins[str(Path(module.__file__).resolve())]=digest(Path(module.__file__))
-    pins[str(Path(__file__).resolve())]=digest(Path(__file__))
+    pins.update(_methods())
     original_dxf=source.parent/'Terminal Airflow Schematic.dxf'
     if native['inputs'].get(str(original_dxf))!=report['dxf_sha256']:raise ValueError('Native drawing replaced source')
     settings=[Path(p) for p in native['inputs'] if p!=str(original_dxf) and Path(p).suffix=='.json']

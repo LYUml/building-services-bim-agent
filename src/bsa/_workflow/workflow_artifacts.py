@@ -1,5 +1,7 @@
 """Shared artifact names, inherited project paths and supporting evidence."""
 
+from pathlib import Path
+
 from .engine import ProjectError
 from .workflow_sources import local_path
 
@@ -81,3 +83,8 @@ def requirement_support(requirement, tasks, artifacts):
         )
         for name in requirement.get("supporting_tasks", [])
     }
+
+
+def result_path(run, task):
+    """Dependent providers retain their exchange in a separate folder."""
+    return Path(run) / task["id"] / ("exchange/result.json" if task.get("depends_on") else "result.json")

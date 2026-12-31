@@ -8,6 +8,7 @@ from .source_refs import file_hash as digest
 from .modules import ROOT,method_paths
 from .providers import get_provider
 from .workspace import allowed
+from .workflow_artifacts import result_path as result_path
 
 RULE_PROVIDERS={'module_electrical_rules':'bsa.electrical-path-rules','module_water_rules':'bsa.hvac-water-rules'}
 DIRECT_PROVIDERS={'air_allocation':'bsa.classified-air-allocation'}
@@ -56,10 +57,6 @@ def selection_inputs(tasks,root,selection):
             provider=selected_rule_provider(task,selection)
             if provider:paths.update(method_paths(get_provider(provider)))
     return paths
-
-
-def result_path(run,task):
-    return Path(run)/task['id']/('exchange/result.json' if task.get('depends_on') else 'result.json')
 
 
 def authored_model(run,producer):

@@ -52,6 +52,35 @@ class SpatialTerminalPerformanceTests(unittest.TestCase):
             self.assertIsNone(terminal['cases']['maximum']['T025_m']);self.assertIsNone(terminal['cases']['maximum']['total_pressure_Pa'])
         self.assertEqual(record['tasks']['independent-electrical']['status'],'pass')
 
+    def test_search_and_replay_pin_the_implementations_used_by_the_workflow(self):
+        from bsa import module_source, spatial_terminal_search as search
+
+        out, record = self.run_workflow()
+        allocation = json.loads((out / 'terminal-allocation/terminal-allocation.json').read_bytes())
+        inherited = {guid: row['allocation']['terminals'][0]['id']
+                     for guid, row in allocation['calculation']['rooms'].items()}
+        policy = self.root / 'search-policy.json'
+
+        def choice(value):
+            return dict(value=value, classification='design_choice', source='Synthetic grid selection')
+
+        policy.write_text(json.dumps(dict(
+            grids=choice([[1, 1], [2, 1]]), objective=choice('fewest_terminals_with_catalogue_coverage'),
+            product_from_terminal=inherited)))
+        folder = self.root / 'search'
+        result = search.run(out / 'terminal-performance/terminal-performance.json', policy, folder)
+        self.assertEqual(result['proposal']['status'], 'candidate_available')
+        self.assertEqual(search.verify(folder), result)
+        for name in ('spatial_room_balance.py', 'room_terminal_allocation.py', 'terminal_operating_points.py'):
+            method = module_source(name)
+            for inputs in (record['inputs'], record['runtime_inputs'], result['inputs']):
+                self.assertEqual(inputs[str(method)], digest(method))
+        method = module_source('terminal_grid_search.py')
+        self.assertEqual(result['inputs'].pop(str(method)), digest(method))
+        (folder / 'search.json').write_text(json.dumps(result))
+        with self.assertRaisesRegex(ValueError, 'replay differs'):
+            search.verify(folder)
+
     def test_disabled_geometry_gates_performance(self):
         out,record=self.run_workflow(disabled_module_providers=['ifcopenshell.polygon-spaces'])
         self.assertEqual(record['tasks']['terminal-performance']['status'],'pending');self.assertFalse((out/'terminal-performance/terminal-performance.json').exists())

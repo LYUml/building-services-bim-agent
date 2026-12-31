@@ -1345,7 +1345,7 @@ For the [routing study](bim/ROUTING_SITE.md), reuse
 [metric room and frame geometry](../src/bsa/field/spaces.py), saved
 [IFC prism checks](../src/bsa/_bim/ifc_space_surfaces.py), the
 [obstacle writer](../src/bsa/_bim/obstacle_boxes.py) and the neutral
-room and envelope readers. The existing [terminal grid search](../src/bsa/_air/spatial_terminal_search.py)
+room and envelope readers. The existing [terminal grid search](../src/bsa/_air/terminal_grid_search.py)
 selects room grids with a catalogue. [Pressure optimisation](../src/bsa/_networks/route_optimize.py)
 compares routes for one prescribed pipe. [Routed annual simulation](../src/bsa/plant/routed_annual.py)
 expects selected systems. None supplies the search graph for unconnected

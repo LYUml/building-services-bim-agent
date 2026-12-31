@@ -69,6 +69,7 @@ def check_spatial_terminal_native(task: dict, context: ValidationContext) -> Non
         for name in (
             "spatial_terminal_native.py",
             "spatial_terminal_drawing.py",
+            "terminal_airflow_dxf.py",
             "duct_sheet_native.py",
             "cad_sheet.py",
             "pdf_geometry.py",
@@ -88,7 +89,7 @@ def check_spatial_terminal_drawing(task: dict, context: ValidationContext) -> No
     if parent not in prior or prior[parent]["kind"] != "spatial_air_allocation":
         raise ProjectError("Spatial drawing requires earlier terminal allocation")
     inputs.add(local_path(root, task.get("settings")))
-    inputs.add(module_source("spatial_terminal_drawing.py"))
+    inputs.update(module_source(name) for name in ("spatial_terminal_drawing.py", "terminal_airflow_dxf.py"))
 
 
 def check_spatial_terminal_performance(task: dict, context: ValidationContext) -> None:
@@ -119,16 +120,9 @@ def check_spatial_air_allocation(task: dict, context: ValidationContext) -> None
     if parent not in prior or prior[parent]["kind"] != "spatial_air_balance":
         raise ProjectError("Spatial terminal allocation requires earlier spatial air balance")
     inputs.add(local_path(root, task.get("basis")))
-    inputs.update(
-        module_source(name)
-        for name in (
-            "spatial_air_allocation.py",
-            "spatial_air_balance.py",
-            "air_allocation.py",
-            "air_load.py",
-            "service_areas.py",
-        )
-    )
+    from ..spatial_air_allocation import method_paths
+
+    inputs.update(method_paths())
 
 
 def check_spatial_air_balance(task: dict, context: ValidationContext) -> None:
@@ -141,7 +135,9 @@ def check_spatial_air_balance(task: dict, context: ValidationContext) -> None:
     if parent not in prior or prior[parent]["kind"] != "module_exchange":
         raise ProjectError("Spatial air balance requires earlier neutral space producer")
     inputs.add(local_path(root, task.get("basis")))
-    inputs.update(module_source(name) for name in ("spatial_air_balance.py", "air_load.py"))
+    from ..spatial_air_balance import method_paths
+
+    inputs.update(method_paths())
 
 
 def check_spatial_lighting_rules(task: dict, context: ValidationContext) -> None:

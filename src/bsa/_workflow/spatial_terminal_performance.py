@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 from .source_refs import file_hash as digest
 from .module_contract import read_json
-from . import spatial_air_allocation, terminal_catalogue
+from . import spatial_air_allocation, terminal_catalogue, terminal_operating_points
+from .terminal_operating_points import prepare
 from .workspace import allowed
 
 
@@ -29,26 +30,10 @@ def selections(path):
     return selected,pins
 
 
-def prepare(allocation,selected):
-    terminals={t['id']:t for room in allocation['calculation']['rooms'].values() for t in room['allocation']['terminals']}
-    if set(terminals)!=set(selected):raise ValueError('Product selections must cover every allocated terminal exactly')
-    rows={};requests=[]
-    for name,terminal in terminals.items():
-        selection=selected[name];catalogue=selection['catalogue'];cases={}
-        for label,key in [('maximum','maximum_flow_L_s'),('minimum','minimum_flow_L_s')]:
-            point=terminal_catalogue.calculate(catalogue['rows'],terminal[key]);cases[label]=point
-            if point['status']=='outside_catalogue':
-                requests.append(dict(code='operating_flow_outside_catalogue',terminal=name,condition=label,flow_L_s=point['flow_L_s'],source_range_L_s=[catalogue['rows'][0]['flow_L_s'],catalogue['rows'][-1]['flow_L_s']],action='Review sourced product selection or declared terminal count/positions;rerun inherited allocation,never clamp or override its flows'))
-        rows[name]=dict(product={k:catalogue[k] for k in ('model','locator','damper','source_sha256')},conditions=selection['settings']['conditions'],selection_basis=selection['selection'],cases=cases)
-    return dict(schema='bsa.spatial-terminal-performance/1',units=dict(flow='L/s',pressure='Pa',throw='m'),terminals=rows,outside_catalogue_cases=len(requests),data_requests=requests,status='pending' if requests else 'calculated',
-        product_applicability_verified=False,ADPI_verified=False,fan_pressure_complete=False,room_acoustics_verified=False,design_accepted=False,
-        scope='Bounded source-table T0.25/static/total pressure interpolation only;NC retained at exact catalogue flow or as adjacent qualified references,never interpolated. No characteristic L,ADPI,room acoustics,installation or complete fan duty acceptance')
-
-
 def method_pins():
     if importlib.metadata.version('fluids')!='1.3.1':raise ValueError('Pinned fluids1.3.1 required')
     paths = terminal_catalogue.method_paths()
-    for source in (__file__, spatial_air_allocation.__file__, terminal_catalogue.interp.__code__.co_filename):
+    for source in (__file__, spatial_air_allocation.__file__, terminal_operating_points.__file__, terminal_catalogue.interp.__code__.co_filename):
         paths.add(Path(source).resolve())
     return {str(path): digest(path) for path in sorted(paths)}
 
