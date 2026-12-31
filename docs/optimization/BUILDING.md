@@ -59,6 +59,53 @@ the explicit workflow below. For the original utility limit, set
 `routing.layouts_per_source_count` to 2 in both `water` and `power`.
 The workflow keeps explicit service limits unchanged.
 
+## Check fixed connection locations first
+
+If you have a services brief and an annual air problem, screen their
+connection boxes before running EnergyPlus or generating routes. This
+also works with the `brief.json` and `air.json` prepared by the office
+profile. Keep the two studies in separate directories.
+
+```powershell
+$screen = @(
+  'examples/routing-site/office.ifc',
+  '--brief', 'examples/optimization/office-services.json',
+  '--air', 'examples/optimization/office-annual-distribution.json',
+  '--prepare-only'
+)
+bsa optimize-building @screen --out runs/connections
+bsa optimize-building @screen --verify runs/connections
+```
+
+The MCP tools `bsa_optimize_building` and
+`bsa_verify_building_optimization` take `model`, `brief`, `air` and
+`prepare_only=true` with `out` or `run_dir`. Omit saved annual studies,
+weather, lighting files and engine paths in this mode. Using
+`--profile office --prepare-only` still prepares the office inputs.
+
+The screen reopens the source IFC and measures room and obstacle solids.
+It rebuilds each level from the declared positions, box sizes and duties.
+The power network must cover every air zone. A transit space for water
+requires no water terminal. For each combination of service levels the
+screen tries one of the available sources per service, then one terminal
+per service in each room that needs it. Each group keeps its largest
+minimum separation. The tightest group bounds the whole combination.
+The best bound across combinations is an upper limit for these assumed
+connection boxes. All services must use their selected levels consistently
+across rooms.
+
+In `report.html`, expand a limiting group to see the service, endpoint
+and box coordinates in the routing frame. `connection-limits.json` and
+`connection-limits.csv` record the number of tuples checked and the
+limiting pairs. An unavoidable overlap has a null bound and fails even
+at a zero gap. The numerical tolerance is `1e-7` m. The site files hold
+the source measurements, coordinate transform, box assumptions and
+reachability checks. Verification rebuilds them and compares the saved
+files byte for byte. The screen deliberately relaxes the interactions
+between groups. Routes, extra feeds, fittings, lighting and access can
+tighten the bound. A completed check never selects a design or certifies
+the loads, cost, physical installation or regulatory compliance.
+
 ## Run from IFC
 
 Use the Windows HVAC installation with the pinned water extra, EnergyPlus
@@ -494,6 +541,27 @@ triples with 115,506,072 combinations of engineering selections. The
 largest achievable gap in this fixed catalogue was 60 mm. The numerical
 tolerance of `1e-7` m kept the 40 mm group at 40.00005 mm and excluded
 it at 40.00011 mm. This tolerance addresses arithmetic roundoff only.
+
+### Why moving only the runs cannot achieve 61 mm
+
+The four-room office profile retained one terminal per room and service.
+Each service independently preferred an available grid point near the
+room centre. The air and power choices coincided in plan in all four
+rooms. For the only remaining level combination, A/W2/E1, the air box
+bottom is at elevation 3.10 m and the electrical box top at 3.04 m.
+This leaves 60 mm. Each of the other three combinations has overlapping
+terminal boxes. A different intermediate route cannot separate fixed
+ends. The example IFC has no existing outlets. The issued
+`IfcOutlet.POWEROUTLET` is labelled `Connection reserve only` and represents
+a room load allowance. It gives no field location for a socket, cable
+drop or final equipment connection.
+
+An independent check across six screens enumerated 816 tuples in 92
+source or room groups across 24 level combinations. Reopening 90 issued
+IFCs and measuring 1,435 connection reservations found no design above
+its bound. For the two-room floor the bound was 290 mm while the
+11 issued designs had minimum connection separations of 40 to 60 mm.
+The upper limit alone cannot establish an achievable separation.
 
 ## Worked office result
 

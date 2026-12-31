@@ -47,7 +47,9 @@ def register(server, host: Session):
         annual: str | None = None, epw: str | None = None, optics: str | None = None,
         ies: str | None = None, workers: int = 1, profile: str | None = None, prepare_only: bool = False,
     ) -> dict[str, Any]:
-        """Combine annual supply and lighting choices with water and power networks. Use profile='office' or a brief and air_study or air."""
+        """Combine supply, lighting, water and power with profile='office' or a brief and air_study or air.
+        With a brief and air alone, prepare_only checks fixed interface reservations before annual simulation.
+        """
         return host.invoke("bsa.building_design_workflow.run", host.local(model), host.local(out),
                            **settings(brief, air_study, air, annual, epw, optics, ies, workers, profile, prepare_only))
 
@@ -57,7 +59,9 @@ def register(server, host: Session):
         annual: str | None = None, epw: str | None = None, optics: str | None = None,
         ies: str | None = None, workers: int = 1, profile: str | None = None, prepare_only: bool = False,
     ) -> dict[str, Any]:
-        """Rebuild the common service search, check the optimality bounds and remeasure the issued models."""
+        """Rebuild the joint search, verify optimality and remeasure issued models.
+        With a brief and air alone, prepare_only rechecks the saved interface study against the source IFC.
+        """
         return host.invoke("bsa.building_design_workflow.verify", host.local(model), host.local(run_dir),
                            **settings(brief, air_study, air, annual, epw, optics, ies, workers, profile, prepare_only))
 

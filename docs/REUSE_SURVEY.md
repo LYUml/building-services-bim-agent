@@ -62,6 +62,16 @@ point tables. The IFC had no wall records. Optical isolation and omitted
 obstacle shadows are declared assumptions. Physical clearances, annual
 loads and coincident feeder losses were recalculated.
 
+The [connection screen](optimization/BUILDING.md#check-fixed-connection-locations-first)
+reuses the IFC routing adapter, its candidate boxes and the joint service
+clearance calculation. BSA enumerates alternative sources and required
+room terminals separately before routing. An independent check enumerated
+816 tuples and measured 1,435 connection boxes in 90 reopened IFCs. No
+issued minimum exceeded its bound. A four-room study reached its 60 mm
+bound, while a two-room study reached only 60 mm among 11 issued designs
+with a 290 mm bound. These are study reservations. A field installation
+still needs confirmed equipment, cable drops and access.
+
 The [distribution study](optimization/DISTRIBUTION.md) joins the existing
 routing kernel, fluids 1.3.1 [tree calculator](networks/NETWORKS.md), isolated
 Radiance room studies, EnergyPlus 25.2 and IfcOpenShell 0.8.5 through their

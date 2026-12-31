@@ -89,8 +89,15 @@ def execute(model, folder, *, brief=None, verify, air_study=None, air=None, work
     digest = file_hash(model)
     if type(workers) is not int or not 1 <= workers <= 8:
         raise ValueError("Choose 1 to 8 workers")
-    if type(prepare_only) is not bool or (prepare_only and profile is None):
-        raise ValueError("Preparing design inputs requires a building profile")
+    if type(prepare_only) is not bool:
+        raise ValueError("Use a boolean for prepare_only")
+    if prepare_only and profile is None:
+        if (brief is None or air is None or air_study is not None
+                or any(value is not None for value in thermal.values())):
+            raise ValueError("Prepare a building profile or check connections with only a brief and air problem")
+        from . import connection_review
+
+        return connection_review.execute(model, digest, folder, brief, air, verify)
     from . import report
 
     viewer = None if prepare_only else report.snapshot()

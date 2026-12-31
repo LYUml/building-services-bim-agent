@@ -22,7 +22,8 @@ def configure(sub):
     basis = joint.add_mutually_exclusive_group(required=True)
     basis.add_argument("--brief", type=Path, help="Supply duties, prices and decision priorities")
     basis.add_argument("--profile", choices=["office"], help="Prepare study assumptions from measured IFC rooms")
-    joint.add_argument("--prepare-only", action="store_true", help="Export the profile inputs for review")
+    joint.add_argument("--prepare-only", action="store_true",
+                       help="Export profile inputs or check fixed connection boxes with --brief and --air only")
     source = joint.add_mutually_exclusive_group()
     source.add_argument("--air-study", type=Path, help="Reuse all eligible designs of a recorded annual study")
     source.add_argument("--air", type=Path, help="Run an annual distribution problem first")

@@ -65,7 +65,7 @@ def summary(service, trees, cases):
     return metrics, bill, errors
 
 
-def _same_building(site, air_site, service):
+def same_building(site, air_site, service):
     fields = ("model_sha256", "to_model", "frame")
     if any(site[k] != air_site[k] for k in fields):
         raise ValueError("All systems require the same building and placement frame")
@@ -88,7 +88,7 @@ def generate(service, config, air_site, sites, book, *, days):
     for i, (h, site) in enumerate(zip(config["levels_m"], sites, strict=True), 1):
         if site["brief"]["layer"] != dict(config["layer"], above_floor_m=h):
             raise ValueError("Routing layer differs from requested height or clearance")
-        _same_building(site, air_site, service)
+        same_building(site, air_site, service)
         grid = Grid(site)
         (water_branches if water else radial_design).validate(data, grid)
         if pool.demand and pool.demand != grid.demand:
