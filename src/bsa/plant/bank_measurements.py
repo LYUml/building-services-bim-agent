@@ -9,7 +9,7 @@ from bsa import workspace
 from bsa.roomair import transmittal
 from bsa.split_system import air_log, field
 from . import bank_field, bank_filter, pressure, wenta
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 
 def targets(plan):

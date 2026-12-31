@@ -4,7 +4,7 @@ from pathlib import Path
 import math
 
 from bsa.module_contract import read_json
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 BOUNDARIES = ("declared", "outdoors")
 SPEEDS = ("comfort", "sensitivity")

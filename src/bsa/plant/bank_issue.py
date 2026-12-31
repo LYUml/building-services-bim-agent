@@ -253,7 +253,7 @@ def run(
     from pathlib import Path
     from bsa import drawing_document, workspace
     from . import bank_sheet, bank_report, banks, native, bank_revision, bank_response
-    from .issue import digest, save
+    from bsa.issue_files import digest, save
 
     m, level, b, hashes, d = banks.inputs(model, brief, out)
     basis = None

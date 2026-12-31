@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 
 from bsa import workspace
-from .issue import digest
+from bsa.issue_files import digest
 from . import bank_dx
 
 

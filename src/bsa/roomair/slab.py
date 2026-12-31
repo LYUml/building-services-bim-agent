@@ -194,7 +194,7 @@ def floor(put, room, study):
 
 def readings(con, study, b):
     import numpy as np
-    from .annual import series
+    from .hourly_meters import series
 
     _, hour, value = series(con)
     occupied = np.isin(hour, b["simulation"]["awake_hours"])

@@ -9,7 +9,7 @@ import math
 import re
 
 from . import routed_air
-from .issue import save
+from bsa.issue_files import save
 from .wenta import number
 
 DUTIES = ("cooling_w", "heating_w")

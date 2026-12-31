@@ -45,7 +45,7 @@ def warm(zone, limit):
 
 
 def propose(b, rooms, targets, results):
-    from .controls import MODES, room_checks
+    from .control_checks import MODES, room_checks
 
     first = results[0]
     allowed = b["control_study"]

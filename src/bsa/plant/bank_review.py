@@ -17,7 +17,7 @@ from . import (
     bank_sheet,
     system_choice,
 )
-from .issue import digest
+from bsa.issue_files import digest
 
 
 def same(a, b, reason):

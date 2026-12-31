@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 from bsa import workspace
-from bsa.plant.issue import digest
+from bsa.issue_files import digest
 from bsa.roomair import design, energy
 from . import hood_allowance, layout, operation_change, outdoor_change, reach, terminals
 
@@ -82,7 +82,7 @@ def snapshot(folder, destination):
     files[brief] = sha["Brief"]
     prev = dict(files=files, digest=manifest, info=info, root=root)
     check_manifest(prev)
-    from bsa.plant.issue_audit import bind_previous
+    from bsa.plant.review_evidence import bind_previous
 
     bind_previous(root, info, files=files)
     prev.update(

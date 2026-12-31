@@ -251,3 +251,17 @@ code. It is a dependency check, not a Python sandbox.
   removes within-package edges. Opposite dependencies across different
   files can form a package cycle even if no single file can reach itself.
   Numerical checks, host reopen tests and drawing review remain separate.
+
+### Air-system evidence and annual data
+
+Use `bsa.issue_files` for exclusive JSON writes and streaming SHA-256.
+`plant.review_evidence` binds the previously captured files without importing
+the native author. Both original plant interfaces still export the same calls.
+`roomair.hourly_meters` owns the six meter names and validates SQL time
+indices. `roomair.control_checks` compares comfort and unmet hours in both
+rating modes without choosing equipment or running the simulation.
+
+Against `2df14e0f`, runtime membership fell from 245 to 235 and the
+plant cluster from 87 to 77. The 19 runtime groups include the separate
+workflow cluster of 93. The lock retired 77 edges. Fourteen targeted suites
+passed 368 tests with two dedicated-host Revit tests skipped.

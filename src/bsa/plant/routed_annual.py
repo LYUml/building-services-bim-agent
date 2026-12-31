@@ -15,7 +15,7 @@ from . import (
     routed_moisture,
     routed_intake,
 )
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 FILES = (
     "model.idf",

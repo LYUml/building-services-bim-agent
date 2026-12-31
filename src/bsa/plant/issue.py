@@ -1,21 +1,12 @@
 """Native issue through host-selected paths. A submitted design is never silently repaired."""
 
 from pathlib import Path
-from hashlib import sha256
+from bsa.issue_files import digest as digest, save as save
 import json
 from pypdf import PdfReader
 from bsa.field.design import files
 from bsa import drawing_document, workspace
 from . import design, duty, network, native, readback, performance, sheet
-
-
-def digest(p):
-    return sha256(Path(p).read_bytes()).hexdigest()
-
-
-def save(path, data):
-    with path.open("x", encoding="utf8") as f:
-        json.dump(data, f, allow_nan=False, indent=2)
 
 
 def validated(m, b, submitted, hashes):

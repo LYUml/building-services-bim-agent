@@ -14,7 +14,7 @@ from . import (
     room_layout,
     room_reselection,
 )
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 CHANGES = {room_reselection.CHANGE, "bsa.routed-air-change/1"}
 SYSTEM = "routed"

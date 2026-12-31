@@ -19,7 +19,7 @@ from . import (
     routed_motion,
     wenta,
 )
-from .issue import digest
+from bsa.issue_files import digest
 
 
 def _check_terminal_order(order):

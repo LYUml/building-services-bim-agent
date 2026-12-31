@@ -10,7 +10,7 @@ from bsa import workspace
 from bsa.field import spaces
 from bsa.split_system.ifc_survey import survey
 from . import bank_graph, bank_rooms, system_choice, wenta
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 
 class NoServiceRoute(ValueError):

@@ -51,7 +51,7 @@ def prior(folder, hashes, config):
     inputs = {k: source / v for k, v in names.items()}
     if not all(workspace.allowed(p) for p in [*inputs.values(), source / "issue.json"]):
         raise ValueError("Previous project issue required")
-    from bsa.plant.issue_audit import bind_previous
+    from bsa.plant.review_evidence import bind_previous
 
     issue = json.loads((source / "issue.json").read_bytes())
     bind_previous(source, issue)

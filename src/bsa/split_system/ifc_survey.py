@@ -15,7 +15,7 @@ import ifcopenshell.util.unit as unit
 from shapely import affinity
 
 from bsa import workspace
-from bsa.plant.issue import digest, save
+from bsa.issue_files import digest, save
 from . import ifc_apertures, ifc_connections, ifc_faces, ifc_footprint, ifc_voids, room_scope, storey_choice, wall_cells
 from .ifc_section import body
 from .intake import intake

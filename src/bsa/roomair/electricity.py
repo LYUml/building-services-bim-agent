@@ -33,7 +33,7 @@ def service(thermal_heat, thermal_cool, heating_cop, cooling_cop, fans, resistan
 
 
 def estimate(s, month, heat, cool, meters, hourly, *, names=None):
-    from .annual import METERS
+    from .hourly_meters import METERS
     from .radiant_model import PUMP
 
     validate(s)

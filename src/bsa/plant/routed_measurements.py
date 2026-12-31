@@ -11,7 +11,7 @@ from bsa import workspace
 from bsa.module_contract import read_json
 from bsa.split_system import air_log, field
 from . import bank_measurements, routed_revision
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 FILE = "air-test.json"
 SCHEMA = "bsa.routed-measurements/1"

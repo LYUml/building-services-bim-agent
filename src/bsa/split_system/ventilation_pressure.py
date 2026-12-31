@@ -116,7 +116,7 @@ def reprice(vent, b, targets):
 
 def guard(before, after, targets):
     """Retain existing failures and reject any new deficit, degradation or conflict."""
-    from bsa.roomair.controls import MODES, room_checks
+    from bsa.roomair.control_checks import MODES, room_checks
     from bsa.roomair import startup, coil_steps
     from collections import Counter
 
@@ -161,7 +161,7 @@ def guard(before, after, targets):
 
 
 def study(b, vent, records, results, chosen, selection, evaluate):
-    from bsa.roomair.controls import target_keys
+    from bsa.roomair.control_checks import target_keys
     from bsa.roomair import comfort_shift
 
     policy = b["control_study"]["ventilation_pressure"]

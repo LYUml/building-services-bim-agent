@@ -6,7 +6,7 @@ import runpy
 from bsa import workspace
 from bsa.roomair import energy
 from . import banks, bank_annual, bank_season
-from .issue import save, digest
+from bsa.issue_files import save, digest
 
 
 def prepare(b, weather):

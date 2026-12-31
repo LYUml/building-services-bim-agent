@@ -14,7 +14,7 @@ import numpy as np
 
 from bsa.split_system import sound, wind
 from . import bank_exterior, bank_weather
-from .issue import digest
+from bsa.issue_files import digest
 from .routed_air import fields
 from .wenta import number
 

@@ -26,7 +26,7 @@ from . import (
     routed_revision,
     routed_sheets,
 )
-from .issue import digest, save
+from bsa.issue_files import digest, save
 
 
 def fit(initial, data, source, *, retained=None):
