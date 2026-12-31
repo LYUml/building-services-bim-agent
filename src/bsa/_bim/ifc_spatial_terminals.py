@@ -126,20 +126,23 @@ def represented_context(target, foreground):
 def verify_preview_geometry(target, foreground, context, preview):
     from . import ifc_preview
 
-    vertices, triangles, ports, context_ports, omitted = [], 0, [], [], None
-    for guid in foreground + context:
-        v, f, p, missing = ifc_preview.extract(target, guid)
-        vertices.append(v)
+    selected = foreground + context
+    requested, background = set(selected), set(context)
+    vertices, triangles, ports, context_ports, omitted = 0, 0, [], [], None
+    lower, upper = [], []
+    for guid, v, f, p, missing in ifc_preview.meshes(target, selected):
+        vertices += len(v)
         triangles += len(f)
-        if omitted is None:
-            omitted = [g for g in missing if g not in foreground + context]
-        if guid in context:
+        lower.append(v.min(axis=0))
+        upper.append(v.max(axis=0))
+        if missing is not None:
+            omitted = [g for g in missing if g not in requested]
+        if guid in background:
             context_ports += p
         else:
             ports += p
-    cloud = np.concatenate(vertices)
-    lo, hi = cloud.min(axis=0), cloud.max(axis=0)
-    if preview["vertices"] != len(cloud) or preview["triangles"] != triangles or preview["world_bounds_m"] != [lo.tolist(), hi.tolist()]:
+    lo, hi = np.min(lower, axis=0), np.max(upper, axis=0)
+    if preview["vertices"] != vertices or preview["triangles"] != triangles or preview["world_bounds_m"] != [lo.tolist(), hi.tolist()]:
         raise ValueError("Preview mesh inventory differs from saved native geometry")
     if (
         preview["ports"] != ports or preview["context_ports_not_drawn"] != context_ports

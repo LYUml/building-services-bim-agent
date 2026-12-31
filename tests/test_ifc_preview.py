@@ -1,10 +1,12 @@
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 import numpy as np
 import ifcopenshell
 import ifcopenshell.api as api
 from bsa.ifc_preview import extract, run
+from bsa.ifc_spatial_terminals import verify_preview_geometry
 from bsa.engine import ProjectError
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -43,12 +45,38 @@ class IFCPreviewTests(unittest.TestCase):
             other_matrix=np.eye(4);other_matrix[:3,3]=[40,50,60]
             api.run('geometry.edit_object_placement',f,product=other,matrix=other_matrix,is_si=True)
             f.write(str(path))
-            combined=run(path,obj.GlobalId,Path(tmp)/'preview',[other.GlobalId])
+            with patch.object(ifcopenshell, "open", wraps=ifcopenshell.open) as opened:
+                combined=run(path,obj.GlobalId,Path(tmp)/'preview',[other.GlobalId])
+                self.assertEqual(opened.call_count, 1)
+                verify_preview_geometry(path, [obj.GlobalId, other.GlobalId], [], combined)
+                self.assertEqual(opened.call_count, 2)
             self.assertTrue(np.allclose(combined['world_bounds_m'],[[9.7,20,30],[41,50.2,61]]))
             self.assertEqual(combined['omitted_element_guids'],[])
             self.assertEqual(len(combined['ports']),1)
             with self.assertRaisesRegex(ProjectError,'unique'):
                 run(path,obj.GlobalId,Path(tmp)/'duplicate',[obj.GlobalId])
+            # A failed read must never supply the next preview, even at the same path.
+            original_open = ifcopenshell.open
+            other_matrix[0, 3] = 44
+            api.run('geometry.edit_object_placement',f,product=other,matrix=other_matrix,is_si=True)
+
+            def replace_after_read(filename):
+                model = original_open(filename)
+                f.write(filename)
+                return model
+
+            rejected = Path(tmp) / "replaced"
+            with patch.object(ifcopenshell, "open", replace_after_read):
+                with self.assertRaisesRegex(ProjectError, "source IFC changed during preview"):
+                    run(path, obj.GlobalId, rejected, [other.GlobalId])
+            self.assertFalse(rejected.exists())
+            with self.assertRaisesRegex(ValueError, "mesh inventory differs"):
+                verify_preview_geometry(path, [obj.GlobalId, other.GlobalId], [], combined)
+            changed = run(path, other.GlobalId, Path(tmp) / "updated", context_guids=[obj.GlobalId])
+            self.assertEqual(changed["world_bounds_m"][1], [45, 50.2, 61])
+            self.assertEqual(changed["ports"], [])
+            self.assertEqual(changed["context_ports_not_drawn"], combined["ports"])
+            verify_preview_geometry(path, [other.GlobalId], [obj.GlobalId], changed)
             other.Representation=None
             p.ObjectPlacement=None;f.write(str(path))
             with self.assertRaisesRegex(ProjectError,'placement missing'):extract(path,obj.GlobalId)
