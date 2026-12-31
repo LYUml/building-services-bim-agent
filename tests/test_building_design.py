@@ -173,3 +173,30 @@ def test_mcp_can_bind_an_existing_annual_study(job):
         assert result["selected_id"] == result["winners"]["minimax_regret"]
         assert original["selection"]["initial_cost"] > 5200
     asyncio.run(check())
+
+
+@pytest.mark.parametrize("profile", [False, True])
+def test_joint_viewer_snapshot_preserves_decision_and_notice(monkeypatch, profile):
+    from bsa.building_design_workflow import report
+
+    summary = dict(selected_id=None)
+    if profile:
+        summary.update(annual_rejections={"load < minimum": 2}, room_count=4, bundled_epw=True)
+    values = dict(summary=summary, source="</script>")
+    expected = report.html(values)
+    with work_area.scratch() as folder:
+        for name in ("index.html", "theme.css", "plan.js", "graph.js", "viewer.js"):
+            copyfile(report._ROOT / name, folder / name)
+        monkeypatch.setattr(report, "_ROOT", folder)
+        frozen = report.snapshot()
+        (folder / "viewer.js").write_text("changed", encoding="utf8")
+        assert report.html(values) != expected
+        template = folder / "index.html"
+        template.write_text(template.read_text(encoding="utf8").replace('id="no"', 'id="other"'),
+                            encoding="utf8")
+        with pytest.raises(ValueError, match="exactly one"):
+            report.snapshot()
+        page = report.html(values, viewer=frozen)
+        assert page == expected
+        assert (b"load &lt; minimum" in page) == profile
+        assert b"\\u003c/script>" in page

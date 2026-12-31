@@ -67,22 +67,37 @@ def data(root, summary, join, decision, spec, book):
     return result
 
 
-def html(values):
-    root = Path(__file__).parent
+_ROOT = Path(__file__).parent
+_NOTICE = '<section id="no"'
+_DATA = "<!-- data -->"
+
+
+def snapshot() -> str:
+    """Capture the complete viewer before the annual and utility searches."""
 
     def contents(name):
-        return (root / name).read_text(encoding="utf8")
+        text = (_ROOT / name).read_text(encoding="utf8")
+        if not text.strip():
+            raise ValueError(f"Empty building viewer resource: {name}")
+        return text
 
+    view = contents("index.html")
+    for slot in ("/* style */", "/* viewer */", _NOTICE, _DATA):
+        if view.count(slot) != 1:
+            raise ValueError(f"Expected exactly one {slot} in building index.html")
+    script = "\n".join(contents(k + ".js") for k in ("plan", "graph", "viewer"))
+    return view.replace("/* style */", contents("theme.css")).replace("/* viewer */", script)
+
+
+def html(values, *, viewer=None):
+    view = snapshot() if viewer is None else viewer
     encoded = json.dumps(values, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True)
-    view = contents("index.html").replace("/* style */", contents("theme.css"))
     if "annual_rejections" in values.get("summary", {}):
         from .profile_report import notice
 
-        marker = '<section id="no"'
-        view = view.replace(marker, notice(values["summary"]) + marker)
-    script = "\n".join(contents(k + ".js") for k in ("plan", "graph", "viewer"))
-    return view.replace("/* viewer */", script).replace("<!-- data -->", encoded.replace("<", r"\u003c")).encode("utf8")
+        view = view.replace(_NOTICE, notice(values["summary"]) + _NOTICE)
+    return view.replace(_DATA, encoded.replace("<", r"\u003c")).encode("utf8")
 
 
-def render(root, summary, join, decision, spec, book):
-    return html(data(root, summary, join, decision, spec, book))
+def render(root, summary, join, decision, spec, book, *, viewer=None):
+    return html(data(root, summary, join, decision, spec, book), viewer=viewer)

@@ -95,6 +95,9 @@ def execute(model, folder, *, brief=None, verify, air_study=None, air=None, work
         raise ValueError("Choose 1 to 8 workers")
     if type(prepare_only) is not bool or (prepare_only and profile is None):
         raise ValueError("Preparing design inputs requires a building profile")
+    from . import report
+
+    viewer = None if prepare_only else report.snapshot()
     if profile is not None:
         from . import profile as research
 
@@ -153,9 +156,8 @@ def execute(model, folder, *, brief=None, verify, air_study=None, air=None, work
             summary["annual_rejections"] = dict(Counter(
                 reason for item in saved["candidates"] for reason in set(item["failures"])))
     evidence.record(root / "summary.json", summary, verify)
-    from .report import render
-
-    evidence.write(root / "report.html", render(root, summary, join, decision, spec, book), verify)
+    page = report.render(root, summary, join, decision, spec, book, viewer=viewer)
+    evidence.write(root / "report.html", page, verify)
     _same(file_hash(model), refs["model_sha256"], "model during calculation")
     _same(file_hash(path), refs["brief_sha256"], "brief during calculation")
     intake.seal(root, receipt, refs, upstream, verify)
