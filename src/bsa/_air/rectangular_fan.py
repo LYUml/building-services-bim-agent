@@ -71,8 +71,17 @@ def solve(project,curve):
     return result,selected
 
 
-def run(project,curve_path,out):
+def report(result, data, curve, inputs, rerun_pass, artifacts):
+    """Attach the selected case and its evidence to a solved operating point."""
     import importlib.metadata
+
+    return dict(result, selected_rerun_pass=rerun_pass,
+                calculated_checks_pass=result['calculated_checks_pass'] and rerun_pass,
+                inputs=inputs, inputs_unchanged=True, curve=curve, network_sources=data['sources'],
+                fluids_version=importlib.metadata.version('fluids'), artifacts=artifacts)
+
+
+def run(project,curve_path,out):
     project,curve_path,out=[Path(p).resolve() for p in (project,curve_path,out)]
     if out.exists() or any(out==p or out in p.parents for p in (project,curve_path)):raise ProjectError('new separate fan output required')
     before={str(p):digest(p) for p in (project,curve_path)}
@@ -83,12 +92,12 @@ def run(project,curve_path,out):
         path=out/'operating-network.json';path.write_text(json.dumps(selected,indent=2),encoding='utf-8')
         rerun=rectangular_network.run(path,out/'analysis')
         if not math.isclose(rerun['supply_flow_m3_s'],result['operating_point']['flow_m3_s'],rel_tol=0,abs_tol=1e-15):raise ProjectError('fan operating rerun flow differs')
-        result['selected_rerun_pass']=rerun['calculated_checks_pass']
-        result['calculated_checks_pass'] &= result['selected_rerun_pass']
-    else:result['selected_rerun_pass']=False
+        rerun_pass = rerun['calculated_checks_pass']
+    else:
+        rerun_pass = False
     if any(digest(Path(p))!=h for p,h in before.items()):raise ProjectError('fan inputs changed')
-    result.update(inputs=before,inputs_unchanged=True,curve=curve,network_sources=data['sources'],fluids_version=importlib.metadata.version('fluids'))
-    result['artifacts']={p.relative_to(out).as_posix():digest(p) for p in out.rglob('*') if p.is_file()}
+    artifacts = {p.relative_to(out).as_posix(): digest(p) for p in out.rglob('*') if p.is_file()}
+    result = report(result, data, curve, before, rerun_pass, artifacts)
     (out/'fan.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     return result
 

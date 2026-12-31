@@ -6,8 +6,11 @@ from pathlib import Path
 import subprocess
 import sys
 from ..source_refs import file_hash as digest
+from .. import air_budget_evidence
+from ..air_budget_evidence import verify_evidence as verify_evidence
 
 ROOT=Path(__file__).resolve().parents[3]
+EVIDENCE_METHODS = air_budget_evidence.METHODS
 CAPABILITY='analysis.air.rectangular-tree'
 PAYLOAD='bsa.air-budget/1'
 DESCRIPTION=dict(id='fluids.rectangular-air-budget',version='1.3.1',license='MIT')
@@ -19,8 +22,7 @@ def validate_request(request):
 
 
 def execute(request,paths,runtime,out):
-    names=('rectangular_network.py','network.py','engine.py','source_refs.py')
-    pins={str(module_source(n)):digest(module_source(n)) for n in names}
+    pins = {str(module_source(n)): digest(module_source(n)) for n in EVIDENCE_METHODS}
     def outcome(status,code,message):return dict(status=status,diagnostics=[dict(code=code,message=message)],payload=None,pins=pins)
     try:
         if importlib.metadata.version('fluids')!='1.3.1':return outcome('unavailable','runtime_incompatible','Pinned fluids1.3.1 required')
@@ -40,17 +42,6 @@ def execute(request,paths,runtime,out):
         for name,sha in manifest['artifacts'].items():
             path=(native/name).resolve()
             if not path.is_relative_to(native) or digest(path)!=sha:raise ValueError('Budget artifact evidence differs')
-        payload=dict(schema=PAYLOAD,coordinate_frame=request['coordinate_frame'],units=dict(flow='m3/s',pressure='Pa',velocity='m/s'),status='pass' if report['calculated_checks_pass'] else 'fail',
-            checks=report['calculated_checks'],supply_flow_m3_s=report['supply_flow_m3_s'],required_source_total_pressure_pa=report['required_source_total_pressure_pa'],
-            report=dict(path='analysis/network.json',sha256=digest(native/'network.json')),geometry_bound=False,design_accepted=False)
+        payload = air_budget_evidence.payload(request, report, out, bound=False)
     except (OSError,ValueError,KeyError) as exc:return outcome('failed','provider_evidence_invalid',str(exc))
     return dict(status='completed',diagnostics=[],payload=payload,pins=pins)
-
-
-def verify_evidence(result,result_path):
-    if result['execution']['status']!='completed':return
-    try:
-        payload=result['payload'];report=json.loads((Path(result_path).parent/payload['report']['path']).read_text(encoding='utf-8'))
-        expected='pass' if report['calculated_checks_pass'] else 'fail'
-        if payload['status']!=expected or payload['checks']!=report['calculated_checks'] or any(payload[k]!=report[k] for k in ('supply_flow_m3_s','required_source_total_pressure_pa')):raise ValueError('Common air budget differs from retained engine result')
-    except (OSError,ValueError,KeyError,TypeError) as exc:raise ValueError('Invalid retained air-budget evidence: '+str(exc)) from exc

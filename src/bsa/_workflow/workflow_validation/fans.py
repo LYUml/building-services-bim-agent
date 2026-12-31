@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from bsa import module_source
-
 from ..engine import ProjectError
 from ..workflow_sources import local_path, read_json
 from ..workspace import ROOT
@@ -221,6 +219,7 @@ def check_rectangular_fan_operating_point(task: dict, context: ValidationContext
         producer = prior[parent]
         if producer["kind"] == "module_analysis":
             from ..module_contract import read_json as read_module
+            from ..module_fan import method_paths
 
             if (
                 read_module(local_path(root, producer["request"]))["capability"]
@@ -229,7 +228,7 @@ def check_rectangular_fan_operating_point(task: dict, context: ValidationContext
                 raise ProjectError(
                     "Fan requires saved-native bound budget;declared-only study is insufficient"
                 )
-            inputs.add(module_source("module_fan.py"))
+            inputs.update(method_paths())
         selected_parent = prior[parent]["kind"] == "rectangular_fan_selection"
         if selected_parent and "curve" in task:
             raise ProjectError("selected fan curve is inherited; replacement forbidden")

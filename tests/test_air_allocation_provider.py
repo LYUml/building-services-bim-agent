@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +16,17 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class AirAllocationProviderTests(unittest.TestCase):
+    def test_typed_air_workflows_import_without_registry_or_engines(self):
+        script = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from bsa import module_air_allocation, module_fan
+for module in ('bsa.providers', 'bsa.modules', 'bsa.workflow', 'bsa.workflow_modules',
+               'ifcopenshell', 'fluids', 'shapely', 'numpy'):
+    assert module not in sys.modules, module
+"""
+        subprocess.run([sys.executable, '-I', '-S', '-B', '-c', script, str(ROOT / 'src')], check=True)
+
     def test_explicit_partition_executes_and_replays_through_provider(self):
         from shapely.geometry import box, mapping
         project = json.loads(self.project.read_text())
@@ -57,8 +70,19 @@ class AirAllocationProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'source replay'):verify_result(self.root/'output/result.json')
 
     def test_disabled_and_source_change(self):
+        from bsa import classified_allocation, module_source
+        from bsa.providers import air_allocation
+
         result=run(self.request,'bsa.classified-air-allocation',self.root/'disabled',disabled=True)
         self.assertIsNone(result['payload']);verify_result(self.root/'disabled/result.json')
+        self.assertIs(air_allocation.execute, classified_allocation.execute)
+        for name in ('providers/air_allocation.py', 'classified_allocation.py'):
+            path = module_source(name)
+            changed = copy.deepcopy(result)
+            self.assertEqual(changed['inputs'].pop(str(path)), digest(path))
+            (self.root / 'disabled/result.json').write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, 'omitted current method'):
+                verify_result(self.root / 'disabled/result.json')
         run(self.request,'bsa.classified-air-allocation',self.root/'output')
         self.project.write_bytes(self.project.read_bytes()+b' ')
         with self.assertRaisesRegex(ValueError,'evidence changed'):verify_result(self.root/'output/result.json')
@@ -91,6 +115,7 @@ class AirAllocationProviderTests(unittest.TestCase):
         self.assertIsNone(result['payload'])
 
     def test_workflow_provider_selection_exports_exact_downstream_input_and_gates(self):
+        from bsa import module_source
         from bsa.workflow import execute,verify
         from bsa.delivery import context
         plan=json.loads(self.plan.read_text())
@@ -98,6 +123,10 @@ class AirAllocationProviderTests(unittest.TestCase):
         selection={allocation:'bsa.classified-air-allocation'}
         legacy=execute(self.plan,self.root/'legacy')
         result=execute(self.plan,self.root/'selected',module_providers=selection)
+        receipt = verify_result(self.root / 'selected' / allocation / 'module/result.json')
+        for name in ('providers/air_allocation.py', 'classified_allocation.py'):
+            path = module_source(name)
+            self.assertEqual(receipt['inputs'][str(path)], digest(path))
         self.assertEqual(result['tasks'][allocation]['status'],'pass')
         for task in plan['tasks']:
             if task['kind'] in ('terminal_throw','duct_schedule'):

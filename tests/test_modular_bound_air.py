@@ -1,9 +1,10 @@
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from bsa.cli import digest
-from bsa.workflow import execute
+from bsa.workflow import execute, verify
 from bsa.modules import run,verify_result
 from bsa.workflow_status import diagnose
 
@@ -30,14 +31,72 @@ class BoundAirModuleTests(unittest.TestCase):
         old_analysis=json.loads((self.root/'legacy/analysis/network.json').read_text())
         self.assertAlmostEqual(m['payload']['required_source_total_pressure_pa'],old_analysis['required_source_total_pressure_pa'])
         self.assertEqual(digest(out/'model/native/model.ifc'),m['payload']['model']['sha256']);self.assertTrue(old['saved_ifc_geometry_match'])
-        folder=out/'budget/exchange';path=folder/'bound/network-binding.json';data=json.loads(path.read_text());data['calculated_checks_pass']=False;path.write_text(json.dumps(data))
-        m['artifacts']['bound/network-binding.json']=digest(path);m['payload']['binding']['sha256']=digest(path);(folder/'result.json').write_text(json.dumps(m))
-        with self.assertRaisesRegex(ValueError,'Derived input/result binding'):verify_result(folder/'result.json')
+        folder = out / 'budget/exchange'
+        receipt = folder / 'result.json'
+        original = receipt.read_bytes()
+        for role, key, replacement, error in (
+            ('binding', 'calculated_checks_pass', False, 'Derived input/result binding'),
+            ('binding', 'calculated_checks_pass', 1, 'Derived input/result binding'),
+            ('binding', 'segments', {}, 'Derived input/result binding'),
+            ('network_input', 'name', 'Another project', 'Derived geometry'),
+        ):
+            with self.subTest(key=key, replacement=replacement):
+                result = json.loads(original)
+                item = result['payload'][role]
+                path = folder / item['path']
+                saved = path.read_bytes()
+                data = json.loads(saved)
+                data[key] = replacement
+                path.write_text(json.dumps(data))
+                item['sha256'] = result['artifacts'][item['path']] = digest(path)
+                receipt.write_text(json.dumps(result))
+                try:
+                    with self.assertRaisesRegex(ValueError, error):
+                        verify_result(receipt)
+                finally:
+                    path.write_bytes(saved)
+                    receipt.write_bytes(original)
+        self.assertEqual(verify_result(receipt), m)
 
     def test_bound_numerical_failure_keeps_geometry_evidence_and_blocks_review(self):
         self.template_change(lambda p:p['supply'].update(total_pressure_pa=0));out=self.root/'low';r=execute(self.plan,out);m=verify_result(out/'budget/exchange/result.json')
         self.assertEqual(m['execution']['status'],'completed');self.assertEqual(m['payload']['status'],'fail');self.assertTrue(m['payload']['geometry_bound'])
         self.assertEqual(r['tasks']['budget']['status'],'fail');self.assertEqual(diagnose(self.plan,out)['tasks'][2]['blocked_by'],['budget'])
+
+    def test_valid_recalculation_under_same_request_path_cannot_replace_declared_project(self):
+        from bsa.delivery import context
+
+        out = self.root / 'run'
+        meta = execute(self.plan, out)
+        self.assertTrue(verify(out)['integrity_pass'])
+        folder = out / 'budget/exchange'
+        original = verify_result(folder / 'result.json')
+        self.assertAlmostEqual(original['payload']['supply_flow_m3_s'], .5)
+        request = out / 'budget/request.json'
+        data = json.loads(request.read_bytes())
+        project = json.loads((request.parent / data['sources']['project']['path']).read_bytes())
+        project['nodes'][1]['demand_m3_s'] = .4
+        alternate = self.root / 'alternate-input.json'
+        alternate.write_text(json.dumps(project))
+        data['sources']['project'] = dict(path=os.path.relpath(alternate, request.parent), sha256=digest(alternate))
+        folder.rename(self.root / 'original-exchange')
+        request.write_text(json.dumps(data))
+        run(request, 'fluids.rectangular-ifc-budget', folder)
+        result = verify_result(folder / 'result.json')
+        self.assertEqual(result['payload']['status'], 'pass')
+        self.assertAlmostEqual(result['payload']['supply_flow_m3_s'], .4)
+        for key in meta['artifact_hashes']:
+            if key.startswith('budget/'):
+                meta['artifact_hashes'][key] = digest(out / key)
+        for key in meta['runtime_inputs']:
+            if Path(key).is_relative_to(out / 'budget'):
+                meta['runtime_inputs'][key] = digest(Path(key))
+        (out / 'workflow.json').write_text(json.dumps(meta))
+        check = verify(out)
+        self.assertFalse(check['integrity_pass'])
+        self.assertIn('Materialized module request differs', str(check['issues']))
+        with self.assertRaisesRegex(ValueError, 'Materialized module request differs'):
+            context(self.plan, out)
 
     def test_duplicate_geometry_and_disabled_upstream_do_not_produce_success(self):
         out=self.root/'disabled';r=execute(self.plan,out,disabled_module_providers=['ifcopenshell.bim-authoring'])

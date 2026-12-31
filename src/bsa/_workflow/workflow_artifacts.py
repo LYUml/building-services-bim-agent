@@ -1,8 +1,11 @@
 """Shared artifact names, inherited project paths and supporting evidence."""
 
+import os
 from pathlib import Path
 
 from .engine import ProjectError
+from .project_inputs import load_json, same_json
+from .source_refs import file_hash as digest
 from .workflow_sources import local_path
 
 IFC_ARTIFACTS = {
@@ -88,3 +91,62 @@ def requirement_support(requirement, tasks, artifacts):
 def result_path(run, task):
     """Dependent providers retain their exchange in a separate folder."""
     return Path(run) / task["id"] / ("exchange/result.json" if task.get("depends_on") else "result.json")
+
+
+def authored_artifact(path, result):
+    """Resolve the native model and frame from an already verified authoring result."""
+    if (result["execution"]["status"] != "completed" or result["payload_schema"] != "bsa.model-artifact/1"
+            or result["payload"] is None or result["payload"]["model"]["format"] != "IFC4"):
+        raise ValueError("Verified completed IFC4 model artifact required")
+    payload = result["payload"]
+    return (path.parent / payload["model"]["path"]).resolve(), payload["coordinate_frame"]
+
+
+def template_roles(capability):
+    if capability == "analysis.air.native-stub-friction":
+        return {"basis"}
+    if capability in ("analysis.air.rectangular-ifc-tree", "analysis.water.ifc-steady-graph"):
+        return {"project", "binding"}
+    return {"binding"}
+
+
+def inherited_sources(task, producer, template, run, authored):
+    """Build the same source map for execution, independent replay and delivery review."""
+    request = load_json(template)
+    capability = request["capability"]
+    if set(request["sources"]) != template_roles(capability):
+        raise ValueError("Inherited module template has wrong source roles;replacement IFC forbidden")
+    destination = (Path(run) / task["id"] / "request.json").resolve()
+    sources = {}
+    for role, row in request["sources"].items():
+        path = (template.parent / row["path"]).resolve()
+        if Path(row["path"]).is_absolute():
+            raise ValueError("Relative module sources required")
+        sources[role] = dict(path=os.path.relpath(path, destination.parent), sha256=row["sha256"])
+
+    def source(path):
+        return dict(path=os.path.relpath(path, destination.parent), sha256=digest(path))
+
+    parent = Path(run) / producer["id"]
+    if capability == "analysis.air.native-stub-friction":
+        if producer["kind"] != "spatial_terminal_stubs":
+            raise ValueError("Native friction requires exact earlier short-stub producer")
+        sources["stubs"] = source((parent / "terminal-stubs.json").resolve())
+    else:
+        if producer["kind"] == "module_authoring":
+            model, frame = authored_artifact(result_path(run, producer), authored)
+            if not same_json(frame, request["coordinate_frame"]):
+                raise ValueError("Authoring and spatial source frames differ")
+        else:
+            model = (parent / IFC_ARTIFACTS[producer["kind"]]).resolve()
+        if task["kind"] == "module_analysis":
+            sources["ifc"] = source(model)
+            if capability != "analysis.water.ifc-steady-graph":
+                if not authored or authored["capability"] != "authoring.ifc.bim":
+                    raise ValueError("Canonical BIM project source required")
+                authoring = Path(authored["request"]["path"])
+                project = load_json(authoring)["sources"]["project"]
+                sources["model"] = source((authoring.parent / project["path"]).resolve())
+        else:
+            sources = dict(ifc=source(model), binding=sources["binding"])
+    return destination, dict(request, sources=sources)

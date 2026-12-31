@@ -3,15 +3,17 @@ import json
 import os
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .modules import run as run_module, verify_result
+from . import classified_allocation as provider, module_runtime
+from .module_contract import read_json
+from .project_inputs import same_json
 
-PROVIDER='bsa.classified-air-allocation'
+PROVIDER = provider.DESCRIPTION['id']
 
 
 def request(project, destination):
     project=Path(project).resolve()
     return dict(schema='bsa.module-request/1',project_id='workflow-allocation',scenario_id='declared-planar-design',
-        capability='analysis.air.classified-allocation',
+        capability=provider.CAPABILITY,
         coordinate_frame=dict(id='declared-allocation-planar-metres',kind='source-world-si',length_unit='m',georeferenced=False),
         sources=dict(project=dict(path=os.path.relpath(project,Path(destination).parent),sha256=digest(project))))
 
@@ -22,8 +24,8 @@ def run(project, folder, *, disabled=False):
     folder.mkdir(parents=True)
     path=folder/'request.json'
     path.write_text(json.dumps(request(project,path),indent=2),encoding='utf-8')
-    result=run_module(path,PROVIDER,folder/'module',disabled=disabled)
-    verify_result(folder/'module/result.json')
+    result=module_runtime.run(path,provider,folder/'module',disabled=disabled)
+    module_runtime.SavedResult(folder / 'module/result.json').verify(provider)
     if result['execution']['status']=='completed':
         source=folder/'module'/result['payload']['report']['path']
         (folder/'allocation.json').write_bytes(source.read_bytes())
@@ -32,10 +34,12 @@ def run(project, folder, *, disabled=False):
 
 def verify(project, folder, disabled, status=None):
     folder=Path(folder).resolve()
-    if json.loads((folder/'request.json').read_text(encoding='utf-8'))!=request(project,folder/'request.json'):
+    source = folder / 'request.json'
+    if not same_json(read_json(source), request(project, source)):
         raise ValueError('Allocation module request differs from original workflow project')
-    result=verify_result(folder/'module/result.json')
-    if result['provider']['id']!=PROVIDER:raise ValueError('Allocation provider identity differs')
+    result=module_runtime.SavedResult(folder / 'module/result.json').verify(provider)
+    if result['request']['path'] != str(source):
+        raise ValueError('Allocation producer used a different request')
     recorded=any(d['code']=='provider_disabled' for d in result['execution']['diagnostics'])
     if recorded!=disabled:raise ValueError('Allocation provider disable state differs')
     expected={'completed':'pass','failed':'fail','unavailable':'pending','pending':'pending'}[result['execution']['status']]

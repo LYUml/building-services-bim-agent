@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from bsa.cli import digest
-from bsa.workflow import execute
+from bsa.workflow import execute, verify as verify_workflow
 from bsa.delivery import context
 from bsa.module_fan import verify
 from bsa.workflow_status import diagnose
@@ -24,7 +24,13 @@ class ModularFanTests(unittest.TestCase):
         request=self.root/'modular/bound-air-budget.json';r=json.loads(request.read_text());r['sources']['project']['sha256']=digest(path);request.write_text(json.dumps(r))
 
     def test_inherits_exact_native_network_and_preserves_power_semantics(self):
+        from bsa import module_fan, workflow_modules
+
         out=self.root/'run';r=execute(self.plan,out);fan=verify(out/'fan')
+        self.assertIs(module_fan.bound_air_context, workflow_modules.bound_air_context)
+        for path in module_fan.method_paths():
+            for inputs in (r['inputs'], r['runtime_inputs'], fan['inputs']):
+                self.assertEqual(inputs[str(path)], digest(path))
         self.assertEqual([t['status'] for t in r['tasks'].values()],['pass','pass','pass','pending'])
         budget=json.loads((out/'budget/exchange/result.json').read_text())
         self.assertIn('network_input',budget['payload']);self.assertAlmostEqual(budget['payload']['supply_flow_m3_s'],.5)
@@ -35,6 +41,74 @@ class ModularFanTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'differs from inherited-source replay'):verify(out/'fan')
         fan=json.loads(original);fan['trace'][0]['residual_pa']+=10;(out/'fan/fan.json').write_text(json.dumps(fan))
         with self.assertRaisesRegex(ValueError,'differs from inherited-source replay'):verify(out/'fan')
+
+    def test_rehashed_fan_requires_complete_case_and_declared_parent_and_curve(self):
+        from bsa import module_source
+
+        other = ModularFanTests()
+        other.setUp()
+        self.addCleanup(other.doCleanups)
+        other.network_change(lambda p: p['nodes'][1].update(demand_m3_s=.4))
+        out, alternate = self.root / 'run', other.root / 'run'
+        for plan, folder in ((self.plan, out), (other.plan, alternate)):
+            self.assertEqual(execute(plan, folder)['tasks']['fan']['status'], 'pass')
+            self.assertTrue(verify_workflow(folder)['integrity_pass'])
+        folder = out / 'fan'
+        fan = folder / 'fan.json'
+        workflow = out / 'workflow.json'
+        saved = {p: p.read_bytes() for p in [workflow, *folder.rglob('*')] if p.is_file()}
+        for case in ('parent', 'method', 'scope', 'status', 'node', 'curve alias', 'other project'):
+            with self.subTest(case=case):
+                report = json.loads(saved[fan])
+                if case == 'parent':
+                    report.pop('module_parent')
+                elif case == 'method':
+                    report['inputs'].pop(str(module_source('rectangular_fan.py')))
+                elif case == 'scope':
+                    report.pop('pending')
+                elif case == 'status':
+                    report['selected_rerun_pass'] = 1
+                elif case == 'node':
+                    network = folder / 'analysis/network.json'
+                    data = json.loads(saved[network])
+                    data['nodes'].pop()
+                    network.write_text(json.dumps(data, indent=2))
+                    manifest = network.with_name('manifest.json')
+                    mapping = json.loads(saved[manifest])
+                    mapping['artifacts']['network.json'] = digest(network)
+                    manifest.write_text(json.dumps(mapping))
+                    for artifact in (network, manifest):
+                        report['artifacts']['analysis/' + artifact.name] = digest(artifact)
+                elif case == 'curve alias':
+                    path = report['module_curve']['path']
+                    alias = self.root / 'other-curve.json'
+                    alias.write_bytes(Path(path).read_bytes())
+                    report['module_curve']['path'] = str(alias)
+                    report['inputs'][str(alias)] = report['inputs'].pop(path)
+                if case == 'other project':
+                    for path in saved:
+                        if path != workflow:
+                            path.write_bytes((alternate / path.relative_to(out)).read_bytes())
+                else:
+                    fan.write_text(json.dumps(report))
+                meta = json.loads(saved[workflow])
+                for path in saved:
+                    if path != workflow:
+                        meta['artifact_hashes'][path.relative_to(out).as_posix()] = digest(path)
+                workflow.write_text(json.dumps(meta))
+                try:
+                    if case in ('other project', 'curve alias'):
+                        self.assertTrue(verify(folder)['calculated_checks_pass'])
+                    else:
+                        with self.assertRaises(ValueError):
+                            verify(folder)
+                    result = verify_workflow(out)
+                    self.assertFalse(result['integrity_pass'])
+                    self.assertIn('module fan evidence invalid', str(result['issues']))
+                finally:
+                    for path, original in saved.items():
+                        path.write_bytes(original)
+        self.assertTrue(verify_workflow(out)['integrity_pass'])
 
     def test_converged_insufficient_capacity_stays_failed_and_blocks_review(self):
         self.network_change(lambda p:p['nodes'][1].update(demand_m3_s=.8));out=self.root/'capacity';r=execute(self.plan,out);fan=verify(out/'fan')

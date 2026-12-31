@@ -5,6 +5,7 @@ Not a looped hydraulic solver or a pressure-dependent demand/fan-curve solution.
 import argparse
 import csv
 import html
+import io
 import json
 import math
 from pathlib import Path
@@ -132,21 +133,37 @@ def run(project,out):
     return _run(project,out,calculate)
 
 
-def _run(project,out,calculator):
+def analysis_report(p, before, calculator):
+    """Record a calculation with its input identity and actual engine version."""
     import importlib.metadata
-    project,out=project.resolve(),out.resolve()
-    if out==project or out in project.parents:raise ProjectError('output must not contain source')
-    before=digest(project);p=json.loads(project.read_text(encoding='utf-8-sig'))
+
     result=calculator(p)
     result.update(input_sha256=before,fluids_version=importlib.metadata.version('fluids'),sources=p['sources'],
         methods=result.get('methods',['Darcy-Weisbach: f_D L/D rho v^2/2','Fittings: K rho v^2/2 using local segment velocity',
                  'Elevation: rho g dz, g=9.80665 m/s2','https://fluids.readthedocs.io/fluids.friction.html']))
-    out.mkdir(parents=True,exist_ok=False)
-    (out/'network.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-    with (out/'segments.csv').open('w',newline='',encoding='utf-8') as f:
-        writer=csv.DictWriter(f,fieldnames=list(result['segments'][0]));writer.writeheader();writer.writerows(result['segments'])
+    return result
+
+
+def analysis_files(p, result):
+    """Render the complete network report without touching the output directory."""
+    stream = io.StringIO(newline='')
+    writer = csv.DictWriter(stream, fieldnames=list(result['segments'][0]))
+    writer.writeheader()
+    writer.writerows(result['segments'])
     rows=''.join('<tr><td>'+html.escape(n['id'])+'</td><td>'+f"{n['total_pressure_pa']:.2f}"+'</td><td>'+f"{n['pressure_margin_pa']:.2f}"+'</td><td>'+str(n['pressure_pass'])+'</td></tr>' for n in result['nodes'])
-    (out/'report.html').write_text('<!doctype html><meta charset="utf-8"><title>Network pressure budget</title><h1>'+html.escape(p['name'])+'</h1><p>'+html.escape(result['scope'])+'</p><p>'+html.escape(result['pressure_basis'])+'</p><p>Design acceptance pending. Required source budget: '+f"{result['required_source_total_pressure_pa']:.2f}"+' Pa</p><table border="1"><tr><th>Node</th><th>Total pressure Pa</th><th>Margin Pa</th><th>Check</th></tr>'+rows+'</table><h2>Unresolved</h2><ul>'+''.join('<li>'+html.escape(x)+'</li>' for x in result['pending'])+'</ul>',encoding='utf-8')
+    html_text = '<!doctype html><meta charset="utf-8"><title>Network pressure budget</title><h1>'+html.escape(p['name'])+'</h1><p>'+html.escape(result['scope'])+'</p><p>'+html.escape(result['pressure_basis'])+'</p><p>Design acceptance pending. Required source budget: '+f"{result['required_source_total_pressure_pa']:.2f}"+' Pa</p><table border="1"><tr><th>Node</th><th>Total pressure Pa</th><th>Margin Pa</th><th>Check</th></tr>'+rows+'</table><h2>Unresolved</h2><ul>'+''.join('<li>'+html.escape(x)+'</li>' for x in result['pending'])+'</ul>'
+    return {'network.json': json.dumps(result, indent=2), 'segments.csv': stream.getvalue(), 'report.html': html_text}
+
+
+def _run(project,out,calculator):
+    project,out=project.resolve(),out.resolve()
+    if out==project or out in project.parents:raise ProjectError('output must not contain source')
+    before=digest(project);p=json.loads(project.read_text(encoding='utf-8-sig'))
+    result = analysis_report(p, before, calculator)
+    out.mkdir(parents=True, exist_ok=False)
+    for name, text in analysis_files(p, result).items():
+        # CSV already carries its dialect's record terminators on every platform.
+        (out / name).write_text(text, encoding='utf-8', newline='' if name == 'segments.csv' else None)
     if digest(project)!=before:raise ProjectError('source changed during calculation')
     manifest=dict(input_sha256=before,input_unchanged=True,artifacts={f.name:digest(f) for f in out.iterdir() if f.is_file()})
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')

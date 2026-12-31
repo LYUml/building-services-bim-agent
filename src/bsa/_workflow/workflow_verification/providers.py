@@ -1,6 +1,10 @@
 """Recheck saved providers evidence against its recorded status and source."""
 
-from ..workflow_sources import read_json
+from pathlib import Path
+
+from ..project_inputs import load_json, same_json
+from ..workflow_artifacts import inherited_sources, result_path
+from ..workflow_sources import local_path, read_json
 from .evidence import Evidence
 
 
@@ -13,9 +17,14 @@ def verify_air_allocation(evidence: Evidence, name: str, task: dict) -> None:
             from ..module_air_allocation import verify as verify_allocation
 
             request_path = root / name / "request.json"
+            if not request_path.is_file() and task["status"] == "pass":
+                raise ValueError("Passing allocation lacks its module request")
             if request_path.is_file():
-                request = read_json(request_path)
-                project = (request_path.parent / request["sources"]["project"]["path"]).resolve()
+                if name in evidence.declared:
+                    project = local_path(Path(report["source_plan"]["path"]).parent, evidence.declared[name]["project"])
+                else:
+                    request = read_json(request_path)
+                    project = (request_path.parent / request["sources"]["project"]["path"]).resolve()
                 selection = report["module_selection"]
                 verify_allocation(
                     project,
@@ -28,16 +37,31 @@ def verify_air_allocation(evidence: Evidence, name: str, task: dict) -> None:
 
 
 def verify_rectangular_fan_operating_point(evidence: Evidence, name: str, task: dict) -> None:
-    root = evidence.root
-    issues = evidence.issues
-    if (root / name / "fan.json").is_file():
-        try:
-            if "module_parent" in read_json(root / name / "fan.json"):
-                from ..module_fan import verify as verify_module_fan
+    declared = evidence.declared.get(name, {})
+    parent = evidence.declared.get(declared.get("depends_on"), {})
+    inherited = parent.get("kind") == "module_analysis"
+    path = evidence.root / name / "fan.json"
+    try:
+        if not path.is_file():
+            if inherited and task["status"] == "pass":
+                raise ValueError("Passing module fan lacks its result")
+            return
+        if not inherited and "module_parent" not in read_json(path):
+            return
+        from ..module_fan import verify as verify_module_fan
 
-                verify_module_fan(root / name)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            issues.append("module fan evidence invalid: " + name + ": " + str(exc))
+        fan = verify_module_fan(path.parent)
+        if declared:
+            if not inherited or evidence.report["tasks"][parent["id"]]["status"] != "pass":
+                raise ValueError("Fan requires its declared passing air budget")
+            base = Path(evidence.report["source_plan"]["path"]).parent
+            if (Path(fan["module_parent"]["path"]) != result_path(evidence.root, parent).resolve()
+                    or Path(fan["module_curve"]["path"]) != local_path(base, declared["curve"])):
+                raise ValueError("Fan budget or curve differs from the declared source task")
+            if task["status"] != ("pass" if fan["calculated_checks_pass"] else "fail"):
+                raise ValueError("Workflow fan status contradicts retained/replayed result")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        evidence.issues.append("module fan evidence invalid: " + name + ": " + str(exc))
 
 
 def verify_module_electrical_native(evidence: Evidence, name: str, task: dict) -> None:
@@ -105,12 +129,28 @@ def verify_module_thermal_project(evidence: Evidence, name: str, task: dict) -> 
 def verify_module_results(evidence: Evidence, name: str, task: dict) -> None:
     root = evidence.root
     issues = evidence.issues
+    declared = evidence.declared.get(name)
+    if declared and task["status"] == "pass" and not result_path(root, declared).is_file():
+        issues.append("Passing module lacks its result: " + name)
     for module_result in (root / name / "result.json", root / name / "exchange/result.json"):
         if not module_result.is_file():
             continue
         try:
             from ..modules import verify_result
 
-            verify_result(module_result)
-        except (OSError, ValueError) as exc:
+            result = verify_result(module_result)
+            if declared:
+                base = Path(evidence.report["source_plan"]["path"]).parent
+                request = local_path(base, declared["request"])
+                if declared.get("depends_on"):
+                    producer = evidence.declared[declared["depends_on"]]
+                    authored = (verify_result(result_path(root, producer))
+                                if producer["kind"] == "module_authoring" else None)
+                    request, expected = inherited_sources(declared, producer, request, root, authored)
+                    if not same_json(load_json(request), expected):
+                        raise ValueError("Materialized module request differs from saved producer")
+                if (module_result.resolve() != result_path(root, declared).resolve()
+                        or Path(result["request"]["path"]) != request):
+                    raise ValueError("Producer request differs from the declared source task")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             issues.append("module evidence invalid: " + name + ": " + str(exc))
