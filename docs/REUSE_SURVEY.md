@@ -1436,6 +1436,9 @@ the existing sheet templates and PDF assembly. Keep service access, native
 IFC solids, sheet layout and linked output in separate modules. The label
 layout is shared with model plans through a compatible import. No external
 drawing geometry or source code was copied. Eight reopened packages agreed
-on 4,380 clearance comparisons. Two measured cases each produced thirteen
-A3 sheets and 54 verified links through CLI and MCP. The first retained a
-blocked access panel. These are coordination reviews pending site checks.
+on 4,380 clearance comparisons. The outdoor air plan uses Shapely to place
+leaders on exposed edges and route them around services. Rechecking four
+sets covered 54 sheets, 240 internal links and 2,310 pairs. All 54 leaders
+cleared neighbouring equipment, ducts and each other. The duct and access
+tables were byte-identical to the originals. Three sets retained installation
+holds. All four require site checks.

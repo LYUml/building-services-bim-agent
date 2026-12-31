@@ -136,9 +136,11 @@ def runs(book, view):
     level = book.level
     sheet = begin(book, view, "OUTDOOR AIR  /  DUCT REGISTER", subtitle="LEVELS IN MODEL COORDINATES")
     active = level.runs[view.index * 15 : (view.index + 1) * 15]
-    passages = {c["duct"]: f"P{i + 1:02d}" for i, c in enumerate(level.crossings)}
     rows = []
+    passages = []
     for e in active:
+        mark, target = book.passages(e.uid)
+        passages.append(target)
         ports = {p.direction: p for p in e.ports}
         points = e.axis_m
         rows.append(
@@ -150,7 +152,7 @@ def runs(book, view):
                 f"{1000 * ports['in'].size_m[0]:g}",
                 f"{points[0][2]:.3f}",
                 f"{1000 * e.length_m:.1f}",
-                passages.get(e.uid, "-"),
+                mark,
             )
         )
     top = table(
@@ -164,10 +166,9 @@ def runs(book, view):
         8.0,
     )
     links = [("102", (15, top - 8 * len(rows), 296, top))]
-    for i, row in enumerate(rows):
-        key = row[-1]
-        if key != "-":
-            links.append((str(300 + int(key[1:])), (305, top - 8 * i - 8, 329, top - 8 * i)))
+    for i, target in enumerate(passages):
+        if target:
+            links.append((target, (305, top - 8 * i - 8, 329, top - 8 * i)))
     bottom = min(157, top - 8 * len(rows) - 9)
     terminals = []
     for k, r in sorted(level.deliveries.items()):

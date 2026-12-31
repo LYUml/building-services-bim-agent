@@ -122,12 +122,12 @@ def equipment(sheet, level, window, *, detail):
                 if dist(a, b) >= 6:
                     at = lambda t: tuple(v + (w - v) * t for v, w in zip(a, b))
                     arrow(sheet, at(0.42), at(0.56), "M-AIR", key, min(1.8, dist(a, b) * 0.2))
-        yield shape
+        yield key, shape
 
 
 def opening(sheet, level, item, window):
     a, b = map(sheet.frame.paper, (item["entry_m"], item["exit_m"]))
     width = item["reserved_width_m"] * 500 / sheet.frame.scale
     rect = sh.LineString([a, b]).buffer(width, cap_style="flat")
-    list(strokes(sheet, rect.boundary, "M-HATCH", item["wall_part"], window))
+    list(strokes(sheet, rect.boundary, "M-CUT", item["wall_part"], window, dashed=True))
     return rect

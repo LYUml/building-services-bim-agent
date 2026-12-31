@@ -20,7 +20,7 @@ def _symbols(sheet):
             ("Supply air terminal", "M-RC-EQPM"),
             ("Return air terminal", "M-RC-EQPM"),
             ("Indoor unit allocation", "M-RC-EQPM"),
-            ("Proposed wall passage", "M-HATCH"),
+            ("Proposed wall passage", "M-CUT"),
             ("Measured building fabric", "A-WALL"),
         ]
     ):
@@ -30,7 +30,7 @@ def _symbols(sheet):
                 sheet.line((252, y + k), (264, y + k), layer)
         else:
             w = 5 if i == 4 else 3
-            rect(sheet, 258 - w, y - 3, 258 + w, y + 3, layer, None)
+            rect(sheet, 258 - w, y - 3, 258 + w, y + 3, layer, None, dashed=layer == "M-CUT")
             if i == 1:
                 sheet.circle((258, y), 1.65, layer)
             if i == 4:
@@ -51,7 +51,7 @@ def draw(book, view):
     f = projection.frame(level.profiles.values(), (128.5, 153), 212, 196)
     sheet = begin(book, view, "AIR SERVICES  /  FLOOR PLAN", frame=f, subtitle="COMBINED INSTALLATION")
     art = list(projection.fabric(sheet, level, window))
-    art.extend(projection.equipment(sheet, level, window, detail=False))
+    art.extend(shape for _, shape in projection.equipment(sheet, level, window, detail=False))
     art.extend(projection.opening(sheet, level, p, window) for p in level.crossings)
     labels = Labels(sheet, art, region=bounds)
     links = []

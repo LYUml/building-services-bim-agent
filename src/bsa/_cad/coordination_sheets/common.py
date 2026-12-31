@@ -24,15 +24,15 @@ LAYERS = {
     "M-OA-IN": (7, 18, "#333333"),
     "M-OA-JOINT": (7, 25, "#151515"),
     "M-OA-BOX": (7, 50, "#101010"),
-    "M-RC-EQPM": (5, 35, "#214856"),
-    "M-RC-RUN": (5, 25, "#295769"),
+    "M-RC-EQPM": (5, 35, "#494949"),
+    "M-RC-RUN": (5, 25, "#585858"),
     "M-AIR": (7, 20, "#141414"),
-    "M-HATCH": (1, 35, "#812f17"),
-    "M-HOLD": (1, 50, "#9e2914"),
+    "M-HATCH": (1, 35, "#202020"),
+    "M-HOLD": (1, 50, "#000000"),
     "M-DIM": (7, 18, "#181818"),
     "M-LEADER": (7, 18, "#282828"),
     "M-AXIS": (8, 13, "#616161"),
-    "M-CUT": (7, 40, "#1b1b1b"),
+    "M-CUT": (7, 50, "#000000"),
 }
 
 
@@ -54,6 +54,15 @@ class Book:
 
     def number(self, view):
         return self.register.drawing_no + "-" + view.key
+
+    def passages(self, duct):
+        """Reopened crossings are ordered by duct then wall. Ranges link to the index."""
+        numbers = [i for i, c in enumerate(self.level.crossings, 1) if c["duct"] == duct]
+        if not numbers:
+            return "-", None
+        if len(numbers) == 1:
+            return f"P{numbers[0]:02d}", str(300 + numbers[0])
+        return f"P{numbers[0]:02d}-P{numbers[-1]:02d}", "001"
 
     def jumps(self, view, boxes):
         links = []

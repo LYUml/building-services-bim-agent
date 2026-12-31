@@ -3,7 +3,7 @@
 from math import dist
 
 import shapely as sh
-from bsa.sheet_templates.canvas import Frame
+from bsa.sheet_templates.canvas import Frame, text_width
 from bsa.sheet_templates.views import arrow, rect
 from shapely.affinity import affine_transform
 
@@ -34,6 +34,21 @@ def _layout(c):
         ):
             return scale
     raise ValueError("Choose a larger wall section view")
+
+
+def _chain(sheet, right, bottom, low, high, top, door, duct, wall):
+    """Show the complete vertical chain, including tight or flush reservations."""
+    spans = ((bottom, low, door), (low, high, duct), (high, top, wall))
+    values = [f"{(b - a) * sheet.frame.scale:z.1f}" for a, b, _ in spans]
+    if all(b - a > text_width(v, 2.35) + 2 for (a, b, _), v in zip(spans, values, strict=True)):
+        for a, b, source in spans:
+            sheet.dim((right, a), (right, b), right - 298, decimals=1, source=source)
+    else:
+        # Do not draw coincident ticks or force a label through its extension lines.
+        head, reserve, above = values
+        note = f"HEAD GAP   {head}    /    RESERVE   {reserve}    /    TOP GAP   {above}"
+        label(sheet, 181, 128, note, 146, 2.4, source=duct)
+    sheet.dim((right, bottom), (right, top), right - 316, decimals=1, source=wall)
 
 
 def draw(book, view):
@@ -90,7 +105,7 @@ def draw(book, view):
     arrow(sheet, (x1 - 61, y - r - 8), (x1 - 38, y - r - 8), "M-AIR", uid, 2.7)
     sheet.text(x1 - 61, y - r - 14, "FLOW", 2.2, bold=True, source=uid)
     envelope = wall.intersection(sh.box(x1 + a, y - edge, x1 + b, y + edge))
-    list(strokes(sheet, envelope.boundary, "M-HATCH", uid, clip))
+    list(strokes(sheet, envelope.boundary, "M-CUT", uid, clip, dashed=True))
     sheet.dim((x1 + half, y - edge), (x1 + half, y + edge), -44, decimals=1, source=uid)
     sheet.dim((x1 - half, y + 30), (x1 + half, y + 30), 11, decimals=1, source=ref)
     label(
@@ -114,10 +129,8 @@ def draw(book, view):
         sheet.text(x2 - 69, ordinate + 2, f"{text}   {height:+.3f}", 2.15, source=ref)
         sheet.path([(x2 - 30, ordinate + 3), (x2 - 27, ordinate), (x2 - 24, ordinate + 3)], "A-LEVEL", ref)
     run(sheet, x2 + a, x2 + b, y, r, bore, uid)
-    rect(sheet, left, y - edge, right, y + edge, "M-HATCH", uid)
-    sheet.dim((right, bottom), (right, y - edge), -32, decimals=1, source=door)
-    sheet.dim((right, y + edge), (right, top), -32, decimals=1, source=ref)
-    sheet.dim((right, bottom), (right, top), -51, decimals=1, source=ref)
+    rect(sheet, left, y - edge, right, y + edge, "M-CUT", uid, dashed=True)
+    _chain(sheet, right, bottom, y - edge, y + edge, top, door, uid, ref)
     label(sheet, 181, 119, f"DUCT   {uid}    /    CENTRE LEVEL   {z:+.3f} m", 146, 2.4, bold=True, source=uid)
     table(
         sheet,
@@ -153,7 +166,7 @@ def draw(book, view):
         sheet,
         15,
         46,
-        "HATCHING INDICATES THE EXISTING GROSS WALL. THE BOX SHOWS PROPOSED SPACE ONLY.",
+        "HATCHING INDICATES THE EXISTING GROSS WALL. THE DASHED BOX SHOWS PROPOSED SPACE ONLY.",
         312,
         2.5,
         bold=True,

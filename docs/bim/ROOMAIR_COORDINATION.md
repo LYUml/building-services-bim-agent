@@ -164,7 +164,7 @@ are `bsa_create_coordination_book(source, out, sheet, solids)` and
 | --- | --- |
 | M-001 | Select a sheet. Check the source digest, failed checks and unverified requirements. |
 | M-101 | Compare the measured building and service locations. Select a room to open its access review. |
-| M-102 | Trace each flow arrow and separate bore from outside reserve. Select a penetration label to open the local section. |
+| M-102 | Trace the airflow and distinguish the bore from the outside reserve. Select a dashed opening box for its section. A range of passage numbers links to the index. |
 | M-201 onwards | Read straight lengths between faces and locate the measured terminals. |
 | M-301 onwards | Check the measured gross wall and door projection at each proposed cut in plan and section. |
 | M-401 onwards | Compare the two panel arrangements, room-edge margins and obstruction marks for a unit. |
@@ -198,11 +198,11 @@ solid check reconstructed boxes from the native IFC triangulation and
 the declared square prisms from native placements. Every gap classification
 agreed, including the seven overlaps in the control. The largest observed
 distance difference was below 1e-12 m. An unobstructed and an obstructed
-single-source case were issued and verified through CLI and MCP. The two
-13-page sets each contained 54 internal links. Independent rendering
+single-source case were issued and verified through CLI and MCP. Independent rendering
 matched every bound page to the corresponding individual plot. The
 obstructed case retained the Z002 panel finding. The six source files
-were unchanged. Run `tests/test_coordination_book.py` for synthetic tests
+were unchanged. The current 13-page example has 57 links, including
+three direct jumps from openings to sections. Run `tests/test_coordination_book.py` for synthetic tests
 including changed IFC, duty, opening, schedule, DXF and PDF evidence.
 
 ### Drawing references
