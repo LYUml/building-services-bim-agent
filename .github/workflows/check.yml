@@ -142,7 +142,8 @@ jobs:
         run: >-
           python -m pytest -q -W error::pytest.PytestUnraisableExceptionWarning
           tests/test_a3_register.py tests/test_sheet_proof.py tests/test_model_plan_quality.py
-          tests/test_coordination_book.py tests/test_coordination_sheet_quality.py tests/test_drawing_plot.py
+          tests/test_coordination_book.py tests/test_coordination_sheet_quality.py
+          tests/test_drawing_plot.py tests/test_drawing_text.py tests/test_candidate_evidence.py
           tests/test_optimization_pareto.py tests/test_optimization_regret.py tests/test_joint_ranking.py
   ifc:
     runs-on: ubuntu-latest

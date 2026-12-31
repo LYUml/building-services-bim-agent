@@ -3,8 +3,10 @@
 from itertools import pairwise
 from math import dist, isfinite
 
+from . import drawing_text
 from .pdf_geometry import measure_reference, paper_projection, read_sheet, strokes
 from .plot_coverage import PrintedLines
+from .project_inputs import same_json
 
 # Same physical tolerance as the original AutoCAD paper check. Reserve a share
 # for each curve approximation instead of adding error to the acceptance limit.
@@ -98,7 +100,7 @@ def _check_operation(page, args, op):
 
 
 def check(document, reference, sheet, path, *, receipt=None):
-    """Check stroke locations. Text, dimension rendering and visual approval stay separate."""
+    """Reconcile plot geometry and supported labels. Visual approval remains separate."""
     page, paper = read_sheet(path)
     target = {'A4': (297, 210), 'A3': (420, 297), 'A1': (841, 594)}[sheet['paper']]
     if any(abs(v - e) > TOLERANCE_MM for v, e in zip(paper, target)):
@@ -108,10 +110,12 @@ def check(document, reference, sheet, path, *, receipt=None):
     scale = (1 if document.units == 4 else 1000) / sheet['scale']
     project = paper_projection(paper, sheet['window'], scale)
     _check_visibility(page)
-    lines, curves = [], []
+    lines, curves, text_ops = [], [], []
 
     def observe(args, op, matrix, clip):
         _check_operation(page, args, op)
+        if op in drawing_text.TEXT_OPS:
+            text_ops.append((args, op, matrix, clip))
 
     for stroke in strokes(page, require_visible=True, observe=observe):
         if any(not isfinite(x) for p in stroke.points for x in p):
@@ -126,14 +130,15 @@ def check(document, reference, sheet, path, *, receipt=None):
     if receipt is not None:
         expected = dict(paper_mm=paper, scale_denominator=sheet['scale'],
                         reference_handle=reference, **measurement)
-        if (any(receipt.get(k) != v for k, v in expected.items())
+        if (not same_json({k: receipt.get(k) for k in expected}, expected)
                 or receipt.get('pdf_reference_pass') is not True
                 or receipt.get('dwg_unchanged') is not True
                 or receipt.get('visual_review') != 'pending'
                 or receipt.get('design_accepted') is not False):
             raise ValueError('Drawing PDF plot record differs from measured sheet')
 
-    ink = PrintedLines(paper, lines + curves)
+    segments = lines + curves
+    ink = PrintedLines(paper, segments)
     checked = 0
     edges = ((entity, project(start), project(end)) for entity in document.modelspace()
              for start, end in _segments(entity, scale))
@@ -144,4 +149,5 @@ def check(document, reference, sheet, path, *, receipt=None):
             key = entity.get_xdata('BSA_DRAWING')[0].value if entity.has_xdata('BSA_DRAWING') else entity.dxf.layer
             raise ValueError(f'Drawing PDF missing geometry at {key} on {entity.dxf.layer}')
         checked += 1
-    return checked
+    labels = drawing_text.inspect(document, sheet, page, project, scale, segments, text_ops)
+    return dict(paper_segments=checked, paper_text=labels)

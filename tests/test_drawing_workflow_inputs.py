@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from bsa import drawing_access
+from bsa import drawing_access, module_source
 from bsa.cli import digest
 from bsa.workflow import execute,verify
 
@@ -21,8 +21,9 @@ class DrawingWorkflowInputTests(unittest.TestCase):
             project=self.stage(name);files=drawing_access.workflow_inputs(project)
             self.assertIn(pin,files)
             self.assertTrue(any(p.parent==pin.parent and p.name=='__init__.py' for p in files))
-            for method in ('drawing_document.py', 'drawing_plot.py', 'plot_coverage.py', 'pdf_geometry.py'):
-                self.assertIn(ROOT/'src/bsa/_cad'/method, files)
+            for method in ('drawing_document.py', 'drawing_plot.py', 'plot_coverage.py', 'pdf_geometry.py',
+                           'drawing_text.py', 'cad_path_checks.py', 'project_inputs.py'):
+                self.assertIn(module_source(method), files)
             self.assertFalse(drawing_access.needs_graphviz(project))
 
     def test_graph_source_hash_and_missing_runtime(self):

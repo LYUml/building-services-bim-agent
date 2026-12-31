@@ -79,7 +79,9 @@ def audit(path, spec=None):
 def test_rotated_block_curve_closure_and_split_strokes(tmp_path):
     path = tmp_path / 'lines.pdf'
     print_sheet(path, prefix='0 0 297 210 re W n')
-    assert audit(path) > 10
+    result = audit(path)
+    assert result['paper_segments'] > 10
+    assert result['paper_text']['status'] == 'pending'
 
 
 def test_reference_length_must_match_even_when_both_ends_are_nearby(tmp_path):
@@ -88,7 +90,7 @@ def test_reference_length_must_match_even_when_both_ends_are_nearby(tmp_path):
     with pytest.raises(ValueError, match='reference position/physical scale'):
         audit(path)
     print_sheet(path, bar='63 21 m 13 21 l S')
-    assert audit(path) > 10
+    assert audit(path)['paper_segments'] > 10
 
 
 @pytest.mark.parametrize('omit', list(SEGMENTS))
@@ -180,6 +182,10 @@ def test_receipt_replay_checks_pdf_content_even_if_its_hash_is_updated(tmp_path,
     out = tmp_path / 'trial'
     record = drawing.run(project, out)
     receipt = out / 'drawing-result.json'
+    receipt.write_text(json.dumps(dict(record, paper_text=dict(status='pass'))))
+    with pytest.raises(ValueError, match='requires a native plot'):
+        drawing.verify(project, out)
+    receipt.write_text(json.dumps(record))
     pdf = out / 'Drawing.pdf'
     dxf = out / 'Drawing.dxf'
     dwg = out / 'Drawing.dwg'
@@ -193,29 +199,33 @@ def test_receipt_replay_checks_pdf_content_even_if_its_hash_is_updated(tmp_path,
     _, reference = drawing.author(spec)
     paper, lines = pdf_lines(pdf)
     mock_plot = dict(pdf_sha256=file_hash(pdf), dwg_unchanged=True, paper_mm=paper,
-                     scale_denominator=1, reference_handle=reference, reference_expected_mm=50,
+                     scale_denominator=1, reference_handle=reference, reference_expected_mm=50.0,
                      reference_measured_mm=lines[4][1][0] - lines[4][0][0],
                      pdf_reference_pass=True, visual_review='pending', design_accepted=False)
     plot_path = out / 'Drawing.json'
     plot_path.write_text(json.dumps(mock_plot))
     record.update(native_reopen_pass=True, native_audit=drawing.audit(dxf, export),
                   native_export_sha256=file_hash(export), dwg_sha256=file_hash(dwg),
-                  plot=mock_plot, paper_segments=audit(pdf))
+                  plot=mock_plot, **audit(pdf))
     receipt.write_text(json.dumps(record))
     assert drawing.verify(project, out)['integrity_pass']
+    receipt.write_text(json.dumps(dict(record, paper_text=dict(status='pass'))))
+    with pytest.raises(ValueError, match='label inspection'):
+        drawing.verify(project, out)
     receipt.write_text(json.dumps(dict(record, native_reopen_pass=1)))
     with pytest.raises(ValueError, match='Explicit native reopen'):
         drawing.verify(project, out)
     receipt.write_text(json.dumps(dict(record, paper_segments=record['paper_segments'] - 1)))
     with pytest.raises(ValueError, match='geometry count'):
         drawing.verify(project, out)
-    altered = dict(mock_plot, reference_measured_mm=25)
-    receipt.write_text(json.dumps(dict(record, plot=altered)))
-    with pytest.raises(ValueError, match='Inconsistent'):
-        drawing.verify(project, out)
-    plot_path.write_text(json.dumps(altered))
-    with pytest.raises(ValueError, match='differs from measured'):
-        drawing.verify(project, out)
+    for altered in (dict(mock_plot, reference_measured_mm=25.0), dict(mock_plot, scale_denominator=True)):
+        receipt.write_text(json.dumps(dict(record, plot=altered)))
+        with pytest.raises(ValueError, match='Inconsistent'):
+            drawing.verify(project, out)
+        plot_path.write_text(json.dumps(altered))
+        with pytest.raises(ValueError, match='differs from measured'):
+            drawing.verify(project, out)
+        plot_path.write_text(json.dumps(mock_plot))
     print_sheet(pdf, segments={})
     record['plot']['pdf_sha256'] = file_hash(pdf)
     plot_path.write_text(json.dumps(record['plot']))
