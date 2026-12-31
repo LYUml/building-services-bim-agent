@@ -1,12 +1,55 @@
 """Explicit office research assumptions for otherwise unconfigured IFC rooms."""
 
 from copy import deepcopy
-from math import ceil, fsum, log
+from math import ceil, fsum, log, prod
 
 PROFILE = "office"
 BASIS = "Study assumption from the BSA office profile. Check project loads, equipment and criteria."
 ROUTES = ("One shortest path per initial direction, two alternatives per allocation and a bounded "
           "set per feed count. Prefer distinct allocations. Search limits can exclude better routes.")
+
+
+def coordinate_utilities(brief, room_count):
+    """Apply only to a new office template, never to a supplied service brief."""
+    # At most 3**4 assignments through four rooms, with two layouts per
+    # assignment. Above four rooms the four-room feed limit requires two
+    # or three feeds. Allow up to 81 layouts for each of those two counts.
+    for name in ("water", "power"):
+        routes = brief[name]["routing"]
+        if room_count <= 4:
+            routes.pop("layouts_per_source_count")
+            routes["source"] = ("One shortest path per initial direction and two alternatives per allocation. "
+                                "Keep every resulting allocation across the allowed feed counts.")
+        else:
+            routes["layouts_per_source_count"] = 81
+            routes["source"] = ROUTES + " Keep up to 81 layouts per permitted feed count in each layer."
+    brief["coordination"] = dict(method="strict_dominance", source=(
+        "Office study. Compare all compatible generated networks. Retain replacement witnesses, "
+        "preserve energy ties and check the whole product independently. Other routes may perform better."))
+
+
+def bounds(counts, air, brief, annual, optics):
+    """Conservative work counts after routing and before duty, clearance and tariff checks."""
+    layouts = {k: sum(row["layouts"] for row in rows) for k, rows in counts.items()}
+    feeds = {k: {n for row in rows for n in row["source_counts"]} for k, rows in counts.items()}
+    dist, options = air["distribution"], annual["options"]
+    annual_count = (layouts["air"] * len(optics["layouts"]) * len(options["heating"]) * len(options["cooling"])
+                    * prod(len(dist[k]) for k in ("fans", "controls", "sizing")))
+    water = brief["water"]["hardware"]
+    power = brief["power"]["hardware"]
+    variants = dict(air=annual_count, water=layouts["water"] * len(water["sizing"]) * len(water["supply"]),
+                    power=layouts["power"] * len(power["sizing"]))
+    groups = prod(len(row) for row in feeds.values())
+    possible = prod(variants.values())
+    # One winner per criterion and price case, plus at most one per feed tuple.
+    issues = min(possible, 4 + len(air["prices"]["scenarios"]) + groups)
+    return dict(
+        source="Upper bounds before load, clearance and budget checks. Identical annual inputs can share a job.",
+        requested=dict(evaluations=air["policy"]["search"]["max_evaluations"],
+                       simulations=dist["operation"]["max_simulations"]),
+        service_variants=variants, pooled=possible, feed_groups=groups,
+        distinct_annual_jobs_max=annual_count, issued_models_max=issues,
+        issued_water_trees_max=issues * max(feeds["water"], default=0))
 
 
 def area(space):

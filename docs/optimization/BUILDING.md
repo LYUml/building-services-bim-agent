@@ -32,10 +32,32 @@ own fixture count and the synthetic IES input watts. All are study
 assumptions. The measured model supplies obstacles, room dimensions and
 coordinates. Check north and weather suitability separately.
 
-The route generator limits paths per exit, layouts per assignment and
-layouts per source count. The default decision minimizes worst regret
-within those candidates. To change assumptions, copy the generated inputs
-outside the evidence folder and run the explicit workflow below.
+The office template uses one shortest path per exit and up to two layouts
+per assignment. Supply keeps up to three layouts per feed count. For water
+and power the template keeps every resulting layout on floors with at most
+four rooms, with at most three candidate sources and two layouts per
+assignment. On five- and six-room floors one feed cannot serve every room.
+The study keeps up to 81 layouts for each of the two- and three-feed groups.
+Either way each water or power plane contains at most 162 layouts. A better
+route can exist outside this set.
+
+The input review shows how many layouts survive each limit. Its `limits`
+record gives upper bounds on the unscreened product, annual jobs, issued
+models and hydraulic checks. For example, on the four-room test floor
+the upper bound of 170,772,624 combinations falls to 77,004,048 after
+service checks and 19,251,012 after coordination. The annual upper bound
+of 162 falls to 42 distinct inputs. The engineering checks run on the
+issued models, never once per combination. The reported work counts
+describe one run. A separate native verification repeats the checks.
+
+New profiles use the [smaller decision table](#compare-more-water-and-power-routes).
+Verification regenerates the original sampling and shortlist settings
+of older profiles. The default decision minimizes worst regret within
+the admitted candidates. To change assumptions or use a small route
+budget, copy the generated inputs outside the evidence folder and run
+the explicit workflow below. For the original utility limit, set
+`routing.layouts_per_source_count` to 2 in both `water` and `power`.
+The workflow keeps explicit service limits unchanged.
 
 ## Run from IFC
 

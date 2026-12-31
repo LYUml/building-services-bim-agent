@@ -7,8 +7,9 @@ import pytest
 
 from bsa import building_design_workflow as building, work_area, workspace
 from bsa.building_design_workflow import profile
+from bsa.mep_design import office
 from bsa.model_adapters import ADAPTERS, Host
-from bsa.readback.codec import load_json
+from bsa.readback.codec import dump_json, load_json
 from bsa.readback.model import ArchitecturalPart, Model, Space
 from bsa.service_routes import paths
 from bsa.services_model.discovery import _orientation
@@ -54,6 +55,21 @@ def test_measured_four_room_model_with_nonzero_origin_and_custom_ids(home):
     assert result["room_count"] == 4
     assert result["selected_id"] is None and not result["design_accepted"]
     data = load_json(out / "inputs/profile.json")
+    assert data["schema"] == "bsa.building-profile/3"
+    assert data["coordination"]["method"] == "strict_dominance"
+    limits = result["limits"]
+    assert limits["service_variants"] == dict(air=162, water=1452, power=726)
+    assert limits["distinct_annual_jobs_max"] == 162 and limits["pooled"] == 162 * 1452 * 726
+    assert limits["issued_models_max"] == 35 and limits["issued_water_trees_max"] == 105
+    for name in ("water", "power"):
+        for row in result["routing"][name]:
+            info = row["shortlist"]
+            assert info["requested"]["layouts_per_source_count"] is None
+            assert info["after_assignment_limit"] == info["admitted"] == row["layouts"] == 121
+            assert info["valid_before_shortlists"] > info["admitted"]
+    supply = result["routing"]["air"][0]["shortlist"]
+    assert supply["requested"]["layouts_per_source_count"] == 3
+    assert supply["after_assignment_limit"] == 121 and supply["admitted"] == 9
     observed, estimates = data["observed"], data["assumptions"]
     assert observed["frame"] == "research-office" and observed["measurements"]["complete_space_coverage"]
     assert observed["spaces"][0]["origin_m"] == pytest.approx([-4, 3, .4])
@@ -96,8 +112,41 @@ def test_mcp_preparation_does_not_need_executable_paths(home):
         assert run["routing"] == verified["routing"]
         assert run["room_count"] == 1
         assert run["routing"]["air"][0]["source_counts"] == [1]
+        assert run["limits"] == verified["limits"]
+        assert run["limits"]["distinct_annual_jobs_max"] <= 54
 
     asyncio.run(check())
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_saved_office_scope_and_sampling_are_preserved(home, version):
+    model = home / "room.ifc"
+    write_floor(model, (3.7,), obstacles=False)
+    specs, info, _, _ = profile.compile_inputs(model, "office", first_sampling=version == 1,
+                                                first_shortlist=version == 2)
+    assert info["schema"] == f"bsa.building-profile/{version}"
+    assert "coordination" not in specs["brief"]
+    for name in ("water", "power"):
+        assert specs["brief"][name]["routing"]["layouts_per_source_count"] == 2
+    expected = home / "historical" / "inputs"
+    expected.mkdir(parents=True)
+    for k, v in dict(specs, profile=info).items():
+        dump_json(expected / f"{k}.json", v)
+    _, old, _, _ = profile.prepare(model, "office", expected.parent, True)
+    assert old == info
+    fresh, _, _, _ = profile.compile_inputs(model, "office")
+    assert fresh["air"] == specs["air"] and fresh["annual"] == specs["annual"]
+    assert "layouts_per_source_count" not in fresh["brief"]["power"]["routing"]
+
+
+@pytest.mark.parametrize("rooms", [5, 6])
+def test_office_utility_shortlists_are_bounded_for_larger_floors(rooms):
+    brief = load_json(profile.DEMO / "office-services.json")
+    office.coordinate_utilities(brief, rooms)
+    for name in ("water", "power"):
+        settings = brief[name]["routing"]
+        assert settings["layouts_per_source_count"] == 81
+        paths.check(settings)
 
 
 def test_profile_boundary_and_missing_weather(home):

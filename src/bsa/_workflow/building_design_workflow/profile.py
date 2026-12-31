@@ -57,7 +57,7 @@ def _climate(annual, weather):
     return annual_energy.read_weather(weather, project["weather"], project["calendar_year"])
 
 
-def compile_inputs(model, name, *, epw=None, ies=None, first_sampling=False):
+def compile_inputs(model, name, *, epw=None, ies=None, first_sampling=False, first_shortlist=False):
     if name != office.PROFILE:
         raise ValueError("Unknown building profile. Select office or supply the full design basis")
     weather = intake.source(epw or WEATHER, "EPW")
@@ -70,6 +70,8 @@ def compile_inputs(model, name, *, epw=None, ies=None, first_sampling=False):
     measured = _measure(model)
     watts = lighting.ies_metadata(fixture)["input_watts"]
     specs, estimates = office.configure(templates, measured, watts)
+    if not (first_sampling or first_shortlist):
+        office.coordinate_utilities(specs["brief"], len(measured["spaces"]))
     if not first_sampling:
         settings = specs["optics"]["simulation"]
         settings.update(ambient_bounces=4, verification_bounces=5, ambient_divisions=512,
@@ -86,15 +88,18 @@ def compile_inputs(model, name, *, epw=None, ies=None, first_sampling=False):
                 design_accepted=False, scope=specs["brief"]["source"])
     if not first_sampling:
         info.update(schema="bsa.building-profile/2", optical_sampling=specs["optics"]["simulation"])
+    if "coordination" in specs["brief"]:
+        info.update(schema="bsa.building-profile/3", coordination=specs["brief"]["coordination"])
     return specs, info, weather, fixture
 
 
 def prepare(model, name, root, verify, *, epw=None, ies=None):
     folder = root / "inputs"
     previous = load_json(folder / "profile.json") if verify else {}
-    first_sampling = previous.get("schema") == "bsa.building-profile/1"
-    specs, info, weather, fixture = compile_inputs(model, name, epw=epw, ies=ies,
-                                                   first_sampling=first_sampling)
+    version = previous.get("schema")
+    specs, info, weather, fixture = compile_inputs(
+        model, name, epw=epw, ies=ies, first_sampling=version == "bsa.building-profile/1",
+        first_shortlist=version == "bsa.building-profile/2")
     if not verify:
         folder.mkdir(parents=True, exist_ok=False)
     paths = {k: folder / (k + ".json") for k in specs}
@@ -119,7 +124,7 @@ def preview(root, model, paths, info, receipt, verify):
     """Count real routes before committing to a weather simulation."""
     from bsa import routing_site, service_routes
     from bsa.optimization.receipts import _manifest, _same
-    from . import sites
+    from . import coordination, sites
 
     air, brief = load_json(paths["air"]), load_json(paths["brief"])
     supply = routing_site.build(air["site"], model=model)
@@ -140,12 +145,17 @@ def preview(root, model, paths, info, receipt, verify):
                 layouts=len(routes["layouts"]), failures=site["failures"],
                 source_counts=sorted({len(row["trees"]) for row in routes["layouts"].values()}),
             ))
+            if "coordination" in brief:
+                counts[key][-1]["shortlist"] = coordination.route_counts(routes)
     refs = dict(model_sha256=info["observed"]["sha256"], profile_sha256=file_hash(root / "inputs/profile.json"))
     _same(file_hash(model), refs["model_sha256"], "IFC during route preparation")
     summary = dict(schema="bsa.prepared-building/1", profile=info["profile"], stop="inputs_prepared",
                    selected_id=None, design_accepted=False, room_count=len(supply["rooms"]),
                    routing=counts, basis="inputs/profile.json", bundled_epw=info["bundled_epw"],
                    scope="Input review only. No sizing, annual operation, coordination or ranking.")
+    if "coordination" in brief:
+        summary["limits"] = office.bounds(counts, air, brief, load_json(paths["annual"]),
+                                           load_json(paths["optics"]))
     evidence.record(root / "summary.json", summary, verify)
     data = dict(inputs=refs, artifacts=_manifest(root))
     if verify:
