@@ -230,6 +230,44 @@ Other code retains its normal loader rules. This AST check cannot prove
 the absence of reflective access through computed strings or generated
 code. It is a dependency check, not a Python sandbox.
 
+### Air-system evidence and annual data
+
+Use `bsa.issue_files` for exclusive JSON writes and streaming SHA-256.
+`plant.review_evidence` binds the previously captured files without importing
+the native author. Both original plant interfaces still export the same calls.
+`roomair.hourly_meters` owns the six meter names and validates SQL time
+indices. `roomair.control_checks` compares comfort and unmet hours in both
+rating modes without choosing equipment or running the simulation.
+
+Against `2df14e0f`, runtime membership fell from 245 to 235 and the
+plant cluster from 87 to 77. The 19 runtime groups include the separate
+workflow cluster of 93. The lock retired 77 edges. Fourteen targeted suites
+passed 368 tests with two dedicated-host Revit tests skipped.
+
+### Independent equipment and survey checks
+
+Use `split_system.room_labels` for the three raw IFC names and Unicode
+normalization. Room classification still belongs to `room_scope`.
+`split_system.mounting` evaluates the proposed indoor axis, product data
+and shared-system eligibility. For example, a hypothetical 2.70 m room
+gives a 2,480 mm upper bound for the specified FDXM installation and a
+20 mm shortfall. It remains unverified on site. A full drawing table
+alone cannot justify a different system.
+
+The checks for air components in `scripts/bsa_architecture/air.py` use the
+same closed import traversal as the solver, with separate boundaries.
+The mounting calculation may read the pinned product data. The meter
+reader may use NumPy and the coverage calculation may also use Shapely.
+A dependency allowed for one component cannot be borrowed by another.
+Parent initializers, delayed imports, type references and intermediate
+modules are checked even when the lock matches. Negative fixtures include
+an otherwise permitted engineering detour and a hidden IFC import.
+
+Against `b07252cb`, runtime membership fell from 235 to 232 and the
+plant group from 77 to 74. The remaining groups include indirect paths
+through room validation, routing and revision planning. Eight targeted
+suites passed 180 tests. The 20 architecture tests also passed.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves
@@ -251,17 +289,3 @@ code. It is a dependency check, not a Python sandbox.
   removes within-package edges. Opposite dependencies across different
   files can form a package cycle even if no single file can reach itself.
   Numerical checks, host reopen tests and drawing review remain separate.
-
-### Air-system evidence and annual data
-
-Use `bsa.issue_files` for exclusive JSON writes and streaming SHA-256.
-`plant.review_evidence` binds the previously captured files without importing
-the native author. Both original plant interfaces still export the same calls.
-`roomair.hourly_meters` owns the six meter names and validates SQL time
-indices. `roomair.control_checks` compares comfort and unmet hours in both
-rating modes without choosing equipment or running the simulation.
-
-Against `2df14e0f`, runtime membership fell from 245 to 235 and the
-plant cluster from 87 to 77. The 19 runtime groups include the separate
-workflow cluster of 93. The lock retired 77 edges. Fourteen targeted suites
-passed 368 tests with two dedicated-host Revit tests skipped.

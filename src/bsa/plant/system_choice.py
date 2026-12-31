@@ -3,44 +3,8 @@
 from copy import deepcopy
 import math
 
-
-def screen_height(model, brief, report):
-    """Test the occupied-side mounting only after the route and duty screens."""
-    from bsa.split_system import indoor_height
-
-    devices = {d[0] for d in brief["devices"]}
-    if not devices or not devices <= indoor_height.PRODUCTS:
-        return
-    blocked = []
-    for room in model["zones"]:
-        guid = model["ifc_rooms"][room["id"]]["guid"]
-        evidence = indoor_height.limit(room["h"])
-        if evidence["margin_mm"] < 0:
-            blocked.append(
-                dict(
-                    code="indoor_mounting_height",
-                    guid=guid,
-                    key=room["key"],
-                    products=sorted(devices),
-                    **evidence,
-                )
-            )
-    if not blocked:
-        return
-    report["issues"].extend(blocked)
-    report["next_review"] = (
-        "The indoor unit cannot meet its floor clearance on this axis. "
-        "Check the authorised shared alternative for the same occupied scope."
-    )
-
-
-def allowed(report):
-    """A drafting limit alone never justifies changing the engineering system."""
-    if not report:
-        return False
-    reasons = {i["code"] for i in report["issues"]}
-    physical = {"no_direct_split_axis", "indoor_mounting_height"}
-    return bool(physical & reasons) and reasons <= physical | {"service_sheet_capacity"}
+from bsa.split_system import mounting
+from bsa.split_system.mounting import allowed as allowed, screen_height as screen_height
 
 
 def project(b):
@@ -113,15 +77,13 @@ def bind(scope, report, b):
     for item in report["issues"]:
         if item["code"] != "indoor_mounting_height":
             continue
-        from bsa.split_system import indoor_height
-
         guid = item["guid"]
         devices = {d[0] for d in b["devices"]}
-        evidence = indoor_height.limit(item["room_height_mm"] / 1000)
+        evidence = mounting.limit(item["room_height_mm"] / 1000)
         if (
             guid in heights
             or not devices
-            or not devices <= indoor_height.PRODUCTS
+            or not devices <= mounting.PRODUCTS
             or item["products"] != sorted(devices)
             or item.get("key") != report["rooms"].get(guid, {}).get("key")
             or evidence["margin_mm"] >= 0
@@ -171,13 +133,11 @@ def check(model, units):
         return
     expected = choice["rooms"]
     if constraints := choice.get("height_failures"):
-        from bsa.split_system import indoor_height
-
         actual = {model["ifc_rooms"][z["id"]]["guid"]: z for z in model["zones"]}
         for guid, rule in constraints.items():
             if guid not in actual or any(
                 rule.get(k) != v
-                for k, v in indoor_height.limit(actual[guid]["h"]).items()
+                for k, v in mounting.limit(actual[guid]["h"]).items()
             ):
                 raise ValueError("Changed mounting limit or room height " + guid)
     seen = set()

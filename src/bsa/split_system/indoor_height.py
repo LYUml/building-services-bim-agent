@@ -2,46 +2,20 @@
 
 import math
 
-from . import ifc_ceiling, performance
+from . import ifc_ceiling
+from .product_data import DATA
+from .mounting import (
+    BASE_MM as BASE_MM, BODY_MM as BODY_MM, VOID_MM as VOID_MM,
+    GUIDE as GUIDE, PRODUCTS as PRODUCTS, _mm, limit as limit, maximum_base as maximum_base,
+)
 
 TITLE = "Indoor unit installation height"
-GUIDE = "Daikin FDXM-F9   /   4P550955-1D   /   p. 21"
-PRODUCTS = {"FDXM25F9", "FDXM35F9", "FDXM50F9", "FDXM60F9"}
-BASE_MM = 2500
-BODY_MM = 200
-VOID_MM = 240
 LIMIT = "Heights above room floor in mm. The unit underside must be at least 2500 mm above the floor."
 DATUM = "Axis and envelope base use reopened model coordinates. Centred assumes a 200 mm casing about the air axis."
 BOUND = "The upper limit uses the lower of the air axis and the ceiling less 200 mm. A negative margin rules out this position."
 SENSITIVITY = "The overhead study tests an alternative above the ceiling. The model retains its original room volume and equipment elevations."
 NOTE = "Hold installation. Verify the actual casing, access, supports, drain and clear space on site."
 SCOPE = "The layer test assumes a clear continuous space across the room. It grants no permission to cut or occupy the slab."
-
-
-def _mm(metres):
-    if not math.isfinite(metres):
-        raise ValueError("Invalid indoor elevation")
-    return round(metres * 1000, 4)
-
-
-def maximum_base(axis_mm, height_mm):
-    return min(axis_mm, height_mm - BODY_MM)
-
-
-def limit(room_height):
-    """Necessary condition for every supported FDXM on the current indoor axis."""
-    axis = _mm(room_height - 0.22)
-    bound = maximum_base(axis, _mm(room_height))
-    return dict(
-        room_height_mm=_mm(room_height),
-        axis_mm=axis,
-        upper_bound_mm=bound,
-        minimum_base_mm=BASE_MM,
-        margin_mm=round(bound - BASE_MM, 4),
-        source_sha256=performance.DATA["sources"]["da1"]["sha256"],
-        page=21,
-        field_verified=False,
-    )
 
 
 def _alternative(m, spec, room, screen):
@@ -143,7 +117,7 @@ def study(m, b, rooms, rows, *, system=None, receipt=None):
         source=dict(
             guide=GUIDE,
             page=21,
-            **{k: performance.DATA["sources"]["da1"][k] for k in ("sha256", "url")},
+            **{k: DATA["sources"]["da1"][k] for k in ("sha256", "url")},
         ),
         minimum_base_mm=BASE_MM,
         body_mm=BODY_MM,

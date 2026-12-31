@@ -7,31 +7,11 @@ get_room_name_original and get_room_type. Copyright (c) 2024 Burak Yildiz,
 
 from collections import Counter
 import math
-import unicodedata
 
 from bsa.roomair import capacity, design
 from . import ifc_connections, ifc_voids, storey_choice
 from .sheet_sets import CAPACITY
-
-
-def names(element, rel):
-    """Preserve conflicting source values for the brief to resolve."""
-    reference = rel.get_pset(element, "Pset_SpaceCommon", "Reference")
-    return {
-        k: str(v).strip()
-        for k, v in (
-            ("Pset_SpaceCommon.Reference", reference),
-            ("LongName", element.LongName),
-            ("ObjectType", element.ObjectType),
-        )
-        if v is not None and str(v).strip()
-    }
-
-
-def normal(value):
-    if not isinstance(value, str):
-        return ""
-    return " ".join(unicodedata.normalize("NFC", value).casefold().split())
+from .room_labels import names as names, normal as normal
 
 
 def rules(cfg, kinds):
@@ -278,9 +258,9 @@ def evaluate(model, brief, report):
             "Evaluate a shared system or an alternative permitted service path. Keep every selected room in scope."
         )
     elif not failures and "shared_alternative" in brief:
-        from bsa.plant import system_choice
+        from . import mounting
 
-        system_choice.screen_height(model, brief, report)
+        mounting.screen_height(model, brief, report)
     return report
 
 

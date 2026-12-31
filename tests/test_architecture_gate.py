@@ -313,3 +313,54 @@ class DynamicLoaderTests(unittest.TestCase):
                 self.assertTrue(any("solver boundary" in v for v in budget.check(a, set(a.debt))))
                 outside = scan({"_air/provider.py": code})
                 self.assertFalse(list(budget.check(outside, set(outside.debt))))
+
+
+class AirBoundaries(unittest.TestCase):
+    def test_current_members_exist_and_no_budget_covers_an_escape(self):
+        from scripts.bsa_architecture.air import COMPONENTS
+
+        modules = sources.catalog(sources.files(ROOT, None))
+        for component in COMPONENTS:
+            with self.subTest(component=component.label):
+                self.assertFalse(component.surface - modules.keys())
+                root = component.members[0]
+                paths = {modules[m].path.removeprefix("src/bsa/"): "" for m in component.surface if m != "bsa"}
+                path = modules[root].path.removeprefix("src/bsa/")
+                paths[path] = "def replay():\n    from bsa import domain"
+                paths["_air/domain.py"] = "import ifcopenshell"
+                a = scan(paths)
+                failures = list(budget.check(a, set(a.debt)))
+                self.assertTrue(
+                    any(component.label + " boundary" in f and f"{path}:2 [local]" in f for f in failures),
+                    failures,
+                )
+
+    def test_mounting_cannot_reenter_the_ifc_adapter_via_product_data(self):
+        for path in ("split_system/product_data.py", "split_system/__init__.py"):
+            with self.subTest(path=path):
+                a = scan({
+                    "split_system/__init__.py": "",
+                    "split_system/mounting.py": "from .product_data import DATA",
+                    "split_system/product_data.py": "DATA={}",
+                    path: "from typing import TYPE_CHECKING\nif TYPE_CHECKING: import ifcopenshell",
+                })
+                failures = list(budget.check(a, set(a.debt)))
+                self.assertTrue(any(
+                    "indoor mounting boundary bsa.split_system.mounting -> " in f
+                    and " -> ifcopenshell" in f and path + ":2 [type]" in f
+                    for f in failures
+                ), failures)
+
+    def test_libraries_are_specific_to_the_calculation(self):
+        files = {
+            "_air/air_coverage.py": "import numpy\nfrom shapely import prepare",
+            "roomair/__init__.py": "",
+            "roomair/hourly_meters.py": "from . import coil_steps",
+            "roomair/coil_steps.py": "import numpy as np",
+            "roomair/control_checks.py": "from math import isfinite",
+        }
+        self.assertFalse(list(budget.check(scan(files), set())))
+        for code in ("from shapely import prepare", "import ezdxf", "import importlib as loader"):
+            with self.subTest(code=code):
+                a = scan({**files, "roomair/coil_steps.py": code})
+                self.assertTrue(any("hourly meters boundary" in f for f in budget.check(a, set(a.debt))))

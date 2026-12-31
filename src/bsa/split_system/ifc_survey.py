@@ -517,9 +517,9 @@ def dispatch(operation, model, brief, out, callback, *, shared=None):
             raise ValueError("Separate exhaust requires the shared-air issue path")
     if building is None:
         if shared and report:
-            from bsa.plant import system_choice
+            from . import mounting
 
-            if system_choice.allowed(report):
+            if mounting.allowed(report):
                 source = json.loads(Path(brief).read_text(encoding="utf-8-sig"))
                 if "shared_alternative" in source:
                     if digest(model) != data["ifc_sha256"] or digest(brief) != data["brief_sha256"]:

@@ -11,7 +11,7 @@ import math
 import shapely as sh
 
 from bsa.field import spaces, transfer
-from bsa.split_system.room_scope import normal
+from bsa.split_system.room_labels import normal
 from .program import number
 
 

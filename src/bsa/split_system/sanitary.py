@@ -12,7 +12,7 @@ import shapely as sh
 
 from bsa.field import spaces
 from bsa.roomair import exhaust, program
-from .room_scope import normal
+from .room_labels import normal
 
 NUMBERS = {
     "per_fixture_lps",
