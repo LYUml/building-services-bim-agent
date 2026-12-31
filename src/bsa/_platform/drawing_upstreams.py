@@ -159,7 +159,7 @@ def catalogue():
         source_boundary="bsa_implementation", source_evidence="src/bsa/lighting_audit/runtime.py",
         decision="Maintain a BSA parser of the selected report format and its editable lighting sheet.")
     add("shapely/shapely","dependency","bsa coordination floor-plan","Polygon correspondence, ceiling coverage and engineering service areas","docs/evidence/native-sales-floor.json",
-        source_boundary="external_runtime", source_evidence="src/bsa/_bim/floor_branches.py",
+        source_boundary="external_runtime", source_evidence="src/bsa/_bim/floor_branch_layout.py",
         decision="Pin the polygon kernel used by room correspondence and ceiling coverage.")
     add("mikedh/trimesh","dependency","bsa workflow","Independent planar geometry and sectional audit tools for model-derived drawings","THIRD_PARTY.md",
         source_boundary="external_runtime", source_evidence="src/bsa/_cad/drawing_ifc_sections.py",

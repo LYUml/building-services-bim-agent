@@ -1,11 +1,8 @@
 """Independently reconcile the issued Revit floor with its original native inventory."""
 from collections import Counter
 from math import dist
-from pathlib import Path
 
 from .air_checks import duty_findings
-from .source_refs import file_hash as digest
-from .floor_branches import read
 
 
 def require(value, message):
@@ -149,19 +146,3 @@ def compare(before, after, work):
     require(max(Counter(tags).values())==1,"Duplicate new element mark")
     return dict(original_elements_preserved=len(old),new_elements=len(new),physical_links=sum(map(len,nodes.values()))//2,
                 branches=issued,model_sha256=after["model_sha256"],link_sha256=after["link_sha256"])
-
-
-def check(inventory, reopened, brief, model):
-    saved=read(reopened)
-    model=Path(model).resolve()
-    if saved.get("schema")=="bsa.air-design-observation/1":
-        from .air_design_review import read_case
-        folder=Path(reopened).resolve().parent
-        observation,receipt=read_case(folder)
-        require(saved==observation,"Expected the native design observation in its case directory")
-        saved_path=folder/receipt["model"]
-    else:
-        saved_path=Path(saved["document"])
-    require(saved_path.resolve()==model and digest(model)==saved["model_sha256"],
-            "Readback does not match the selected saved RVT")
-    return compare(read(inventory),saved,read(brief))

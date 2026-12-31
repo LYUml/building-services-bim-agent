@@ -6,6 +6,7 @@ from pathlib import Path
 from pkgutil import iter_modules
 
 from . import workspace
+from .coordination_providers import rooms as rooms, run_provider as run_provider
 
 
 def catalogue():
@@ -114,27 +115,6 @@ def providers():
         if hasattr(provider,'DESCRIPTION') and installed.get_provider(provider.DESCRIPTION['id']) is provider:
             rows.append(dict(**provider.DESCRIPTION,capability=provider.CAPABILITY,payload=provider.PAYLOAD))
     return sorted(rows,key=lambda row:row['id'])
-
-
-def run_provider(request,provider,out,*,runtime=None,disabled=False):
-    from . import modules
-    if not workspace.allowed(request) or not workspace.intake_output(out):
-        raise ValueError('Use a source-bound project module request and a fresh project output')
-    result=modules.run(request,provider,out,runtime=runtime,disabled=disabled)
-    modules.verify_result(Path(out)/'result.json')
-    return result
-
-
-def rooms(request, out, *, upstream=None, deps=None, disabled=()):
-    from . import module_contract
-    request = Path(request).resolve()
-    if not workspace.allowed(request) or not workspace.intake_output(out):
-        raise ValueError('Use a project room request and a fresh project output')
-    cap = module_contract.read_json(request)['capability']
-    providers={'spatial.surface-room-recognition':'moosas.surface-room-recognition', 'spatial.ifc-room-recognition':'moosas.ifc-room-recognition'}
-    if cap not in providers:
-        raise ValueError('Expected a supported MOOSAS recognition request')
-    return run_provider(request,providers[cap],out,runtime={'upstream':upstream,'deps':deps},disabled=providers[cap] in disabled)
 
 
 def configure(sub):

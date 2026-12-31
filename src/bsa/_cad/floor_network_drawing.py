@@ -2,10 +2,7 @@
 import math
 from pathlib import Path
 
-from . import drawing_document, workspace
 from .source_refs import file_hash as digest
-from .floor_branches import read, write
-from .floor_network_check import check
 from .ring_area import projected_area
 
 
@@ -246,31 +243,13 @@ def recipe(native, checked):
                 number="HV-01",reference_length=1000))
 
 
-def run(inventory,reopened,brief,model,out,*,autocad=None):
-    out=Path(out).resolve()
-    if not workspace.intake_output(out):
-        raise ValueError("Expected a new project drawing output")
-    verified=check(inventory,reopened,brief,model)
-    native=read(reopened)
-    spec=recipe(native,verified)
-    out.mkdir(parents=True,exist_ok=False)
-    project=out/"drawing.json"
-    write(project,spec)
-    drawing=drawing_document.run(project,out/"sheet",autocad=autocad)
-    result=dict(model=verified,drawing=drawing,source_readback_sha256=digest(Path(reopened)))
-    if autocad:
-        result["native_sheet_correspondence"]=reconcile(native,verified,spec,out/"sheet/reopened/source-export.dxf")
-    write(out/"floor-sheet.json",result)
-    return result
-
-
 def reconcile(native,verified,spec,reopened_dxf):
     """Measure reopened DWG entities with native Revit IDs and independent arithmetic."""
     from collections import defaultdict
     from decimal import Decimal
     import ezdxf
     from ezdxf import bbox
-    from .floor_network_check import require
+    from .floor_network_audit import require
 
     indexed={r["id"]:r["source"] for r in spec["entities"]}
     actual=defaultdict(list)
