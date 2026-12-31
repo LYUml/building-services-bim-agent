@@ -104,6 +104,7 @@ jobs:
           python -c "import tomllib,subprocess,sys; from pathlib import Path; extras=sorted(tomllib.loads(Path('pyproject.toml').read_text())['project']['optional-dependencies']); subprocess.check_call([sys.executable,'-m','pip','install','-e','.['+','.join(extras)+']'])"
       - run: python -m bsa.codex_setup
       - run: python -m pip check
+        id: dependencies
       - name: Full repository tests with loading preflight and durable records
         run: python -m bsa.check_runner run --all --test-timeout 600 --out runs/full-regression
       - name: Expose bounded failure diagnostics
@@ -135,6 +136,14 @@ jobs:
             runs/full-regression/receipt.json
             runs/full-regression/execution.log
             runs/full-regression/progress.jsonl
+      # The durable runner discovers unittest cases, not pytest functions.
+      - name: Check A3 drawings and optimization against independent fixtures
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: >-
+          python -m pytest -q -W error::pytest.PytestUnraisableExceptionWarning
+          tests/test_a3_register.py tests/test_sheet_proof.py tests/test_model_plan_quality.py
+          tests/test_coordination_book.py tests/test_coordination_sheet_quality.py
+          tests/test_optimization_pareto.py tests/test_optimization_regret.py tests/test_joint_ranking.py
   ifc:
     runs-on: ubuntu-latest
     steps:
