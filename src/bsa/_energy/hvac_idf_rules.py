@@ -12,9 +12,10 @@ from .sizing_humidity import METHOD
 
 def extract(path,bases):
     import openstudio as os
-    loaded=os.Workspace.load(os.path(str(path)))
+    loaded = os.IdfFile.load(os.path(str(path)))
     if loaded.empty():raise ProjectError('saved IDF could not be loaded')
-    w=loaded.get()
+    native = loaded.get()
+    w = os.Workspace(native)
     for obj in w.objects():
         kind=obj.iddObject().name()
         if kind.startswith(('EnergyManagementSystem:','ExternalInterface','PythonPlugin:')) or kind.startswith('ZoneControl:') and kind!='ZoneControl:Thermostat':
@@ -28,9 +29,16 @@ def extract(path,bases):
             f=obj.iddObject().getField(i);v=obj.getString(i)
             if not f.empty():result[f.get().name()]='' if v.empty() else v.get()
         return result
+    def unique(kind, names):
+        if len(names) != len({name.casefold() for name in names}):
+            raise ProjectError('duplicate native identities: ' + kind)
+
     def indexed(kind,key='Name'):
-        rows=[fields(o) for o in objects(kind)];names=[r[key] for r in rows]
-        if len(names)!=len(set(n.casefold() for n in names)):raise ProjectError('duplicate native identities: '+kind)
+        # Workspace can suffix duplicate names, hiding the collision in the saved IDF.
+        if kind in ('Zone', 'SizingPeriod:DesignDay'):
+            unique(kind, [o.nameString() for o in native.getObjectsByType(os.IddObjectType(kind))])
+        rows=[fields(o) for o in objects(kind)]
+        unique(kind, [r[key] for r in rows])
         return {r[key]:r for r in rows}
     def number(value):
         try:v=float(value)
@@ -102,6 +110,13 @@ def run(idf,basis,pack,sources,out):
     projects=extract(files[0],bases)
     checks={z:{day:evaluate(data,p,sources) for day,p in days.items()} for z,days in projects.items()}
     if any(digest(Path(p))!=h for p,h in before.items()) or any((digest(Path(p)) if Path(p).is_file() else None)!=h for p,h in cached.items()):raise ProjectError('native HVAC rule inputs changed')
+    # OpenStudio may enumerate identical objects differently on each load.
+    # Preserve validation order and sort only the two successful reports.
+    def ordered(rows):
+        return {zone: dict(sorted(days.items())) for zone, days in sorted(rows.items())}
+
+    projects = ordered(projects)
+    checks = ordered(checks)
     before.update({p:h for p,h in cached.items() if h is not None})
     result=dict(inputs=before,missing_sources=[p for p,h in cached.items() if h is None],inputs_unchanged=True,zone_design_day_checks=checks,supported_checks_pass=all(c['supported_checks_pass'] for days in checks.values() for c in days.values()),design_accepted=False,regulatory_compliance='not_established',
         scope='Saved supported IDF controls and design-day input limits; entire RH band checked conservatively, winter minimum equals maximum minus daily range; no maintained-state or full HVAC acceptance')

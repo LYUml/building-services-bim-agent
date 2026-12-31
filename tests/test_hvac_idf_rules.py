@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from bsa.cli import digest
 from bsa.energy import build, validate
 from bsa.engine import ProjectError
@@ -30,6 +31,35 @@ class NativeHVACRuleTests(unittest.TestCase):
             self.assertEqual(summer['indoor_dry_bulb']['value'],24)
             self.assertEqual(summer['indoor_relative_humidity']['value'],50)
             self.assertIn(digest(self.idf),summer['indoor_dry_bulb']['source'])
+
+    def test_report_bytes_do_not_depend_on_native_zone_or_design_day_order(self):
+        rows = extract(self.idf, self.bases)
+        reversed_rows = {zone: dict(reversed(days.items())) for zone, days in reversed(rows.items())}
+        bases = ROOT / 'examples/regulations-hk-hvac/zone-bases.json'
+        pack = ROOT / 'regulations/hk/hvac-design-2026.11.08/pack.json'
+        with patch('bsa.hvac_idf_rules.extract', side_effect=(rows, reversed_rows)):
+            for folder in ('first', 'second'):
+                run(self.idf, bases, pack, self.root, self.root / folder)
+        for name in ('bound-design-projects.json', 'hvac-idf-checks.json'):
+            self.assertEqual((self.root / 'first' / name).read_bytes(), (self.root / 'second' / name).read_bytes())
+
+    def test_original_duplicate_zone_and_design_day_names_are_rejected(self):
+        text = self.idf.read_text()
+        for kind, original, duplicate in (
+            ('Zone', 'Zone 2', 'zONE 1'),
+            ('SizingPeriod:DesignDay', 'Synthetic winter', 'SYNTHETIC SUMMER'),
+            ('SizingPeriod:DesignDay', 'Synthetic winter', 'Synthetic summer'),
+        ):
+            with self.subTest(kind=kind, duplicate=duplicate):
+                self.assertIn(original, text)
+                self.idf.write_text(text.replace(original, duplicate))
+                with self.assertRaisesRegex(ProjectError, 'duplicate native identities: ' + kind):
+                    extract(self.idf, self.bases)
+
+    def test_zone_and_design_day_may_share_a_name(self):
+        self.idf.write_text(self.idf.read_text().replace('Synthetic winter', 'Zone 1'))
+        rows = extract(self.idf, self.bases)
+        self.assertEqual(rows['Zone 1']['Zone 1']['load_design_conditions']['season']['value'], 'winter')
 
     def test_missing_zone_and_numeric_override_rejected(self):
         bad=copy.deepcopy(self.bases);del bad['Zone 1']
