@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .source_refs import file_hash as digest
-from .delivery import context
+from .workflow_context import context
 from .project_inputs import ProjectError, local_path
 
 
@@ -116,7 +116,13 @@ def recovery_schedule(rows):
 
 def diagnose(plan, run):
     plan, run = Path(plan).resolve(), Path(run).resolve()
-    source, report, integrity = context(plan, run)
+    summary = task_summary(plan, run, *context(plan, run))
+    return dict(plan_sha256=digest(plan), workflow_sha256=digest(run/'workflow.json'),
+                integrity_pass=True, **summary)
+
+
+def task_summary(plan, run, source, report, integrity):
+    """Build review actions from the same verified records used by the caller."""
     if not integrity['integrity_pass']:
         raise ProjectError('stale execution evidence: ' + '; '.join(integrity['issues']))
     tasks = report['tasks']
@@ -235,8 +241,7 @@ def diagnose(plan, run):
         evidence_sha256=row['module_state']['evidence_sha256'],
         data_requests=row['module_state']['engineering_review_requests'])
         for row in rows if row['module_state'].get('engineering_review_requests')]
-    return dict(plan_sha256=digest(plan), workflow_sha256=digest(run/'workflow.json'),
-                integrity_pass=True, tasks=rows,
+    return dict(tasks=rows,
                 actions=actions, engineering_actions=engineering_actions,
                 recovery_schedule=recovery_schedule(rows),
                 execution_pass=all(t['status'] == 'pass' for t in rows),

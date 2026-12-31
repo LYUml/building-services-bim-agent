@@ -145,7 +145,7 @@ def register(server, host: Session):
     def bsa_checkpoint_workflow(plan: str, out: str, checkpoint: str) -> dict[str, Any]:
         """Save a verified source-bound change checkpoint; never change the original plan or acceptance."""
         with host.lock:
-            return invoke("bsa.changes.access.checkpoint", local(plan), local(out), local(checkpoint))
+            return invoke("bsa.change_access.checkpoint", local(plan), local(out), local(checkpoint))
 
     @server.tool(annotations=READ)
     def bsa_inspect_changes(
@@ -156,7 +156,7 @@ def register(server, host: Session):
     ) -> dict[str, Any]:
         """Inspect source/method/profile impact and eligible numerical reuse; no automatic editing or approval."""
         return invoke(
-            "bsa.changes.access.inspect", local(checkpoint), local(plan), parameter_offset, parameter_limit
+            "bsa.change_access.inspect", local(checkpoint), local(plan), parameter_offset, parameter_limit
         )
 
     @server.tool(annotations=READ)

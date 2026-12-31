@@ -4,108 +4,15 @@ from datetime import datetime,timezone
 import hashlib
 import html
 import json
-import re
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .engine import ProjectError
-from .workflow import validate_plan,verify,plan_documents
+from .project_inputs import ProjectError, pointer, relative_file
+from .workflow_context import context
+from .workflow_verification import verify
 
 
 def fingerprint(requirement):
     return hashlib.sha256(json.dumps(requirement,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
-
-
-def context(plan,root):
-    plan,root=Path(plan).resolve(),Path(root).resolve()
-    source,inputs=validate_plan(plan);inputs.add(plan)
-    report=json.loads((root/'workflow.json').read_text(encoding='utf-8-sig'))
-    from .requirements_binding import verify_report as verify_requirements
-    inputs.update(Path(p) for p in verify_requirements(report,plan))
-    from .workflow import three_phase_rule_bindings,three_phase_model_bindings
-    if report.get('three_phase_source_bindings',[])!=three_phase_rule_bindings(source['tasks']):raise ProjectError('three-phase source bindings differ from plan')
-    if report.get('three_phase_model_bindings',[])!=three_phase_model_bindings(plan.parent,source['tasks']):raise ProjectError('three-phase model bindings differ from plan')
-    if report.get('unresolved_inputs',[])!=source.get('unresolved_inputs',[]):
-        raise ProjectError('run unresolved input register differs from plan')
-    from .workflow_modules import selection_inputs,verify_selection
-    selection=report.get('module_selection')
-    if selection is not None:
-        inputs.update(selection_inputs(source['tasks'],plan.parent,selection))
-        verify_selection(source['tasks'],root,selection,plan.parent,report.get('tasks',{}))
-    if report.get('reuse') is not None:
-        from .source_refs import resolve_reference
-        from .changes.workflow import pins as reuse_pins
-        inputs.update(reuse_pins(resolve_reference(report['reuse']['checkpoint']).parent))
-    if not isinstance(report,dict) or report.get('inputs')!={str(p):digest(p) for p in inputs}:
-        raise ProjectError('run input set/hashes differ from the current source-linked plan')
-    tasks={t['id']:t for t in source['tasks']}
-    if set(report.get('tasks',{}))!=set(tasks):raise ProjectError('run task set differs from plan')
-    for id,task in report['tasks'].items():
-        if task.get('kind')!=tasks[id]['kind'] or task.get('status') not in ('pass','fail','pending'):
-            raise ProjectError('run task metadata differs from plan or has unknown status')
-    kinds={task['kind'] for task in source['tasks']}
-    # These verifiers examine only their corresponding task kind. Import them
-    # only when that kind exists, preserving every check for relevant projects.
-    if 'module_water_rules' in kinds:
-        from .module_water_rules import verify_workflow
-        verify_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'module_electrical_rules' in kinds:
-        from .module_electrical_rules import verify_workflow as verify_electrical_workflow
-        verify_electrical_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'module_electrical_native' in kinds:
-        from .module_electrical_native import verify_workflow as verify_electrical_native_workflow
-        verify_electrical_native_workflow(source['tasks'],root,report['tasks'])
-    if 'spatial_terminal_stubs' in kinds:
-        from .spatial_terminal_stubs import verify_workflow as verify_terminal_stub_workflow
-        verify_terminal_stub_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_terminal_inlets' in kinds:
-        from .spatial_terminal_inlets import verify_workflow as verify_terminal_inlet_workflow
-        verify_terminal_inlet_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_terminal_ifc' in kinds:
-        from .spatial_terminal_ifc import verify_workflow as verify_terminal_ifc_workflow
-        verify_terminal_ifc_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_terminal_coordination' in kinds:
-        from .spatial_terminal_coordination import verify_workflow as verify_terminal_coordination_workflow
-        verify_terminal_coordination_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_terminal_native' in kinds:
-        from .spatial_terminal_native import verify_workflow as verify_spatial_native_workflow
-        verify_spatial_native_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_terminal_drawing' in kinds:
-        from .spatial_terminal_drawing import verify_workflow as verify_terminal_drawing_workflow
-        verify_terminal_drawing_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_terminal_performance' in kinds:
-        from .spatial_terminal_performance import verify_workflow as verify_terminal_performance_workflow
-        verify_terminal_performance_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_air_allocation' in kinds:
-        from .spatial_air_allocation import verify_workflow as verify_air_allocation_workflow
-        verify_air_allocation_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    if 'spatial_air_balance' in kinds:
-        from .spatial_air_balance import verify_workflow as verify_air_balance_workflow
-        verify_air_balance_workflow(source['tasks'],root,plan.parent,report['tasks'])
-    for name,task in tasks.items():
-        if task['kind']=='rectangular_fan_operating_point' and task.get('depends_on') in tasks and tasks[task['depends_on']]['kind']=='module_analysis':
-            if (root/name/'fan.json').is_file() or report['tasks'][name]['status']=='pass':
-                from .module_fan import verify as verify_module_fan
-                fan=verify_module_fan(root/name)
-                if report['tasks'][name]['status']!=('pass' if fan['calculated_checks_pass'] else 'fail'):raise ProjectError('Workflow fan status contradicts retained/replayed result')
-    recorded=report.get('requirements',[])
-    if not isinstance(recorded,list) or len(recorded)!=len(source['requirements']):raise ProjectError('run requirement coverage differs from plan')
-    by_id={r['id']:r for r in recorded}
-    if len(by_id)!=len(recorded) or set(by_id)!={r['id'] for r in source['requirements']}:raise ProjectError('run requirement identities differ from plan')
-    artifacts=report.get('artifact_hashes')
-    if not isinstance(artifacts,dict):raise ProjectError('recorded artifact hashes required')
-    source_rows={r['id']:r for r in plan_documents(plan.parent,source)['passages']}
-    for requirement in source['requirements']:
-        row=by_id[requirement['id']]
-        if any(row.get(key)!=value for key,value in requirement.items()):raise ProjectError('run requirement text/task differs from source plan')
-        if row.get('execution_status')!=report['tasks'][requirement['task']]['status']:raise ProjectError('run execution matrix contradicts task status')
-        locator=json.loads(json.dumps({k:v for k,v in source_rows[requirement['passage']].items() if k not in ('id','text')}))
-        if row.get('source_locator')!=locator:raise ProjectError('run source locator differs from current brief passage')
-        from .workflow import requirement_support
-        if row.get('supporting_evidence',{})!=requirement_support(requirement,report['tasks'],artifacts):
-            raise ProjectError('run supporting evidence differs from declared tasks')
-        expected={name for name in artifacts if name.startswith(requirement['task']+'/')}
-        if set(row.get('evidence',[]))!=expected:raise ProjectError('run requirement artifact inventory differs from task evidence')
-    return source,report,verify(root)
 
 
 def template(plan,root,out):
@@ -121,25 +28,6 @@ def template(plan,root,out):
     out.parent.mkdir(parents=True,exist_ok=True)
     with out.open('x',encoding='utf-8') as stream:stream.write(json.dumps(result,ensure_ascii=False,indent=2))
     return result
-
-
-def relative_file(root,name):
-    if not isinstance(name,str) or not name or Path(name).is_absolute():raise ProjectError('relative evidence path required')
-    path=(root/name).resolve()
-    if not path.is_relative_to(root) or not path.is_file():raise ProjectError('evidence path missing or outside run')
-    return path
-
-
-def pointer(value,path):
-    if not isinstance(path,str) or not path.startswith('/'):raise ProjectError('explicit JSON pointer required')
-    for token in path[1:].split('/'):
-        if re.search(r'~(?![01])',token):raise ProjectError('invalid JSON pointer escape')
-        token=token.replace('~1','/').replace('~0','~')
-        if isinstance(value,list):
-            if re.fullmatch(r'0|[1-9][0-9]*',token) is None:raise ProjectError('invalid JSON array pointer')
-            value=value[int(token)]
-        else:value=value[token]
-    return value
 
 
 def review_agenda(rows,diagnosis):
@@ -171,8 +59,8 @@ def assess(plan,root,review_path):
         context_loaded=True
         recorded_requirements={r['id']:r for r in report['requirements']}
         result['issues'].extend(integrity['issues'])
-        from .workflow_status import diagnose
-        diagnosis=diagnose(plan,root)
+        from .workflow_status import task_summary
+        diagnosis = task_summary(plan, root, source, report, integrity)
         dependency_rows = {r['id']: r for r in diagnosis['tasks']}
         result['engineering_actions']=diagnosis.get('engineering_actions',[])
         review=json.loads(review_path.read_text(encoding='utf-8-sig'))

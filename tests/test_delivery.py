@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,6 +15,26 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class DeliveryReviewTests(unittest.TestCase):
+    def test_reading_workflow_evidence_does_not_load_delivery_or_execution(self):
+        probe = """
+import sys
+sys.path.insert(0, "src")
+from bsa import workflow_context, workflow_status
+assert workflow_status.context is workflow_context.context
+forbidden = {"bsa.delivery", "bsa.workflow", "bsa.workflow_execution", "bsa.workflow_cli"}
+assert forbidden.isdisjoint(sys.modules), forbidden.intersection(sys.modules)
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", probe], check=True, cwd=ROOT)
+        from bsa import air_design_review, delivery, project_inputs
+        from bsa.changes.core import methods
+
+        self.assertIs(air_design_review.pointer, delivery.pointer)
+        self.assertIs(delivery.relative_file, project_inputs.relative_file)
+        self.assertTrue({
+            "src/bsa/_workflow/change_access.py", "src/bsa/_workflow/workflow_context.py",
+            "src/bsa/_platform/project_inputs.py",
+        } <= methods().keys())
+
     def test_remaining_review_agenda_preserves_manual_execution_and_source(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'runs') as folder:
             plan,root,path,review=self.fixture(Path(folder));self.fill(root,review)
@@ -105,7 +127,7 @@ class DeliveryReviewTests(unittest.TestCase):
             request=dict(terminal='T<1>',condition='maximum',code='applicability_review',requested='<script>untrusted()</script> & source',evidence=dict(classification='assumed'))
             diagnosis['tasks'][0]['module_state']=dict(engineering_review_requests=[request])
             diagnosis['engineering_actions']=[dict(task='electrical',status='pending',requirement_ids=['R0'],data_requests=[request],evidence='electrical/calculations.json',evidence_sha256=digest(root/'electrical/calculations.json'))]
-            with patch('bsa.workflow_status.diagnose',return_value=diagnosis):
+            with patch('bsa.workflow_status.task_summary',return_value=diagnosis):
                 out=Path(folder)/'engineering-audit';result=run(plan,root,path,out)
             self.assertTrue(result['review_checks_pass']);self.assertFalse(result['design_accepted'])
             self.assertEqual(result['requirements'][0]['engineering_review_requests'],[request])
@@ -179,6 +201,34 @@ class DeliveryReviewTests(unittest.TestCase):
                        notes='Fixture exercises recorded review consistency; it does not certify an engineering design.',
                        evidence=[dict(artifact=artifact,sha256=digest(root/artifact))],
                        checks=[dict(artifact=artifact,pointer='/calculated_checks_pass',expected=True,basis='Conditional adapter checks requested by source requirement')])
+
+    def test_review_uses_one_context_and_rechecks_evidence_after_diagnosis(self):
+        from unittest.mock import patch
+        from bsa import delivery, workflow_context, workflow_status
+
+        self.assertIs(delivery.context, workflow_context.context)
+        self.assertIs(workflow_status.context, workflow_context.context)
+        with tempfile.TemporaryDirectory(dir=ROOT/'runs') as folder:
+            plan, root, path, review = self.fixture(Path(folder))
+            self.fill(root, review)
+            path.write_text(json.dumps(review))
+            summarize = workflow_status.task_summary
+
+            def altered(*args):
+                summary = summarize(*args)
+                (root / "electrical/calculations.json").write_text("{}")
+                return summary
+
+            with (patch.object(workflow_status, "context", side_effect=AssertionError("reloaded review")),
+                  patch.object(delivery, "context", wraps=workflow_context.context) as read,
+                  patch.object(delivery, "verify", wraps=verify) as final_check,
+                  patch.object(workflow_status, "task_summary", side_effect=altered)):
+                result = assess(plan, root, path)
+            read.assert_called_once_with(plan, root)
+            final_check.assert_called_once_with(root)
+            self.assertFalse(result["source_integrity_pass"])
+            self.assertFalse(result["review_checks_pass"])
+            self.assertEqual(result["status"], "failed")
 
     def test_template_pending_and_complete_scoped_assertions_never_certify_design(self):
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'runs') as folder:

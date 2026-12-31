@@ -8,7 +8,7 @@ from . import workspace
 from .air_checks import duty_findings, finding, finite, status
 from .air_design_paths import PhysicalNetwork
 from .air_design_placement import placement, service_gap
-from .delivery import pointer, relative_file
+from .project_inputs import pointer, relative_file
 from .source_refs import file_hash
 from .model_adapters.revit_receipts import read_case as read_case
 

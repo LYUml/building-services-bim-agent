@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 from bsa import air_design_review as air
 from bsa import workspace
-from bsa.delivery import relative_file
+from bsa.project_inputs import relative_file
 from bsa.source_refs import file_hash
 from bsa.storey_issue import write
 from . import cases

@@ -13,7 +13,8 @@ def pins(checkpoint):
     receipt,*_=core.load(checkpoint)
     return {*(checkpoint/name for name in ['receipt.json',*receipt['artifacts']]),
             resolve_reference(receipt['workflow']),*[ROOT/p for p in core.methods()],
-            *workflow_methods(),ROOT/'src/bsa/_workflow/delivery.py'}
+            *workflow_methods(), ROOT/'src/bsa/_workflow/delivery.py',
+            ROOT/'src/bsa/_workflow/workflow_context.py', ROOT/'src/bsa/_workflow/workflow_status.py'}
 
 
 def prepare(checkpoint,plan):

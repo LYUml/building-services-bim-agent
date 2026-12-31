@@ -22,6 +22,8 @@ def write(path, data):
 def methods():
     files=[*Path(__file__).parent.glob('*.py'),ROOT/'src/bsa/_workflow/source_refs.py',ROOT/'src/bsa/_platform/workspace.py',ROOT/'src/bsa/_platform/doctor.py']
     files.extend(ROOT/'src/bsa/engineering_data'/name for name in ('inputs.py','quantities.py','model.py'))
+    files.extend(ROOT/'src/bsa/_workflow'/name for name in ('change_access.py', 'workflow_context.py'))
+    files.append(ROOT/'src/bsa/_platform/project_inputs.py')
     return {p.relative_to(ROOT).as_posix():file_hash(p) for p in sorted(files)}
 
 

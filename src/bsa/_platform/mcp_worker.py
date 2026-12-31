@@ -88,7 +88,7 @@ OPERATIONS=frozenset('bsa.'+module+'.'+name for module,names in {
     'air_terminal_review':'review',
     'duct_flow_labels':'run',
     'three_phase_drawing':'verify_contacts',
-    'changes.access':'checkpoint inspect',
+    'change_access':'checkpoint inspect',
     'knowledge.cases':'extract inspect verify',
     'knowledge.case_search':'find',
     'knowledge.case_quality':'audit',
