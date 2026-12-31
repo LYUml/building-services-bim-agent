@@ -16,84 +16,23 @@ from bsa.field import spaces
 from bsa.plant import (
     bank_exhaust,
     bank_exhaust_route as route,
-    bank_filter,
     service_clearance,
-    wenta,
 )
 from bsa.roomair import room_use
 
+from .ventilation_duty import (
+    operating_point as operating_point,
+    parameters as parameters,
+)
+from .ventilation_geometry import (
+    opening as opening,
+    openings as openings,
+    point as point,
+    separate as separate,
+    verify_cuts as verify_cuts,
+    wall_parts as wall_parts,
+)
 from . import facade, hood_allowance, installation, sound
-
-
-def parameters(b):
-    cfg = b["split"]["balanced_ventilation"]
-    positive = {
-        "max_pa_m",
-        "minimum_weather_spacing_m",
-        "minimum_discharge_spacing_m",
-        "terminal_spacing_m",
-        "opening_head_m",
-        "opening_margin_m",
-        "clearance_m",
-        "kinematic_viscosity",
-        "roughness_mm",
-        "exit_k",
-    }
-    if (
-        not isinstance(cfg, dict)
-        or cfg.keys() - {"hood_tolerance_m"}
-        != positive
-        | {
-            "source",
-            "basis",
-            "system",
-            "velocity_ms",
-            "fan_reserve_pa",
-            "filter_loading",
-        }
-        or cfg["basis"] not in ("brief", "assumption")
-        or "operating_hours" not in b.get("simulation", {})
-        or "room_program" not in b
-        or "scope" not in b.get("ifc", {})
-        or not all(b["split"].get(k) is True for k in ("all_storeys", "whole_window"))
-        or not isinstance(cfg["system"], dict)
-        or "transfer_pa" in cfg["system"]
-        or not isinstance(cfg["velocity_ms"], dict)
-        or cfg["velocity_ms"].keys() != {"weather", "runout"}
-    ):
-        raise ValueError(
-            "Direct ventilation requires a named IFC floor, schedules, window receivers and sourced fan and wall criteria"
-        )
-    for key in positive:
-        wenta.number(cfg[key], key, positive=True)
-    for key, value in cfg["velocity_ms"].items():
-        wenta.number(value, key, positive=True)
-    wenta.number(cfg["fan_reserve_pa"], "fan reserve")
-    if "hood_tolerance_m" in cfg:
-        wenta.number(cfg["hood_tolerance_m"], "hood tolerance", positive=True)
-    for info in (cfg, cfg["system"], cfg["filter_loading"]):
-        if (
-            not isinstance(info, dict)
-            or not isinstance(info.get("source"), str)
-            or not info["source"].strip()
-            or not info["source"].isprintable()
-            or len(info["source"]) > 180
-        ):
-            raise ValueError("Supply ventilation sources and assumptions")
-    air = dict(
-        cfg,
-        rho=b["loads"]["rho"],
-        free_m=b["limits"]["free_m"],
-        separate_exhaust=dict(system=dict(cfg["system"], transfer_pa=0)),
-    )
-    tolerance = air.get("hood_tolerance_m", 0)
-    air["minimum_weather_spacing_m"] += 2 * tolerance
-    air["minimum_discharge_spacing_m"] += tolerance
-    bank_filter.loading(air)
-    spec = bank_exhaust.requirements(air, balanced=True)
-    if any(f["efficiency"] > 1 or f["size_m"] <= 0 for f in spec["fans"]):
-        raise ValueError("Invalid fan efficiency or casing")
-    return air, spec
 
 
 def entries(m, b):
@@ -125,32 +64,6 @@ def entries(m, b):
     return result
 
 
-def operating_point(entry, duty, fan):
-    """Keep the specified pressure across both fans, including balance loss.
-
-    Loaded pressure includes the same physical balance loss. The annual SQL
-    contains the scheduled clean point only.
-    """
-    if abs(entry["efficiency"] - fan["efficiency"]) > 1e-9:
-        raise ValueError("Fan efficiency differs from simulation")
-    target = entry["fan_pa"]
-    trim = target - duty["required_pa"]
-    margin = duty["margin_pa"] - trim
-    if trim < -1e-7 or margin < -1e-7:
-        raise ValueError("Fan cannot maintain specified pressure and reserve")
-    q = entry["lps"] * 0.001
-    return dict(
-        duty,
-        path_pa=duty["required_pa"],
-        balance_pa=trim,
-        required_pa=target,
-        loaded_pa=duty["loaded_pa"] + trim,
-        margin_pa=margin,
-        clean_w=wenta.power_w(q, target, fan["efficiency"]),
-        loaded_w=wenta.power_w(q, duty["loaded_pa"] + trim, fan["efficiency"]),
-    )
-
-
 def occupied(a, b):
     """Reserve the whole rotated indoor footprint, pipe bundle and outdoor access."""
     cfg = b["split"]
@@ -171,10 +84,6 @@ def occupied(a, b):
     for key, d in {**a["ducts"], **a["services"]["pipes"]}.items():
         edge = sh.LineString([d["start"][:2], d["end"][:2]])
         yield key, edge.buffer((d.get("mm") or d["od_mm"]) / 2000), -math.inf, math.inf
-
-
-def point(circuit, kind):
-    return circuit["network"]["nodes"][circuit["entry"][kind]]["xyz"]
 
 
 def sources(a):
@@ -215,21 +124,6 @@ def acoustic(outdoor, windows, cfg, circuits):
         else "All condensers at nominal cooling plus both fans and hoods in each room. All surveyed storeys. Check ambient levels, directivity and reflections.",
     )
     return result
-
-
-def separate(a, b, air):
-    if (
-        math.dist(point(a, "terminal")[:2], point(b, "terminal")[:2])
-        < air["terminal_spacing_m"]
-    ):
-        return False
-    if (
-        a["entry"]["code"] != b["entry"]["code"]
-        and math.dist(point(a, "hood")[:2], point(b, "hood")[:2])
-        < air["minimum_weather_spacing_m"]
-    ):
-        return False
-    return True
 
 
 def duty_and_clearance(c, fans, air, nearest, cfg):
@@ -304,17 +198,6 @@ def search(options, air, finish):
             f"No coordinated direct ventilation layout / {rejected.most_common(4)}"
         )
     return dict(result, attempts=attempts, examined=nodes, conflicts=dict(rejected))
-
-
-def opening(cut):
-    x, y, z = cut["centre_m"]
-    half = cut["opening_m"] / 2
-    # Carry the cutter 1 mm past each wall face. At a coincident face the
-    # rounded IFC origin can otherwise leave a zero-thickness return in Revit.
-    # The clear width, height and surveyed wall depth remain unchanged.
-    t = cut["depth_m"] / 2 + 0.001
-    w, d = (half, t) if cut["axis"] else (t, half)
-    return z - half, z + half, sh.box(x - w, y - d, x + w, y + d)
 
 
 class NoPair(ValueError):
@@ -533,14 +416,6 @@ def plan(m, b, regions, rows, routes, *, prior=None):
     return design(m, b, a, prior=prior)
 
 
-def openings(c):
-    yield c["cut"]
-    if "partition" in c:
-        yield c["partition"]
-    if c["entry"].get("sanitary"):
-        yield c["entry"]["transfer"]
-
-
 def install(m, b, a, proposal):
     from . import outdoor_retention
 
@@ -559,19 +434,6 @@ def install(m, b, a, proposal):
     level = a["levels"][0]
     level["air_openings"] = cuts
     installation.cut_clearances(level, [opening(cut) for cut in cuts])
-
-
-def verify_cuts(cuts, measured):
-    if {c.get("probe", c["duct"]) for c in cuts} != measured.keys() or len(cuts) != len(
-        measured
-    ):
-        raise ValueError("Missing or repeated ventilation penetration")
-    for c in cuts:
-        w, d = c["opening_m"], c["depth_m"]
-        expected = [w, w, 0, d, d, d, d, 0, 0, 0, 0]
-        r = measured[c.get("probe", c["duct"])]
-        if len(r) != 11 or not math.dist(r, expected) < 0.0002:
-            raise ValueError("Ventilation opening probes " + c["duct"])
 
 
 def replay(m, b, a, receipt):
@@ -708,41 +570,3 @@ def annual(vent, data):
         **hood_allowance.summary(vent["noise"]),
         field_verified=False,
     )
-
-
-def wall_parts(objects, cuts):
-    """Remove only the measured clear spans from their identified host walls."""
-    for obj in objects:
-        openings = [
-            opening(c)
-            for c in cuts
-            if obj["kind"] == "WALL"
-            and c["wall"] == obj["id"]
-            and c["guid"] == obj.get("guid")
-        ]
-        if not openings:
-            yield obj
-            continue
-        start = obj["z"]
-        end = start + obj["h"]
-        heights = sorted(
-            {
-                start,
-                end,
-                *(
-                    h
-                    for bottom, top, _ in openings
-                    for h in (bottom, top)
-                    if start < h < end
-                ),
-            }
-        )
-        for low, high in zip(heights, heights[1:]):
-            middle = (low + high) / 2
-            solid = obj["p"]
-            for z0, z1, cut in openings:
-                if z0 < middle < z1:
-                    solid = solid.difference(cut)
-            for part in sh.get_parts(solid):
-                if part.area > 1e-9:
-                    yield dict(obj, p=part, z=low, h=high - low)

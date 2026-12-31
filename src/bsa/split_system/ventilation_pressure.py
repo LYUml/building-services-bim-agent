@@ -5,44 +5,30 @@ from copy import deepcopy
 import math
 
 from bsa.plant import wenta
-from . import hood_allowance
-
-
-def validate(b):
-    policy = b["control_study"]["ventilation_pressure"]
-    if (
-        "balanced_ventilation" not in b["split"]
-        or not isinstance(policy, dict)
-        or set(policy) != {"source", "basis", "minimum_pa", "trim_pa", "step_pa"}
-        or policy["basis"] not in ("assumption", "project")
-        or not isinstance(policy["source"], str)
-        or not policy["source"].strip()
-        or len(policy["source"]) > 124
-        or not policy["source"].isascii()
-        or not policy["source"].isprintable()
-    ):
-        raise ValueError("Specify pressure control authority and dedicated ventilation")
-    for field in ("minimum_pa", "trim_pa", "step_pa"):
-        wenta.number(policy[field], field, positive=True)
-    if policy["step_pa"] < 0.01:
-        raise ValueError("Check fan pressure resolution")
+from . import hood_allowance, ventilation_duty
+from .ventilation_duty import validate_pressure as validate
 
 
 def limits(vent, policy, protected):
     """Group sanitary branches with their donor. Allow the full hood travel first."""
-    tol = vent["noise"].get("hood_allowance", {}).get("travel_m", 0)
+    tol = wenta.number(
+        vent["noise"].get("hood_allowance", {}).get("travel_m", 0), "hood travel"
+    )
     grouped = defaultdict(dict)
     for mark, route in sorted(vent["circuits"].items()):
         entry = route["entry"]
         duty = route["duty"]
-        extra = hood_allowance.spool(route, tol)["maximum_extra_pa"] if tol else 0
+        wenta.number(entry["lps"], "fan flow", positive=True)
+        pressure = wenta.number(entry["fan_pa"], "fan pressure", positive=True)
         path = wenta.number(duty["path_pa"], "fan path", positive=True)
         if (
-            abs(path + duty["balance_pa"] - entry["fan_pa"]) > 1e-6
-            or duty["margin_pa"] < -1e-7
+            not ventilation_duty.valid_margin(duty["balance_pa"])
+            or not ventilation_duty.valid_margin(duty["margin_pa"])
+            or abs(path + duty["balance_pa"] - pressure) > 1e-6
         ):
             raise ValueError("Unverified fan path " + mark)
-        grouped[entry["zone"]][mark] = path + extra
+        extra = hood_allowance.spool(route, tol)["maximum_extra_pa"] if tol else 0
+        grouped[entry["zone"]][mark] = path + wenta.number(extra, "spool loss")
     result = {}
     for key, costs in grouped.items():
         runs = [vent["circuits"][k]["entry"] for k in costs]
@@ -77,11 +63,10 @@ def limits(vent, policy, protected):
 def reprice(vent, b, targets):
     """Re-evaluate the same paths and fans. Never move an opening to save fan power."""
     from bsa.plant import bank_exhaust
-    from . import outdoor_air
 
     if not targets:
         return vent
-    air, spec = outdoor_air.parameters(b)
+    air, spec = ventilation_duty.parameters(b)
     fans = {f["id"]: f for f in spec["fans"]}
     policy = b["control_study"]["ventilation_pressure"]
     options = limits(vent, policy, set())
@@ -101,7 +86,7 @@ def reprice(vent, b, targets):
         entry["fan_pa"] = targets[zone]
         fan = fans[route["duty"]["fan"]]
         duty = bank_exhaust.evaluate(entry, route["network"], air, fan)
-        route["duty"] = outdoor_air.operating_point(entry, duty, fan)
+        route["duty"] = ventilation_duty.operating_point(entry, duty, fan)
     allowance = result["noise"].get("hood_allowance")
     if allowance:
         allowance["spools"] = {

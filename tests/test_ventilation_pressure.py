@@ -81,6 +81,10 @@ def test_pressure_needs_authority(field, bad):
     "where,key,value",
     [
         ("entry", "lps", 0),
+        ("entry", "lps", float("nan")),
+        ("duty", "margin_pa", float("nan")),
+        ("duty", "balance_pa", float("nan")),
+        ("network", "gradient", float("inf")),
         ("entry", "fan_pa", 120),
         ("duty", "margin_pa", -0.1),
         ("duty", "path_pa", 41),
@@ -88,7 +92,10 @@ def test_pressure_needs_authority(field, bad):
 )
 def test_inconsistent_donor_rejected(where, key, value):
     layout = plan()
-    layout["circuits"]["WC"][where][key] = value
+    record = layout["circuits"]["WC"][where]
+    if where == "network":
+        record = record["ducts"]["DH"]
+    record[key] = value
     with pytest.raises(ValueError):
         reset.limits(layout, brief()["control_study"]["ventilation_pressure"], set())
 

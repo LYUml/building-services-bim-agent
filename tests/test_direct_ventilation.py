@@ -8,7 +8,7 @@ import pytest
 import shapely as sh
 
 from bsa.plant import bank_exhaust, bank_exhaust_route
-from bsa.split_system import outdoor_air as vent, outdoor_sheets
+from bsa.split_system import outdoor_air as vent, outdoor_sheets, ventilation_pressure
 
 EXAMPLE = (
     Path(__file__).resolve().parents[1]
@@ -31,25 +31,60 @@ def brief():
     )
 
 
+def direct_branch(air, spec, code):
+    e = dict(
+        code=code,
+        terminal="V" + code + "004",
+        hood="OA4" if code == "S" else "EA4",
+        fan="Fan4",
+        balanced=True,
+        zone="Z004",
+        lps=42,
+        fan_pa=100,
+        efficiency=0.5,
+    )
+    cut = dict(axis=0, centre_m=[0, 2 if code == "S" else 5, 2.36])
+    fan = spec["fans"][0]
+    net = bank_exhaust_route.geometry(e, cut, -1, 0.15, spec, fan, 1.8, 160, air)
+    return e, cut, fan, net
+
+
+def test_fan_pressure_reprices_the_same_pair_without_editing_the_issued_routes():
+    b = brief()
+    policy = dict(source="Test", basis="assumption", minimum_pa=75, trim_pa=2, step_pa=1)
+    b["control_study"] = dict(ventilation_pressure=policy)
+    air, spec = vent.parameters(b)
+    plan = dict(circuits={}, noise={})
+    for code in ("S", "X"):
+        e, cut, fan, net = direct_branch(air, spec, code)
+        point = vent.operating_point(e, bank_exhaust.evaluate(e, net, air, fan), fan)
+        plan["circuits"][code] = dict(cut=cut, entry=e, network=net, duty=point)
+    before = deepcopy(plan)
+    proposed = ventilation_pressure.limits(plan, policy, set())["Z004"]["proposed_pa"]
+    assert proposed == 89
+    for bad in (88, 90):
+        with pytest.raises(ValueError, match="index path"):
+            ventilation_pressure.reprice(plan, b, dict(Z004=bad))
+    result = ventilation_pressure.reprice(plan, b, dict(Z004=proposed))
+    for key, route in result["circuits"].items():
+        original = before["circuits"][key]
+        assert route["network"] == original["network"]
+        assert route["cut"] == original["cut"]
+        assert route["entry"] == dict(original["entry"], fan_pa=89)
+        duty = route["duty"]
+        assert duty["clean_w"] == pytest.approx(42 / 1000 * 89 / 0.5)
+        assert duty["loaded_w"] == pytest.approx(42 / 1000 * 109 / 0.5)
+        assert duty["margin_pa"] == pytest.approx(original["duty"]["margin_pa"] + 11)
+    assert plan == before
+
+
 def test_direct_route_is_not_a_sanitary_transfer():
     air, spec = vent.parameters(brief())
     assert spec["transfer_pa"] == 0
     with pytest.raises(ValueError):
         bank_exhaust.requirements(air)
     for code in ("S", "X"):
-        e = dict(
-            code=code,
-            terminal="V" + code + "004",
-            hood="OA4" if code == "S" else "EA4",
-            fan="Fan4",
-            balanced=True,
-            lps=42,
-            fan_pa=100,
-            efficiency=0.5,
-        )
-        cut = dict(axis=0, centre_m=[0, 2, 2.36])
-        fan = spec["fans"][0]
-        net = bank_exhaust_route.geometry(e, cut, -1, 0.15, spec, fan, 1.8, 160, air)
+        e, _, fan, net = direct_branch(air, spec, code)
         label = net["nodes"][e["terminal"]]["selection"]
         assert label == ("Outdoor supply" if code == "S" else "Room exhaust")
         path = bank_exhaust.evaluate(e, net, air, fan)

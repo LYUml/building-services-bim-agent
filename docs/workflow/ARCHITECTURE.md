@@ -487,6 +487,22 @@ extract. In the isolation test the OMNI8 rating at 226.5 cfm is interpolated
 between 209 and 244 cfm. Noise uses the next published upper bound.
 The test also rejects 280 cfm, above the 279 cfm upper limit.
 
+## Direct ventilation
+
+`plant.ventilation_inputs` checks fan and filter declarations.
+`split_system.ventilation_duty` computes both the clean operating point
+and the margin at the specified dirty-filter resistance using the same
+balance loss. Both run with the standard library. Wall cuts and spacing
+belong to `split_system.ventilation_geometry` (Shapely).
+`sanitary_inputs` checks the separate transfer assumptions.
+
+At fixed flow, `ventilation_pressure.reprice` recomputes the selected
+fans on a copy of the issued routes. Its regression case retains both
+openings and 42 L/s per path. Each clean fan falls from 8.4 W at 100 Pa
+to 7.476 W at 89 Pa with 50% efficiency. Non-finite flow, pressure
+margin or balance loss invalidates the decision. This example checks
+the calculation only. Comfort and annual criteria still apply.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

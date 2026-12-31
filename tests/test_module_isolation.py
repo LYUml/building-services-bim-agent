@@ -59,6 +59,28 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_ventilation_point_needs_no_geometry_or_annual_solver(self):
+        duty = isolated(
+            """
+            from bsa.split_system.ventilation_duty import operating_point
+
+            result = operating_point(
+                dict(lps=42, efficiency=0.5, fan_pa=100),
+                dict(required_pa=87, loaded_pa=107, margin_pa=20),
+                dict(efficiency=0.5),
+            )
+            """,
+            {
+                "split_system", "split_system.ventilation_duty",
+                "plant", "plant.ventilation_inputs", "plant.wenta",
+            },
+            stdlib=True,
+        )
+        self.assertEqual(duty["balance_pa"], 13)
+        self.assertEqual(duty["margin_pa"], 7)
+        self.assertAlmostEqual(duty["clean_w"], 8.4)
+        self.assertAlmostEqual(duty["loaded_w"], 10.08)
+
     def test_terminal_interpolation_without_the_fan_solver_or_ifc(self):
         duty = isolated(
             """

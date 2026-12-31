@@ -93,6 +93,15 @@ COMPONENTS = (
         ("bsa.plant.bank_history", "bsa.roomair.hourly_meters", "bsa.roomair.simulation_time"),
         ("numpy",),
     ),
+    Boundary(
+        "ventilation duty",
+        (
+            "bsa.split_system.ventilation_duty",
+            "bsa.plant.ventilation_inputs",
+            "bsa.plant.wenta",
+        ),
+    ),
+    Boundary("ventilation geometry", ("bsa.split_system.ventilation_geometry",), ("shapely",)),
     Boundary("wind exposure", ("bsa.plant.wind_exposure",), ("numpy",)),
     Boundary("intake checks", ("bsa.plant.intake_checks", "bsa.plant.wind_exposure"), ("numpy",)),
     Boundary("air coverage", ("bsa.air_coverage",), ("numpy", "shapely")),

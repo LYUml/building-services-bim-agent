@@ -6,6 +6,7 @@ import shapely as sh
 
 from bsa.plant import bank_exhaust, bank_exhaust_route as route
 from .sanitary import walls
+from .ventilation_geometry import opening
 
 
 def external(record):
@@ -110,8 +111,6 @@ def enumerate_cuts(entry, study, scope, scene, lookup, air, spec, refine):
 
 
 def clear_exit(cut, scene, gap):
-    from .outdoor_air import opening
-
     low, high, outline = opening(cut)
     return not any(
         t["category"] != "area"

@@ -16,6 +16,7 @@ from scipy.spatial.distance import cdist
 
 from bsa.plant import service_clearance
 from . import hood_allowance, sound
+from .ventilation_geometry import point, separate
 
 
 def reference(prior):
@@ -141,8 +142,6 @@ def loads(groups, plant, nearest, cfg):
 
 def conflicts(groups, air):
     """Compress complete mutually excluded rectangles across two one-of-N groups."""
-    from .outdoor_air import point
-
     def positions(v, key):
         return np.asarray([point(c, key)[:2] for c, _ in v])
 
@@ -169,8 +168,6 @@ def conflicts(groups, air):
 
 def obstruction(prior, key, groups, air):
     """Explain an unavailable retained station without claiming continuous infeasibility."""
-    from .outdoor_air import point
-
     old = prior[key]
     candidates = [c for c, _ in groups[key] if plan_layout(c) == old["layout"]]
     if not candidates:
@@ -198,8 +195,6 @@ def obstruction(prior, key, groups, air):
                     examined=len(values),
                 )
     if c["entry"]["code"] == "X":
-        from .outdoor_air import separate
-
         intake = "VS" + c["entry"]["zone"][1:]
         if intake in groups:
             eligible = [p for p, _ in groups[intake] if separate(c, p, air)]
@@ -224,8 +219,6 @@ def solve(
     groups, prior, initial, air, plant, nearest, cfg, finish, *, limit_length=False
 ):
     """Minimise same-duty edits, then all edits, then duct length, skin and peak sound."""
-    from .outdoor_air import separate
-
     groups = dict(sorted(groups.items()))
     before = summary(prior, initial)
     cap = 10 ** (

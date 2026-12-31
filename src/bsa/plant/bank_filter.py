@@ -6,32 +6,7 @@ not predict a fixed-speed operating point or validate actual control response.
 
 import math
 
-from . import wenta
-
-
-def loading(air):
-    if "filter_loading" not in air:
-        return dict(S=0, E=0)
-    test = air["filter_loading"]
-    if (
-        not isinstance(test, dict)
-        or set(test) != {"basis", "source", "control", "added_pa"}
-        or test["basis"] not in ("brief", "assumption", "catalogue")
-        or not isinstance(test["source"], str)
-        or not test["source"].strip()
-        or test["control"] != "constant_volume"
-        or not isinstance(test["added_pa"], dict)
-        or set(test["added_pa"]) != {"S", "E"}
-    ):
-        raise ValueError(
-            "Identify the constant-volume control basis and filter increments on both fans"
-        )
-    values = {
-        k: wenta.number(test["added_pa"][k], "filter pressure " + k) for k in "SE"
-    }
-    if not any(values.values()):
-        raise ValueError("Specify a positive filter pressure increase")
-    return values
+from .ventilation_inputs import filter_loading as loading
 
 
 def verify(net, config, sides, limits, initial, clean, solve, rate):
