@@ -288,6 +288,23 @@ circuits in a single room reproduced the same service allocation and
 aggregate thermal inputs. The focused suites passed 499 tests including
 the public Swiss survey cases. They did not start a new annual simulation.
 
+### Gravity branches and service envelopes
+
+`plant.drain_hydraulics` owns the study gradient and SI half-full
+Manning calculation. Both the split equipment check and the reopened
+port inventory consume these values. `plant.service_clearance` measures
+the diffuser, duct and unit extents, checks installed spacing and tests
+proposals against occupied space. `plant.gravity_branch` selects outlets,
+reserves receiver access and checks the design load against the annual
+peak. These calculations run without a drawing, a Revit inventory or a
+simulation. The existing `bank_drain`, `bank_space`, `bank_dx` and
+`condensate` entry points still expose the same functions.
+
+From `5e3be5db`, the plant group shrank from 63 to 48 files.
+Two smaller loops became separate, leaving 22 runtime groups in
+217 files. The lock retired 40 entries. The controlled DX and drain
+fixtures reproduced byte-identical result dictionaries in sorted JSON.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

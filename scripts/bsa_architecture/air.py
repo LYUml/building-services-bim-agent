@@ -16,6 +16,17 @@ COMPONENTS = (
     Boundary("indoor mounting", ("bsa.split_system.mounting", "bsa.split_system.product_data")),
     Boundary("room labels", ("bsa.split_system.room_labels",)),
     Boundary("service topology", ("bsa.plant.service_topology",)),
+    Boundary("drain hydraulics", ("bsa.plant.drain_hydraulics",)),
+    Boundary("service clearance", ("bsa.plant.service_clearance",), ("shapely",)),
+    Boundary(
+        "gravity branch",
+        (
+            "bsa.plant.gravity_branch",
+            "bsa.plant.drain_hydraulics",
+            "bsa.plant.service_clearance",
+        ),
+        ("shapely",),
+    ),
     Boundary("control checks", ("bsa.roomair.control_checks",)),
     Boundary("hourly meters", ("bsa.roomair.hourly_meters", "bsa.roomair.coil_steps"), ("numpy",)),
     Boundary("air coverage", ("bsa.air_coverage",), ("numpy", "shapely")),

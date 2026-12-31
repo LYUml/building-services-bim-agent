@@ -62,6 +62,34 @@ def test_invalid_drain_assumptions(field, value):
         drain.routes([bank()], b, [])
 
 
+def test_design_and_readback_share_a_standalone_gravity_screen():
+    from bsa.plant import condensate, drain_hydraulics, gravity_branch
+
+    assert drain.routes is gravity_branch.routes
+    assert condensate.half_full_lph is drain_hydraulics.half_full_lph
+    cfg = task()["shared_air"]["condensate"]
+    cfg["grade"] = drain_hydraulics.MIN_GRADE
+    check = gravity_branch.capacity(30, 2_500_000, cfg, 1, 0.01, 20)
+    assert check["duty_lph"] == pytest.approx(43.2)
+    assert check["half_full_lph"] == pytest.approx(212.58112 / math.sqrt(2))
+    with pytest.raises(ValueError):
+        gravity_branch.capacity(30, 2_500_000, cfg, 1, 0.0099, 20)
+
+
+def test_proposal_respects_owner_and_exact_clearance_in_three_dimensions():
+    from bsa.plant import bank_dx, bank_space, service_clearance
+
+    assert bank_dx.blocked is service_clearance.blocked
+    assert bank_space.solids is service_clearance.solids
+    existing = list(service_clearance.solids(bank()["network"]))
+    owner, outline, bottom, top = existing[0]
+    wall = ("wall", outline, bottom, top)
+    part = (outline, top + 0.125, top + 0.25)
+    assert service_clearance.blocked([part], [wall], 0.125, owner) is None
+    assert service_clearance.blocked([part], existing, 0.126, owner) is None
+    assert service_clearance.blocked([part], [*existing, wall], 0.126, owner) == "wall"
+
+
 def test_obstruction_changes_outlet_face_and_reserves_service_space():
     b = task()
     high = ("Lintel", sh.box(-1, 1.1, 1, 1.4), 6, 7)

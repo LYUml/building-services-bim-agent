@@ -5,7 +5,7 @@ import math
 
 import shapely as sh
 
-from . import bank_space, bank_exhaust, pressure
+from . import bank_exhaust, pressure, service_clearance
 
 
 def candidates(room, wall, scene, spec, air, mm, *, refine=False):
@@ -149,7 +149,7 @@ def geometry(entry, cut, sign, face, spec, fan, offset, mm, air):
 
 
 def solids(circuit, spec, *, hood_travel=0):
-    for mark, p, z, h in bank_space.solids(circuit["network"]):
+    for mark, p, z, h in service_clearance.solids(circuit["network"]):
         if mark == circuit["entry"]["fan"]:
             p = p.buffer(spec["access_m"], join_style="mitre")
         if hood_travel and mark in (
@@ -275,8 +275,6 @@ def hoods(circuits):
 
 def arrange(choices, banks, study, air, finish):
     """Prefer shorter air paths, but retain access, sound and drainage feasibility."""
-    from . import bank_dx
-
     spec = air["separate_exhaust"]["system"]
     current = {
         key: v
@@ -284,7 +282,7 @@ def arrange(choices, banks, study, air, finish):
         for key, v in bank["network"]["nodes"].items()
         if v["kind"] == "hood"
     }
-    parts = [c for bank in banks for c in bank_space.solids(bank["network"])]
+    parts = [c for bank in banks for c in service_clearance.solids(bank["network"])]
     rejected = Counter()
     gap = air["clearance_m"]
 
@@ -297,7 +295,7 @@ def arrange(choices, banks, study, air, finish):
                 and math.dist(pos[:2], v["xyz"][:2]) < air["minimum_weather_spacing_m"]
             ):
                 return "Intake to exhaust separation " + k
-        return bank_dx.blocked([s[1:] for s in shapes], base, gap, None)
+        return service_clearance.blocked([s[1:] for s in shapes], base, gap, None)
 
     keep = {}
     for tag, proposals in choices.items():

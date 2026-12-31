@@ -14,7 +14,7 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 from scipy.spatial.distance import cdist
 
-from bsa.plant import bank_dx
+from bsa.plant import service_clearance
 from . import hood_allowance, sound
 
 
@@ -311,7 +311,7 @@ def solve(
         for i, j in combinations(selected, 2):
             a, parts = pairs[i]
             b, other = pairs[j]
-            if not separate(a, b, air) or bank_dx.blocked(
+            if not separate(a, b, air) or service_clearance.blocked(
                 [s[1:] for s in parts], other, air["clearance_m"], None
             ):
                 constraint([i, j])

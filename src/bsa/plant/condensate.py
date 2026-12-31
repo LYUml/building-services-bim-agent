@@ -4,10 +4,8 @@ import math
 import re
 from collections import defaultdict
 
+from .drain_hydraulics import MIN_GRADE as MIN_GRADE, half_full_lph as half_full_lph
 
-# The same design screen as split_system.performance.drainage. The name locates
-# candidates, not the design duty or the presence of a sanitary connection.
-MIN_GRADE = 0.01
 _NAME = re.compile(
     r"(?:(?:SS|CD)\s+)?(?:"
     r"(?:Gravity\s+)?Condensate(?:\s+Drain)?|(?:重力)?冷凝水"
@@ -15,24 +13,6 @@ _NAME = re.compile(
     re.IGNORECASE,
 )
 _ABBREVIATION = re.compile(r"CD(?:\s*\d+)?", re.IGNORECASE)
-
-
-def half_full_lph(bore_m, slope, manning_n):
-    """Uniform half-full circular run, SI Manning coefficient. Excludes fittings."""
-    if not all(
-        type(x) in (int, float) and math.isfinite(x) and x > 0
-        for x in (bore_m, slope, manning_n)
-    ):
-        raise ValueError("Invalid bore, slope or roughness")
-    return (
-        math.pi
-        * bore_m**2
-        / 8
-        * (bore_m / 4) ** (2 / 3)
-        * math.sqrt(slope)
-        / manning_n
-        * 3600000
-    )
 
 
 def inspect(owners, ports, pairs, warnings):

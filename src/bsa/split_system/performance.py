@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import math
 import numpy as np
 from scipy.optimize import brentq
-from bsa.plant.condensate import half_full_lph
+from bsa.plant.drain_hydraulics import MIN_GRADE, half_full_lph
 from . import terminals
 from .product_data import DATA as DATA, LOW as LOW
 
@@ -142,7 +142,7 @@ def refrigerant(prod, liquid, gas, rise):
 def drainage(plan_m, drop, latent, b):
     """Uniform half-full circular gravity run. The pump discharge is a separate check."""
     s = b["split"]
-    if not (plan_m > 0 and drop > 0 and drop / plan_m >= 0.01 - 1e-8 and latent > 0):
+    if not (plan_m > 0 and drop > 0 and drop / plan_m >= MIN_GRADE - 1e-8 and latent > 0):
         raise ValueError("Condensate gradient or duty")
     bore = s["drain_bore_mm"] * 0.001
     if not 0.02 <= bore < 0.026 or not 0.007 <= s["manning_n"] <= 0.03:

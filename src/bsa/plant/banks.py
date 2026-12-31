@@ -224,7 +224,7 @@ def rank(banks):
 
 def coordinate(groups, air, *, check_services=None):
     """Retry feasible whole networks when local choices conflict across the floor."""
-    from .bank_space import check_spacing
+    from .service_clearance import check_spacing
     from .interference import planned
 
     def verify(banks):
@@ -288,9 +288,9 @@ def coordinated_services(model, b, scene, air, *, route_choices=None):
     """Use the same service and access checks for layout and resizing."""
     services = None
     if "condensate" in air or "heat_rejection" in air or "separate_exhaust" in air:
-        from . import bank_drain, bank_dx, bank_exhaust_route
+        from . import bank_dx, bank_exhaust_route, gravity_branch
 
-        obstacles = bank_drain.architecture(model)
+        obstacles = gravity_branch.architecture(model)
         site = bank_dx.site(model, air) if "heat_rejection" in air else None
         separate = (
             (
@@ -312,7 +312,7 @@ def coordinated_services(model, b, scene, air, *, route_choices=None):
                             candidate, b, blocked, site, separate=supplement
                         )
                     if "condensate" in air:
-                        return dict(condensate=bank_drain.routes(candidate, b, blocked))
+                        return dict(condensate=gravity_branch.routes(candidate, b, blocked))
                     return {}
 
                 return bank_exhaust_route.arrange(
@@ -324,7 +324,7 @@ def coordinated_services(model, b, scene, air, *, route_choices=None):
                 )
             if site:
                 return bank_dx.routes(candidate, b, obstacles, site)
-            return dict(condensate=bank_drain.routes(candidate, b, obstacles))
+            return dict(condensate=gravity_branch.routes(candidate, b, obstacles))
 
     return services
 

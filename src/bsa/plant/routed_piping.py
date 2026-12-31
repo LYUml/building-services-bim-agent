@@ -4,7 +4,7 @@ import math
 import re
 
 from bsa.split_system import audit
-from . import bank_drain, condensate, drain_duties
+from . import drain_hydraulics, drain_duties, gravity_branch
 from .routed_air import fields, identity, vector
 from .wenta import number
 
@@ -70,7 +70,7 @@ def validate(tag, kind, group):
             "cooling_kw_th",
         ):
             number(group[key], key, positive=True)
-        if not condensate.MIN_GRADE <= group["grade"] < 1:
+        if not drain_hydraulics.MIN_GRADE <= group["grade"] < 1:
             raise ValueError("Check gravity design slope at " + tag)
         if not 0.007 <= group["manning_n"] <= 0.03:
             raise ValueError("Check drain roughness at " + tag)
@@ -115,7 +115,7 @@ def port(n, p, line):
 
 def capacity(g, pipe):
     a, b = pipe["start"], pipe["end"]
-    return bank_drain.capacity(
+    return gravity_branch.capacity(
         g["cooling_kw_th"],
         g["latent_j_kg"],
         g,

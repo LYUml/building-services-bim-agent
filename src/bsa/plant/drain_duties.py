@@ -4,7 +4,7 @@ from collections import Counter
 import math
 import re
 
-from . import condensate, continuity, wenta
+from . import drain_hydraulics, continuity, wenta
 from ._drain_fields import DRAIN_SCHEDULE
 
 
@@ -86,7 +86,7 @@ def validate(cfg, duties):
         if (
             row["bore_mm"] > row["nominal_mm"]
             or not 0.007 <= row["manning_n"] <= 0.03
-            or not condensate.MIN_GRADE <= row["minimum_grade"] < 1
+            or not drain_hydraulics.MIN_GRADE <= row["minimum_grade"] < 1
         ):
             raise ValueError(mark + " / check pipe bore, grade and roughness")
         peak = estimate(row, duties)
@@ -220,7 +220,7 @@ def plan(capture, cfg, duties, *, observed, warnings=()):
         if grade is None or grade + 1e-8 < row["minimum_grade"]:
             raise ValueError(tag + " / local fall does not meet the stated minimum")
         # Keep the requested grade for the capacity check even on steeper routes.
-        capacity = condensate.half_full_lph(
+        capacity = drain_hydraulics.half_full_lph(
             row["bore_mm"] / 1000, row["minimum_grade"], row["manning_n"]
         )
         total = totals.get(system, {})

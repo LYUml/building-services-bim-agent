@@ -6,7 +6,8 @@ import numpy as np
 import shapely as sh
 
 from bsa.split_system import sound
-from . import bank_space, bank_drain, bank_erq, bank_exterior
+from . import bank_erq, bank_exterior, gravity_branch, service_clearance
+from .service_clearance import blocked as blocked
 
 
 def site(model, air):
@@ -83,18 +84,6 @@ def footprint(v, cfg):
     ]
 
 
-def blocked(parts, others, margin, owner):
-    for poly, low, high in parts:
-        for key, ob, lo, hi in others:
-            if (
-                key != owner
-                and min(high, hi) > max(low, lo) - margin
-                and poly.distance(ob) < margin
-            ):
-                return key
-    return None
-
-
 def observe(choices, windows, cfg):
     pts = np.array([p["xyz"] for p in windows])
     fields = {}
@@ -138,7 +127,7 @@ def routes(banks, b, obstacles, scope, *, separate=None):
         else None
     )
     pts = np.array([p["xyz"] for p in windows])
-    solids = [p for bank in banks for p in bank_space.solids(bank["network"])]
+    solids = [p for bank in banks for p in service_clearance.solids(bank["network"])]
     hoods = {
         key: v
         for bank in banks
@@ -214,7 +203,7 @@ def routes(banks, b, obstacles, scope, *, separate=None):
             return
         if index == len(order):
             try:
-                drainage = bank_drain.routes(banks, b, [*obstacles, *added])
+                drainage = gravity_branch.routes(banks, b, [*obstacles, *added])
             except ValueError as ex:
                 rejected[str(ex)] += 1
                 return

@@ -14,10 +14,10 @@ from shapely import affinity
 
 from bsa.field import spaces
 from bsa.plant import (
-    bank_dx,
     bank_exhaust,
     bank_exhaust_route as route,
     bank_filter,
+    service_clearance,
     wenta,
 )
 from bsa.roomair import program
@@ -272,7 +272,7 @@ def search(options, air, finish):
             if not all(separate(c, q, air) for q in taken.values()):
                 rejected[k + " separation"] += 1
                 continue
-            if bank_dx.blocked(
+            if service_clearance.blocked(
                 [s[1:] for s in shapes], parts, air["clearance_m"], None
             ):
                 rejected[k + " clash"] += 1
@@ -341,7 +341,7 @@ class ReservedSpace:
             return None
         # Keep the original reservation order for reproducible diagnostics.
         others = [self.parts[i] for i in sorted(set(indices))]
-        return bank_dx.blocked(parts, others, gap, None)
+        return service_clearance.blocked(parts, others, gap, None)
 
 
 def design(m, b, a, *, prior=None):
@@ -491,7 +491,7 @@ def place(m, b, a, refined, *, revisit=None):
             supply = choices["VS" + entry["zone"][1:]]
             if not any(
                 separate(s, x, air)
-                and not bank_dx.blocked(
+                and not service_clearance.blocked(
                     [v[1:] for v in xs], ss, air["clearance_m"], None
                 )
                 for s, ss in supply
