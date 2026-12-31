@@ -178,6 +178,53 @@ class ModuleContractTests(unittest.TestCase):
         data['tasks'][2]['project']='thermal.json';plan.write_text(json.dumps(data))
         with self.assertRaises(ValueError):validate_plan(plan)
 
+    def test_spatial_receipts_require_recomputed_scope_and_complete_artifacts(self):
+        from bsa import module_thermal, spatial_lighting_rules
+
+        with patch('bsa.providers.moosas_exchange.execute', side_effect=self.fake):
+            self.execute('rooms')
+        producer = self.root / 'rooms/result.json'
+        mapping = self.root / 'mapping.json'
+        mapping.write_text(json.dumps(dict(source='Synthetic north', north_axis_deg=30,
+                                           spaces=[dict(guid='A', id='ZoneA', source='Synthetic mapping')])))
+        thermal = self.root / 'thermal'
+        module_thermal.run(producer, ROOT / 'examples/thermal-ifc/project.json', mapping, thermal)
+        basis = self.root / 'basis.json'
+        project = read_json(ROOT / 'examples/regulations-hk-lighting/project.json')
+        project['lighting_space'].pop('internal_floor_area')
+        basis.write_text(json.dumps({'A': project}))
+        sources = self.root / 'sources'
+        sources.mkdir()
+        lighting = self.root / 'lighting'
+        rules = spatial_lighting_rules.run(
+            producer, basis, ROOT / 'regulations/hk/lighting-2026.11.08/pack.json', sources, lighting)
+        self.assertTrue(rules['missing_sources'])
+
+        def challenge(receipt, verify, changes):
+            saved = read_json(receipt)
+            self.assertEqual(verify(receipt.parent), saved)
+            mutations = dict(design_accepted=True, scope='Approved', extra_field=True,
+                             artifacts={**saved['artifacts'], 'extra.json': 'a' * 64}, **changes)
+            for key, value in mutations.items():
+                with self.subTest(report=receipt.name, field=key):
+                    receipt.write_text(json.dumps({**saved, key: value}))
+                    with self.assertRaises(ValueError):
+                        verify(receipt.parent)
+            receipt.write_text(json.dumps({key: value for key, value in saved.items() if key != 'design_accepted'}))
+            with self.assertRaises(ValueError):
+                verify(receipt.parent)
+            receipt.write_text(json.dumps(saved, sort_keys=True))
+            self.assertEqual(verify(receipt.parent), saved)
+            (receipt.parent / 'unlisted.json').write_text('{}')
+            with self.assertRaises(ValueError):
+                verify(receipt.parent)
+
+        challenge(thermal / 'inheritance.json', module_thermal.verify, dict(
+            producer_result_sha256='0' * 64, coordinate_frame={}, mapping=[], space_count=True,
+            geometry_inherited=False, preparation_pass=False, simulation_executed=True))
+        challenge(lighting / 'spatial-lighting-rules.json', spatial_lighting_rules.verify, dict(
+            regulatory_compliance='established', missing_sources=[], status='pass', space_checks={}))
+
     def test_single_provider_override_survives_diagnosis_and_delivery_context(self):
         from bsa.workflow import execute
         from bsa.workflow_status import diagnose
