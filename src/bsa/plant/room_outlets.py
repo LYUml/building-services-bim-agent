@@ -8,21 +8,21 @@ import math
 
 import shapely as sh
 
-from . import routed_air, room_trees, wenta
+from . import air_circuit, design_fields, room_trees, wenta
 
 
 def validate(spec):
     if "supply_outlets" not in spec:
         return
     rule = spec["supply_outlets"]
-    routed_air.fields(
+    design_fields.fields(
         rule,
         "source min_reach_fraction max_overrun_m max_nc options",
         "extra_m3h_per_outlet plan_limits",
     )
     if "plan_limits" in rule:
         limits = rule["plan_limits"]
-        routed_air.fields(limits, "min_wall_m min_coverage")
+        design_fields.fields(limits, "min_wall_m min_coverage")
         wenta.number(limits["min_wall_m"], "supply outlet setback")
         if wenta.number(limits["min_coverage"], "plan coverage", positive=True) > 1:
             raise ValueError("Plan coverage must be a fraction")
@@ -50,11 +50,11 @@ def validate(spec):
         or not isinstance(options, dict)
         or not 1 <= len(options) <= 16
         or any(len(name) > 20 for name in options if isinstance(name, str))
-        or len({routed_air.identity(name) for name in options}) != len(options)
+        or len({design_fields.identity(name) for name in options}) != len(options)
     ):
         raise ValueError("Give project limits and distinct supply outlet options")
     for name, product in options.items():
-        routed_air.fields(product, "basis source size points")
+        design_fields.fields(product, "basis source size points")
         points = product["points"]
         if (
             product["basis"] not in ("brief", "catalogue", "assumption")
@@ -68,7 +68,7 @@ def validate(spec):
             raise ValueError(
                 "Check compatible assembly, source and performance at " + name
             )
-        routed_air.vector(product["size"], True)
+        design_fields.vector(product["size"], True)
         previous = None
         for row in points:
             if not isinstance(row, list) or len(row) != 4:
@@ -134,7 +134,7 @@ def apply(spec, partial, name):
             node = partial["nodes"][tag]
             if node["kind"] == "terminal":
                 node.update(selection=name, loss_curve=curve(product))
-                node["loss_pa"] = routed_air.end_loss(tag, node)
+                node["loss_pa"] = air_circuit.end_loss(tag, node)
 
 
 def sector(point, area):

@@ -10,20 +10,21 @@ import re
 from bsa import workspace
 from bsa.module_contract import read_json
 from . import (
-    air_tables,
+    air_circuit,
     ceiling_reserve,
+    design_fields,
     issue_audit,
     return_balance,
-    routed_air,
     routed_levels,
     routed_motion,
+    service_topology,
     wenta,
 )
 from bsa.issue_files import digest
 
 
 def _check_terminal_order(order):
-    routed_air.fields(
+    design_fields.fields(
         order,
         "schema previous_sha256 source terminals preserve_room_balance",
         "fixed_joints fixed_returns ceiling_reserves max_drop_m",
@@ -153,7 +154,7 @@ def amend(
                 raise ValueError("Unknown room or unchanged ceiling reserve " + room)
             prior[room] = deepcopy(record)
     nodes = updated["nodes"]
-    branches = air_tables.terminal_branches(plan)
+    branches = service_topology.terminal_branches(plan)
     delta = defaultdict(Fraction)
     returns = defaultdict(list)
     manual = set()
@@ -179,11 +180,11 @@ def amend(
     for mark, changes in requests.items():
         if mark not in branches:
             raise ValueError("Unknown terminal " + mark)
-        routed_air.fields(changes, "", "xyz duty_m3h")
+        design_fields.fields(changes, "", "xyz duty_m3h")
         node = nodes[mark]
         run = plan["ducts"][branches[mark]]
         if "xyz" in changes:
-            xyz = routed_air.vector(changes["xyz"])
+            xyz = design_fields.vector(changes["xyz"])
             offset = [a - b for a, b in zip(xyz, node["xyz"], strict=True)]
 
             def move(p):
@@ -221,7 +222,7 @@ def amend(
             automatic[mark] = dict(unit=unit, room=room, **change)
     for mark in manual.union(automatic):
         if "loss_curve" in nodes[mark]:
-            nodes[mark]["loss_pa"] = routed_air.end_loss(mark, nodes[mark])
+            nodes[mark]["loss_pa"] = air_circuit.end_loss(mark, nodes[mark])
     targets = {k: v["xyz"] for k, v in requests.items() if "xyz" in v}
     routed_motion.move_joints(updated, plan, targets, fixed_joints)
     return updated, automatic
@@ -240,7 +241,7 @@ def compare(previous, plan, receipt, order, automatic):
     )
     affected = {
         plan["ducts"][branch]["circuit"]
-        for tag, branch in air_tables.terminal_branches(plan).items()
+        for tag, branch in service_topology.terminal_branches(plan).items()
         if tag in order["terminals"] or tag in automatic or tag in dropped
     }
     for item in plan.get("lowering", {}).values():
@@ -356,7 +357,7 @@ def compare(previous, plan, receipt, order, automatic):
             )
         ):
             raise ValueError("Unexpected native branch change on " + mark)
-    for tag in air_tables.terminal_branches(plan):
+    for tag in service_topology.terminal_branches(plan):
         a, b = (cap["items"][tag] for cap in (observed, receipt))
         if abs(a["airflow"] - b["airflow"]) > 0.01:
             node = plan["nodes"][tag]
@@ -409,7 +410,7 @@ def compare(previous, plan, receipt, order, automatic):
         ),
         pressure=pressure,
         ducts=runs,
-        unchanged_terminals=len(air_tables.terminal_branches(plan)) - len(terminals),
+        unchanged_terminals=len(service_topology.terminal_branches(plan)) - len(terminals),
         untouched_circuits=sorted(plan["pressure"].keys() - affected),
         scope="Changed air duties and positions, duct sizing and calculated pressure. Confirm real fan duty, acoustics, transfer and outdoor air separately.",
     )

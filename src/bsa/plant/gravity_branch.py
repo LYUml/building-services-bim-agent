@@ -10,6 +10,7 @@ import math
 import shapely as sh
 
 from . import drain_hydraulics, service_clearance
+from .design_fields import positive
 
 RECEIVER = (0.105, 0.13, 0.16)
 SIZING = "All available cooling capacity as latent heat"
@@ -24,9 +25,6 @@ def validate(cfg):
         "tap_above_base_m",
         "receiver_access_m",
     }
-
-    def positive(v):
-        return type(v) in (int, float) and math.isfinite(v) and v > 0
 
     if (
         not isinstance(cfg, dict)

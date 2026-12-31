@@ -15,7 +15,7 @@ from shapely import affinity
 from bsa.field import spaces
 from bsa.split_system import ifc_cells
 from . import room_trees, routed_air, routed_context, room_thermal, routed_fans
-from .routed_air import fields
+from .design_fields import fields, identity, vector
 from .wenta import number
 from . import room_outdoor, room_plant
 from . import room_outlets, routed_response
@@ -67,7 +67,7 @@ def validate(spec, sha):
 
         routed_envelope.validate(spec)
     for key, load in spec["loads"].items():
-        routed_air.identity(key)
+        identity(key)
         if "thermal" in spec:
             fields(
                 load,
@@ -149,7 +149,7 @@ def validate(spec, sha):
             raise ValueError("Ambiguous unit choice")
         names.add(u["selection"])
     for r in [spec["terminal"], spec["joint"], *spec["units"]]:
-        routed_air.vector(r["size"], True)
+        vector(r["size"], True)
         s = r["selection"]
         if (
             not isinstance(s, str)

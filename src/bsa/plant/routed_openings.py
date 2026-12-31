@@ -5,7 +5,7 @@ import shapely as sh
 
 from bsa.field import spaces
 from bsa.split_system.ifc_passages import NOTE, jointly_reserved
-from .air_tables import terminal_branches
+from .service_topology import terminal_branches
 
 
 def reserve(plan, data):

@@ -3,14 +3,14 @@
 from copy import deepcopy
 import math
 
-from . import room_layout, room_outdoor, routed_air
+from . import room_layout, room_outdoor, design_fields
 
 
 CHANGE = "bsa.routed-load-change/1"
 
 
 def check_order(order):
-    routed_air.fields(order, "schema previous_sha256 source loads")
+    design_fields.fields(order, "schema previous_sha256 source loads")
     if (
         order["schema"] != CHANGE
         or not isinstance(order["source"], str)

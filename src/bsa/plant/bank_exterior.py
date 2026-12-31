@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 from bsa.split_system import sound
-from .bank_erq import positive
+from .design_fields import positive
 
 # The reused divergence convention is 20 log10(r) + 11. Restore the exact
 # sphere area here so that an allocated acoustic margin is never rounded up.

@@ -134,7 +134,7 @@ def check_diffuser(node, record):
 
 
 def verify_air(a, rooms, receipt, *, shared=False):
-    from bsa.plant.air_tables import terminal_branches
+    from bsa.plant.service_topology import terminal_branches
 
     branches = terminal_branches(a)
     items = receipt["items"]
@@ -241,7 +241,7 @@ def audit(a, rooms, rows, b, receipt):
         measured.append(actual)
         labels.append(f"{k}   D{actual['diameter_mm']:g}\r{s['airflow']:g} m3/h")
     if direct:
-        from bsa.plant.air_tables import terminal_branches
+        from bsa.plant.service_topology import terminal_branches
 
         expect = [
             f"{k} D{items[branch]['mm']:g} {items[k]['airflow']:g} m3/h"

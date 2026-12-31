@@ -6,7 +6,7 @@ Ducts, fan, pressure, cabinet, mounting, access and COP must be common.
 
 import re
 
-from .routed_air import fields
+from .design_fields import fields
 from .wenta import number
 
 CAPS = ("sensible_w", "latent_w", "cooling_w", "heating_w")

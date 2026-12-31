@@ -204,6 +204,31 @@ class HostFreeTests(unittest.TestCase):
         )
         self.assertEqual(actual, [1 / 3, 2 / 3, 2 / 3])
 
+    def test_fan_and_drain_checks_with_only_the_standard_library(self):
+        actual = isolated(
+            """
+            from bsa.plant import design_fields, drain_hydraulics, fan_curve
+            design_fields.fields({"flow": 0.5}, "flow")
+            assert not any(map(design_fields.positive, [True, -1, 0, float("inf"), float("nan")]))
+            curve = [[0.0, 200], [1.0, 100]]
+            result = dict(
+                name=design_fields.identity("Fan.S-1"),
+                limit=fan_curve.speed_ratio(curve, 0.5, 150),
+                above=fan_curve.speed_ratio(curve, 0.5, 151),
+                drain=drain_hydraulics.half_full_lph(0.02, 0.02, 0.011),
+            )
+            """,
+            {
+                "plant", "plant.design_fields", "plant.drain_hydraulics",
+                "plant.fan_curve", "plant.wenta",
+            },
+            stdlib=True,
+        )
+        self.assertEqual(actual["name"], "fan.s-1")
+        self.assertAlmostEqual(actual["limit"], 1.0)
+        self.assertIsNone(actual["above"])
+        self.assertAlmostEqual(actual["drain"], 212.58112, places=4)
+
     def test_design_paths_without_native_audit(self):
         result = isolated(
             """

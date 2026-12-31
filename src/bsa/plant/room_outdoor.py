@@ -10,7 +10,7 @@ import math
 import shapely as sh
 
 from . import room_intake_drain, routed_air, route_geometry, routed_fans, routed_intake
-from .routed_air import fields
+from .design_fields import fields, vector
 from .wenta import number
 from .wall_geometry import contacts as contacts, cut_outline
 from .route_geometry import hoods as hoods
@@ -72,7 +72,7 @@ def validate(spec):
                 raise ValueError("Check total outdoor cooling capacity")
         else:
             fields(eq, basic + "loss_pa")
-        routed_air.vector(eq["size"], True)
+        vector(eq["size"], True)
         if (
             not isinstance(eq["selection"], str)
             or not eq["selection"].strip()

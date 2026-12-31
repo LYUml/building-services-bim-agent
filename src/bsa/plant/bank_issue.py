@@ -139,7 +139,7 @@ def audit(model, b, a, plan, receipt):
             or not math.dist(readings, [width, width, 0.0, cut["depth_m"]]) < 0.0002
         ):
             raise ValueError("Wall section " + cut["duct"])
-    from .air_tables import terminal_branches
+    from .service_topology import terminal_branches
 
     labels = []
     for key, branch in terminal_branches(a).items():

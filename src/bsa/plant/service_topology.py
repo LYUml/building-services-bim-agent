@@ -12,12 +12,29 @@ AIR_TYPES = {
 PIPE_TYPES = {"L": "SS Liquid", "G": "SS Gas", "C": "SS Condensate"}
 
 
-def intended(nodes, ducts):
-    """Walk the design in the direction of its equipment, independently of the RVT."""
+def _adjacency(ducts):
     adjacency = defaultdict(list)
     for mark, d in ducts.items():
         for side, end in (("a", "b"), ("b", "a")):
             adjacency[d[side]].append((mark, d[end], side))
+    return adjacency
+
+
+def terminal_branches(plan):
+    """Resolve each air terminal to its sole incident duct, independent of marks."""
+    incident = _adjacency(plan["ducts"])
+    branches = {}
+    for mark, node in plan["nodes"].items():
+        if node["kind"] == "terminal":
+            if len(incident[mark]) != 1:
+                raise ValueError("Missing or ambiguous design branch at " + mark)
+            branches[mark] = incident[mark][0][0]
+    return branches
+
+
+def intended(nodes, ducts):
+    """Walk the design in the direction of its equipment, independently of the RVT."""
+    adjacency = _adjacency(ducts)
     result = {}
     for tag, node in nodes.items():
         if node["kind"] != "terminal":

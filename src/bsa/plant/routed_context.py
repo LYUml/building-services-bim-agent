@@ -6,7 +6,7 @@ from bsa.field import spaces
 from bsa.split_system import ifc_voids, ifc_footprint
 from . import bank_space, ceiling_reserve, routed_openings
 from .interference import SectionConflict
-from .routed_air import fields, identity
+from .design_fields import fields, identity
 from .wenta import number
 from .route_geometry import bodies as bodies, obstacles, parts, pipe_space as pipe_space
 from .wall_geometry import cut as cut

@@ -5,6 +5,7 @@ import re
 
 from . import air_readback
 from .continuity import DUTY_TOLERANCE
+from .service_topology import terminal_branches as terminal_branches
 
 FLOW = re.compile(r"(?<![\w.,+\-/])([0-9]+(?:\.[0-9]+)?)\s*(L/s|m[3³]/h)\b", re.I)
 PROTECTED = re.compile(
@@ -23,21 +24,6 @@ def verify_flow(mark, display, text, target, fmt=None):
         raise ValueError(
             f"{mark} / schedule cell {text!r}, parameter {display}, target {target:g} m3/h / {error}"
         ) from error
-
-
-def terminal_branches(plan):
-    """Resolve each air terminal to its sole incident duct, independent of marks."""
-    incident = defaultdict(list)
-    for key, d in plan["ducts"].items():
-        for side in ("a", "b"):
-            incident[d[side]].append(key)
-    branches = {}
-    for mark, node in plan["nodes"].items():
-        if node["kind"] == "terminal":
-            if len(incident[mark]) != 1:
-                raise ValueError("Missing or ambiguous design branch at " + mark)
-            branches[mark] = incident[mark][0]
-    return branches
 
 
 def verify_issue(plan, receipt):

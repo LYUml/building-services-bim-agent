@@ -6,17 +6,17 @@ import math
 import shapely as sh
 
 from .wall_geometry import contacts
-from . import routed_air, route_geometry, routed_piping, routed_sleeves
+from . import design_fields, route_geometry, routed_piping, routed_sleeves
 
 
 def validate(cfg):
     drain = cfg["intake_drain"]
-    routed_air.fields(
+    design_fields.fields(
         drain,
         "basis source selection size access_m runs_m grade boundary manning_n density_kg_m3 latent_j_kg C",
     )
     line = drain["C"]
-    routed_air.fields(
+    design_fields.fields(
         line, "offsets_m nominal_mm bore_mm od_mm insulation_mm", "height_offset_m"
     )
     options = line["offsets_m"]
@@ -58,7 +58,7 @@ def validate_dx(spec):
         )
     required = supported_duty(spec)
     for key, group in pairs.items():
-        routed_air.fields(
+        design_fields.fields(
             group, "compatible dx cooling_w heating_w net_at_runs service_side"
         )
         if (

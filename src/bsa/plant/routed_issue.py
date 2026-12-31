@@ -10,8 +10,8 @@ from bsa.module_contract import read_json
 from bsa.roomair.native import verify_air
 from bsa.split_system import ifc_survey
 from . import (
-    air_tables,
     bank_sheet,
+    design_fields,
     interference,
     issue_audit,
     native,
@@ -25,6 +25,7 @@ from . import (
     routed_response,
     routed_revision,
     routed_sheets,
+    service_topology,
 )
 from bsa.issue_files import digest, save
 
@@ -97,7 +98,7 @@ def fit(initial, data, source, *, retained=None):
 
 
 def build(model, source, sha, *, survey=None, weather=None, retained=None):
-    routed_air.fields(
+    design_fields.fields(
         source,
         "schema ifc_sha256 source rooms limits clearance nodes circuits",
         "services fans ceiling_reserves exterior",
@@ -202,7 +203,7 @@ def verify(plan, receipt, *, weather=None):
         if not math.dist(observed[tag], [side, side, 0, c["depth_m"]]) <= 0.0002:
             raise ValueError("Reopened opening " + tag)
     tags = []
-    for mark, run in air_tables.terminal_branches(plan).items():
+    for mark, run in service_topology.terminal_branches(plan).items():
         terminal = receipt["items"][mark]
         duct = receipt["items"][run]
         tags.append(f"{mark} D{duct['mm']:g} {terminal['airflow']:g} m3/h")

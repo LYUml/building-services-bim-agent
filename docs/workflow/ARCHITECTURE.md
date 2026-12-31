@@ -305,6 +305,30 @@ Two smaller loops became separate, leaving 22 runtime groups in
 217 files. The lock retired 40 entries. The controlled DX and drain
 fixtures reproduced byte-identical result dictionaries in sorted JSON.
 
+### Directed air systems
+
+The plant package exposes three separate tasks for a design tool.
+
+* `design_fields` checks the shape of input dictionaries, component marks,
+  numbers and coordinates. It runs with only the standard library.
+* `air_circuit.circuit` sizes a single directed tree and gives the fan
+  selector its diameter choices. `fan_curve.speed_ratio` uses the same
+  Wenta pressure margin for design and readback. Its flow is in m3/s.
+* `routed_air.size_network` combines trees, checks total duty in m3/h and
+  calls `routed_fans` for a joint fan selection. `service_topology` traces
+  both terminal branches and equipment paths from one adjacency rule.
+  `air_tables` uses these branches for the subsequent schedule check.
+
+The original import paths still resolve. Seven modules need the network
+compiler, down from 21. The two-way imports between the compiler and
+fan selector and between ERQ and exterior checks are gone. The lock
+retired four more entries. Relative to `8fb96e37`, 20 runtime groups
+remain across 213 files. Both the two-tree example and its controlled
+fan variant returned identical data before and after the move. The focused
+regressions also exercised both capped-coil weather cases with EnergyPlus
+25.2 and reopened the SketchUp office selection through IFC. The two
+licensed Revit checks remain outstanding.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

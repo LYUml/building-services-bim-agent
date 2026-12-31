@@ -8,7 +8,7 @@ No controller response, field airflow or motor efficiency map is inferred.
 from bisect import bisect_right
 import math
 
-from . import air_pressure, routed_air, wenta
+from . import air_circuit, design_fields, fan_curve, wenta
 
 
 class FanSelectionError(ValueError):
@@ -21,7 +21,7 @@ class FanSelectionError(ValueError):
 
 
 def _data(row, keys, optional=""):
-    routed_air.fields(row, keys + " basis source", optional)
+    design_fields.fields(row, keys + " basis source", optional)
     if (
         row["basis"] not in ("catalogue", "brief", "assumption")
         or not isinstance(row["source"], str)
@@ -31,7 +31,7 @@ def _data(row, keys, optional=""):
 
 
 def _option(name, spec):
-    routed_air.identity(name)
+    design_fields.identity(name)
     _data(spec, "curve efficiency minimum_speed_ratio input_limit_w")
     points = spec["curve"]
     if not isinstance(points, list) or any(
@@ -76,7 +76,7 @@ def validate(fan, density, tag):
     if (
         not isinstance(options, dict)
         or not options
-        or len({routed_air.identity(k) for k in options}) != len(options)
+        or len({design_fields.identity(k) for k in options}) != len(options)
     ):
         raise ValueError("Provide distinct interchangeable fan options")
     for name, spec in options.items():
@@ -84,7 +84,7 @@ def validate(fan, density, tag):
 
 
 def _connections(source, plan, tag, fan, covered):
-    routed_air.identity(tag)
+    design_fields.identity(tag)
     validate(fan, source["limits"]["rho"], tag)
     keys = fan["circuits"]
     if (
@@ -162,7 +162,7 @@ def _match(spec, flow, frontiers, increment, reserve):
         spare_pa=usable - clean,
     )
     for state, duty in (("clean", clean), ("loaded", clean + increment)):
-        ratio = air_pressure.speed_ratio(curve, flow, duty)
+        ratio = fan_curve.speed_ratio(curve, flow, duty)
         if ratio is None or ratio < spec["minimum_speed_ratio"] - 1e-9:
             return dict(rejected=state + " duty outside controllable speed range")
         result[state] = dict(
@@ -209,7 +209,7 @@ def select(source, plan, tag, fan, unit, available):
             # Preserve the selected bores. Rounding a marginal path into a new
             # deficit can otherwise switch the optimum on the second solve.
             bores = next(dict(r[2]) for r in available[key] if r[0] == cap)
-            runs, proof, _ = routed_air.circuit(
+            runs, proof, _ = air_circuit.circuit(
                 key,
                 source["circuits"][key],
                 plan["nodes"],
@@ -254,7 +254,7 @@ def apply(source, plan, frontiers):
     if (
         not isinstance(fans, dict)
         or not fans
-        or len({routed_air.identity(k) for k in fans}) != len(fans)
+        or len({design_fields.identity(k) for k in fans}) != len(fans)
     ):
         raise ValueError("Expected distinct fan groups")
     covered = set()

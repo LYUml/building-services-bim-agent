@@ -8,7 +8,7 @@ from copy import deepcopy
 import math
 import re
 
-from . import routed_air
+from . import design_fields
 from bsa.issue_files import save
 from .wenta import number
 
@@ -18,7 +18,7 @@ TOL = 1e-7
 
 def validate(spec, key, group):
     cfg = group["reselection"]
-    routed_air.fields(
+    design_fields.fields(
         cfg, "basis source net_at_runs same_installation allowance_h options"
     )
     number(cfg["allowance_h"], "supply limit hours")
@@ -46,7 +46,7 @@ def validate(spec, key, group):
     seen = {original.casefold()}
     prev = group
     for item in options:
-        routed_air.fields(item, "selection cooling_w heating_w")
+        design_fields.fields(item, "selection cooling_w heating_w")
         name = item["selection"]
         for k in DUTIES:
             number(item[k], k, positive=True)

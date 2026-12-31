@@ -5,7 +5,7 @@ heater, simultaneous compressor heating or additional downstream equipment.
 """
 
 from bsa.roomair import program
-from .routed_air import fields
+from .design_fields import fields
 from .wenta import number
 
 

@@ -7,7 +7,8 @@ for OEM selection, including part load and defrost.
 """
 
 from decimal import Decimal, ROUND_HALF_UP
-import math
+
+from .design_fields import positive as positive
 
 SOURCES = {
     "product": dict(
@@ -43,10 +44,6 @@ VALVES = {
 }
 SERVICE = "One EKEACBVE and one EKEXVA inside each field AHU. Straight external runs to assumed aligned service interfaces. Confirm internal pipe length, accessory fittings, pressure, trapped oil, charge and service access."
 SCOPE = "Nominal pair screen only. Confirm coil selection, all operating points, refrigerant safety, sound, airflow, platform, supports and statutory requirements. No site readings."
-
-
-def positive(v):
-    return type(v) in (int, float) and math.isfinite(v) and v > 0
 
 
 def valve(c):

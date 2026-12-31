@@ -7,7 +7,7 @@ individual pipe. A cabinet ray only shortlists possible passages.
 import math
 import shapely as sh
 
-from . import routed_air
+from . import design_fields, routed_air
 from .wall_geometry import contacts, partition as partition
 from .route_geometry import hoods
 from .sleeve_geometry import extents
@@ -15,7 +15,7 @@ from .passage_geometry import path as path, review as review
 
 
 def permitted(rule, origin, keys):
-    routed_air.fields(rule, "rooms source")
+    design_fields.fields(rule, "rooms source")
     rooms = rule["rooms"]
     if not (
         isinstance(rooms, list)
@@ -31,8 +31,8 @@ def permitted(rule, origin, keys):
 
 
 def validate(ref):
-    routed_air.fields(ref, "room wall_guid", "via source")
-    routed_air.identity(ref["room"])
+    design_fields.fields(ref, "room wall_guid", "via source")
+    design_fields.identity(ref["room"])
     if not isinstance(ref["wall_guid"], str) or not ref["wall_guid"].strip():
         raise ValueError("Identify the surveyed exterior wall")
     if "via" not in ref and "source" not in ref:
@@ -49,8 +49,8 @@ def validate(ref):
     seen = {ref["room"]}
     hosts = {ref["wall_guid"]}
     for step in steps:
-        routed_air.fields(step, "room wall_guid")
-        routed_air.identity(step["room"])
+        design_fields.fields(step, "room wall_guid")
+        design_fields.identity(step["room"])
         wall = step["wall_guid"]
         if (
             not isinstance(wall, str)

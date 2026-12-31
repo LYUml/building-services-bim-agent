@@ -5,7 +5,7 @@ import math
 
 import shapely as sh
 
-from . import routed_air, route_geometry, routed_piping, routed_sleeves, room_outdoor
+from . import design_fields, routed_air, route_geometry, routed_piping, routed_sleeves, room_outdoor
 from .wenta import number
 from . import service_passage
 from .wall_geometry import contacts
@@ -21,7 +21,7 @@ def validate(spec):
     ):
         raise ValueError("Choose room plant with thermal loads and controlled fans")
     for key, group in groups.items():
-        routed_air.fields(
+        design_fields.fields(
             group, "dx drain cooling_w heating_w compatible", "reselection transit"
         )
         if "transit" in group:
@@ -49,7 +49,7 @@ def validate_taps(kind, g):
         raise ValueError("Plant marks, passages and drain capacity are derived")
     for code in ("C",) if kind == "drain" else ("L", "G"):
         dim = g[code]
-        routed_air.fields(
+        design_fields.fields(
             dim,
             "offset_m nominal_mm bore_mm od_mm insulation_mm",
             "height_offset_m",

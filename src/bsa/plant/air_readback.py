@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 import math
 import re
 
+from . import design_fields
 from .continuity import AIR, DUTY_TOLERANCE
 
 ROLES = {"DuctTerminal": 1, "DuctCurves": 2, "FlexDuctCurves": 2}
@@ -24,7 +25,7 @@ class Unreadable(ValueError):
 
 
 def positive(x):
-    return type(x) in (float, int) and math.isfinite(x) and x > 0
+    return design_fields.positive(x)
 
 
 def displayed(text, fmt=None):

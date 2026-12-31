@@ -8,7 +8,7 @@ from shapely import affinity
 
 from bsa.roomair import energy, program
 from bsa.split_system import wall_cells
-from .routed_air import fields
+from .design_fields import fields
 from .wenta import number
 
 CASES = ("declared", "outdoors")

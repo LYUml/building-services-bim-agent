@@ -5,7 +5,7 @@ from copy import deepcopy
 
 import shapely as sh
 
-from . import routed_air
+from . import design_fields
 from .interference import SectionConflict
 
 
@@ -39,7 +39,7 @@ def apply(plan, source, rooms, bodies):
     gap = policy["clearance_m"]
     records = {}
     for key, instruction in sorted((limits | spec).items()):
-        routed_air.fields(instruction, "soffit_m depth_m basis source")
+        design_fields.fields(instruction, "soffit_m depth_m basis source")
         soffit = instruction["soffit_m"]
         depth = instruction["depth_m"]
         if (
