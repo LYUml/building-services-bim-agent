@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from . import coil_steps, emitter
+from . import coil_steps
+from .water_properties import water_cp
 
 SIGNALS = {
     "conv_w": ("Baseboard Convective Heating Rate", "W"),
@@ -95,7 +96,7 @@ def check(p, x, group, water_j, hourly_j, minutes, ua, occupied):
     ):
         raise ValueError("Inconsistent hydronic power, flow or water temperatures")
     calculated = (
-        flow[live] * emitter.water_cp(supply[live]) * (supply[live] - ret[live])
+        flow[live] * water_cp(supply[live]) * (supply[live] - ret[live])
     )
     if not np.allclose(calculated, power[live], rtol=1e-6, atol=1e-4):
         raise ValueError("Emitter water heat balance")

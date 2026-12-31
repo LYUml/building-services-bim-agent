@@ -3,6 +3,7 @@
 import math
 import shapely as sh
 from bsa.field import spaces
+from .room_use import flatten as flatten
 
 
 def envelope(r, occupied, windows, *, physical=None):
@@ -197,7 +198,3 @@ def prepare(m, b, *, scoped=False):
             raise ValueError("Use a scoped brief for the occupied-room model")
         validate(b["room_program"], flatten(levels))
     return levels
-
-
-def flatten(levels):
-    return [r for level in levels for r in level["rooms"]]

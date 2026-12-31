@@ -13,6 +13,10 @@ from .occupancy_schedule import periods
 from .outdoor_loads import additions
 
 
+def flatten(levels):
+    return [r for level in levels for r in level["rooms"]]
+
+
 def outdoor_air(area, volume, people, policy):
     """One zone per space. Return L/s by component as well as the specified method."""
     flows = dict(

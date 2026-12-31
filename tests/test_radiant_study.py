@@ -162,7 +162,7 @@ def test_trial_cannot_be_selected_or_leak_into_original_equipment():
 
 
 def test_trial_reasons_and_report_hold(monkeypatch):
-    from bsa.roomair import controls
+    from bsa.roomair import control_result
 
     cfg = policy()
     p = model.proposal(room(), cfg, cfg["options"][0])
@@ -195,7 +195,7 @@ def test_trial_reasons_and_report_hold(monkeypatch):
                 coil_overlap=dict(hours=[], same_step_count=0),
             ),
         )
-    monkeypatch.setattr(controls, "assess", lambda *a: ["base Z001 comfort"])
+    monkeypatch.setattr(control_result, "assess", lambda *a: ["base Z001 comfort"])
     rows, why = radiant_study.compare(before, after, {}, "Z008")
     assert why == [
         "base Z001 comfort",
@@ -231,9 +231,9 @@ def test_trial_reasons_and_report_hold(monkeypatch):
 
 
 def test_skip_trials_when_the_baseline_has_no_cold_shortfall(monkeypatch):
-    from bsa.roomair import controls
+    from bsa.roomair import control_checks
 
-    monkeypatch.setattr(controls, "target_keys", lambda data: [])
+    monkeypatch.setattr(control_checks, "target_keys", lambda data: [])
     plan = dict(selected=0, attempts=[{}])
     trial = radiant_study.study(None, [], [], brief(policy()), plan, [{}], None)
     assert (

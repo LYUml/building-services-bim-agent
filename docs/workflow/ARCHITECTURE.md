@@ -503,6 +503,27 @@ to 7.476 W at 89 Pa with 50% efficiency. Non-finite flow, pressure
 margin or balance loss invalidates the decision. This example checks
 the calculation only. Comfort and annual criteria still apply.
 
+## Room controls and water emitters
+
+`roomair.controls` coordinates trials. Both air and water studies use
+the following interfaces.
+
+- `control_prediction.prediction` checks each selected pair against the
+  changed room duty. Parallel circuits use `split_system.service_zones`
+  and Shapely. The room ordering helper no longer enters IFC survey code.
+- `control_result.assess`, `compact` and `choose` use only the standard
+  library and `control_checks`. A cheaper alternative with a new warning
+  still fails. Hourly and same-step comparisons remain separate checks.
+- `control_evidence` enforces project paths, rejects ambiguous JSON, and
+  checks the recorded model and weather hashes for water trials. Annual
+  SQL replay remains the responsibility of the study workflow.
+
+`radiant_proposal` allocates heat to the floor and net wall areas before
+IDF generation. `emitter` and `emitter_steps` independently use
+`water_properties` for the rating and measured heat balance. The table
+and its EnergyPlus attribution are recorded in `roomair/emitter.json`.
+The fixed properties for nominal design flow retain their original basis.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

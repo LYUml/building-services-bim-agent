@@ -59,6 +59,89 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_installed_air_pairs_recheck_without_importing_an_ifc_survey(self):
+        result = isolated(
+            """
+            from pathlib import Path
+            from bsa.roomair.control_prediction import prediction
+
+            brief = json.loads(
+                (Path(sys.argv[1]).parent / "benchmarks/low-speed/brief.json").read_bytes()
+            )
+            room = dict(
+                key="A", id="office", h=3, net_area_m2=10, glass_m2=2,
+                facade_m=4, base=False, roof=False,
+            )
+            row = dict(
+                key="A", room="office", indoor="other", outdoor="other",
+                services=dict(air=dict(fan_pa=31)),
+            )
+            result = prediction([room], [row], brief)
+            """,
+            {
+                "roomair", "roomair.control_prediction", "roomair.thermal_loads",
+                "roomair.room_use", "roomair.occupancy_schedule", "roomair.outdoor_loads",
+                "split_system", "split_system.service_zones", "field", "field.spaces",
+                "unit_selection", "unit_selection.temperatures", "unit_selection.capacity",
+                "unit_selection.catalogue", "unit_selection.winter",
+            },
+        )
+        self.assertEqual(result, [[], "A equipment change required"])
+
+    def test_annual_control_comparison_without_simulation_or_array_packages(self):
+        result = isolated(
+            """
+            from bsa.roomair import control_result
+            from bsa.roomair.control_checks import MODES
+
+            def annual(kwh):
+                hours = dict(status="pass", unavailable_hours=0, inside_hours=95, hours=100)
+                room = dict(
+                    heat_c=22, comfort=hours, sensitivity=hours,
+                    unmet_pass=True, unmet_heating_h=0, unmet_cooling_h=0,
+                )
+                return {
+                    mode: dict(
+                        hours=8760, total_kwh=kwh, peak_hour_kw=3, warnings=[],
+                        shgc=0.3, zones={"A": room},
+                    )
+                    for mode in MODES
+                }
+
+            baseline, revised = annual(100), annual(98)
+            revised["near_rating"]["warnings"].append("New warning")
+            reasons = control_result.assess(baseline, revised, dict(max_extra_kwh=0))
+            trials = [
+                dict(cases=control_result.compact(report), reasons=issues)
+                for report, issues in ((baseline, []), (revised, reasons))
+            ]
+            result = [reasons, control_result.choose(trials, ["A"])[0]]
+            """,
+            {"roomair", "roomair.control_result", "roomair.control_checks"},
+            stdlib=True,
+        )
+        self.assertEqual(result, [["near_rating new simulation warning"], 0])
+
+    def test_water_emitter_size_binds_the_room_without_the_annual_engine(self):
+        result = isolated(
+            """
+            from bsa.roomair import emitter, radiant_proposal
+
+            room = dict(key="A", h=3, edges=[dict(a=[0, 0], b=[4, 0], glass=2)])
+            spec = dict(
+                supply_c=55, drop_k=5, floor_share=0.6, pump_pa=15000, pump_efficiency=0.25,
+            )
+            proposal = radiant_proposal.proposal(room, spec, dict(rated_w=1000))
+            point = emitter.size(proposal, 23, 1029.44)
+            result = [proposal["receivers"], emitter.water_cp(52.5), point["reason"]]
+            """,
+            {
+                "roomair", "roomair.emitter", "roomair.radiant_proposal",
+                "roomair.water_properties",
+            },
+        )
+        self.assertEqual(result, [{"AF": 0.6, "AW0": 0.4}, 4182, None])
+
     def test_ventilation_point_needs_no_geometry_or_annual_solver(self):
         duty = isolated(
             """

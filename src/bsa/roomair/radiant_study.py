@@ -12,37 +12,28 @@ from . import (
     coil_steps,
     comfort_shift,
     completion,
+    control_checks,
+    control_evidence,
+    control_prediction,
+    control_result,
     energy,
     preheat,
     radiant_model,
 )
+from .control_checks import MODES as MODES
+from .control_evidence import read_inputs as read_inputs
 
-MODES = ("base", "near_rating")
 HOLD = "Confirm emitter, plant, routes and native connections"
-
-
-def read_inputs(folder, case, root, epw_hash):
-    files = [folder / "model.idf", folder / "climate.epw"]
-    if not all(
-        p.is_file()
-        and workspace.allowed(p)
-        and p.resolve().is_relative_to(root.resolve())
-        for p in files
-    ) or [energy.sha(p) for p in files] != [case["idf_sha256"], epw_hash]:
-        raise ValueError("Changed radiant trial inputs")
-    return files[0].read_text(encoding="ascii"), files[1]
 
 
 def simulate(target, parent, root, baseline, rooms, rows, settings, proposal, exe):
     """Generate or reconstruct an expanded trial from the selected air-only case."""
-    from . import controls
-
     epw_hash = settings["simulation"]["epw_sha256"]
     if baseline["weather_sha256"] != epw_hash:
         raise ValueError("Water trial weather mismatch")
     points = rating.estimate(rows, settings)["rooms"]
     receipt = target / "annual.json"
-    saved = controls.load(receipt, root) if not exe else None
+    saved = control_evidence.load(receipt, root) if not exe else None
 
     def inspect(mode):
         reference = baseline[mode]
@@ -131,9 +122,7 @@ def simulate(target, parent, root, baseline, rooms, rows, settings, proposal, ex
 
 
 def compare(baseline, report, cfg, zone):
-    from . import controls
-
-    reasons = controls.assess(baseline, report, cfg)
+    reasons = control_result.assess(baseline, report, cfg)
     rows = {}
     for mode in MODES:
         old = baseline[mode]
@@ -172,19 +161,17 @@ def compare(baseline, report, cfg, zone):
 
 def study(root, rooms, selected, b, decision, results, run, *, paired=True, rated=True):
     """Each option targets one missing duty. Never combine isolated improvements."""
-    from . import controls
-
     cfg = b["control_study"]
     spec = cfg["radiant"]
     index = decision["selected"]
     baseline = results[index]
-    targets = preheat.candidates(baseline, controls.target_keys(baseline))
+    targets = preheat.candidates(baseline, control_checks.target_keys(baseline))
     study = dict(
         baseline=index, targets=targets, policy=spec, trials=[], installed=False
     )
     if not targets:
         return study
-    equipment, problem = controls.prediction(rooms, selected, b)
+    equipment, problem = control_prediction.prediction(rooms, selected, b)
     if problem:
         raise ValueError("Radiant trial could not recover selected system. " + problem)
     rows, settings = service_zones.thermal(rooms, equipment, b)
@@ -239,7 +226,7 @@ def study(root, rooms, selected, b, decision, results, run, *, paired=True, rate
                 radiant=proposal,
                 **shifts,
                 annual_sha256=digest,
-                cases=controls.compact(report),
+                cases=control_result.compact(report),
                 reasons=[*reasons, HOLD],
             )
         )

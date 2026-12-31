@@ -11,6 +11,10 @@ ROOM_LOADS = (
 )
 TERMINAL_CATALOGUE = ("bsa.split_system.terminal_catalogue", "bsa.split_system.product_data")
 
+COIL_METERS = (
+    "bsa.roomair.coil_steps", "bsa.roomair.simulation_time", "bsa.roomair.control_checks",
+)
+
 COMPONENTS = (
     Boundary(
         "pair selection",
@@ -73,6 +77,14 @@ COMPONENTS = (
         "room duty equivalence",
         ("bsa.plant.bank_equivalence", "bsa.split_system.mounting", "bsa.split_system.product_data"),
     ),
+    Boundary("radiant proposal", ("bsa.roomair.radiant_proposal",)),
+    Boundary("water properties", ("bsa.roomair.water_properties",), ("numpy",)),
+    Boundary(
+        "emitter selection",
+        ("bsa.roomair.emitter", "bsa.roomair.radiant_proposal", "bsa.roomair.water_properties"),
+        ("numpy",),
+    ),
+    Boundary("control result", ("bsa.roomair.control_result", "bsa.roomair.control_checks")),
     Boundary("control checks", ("bsa.roomair.control_checks",)),
     Boundary("coil dispatch", ("bsa.plant.bank_startup",)),
     Boundary(
@@ -81,7 +93,28 @@ COMPONENTS = (
         ("numpy",),
     ),
     Boundary("simulation time", ("bsa.roomair.simulation_time",)),
-    Boundary("coil steps", ("bsa.roomair.coil_steps", "bsa.roomair.simulation_time"), ("numpy",)),
+    Boundary("coil steps", COIL_METERS, ("numpy",)),
+    Boundary(
+        "water step check",
+        ("bsa.roomair.emitter_steps", "bsa.roomair.water_properties", *COIL_METERS),
+        ("numpy",),
+    ),
+    Boundary(
+        "control prediction",
+        (
+            "bsa.roomair.control_prediction", "bsa.split_system.service_zones", "bsa.field.spaces",
+            "bsa.unit_selection.capacity", "bsa.unit_selection.catalogue", "bsa.unit_selection.winter",
+            *ROOM_LOADS,
+        ),
+        ("shapely",),
+    ),
+    Boundary(
+        "control evidence",
+        (
+            "bsa.roomair.control_evidence", "bsa.issue_files", "bsa.workspace",
+            "bsa.source_refs", "bsa.project_inputs",
+        ),
+    ),
     Boundary("hourly meters", ("bsa.roomair.hourly_meters", "bsa.roomair.simulation_time"), ("numpy",)),
     Boundary(
         "annual checks",

@@ -1,15 +1,14 @@
 """Authorised thermostat choices in the split issue, before native authoring."""
 
-from collections import Counter
-import json
 import math
 
-from bsa import workspace
 from bsa.split_system import layout, rating, wind_design
-from bsa.unit_selection import capacity, temperatures
-from . import annual, comfort_shift, energy, zoned_control, preheat, startup, thermal_loads
-
+from bsa.unit_selection import temperatures
+from . import annual, comfort_shift, energy, zoned_control, preheat, startup
 from .control_checks import MODES as MODES, target_keys as target_keys, room_checks as room_checks
+from .control_evidence import load as load
+from .control_prediction import prediction as prediction
+from .control_result import assess as assess, choose as choose, compact as compact
 
 
 def validate(b):
@@ -70,149 +69,6 @@ def validate(b):
         raise ValueError(
             "Check heating alternatives, precision, deadband and annual limit"
         )
-
-
-def assess(first, result, cfg):
-    reasons = []
-    for mode in MODES:
-        a = first[mode]
-        q = result[mode]
-        if (
-            set(q["zones"]) != set(a["zones"])
-            or q["hours"] != 8760
-            or q.get("electricity_basis") != a.get("electricity_basis")
-            or q.get("operation", {}).get("periods")
-            != a.get("operation", {}).get("periods")
-            or q["shgc"] != a["shgc"]
-        ):
-            raise ValueError("Different simulation scope")
-        if (
-            not math.isfinite(q["total_kwh"])
-            or q["total_kwh"] > a["total_kwh"] + cfg["max_extra_kwh"] + 1e-7
-        ):
-            reasons.append(mode + " annual allowance")
-        if Counter(q["warnings"]) - Counter(a["warnings"]):
-            reasons.append(mode + " new simulation warning")
-        if "preheat" in cfg:
-            if "startup" in a or "startup" in q or "refine_step_c" in cfg["preheat"]:
-                if any(set(r.get("startup", {})) != set(r["zones"]) for r in (a, q)):
-                    raise ValueError("Incomplete preheat coil evidence")
-                reasons.extend(startup.check(a["startup"], q["startup"], mode))
-                if "coil_steps" in a or "coil_steps" in q:
-                    from . import coil_steps
-
-                    if any(
-                        set(r.get("coil_steps", {})) != set(r["zones"]) for r in (a, q)
-                    ):
-                        raise ValueError("Incomplete HVAC time-step evidence")
-                    reasons.extend(
-                        coil_steps.check(a["coil_steps"], q["coil_steps"], mode)
-                    )
-            peak = q["hvac_peak_hour_kw"]
-            if (
-                not math.isfinite(peak)
-                or peak
-                > a["hvac_peak_hour_kw"] + cfg["preheat"]["max_extra_peak_kw"] + 1e-7
-            ):
-                reasons.append(mode + " peak allowance")
-        for k, z in q["zones"].items():
-            was = a["zones"][k]
-            reasons.extend(f"{mode} {k} {why}" for why in room_checks(was, z))
-    return reasons
-
-
-def compact(report):
-    return {
-        mode: dict(
-            total_kwh=q["total_kwh"],
-            peak_kw=q["peak_hour_kw"],
-            **(
-                dict(hvac_peak_kw=q["hvac_peak_hour_kw"])
-                if "hvac_peak_hour_kw" in q
-                else {}
-            ),
-            warnings=len(q["warnings"]),
-            **(
-                dict(occupied_sha256=comfort_shift.signature(q))
-                if "occupied_states" in q
-                else {}
-            ),
-            **(dict(startup=q["startup"]) if "startup" in q else {}),
-            **(dict(coil_steps=q["coil_steps"]) if "coil_steps" in q else {}),
-            rooms={
-                k: dict(
-                    heat_c=z["heat_c"],
-                    comfort=z["comfort"]["inside_hours"],
-                    sensitivity=z["sensitivity"]["inside_hours"],
-                    hours=z["comfort"]["hours"],
-                    unmet_h=z["unmet_cooling_h"] + z["unmet_heating_h"],
-                )
-                for k, z in q["zones"].items()
-            },
-        )
-        for mode in MODES
-        for q in [report[mode]]
-    }
-
-
-def choose(records, targets):
-    if not targets:
-        return 0, "No comfort change needed"
-    choices = [i for i, r in enumerate(records[1:], 1) if not r["reasons"]]
-    if not choices:
-        return 0, "Hold original settings for review"
-    return min(
-        choices,
-        key=lambda i: (
-            records[i]["cases"]["base"]["total_kwh"],
-            records[i]["cases"]["near_rating"]["total_kwh"],
-            i,
-        ),
-    ), "Lowest annual electricity among passing changes"
-
-
-def load(path, root):
-    if (
-        not path.resolve().is_relative_to(root.resolve())
-        or not workspace.allowed(path)
-        or not path.is_file()
-    ):
-        raise ValueError("Missing control evidence")
-    return json.loads(path.read_text(encoding="utf-8-sig"))
-
-
-def prediction(rooms, rows, b):
-    if "parallel_service" in b.get("split", {}):
-        from bsa.split_system import service_zones
-
-        aligned = []
-        for c, t in zip(service_zones.mapping(rooms, b, rows), rows, strict=True):
-            scene = {}
-            service_zones.bind(scene, c["zone"], c, b)
-            duty = scene["circuit_duty"]
-            try:
-                product = capacity.choose(duty, b, c["parent"])
-            except ValueError:
-                return [], t["key"] + " insufficient capacity"
-            if product[:2] != [t["indoor"], t["outdoor"]]:
-                return [], t["key"] + " equipment change required"
-            if c["index"] == 0 and "room_program" in b:
-                duty["program"] = thermal_loads.duty(c["parent"], b)["program"]
-            aligned.append(dict(t, **duty, balanced_pa=t["services"]["air"]["fan_pa"]))
-        return aligned, None
-    aligned = []
-    for r, t in zip(rooms, rows, strict=True):
-        if r["key"] != t["key"] or r["id"] != t["room"]:
-            raise ValueError("Control room order")
-        duty = thermal_loads.duty(r, b)
-        try:
-            product = capacity.choose(duty, b, r)
-        except ValueError:
-            return [], t["key"] + " insufficient capacity"
-        if product[:2] != [t["indoor"], t["outdoor"]]:
-            return [], t["key"] + " equipment change required"
-        aligned.append(dict(t, **duty, balanced_pa=t["services"]["air"]["fan_pa"]))
-    return aligned, None
 
 
 def study(root, m, b, plan, rooms, *, run=None):

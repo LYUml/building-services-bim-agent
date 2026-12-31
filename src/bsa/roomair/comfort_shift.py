@@ -2,14 +2,13 @@
 
 from collections import defaultdict
 from contextlib import closing
-from hashlib import sha256
-import json
 import sqlite3
 
 import numpy as np
 
 from bsa.issue_files import digest, locate
 
+from .control_checks import signature as signature
 from . import annual_checks, hourly_meters
 
 MODES = ("base", "near_rating", "ground", "partition")
@@ -25,11 +24,6 @@ BASIS = (
     "comfort_fraction",
     *TESTS.values(),
 )
-
-
-def signature(case):
-    text = json.dumps(case["occupied_states"], sort_keys=True, separators=(",", ":"))
-    return sha256(text.encode("ascii")).hexdigest()
 
 
 def clock(s):

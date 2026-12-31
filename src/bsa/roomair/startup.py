@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from .control_checks import startup_check as check
+
 
 def observe(hour, heating, cooling, slots):
     """Hourly totals can flag a mode reversal but cannot prove concurrency."""
@@ -26,16 +28,6 @@ def observe(hour, heating, cooling, slots):
         heating_thermal_kwh=float(heating[start].sum() / 3.6e6),
         cooling_thermal_kwh=float(cooling[start].sum() / 3.6e6),
     )
-
-
-def check(before, after, mode):
-    if before.keys() != after.keys():
-        raise ValueError("Missing preheat coil comparison")
-    return [
-        f"{mode} {k} heating and cooling"
-        for k, a in before.items()
-        if any(after[k][key] > a[key] for key in ("mixed_h", "year_mixed_h"))
-    ]
 
 
 def choices(b):

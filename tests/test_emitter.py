@@ -118,12 +118,12 @@ def test_no_temperature_step_can_replace_a_disallowed_rating_flow():
 
 
 def test_all_rejected_options_do_not_stop_the_air_issue(monkeypatch):
-    from bsa.roomair import controls, preheat
+    from bsa.roomair import control_checks, control_prediction, preheat
 
-    monkeypatch.setattr(controls, "target_keys", lambda a: ["Z100"])
+    monkeypatch.setattr(control_checks, "target_keys", lambda a: ["Z100"])
     monkeypatch.setattr(preheat, "candidates", lambda a, keys: keys)
     equipment = [dict(key="Z100", heating_w=1029.44)]
-    monkeypatch.setattr(controls, "prediction", lambda *args: (equipment, None))
+    monkeypatch.setattr(control_prediction, "prediction", lambda *args: (equipment, None))
 
     def reject(*args):
         pytest.fail("Invalid rating reached simulation")

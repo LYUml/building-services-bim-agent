@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from .control_checks import step_check as check
 from .simulation_time import DETAIL as DETAIL
 
 METERS = (
@@ -128,21 +129,6 @@ def trace(con, rooms, clock_data, values_hourly):
 
 def enabled(b, mode):
     return mode in ("base", "near_rating") and "preheat" in b.get("control_study", {})
-
-
-def check(before, after, mode):
-    if before.keys() != after.keys():
-        raise ValueError("Missing HVAC step comparison")
-    return [
-        f"{mode} {k} same-step heating and cooling"
-        for k, q in after.items()
-        if q["same_step_count"] > before[k]["same_step_count"]
-        or q["same_step_h"] > before[k]["same_step_h"]
-        or any(
-            q[x] > before[k][x] + 1e-8
-            for x in ("heating_overlap_kwh", "cooling_overlap_kwh")
-        )
-    ]
 
 
 TITLE = "Heating and cooling at HVAC time steps"

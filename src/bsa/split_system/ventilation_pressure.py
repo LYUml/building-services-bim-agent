@@ -101,8 +101,7 @@ def reprice(vent, b, targets):
 
 def guard(before, after, targets):
     """Retain existing failures and reject any new deficit, degradation or conflict."""
-    from bsa.roomair.control_checks import MODES, room_checks
-    from bsa.roomair import startup, coil_steps
+    from bsa.roomair.control_checks import MODES, room_checks, startup_check, step_check
     from collections import Counter
 
     blocked = {}
@@ -124,11 +123,11 @@ def guard(before, after, targets):
             overall.append(mode + " electricity or peak")
         if Counter(q["warnings"]) - Counter(a["warnings"]):
             overall.append(mode + " new warning")
-        for name, checker in (("startup", startup), ("coil_steps", coil_steps)):
+        for name, checker in (("startup", startup_check), ("coil_steps", step_check)):
             if name in a or name in q:
                 if name not in a or name not in q:
                     raise ValueError("Changed pressure trial evidence")
-                overall.extend(checker.check(a[name], q[name], mode))
+                overall.extend(checker(a[name], q[name], mode))
         for key, z in q["zones"].items():
             was = a["zones"][key]
             if key in targets:

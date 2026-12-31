@@ -459,6 +459,25 @@ class ComponentBoundaries(unittest.TestCase):
                     for f in failures
                 ), failures)
 
+    def test_control_comparison_cannot_pull_in_a_solver_via_meter_checks(self):
+        files = {
+            "roomair/__init__.py": "",
+            "roomair/control_result.py": "from .control_checks import step_check",
+            "roomair/control_checks.py": "def step_check(): pass",
+            "roomair/coil_steps.py": "from .control_checks import step_check\nimport numpy",
+            "roomair/annual.py": "import sqlite3",
+        }
+        self.assertFalse(list(budget.check(scan(files), set())))
+        for target in ("numpy", "bsa.roomair.annual", "ifcopenshell"):
+            with self.subTest(target=target):
+                files["roomair/control_checks.py"] = f"def step_check():\n    import {target}"
+                a = scan(files)
+                failures = list(budget.check(a, set(a.debt)))
+                self.assertTrue(any(
+                    "control result boundary" in entry and "control_checks.py:2 [local]" in entry
+                    and " -> " + target in entry for entry in failures
+                ), failures)
+
     def test_libraries_are_specific_to_the_calculation(self):
         files = {
             "_air/air_coverage.py": "import numpy\nfrom shapely import prepare",

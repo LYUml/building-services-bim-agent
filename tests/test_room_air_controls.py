@@ -194,3 +194,31 @@ def test_independent_readbacks(brief):
     receipt["survey"]["control"]["Z001"] = "Heat 23 C"
     with pytest.raises(ValueError, match="room control"):
         controls.verify_final(plan, receipt, result, b)
+
+
+@pytest.mark.parametrize(
+    "field, bad",
+    [("hours", 8759), ("total_kwh", float("nan")), ("total_kwh", -1)],
+)
+def test_control_comparison_requires_a_valid_annual_reference(field, bad):
+    initial = scenario()
+    initial["base"][field] = bad
+    with pytest.raises(ValueError, match="scope|reference"):
+        controls.assess(initial, scenario(23.2), {"max_extra_kwh": 10})
+
+
+@pytest.mark.parametrize(
+    "raw", ['{"total_kwh":1,"total_kwh":0}', '{"total_kwh":1e500}', '{"total_kwh":NaN}']
+)
+def test_control_receipt_cannot_redefine_a_value_or_hide_a_nonfinite_number(
+    tmp_path, monkeypatch, raw
+):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    trial = tmp_path / "annual.json"
+    trial.write_text(raw, encoding="utf8")
+    with pytest.raises(ValueError, match="Duplicate|Nonfinite"):
+        controls.load(trial, tmp_path)
+    trial.write_text('{"total_kwh":42}', encoding="utf-8-sig")
+    assert controls.load(trial, tmp_path) == {"total_kwh": 42}
+    with pytest.raises(ValueError, match="Missing control evidence"):
+        controls.load(trial, tmp_path / "another-study")

@@ -10,45 +10,15 @@ See emitter.json and ../plant/return_balance.LICENSE for attribution and changes
 
 import math
 
-import numpy as np
-
-# Pure water heat capacity in J/(kg K) at 5 K intervals from 0 to 100 C.
-CP = (
-    4217,
-    4198,
-    4191,
-    4185,
-    4181,
-    4179,
-    4180,
-    4180,
-    4180,
-    4180,
-    4181,
-    4183,
-    4185,
-    4188,
-    4192,
-    4196,
-    4200,
-    4203,
-    4208,
-    4213,
-    4218,
+from .radiant_proposal import proposal
+from .water_properties import (
+    CP as CP,
+    RHO_INIT as RHO_INIT,
+    water_cp as water_cp,
 )
-RHO_INIT = 983.2  # kg/m3 at the engine's 60 C hot water conversion point
+
 AIR_C = 18.0
 AIR_CP = 1005.0
-
-
-def water_cp(c):
-    if (
-        not np.all(np.isfinite(c))
-        or np.any(np.asarray(c) < 0)
-        or np.any(np.asarray(c) > 100)
-    ):
-        raise ValueError("Water properties outside emitter model")
-    return np.interp(c, np.arange(0, 101, 5), CP)
 
 
 def effectiveness(ua, air, water):
@@ -116,8 +86,6 @@ def size(proposal, air_c, heating_w):
 
 def select(room, spec, option, air_c, heating_w):
     """Keep the first admissible setting in the project's authorized order."""
-    from .radiant_model import proposal
-
     candidates = []
     for temp in (spec["supply_c"], *spec.get("fallback_supply_c", [])):
         selected = proposal(room, dict(spec, supply_c=temp), option)

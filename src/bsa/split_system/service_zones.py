@@ -11,6 +11,7 @@ from shapely.affinity import affine_transform
 
 from bsa.field import spaces
 from bsa.roomair import thermal_loads
+from bsa.roomair.room_use import flatten
 from bsa.unit_selection import capacity
 
 
@@ -158,8 +159,6 @@ def labels(room, index, total, count, limit):
 
 def mechanical(levels, system):
     """Match circuit marks to service polygons for paths, plots and throw checks."""
-    from bsa.roomair.survey import flatten
-
     if "circuit_map" in system:
         grouped = defaultdict(list)
         for part in system["circuit_map"]:

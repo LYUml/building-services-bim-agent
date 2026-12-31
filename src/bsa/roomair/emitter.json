@@ -12,7 +12,7 @@
   },
   "changes": {
     "src/EnergyPlus/HWBaseboardRadiator.cc": "Adapted the rating, standard air mass flow and crossflow effectiveness calculations (887-889, 962-965, 1120-1153, 1274-1305) in emitter.py for one fixed-size hot water baseboard. Reject temperature crosses before simulation. Evaluate a dry reference at the project air temperature and use the limiting log mean for equal end differences. The annual simulation keeps control and moist air properties in the engine.",
-    "src/EnergyPlus/FluidProperties.cc": "Retained the pure water 0 to 100 C heat capacity points and the density for hot water initialization. Interpolate only inside the supported range.",
+    "src/EnergyPlus/FluidProperties.cc": "Retained the pure water 0 to 100 C heat capacity points and the density for hot water initialization in water_properties.py for the rating and the independent meter check. Interpolate only inside the supported range.",
     "src/EnergyPlus/DataGlobalConstants.hh": "Retained the standard 60 C hot water mass conversion temperature."
   }
 }

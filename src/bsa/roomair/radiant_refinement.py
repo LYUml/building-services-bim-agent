@@ -1,9 +1,11 @@
 """Repeat an imbalanced comparison once with a matched minute reference."""
 
-from . import annual, energy
+from bsa.issue_files import digest as sha
 from bsa.split_system import rating
+from . import annual, control_evidence, control_result
+from .control_checks import MODES as MODES
+from .simulation_time import zone_steps
 
-MODES = ("base", "near_rating")
 HOLD = "Sensitivity only. No equipment or setpoint change"
 
 
@@ -23,9 +25,7 @@ def same_input(before, after, old):
 
 def baseline(root, rooms, rows, settings, decision, base, run):
     """One finer reference serves all failed options sharing the same air design."""
-    from . import controls, radiant_study
-
-    coarse = energy.zone_steps(settings)
+    coarse = zone_steps(settings)
     index = decision["selected"]
     folder = root / str(index)
     n = len(decision["attempts"])
@@ -45,8 +45,8 @@ def baseline(root, rooms, rows, settings, decision, base, run):
             screen=True,
         )
     receipt = target / "annual.json"
-    result = controls.load(receipt, root)
-    digest = energy.sha(receipt)
+    result = control_evidence.load(receipt, root)
+    digest = sha(receipt)
     if (
         result["weather_sha256"] != base["weather_sha256"]
         or result["cooling_basis"] != base["cooling_basis"]
@@ -65,7 +65,7 @@ def baseline(root, rooms, rows, settings, decision, base, run):
                 cooling=points if mode == "near_rating" else None,
             )
         old, new = [
-            radiant_study.read_inputs(
+            control_evidence.read_inputs(
                 path / mode, report[mode], root, base["weather_sha256"]
             )[0]
             for path, report in ((folder, base), (target, result))
@@ -78,13 +78,13 @@ def baseline(root, rooms, rows, settings, decision, base, run):
             ],
             coarse,
         )
-    if digest != energy.sha(receipt):
+    if digest != sha(receipt):
         raise ValueError("Changed minute reference during inspection")
     decision["attempts"].append(
         dict(
             minute_reference=index,
             annual_sha256=digest,
-            cases=controls.compact(result),
+            cases=control_result.compact(result),
             reasons=[HOLD],
         )
     )
@@ -92,7 +92,7 @@ def baseline(root, rooms, rows, settings, decision, base, run):
 
 
 def repeat(root, rooms, rows, settings, decision, base, study, run, trial):
-    coarse = energy.zone_steps(settings)
+    coarse = zone_steps(settings)
     failed = triggers(study["trials"])
     data = dict(original_steps=coarse, failed=failed, reference=None, trials=[])
     if not failed:
