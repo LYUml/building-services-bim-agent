@@ -80,14 +80,18 @@ class IFCViewsTests(unittest.TestCase):
             with self.assertRaisesRegex(ProjectError,'outside declared sheet window'):run(SOURCE,settings,root/'clipped')
 
     def test_workflow_preserves_missing_native_engine_as_pending(self):
-        from bsa.workflow import execute,verify
+        from bsa import module_source
+        from bsa.workflow import execute, validate_plan, verify
         with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]/'runs') as f:
             root=Path(f);shutil.copyfile(SOURCE,root/'model.ifc');shutil.copyfile(SETTINGS,root/'settings.json')
             brief=root/'brief.md';brief.write_text('Create complete multiview pipe diagrams and native plotted sheets.\n')
             tasks=[dict(id='views',kind='ifc_views',ifc='model.ifc',settings='settings.json'),dict(id='native',kind='ifc_views_native',depends_on='views')]
             plan=dict(version=1,brief='brief.md',brief_sha256=digest(brief),passage_dispositions={'P001':'requirement'},tasks=tasks,
                       requirements=[dict(id='R'+str(i),passage='P001',quote='Create complete multiview pipe diagrams and native plotted sheets.',task=t['id'],acceptance='Scoped diagrams/native proof; visual acceptance separate') for i,t in enumerate(tasks)])
-            path=root/'plan.json';path.write_text(json.dumps(plan));r=execute(path,root/'run')
+            path=root/'plan.json';path.write_text(json.dumps(plan))
+            _, inputs = validate_plan(path)
+            self.assertIn(module_source('pdf_geometry.py'), inputs)
+            r=execute(path,root/'run')
             self.assertEqual(r['tasks']['views']['status'],'pass');self.assertEqual(r['tasks']['native']['status'],'pending')
             self.assertFalse((root/'run/native').exists());self.assertTrue(verify(root/'run')['integrity_pass'])
 

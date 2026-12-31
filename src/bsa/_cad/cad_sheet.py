@@ -2,12 +2,12 @@
 import json
 import math
 from pathlib import Path
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .source_refs import file_hash as digest
 from .cad_intake import METRES_PER_UNIT
 from .cad_path_checks import enters
 from .native_cad import execute,lisp_string
-from .pdf_geometry import pdf_lines
+from .pdf_geometry import measure_reference, paper_projection, pdf_lines
 
 
 def reference_points(doc,settings):
@@ -131,13 +131,10 @@ def plot(dwg,dxf,settings,output,exe):
     if digest(dwg)!=before:raise ProjectError('plot changed DWG source')
     paper,lines=pdf_lines(output)
     if any(abs(v-e)>.2 for v,e in zip(paper,[paper_width,paper_height])):raise ProjectError('PDF page size does not match selected landscape paper')
-    def expected(pt):return [(paper[0]-width)/2+(pt.x-window[0])*unit*1000/den,(paper[1]-height)/2+(pt.y-window[1])*unit*1000/den]
-    a,b=expected(ref_start),expected(ref_end)
-    matches=[(x,y) for x,y in lines if min(max(math.dist(a,x),math.dist(b,y)),max(math.dist(a,y),math.dist(b,x)))<=tol]
-    if not matches:raise ProjectError('PDF reference position/physical scale mismatch')
-    length=math.dist(*matches[0]);expected_length=math.dist(a,b)
+    project = paper_projection(paper, window, unit * 1000 / den)
+    measurement = measure_reference(lines, project(ref_start), project(ref_end), tol)
     result=dict(pdf_sha256=digest(output),dwg_unchanged=True,paper_mm=paper,scale_denominator=den,
-                reference_handle=settings['reference_handle'],reference_expected_mm=expected_length,reference_measured_mm=length,
+                reference_handle=settings['reference_handle'], **measurement,
                 pdf_reference_pass=True,visual_review='pending',design_accepted=False)
     if 'required_window_handles' in settings:
         result['estimated_window_bounds_checked_handles'] = settings['required_window_handles']

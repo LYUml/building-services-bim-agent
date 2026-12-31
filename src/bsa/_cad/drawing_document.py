@@ -12,10 +12,10 @@ from pathlib import Path
 
 import ezdxf
 
-from . import workspace
+from . import drawing_plot, workspace
 from .cad_intake import export_dwg
 from .cad_overlay import equivalent
-from .cad_sheet import plot, pdf_lines
+from .cad_sheet import plot
 from .source_refs import file_hash as digest
 from .native_cad import execute, lisp_string
 
@@ -98,6 +98,8 @@ def validate(spec):
                 if type(e['closed']) is not bool or not isinstance(e['points'], list) or len(e['points']) < (3 if e['closed'] else 2):
                     raise ValueError('Explicit polyline closure and vertices required')
                 for p in e['points']: point(p)
+                if len({tuple(p) for p in e['points']}) == 1:
+                    raise ValueError('Nonzero polyline required')
             for key in ('radius', 'height', 'scale', 'text_height'):
                 if key in e: number(e[key], positive=True)
             for key in ('rotation', 'start_angle', 'end_angle', 'distance'):
@@ -187,7 +189,7 @@ def author(spec):
     start=(x0+8*factor,y0+16*factor);end=(start[0]+s['reference_length'],start[1])
     if end[0]>x1-margin: raise ValueError('Plot reference exceeds frame')
     ref=m.add_line(start,end,dxfattribs={'layer':'BSA_DOC_REFERENCE'})
-    m.add_text(reference,dxfattribs={'layer':'BSA_DOC_FRAME','insert':(start[0],start[1]+2*factor),'height':h*.8,'style':body_style})
+    m.add_text(reference,dxfattribs={'layer':'BSA_DOC_FRAME','insert':(start[0],start[1]+2*factor),'height':h if s.get('typeface') else h*.8,'style':body_style})
     return doc, ref.dxf.handle
 
 
@@ -252,7 +254,8 @@ def compare_documents(a,b):
 
 def methods():
     return {name:digest(module_source(name)) for name in
-            ('drawing_document.py','cad_sheet.py','cad_intake.py','cad_overlay.py','native_cad.py')}
+            ('drawing_document.py','drawing_plot.py','plot_coverage.py','pdf_geometry.py',
+             'cad_sheet.py','cad_intake.py','cad_overlay.py','native_cad.py')}
 
 
 def verify(project, output):
@@ -260,12 +263,18 @@ def verify(project, output):
     project,output=Path(project).resolve(),Path(output).resolve()
     if not workspace.allowed(project) or not workspace.intake_output(output):raise ValueError('Host project workspace required')
     before=digest(project);result=json.loads((output/'drawing-result.json').read_text(encoding='utf-8'))
-    if result['source_sha256']!=before or result['methods']!=methods() or result['design_accepted'] is not False:
+    if (result['source_sha256'] != before or result['methods'] != methods()
+            or result['design_accepted'] is not False or result.get('visual_review') != 'pending'):
         raise ValueError('Drawing source, methods or acceptance record changed')
-    expected,reference=author(json.loads(project.read_text(encoding='utf-8-sig')))
+    spec = json.loads(project.read_text(encoding='utf-8-sig'))
+    expected, reference = author(spec)
     dxf=output/'Drawing.dxf'
     if digest(dxf)!=result['dxf_sha256']:raise ValueError('Drawing DXF changed')
     checked=compare_documents(expected,ezdxf.readfile(dxf))
+    if type(result.get('native_reopen_pass')) is not bool:
+        raise ValueError('Explicit native reopen status required')
+    if not result['native_reopen_pass'] and any((output / name).exists() for name in ('Drawing.dwg', 'Drawing.pdf')):
+        raise ValueError('Native drawing files require a native reopen record')
     if result['native_reopen_pass']:
         if digest(output/'Drawing.dwg')!=result['dwg_sha256'] or digest(output/'Drawing.pdf')!=result['plot']['pdf_sha256']:
             raise ValueError('Drawing DWG or PDF changed')
@@ -273,16 +282,12 @@ def verify(project, output):
         if digest(exported)!=result['native_export_sha256']:raise ValueError('Native export changed')
         native=audit(dxf,exported)
         if native!=result['native_audit']:raise ValueError('Native drawing audit changed')
-        s=json.loads(project.read_text(encoding='utf-8-sig'))['sheet'];window=s['window']
-        factor=(1 if expected.units==4 else 1000)/s['scale']
-        paper,lines=pdf_lines(output/'Drawing.pdf');target={'A4':[297,210],'A3':[420,297],'A1':[841,594]}[s['paper']]
-        if any(abs(v-e)>.2 for v,e in zip(paper,target)):raise ValueError('Drawing PDF paper changed')
-        width=(window[2]-window[0])*factor;height=(window[3]-window[1])*factor
-        ref=expected.entitydb[reference]
-        def paper_point(p):return [(paper[0]-width)/2+(p.x-window[0])*factor,(paper[1]-height)/2+(p.y-window[1])*factor]
-        a,b=paper_point(ref.dxf.start),paper_point(ref.dxf.end)
-        if not any(min(max(math.dist(a,x),math.dist(b,y)),max(math.dist(a,y),math.dist(b,x)))<=.2 for x,y in lines):
-            raise ValueError('Actual drawing PDF reference does not match the source sheet')
+        if json.loads((output / 'Drawing.json').read_bytes()) != result['plot']:
+            raise ValueError('Inconsistent drawing PDF plot records')
+        count = drawing_plot.check(expected, reference, spec['sheet'], output / 'Drawing.pdf',
+                                   receipt=result['plot'])
+        if type(result.get('paper_segments')) is not int or result['paper_segments'] != count:
+            raise ValueError('Drawing PDF geometry count changed')
     if digest(project)!=before:raise ValueError('Drawing source changed during inspection')
     artifacts=[]
     for name in ['Drawing.dxf']+(['Drawing.dwg','Drawing.pdf'] if result['native_reopen_pass'] else []):
@@ -309,7 +314,8 @@ def run(project, output, *, autocad=None):
         exported=export_dwg(dwg,output/'reopened',exe)
         result['native_export_sha256']=digest(exported)
         result['native_audit']=audit(dxf,exported)
-        s=spec['sheet'];result['plot']=plot(dwg,dxf,dict(paper=s['paper'],source=spec['source'],window_drawing_units=s['window'],scale_denominator=s['scale'],reference_handle=ref,pdf_tolerance_mm=.2),output/'Drawing.pdf',exe)
+        s=spec['sheet'];result['plot']=plot(dwg,dxf,dict(paper=s['paper'],source=spec['source'],window_drawing_units=s['window'],scale_denominator=s['scale'],reference_handle=ref,pdf_tolerance_mm=drawing_plot.TOLERANCE_MM),output/'Drawing.pdf',exe)
+        result['paper_segments'] = drawing_plot.check(doc, ref, s, output / 'Drawing.pdf')
         result.update(native_reopen_pass=True,dwg_sha256=digest(dwg),autocad_sha256=digest(exe))
     if project.read_bytes()!=raw: raise ValueError('Drawing input changed during authoring')
     (output/'drawing-result.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')

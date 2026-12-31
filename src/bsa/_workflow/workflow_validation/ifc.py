@@ -133,6 +133,7 @@ def check_ifc_views_native(task: dict, context: ValidationContext) -> None:
             "cad_intake.py",
             "cad_overlay.py",
             "cad_sheet.py",
+            "pdf_geometry.py",
         )
     )
     if bool(task.get("manifest")) == bool(task.get("depends_on")):
@@ -178,7 +179,8 @@ def check_ifc_native(task: dict, context: ValidationContext) -> None:
     prior = context.prior
     inputs.update(
         module_source(name)
-        for name in ("ifc_native.py", "native_cad.py", "cad_intake.py", "cad_overlay.py", "cad_sheet.py")
+        for name in ("ifc_native.py", "native_cad.py", "cad_intake.py", "cad_overlay.py", "cad_sheet.py",
+                     "pdf_geometry.py")
     )
     from ..ifc_native import validate_settings
 

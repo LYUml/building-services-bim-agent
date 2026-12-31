@@ -215,7 +215,14 @@ def test_physical_break_wrong_classification_and_wrong_distribution(tmp_path):
         performance.publish(tmp_path / "performance.pdf", m, b, a["zones"], r, {}) > 5
     )
     for i in range(m["storeys"]):
-        issue.drawing_document.validate(sheet.drawing(m, b, r, i))
+        doc = sheet.drawing(m, b, r, i)
+        model, _ = issue.drawing_document.author(doc)
+        frame, = model.modelspace().query('LWPOLYLINE[layer=="BSA_DOC_FRAME"]')
+        bottom = min(p[1] for p in frame.get_points("xy"))
+        frame_notes = model.modelspace().query('TEXT[layer=="BSA_DOC_FRAME"]')
+        assert min(t.dxf.height for t in frame_notes) / doc["sheet"]["scale"] == 2.5
+        rules = model.modelspace().query('LINE[layer=="H-GRID"]')
+        assert min(p.y for line in rules for p in (line.dxf.start, line.dxf.end)) == bottom
     for fault in ("break", "system", "aggregate", "label", "unknown", "locked"):
         observed = copy.deepcopy(data)
         if fault == "unknown":

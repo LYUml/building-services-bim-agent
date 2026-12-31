@@ -128,7 +128,9 @@ def compare(before,actual,edits):
 
 
 def methods():
-    return {name:digest(module_source(name)) for name in ('drawing_revision.py','drawing_document.py','native_cad.py','cad_intake.py','cad_sheet.py')}
+    return {name: digest(module_source(name)) for name in
+            ('drawing_revision.py', 'drawing_document.py', 'native_cad.py', 'cad_intake.py',
+             'cad_sheet.py', 'pdf_geometry.py')}
 
 
 ARTIFACTS={'source/source-copy.dwg','source/source-export.dxf','reopened/source-export.dxf','Revised Drawing.dwg','Revised Drawing.pdf'}

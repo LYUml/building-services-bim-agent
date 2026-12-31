@@ -137,12 +137,12 @@ jobs:
             runs/full-regression/execution.log
             runs/full-regression/progress.jsonl
       # The durable runner discovers unittest cases, not pytest functions.
-      - name: Check A3 drawings and optimization against independent fixtures
+      - name: Check drawings and optimization against independent fixtures
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-
           python -m pytest -q -W error::pytest.PytestUnraisableExceptionWarning
           tests/test_a3_register.py tests/test_sheet_proof.py tests/test_model_plan_quality.py
-          tests/test_coordination_book.py tests/test_coordination_sheet_quality.py
+          tests/test_coordination_book.py tests/test_coordination_sheet_quality.py tests/test_drawing_plot.py
           tests/test_optimization_pareto.py tests/test_optimization_regret.py tests/test_joint_ranking.py
   ifc:
     runs-on: ubuntu-latest
