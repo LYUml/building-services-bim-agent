@@ -1,5 +1,6 @@
 """Check the sparse search by a separate multiple-choice mixed-integer formulation."""
 
+from array import array
 from collections import defaultdict
 from math import isclose
 
@@ -33,6 +34,29 @@ def _choices(join):
     return pairs, [w for w in water.values() if w.geometry in used], groups
 
 
+def _compatibility(pair_count, water, groups):
+    """Two choice equalities and one inequality per distinct set of compatible water layouts."""
+    from scipy.sparse import csr_matrix
+
+    by_layout = defaultdict(list)
+    for column, system in enumerate(water, pair_count):
+        by_layout[system.geometry].append(column)
+    n = pair_count + len(water)
+    # The first two rows each sum one family of binary choices to one.
+    columns = array("i", range(n))
+    offsets = [0, pair_count, n]
+    for allowed, indices in groups.items():
+        # A selected pair needs a selected water alternative on an allowed layout.
+        columns.extend(indices)
+        for geometry in allowed:
+            columns.extend(by_layout[geometry])
+        offsets.append(len(columns))
+    indices = np.asarray(columns)
+    values = np.ones(len(columns))
+    values[n:] = np.where(indices[n:] < pair_count, 1., -1.)
+    return csr_matrix((values, indices, offsets), shape=(len(groups) + 2, n + 2)).tocsc()
+
+
 class Bound:
     """Pick exactly one air-power pair and one compatible water system.
 
@@ -43,9 +67,11 @@ class Bound:
     def __init__(self, join, decision, pairs, water, groups):
         self.pairs, self.water = pairs, water
         self.n = len(pairs) + len(water)
-        self.rows, self.lower, self.upper = [], [], []
+        self.compatibility = _compatibility(len(pairs), water, groups)
+        self.lower = [1, 1] + [-np.inf] * len(groups)
+        self.upper = [1, 1] + [0] * len(groups)
+        self.rows = []
         self.join, self.decision = join, decision
-        self._choose(groups)
         self._coefficients()
 
     def _add(self, vector, low=-np.inf, high=np.inf):
@@ -55,21 +81,6 @@ class Bound:
 
     def _zeros(self):
         return np.zeros(self.n + 2)
-
-    def _choose(self, groups):
-        a = self._zeros()
-        a[:len(self.pairs)] = 1
-        w = self._zeros()
-        w[len(self.pairs):self.n] = 1
-        self._add(a, 1, 1)
-        self._add(w, 1, 1)
-        for allowed, indices in groups.items():
-            row = self._zeros()
-            row[indices] = 1
-            for i, system in enumerate(self.water, len(self.pairs)):
-                if system.geometry in allowed:
-                    row[i] = -1
-            self._add(row, high=0)
 
     def _coefficients(self):
         join = self.join
@@ -119,12 +130,35 @@ class Bound:
         self.objectives["weighted"] = (self.objectives["lcc." + join.book.reference]
                                        + join.policy["electricity_weight"] * energy)
 
+    def _over_budget(self, i, j):
+        """Separate an over-budget integer witness without moving the budget.
+
+        HiGHS can accept small residuals on a currency row. If this witness
+        exceeds the declared limit, every pair unaffordable with this water
+        system is also unaffordable with any costlier water system.
+        """
+        budget = self.join.policy["capital_budget"]
+        capital = self.objectives["capital"]
+        count = len(self.pairs)
+        water = capital[count:self.n]
+        pairs = capital[:count]
+        if budget is None or pairs[i] + water[j] <= budget:
+            return None
+        excluded = pairs + water[j] > budget
+        other = water >= water[j]
+        row = self._zeros()
+        row[:count] = excluded
+        row[count:self.n] = other
+        return row, dict(minimum_pair_cost=float(pairs[excluded].min()), minimum_water_cost=float(water[j]),
+                         pairs=int(excluded.sum()), water=int(other.sum()))
+
     def solve(self):
         import scipy
         from scipy.optimize import Bounds, LinearConstraint, milp
-        from scipy.sparse import csc_matrix
+        from scipy.sparse import csc_matrix, vstack
 
-        matrix = LinearConstraint(csc_matrix(np.array(self.rows)), lb=self.lower, ub=self.upper)
+        matrix = vstack((self.compatibility, csc_matrix(np.asarray(self.rows))), format="csc")
+        matrix = LinearConstraint(matrix, lb=self.lower, ub=self.upper)
         upper = np.full(self.n + 2, np.inf)
         upper[:self.n] = 1
         integer = np.zeros(self.n + 2, dtype=int)
@@ -133,17 +167,32 @@ class Bound:
         lookup = {o.ids: o for o in self.join.eligible}
         indexed = {o.uid: o for o in self.join.eligible}
         proof = dict(method="scipy.optimize.milp / HiGHS", scipy=scipy.__version__, binary=self.n,
-                     continuous=2, constraints=len(self.rows), pair_choices=len(self.pairs),
+                     continuous=2, constraints=len(self.lower), pair_choices=len(self.pairs),
                      water_choices=len(self.water), outcomes={})
+        cuts = {}
         for label, vector in self.objectives.items():
-            result = milp(vector, integrality=integer, bounds=bounds, constraints=matrix,
-                          options=dict(mip_rel_gap=0.0))
-            if result.status == 2 and not self.join.eligible:
-                return dict(proof, status="infeasible")
-            if not result.success or not self.join.eligible:
-                raise ValueError("MILP did not confirm feasibility and optimum for " + label)
-            idx, = np.flatnonzero(result.x[:len(self.pairs)] > 0.5)
-            wid, = np.flatnonzero(result.x[len(self.pairs):self.n] > 0.5)
+            while True:
+                result = milp(vector, integrality=integer, bounds=bounds,
+                              constraints=[matrix, *cuts.values()] if cuts else matrix,
+                              options=dict(mip_rel_gap=0.0))
+                if result.status == 2 and not self.join.eligible:
+                    return dict(proof, status="infeasible")
+                if not result.success:
+                    raise ValueError("MILP did not confirm feasibility and optimum for " + label)
+                idx, = np.flatnonzero(result.x[:len(self.pairs)] > 0.5)
+                wid, = np.flatnonzero(result.x[len(self.pairs):self.n] > 0.5)
+                cut = self._over_budget(idx, wid)
+                if cut is None:
+                    break
+                coefficients, record = cut
+                threshold = record["minimum_water_cost"]
+                if threshold in cuts:
+                    raise ValueError("MILP repeated a forbidden capital combination")
+                cuts[threshold] = LinearConstraint(csc_matrix(coefficients.reshape(1, -1)), ub=1)
+                proof.setdefault("capital_cuts", []).append(record)
+                proof["constraints"] += 1
+            if not self.join.eligible:
+                raise ValueError("MILP found an unrecorded feasible combination")
             a, e = self.pairs[idx]
             row = lookup.get((a.uid, self.water[wid].uid, e.uid))
             winner = indexed[self.decision["winners"][label]]

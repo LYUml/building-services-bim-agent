@@ -1,7 +1,9 @@
 """Check the combined search against a Cartesian product and full cash flows."""
 
 from itertools import combinations, product
+from math import inf, nan, nextafter
 from random import Random
+from types import SimpleNamespace
 
 import pytest
 
@@ -50,6 +52,51 @@ def test_vectorized_reservations_against_exact_3d_pairs(gap):
     result = spatial.conflicts(left, right, gap)
     for (i, a), (j, b) in product(left.items(), right.items()):
         assert bool(result[i, j]) == bool(spatial.detail(a, b, gap)["failures"])
+
+
+@pytest.mark.parametrize("gap", [0, spatial.TOL, .125, .5 + spatial.TOL])
+def test_shared_boxes_distinct_marks_and_block_boundaries(gap, monkeypatch):
+    np = pytest.importorskip("numpy")
+    monkeypatch.setattr(spatial, "_BATCH", 5)
+
+    def make(mark, x, y, z):
+        return spatial.Box(mark, (x, y, z), (x + .25, y + .25, z + .25))
+
+    # Crossing a byte boundary and forcing two-axis tiling must preserve
+    # the order of each input mapping. The same mark can move between rooms.
+    fixed = make("outlet", 0, 0, 0)
+    left = {k: [make("outlet", k / 4, .25, 0), fixed, fixed] for k in reversed(range(11))}
+    right = {k: [make(str(k), .25, k / 4, 0), make("other", 0, 0, .25)] for k in range(20)}
+    right["diagonal"] = [make("diagonal", .55, .65, 0)]
+    right["coincident"] = [make("duplicate", 0, 0, 0)]
+    right["almost"] = [make("near", nextafter(.25, 0), 0, 0)]
+    expected = np.array([[bool(spatial.detail(a, b, gap)["failures"]) for b in right.values()]
+                         for a in left.values()])
+    assert np.array_equal(spatial.conflicts(left, right, gap), expected)
+    assert np.array_equal(spatial.conflicts(right, left, gap), expected.T)
+    assert spatial.conflicts(left, {}, gap).shape == (11, 0)
+
+
+def test_gap_is_three_dimensional_and_strict_after_tolerance():
+    pytest.importorskip("numpy")
+    a = spatial.Box("a", (-1, -1, -1), (0, 0, 0))
+    b = spatial.Box("b", (.3, 0, .4), (1, 1, 1))
+    threshold = .5 + spatial.TOL
+    for limit, blocked in ((threshold, False), (nextafter(threshold, inf), True)):
+        assert bool(spatial.conflicts({1: [a]}, {1: [b]}, limit)[0, 0]) is blocked
+        assert bool(spatial.detail([a], [b], limit)["failures"]) is blocked
+
+
+def test_one_empty_network_cannot_bypass_clash_check():
+    pytest.importorskip("numpy")
+    item = spatial.Box("filled", (0, 0, 0), (1, 1, 1))
+    with pytest.raises(ValueError, match="physical part"):
+        spatial.conflicts({"a": [item], "b": []}, {"c": [item]}, .1)
+    with pytest.raises(ValueError, match="physical part"):
+        spatial.detail([], [item], 0)
+    for gap in (True, nan, inf, -.01):
+        with pytest.raises(ValueError, match="gap"):
+            spatial.conflicts({1: [item]}, {1: [item]}, gap)
 
 
 def cases(budget):
@@ -120,3 +167,50 @@ def test_independent_census_and_mixed_integer_bounds(budget):
     proof = certify(study, selected)
     assert proof["status"] == ("optimal" if found else "infeasible")
     assert all(item["gap"] < 1e-9 for item in proof["outcomes"].values())
+
+
+def test_sparse_support_has_one_row_per_geometry_set_and_keeps_each_water_option():
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("scipy")
+    from bsa.mep_design.bound import _compatibility
+
+    water = [SimpleNamespace(geometry=k) for k in "abacbd"]
+    groups = {frozenset("ba"): [3, 0], frozenset("bc"): [1, 4], frozenset("d"): [2]}
+    rows = _compatibility(5, water, groups)
+    assert rows.shape == (5, 13) and rows.has_canonical_format
+    assert rows.nnz == 11 + 5 + 4 + 3 + 1
+    for i, j in product(range(5), range(len(water))):
+        chosen = np.zeros(rows.shape[1])
+        chosen[i] = chosen[j + 5] = 1
+        chosen[-2:] = 500  # Peak and regret must never enter a compatibility row.
+        result = rows @ chosen
+        assert list(result[:2]) == [1, 1]
+        allowed, = [k for k, v in groups.items() if i in v]
+        assert bool((result[2:] <= 0).all()) == (water[j].geometry in allowed)
+
+
+def test_no_milp_tolerance_can_buy_an_over_budget_choice():
+    pytest.importorskip("numpy")
+    pytest.importorskip("scipy")
+    from bsa.mep_design.bound import certify
+
+    study = Join(*cases(None))
+    for amount in sorted({r.capital for r in study.eligible}):
+        for limit in (nextafter(amount, -inf), amount, nextafter(amount, inf)):
+            rows = {r.ids: r for r in study.eligible if r.capital <= limit}
+            restricted = Join(*cases(limit))
+            decision = rank(restricted)
+            proof = certify(restricted, decision)
+            assert proof["status"] == ("optimal" if rows else "infeasible")
+            assert {r.ids for r in restricted.eligible} == rows.keys()
+            for cut in proof.get("capital_cuts", []):
+                assert cut["minimum_pair_cost"] + cut["minimum_water_cost"] > limit
+            if rows:
+                assert proof["outcomes"]["electricity"]["primal"] == pytest.approx(
+                    min(r.kwh for r in rows.values()))
+                lookup = {r.uid: r for r in restricted.eligible}
+                for result in proof["outcomes"].values():
+                    assert lookup[result["solver_id"]].capital <= limit
+                    assert lookup[result["ranked_id"]].capital <= limit
+            else:
+                assert decision["selected"] is None and not proof["outcomes"]

@@ -1,5 +1,6 @@
 """Finite Pareto sets, objective bounds, joint attainment and switching rates."""
 
+from bisect import bisect_right
 from decimal import Decimal, localcontext
 from fractions import Fraction
 from math import inf, isfinite
@@ -36,20 +37,15 @@ class Pareto:
         if self._width == 3:
             yield from _three_goals(self._groups)
             return
+        if self._width and self._width > 3:
+            yield from _many_goals(self._groups)
+            return
         best = inf
-        kept = []
         for prefix in sorted(self._groups):
             last, rows = self._groups[prefix]
-            # Earlier prefixes are strictly smaller in at least one coordinate.
-            if len(prefix) <= 1:
-                if last >= best:
-                    continue
-                best = last
-            else:
-                tail = (*prefix[1:], last)
-                if any(all(x <= y for x, y in zip(p, tail, strict=True)) for p in kept):
-                    continue
-                kept.append(tail)
+            if last >= best:
+                continue
+            best = last
             yield from rows
 
 
@@ -68,6 +64,61 @@ def _three_goals(groups):
         while i < len(tree) and tree[i] > z:
             tree[i] = z
             i += i & -i
+        yield from rows
+
+
+def _columns(points):
+    """For each threshold store the positions in this block at or below it."""
+    for column in zip(*points, strict=True):
+        values, masks = [], [0]
+        for i in sorted(range(len(column)), key=column.__getitem__):
+            if not values or values[-1] != column[i]:
+                values.append(column[i])
+                masks.append(masks[-1])
+            masks[-1] |= 1 << i
+        yield values, masks
+
+
+def _covered(point, blocks, pending):
+    for _, columns in blocks:
+        matches = -1
+        for (values, masks), x in zip(columns, point, strict=True):
+            matches &= masks[bisect_right(values, x)]
+            if not matches:
+                break
+        else:
+            # At least one *same* earlier point qualifies in every column.
+            return True
+    for earlier in pending:
+        for x, y in zip(earlier, point, strict=True):
+            if x > y:
+                break
+        else:
+            return True
+    return False
+
+
+def _many_goals(groups):
+    """Test earlier nondominated prefixes in bounded blocks of up to 512 bits.
+
+    Lexicographic order guarantees a weakly smaller first coordinate and
+    at least one strict improvement in the prefix. All remaining comparisons
+    are inclusive. Equal full vectors share a single group, including ties.
+    """
+    blocks, pending = [], []
+    for prefix in sorted(groups):
+        last, rows = groups[prefix]
+        point = (*prefix[1:], last)
+        if _covered(point, blocks, pending):
+            continue
+        pending.append(point)
+        if len(pending) == 8:
+            # Merge equal sizes like binary carries. A full block is never
+            # merged again, bounding prefix mask storage per retained point.
+            while blocks and len(pending) < 512 and len(blocks[-1][0]) == len(pending):
+                pending = blocks.pop()[0] + pending
+            blocks.append((pending if len(pending) < 512 else (), tuple(_columns(pending))))
+            pending = []
         yield from rows
 
 

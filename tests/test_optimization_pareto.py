@@ -83,3 +83,45 @@ def test_payload_specific_ordering_is_separate_from_dominance():
             search.add(p, dict(score=sum(p), id=i))
         assert [r.ids[0] for r in front(designs)] == expected
         assert [r["id"] for r in search.ranked()] == sorted(expected)
+
+
+def test_four_goals_require_one_common_witness_and_inclusive_thresholds():
+    # Each coordinate separately can be beaten. The first query is strictly
+    # inside the trade-off, the second matches a previous tail exactly.
+    points = [(i, i % 3, i, 39 - i) for i in range(40)]
+    points += [(40, 2, 8, nextafter(31., 0)), (41, 0, 9, 30)]
+    points += [points[7], points[8], points[-2], (0, 0, 0, 40)]
+    for seed in range(4):
+        Random(seed).shuffle(points)
+        _check(points)
+
+
+def test_block_boundaries_large_ties_and_incremental_insertion():
+    # Every original point sums to the same value. Increasing only its
+    # first coordinate creates a dominated point with an identical tail.
+    n = 1051
+    base = [(i, 0., i % 17, i % 5, n - i - i % 17 - i % 5) for i in range(n)]
+    tied = [base[k] for k in (0, 7, 8, 15, 511, 512, 1023, 1024, n - 1)]
+    worse = [(x + n, *rest) for x, *rest in base]
+    for seed in range(2):
+        entries = base + tied + worse
+        Random(seed).shuffle(entries)
+        expected = [i for i in sorted(range(len(entries)), key=entries.__getitem__) if entries[i][0] < n]
+        front = Pareto()
+        for i, point in enumerate(entries):
+            front.add(point, i)
+        assert list(front.rows()) == expected
+        assert list(front.rows()) == expected
+        front.add((-1, 0., -1, -1, -n), "better")
+        assert list(front.rows()) == ["better"]
+
+
+def test_many_goals_retain_shuffled_front_with_small_tie_domains():
+    rng = Random(731)
+    for width in (4, 5, 9):
+        points = [tuple(rng.randrange(-2, 3) for _ in range(width)) for _ in range(150)]
+        points += points[::6]
+        rng.shuffle(points)
+        _check(points)
+        # A constant leading goal tests weak equality in the discarded axis.
+        _check([(-0.0,) + p for p in points])

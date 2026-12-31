@@ -194,12 +194,20 @@ dominance, price minima or selection.
 
 The three-dimensional clearance test compares the complete reserved
 volumes for ducts, pipes, cables, fittings, terminals, sources and lights.
-Compatible triples use pairwise intersection. A second formulation in
+Identical box extents within a discipline share one distance test. A clash
+excludes every pair of layouts that owns the conflicting boxes. Marks are
+kept separately for the issue records. The search intersects the three
+pairwise compatibility tables. A second formulation in
 SciPy's HiGHS mixed-integer solver selects one air and power pair and one
 compatible water system. It bounds peak demand inside and outside the pump
 schedule, imposes the same budget and checks all reported objectives and
-price minima against dual bounds. The two methods share the clearance
-tables. Direct distance checks on the reloaded IFC verify each issued
+price minima against dual bounds. The solver stores a sparse constraint
+for each distinct set of compatible water layouts. If numerical tolerance
+admits an over-budget solution, the workflow adds a binary exclusion and
+solves again. With that water system or a costlier one, no pair that
+already exceeds the budget may be selected. The proof records the excluded
+price thresholds in `capital_cuts` when needed. The two methods share the
+clearance tables. Direct distance checks on the reloaded IFC verify each issued
 geometry. A zero solver gap applies only to the supplied finite catalogues.
 The routing example uses bounded paths, discretized placement and a limit
 per assignment. The procedure can therefore miss a better arrangement

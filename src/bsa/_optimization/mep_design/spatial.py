@@ -3,9 +3,11 @@
 from dataclasses import dataclass
 from math import isfinite, sqrt
 
+from bsa.design_inputs import number
 from bsa.service_routes.geometry import _boxes, asset
 
 TOL = 1e-7
+_BATCH = 400000
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,9 @@ def lighting(items, size):
 
 def detail(left, right, gap):
     """Direct, independent check of all pair distances for an issued design."""
+    number(gap, "inter-service gap", minimum=0)
+    if not left or not right:
+        raise ValueError("Each network needs at least one physical part")
     closest = None
     conflicts = []
     for a in left:
@@ -63,34 +68,75 @@ def detail(left, right, gap):
                 clearance_m=gap, failures=conflicts)
 
 
-def conflicts(left, right, gap):
-    """Batched broad phase, then true 3-D distances, with no XY-only exclusions."""
+def _pack(layouts):
+    """Index exact physical extents. A mark can move and different marks can coincide."""
     import numpy as np
 
-    def pack(table):
-        boxes = [b for parts in table.values() for b in parts]
-        indices = np.repeat(np.arange(len(table)), [len(parts) for parts in table.values()])
-        return indices, np.array([b.lo for b in boxes]), np.array([b.hi for b in boxes])
+    indices, groups = {}, []
+    for parts in layouts.values():
+        ids = [indices.setdefault((tuple(b.lo), tuple(b.hi)), len(indices)) for b in parts]
+        if not ids:
+            raise ValueError("Each network needs at least one physical part")
+        groups.append(ids)
+    bounds = np.asarray(list(indices), dtype=np.float64)
+    return groups, bounds[:, 0], bounds[:, 1]
 
-    matrix = np.zeros((len(left), len(right)), dtype=bool)
+
+def _overlaps(alo, ahi, blo, bhi, limit):
+    """The gap on each axis bounds the 3-D separation from below."""
+    import numpy as np
+
+    step = max(1, _BATCH // len(blo))
+    for start in range(0, len(alo), step):
+        left = slice(start, start + step)
+        for offset in range(0, len(blo), _BATCH):
+            right = slice(offset, offset + _BATCH)
+            near = alo[left, None, 2] - bhi[right, 2] < limit
+            near &= blo[right, 2] - ahi[left, None, 2] < limit
+            for axis in (0, 1):
+                if not near.any():
+                    break
+                near &= alo[left, None, axis] - bhi[right, axis] < limit
+                near &= blo[right, axis] - ahi[left, None, axis] < limit
+            a, b = np.nonzero(near)
+            if not len(a):
+                continue
+            a += start
+            b += offset
+            distances = np.maximum(alo[a] - bhi[b], blo[b] - ahi[a])
+            failed = np.max(distances, axis=1) < -TOL
+            if limit > 0:
+                failed |= np.sqrt(np.sum(np.maximum(distances, 0) ** 2, axis=1)) < limit
+            yield a[failed].tolist(), b[failed].tolist()
+
+
+def conflicts(left, right, gap):
+    """Compute each physical clash once, then propagate it to all owning layouts."""
+    import numpy as np
+
+    number(gap, "inter-service gap", minimum=0)
     if not left or not right:
-        return matrix
-    ai, alo, ahi = pack(left)
-    bi, blo, bhi = pack(right)
-    if not len(ai) or not len(bi):
-        raise ValueError("Each network needs at least one physical part")
-    # Keep the temporary distance buffers bounded even for many room assignments.
-    step = max(1, 400000 // len(bi))
-    for start in range(0, len(ai), step):
-        sl = slice(start, start + step)
-        delta = np.maximum(alo[sl, None, 2] - bhi[:, 2], blo[:, 2] - ahi[sl, None, 2])
-        if np.min(delta) >= gap - TOL:
-            continue
-        a, b = np.nonzero(delta < gap - TOL)
-        a += start
-        distances = np.maximum(alo[a] - bhi[b], blo[b] - ahi[a])
-        failed = np.max(distances, axis=1) < -TOL
-        if gap > TOL:
-            failed |= np.sum(np.maximum(distances, 0) ** 2, axis=1) < (gap - TOL) ** 2
-        matrix[ai[a[failed]], bi[b[failed]]] = True
-    return matrix
+        return np.zeros((len(left), len(right)), dtype=bool)
+    if len(left) < len(right):
+        return conflicts(right, left, gap).T
+    ai, alo, ahi = _pack(left)
+    bi, blo, bhi = _pack(right)
+    # Each bit denotes one right-hand layout in its original order.
+    owners = [0] * len(blo)
+    for column, items in enumerate(bi):
+        bit = 1 << column
+        for item in items:
+            owners[item] |= bit
+    blocked = [0] * len(alo)
+    for a, b in _overlaps(alo, ahi, blo, bhi, gap - TOL):
+        for i, j in zip(a, b, strict=True):
+            blocked[i] |= owners[j]
+    width = (len(right) + 7) // 8
+    packed = bytearray()
+    for items in ai:
+        mask = 0
+        for item in items:
+            mask |= blocked[item]
+        packed.extend(mask.to_bytes(width, "little"))
+    rows = np.frombuffer(packed, dtype=np.uint8).reshape(len(left), width)
+    return np.unpackbits(rows, axis=1, count=len(right), bitorder="little").view(bool)

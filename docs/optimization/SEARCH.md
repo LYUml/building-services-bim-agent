@@ -50,8 +50,17 @@ strictly improves the running minimum. With three, a Fenwick tree records
 the smallest third coordinate for prefixes of the second coordinate. The
 query includes equal second coordinates because an earlier group already
 improves at least one of the first two coordinates. Both scans take at most
-O(n log n) time and O(n) storage for n eligible rows. Higher dimensions
-compare against retained points and can still take quadratic time.
+O(n log n) time and O(n) storage for n eligible rows.
+
+With four or more goals, earlier points already have an equal or better
+first coordinate. For every remaining goal the collector indexes the
+positions of retained points at or below each observed threshold. It
+intersects these sets in blocks of up to 512 points. A design is discarded
+only if one earlier point meets every threshold. Separate winners in
+different coordinates cannot eliminate a design. Small groups of new
+points are checked directly before indexing. The block size bounds
+storage per point. Comparisons can still take quadratic time when most
+designs trade off against one another.
 
 The building workflow groups by annual energy first, then orders surviving
 designs by reference cost, energy and service IDs. The general solver orders
