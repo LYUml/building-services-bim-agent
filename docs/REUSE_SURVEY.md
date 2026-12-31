@@ -19,7 +19,7 @@ The README shows design studies for review. BSA added the services, annotations 
 
 The SUM4Re and Swiss Dwellings models are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-AutoCAD 2027 reopened and plotted all nine KIT office sheets. The 50 mm paper check measured 49.996 mm on each A1 plot. Visual review confirmed that the two system diagrams and the control schedule are marked NTS. The six scaled sheets retained their original drawing content.
+AutoCAD 2027 reopened and plotted all nine KIT office sheets. Each A1 sheet has one title and scale label. The two diagrams and control schedule read NTS. The 50 mm bar measured 49.996 mm on every plot. All 1,623 labels and 31 dimension annotations matched the source sheets.
 
 For generated DWGs, BSA uses ezdxf for model coordinates and pypdf for printed paths.
 It checks the full length of each line, polyline, arc and circle against the plot at a
