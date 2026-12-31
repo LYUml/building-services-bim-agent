@@ -3,7 +3,8 @@
 import math
 import shapely as sh
 from bsa.field import spaces
-from bsa.split_system.field import CRITERIA, traverse
+from bsa.split_system.field_checks import CRITERIA, HEIGHTS_M, STATIONS
+from bsa.split_system.field_stations import traverse
 
 SCHEMA = "bsa.shared-measurements/1"
 FILE = "air-test.json"
@@ -15,7 +16,7 @@ def stations(room, scene):
         e["p"]
         for e in scene
         if e["kind"] == "COLUMN"
-        and e["z"] < room["z"] + 1.1
+        and e["z"] < room["z"] + max(HEIGHTS_M)
         and e["z"] + e["h"] > room["z"]
     ]
     if columns:
@@ -265,7 +266,7 @@ def summary(plan):
         ),
         points=sum(len(r["traverse"]) for r in plan["rooms"].values()),
         incomplete=[
-            key for key, r in plan["rooms"].items() if len(r["traverse"]) != 12
+            key for key, r in plan["rooms"].items() if len(r["traverse"]) != STATIONS
         ],
         measured=False,
     )

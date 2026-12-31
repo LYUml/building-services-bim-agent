@@ -1,6 +1,6 @@
 """Compare only observations in the same CSV row, in SI units."""
 
-from .field import CRITERIA, draft_check
+from .field_checks import CRITERIA, STATIONS, draft_check
 
 
 class Coincident:
@@ -31,7 +31,7 @@ class Coincident:
                 and all(
                     units.get(f"{zone}/{i}/temperature_c") == "degC"
                     and units.get(f"{zone}/{i}/speed_ms") == "m/s"
-                    for i in range(1, 13)
+                    for i in range(1, STATIONS + 1)
                 )
             ):
                 self.traverses[zone] = dict(
@@ -58,7 +58,7 @@ class Coincident:
         for zone, stats in self.traverses.items():
             control = row.get(zone + "/control_c")
             outside = []
-            for i in range(1, 13):
+            for i in range(1, STATIONS + 1):
                 temp = row.get(f"{zone}/{i}/temperature_c")
                 speed = row.get(f"{zone}/{i}/speed_ms")
                 if None in (temp, speed, control):
@@ -67,7 +67,7 @@ class Coincident:
                 if not draft_check(temp, control, speed)[1]:
                     outside.append(i)
             else:
-                fraction = (12 - len(outside)) / 12
+                fraction = (STATIONS - len(outside)) / STATIONS
                 stats["samples"] += 1
                 if fraction < CRITERIA["min_in_band"]:
                     stats["below_limit"] += 1

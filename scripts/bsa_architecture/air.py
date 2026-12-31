@@ -28,6 +28,12 @@ SANITARY_INPUTS = (
     "bsa.roomair.occupancy_schedule", "bsa.roomair.outdoor_loads", "bsa.unit_selection.temperatures",
 )
 
+FIELD_CHECKS = ("bsa.split_system.field_checks", "bsa.project_inputs")
+AIR_SAMPLES = (
+    "bsa.split_system.air_samples", "bsa.split_system.coincident",
+    "bsa.split_system.acoustic_levels", "bsa.split_system.rating_curve", *FIELD_CHECKS,
+)
+
 COMPONENTS = (
     Boundary(
         "pair selection",
@@ -154,6 +160,20 @@ COMPONENTS = (
         ),
     ),
     Boundary("ventilation geometry", ("bsa.split_system.ventilation_geometry",), ("shapely",)),
+    Boundary("field checks", FIELD_CHECKS),
+    Boundary("simultaneous readings", ("bsa.split_system.coincident", *FIELD_CHECKS)),
+    Boundary(
+        "traverse stations",
+        ("bsa.split_system.field_stations", "bsa.field.spaces", *FIELD_CHECKS),
+        ("shapely",),
+    ),
+    Boundary("sound levels", ("bsa.split_system.acoustic_levels",), ("numpy",)),
+    Boundary("air samples", AIR_SAMPLES, ("numpy",)),
+    Boundary(
+        "instrument export",
+        ("bsa.split_system.air_log", "bsa.issue_files", "bsa.workspace", "bsa.source_refs", *AIR_SAMPLES),
+        ("numpy",),
+    ),
     Boundary("wind exposure", ("bsa.plant.wind_exposure",), ("numpy",)),
     Boundary("intake checks", ("bsa.plant.intake_checks", "bsa.plant.wind_exposure"), ("numpy",)),
     Boundary("air coverage", ("bsa.air_coverage",), ("numpy", "shapely")),

@@ -258,7 +258,7 @@ def run(
     if service:
         from bsa.split_system import distribution, facade
         from bsa.split_system.air_log import suggested
-        from bsa.split_system.field import template
+        from bsa.split_system.field_stations import template
         from bsa.split_system import wind, low_speed, wind_design, winter
         from bsa.split_system import indoor_height
 

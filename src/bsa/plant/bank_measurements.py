@@ -1,13 +1,13 @@
 """Evaluate a synchronized field log at one documented filter condition."""
 
-from datetime import date
-import json
 import math
 from pathlib import Path
 
 from bsa import workspace
+from bsa.project_inputs import load_json, same_json
 from bsa.roomair import transmittal
-from bsa.split_system import air_log, field
+from bsa.split_system import air_samples, field_checks
+from bsa.split_system.field_checks import Residuals as Residuals, coverage as coverage
 from . import bank_field, bank_filter, pressure, wenta
 from bsa.issue_files import digest, save
 
@@ -38,7 +38,7 @@ def targets(plan):
 
 def channel_map(plan, fingerprint):
     return dict(
-        schema=air_log.FORMAT,
+        schema=air_samples.FORMAT,
         template_sha256=fingerprint,
         time_column="timestamp",
         interval_s=None,
@@ -117,28 +117,6 @@ def fan_limits(plan, brief, performance):
                 raise ValueError("Unbound separate fan duty " + mark)
             result[r["fan"]] = models[r["selection"]]["curve"]
     return result
-
-
-class Residuals:
-    """Track out-of-tolerance counts and the time of the largest discrepancy."""
-
-    def __init__(self):
-        self.results = {}
-
-    def check(self, stamp, key, observed, expected, tolerance, *, minimum=False):
-        difference = expected - observed if minimum else abs(observed - expected)
-        stats = self.results.setdefault(key, dict(samples=0, outside=0))
-        stats["samples"] += 1
-        stats["outside"] += int(difference > tolerance + 1e-7)
-        if "worst" not in stats or difference > stats["worst"]["deviation"]:
-            stats["worst"] = dict(
-                time=stamp,
-                observed=observed,
-                expected=expected,
-                tolerance=tolerance,
-                deviation=difference,
-                minimum=minimum,
-            )
 
 
 class Balance(Residuals):
@@ -335,53 +313,10 @@ class Balance(Residuals):
                     )
 
 
-def coverage(expected, spec, summary):
-    """Data quality checks shared by field logs using the same unit map."""
-    channels = summary["channels"]
-    missing = sorted(expected.keys() - channels.keys())
-    pending = []
-    if missing:
-        pending.append("Unmapped stations")
-    if summary["gaps"]:
-        pending.append("Sampling gaps")
-    if any(c["missing"] for c in channels.values()):
-        pending.append("Missing samples")
-    if not isinstance(spec.get("instruments"), str) or not spec["instruments"].strip():
-        pending.append("Instrument IDs")
-    if spec.get("conditions_confirmed") is not True:
-        pending.append("Confirm design conditions and test locations")
-    first, last = (date.fromisoformat(summary[k][:10]) for k in ("first", "last"))
-    if (
-        first != last
-        or first > date.today()
-        or not spec.get("calibration_due")
-        or date.fromisoformat(spec["calibration_due"]) < last
-    ):
-        pending.append("Single valid test day with calibration")
-    for name, stats in channels.items():
-        if stats["samples"] == 0:
-            continue
-        if stats["unit"] == "degC":
-            field.number(stats["minimum"], 0, 60)
-            field.number(stats["maximum"], 0, 60)
-        if stats["unit"] == "m/s":
-            field.number(stats["maximum"], 0, 20)
-    return missing, pending
-
-
 def review(plan, fingerprint, record, spec, curves):
     if spec.get("template_sha256") != fingerprint:
         raise ValueError("Channel map belongs to another issue")
-    expected = {k: (u, uid) for k, u, uid in targets(plan)}
-    for ch in spec["channels"]:
-        if not isinstance(ch, dict) or ch.get("target") not in expected:
-            raise ValueError("Unknown station in shared-air survey")
-        unit, identity = expected[ch["target"]]
-        if (
-            air_log.UNITS.get(ch.get("unit"), (None, None))[1] != unit
-            or ch.get("station_id") != identity
-        ):
-            raise ValueError("Incompatible unit or station identity at " + ch["target"])
+    expected = air_samples.stations(targets(plan), spec.get("channels"))
     if "filter_state" not in spec and any(
         "loaded_pa" in s
         for unit in plan["units"].values()
@@ -391,18 +326,15 @@ def review(plan, fingerprint, record, spec, curves):
     state = spec.get("filter_state", "clean")
     screen = Balance(plan, curves, state)
     service = {"rooms": {k: {"air": r} for k, r in plan["rooms"].items()}}
-    summary = air_log.reduce_log(record, spec, service=service, observer=screen.sample)
+    summary = air_samples.reduce_log(record, spec, service=service, observer=screen.sample)
     missing, pending = coverage(expected, spec, summary)
     pending.extend("Outside fan curve " + name for name in screen.out_of_range)
     flags = {name: r for name, r in screen.results.items() if r["outside"]}
-    traverse = summary["simultaneous"]["cooling"]
-    for k, room in plan["rooms"].items():
-        stats = traverse.get(k)
-        if len(room["traverse"]) != 12 or not stats or stats["incomplete"]:
-            pending.append("Cooling traverse " + k)
-        if stats and stats["below_limit"]:
-            flags[k + "/cooling_distribution"] = stats
-
+    for key, incomplete, failure in field_checks.cooling_checks(plan["rooms"], summary):
+        if incomplete:
+            pending.append("Cooling traverse " + key)
+        if failure:
+            flags[key + "/cooling_distribution"] = failure
     if any(r["samples"] != summary["timestamps"] for r in screen.results.values()):
         pending.append("Incomplete simultaneous balance")
     return dict(
@@ -431,15 +363,15 @@ def run(issued, manifest_sha256, out, *, record=None, mapping=None):
         )
     transmittal.verify(root, manifest_sha256)
     path = root / bank_field.FILE
-    issue = json.loads((root / "issue.json").read_bytes())
+    issue = load_json(root / "issue.json")
     if "AirTest" not in issue["sha256"] or not path.is_file():
         raise ValueError("Select a sealed shared issue with its air-test.json")
     fingerprint = digest(path)
-    plan = json.loads(path.read_bytes())
+    plan = load_json(path)
     if (
         plan["schema"] != bank_field.SCHEMA
         or plan["measured"] is not False
-        or plan["criteria"] != field.CRITERIA
+        or not same_json(plan["criteria"], field_checks.CRITERIA)
         or fingerprint != issue["sha256"]["AirTest"]
         or plan["basis"]
         != {
@@ -462,11 +394,11 @@ def run(issued, manifest_sha256, out, *, record=None, mapping=None):
         hashes = list(map(digest, paths))
         curves = fan_limits(
             plan,
-            json.loads((root / "inputs/brief.json").read_bytes()),
-            json.loads((root / "performance.json").read_bytes()),
+            load_json(root / "inputs/brief.json"),
+            load_json(root / "performance.json"),
         )
         details = review(
-            plan, fingerprint, paths[0], air_log.read_map(paths[1]), curves
+            plan, fingerprint, paths[0], air_samples.read_map(paths[1]), curves
         )
         details["fan_limits"] = curves
         if hashes != list(map(digest, paths)):

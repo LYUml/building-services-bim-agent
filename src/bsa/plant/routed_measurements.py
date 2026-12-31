@@ -9,8 +9,8 @@ import shapely as sh
 
 from bsa import workspace
 from bsa.module_contract import read_json
-from bsa.split_system import air_log, field
-from . import bank_measurements, routed_revision
+from bsa.split_system import air_samples, field_checks, field_stations
+from . import routed_revision
 from bsa.issue_files import digest, save
 
 FILE = "air-test.json"
@@ -26,7 +26,7 @@ def stations(plan, receipt, proof):
         for room in level["boundaries"]:
             key = room["key"]
             area = sh.Polygon(room["ring"])
-            points = field.traverse(dict(wkt=area.wkt))
+            points = field_stations.traverse(dict(wkt=area.wkt))
             if room["h"] <= 1.1 or len({tuple(p["xyz_m"]) for p in points}) != len(
                 points
             ):
@@ -122,7 +122,7 @@ def stations(plan, receipt, proof):
             review=proof["review_sha256"],
         ),
         conditions="Steady cooling at the clean or reset loaded operating point. Survey XY in metres. Traverse heights above finished floor. Confirm access, calibration and fan test planes before reading.",
-        criteria=dict(field.CRITERIA, total_rise_tolerance_pa=5.0),
+        criteria=dict(field_checks.CRITERIA, total_rise_tolerance_pa=5.0),
         measured=False,
         rooms=rooms,
         ends=ends,
@@ -139,7 +139,7 @@ def summary(z):
         circuits=len(z["circuits"]),
         fans=len(z["fans"]),
         points=sum(len(r["traverse"]) for r in z["rooms"].values()),
-        unsampled=sorted(k for k, r in z["rooms"].items() if len(r["traverse"]) != 12),
+        unsampled=sorted(k for k, r in z["rooms"].items() if len(r["traverse"]) != field_checks.STATIONS),
         measured=False,
     )
 
@@ -160,7 +160,7 @@ def targets(z):
 
 def channel_map(z, pin):
     return dict(
-        schema=air_log.FORMAT,
+        schema=air_samples.FORMAT,
         receipt_sha256=pin,
         time_column="timestamp",
         interval_s=None,
@@ -184,7 +184,7 @@ def fingerprint(z):
     ).hexdigest()
 
 
-class Balance(bank_measurements.Residuals):
+class Balance(field_checks.Residuals):
     def __init__(self, plan, state):
         super().__init__()
         self.plan, self.state = plan, state
@@ -254,17 +254,7 @@ def review(z, pin, path, spec):
         z
     ):
         raise ValueError("Channel map does not match the issued measurement plan")
-    expected = {k: (u, uid) for k, u, uid in targets(z)}
-    for ch in spec["channels"]:
-        if not isinstance(ch, dict) or ch.get("target") not in expected:
-            raise ValueError("Unknown routed station")
-        key = ch["target"]
-        unit, uid = expected[key]
-        if (
-            air_log.UNITS.get(ch.get("unit"), (None, None))[1] != unit
-            or ch.get("station_id") != uid
-        ):
-            raise ValueError("Wrong station or quantity " + key)
+    expected = air_samples.stations(targets(z), spec.get("channels"))
     state = spec.get("filter_state")
     if state not in ("clean", "loaded") or state == "loaded" and not z["fans"]:
         raise ValueError("Specify clean or modelled loaded filters at reset speed")
@@ -277,15 +267,14 @@ def review(z, pin, path, spec):
             "Declare synthetic or instrument_export evidence and its source"
         )
     checks = Balance(z, state)
-    series = air_log.reduce_log(path, spec, service=z, observer=checks.sample)
-    missing, pending = bank_measurements.coverage(expected, spec, series)
+    series = air_samples.reduce_log(path, spec, service=z, observer=checks.sample)
+    missing, pending = field_checks.coverage(expected, spec, series)
     flags = {k: r for k, r in checks.results.items() if r["outside"]}
-    for key, room in z["rooms"].items():
-        t = series["simultaneous"]["cooling"].get(key)
-        if len(room["traverse"]) != 12 or not t or t["incomplete"]:
+    for key, incomplete, failure in field_checks.cooling_checks(z["rooms"], series):
+        if incomplete:
             pending.append("Cooling traverse " + key)
-        if t and t["below_limit"]:
-            flags["room/" + key + "/distribution"] = t
+        if failure:
+            flags["room/" + key + "/distribution"] = failure
     if set(z["circuits"]) != {
         name for fan in z["fans"].values() for name in fan["circuits"]
     }:
@@ -350,7 +339,7 @@ def run(issued, receipt_sha256, out, *, record=None, mapping=None):
         if not all(q.is_file() and workspace.allowed(q) for q in paths):
             raise ValueError("Use a project CSV and channel map")
         pins = list(map(digest, paths))
-        result = review(z, receipt_sha256, paths[0], air_log.read_map(paths[1]))
+        result = review(z, receipt_sha256, paths[0], air_samples.read_map(paths[1]))
         if pins != list(map(digest, paths)):
             raise ValueError("Changed source log or map")
         result.update(record_sha256=pins[0], mapping_sha256=pins[1])

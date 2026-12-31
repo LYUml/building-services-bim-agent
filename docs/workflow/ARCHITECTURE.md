@@ -548,6 +548,20 @@ service clearance and installed duty are verified later against the selected
 rooms. `products.samsung_data` re-exports the same tables used by the input
 checks. `products.slim` still owns the physical product checks.
 
+## Commissioning measurements
+
+`split_system.field_checks` owns the project tolerances, the twelve
+station requirement, and the checks for calibration, missing samples and
+residuals. `coincident` compares only values from one timestamp.
+Both use the standard library. `field_stations` adds Shapely to place
+the traverse. `air_samples` adds NumPy for level aggregation and binds
+channel quantities to station IDs before a shared or routed review.
+The acoustic port retains its attribution in `split_system/upstream.json`.
+
+A missing row stays missing. A time gap or an unmapped station remains
+visible. JSON booleans cannot stand in for coordinates or measured
+values. Matching the numerical criteria never grants construction approval.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

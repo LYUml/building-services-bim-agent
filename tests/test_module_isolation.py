@@ -59,6 +59,27 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_synchronous_air_readings_do_not_need_a_model_or_array_runtime(self):
+        result = isolated(
+            """
+            from bsa.split_system.coincident import Coincident
+            from bsa.split_system.field_checks import STATIONS, draft_check
+
+            units = {"A/supply_lps": "L/s", "A/return_lps": "L/s"}
+            check = Coincident(units, dict(rooms={"A": dict(air=dict(target_lps=100))}))
+            check.add("first", {"A/supply_lps": 110})
+            check.add("second", {"A/supply_lps": 110, "A/return_lps": 98})
+            flow = check.result()["flow"]["A"]
+            result = [
+                STATIONS, flow["samples"], flow["incomplete"], flow["above_limit"],
+                draft_check(24, 24, .15), draft_check(25, 24, .35)[1],
+            ]
+            """,
+            {"project_inputs", "split_system", "split_system.coincident", "split_system.field_checks"},
+            stdlib=True,
+        )
+        self.assertEqual(result, [12, 1, 1, 1, [0.0, True], False])
+
     def test_room_brief_rejects_an_unverified_product_without_geometry_or_numpy(self):
         result = isolated(
             """
