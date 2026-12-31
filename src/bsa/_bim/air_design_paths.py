@@ -2,12 +2,8 @@
 from collections import defaultdict
 
 from .air_checks import finding, finite
+from .air_supply_ports import DUCTS, FITTINGS, TERMINAL
 from .port_paths.index import PortRoutes
-
-
-DUCTS = {"OST_DuctCurves", "OST_FlexDuctCurves"}
-FITTINGS = {"Elbow", "Tee", "Cross", "Transition", "Union", "TapAdjustable", "TapPerpendicular",
-            "Wye", "MultiPort", "Cap"}
 
 
 def marked(elements):
@@ -111,7 +107,7 @@ class PhysicalNetwork:
     def trace(self, supply, terminal, graph, paths):
         device = self.one(terminal)
         marks = [supply["mark"], terminal]
-        if not device or device["category"] != "OST_DuctTerminal":
+        if not device or device["category"] != TERMINAL:
             return finding("physical_path", "fail", marks, reason="missing_or_ambiguous_supply_terminal"), []
         ends = [(device["id"],p["id"]) for p in device["ports"] if p.get("system_type") == "SupplyAir"]
         if len(ends) != 1 or self.interface(supply) is None:

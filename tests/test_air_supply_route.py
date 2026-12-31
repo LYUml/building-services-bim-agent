@@ -65,6 +65,19 @@ def test_branch_and_equipment_do_not_have_equal_duties():
     assert check["system"] is None
 
 
+@pytest.mark.parametrize("defect", ("id", "uid", "port"))
+def test_duplicate_native_identity_off_the_supply_path_is_rejected(defect):
+    order, old, new = full()
+    extra = dict(id=99, uid="99", ports=[dict(id=0)])
+    if defect == "port":
+        extra["ports"].append(dict(id=0))
+    else:
+        extra[defect] = new["elements"][0][defect]
+    new["elements"].append(extra)
+    with pytest.raises(ValueError, match="Duplicate native identity"):
+        compare(order, old, new)
+
+
 @pytest.mark.parametrize(
     "fields",
     [

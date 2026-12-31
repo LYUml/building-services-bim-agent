@@ -5,7 +5,7 @@ from shapely.geometry import LineString, Point
 
 from .air_checks import finding, finite, status
 from .air_design_placement import polygon
-from .air_floor_duties import index
+from .air_supply_ports import TERMINAL, index
 
 
 def positive(value):
@@ -31,7 +31,7 @@ def branch(inventory, order):
     by_id = index(inventory)
     by_uid = {e["uid"]:e for e in by_id.values()}
     terminal = by_uid[order["terminal"]["uid"]]
-    if (terminal["category"] != "OST_DuctTerminal" or terminal["mark"] != order["terminal"]["mark"]
+    if (terminal["category"] != TERMINAL or terminal["mark"] != order["terminal"]["mark"]
             or len(terminal["ports"]) != 1 or terminal["ports"][0]["system_type"] != "SupplyAir"):
         raise ValueError("Expected the specified single-port native supply terminal")
     current, port = terminal, terminal["ports"][0]
@@ -167,7 +167,7 @@ def verify_change(before, after, route, tolerance):
         if a["id"] not in mobile and not (translating and a["id"]==approach):
             if a["path_mm"]!=b["path_mm"] or a["bounds_mm"]!=b["bounds_mm"]:
                 raise ValueError("Geometry outside the revised branch changed: "+uid)
-            if a["category"]=="OST_DuctTerminal" and uid!=terminal["uid"] and a["flow_l_s"]!=b["flow_l_s"]:
+            if a["category"]==TERMINAL and uid!=terminal["uid"] and a["flow_l_s"]!=b["flow_l_s"]:
                 raise ValueError("Another terminal duty changed: "+uid)
     def length(frame):
         if approach is None:return None

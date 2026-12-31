@@ -2,8 +2,7 @@
 
 import math
 from .air_checks import finite
-from .air_design_paths import DUCTS, FITTINGS
-from .air_floor_duties import index, supply, TERMINAL
+from .air_supply_ports import DUCTS, FITTINGS, TERMINAL, index, supply
 from .readback.sections import connector_axes
 
 

@@ -1,32 +1,11 @@
 """Read back terminal duty changes along a directed native supply path on a storey."""
 
 import math
+from . import air_supply_route
 from .air_checks import finite
-from .air_design_paths import DUCTS, FITTINGS
+from .air_supply_ports import DUCTS, FITTINGS, TERMINAL, index, supply
 
-TERMINAL = "OST_DuctTerminal"
 SCHEDULED = DUCTS | {TERMINAL}
-
-
-def index(frame):
-    owners = {}
-    uids = set()
-    for e in frame["elements"]:
-        key = e["id"]
-        if (
-            key in owners
-            or e["uid"] in uids
-            or len({p["id"] for p in e["ports"]}) != len(e["ports"])
-        ):
-            raise ValueError(f"Duplicate native identity at {key}")
-        owners[key] = e
-        uids.add(e["uid"])
-    return owners
-
-
-def supply(port, way, member):
-    if port.get("direction") != way or port.get("system_type") != "SupplyAir":
-        raise ValueError(f"Expected {way} supply port on {member} at {port['id']}")
 
 
 def peer(port, current, j, key, tolerance):
@@ -226,9 +205,7 @@ def readback(order, before, after, route, *, revised):
         unverified_existing=inherited,
     )
     if "supply_path" in order:
-        from .air_supply_route import compare
-
-        record["upstream"] = compare(
+        record["upstream"] = air_supply_route.compare(
             order, before["supply_context"], after["supply_context"], route, target
         )
     return record
@@ -243,9 +220,7 @@ def preflight(order, frame, route):
     if walk[: len(route)] != route:
         raise ValueError("Supply handoff differs from the correction path")
     if "supply_path" in order:
-        from .air_supply_route import observe
-
-        observe(order, frame["supply_context"], route, baseline=True)
+        air_supply_route.observe(order, frame["supply_context"], route, baseline=True)
 
 
 def summary(data, digest):

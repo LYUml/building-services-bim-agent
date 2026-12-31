@@ -240,8 +240,6 @@
       "bsa.workflow": ["bsa.workflow_cli"]
     },
     "package": {
-      "bsa.air_floor_duties": ["bsa.air_supply_route"],
-      "bsa.air_supply_route": ["bsa.air_floor_duties"],
       "bsa.bim": ["bsa.concept_spaces"],
       "bsa.changes": ["bsa.engineering_data", "bsa.knowledge", "bsa.modules", "bsa.workflow"],
       "bsa.concept_spaces": ["bsa.bim"],
@@ -294,8 +292,6 @@
       "bsa.workflow_verification": ["bsa.changes", "bsa.engineering_data", "bsa.knowledge", "bsa.module_air_allocation", "bsa.module_electrical_native", "bsa.module_electrical_rules", "bsa.module_fan", "bsa.module_thermal", "bsa.module_water_rules", "bsa.modules", "bsa.requirements_binding", "bsa.spatial_air_allocation", "bsa.spatial_air_balance", "bsa.spatial_lighting_rules", "bsa.spatial_terminal_coordination", "bsa.spatial_terminal_drawing", "bsa.spatial_terminal_ifc", "bsa.spatial_terminal_inlets", "bsa.spatial_terminal_native", "bsa.spatial_terminal_performance", "bsa.spatial_terminal_stubs"]
     },
     "runtime": {
-      "bsa.air_floor_duties": ["bsa.air_supply_route"],
-      "bsa.air_supply_route": ["bsa.air_floor_duties"],
       "bsa.bim": ["bsa.concept_spaces"],
       "bsa.changes.core": ["bsa.changes.parameters", "bsa.knowledge.index", "bsa.knowledge.workflow", "bsa.modules", "bsa.workflow"],
       "bsa.changes.parameters": ["bsa.engineering_data.inputs"],
