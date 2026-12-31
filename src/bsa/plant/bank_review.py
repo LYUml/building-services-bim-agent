@@ -13,6 +13,8 @@ from . import (
     bank_issue,
     bank_report,
     bank_sheet,
+    native_checks,
+    review_evidence,
     system_choice,
 )
 from bsa.issue_files import digest
@@ -112,11 +114,9 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
     receipt = json.loads((d / "reopened.json").read_text())
     a = bank_issue.physical_model(m, level, plan, b)
     if "native_review" in issue or (d / "NativeReview").is_dir():
-        from . import issue_audit
-
-        proof = issue_audit.certificate(d)
+        proof = review_evidence.certificate(d)
         same(proof, issue.get("native_review"), "independent native review")
-        observed = issue_audit.verify(
+        observed = native_checks.verify(
             a,
             json.loads(safe(d / "NativeReview/services.json").read_bytes()),
             json.loads(safe(d / "NativeReview/physical-paths.json").read_bytes()),
@@ -127,10 +127,9 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             same(note[field], value, field)
     if "air_tables" in receipt:
         from .air_tables import verify_issue
-        from .native import room_controls
 
         verify_issue(a, receipt)
-        room_controls(a, receipt)
+        native_checks.room_controls(a, receipt)
     live = bank_issue.audit(m, b, a, plan, receipt)
     for key in ("checked", "traced", "openings"):
         same(live[key], issue[key], key)

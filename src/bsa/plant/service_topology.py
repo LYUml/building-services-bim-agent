@@ -138,3 +138,22 @@ def members(source, unit, issued=None):
     ducts = {k: r for c in circuits.values() for k, r in c["ducts"].items()}
     nodes = {n for d in ducts.values() for n in (d["a"], d["b"])}
     return set(circuits), set(ducts), nodes
+
+
+def confirmed_routes(graph):
+    """Reject unresolved air and condensate traces both at first issue and replay."""
+    if graph["faults"] or graph["pending"]:
+        raise ValueError("Unresolved physical circuit. See physical-paths.json")
+
+    drains = graph["condensate"]
+    if (
+        drains["faults"]
+        or drains["pending"]
+        or drains["untraced_ports"]
+        or drains["warning_leads"]
+        or drains["ambiguous_ports"]
+    ):
+        raise ValueError(
+            "Incomplete condensate path, warning or grade. See physical-paths.json"
+        )
+    return drains["routes"]

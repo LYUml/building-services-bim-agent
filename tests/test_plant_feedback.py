@@ -237,15 +237,34 @@ def test_issue_certificate_rechecks_every_evidence_file(tmp_path, target):
         checked_joints=10,
     )
     revit_services.write(author, dict(placement=dict(feedback=feedback)))
-    meta = dict(sha256=file_hash(model), physical_pairs=9 if target == "sweep" else 10)
-    for key, name in (
-        ("paths", "physical-paths"),
-        ("capture", "services"),
-        ("interference", "service-intersections"),
-        ("warning", "warnings"),
+    revit_services.write(audit / "services.json", dict(elements=[]))
+    meta = dict(
+        sha256=file_hash(model),
+        capture_sha256=file_hash(audit / "services.json"),
+        physical_pairs=9 if target == "sweep" else 10,
+        ports=20,
+        traced_to_equipment=2,
+        condensate_routes=0,
+        revit_exit_code=0,
+        skipped_runs=0,
+        straight_overlaps=0,
+        straight_runs_checked=5,
+    )
+    graph = dict(
+        reciprocal_pairs=10, paths=[{}, {}], faults=[], pending=[],
+        condensate=dict(
+            faults=[], pending=[], routes=[], warning_leads=[],
+            ambiguous_ports=0, untraced_ports=0,
+        ),
+    )
+    for key, name, values in (
+        ("paths", "physical-paths.json", graph),
+        ("interference", "service-intersections.json", dict(overlaps=[], skipped=[], checked=5)),
+        ("warning", "warnings.json", dict(warnings=[])),
     ):
-        p = audit / (name + ".json")
-        revit_services.write(p, dict(name=name))
+        p = audit / name
+        revit_services.write(p, dict(capture_sha256=meta["capture_sha256"], **values))
+        meta[key + "_file"] = name
         meta[key + "_sha256"] = file_hash(p)
     proof = dict(
         status="review" if target == "hold" else "verified",
@@ -267,7 +286,11 @@ def test_issue_certificate_rechecks_every_evidence_file(tmp_path, target):
         issue_audit.bind_previous(tmp_path, issue, files=files)
         assert len(files) == 8
         assert all(file_hash(p) == sha for p, sha in files.items())
-        for stale in ({}, dict(native_review=dict(record, attempts=1))):
+        for stale in (
+            {},
+            dict(native_review=dict(record, attempts=1)),
+            dict(native_review=dict(record, condensate_routes=False)),
+        ):
             with pytest.raises(ValueError, match="native review"):
                 issue_audit.bind_previous(tmp_path, stale)
         with pytest.raises(ValueError, match="Conflicting"):
@@ -282,6 +305,117 @@ def test_issue_certificate_rechecks_every_evidence_file(tmp_path, target):
         (tmp_path / target).write_bytes(b"changed after reopen")
     with pytest.raises(ValueError):
         native.issue_audit.certificate(tmp_path)
+
+
+@pytest.fixture
+def recorded_issue(issue_graph, tmp_path, monkeypatch):
+    """Replace only the external process. Use the ordinary writer for every report."""
+    from bsa import revit_batch, revit_services
+    from bsa.plant import issue_audit
+
+    plan, capture, items, _ = issue_graph
+    capture.update(
+        revit_build="fixture", schema="reopened-services/1",
+        warnings=[dict(ids=[], message="test warning")],
+    )
+    for index, table in enumerate(capture["air_tables"], 100):
+        table.update(id=index, columns={"flow": 1})
+    for mark, item in items.items():
+        if mark in plan["ducts"]:
+            run = plan["ducts"][mark]
+            item.update(native_class="Duct", diameter_mm=run["mm"], axis_m=[run["start"], run["end"]])
+        else:
+            item.update(native_class="FamilyInstance")
+
+    def wait(path, proc, *, timeout):
+        revit_services.write(path, capture)
+        return capture
+
+    monkeypatch.setattr(revit_batch, "start", lambda *args: object())
+    monkeypatch.setattr(revit_batch, "wait", wait)
+    monkeypatch.setattr(revit_batch, "wait_for_exit", lambda proc, timeout: 0)
+    model = tmp_path / "Air.rvt"
+    model.write_bytes(b"synthetic model")
+    source = tmp_path / "plan.json"
+    revit_services.write(source, plan)
+    feedback = dict(status="unchanged", changes=[], attempts=0, checked_joints=4)
+    revit_services.write(tmp_path / "reopened.json", dict(placement=dict(feedback=feedback)))
+    audit = tmp_path / "NativeReview"
+    issue_audit.run(plan, model, audit, None, Path(__file__), source=file_hash(source))
+    return audit
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "none", "exit", "false exit", "overlaps", "skipped", "pairs", "ports",
+        "routes", "drains", "cells", "foreign paths", "foreign warning",
+        "foreign interference", "foreign airflow_cells", "missing warning",
+        "alias", "unresolved graph", "unfinished drain", "bool counter",
+    ],
+)
+def test_rehashed_native_reports_must_still_agree(recorded_issue, fault):
+    from bsa.plant.review_evidence import certificate
+
+    audit = recorded_issue
+    path = audit / "check.json"
+    receipt = json.loads(path.read_bytes())
+    meta = receipt["native"]
+    if fault == "none":
+        files = {}
+        record = certificate(audit.parent, files=files)
+        assert len(files) == 9
+        assert record["checked_ports"] == 8 and record["terminal_routes"] == 2
+        return
+    if fault in ("exit", "false exit"):
+        meta["revit_exit_code"] = 1 if fault == "exit" else False
+    elif fault == "alias":
+        meta["paths_file"] = "different.json"
+    elif fault == "missing warning":
+        del meta["warning_file"], meta["warning_sha256"]
+    elif fault == "ports":
+        meta["ports"] += 2
+    elif fault == "routes":
+        receipt["terminal_routes"] -= 1
+    elif fault == "drains":
+        receipt["condensate_routes"] += 1
+    elif fault == "cells":
+        receipt["flow_cells"]["DuctTerminal"] += 1
+    elif fault == "bool counter":
+        receipt["condensate_routes"] = False
+    else:
+        role = "interference" if fault in ("overlaps", "skipped") else "paths"
+        if fault.startswith("foreign "):
+            role = fault.split()[1]
+        report = audit / meta[role + "_file"]
+        data = json.loads(report.read_bytes())
+        if fault.startswith("foreign "):
+            data["capture_sha256"] = "0" * 64
+        elif fault in ("overlaps", "skipped"):
+            data[fault].append({"id": 123})
+        elif fault == "pairs":
+            data["reciprocal_pairs"] -= 1
+        elif fault == "unresolved graph":
+            data["pending"].append({"id": 123})
+        elif fault == "unfinished drain":
+            data["condensate"]["untraced_ports"] += 1
+        else:
+            pytest.fail(fault)
+        report.write_text(json.dumps(data), encoding="utf8")
+        meta[role + "_sha256"] = file_hash(report)
+    path.write_text(json.dumps(receipt), encoding="utf8")
+    with pytest.raises(ValueError):
+        certificate(audit.parent)
+
+
+@pytest.mark.parametrize("text", ['{"x": 1, "x": 2}', '{"q": NaN}', '{"q": 1e999}', '[]'])
+def test_native_inventory_must_be_a_strict_object(tmp_path, text):
+    from bsa.plant import service_capture
+
+    path = tmp_path / "services.json"
+    path.write_text(text, encoding="utf8")
+    with pytest.raises(ValueError):
+        service_capture.read(path, file_hash(path))
 
 
 @pytest.mark.skipif(

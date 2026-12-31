@@ -6,17 +6,8 @@ from pathlib import Path
 from bsa import revit_batch, revit_services, workspace
 from bsa.module_contract import read_json
 from bsa.source_refs import file_hash
+from . import service_capture
 from . import air_duties, air_tables, continuity, transition_marks
-
-
-def _observe(model, directory, revit, runner):
-    directory.mkdir()
-    meta = revit_services.observe(model, directory, revit, runner)
-    path = directory / "services.json"
-    capture = read_json(path)
-    if meta["capture_sha256"] != file_hash(path):
-        raise ValueError("Native capture changed")
-    return meta, capture
 
 
 def _write(
@@ -223,7 +214,9 @@ def run(
                 raise ValueError("Source or reviewed working model changed")
 
         check_inputs()
-        before, first = _observe(candidate_source, out / "before", revit, runner)
+        before, first = service_capture.observe(
+            revit_services.observe, candidate_source, out / "before", revit, runner
+        )
         record["before"] = before
         if (
             before["sha256"] != expected
@@ -327,7 +320,9 @@ def run(
             comments=comments,
             **edit_options,
         )
-        after, second = _observe(candidate, out / "after", revit, runner)
+        after, second = service_capture.observe(
+            revit_services.observe, candidate, out / "after", revit, runner
+        )
         record["after"] = after
         check_inputs()
         if transitions or fittings["pending"]:

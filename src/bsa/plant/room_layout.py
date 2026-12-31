@@ -13,6 +13,7 @@ from bsa.split_system import ifc_cells
 from . import envelope_inputs, room_outdoor, room_outlets, room_plant
 from . import room_thermal, routed_fans, service_passage
 from .design_fields import fields, identity, vector
+from .maintenance_bays import verify_bays as verify_bays
 from .room_candidate import (
     MAX_PAIRS as MAX_PAIRS,
     local as local,
@@ -274,27 +275,3 @@ def audit(data, study, plan):
         bay.update(mark=f"AT Floor {idx + 1} {name}", z_m=base, height_m=height)
     plan["room_layout"] = study
     plan["source_pending"].append({"reason": study["screening"]})
-
-
-def verify_bays(plan, observed):
-    """Check the surveyed maintenance volumes in a fresh Revit process."""
-    from .soffit_edge import check_solid
-
-    expected = dict(room_outdoor.equipment(plan["room_layout"]["issued"]))
-    by_mark = {row["mark"]: row for row in observed}
-    if len(observed) != len(expected) or set(by_mark) != {
-        r["access"]["mark"] for r in expected.values()
-    }:
-        raise ValueError("Missing or repeated maintenance zones")
-    checked = {}
-    for key, item in expected.items():
-        bay = item["access"]
-        rec = by_mark[bay["mark"]]
-        check_solid(bay, rec, "maintenance space " + key)
-        checked[key] = dict(
-            id=rec["id"],
-            unit=item["unit"],
-            mark=rec["mark"],
-            volume_m3=rec["volume_m3"],
-        )
-    return checked

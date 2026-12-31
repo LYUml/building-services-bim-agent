@@ -8,7 +8,7 @@ from bsa.module_contract import read_json
 from bsa.source_refs import file_hash
 
 from . import joints, joint_check
-from .reconcile import _observe
+from . import service_capture
 
 
 def _apply(candidate, work, entries, revit, runner):
@@ -69,7 +69,9 @@ def run(model, intent, out, *, revit, runner):
         scope="Only the requested physical joints. Verify system duties, fit, clearance, losses, product approval, warnings and documentation separately.",
     )
     try:
-        before, first = _observe(model, out / "before", revit, runner)
+        before, first = service_capture.observe(
+            revit_services.observe, model, out / "before", revit, runner
+        )
         record["before"] = before
         plan = joints.compile_plan(first, requests)
         path = out / "plan.json"
@@ -95,7 +97,9 @@ def run(model, intent, out, *, revit, runner):
             raise ValueError("Model or input changed before fitting installation")
         edits, record["writer"] = _apply(candidate, work, plan["joints"], revit, runner)
         record["native_holds"] = len(edits["holds"])
-        after, last = _observe(candidate, out / "after", revit, runner)
+        after, last = service_capture.observe(
+            revit_services.observe, candidate, out / "after", revit, runner
+        )
         record["after"] = after
         review = joint_check.compare(first, last, plan, edits)
         moved = {mark for r in plan["joints"] if "offset" in r for mark in r["members"]}

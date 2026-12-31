@@ -59,6 +59,49 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_native_evidence_reader_needs_no_revit_or_schema_runtime(self):
+        result = isolated(
+            """
+            from hashlib import sha256
+            from pathlib import Path
+            from bsa.plant import service_capture, review_evidence
+
+            path = Path(sys.argv[1]).parent / "benchmarks/roomair/brief.json"
+            record = service_capture.read(path, sha256(path.read_bytes()).hexdigest())
+            try:
+                service_capture.read(path, "0" * 64)
+            except ValueError:
+                result = "ROOM" in record["kinds"] and callable(review_evidence.certificate)
+            else:
+                result = False
+            """,
+            {
+                "plant", "plant.service_capture", "plant.review_evidence", "plant.service_topology",
+                "source_refs", "project_inputs", "workspace",
+            },
+            stdlib=True,
+        )
+        self.assertTrue(result)
+
+    def test_survey_geometry_checks_without_sheet_or_host(self):
+        result = isolated(
+            """
+            from bsa.roomair.room_boundaries import separators, enclosures
+
+            ring = [[0, 0], [4, 0], [4, 3], [0, 3], [0, 0]]
+            room = dict(key="S", ring=ring, seed=[2, 1])
+            level = dict(z=3, boundaries=[room])
+            observed = dict(
+                kind="Room", number="S", id=7, uid="R", origin_m=[2, 1, 3], level_m=3,
+                area_m2=12, loops=[list(zip(ring, ring[1:]))],
+            )
+            spans, changed = separators(level)
+            result = len(spans), changed, enclosures([level], [observed])["S"]["area_m2"]
+            """,
+            {"roomair", "roomair.room_boundaries"},
+        )
+        self.assertEqual(result, [4, False, 12])
+
     def test_synchronous_air_readings_do_not_need_a_model_or_array_runtime(self):
         result = isolated(
             """

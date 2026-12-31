@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 from bsa import revit_batch
 from bsa.source_refs import file_hash
+from .native_checks import room_controls as room_controls
 from . import air_tables, interference, issue_audit
 
 
@@ -97,26 +98,6 @@ def payload(m, b, a, out, templates):
             templates / "Family Templates/English/Metric Mechanical Equipment.rft"
         ),
     )
-
-
-def room_controls(plan, data):
-    expected = {
-        room["key"]: room["control"]
-        for level in plan.get("levels", [])
-        for room in level.get("boundaries", [])
-        if room.get("control")
-    }
-    # Plant-only models have no room schedule. Missing room settings must
-    # still fail when the design specifies any.
-    survey = data.get("survey")
-    observed = {} if survey is None else survey.get("control", {})
-    changed = sorted(
-        key
-        for key in expected.keys() | observed.keys()
-        if expected.get(key) != observed.get(key)
-    )
-    if changed:
-        raise ValueError("Reopened room controls differ at " + ", ".join(changed))
 
 
 def author(m, b, a, out, revit, runner, *, stage_only=False):

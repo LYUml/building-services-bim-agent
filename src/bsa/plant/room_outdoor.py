@@ -11,12 +11,12 @@ import shapely as sh
 
 from . import room_intake_drain, routed_air, route_geometry, routed_fans, routed_intake
 from .design_fields import fields, vector
+from .maintenance_bays import PARTS as PARTS, equipment as equipment
 from .wenta import number
 from .wall_geometry import contacts as contacts, cut_outline
 from .route_geometry import access, hoods as hoods
 
 SERVICE = "local_with_balanced_ventilation"
-PARTS = ("intake", "extract")
 
 
 def validate(spec):
@@ -524,11 +524,3 @@ def audit(spec, rooms, levels, plan, current):
                 and p.distance(shape) < gap - 1e-7
             ):
                 raise ValueError("Overlapping access " + tag + " / " + v)
-
-
-def equipment(issued):
-    for k, r in issued.items():
-        yield k, r
-        if "ventilation" in r:
-            for kind in PARTS:
-                yield k + "/" + kind, r["ventilation"][kind]

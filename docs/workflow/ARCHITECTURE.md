@@ -562,6 +562,27 @@ A missing row stays missing. A time gap or an unmapped station remains
 visible. JSON booleans cannot stand in for coordinates or measured
 values. Matching the numerical criteria never grants construction approval.
 
+### Native observations, geometry and issue evidence
+
+`plant.connect` and `plant.reconcile` supply the same inventory reader to
+`plant.service_capture`. It decodes the bytes it hashed. Neither edit operation
+has to import the other to inspect a detached copy. `plant.issue_audit` runs the
+host and records the decision. `plant.native_checks` compares the design against
+observed ports, duties, routes and rooms. `roomair.room_boundaries` checks
+the surveyed rings and split linework, and `plant.maintenance_bays` checks the
+observed access geometry. The existing frame, layout and audit functions remain
+available at their original import paths.
+
+`plant.review_evidence` can check the saved review with Python alone. Each
+derived report must belong to the same capture, and the host exit, checked runs,
+air and condensate routes, ports, pairs, scheduled terminals and placement
+counters must agree. An updated file digest alone cannot resolve a discrepancy.
+The regression substitutes a synthetic reader process, runs the normal report
+writer and then changes individual facts and recomputes the file digests.
+This checks consistency of a saved observation. It does not rerun Revit or
+certify a design. A legacy issue predating the native review remains distinct
+from a new issue with an incomplete record.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

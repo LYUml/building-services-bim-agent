@@ -35,7 +35,7 @@ def verify_basis(previous):
 
 def previous(model, folder, destination, brief):
     """Replay the former issue before opening a new output or a host."""
-    from . import bank_review, issue_audit
+    from . import bank_review, review_evidence
 
     root, safe = bank_evidence.inside(folder)
     if Path(destination).resolve().is_relative_to(root):
@@ -72,7 +72,7 @@ def previous(model, folder, destination, brief):
         safe(root / "performance.json"): sha["Duties"],
         safe(root / "Performance.pdf"): original["report_sha256"],
     }
-    issue_audit.bind_previous(root, original, files=files)
+    review_evidence.bind_previous(root, original, files=files)
     from . import bank_drain, bank_dx_sheet
 
     live = json.loads((root / "performance.json").read_bytes())
