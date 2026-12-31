@@ -38,6 +38,16 @@ def load_json(path, *, duplicate_prefix="Duplicate JSON field: "):
     return parse_json(Path(path).read_text(encoding="utf-8-sig"), duplicate_prefix=duplicate_prefix)
 
 
+def same_json(left, right):
+    """Compare finite evidence values without equating true with 1 or false with 0."""
+    import json
+
+    def canonical(value):
+        return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
+
+    return canonical(left) == canonical(right)
+
+
 def dump_json(path, data):
     """Write one new UTF-8 evidence file with stable key order and LF endings."""
     import json

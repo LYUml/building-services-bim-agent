@@ -1,13 +1,12 @@
 """Fixed, relocatable evidence inventories for independent engineering replays."""
 
-import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
 
 from . import workspace
-from .project_inputs import dump_json, load_json
+from .project_inputs import dump_json, load_json, same_json
 from .source_refs import file_hash
 
 INDEX = "evidence.json"
@@ -26,10 +25,7 @@ def fresh(out):
 
 
 def require_same(a, b, label):
-    def canonical(value):
-        return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
-
-    if canonical(a) != canonical(b):
+    if not same_json(a, b):
         raise ValueError("Changed candidate " + label)
 
 

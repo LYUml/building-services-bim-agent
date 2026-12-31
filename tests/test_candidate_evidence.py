@@ -31,6 +31,21 @@ assert not (set(sys.modules) - existing) & {
     subprocess.run([sys.executable, "-B", "-c", code], check=True, timeout=10)
 
 
+def test_comparison_preserves_json_types_and_array_order():
+    from bsa.project_inputs import same_json
+
+    assert evidence.same_json is same_json
+    expected = {"readings": [1, 0], "accepted": False}
+    assert same_json({"accepted": False, "readings": [1, 0]}, expected)
+    for values in ([True, 0], [1, False], [1.0, 0], [0, 1]):
+        changed = dict(expected, readings=values)
+        assert not same_json(changed, expected)
+        with pytest.raises(ValueError, match="Changed candidate readings"):
+            evidence.require_same(changed, expected, "readings")
+    with pytest.raises(ValueError):
+        same_json(dict(expected, readings=[math.inf]), expected)
+
+
 @pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity", "1e999", "-1e309"])
 def test_nonfinite_numbers_rejected_at_both_json_boundaries(folder, token):
     from bsa import module_contract
