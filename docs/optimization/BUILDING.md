@@ -131,6 +131,69 @@ independent copy of the original unbound template or the solver executable.
 Use the original `bsa optimize --verify` command separately to rerun the
 linked native simulations. Keep the source study intact throughout.
 
+## Try one more lighting layout by room
+
+For a study of independent opaque rooms, start with the files from
+`--profile office --prepare-only`. Make a separate working copy of
+`inputs/air.json`. In that copy add this object inside
+`distribution.operation.lighting`. The two obstacle IDs below belong to
+the four-room example. Replace them with the actual IDs from the routing
+site only when ignoring their shadows is appropriate for the comparison.
+
+```json
+{
+  "room_selection": {
+    "method": "fewest_fixtures",
+    "boundary": "independent_opaque_rooms",
+    "ignore_shadows_from": ["COL2", "OB1"],
+    "max_combinations": 24,
+    "source": "Synthetic unshaded light boxes. Each room has opaque surfaces and no borrowed light."
+  }
+}
+```
+
+Use the explicit command above with the original IFC, the edited `--air`,
+the prepared `--annual`, `--brief` and `--optics` files and the same weather
+and IES inputs. The optics file must use
+`replace_template_zone_lpd_from_ies_input_watts`. Keep the original
+`policy.search.max_evaluations` and `operation.max_simulations` limits in
+view. The added layout counts against both. Exceeding the separate
+`max_combinations` limit of 1 to 100,000 room products stops the study.
+The automatic profile keeps its original catalogue unless you opt in
+through these explicit inputs.
+
+The [IFC reader](../../src/bsa/_bim/model_adapters/ifc/optical_scope.py)
+requires complete closed IFC4 space solids with matching identifiers.
+The whole-file check blocks declared openings including unfilled voids,
+doors, windows, curtain walls, virtual boundaries and indicators of
+glazing or transparency. An empty signal list cannot establish the
+existence or opacity of a physical wall. All measured obstacles still
+constrain fixture placement. Every obstacle excluded from optical shadows
+must be named. Omit the list on a site with no obstacles. Use a separate
+lighting study for daylight, mutual transmission, shades or different
+photometry and orientations.
+
+The [selection step](../../src/bsa/_optimization/system_design/room_selection.py)
+tests each distinct combination of original room grids. Observations
+stay with their own room, dimensions, targets, simulation settings and
+points. The procedure rejects failed measurements, enforces the optical
+constraints and requires a common supply layout. It prefers fewer lamps,
+then more compatible supply layouts, higher minimum point illuminance,
+higher minimum uniformity, higher lowest room average and finally source
+layout IDs. An original layout can win this step. At most one new layout,
+`room_minimum`, joins the original catalogue. The annual and joint searches
+can still reject it. Other room combinations have no annual performance
+claim.
+
+In a study with admitted annual alternatives, `room-selection.json` and
+`ifc-boundary.json` at the building root reproduce the two checked records
+under the annual study's `lighting/` directory. Paths in the room record
+are relative to the annual study. It identifies each original scene, IES,
+Radiance report, sensor table and zone W/m². The joint report separately
+identifies the layout in the actual recommendation. The circuit calculation
+rebuilds coincident loads. Adding individual room losses would omit the
+cross term on a shared feeder.
+
 ## Set the design basis
 
 The [annual problem](../../examples/optimization/office-annual-distribution.json)
@@ -327,6 +390,44 @@ hydraulic simulations. Peak process working set across both was about
 per numeric block. Total memory still depends on the numbers of distinct
 service choices, pairs, supports and retained rows. Closely tied catalogues
 can retain every row. Routine regression uses small products.
+
+### Four-room lighting comparison
+
+Using the same synthetic floor, the explicit room selection above tested
+24 products of 3, 2, 2 and 2 distinct grids. Sixteen passed the optical
+and supply checks. A separate reduction of the 1,026 raw RGB rows at
+342 sampled positions across the original scenes found one minimum-count
+product under the 500 lx room-average target. A new Radiance calculation
+of that product reproduced the four rooms' rays, all three RGB passes
+and illuminance tables byte for byte. The lowest room average was
+543.50 lx, the lowest point was 370.80 lx and the lowest minimum-to-mean
+ratio was 0.682. The IFC had four closed spaces and zero wall records.
+The unshaded, opaque-room assumption excludes the shadows of column
+`COL2` and obstacle `OB1`.
+
+The exact study used limits of 216 evaluations and 56 annual jobs. Of
+216 assignments, 141 reached the utility search on 30 hourly profiles.
+The full product check covered 28,876,518 compatible choices. The separate
+45,621-binary model checked the eight criteria. Two electrical routes tied
+for lowest worst-case regret with the same air and water designs. The
+deterministic selection kept `L00001`, `W2-L00001-03` and `E1-L00027-03`.
+
+| Quantity | Original selection | With room selection |
+| --- | ---: | ---: |
+| Fixtures in room order | 3, 4, 4, 4 | 3, 4, 3, 3 |
+| Installed lighting input (W) | 600 | 520 |
+| Lighting (kWh/year) | 1,628.40 | 1,411.28 |
+| PTAC electricity (kWh/year) | 6,763.12 | 6,838.94 |
+| Cable losses (kWh/year) | 7.78 | 7.61 |
+| Total import (kWh/year) | 10,447.85 | 10,306.37 |
+| Coincident import peak (kW) | 6.844 | 6.809 |
+| Installed cost (XTS) | 7,200.78 | 7,136.78 |
+| Reference 20-year present cost (XTS) | 66,676.17 | 66,014.31 |
+
+Lower lighting heat gains increased net PTAC electricity in the example
+weather. Savings at the import meter were 141.48 kWh/year after the
+thermal response and cable losses. These results cover the tested grid
+options and generated service trees only.
 
 ## Worked office result
 

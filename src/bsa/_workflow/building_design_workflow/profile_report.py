@@ -22,6 +22,30 @@ def coordination_notice(summary):
     return f'<section class="panel">{text}{link}</section>\n'
 
 
+def lighting_notice(info):
+    total, eligible = info["tested"], info["eligible"]
+    walls, winner = info["wall_records"], info["recommended_layout"]
+    note = _item(
+        "p", f"逐房检查了 {total} 种灯位组合，{eligible} 种满足照明和送风空间初筛。"
+             "最多新增一种布灯方案参与全年比较。"
+             f"IFC 含 {walls} 条墙记录。计算假定各房间独立且不透光，空间闭合不能证明实体隔墙或遮光条件。",
+        f"{eligible} of {total} room grid combinations passed lighting and supply clearance screening. "
+        "At most one additional layout entered the annual study. "
+        f"The IFC contains {walls} wall records. Independent opaque rooms are assumed. "
+        "Closed space solids cannot establish physical partitions or optical isolation.",
+    )
+    if info["ignored_shadows"]:
+        names = ", ".join(info["ignored_shadows"])
+        note += _item("p", f"空间协调已计入 {names}，照度模拟按假设忽略这些障碍物造成的阴影。",
+                      f"Clearance checks include {names}. The lighting study excludes their shadows by assumption.")
+    if winner:
+        note += _item("p", f"联合推荐采用的布灯方案为 {winner}。",
+                      f"The joint recommendation uses lighting layout {winner}.")
+    links = _item("a", "逐房光照依据", "Room observations", 'href="room-selection.json"')
+    links += _item("a", "IFC 边界检查", "IFC boundary checks", 'href="ifc-boundary.json"')
+    return f'<section class="panel">{note}<div class="links">{links}</div></section>\n'
+
+
 def notice(summary):
     rooms = summary["room_count"]
     if summary["bundled_epw"]:

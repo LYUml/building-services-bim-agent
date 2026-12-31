@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from bsa.optimization.parallel import evaluation
+from bsa.optimization.policy import validate
 from bsa.optimization.search import exact_trials
 from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
@@ -96,7 +97,12 @@ class Thermal:
         self.adaptive = policy["search"]["method"] == "adaptive"
         thermal_input.check_items(self.operation, self.variables, domain.book)
         if self.lights:
-            self.lights.prepare(domain, root, verify)
+            self.lights.prepare(domain, root, verify, policy, model=self.jobs.files["model"])
+            options = self.lights.config["options"]["lighting"]
+            if list(options) != self.variables["lighting"]:
+                self.variables["lighting"] = domain.variables["lighting"] = list(options)
+                self.equivalent_lighting = thermal_input.lighting_representatives(options)
+                validate(policy, domain)
         if self.adaptive:
             return
         for _, choices in exact_trials(domain):

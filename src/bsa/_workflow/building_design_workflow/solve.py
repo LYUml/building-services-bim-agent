@@ -10,7 +10,7 @@ from bsa.optimization.receipts import _same
 from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
 from bsa.system_design import evidence
-from . import annual, coordination, intake, issue, sites
+from . import annual, coordination, intake, issue, lighting_records, sites
 from .annual_records import Records
 
 
@@ -77,6 +77,9 @@ def _joint(folder, upstream, problem, saved, brief, model, book, verify):
                                      for p in pools for level in p.levels.values()))
     if join.reduction is not None:
         results["coordination"] = coordination.record(folder, join, records, saved, verify)
+    if records.lights and records.lights.selection is not None:
+        lighting = selected.pair.air.choices["lighting"] if selected else None
+        results["room_selection"] = lighting_records.publish(folder, records.lights, lighting, verify)
     return results, join, decision
 
 

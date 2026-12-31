@@ -120,6 +120,10 @@ def html(values, *, viewer=None):
     encoded = json.dumps(values, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True)
     if "coordination" in values.get("summary", {}):
         view = _reduced(view, values["summary"])
+    if "room_selection" in values.get("summary", {}):
+        from .profile_report import lighting_notice
+
+        view = view.replace(_NOTICE, lighting_notice(values["summary"]["room_selection"]) + _NOTICE)
     if "annual_rejections" in values.get("summary", {}):
         from .profile_report import notice
 

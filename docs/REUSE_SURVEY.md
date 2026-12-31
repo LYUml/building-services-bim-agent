@@ -53,6 +53,15 @@ Both measured bores and outside sizes survive the round trip. These are
 coordination envelopes, with separate upstream, protection, access and
 installation design still required. No new third-party source was copied.
 
+The optional room lighting search reuses BSA's Radiance 6.0.2 point
+readings and the IfcOpenShell 0.8.5 closed-space check. A separate
+[IFC inventory](../src/bsa/_bim/model_adapters/ifc/optical_scope.py)
+blocks opening, glazing and unknown boundary signals. On four synthetic
+spaces, a separate 13-light run reproduced the rays, RGB samples and
+point tables. The IFC had no wall records. Optical isolation and omitted
+obstacle shadows are declared assumptions. Physical clearances, annual
+loads and coincident feeder losses were recalculated.
+
 The [distribution study](optimization/DISTRIBUTION.md) joins the existing
 routing kernel, fluids 1.3.1 [tree calculator](networks/NETWORKS.md), isolated
 Radiance room studies, EnergyPlus 25.2 and IfcOpenShell 0.8.5 through their

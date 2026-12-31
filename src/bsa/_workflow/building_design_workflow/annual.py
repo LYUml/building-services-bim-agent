@@ -6,7 +6,6 @@ from bsa.optimization.receipts import _same
 from bsa.system_design import takeoff, thermal_input
 from bsa.mep_design import spatial
 from bsa.mep_design.catalogue import Catalogue, Layout
-from . import lighting_records
 
 
 def _match(expected, actual, label):
@@ -31,7 +30,7 @@ def account(config, trees, cases, choices, lighting_count):
 def generate(records, saved, book, power):
     domain, op = records.domain, records.operation
     config, grid = domain.config, domain.grid
-    lights = lighting_records.recover(records, saved) if "lighting" in op else None
+    lights = records.lights
     pool = Catalogue("air", config)
     pool.levels["A"] = dict(site=records.site, routes=domain.routes)
     profiles = {}

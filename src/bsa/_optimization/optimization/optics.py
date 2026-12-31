@@ -95,7 +95,8 @@ class Optics:
         baseline = identifier(spec["baseline"], "baseline lighting")
         if baseline not in layouts:
             raise ValueError("Missing baseline lighting layout")
-        watts = number(lighting.ies_metadata(ies)["input_watts"], "fixture input W", positive=True)
+        self.metadata = lighting.ies_metadata(ies)
+        watts = number(self.metadata["input_watts"], "fixture input W", positive=True)
         self.scenes, powers, self.mean_density = {}, {}, {}
         area = fsum(r["size_m"][0] * r["size_m"][1] for r in rooms)
         for key, layout in layouts.items():
@@ -118,6 +119,7 @@ class Optics:
         building["baseline_lighting_w_m2"] = building["variant_lighting_w_m2"] = powers[baseline]
         building["source"] += " " + spec["source"]
         self.cache = {}
+        self.room_reports = {}
 
     def check(self, key, study_root, verify):
         folder = study_root / "lighting" / f"L{list(self.scenes).index(key) + 1:03d}"
@@ -131,6 +133,7 @@ class Optics:
 
         with ThreadPoolExecutor(max_workers=3) as pool:
             reports = list(pool.map(room, enumerate(self.scenes[key], 1)))
+        self.room_reports[key] = reports
         result = self.summary(key, reports)
         if verify:
             if load_json(folder / "summary.json") != result:
@@ -142,18 +145,23 @@ class Optics:
 
     def summary(self, key, reports):
         """Combine room observations without averaging away a local failure."""
-        failures = []
-        for scene, report in zip(self.scenes[key], reports, strict=True):
-            failures.extend(f"{scene['name']}: lighting {k}" for k, ok in report["checks"].items() if not ok)
-        metrics = dict(
-            lighting_density_w_m2=self.mean_density[key],
-            luminaire_count=sum(len(s["luminaires"]) for s in self.scenes[key]),
-            lowest_room_average_lux=min(r["average_lux"] for r in reports),
-            minimum_lux=min(r["minimum_lux"] for r in reports),
-            minimum_uniformity=min(r["minimum_over_average"] for r in reports),
-        )
-        result = dict(metrics=metrics, failures=failures, layout=key)
+        result = dict(measurements(self.scenes[key], reports, self.mean_density[key]), layout=key)
         density = self.config["options"]["lighting"][key]
         if isinstance(density, dict):
             result["zone_density_w_m2"] = density
         return result
+
+
+def measurements(scenes, reports, mean_density):
+    """Use the same room checks for original and composed fixture layouts."""
+    failures = []
+    for scene, report in zip(scenes, reports, strict=True):
+        failures.extend(f"{scene['name']}: lighting {k}" for k, ok in report["checks"].items() if not ok)
+    metrics = dict(
+        lighting_density_w_m2=mean_density,
+        luminaire_count=sum(len(s["luminaires"]) for s in scenes),
+        lowest_room_average_lux=min(r["average_lux"] for r in reports),
+        minimum_lux=min(r["minimum_lux"] for r in reports),
+        minimum_uniformity=min(r["minimum_over_average"] for r in reports),
+    )
+    return dict(metrics=metrics, failures=failures)

@@ -15,6 +15,7 @@ from bsa.source_refs import file_hash
 from bsa.system_design import thermal_input
 from bsa.system_design.domain import Domain
 from bsa.thermal_operation import fractions
+from . import lighting_records
 
 
 def _coverage(index, rows, operation, coverage):
@@ -50,6 +51,7 @@ class Records:
 
     def __init__(self, root, model, saved, problem):
         self.root = root
+        self.model = model
         op = self.operation = problem["distribution"]["operation"]
         self.site = load_json(root / "site.json")
         routing_site.verify(problem["site"], model=model, site=self.site)
@@ -89,6 +91,7 @@ class Records:
         _same(domain.variables, saved["variables"], "distribution variables")
         _same(domain.baseline, rows[0]["choices"], "distribution baseline")
         _same(domain.routes, load_json(root / "routes.json"), "regenerated route catalogue")
+        self.lights = lighting_records.recover(self, saved) if lit else None
 
     def job(self, row, trees, cases):
         job = self.index["assignments"][row["id"]]

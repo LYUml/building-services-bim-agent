@@ -10,7 +10,9 @@ from bsa.optimization.optics import Optics
 from bsa.optimization.receipts import _same
 from bsa.readback.codec import load_json
 from bsa.source_refs import file_hash
+from bsa.system_design import evidence
 from bsa.system_design.lighting import Layouts
+from bsa.system_design.room_selection import OPTION
 
 
 def _specification(scenes, config):
@@ -88,7 +90,7 @@ def _room(folder, scene, metadata):
     if not isinstance(support, dict) or any(not isinstance(d, str) or not re.fullmatch("[0-9a-f]{64}", d)
                                             for d in (*binaries.values(), *support.values())):
         raise ValueError("Invalid Radiance tool or support file fingerprint")
-    return measured, (identifier(report["engine_version"], "Radiance version"), binaries, support)
+    return report, (identifier(report["engine_version"], "Radiance version"), binaries, support)
 
 
 class _SavedOptics(Optics):
@@ -105,7 +107,6 @@ class _SavedOptics(Optics):
         self.metadata = lighting.ies_metadata(ies)
         _same(self.metadata["sha256"], digest, "annual IES source")
         super().__init__(spec, template, ies, None)
-        _same(self.config, config, "IES power density or lighting source")
         self.engine = None
 
     def check(self, key, study_root, verify):
@@ -119,13 +120,34 @@ class _SavedOptics(Optics):
                 raise ValueError("The lighting study mixes Radiance installations")
             self.engine = engine
             reports.append(report)
+        self.room_reports[key] = reports
         result = self.summary(key, reports)
         _same(load_json(folder / "summary.json"), result, "illuminance, room power or fixture counts")
         return result
 
 
 def recover(records, saved):
-    optics = _SavedOptics(records.root, records.config, saved["variables"]["lighting"], saved["inputs"]["ies"])
+    names = saved["variables"]["lighting"]
+    compose = "room_selection" in records.operation["lighting"]
+    basis = [k for k in names if k != OPTION] if compose else names
+    if not basis:
+        raise ValueError("Missing original lighting layouts")
+    optics = _SavedOptics(records.root, records.config, basis, saved["inputs"]["ies"])
     lights = Layouts(optics, records.operation)
-    lights.prepare(records.domain, records.root, verify=True)
+    lights.prepare(records.domain, records.root, verify=True, policy=saved.get("policy"),
+                   model=records.model if compose else None)
+    _same(optics.config, records.config, "IES power density or lighting source")
+    _same(list(optics.scenes), names, "room selection or original lighting options")
     return lights
+
+
+def publish(folder, lights, winner, verify):
+    """Expose verified room sources even when the air study lives in another folder."""
+    audit, scope = lights.selection, lights.boundaries
+    evidence.record(folder / "room-selection.json", audit, verify)
+    evidence.record(folder / "ifc-boundary.json", scope, verify)
+    return dict(tested=audit["tested"], eligible=audit["counts"].get("eligible", 0),
+                candidate=audit["selected"], added=audit["added"], recommended_layout=winner,
+                ignored_shadows=audit["request"].get("ignore_shadows_from", []),
+                wall_records=scope["wall_count"], physical_opacity_verified=scope["physical_opacity_verified"],
+                scope="independent_opaque_rooms", evidence="room-selection.json", boundary="ifc-boundary.json")
