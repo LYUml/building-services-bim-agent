@@ -197,6 +197,8 @@ def test_feedback_preserves_trials_and_reopened_check(tmp_path, monkeypatch):
         m, dict(rooms=m["zones"]), dict(p, annual=response(p["banks"], True))
     )
     drawing_document.validate(doc)
+    assert doc["sheet"]["not_to_scale"] is True
+    assert any(e.get("text") == "M-601    /    NTS" for e in doc["entities"])
     assert sum(e.get("text") == "HT001A" for e in doc["entities"]) == 2
 
 

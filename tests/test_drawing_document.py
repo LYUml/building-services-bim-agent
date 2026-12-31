@@ -20,6 +20,33 @@ class DrawingDocumentTests(unittest.TestCase):
         doc,_=author(self.spec);a=self.root/'source.dxf';b=self.root/'changed.dxf';doc.saveas(a);doc.saveas(b)
         return a,b
 
+    def test_local_nts_note_does_not_change_the_sheet_scale(self):
+        next(e for e in self.spec['entities'] if e['kind']=='text')['text']='Key plan / NTS'
+        for scale in (1, 50):
+            self.spec['sheet'].update(scale=scale, window=[0,0,290*scale,200*scale], reference_length=50*scale)
+            doc, ref = author(self.spec)
+            frame = [t.dxf.text for t in doc.modelspace().query('TEXT') if t.dxf.layer=='BSA_DOC_FRAME']
+            self.assertIn(f'DEMO-01 | 1:{scale} | mm', frame)
+            self.assertIn(f'Reference {50*scale} mm', frame)
+            bar = doc.entitydb[ref].dxf
+            self.assertEqual((bar.end.x-bar.start.x)/scale, 50)
+
+    def test_nts_needs_paper_coordinates_and_cannot_mask_dimensions(self):
+        self.spec['sheet']['not_to_scale'] = True
+        with self.assertRaisesRegex(ValueError, 'NTS'):
+            validate(self.spec)
+        dims = [e for e in self.spec['entities'] if e['kind']=='dimension']
+        self.spec['entities'] = [e for e in self.spec['entities'] if e not in dims]
+        self.spec['blocks']['VALVE'].append(dims[0])
+        with self.assertRaisesRegex(ValueError, 'dimensions inside symbol definitions'):
+            validate(self.spec)
+        self.spec['blocks']['VALVE'].pop()
+        for flag, scale, units in (('NTS',1,'mm'),(1,1,'mm'),(True,50,'mm'),(True,1,'m')):
+            with self.subTest(flag=flag,scale=scale,units=units), self.assertRaisesRegex(ValueError, 'NTS'):
+                self.spec['sheet'].update(not_to_scale=flag, scale=scale)
+                self.spec['units']=units
+                validate(self.spec)
+
     def test_native_true_colour_and_right_aligned_text_keep_effective_style_and_position(self):
         from bsa.drawing_document import compare_documents
         def drawing(aci,baseline,anchor=40):

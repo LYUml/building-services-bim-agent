@@ -110,7 +110,7 @@ def validate(spec):
     for rows in spec['blocks'].values(): entities(rows, True)
     entities(spec['entities'])
     s = spec['sheet']
-    if set(s) - {'typeface'} != {'paper', 'window', 'scale', 'title', 'number', 'reference_length'}:
+    if set(s) - {'typeface', 'not_to_scale'} != {'paper', 'window', 'scale', 'title', 'number', 'reference_length'}:
         raise ValueError('Explicit sheet paper/window/scale/title/number/reference required')
     if 'typeface' in s and s['typeface'] != 'sans':
         raise ValueError('Unsupported sheet typeface')
@@ -120,6 +120,12 @@ def validate(spec):
     x0, y0, x1, y1 = s['window']
     if x0 >= x1 or y0 >= y1: raise ValueError('Positive sheet window required')
     number(s['scale'], positive=True);number(s['reference_length'], positive=True)
+    if 'not_to_scale' in s:
+        # NTS describes the whole diagram. Paper millimetres still plot at 1:1.
+        if s['not_to_scale'] is not True or s['scale'] != 1 or spec['units'] != 'mm':
+            raise ValueError('NTS requires an explicit true flag and 1:1 paper coordinates in mm')
+        if any(e['kind'] == 'dimension' for e in spec['entities']):
+            raise ValueError('NTS cannot relabel measured drawing dimensions')
     text(s['title']);text(s['number'])
     return spec
 
@@ -171,11 +177,17 @@ def author(spec):
     doc.layers.new('BSA_DOC_FRAME');doc.layers.new('BSA_DOC_REFERENCE')
     m=doc.modelspace();m.add_lwpolyline([(x0+margin,y0+margin),(x1-margin,y0+margin),(x1-margin,y1-margin),(x0+margin,y1-margin)],close=True,dxfattribs={'layer':'BSA_DOC_FRAME'})
     m.add_text(s['title'],dxfattribs={'layer':'BSA_DOC_FRAME','insert':(x0+8*factor,y1-11*factor),'height':h*(1.7 if s.get('typeface') else 1.3),'style':title_style})
-    m.add_text(s['number']+' | 1:'+str(s['scale'])+' | '+spec['units'],dxfattribs={'layer':'BSA_DOC_FRAME','insert':(x0+8*factor,y0+8*factor),'height':h,'style':title_style})
+    if s.get('not_to_scale'):
+        caption = s['number'] + ' | NTS'
+        reference = str(s['reference_length']) + ' mm on paper'
+    else:
+        caption = s['number'] + ' | 1:' + str(s['scale']) + ' | ' + spec['units']
+        reference = 'Reference ' + str(s['reference_length']) + ' ' + spec['units']
+    m.add_text(caption,dxfattribs={'layer':'BSA_DOC_FRAME','insert':(x0+8*factor,y0+8*factor),'height':h,'style':title_style})
     start=(x0+8*factor,y0+16*factor);end=(start[0]+s['reference_length'],start[1])
     if end[0]>x1-margin: raise ValueError('Plot reference exceeds frame')
     ref=m.add_line(start,end,dxfattribs={'layer':'BSA_DOC_REFERENCE'})
-    m.add_text('Reference '+str(s['reference_length'])+' '+spec['units'],dxfattribs={'layer':'BSA_DOC_FRAME','insert':(start[0],start[1]+2*factor),'height':h*.8,'style':body_style})
+    m.add_text(reference,dxfattribs={'layer':'BSA_DOC_FRAME','insert':(start[0],start[1]+2*factor),'height':h*.8,'style':body_style})
     return doc, ref.dxf.handle
 
 

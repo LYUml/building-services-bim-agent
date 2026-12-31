@@ -10,7 +10,7 @@ from .bank_space import solids
 
 
 class Page:
-    def __init__(self, m, name, title, scale, origin, *, register=False):
+    def __init__(self, m, name, title, scale, origin, *, register=False, not_to_scale=False):
         self.scale = scale
         self.origin = origin
         layers = {
@@ -41,6 +41,9 @@ class Page:
                 reference_length=50 * scale,
             ),
         )
+        not_to_scale = register or not_to_scale
+        if not_to_scale:
+            self.doc["sheet"]["not_to_scale"] = not_to_scale
         for y in [571, 534, 49]:
             self.line(6, y, 830, y)
         self.line(610, 5, 610, 49)
@@ -85,7 +88,7 @@ class Page:
         self.text(
             623,
             29,
-            name + ("    /    NTS" if register else "    /    1 : " + str(scale)),
+            name + ("    /    NTS" if not_to_scale else "    /    1 : " + str(scale)),
             6,
             True,
         )
@@ -543,7 +546,7 @@ def controls(m, level, measured):
     from .bank_prestart import legend
 
     """Electrical allowances, air settings and simulated evidence in the native set."""
-    page = Page(m, "M-601", "01    Room controls and terminal heat", 1, (0, 0))
+    page = Page(m, "M-601", "01    Room controls and terminal heat", 1, (0, 0), not_to_scale=True)
     annual = measured["annual"]
     page.text(
         14,

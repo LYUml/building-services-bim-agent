@@ -90,10 +90,24 @@ def test_measurement_plan_and_native_labels(system, tmp_path):
     assert set(draw) == {"M-201"}
     doc = draw["M-201"](model, None, v)
     drawing_document.validate(doc)
-    cad, _ = drawing_document.author(doc)
+    cad, ref = drawing_document.author(doc)
     d = tmp_path / "panel.dxf"
     cad.saveas(d)
     assert bank_sheet.verify(doc, d) > 60
+    assert doc["sheet"]["not_to_scale"] is True
+    assert doc["sheet"]["scale"] == 1
+    labels = {e.dxf.text for e in cad.modelspace().query("TEXT")}
+    assert {"M-201    /    NTS", "M-201 | NTS", "50 mm on paper"} <= labels
+    assert "M-201 | 1:1 | mm" not in labels
+    bar = cad.entitydb[ref].dxf
+    assert bar.layer == "BSA_DOC_REFERENCE" and bar.end.x - bar.start.x == 50
+    title = next(t for t in cad.modelspace().query("TEXT") if t.dxf.text == "M-201 | NTS")
+    title.dxf.text = "M-201 | 1:1 | mm"
+    changed = tmp_path / "changed.dxf"
+    cad.saveas(changed)
+    with pytest.raises(ValueError, match="entity or symbol mismatch"):
+        drawing_document.audit(d, changed)
+    title.dxf.text = "M-201 | NTS"
     label = next(
         t for t in cad.modelspace().query("TEXT") if t.dxf.text.startswith("MS003A")
     )
