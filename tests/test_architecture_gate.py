@@ -438,12 +438,13 @@ class AirBoundaries(unittest.TestCase):
         files = {
             "_air/air_coverage.py": "import numpy\nfrom shapely import prepare",
             "roomair/__init__.py": "",
-            "roomair/hourly_meters.py": "from . import coil_steps",
-            "roomair/coil_steps.py": "import numpy as np",
+            "roomair/hourly_meters.py": "from . import simulation_time\nimport numpy",
+            "roomair/coil_steps.py": "from . import simulation_time\nimport numpy",
+            "roomair/simulation_time.py": "from datetime import date",
             "roomair/control_checks.py": "from math import isfinite",
         }
         self.assertFalse(list(budget.check(scan(files), set())))
         for code in ("from shapely import prepare", "import ezdxf", "import importlib as loader"):
             with self.subTest(code=code):
-                a = scan({**files, "roomair/coil_steps.py": code})
+                a = scan({**files, "roomair/simulation_time.py": code})
                 self.assertTrue(any("hourly meters boundary" in f for f in budget.check(a, set(a.debt))))

@@ -12,7 +12,8 @@ import numpy as np
 
 from bsa.roomair import energy
 from bsa.issue_files import save, digest
-from . import bank_control
+from . import bank_case, bank_control
+from .bank_evidence import check_json
 from .bank_history import (
     POLICY as POLICY,
     enabled as enabled,
@@ -269,14 +270,12 @@ def proof(root, groups, result):
 
 
 def run(out, rooms, banks, b, weather, exe):
-    from .bank_annual import one
-
     groups, count = domains(rooms, banks, b, energy.weather(weather, b))
     out.mkdir(parents=True, exist_ok=False)
 
     def simulate(tag):
         hourly = []
-        return one(out / tag, *groups[tag], b, weather, exe, hourly=hourly), hourly
+        return bank_case.run(out / tag, *groups[tag], b, weather, exe, hourly=hourly), hourly
 
     with ThreadPoolExecutor(max_workers=min(4, len(groups))) as jobs:
         outputs = dict(zip(groups, jobs.map(simulate, groups), strict=True))
@@ -287,8 +286,6 @@ def run(out, rooms, banks, b, weather, exe):
 
 
 def replay(out, rooms, banks, b, safe):
-    from .bank_review import check_json, single
-
     if not banks:
         raise ValueError("Missing thermal systems")
     tag = "AH" + banks[0]["tag"]
@@ -300,7 +297,7 @@ def replay(out, rooms, banks, b, safe):
     outputs = {}
     for key, group in groups.items():
         hourly = []
-        outputs[key] = single(out / key, *group, b, safe, hourly=hourly), hourly
+        outputs[key] = bank_case.replay(out / key, *group, b, safe, hourly=hourly), hourly
     result = combine(outputs, count)
     check_json(safe(out / "balance.json"), result)
     check_json(safe(out / "proof.json"), proof(out, groups, result))

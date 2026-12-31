@@ -6,7 +6,7 @@ from pathlib import Path
 
 from bsa import workspace
 from bsa.issue_files import digest
-from . import bank_dx
+from . import bank_dx, bank_evidence
 
 
 def verify_basis(previous):
@@ -23,7 +23,7 @@ def previous(model, folder, destination, brief):
     """Replay the former issue before opening a new output or a host."""
     from . import bank_review, issue_audit
 
-    root, safe = bank_review.inside(folder)
+    root, safe = bank_evidence.inside(folder)
     if Path(destination).resolve().is_relative_to(root):
         raise ValueError("Keep the previous shared issue separate")
     path = safe(root / "issue.json")
@@ -509,8 +509,6 @@ def replay_basis(d, issue, model, prior, safe):
 
 
 def check_previous(d, issue, m, live, prior):
-    from . import bank_review
-
     path = d / "revision.json"
     if (
         "revision" not in issue
@@ -532,8 +530,8 @@ def check_previous(d, issue, m, live, prior):
     original = details(m, prior["live"]) if prior else recorded["previous"]
     identity = prior["digest"] if prior else recorded["previous_issue_sha256"]
     delta = compare(identity, original, details(m, live))
-    bank_review.check_json(path, delta)
-    bank_review.same(summary(delta), issue["revision"], "revision result")
+    bank_evidence.check_json(path, delta)
+    bank_evidence.same(summary(delta), issue["revision"], "revision result")
     return delta
 
 

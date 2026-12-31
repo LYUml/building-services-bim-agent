@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from bsa.plant import bank_annual, system_choice as pick
+from bsa.plant import bank_requirements, system_choice as pick
 from bsa.split_system import ifc_survey
 
 
@@ -44,7 +44,7 @@ def inputs():
 def test_alternative_cannot_rewrite_the_programme_or_schedule(monkeypatch):
     config = inputs()
     validated = []
-    monkeypatch.setattr(bank_annual, "validate", lambda b: validated.append(b))
+    monkeypatch.setattr(bank_requirements, "validate", lambda b: validated.append(b))
     resolved = pick.project(config)
     assert "split" not in resolved and resolved["shared_air"] == dict(units=[1])
     assert validated == [resolved]

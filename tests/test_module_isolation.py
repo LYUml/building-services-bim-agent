@@ -105,6 +105,33 @@ class HostFreeTests(unittest.TestCase):
         )
         self.assertAlmostEqual(result, 4.5)
 
+    def test_hourly_calendar_and_comfort_without_an_engine_or_document_modules(self):
+        result = isolated(
+            """
+            import numpy as np
+            from bsa.roomair import annual_checks, hourly_meters, simulation_time
+            calendar = list(simulation_time.hour_endings())
+            settings = dict(
+                met=1.1, winter_clo=1.0, summer_clo=0.6,
+                pmv_limit=0.5, ppd_limit=10, comfort_fraction=0.8,
+            )
+            t = np.array([22., 25., 23.])
+            comfort = annual_checks.comfort(
+                t, t, np.array([50., 50., 50.]), np.array([1, 7, 12]),
+                np.array([True, True, False]), settings, 0.1,
+            )
+            result = [
+                len(calendar), calendar[0], calendar[-1],
+                comfort["hours"], comfort["unavailable_hours"],
+            ]
+            """,
+            {
+                "roomair", "roomair.annual_checks", "roomair.comfort",
+                "roomair.simulation_time", "roomair.hourly_meters",
+            },
+        )
+        self.assertEqual(result, [8760, [2025, 1, 1, 1], [2025, 12, 31, 24], 2, 0])
+
     def test_paired_selection_keeps_the_chart_and_annual_rating_distinct(self):
         actual = isolated(
             """

@@ -8,9 +8,9 @@ import sqlite3
 
 import numpy as np
 
-from bsa.issue_files import locate
+from bsa.issue_files import digest, locate
 
-from . import annual
+from . import annual_checks, hourly_meters
 
 MODES = ("base", "near_rating", "ground", "partition")
 TESTS = {"comfort": "vr_ms", "sensitivity": "sensitivity_ms"}
@@ -49,12 +49,12 @@ def prior_states(previous, mode, case, s):
     root = previous["root"]
     sql = locate(root, f"energy/{mode}/eplusout.sql")
     expected = case["sql_sha256"]
-    if annual.sha(sql) != expected:
+    if digest(sql) != expected:
         raise ValueError("Changed previous comfort database " + mode)
     previous["files"][sql] = expected
     results = {}
     with closing(sqlite3.connect(sql.as_uri() + "?mode=ro", uri=True)) as db:
-        month, hour, val = annual.series(db)
+        month, hour, val = hourly_meters.series(db)
         awake = np.isin(hour, s["awake_hours"])
         if not np.array_equal(val("OCCUPIED", "Schedule Value", ""), awake):
             raise ValueError("Previous occupied schedule " + mode)
@@ -64,10 +64,10 @@ def prior_states(previous, mode, case, s):
             rh = val(key, "Zone Air Relative Humidity", "%")
             results[key] = {}
             for test, speed in TESTS.items():
-                annual.comfort(
+                annual_checks.comfort(
                     t, mrt, rh, month, awake, s, s[speed], trace=(results[key], test)
                 )
-    if annual.sha(sql) != expected:
+    if digest(sql) != expected:
         raise ValueError("Previous comfort evidence changed during review " + mode)
     return results
 

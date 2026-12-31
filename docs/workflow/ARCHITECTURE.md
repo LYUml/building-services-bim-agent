@@ -349,6 +349,36 @@ The wind fixture, control text and legend matched their earlier outputs.
 The history tests reject an invalid handler path and a missing database,
 check a write attempt and confirm the connection closes.
 
+### Shared-air simulation and replay
+
+`plant.bank_annual.run` and `replay` select a floor or independent
+handlers using one declared domain policy. `bank_domains` checks thermal
+separation and combines simultaneous loads. Each case goes to
+`bank_case.run` or `bank_case.replay`. Input checks, EMS names and units,
+SQL balances and issue paths belong to `bank_requirements`,
+`bank_meters`, `bank_balance` and `bank_evidence`, respectively. No
+annual handler needs the native drawing review to open a saved case.
+
+The weather and SQL readers use the same 8,760 hour endings from
+`roomair.simulation_time`. `roomair.annual_checks` serves both the
+residential and shared-air models. Replaying a handler now reconstructs
+completion from the recorded process status, engine build, native logs,
+end report and SQL flags. The EnergyPlus completion result is independent
+of the room and equipment acceptance decision. Source hashes are checked
+again after reading the performance data.
+
+Three controlled IDFs were byte-identical across the move. The synthetic
+three-room case using the pinned Zurich comparison year reproduced
+3,917.392 kWh of HVAC electricity. Two independently evaluated copies
+on separate floors reproduced 7,839.964 kWh. Both kept the original
+failure findings. Replaying a contradictory exit code with an updated
+manifest now stops before acceptance. These fixtures exercise the model
+and evidence path only.
+
+Against `dd627267` the handler dispatch and issue review ceased calling
+back into each other. The main plant group fell from 31 files to 29.
+Runtime membership fell from 158 to 156, retiring seven lock entries.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

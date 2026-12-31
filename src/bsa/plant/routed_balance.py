@@ -4,7 +4,7 @@ from contextlib import closing
 import sqlite3
 import numpy as np
 
-from bsa.roomair import annual, program
+from bsa.roomair import annual_checks, hourly_meters, program
 from .routed_envelope import RATINGS
 from . import routed_moisture, routed_condensate
 
@@ -41,7 +41,7 @@ def system(con, r, b, val, on, awake):
             if np.any(v < -1e-6) or np.any(v[~on] > 1e-6):
                 raise ValueError("Invalid annual thermal energy " + prefix + q)
             peaks[field] = peak(con, prefix + q, v, dev[field])
-        annual.equal(
+        annual_checks.equal(
             loads["Cooling"],
             loads["Sensible"] + loads["Latent"],
             prefix + " total cooling",
@@ -92,7 +92,7 @@ def zone(con, r, b, val, month, on, awake):
         ("SENSIBLE", program.SENSIBLE, "sensible_w"),
         ("LATENT", program.LATENT, "latent_w"),
     ):
-        annual.equal(val(k + suffix, code) / 3600, awake * gains[key], k + " " + key)
+        annual_checks.equal(val(k + suffix, code) / 3600, awake * gains[key], k + " " + key)
     machines, hvac = system(con, r, b, val, on, awake)
     oa = machines.get("Outside", {}).get("m3h", 0) / 3.6
     rate = machines["Local"]["m3h"] / 3.6 + oa
@@ -101,12 +101,12 @@ def zone(con, r, b, val, month, on, awake):
         return val(k + "INLET", "System Node " + name, u)
 
     flow = inlet("Mass Flow Rate", "kg/s")
-    annual.equal(flow, rate * b["loads"]["rho"] * 0.001 * on, k + " mass")
+    annual_checks.equal(flow, rate * b["loads"]["rho"] * 0.001 * on, k + " mass")
     for name, u, q, unit in (
         ("Temperature", "C", "Supply", "C"),
         ("Humidity Ratio", "kgWater/kgDryAir", "Humidity", "kg/kg"),
     ):
-        annual.equal(inlet(name, u)[on], val("EMS", k + " " + q, unit)[on], k + " " + q)
+        annual_checks.equal(inlet(name, u)[on], val("EMS", k + " " + q, unit)[on], k + " " + q)
     t = val(k, "Zone Mean Air Temperature", "C")
     mrt = val(k, "Zone Mean Radiant Temperature", "C")
     rh = val(k, "Zone Air Relative Humidity", "%")
@@ -120,7 +120,7 @@ def zone(con, r, b, val, month, on, awake):
         issues.append("heating" if low[awake].sum() > high[awake].sum() else "cooling")
     comfort = {}
     for name, field in (("comfort", "vr_ms"), ("sensitivity", "sensitivity_ms")):
-        result = annual.comfort(t, mrt, rh, month, awake, s, s[field])
+        result = annual_checks.comfort(t, mrt, rh, month, awake, s, s[field])
         if result["status"] != "pass":
             issues.append(name)
         comfort[name] = result
@@ -167,7 +167,7 @@ def zone(con, r, b, val, month, on, awake):
 
 
 def summary(con, rooms, b):
-    month, hours, val = annual.series(con)
+    month, hours, val = hourly_meters.series(con)
     s = b["simulation"]
     on = np.isin(hours, s["operating_hours"])
     awake = np.isin(hours, s["awake_hours"])
@@ -181,13 +181,13 @@ def summary(con, rooms, b):
     results = {}
     for r in rooms:
         a = r["sim_area_m2"]
-        annual.equal(areas[r["key"]], [a, a * r["h"]], r["key"] + " volume")
+        annual_checks.equal(areas[r["key"]], [a, a * r["h"]], r["key"] + " volume")
         z, kw = zone(con, r, b, val, month, on, awake)
         results[r["id"]] = z
         system_kw += kw
     area = sum(v[0] for v in areas.values())
     plug = val(None, "Electricity:Facility") / 3600000
-    annual.equal(
+    annual_checks.equal(
         plug,
         np.where(awake, 1, s["gain_fraction_off"])
         * area
@@ -195,12 +195,12 @@ def summary(con, rooms, b):
         / 1000,
         "annual area gains",
     )
-    annual.equal(
+    annual_checks.equal(
         val(None, "Electricity:Facility", freq="Monthly") / 3600000,
         np.bincount(month, weights=plug)[1:],
         "monthly lighting + plugs",
     )
-    annual.equal(
+    annual_checks.equal(
         val(None, "Electricity:Facility", freq="Run Period") / 3600000,
         plug.sum(),
         "annual lighting + plugs",
@@ -234,7 +234,7 @@ def summary(con, rooms, b):
 
 
 def review(out, rooms, b):
-    warnings = annual.reviewed_warnings(out / "eplusout.err")
+    warnings = annual_checks.reviewed_warnings(out / "eplusout.err")
     with closing(
         sqlite3.connect((out / "eplusout.sql").as_uri() + "?mode=ro", uri=True)
     ) as con:

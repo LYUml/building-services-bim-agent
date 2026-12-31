@@ -2,15 +2,12 @@
 
 import io
 import json
-from pathlib import Path
 
 from pypdf import PdfReader
-from bsa import workspace
-from bsa.roomair import energy
 from . import (
     banks,
     bank_annual,
-    bank_control,
+    bank_case,
     bank_feedback,
     bank_result,
     bank_issue,
@@ -19,69 +16,15 @@ from . import (
     system_choice,
 )
 from bsa.issue_files import digest
+from .bank_evidence import (
+    same as same,
+    check_json as check_json,
+    inside as inside,
+)
 
 
-def same(a, b, reason):
-    if a != b:
-        raise ValueError("Shared issue mismatch at " + reason)
-
-
-def check_json(path, derived):
-    saved = json.loads(path.read_text(encoding="utf-8-sig"))
-    same(saved, json.loads(json.dumps(derived, allow_nan=False)), path.name)
-
-
-def inside(root, *, evidence=None):
-    root = Path(root).resolve()
-    if not workspace.allowed(root) or not root.is_dir():
-        raise ValueError("Use the unchanged shared project issue directory")
-
-    def safe(path):
-        if not path.resolve().is_relative_to(root) or not path.is_file():
-            raise ValueError("Missing or external evidence " + path.name)
-        if evidence is not None and path not in evidence:
-            evidence[path] = digest(path)
-        return path
-
-    return root, safe
-
-
-def simulation(d, rooms, units, b, safe):
-    from . import bank_domains
-
-    if bank_domains.enabled(b["simulation"]):
-        return bank_domains.replay(d, rooms, units, b, safe)
-    return single(d, rooms, units, b, safe)
-
-
-def single(d, rooms, units, b, safe, *, hourly=None):
-    bank_annual.validate(b)
-    proof = json.loads(safe(d / "proof.json").read_text())
-    done = json.loads(safe(d / "completion.json").read_text())
-    same(proof["version"], energy.VERSION, "simulation version")
-    same(done["engine_sha256"], proof["engine"], "engine")
-    same(done["completion_verified"], True, "completion")
-    same(proof["status"], done["status"], "completion status")
-    for name in (
-        "model.idf",
-        "climate.epw",
-        "balance.json",
-        "completion.json",
-        "eplusout.sql",
-        "eplusout.err",
-    ):
-        same(digest(safe(d / name)), proof["sha256"][name], name)
-    for name in ("engine.log", "eplusout.end", "eplusout.sql", "eplusout.err"):
-        same(digest(safe(d / name)), done["artifacts"][name], "engine record " + name)
-    site = energy.weather(d / "climate.epw", b)
-    same(
-        (d / "model.idf").read_text(encoding="ascii"),
-        bank_control.model(rooms, units, b, site),
-        "simulation input",
-    )
-    data = bank_annual.review(d, rooms, units, b, hourly=hourly)
-    check_json(d / "balance.json", data)
-    return data
+simulation = bank_annual.replay
+single = bank_case.replay
 
 
 def report_text(path):

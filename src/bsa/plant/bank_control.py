@@ -5,6 +5,7 @@ These are idealised air and coil balances, not rated equipment performance.
 """
 
 from bsa.roomair import energy, program
+from .bank_meters import QUANTITIES as QUANTITIES
 
 
 def equipment(put, k):
@@ -290,21 +291,6 @@ def conditioner(bank, b):
         "SET Over = 0",
         "SET BranchHeat = 0",
     ]
-
-
-# Preserve timestep coil balances before hourly averaging.
-QUANTITIES = {
-    "Cooling": ("Cold * FlowTotal", "W"),
-    "Heating": ("Hot * FlowTotal", "W"),
-    "Reheat": ("Trim * FlowTotal", "W"),
-    "Drain": ("(Wmix - Ws) * FlowTotal", "kg/s"),
-    "Delta": ("(Hs - Hmix) * FlowTotal", "W"),
-    "StateHold": ("Unsafe", ""),
-    "Supply": ("Ts", "C"),
-    "Humidity": ("Ws", "kgWater/kgDryAir"),
-    "Overflow": ("Over", ""),
-    "Branch": ("BranchHeat", "W"),
-}
 
 
 def controls(put, banks, b, rooms):

@@ -1,11 +1,10 @@
 """EnergyPlus meter identities and validated calendar and SQL series."""
 
 from collections import defaultdict
-from datetime import date, timedelta
 
 import numpy as np
 
-from . import coil_steps
+from .simulation_time import DETAIL, hour_endings
 
 METERS = [
     "Electricity:Facility",
@@ -18,12 +17,7 @@ METERS = [
 
 
 def calendar(con):
-    dates = [
-        (2025, dt.month, dt.day, h)
-        for n in range(365)
-        for dt in [date(2025, 1, 1) + timedelta(days=n)]
-        for h in range(1, 25)
-    ]
+    dates = list(hour_endings())
     hits = con.execute(
         "SELECT TimeIndex,Year,Month,Day,Hour FROM Time WHERE IntervalType=1 AND Interval=60 AND COALESCE(WarmupFlag,0)=0 ORDER BY TimeIndex"
     ).fetchall()
@@ -44,14 +38,15 @@ def series(con):
         columns[tag] = index
     skip_steps = (
         " WHERE ReportDataDictionaryIndex NOT IN (SELECT ReportDataDictionaryIndex "
-        "FROM ReportDataDictionary WHERE ReportingFrequency='HVAC System Timestep')"
-        if any(key[2] == coil_steps.DETAIL for key in columns)
+        "FROM ReportDataDictionary WHERE ReportingFrequency=?)"
+        if any(key[2] == DETAIL for key in columns)
         else ""
     )
     for i, t, v in con.execute(
         "SELECT ReportDataDictionaryIndex,TimeIndex,Value FROM ReportData"
         + skip_steps
-        + " ORDER BY TimeIndex"
+        + " ORDER BY TimeIndex",
+        (DETAIL,) if skip_steps else (),
     ):
         data[i].append((t, v))
     ids, _, month, _, hours = calendar(con)

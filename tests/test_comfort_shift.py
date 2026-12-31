@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bsa.roomair import annual, comfort_shift as shift, shift_report
+from bsa.roomair import annual, annual_checks, comfort_shift as shift, shift_report
 from bsa.split_system import revision
 
 
@@ -98,7 +98,7 @@ def test_sample_identity_and_dual_threshold(monkeypatch):
             [8.0, 10.00001, 9.0, np.nan]
         )
 
-    monkeypatch.setattr(annual, "pmv_ppd", fake)
+    monkeypatch.setattr(annual_checks, "pmv_ppd", fake)
     ones = np.ones(5)
     occupied = np.array([True, False, True, True, True])
     out = {}

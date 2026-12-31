@@ -30,7 +30,7 @@ from bsa.unit_selection.temperatures import (
 
 
 def validate(b):
-    from .energy import zone_steps
+    from .simulation_time import zone_steps
     from .electricity import validate as validate_electricity
 
     zone_steps(b)

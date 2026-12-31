@@ -28,12 +28,12 @@ def project(b):
         raise ValueError(
             "Provide a sourced shared alternative, operating hours and a single common room programme"
         )
-    from . import bank_annual
+    from . import bank_requirements
 
     config = deepcopy(b)
     del config["split"]
     config["shared_air"] = config.pop("shared_alternative")["shared_air"]
-    bank_annual.validate(config)
+    bank_requirements.validate(config)
     return config
 
 

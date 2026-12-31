@@ -2,31 +2,17 @@
 
 import math
 from pathlib import Path
-import hashlib
 import subprocess
 import csv
 import shutil
 from collections import Counter
-from datetime import datetime, timedelta
 import shapely as sh
 
+from bsa.issue_files import digest as sha
 from .setpoints import thermostats
+from .simulation_time import hour_endings, zone_steps as zone_steps
 
 VERSION = "25.2.0-cf7368216c"
-
-
-def zone_steps(b):
-    """Minute steps for new named IFC studies. Keep historical inputs replayable."""
-    default = 60 if "scope" in b.get("ifc", {}) else 4
-    count = b.get("simulation", {}).get("zone_timesteps_per_hour", default)
-    if type(count) is not int or count <= 0 or count > 60 or 60 % count:
-        raise ValueError("EnergyPlus zone timesteps per hour must divide 60")
-    return count
-
-
-def sha(p):
-    with Path(p).open("rb") as fp:
-        return hashlib.file_digest(fp, "sha256").hexdigest()
 
 
 def weather(file, b):
@@ -37,10 +23,9 @@ def weather(file, b):
     site = rows[0]
     if site[0] != "LOCATION" or len(rows) != 8768:
         raise ValueError("Incomplete EPW")
-    for j, t in enumerate(rows[8:]):
-        dt = datetime(2025, 1, 1) + timedelta(hours=j)
+    for t, (_, month, day, hour) in zip(rows[8:], hour_endings(), strict=True):
         if (
-            list(map(int, t[1:4])) != [dt.month, dt.day, dt.hour + 1]
+            list(map(int, t[1:4])) != [month, day, hour]
             or not -80 < float(t[6]) < 70
             or not 0 <= float(t[8]) <= 100
         ):

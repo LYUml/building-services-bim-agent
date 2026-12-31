@@ -195,3 +195,62 @@ def test_replay_uses_actual_wind_result_and_room_program(tmp_path, monkeypatch):
     recovered["Z001"][1] = "Wrong flow"
     with pytest.raises(ValueError, match="outdoor air"):
         check()
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [None, "exit", "log", "end", "sql", "completion", "version", "input", "changed during review"],
+)
+def test_handler_reconstruction_checks_the_native_record_after_resealing(
+    tmp_path, study, monkeypatch, fault
+):
+    from bsa.plant import bank_annual, bank_case, bank_evidence, bank_review
+
+    d, safe = bank_evidence.inside(tmp_path / "base")
+    saved = dict(status="fail", warnings=study["base"]["warnings"], failed={"Z001": ["heating"]})
+    (d / "balance.json").write_text(json.dumps(saved))
+    receipt = d / "completion.json"
+    original = json.loads(receipt.read_text())
+    if fault == "exit":
+        original["process_returncode"] = 1
+    elif fault == "completion":
+        original["completion_verified"] = 1
+    elif fault == "version":
+        original["engine_version"] = "25.2.0-other"
+    elif fault in ("log", "end", "sql"):
+        name = {"log": "engine.log", "end": "eplusout.end", "sql": "eplusout.sql"}[fault]
+        if fault == "sql":
+            with closing(sqlite3.connect(d / name)) as con:
+                con.execute("UPDATE Simulations SET Completed='TRUE'")
+                con.commit()
+        else:
+            (d / name).write_text("Engine failed")
+        original["artifacts"][name] = annual.sha(d / name)
+    elif fault == "input":
+        (d / "model.idf").write_text("other geometry")
+    receipt.write_text(json.dumps(original))
+    proof = dict(
+        status=original["status"],
+        engine=original["engine_sha256"],
+        version=bank_case.energy.VERSION,
+        sha256={name: annual.sha(d / name) for name in bank_case.ARTIFACTS},
+    )
+    (d / "proof.json").write_text(json.dumps(proof))
+
+    def review(*args, **kwargs):
+        if fault == "changed during review":
+            (d / "engine.log").write_text("changed after SQL verification")
+        elif fault:
+            pytest.fail("Contradictory evidence reached the performance check")
+        return saved
+
+    monkeypatch.setattr(bank_case, "validate", lambda _: None)
+    monkeypatch.setattr(bank_case.energy, "weather", lambda *args: [])
+    monkeypatch.setattr(bank_case.bank_control, "model", lambda *args: "fixture")
+    monkeypatch.setattr(bank_case, "review", review)
+    assert bank_review.simulation is bank_annual.replay
+    if fault:
+        with pytest.raises(ValueError, match="EnergyPlus|Shared issue mismatch"):
+            bank_annual.replay(d, [], [], {"simulation": {}}, safe)
+    else:
+        assert bank_annual.replay(d, [], [], {"simulation": {}}, safe) == saved

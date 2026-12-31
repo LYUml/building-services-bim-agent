@@ -2,7 +2,8 @@
 
 import numpy as np
 
-DETAIL = "HVAC System Timestep"
+from .simulation_time import DETAIL as DETAIL
+
 METERS = (
     (" HEATING COIL", "Heating Coil Heating Energy"),
     (" COOLING COIL", "Cooling Coil Total Cooling Energy"),
