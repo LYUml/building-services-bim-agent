@@ -673,8 +673,9 @@ identify ducts. The schedule records any references or levels that did
 not fit beside the duct.
 The open circle, triangle and cross locate open, unresolved and faulty
 interfaces. These symbols have distinct shapes in a monochrome print.
-The PDF check measures text and compares its bounds with reserved labels,
-other text and straight segments. Curves and symbols still need visual review.
+PDF readback compares lines, circles, pen widths and dimension positions
+with the drawing. It checks text against reserved areas and printed strokes.
+Review symbol meaning and legibility at print size.
 The DXF references `DWG to PDF.pc3` and `monochrome.ctb` on the CAD host.
 Native DWG plotting, visual review and professional sign-off remain separate.
 See the [template sources and checks](../REUSE_SURVEY.md#coordination-sheet-template).

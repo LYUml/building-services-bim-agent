@@ -6,42 +6,7 @@ from .engine import ProjectError
 from .source_refs import file_hash as digest
 from .cad_intake import METRES_PER_UNIT
 from .native_cad import execute,lisp_string
-
-
-def pdf_lines(path):
-    from pypdf import PdfReader
-    from pypdf.generic import ContentStream
-    reader=PdfReader(path)
-    if len(reader.pages)!=1:raise ProjectError('single sheet expected')
-    page=reader.pages[0]
-    if page.get('/Rotate',0) or page.get('/UserUnit',1)!=1:raise ProjectError('unsupported PDF page rotation/unit')
-    matrix=[1.,0.,0.,1.,0.,0.];stack=[];paths=[];lines=[];current=None;start=None
-    def point(x,y):
-        a,b,c,d,e,f=matrix;return (a*x+c*y+e,b*x+d*y+f)
-    for args,op in ContentStream(page.get_contents(),reader).operations:
-        v=[float(x) for x in args] if op in (b'cm',b'm',b'l',b'c',b'v',b'y',b're') else []
-        if op==b'q':stack.append(matrix[:])
-        elif op==b'Q':matrix=stack.pop()
-        elif op==b'cm':
-            a,b,c,d,e,f=matrix;g,h,i,j,k,l=v
-            matrix=[a*g+c*h,b*g+d*h,a*i+c*j,b*i+d*j,a*k+c*l+e,b*k+d*l+f]
-        elif op==b'm':current=start=point(*v)
-        elif op==b'l':
-            target=point(*v)
-            if current is not None:paths.append((current,target))
-            current=target
-        elif op in (b'c',b'v',b'y'):current=point(*v[-2:])
-        elif op==b're':
-            x,y,w,h=v;corners=[point(x,y),point(x+w,y),point(x+w,y+h),point(x,y+h)]
-            paths.extend(zip(corners,corners[1:]+corners[:1]));current=start=corners[0]
-        elif op in (b'h',b's',b'b',b'b*'):
-            if current is not None and start is not None:paths.append((current,start))
-            current=start
-        if op in (b'S',b's',b'B',b'B*',b'b',b'b*'):lines.extend(paths);paths=[];current=start=None
-        elif op in (b'n',b'f',b'f*',b'F'):paths=[];current=start=None
-    factor=25.4/72
-    return ([float(page.mediabox.width)*factor,float(page.mediabox.height)*factor],
-            [([x*factor for x in a],[x*factor for x in b]) for a,b in lines])
+from .pdf_geometry import pdf_lines
 
 
 def reference_points(doc,settings):

@@ -714,7 +714,13 @@ artwork, signatures, logos or project data. Checked the maintained
 [ezdxf paper layout API](https://ezdxf.readthedocs.io/en/stable/layouts/layouts.html)
 and local 1.4.5 `layouts/layout.py`, SHA-256
 `da0306a8dbcf821c55cf43ab0f9e38095256563e4c384e325fe996143c8ec3ab`.
-The local code reuses BSA drawing entities and the PDF segment parser.
+The shared parser uses pypdf 7.0.0 transformations independently of the
+CAD host. For A3 readback, ezdxf 1.4.5 supplies circular arc control points
+and Bézier flattening. Shapely 2.2.0 checks label clearance against half the
+measured stroke width plus 0.002 mm for curve approximation. These are API
+calls. No upstream source was copied. Rechecked 63 pages from six drawing
+sets. Tests also rejected cropped pages, altered pen widths, displaced
+dimensions, text under curves and changed DXF plot settings.
 
 The reopened 1:100 floor viewport matched the paper window. The PDF contained
 234 text objects including dimension text. All 36 placed labels remained in

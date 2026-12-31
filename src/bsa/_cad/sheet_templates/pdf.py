@@ -81,22 +81,23 @@ def render(spec, layers):
 
 
 def inspect(path, reference, spec, placements):
-    from pypdf import PdfReader
-
-    from ..cad_sheet import pdf_lines
+    from ..pdf_geometry import read_sheet
+    from .linework import measure
     from .proof import inspect_text
 
-    size, segments = pdf_lines(path)
+    page, size = read_sheet(path)
+    if page.cropbox != page.mediabox or tuple(page.mediabox.lower_left) != (0, 0):
+        raise ValueError("Cropped or displaced A3 review sheet")
+    segments, paths, radii = measure(page, spec)
     a, b = reference
     errors = [max(dist(a, start), dist(b, end)) for start, end in segments]
     if dist(size, (420, 297)) > 0.01 or not errors or min(errors) > 0.01:
         raise ValueError("Printed A3 scale reference or media box verification failed")
     start, end = segments[errors.index(min(errors))]
-    page = PdfReader(path).pages[0]
     return dict(
         paper_mm=size,
         scale_denominator=spec["sheet"]["scale"],
-        text=inspect_text(page, spec, segments, placements),
+        text=inspect_text(page, spec, paths, placements, radii=radii),
         reference_expected_mm=dist(a, b),
         reference_measured_mm=dist(start, end),
         reference_endpoint_error_mm=min(errors),

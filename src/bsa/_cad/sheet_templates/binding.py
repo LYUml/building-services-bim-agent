@@ -61,6 +61,9 @@ def inspect(path, pages, links=()):
             name != bookmark.title
             or saved.get_destination_page_number(bookmark) != i
             or original.mediabox != page.mediabox
+            or original.cropbox != page.cropbox
+            or original.rotation != page.rotation
+            or original.user_unit != page.user_unit
             or original.get_contents().get_data() != page.get_contents().get_data()
             or original.extract_text() != page.extract_text()
         ):

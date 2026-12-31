@@ -5,6 +5,8 @@ from math import dist, isclose
 NAME = "A3 - Coordination"
 VIEWS = "VIEWPORTS"
 WIDTH, HEIGHT = 420, 297
+DEVICE = "DWG to PDF.pc3"
+STYLE = "monochrome.ctb"
 
 
 def setup(document, sheet):
@@ -14,12 +16,13 @@ def setup(document, sheet):
     layout = document.layout()
     document.layouts.rename(layout.name, NAME)
     layout.page_setup(
-        size=(WIDTH, HEIGHT), margins=(0, 0, 0, 0), units="mm", scale=(1, 1), name="ISO_full_bleed_A3"
+        size=(WIDTH, HEIGHT), margins=(0, 0, 0, 0), units="mm", scale=(1, 1),
+        name="ISO_full_bleed_A3", device=DEVICE,
     )
     layout.set_plot_type(5)
     layout.print_lineweights(True)
     layout.scale_lineweights(False)
-    layout.set_plot_style("monochrome.ctb")
+    layout.set_plot_style(STYLE)
     left, bottom, right, top = sheet["window"]
     layout.add_viewport(
         center=(WIDTH / 2, HEIGHT / 2),
@@ -33,10 +36,12 @@ def setup(document, sheet):
 
 
 def inspect(document, sheet):
-    from ezdxf.lldxf.const import VSF_LOCK_ZOOM
+    from ezdxf.lldxf import const
 
     layout = document.layout(NAME)
     cfg = layout.dxf
+    required = layout.PRINT_LINEWEIGHTS | layout.PLOT_PLOTSTYLES
+    excluded = layout.SCALE_LINEWEIGHTS | layout.USE_STANDARD_SCALE | layout.PLOT_CENTERED
     if (
         document.header["$TILEMODE"] != 0
         or document.active_layout().name != NAME
@@ -46,7 +51,12 @@ def inspect(document, sheet):
         or cfg.plot_rotation != 0
         or cfg.scale_numerator != 1
         or cfg.scale_denominator != 1
-        or cfg.current_style_sheet != "monochrome.ctb"
+        or cfg.current_style_sheet != STYLE
+        or cfg.plot_configuration_file != DEVICE
+        or cfg.plot_layout_flags & required != required
+        or cfg.plot_layout_flags & excluded
+        or any((cfg.plot_origin_x_offset, cfg.plot_origin_y_offset, cfg.left_margin,
+                cfg.bottom_margin, cfg.right_margin, cfg.top_margin))
         or document.layers.get(VIEWS).dxf.plot
     ):
         raise ValueError("Changed A3 paper layout, plot scale or viewport layer")
@@ -55,8 +65,13 @@ def inspect(document, sheet):
         raise ValueError("Expected one model viewport in paper space")
     view = views[0]
     p = view.dxf
+    clipped = (const.VSF_NON_RECTANGULAR_CLIPPING | const.VSF_FRONT_CLIPPING
+               | const.VSF_BACK_CLIPPING | const.VSF_PERSPECTIVE_MODE | const.VSF_TURN_VIEWPORT_OFF)
     if (
-        not p.flags & VSF_LOCK_ZOOM
+        not p.flags & const.VSF_LOCK_ZOOM
+        or p.flags & clipped
+        or tuple(p.view_direction_vector) != (0, 0, 1)
+        or tuple(p.view_target_point) != (0, 0, 0)
         or p.layer != VIEWS
         or p.status < 1
         or p.view_twist_angle != 0
