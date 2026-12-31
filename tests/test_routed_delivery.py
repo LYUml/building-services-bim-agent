@@ -51,6 +51,32 @@ def test_existing_roomair_intake(inputs, monkeypatch):
     assert result[:3] == tuple(inputs[n] for n in ("model", "brief", "out"))
 
 
+def test_routed_collection_requires_the_same_drawing_replay(tmp_path, monkeypatch):
+    data = dict(controls={})
+    record = dict(
+        report=dict(annual_simulation=True, sha256="report"),
+        measurement_plan=dict(sha256="test"),
+        layout_sha256="layout", design_sha256="design",
+        annual=dict(initial_sha256="initial", sha256="annual"),
+        design_accepted=False, construction_approved=False, native_review={},
+        drawings={"M-101": dict(dwg_sha256="dwg", pdf_sha256="pdf")},
+    )
+    annual = dict(trials=[], combined={}, issued={})
+    monkeypatch.setattr(route, "read_json", lambda p: annual if p.name == "annual.json" else record)
+    monkeypatch.setattr(route.routed_revision, "sealed", lambda *args: (data, data, {}))
+    monkeypatch.setattr(route.issue_audit, "certificate", lambda *args, **kwargs: {})
+    monkeypatch.setattr(route.routed_annual, "FILES", ())
+    monkeypatch.setattr(route.transmittal, "retain", lambda *args: None)
+
+    def reject(files, root, key, dwg, pdf):
+        assert (root, key, dwg, pdf) == (tmp_path, "M-101", "dwg", "pdf")
+        raise ValueError("Changed plot")
+
+    monkeypatch.setattr(route.transmittal, "retain_drawing", reject)
+    with pytest.raises(ValueError, match="Changed plot"):
+        route.collect(tmp_path, "receipt", tmp_path / "delivery", "model")
+
+
 def test_reject_ambiguous_scopes_before_a_host(inputs):
     for extra in [
         dict(siting_seed="seed"),

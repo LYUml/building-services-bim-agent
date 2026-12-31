@@ -65,15 +65,7 @@ def collect(root, receipt_sha256, out, model_sha256):
     for key, item in record["drawings"].items():
         if not re.fullmatch("M-[0-9]{3}", key):
             raise ValueError("Unexpected routed drawing identity")
-        take(key + ".json")
-        for ext in ("dwg", "pdf"):
-            take(f"{key}/Drawing.{ext}", item[ext + "_sha256"])
-        for name in (
-            "Drawing.dxf",
-            "drawing-result.json",
-            "reopened/source-export.dxf",
-        ):
-            take(f"{key}/{name}")
+        transmittal.retain_drawing(files, root, key, item["dwg_sha256"], item["pdf_sha256"])
     return files, record, annual
 
 

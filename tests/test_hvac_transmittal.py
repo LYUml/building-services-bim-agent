@@ -85,6 +85,36 @@ def test_methods_registered_on_both_interfaces():
     assert all("bsa.roomair.transmittal." + v in OPERATIONS for v in ("run", "verify"))
 
 
+def test_drawing_copy_includes_the_plot_record_and_detects_changes(tmp_path, monkeypatch):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    root, out = tmp_path / "issued", tmp_path / "copy"
+    sheet = root / "M-101"
+    spec = write(root / "M-101.json", dict(sheet=dict(number="M-101")))
+    dwg = write(sheet / "Drawing.dwg", "dwg")
+    pdf = write(sheet / "Drawing.pdf", "pdf")
+    for name in ("drawing-result.json", "Drawing.dxf", "reopened/source-export.dxf"):
+        write(sheet / name, name)
+    plot = dict(pdf_reference_pass=True, pdf_sha256=tr.sha(pdf))
+    row = dict(sheet="M-101", reopened=True, plot=plot)
+    issue = dict(sheets=[row], sha256={"M-101": tr.sha(dwg)})
+    with pytest.raises(ValueError, match="Drawing.json"):
+        tr.sheets(root, issue, {})
+
+    def verify(project, path):
+        assert (project, path) == (spec, sheet)
+        return dict(native_reopen_pass=True)
+
+    monkeypatch.setattr(tr.drawing_document, "verify", verify)
+    sidecar = write(sheet / "Drawing.json", plot)
+    files = {}
+    assert tr.sheets(root, issue, files) == ["M-101"]
+    copied = tr.copy(root, out, files)
+    assert copied["M-101/Drawing.json"] == tr.sha(sidecar) == tr.sha(out / "M-101/Drawing.json")
+    write(sidecar, {})
+    with pytest.raises(ValueError, match="Drawing.json"):
+        tr.copy(root, tmp_path / "changed", files)
+
+
 def test_private_artifacts_remain_behind_and_holds_follow_the_package(setup):
     model, source, out = setup
     result = tr.run(model, source, out)

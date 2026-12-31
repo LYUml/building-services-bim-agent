@@ -47,6 +47,27 @@ def retain(files, root, path, expected=None):
     files[path] = actual
 
 
+def retain_drawing(files, root, key, dwg_sha256, pdf_sha256):
+    """Keep every input needed to replay the plotted sheet after handoff."""
+    spec = root / (key + ".json")
+    path = root / key
+    retain(files, root, spec)
+    retain(files, root, path / "Drawing.dwg", dwg_sha256)
+    retain(files, root, path / "Drawing.pdf", pdf_sha256)
+    for name in (
+        "Drawing.dxf",
+        "Drawing.json",
+        "drawing-result.json",
+        "reopened/source-export.dxf",
+    ):
+        retain(files, root, path / name)
+    if (
+        read(spec)["sheet"]["number"] != key
+        or not drawing_document.verify(spec, path)["native_reopen_pass"]
+    ):
+        raise ValueError("Unverified drawing " + key)
+
+
 def sheets(root, issue, files):
     names = [row["sheet"] for row in issue["sheets"]]
     if (
@@ -57,24 +78,9 @@ def sheets(root, issue, files):
         raise ValueError("Incorrect drawing set")
     for row in issue["sheets"]:
         key = row["sheet"]
-        path = root / key
-        spec = root / (key + ".json")
         if row["reopened"] is not True or row["plot"]["pdf_reference_pass"] is not True:
             raise ValueError("Unverified plotted sheet " + key)
-        retain(files, root, spec)
-        retain(files, root, path / "Drawing.dwg", issue["sha256"][key])
-        retain(files, root, path / "Drawing.pdf", row["plot"]["pdf_sha256"])
-        for name in (
-            "Drawing.dxf",
-            "drawing-result.json",
-            "reopened/source-export.dxf",
-        ):
-            retain(files, root, path / name)
-        if (
-            read(spec)["sheet"]["number"] != key
-            or not drawing_document.verify(spec, path)["native_reopen_pass"]
-        ):
-            raise ValueError("Unverified drawing " + key)
+        retain_drawing(files, root, key, issue["sha256"][key], row["plot"]["pdf_sha256"])
     return names
 
 
