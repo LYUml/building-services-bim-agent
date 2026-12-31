@@ -2,52 +2,23 @@
 import argparse
 import html
 import json
-import math
 from pathlib import Path
-from fluids.numerics import interp
-from .source_refs import file_hash as digest
+
+from . import terminal_catalogue
 from .delivery import context
-from .workflow import local_path,verify
-from .terminal_throw import evaluate,positive
-
-
-def calculate(rows,flow):
-    flow=positive(flow)
-    if len(rows)<2:raise ValueError('At least two performance rows required')
-    flows=[positive(r['flow_L_s']) for r in rows]
-    if any(b<=a for a,b in zip(flows,flows[1:])):raise ValueError('Strictly increasing catalogue flows required')
-    for row in rows:
-        positive(row['T025_m'])
-        for key in ('static_pressure_Pa','total_pressure_Pa'):
-            value=row[key]
-            if type(value) not in (int,float) or not math.isfinite(value) or value<0:raise ValueError('Finite nonnegative catalogue pressure required')
-        if row['total_pressure_Pa']<row['static_pressure_Pa']:raise ValueError('Catalogue total pressure is less than static pressure')
-        nc=row['NC']
-        if nc is not None and (type(nc) not in (int,float) or not math.isfinite(nc) or nc<0):raise ValueError('Numeric NC or explicitly qualified null required')
-        if not isinstance(row['NC_qualifier'],str) or not row['NC_qualifier'].strip():raise ValueError('NC qualifier required;dash is not zero')
-    if not flows[0]<=flow<=flows[-1]:
-        return dict(flow_L_s=flow,status='outside_catalogue',T025_m=None,static_pressure_Pa=None,total_pressure_Pa=None,NC=None,nc_catalogue_rows=[])
-    exact=next((i for i,q in enumerate(flows) if q==flow),None)
-    indices=[exact] if exact is not None else next([i,i+1] for i in range(len(flows)-1) if flows[i]<flow<flows[i+1])
-    return dict(flow_L_s=flow,status='within_catalogue',
-        T025_m=interp(flow,flows,[r['T025_m'] for r in rows]),
-        static_pressure_Pa=interp(flow,flows,[r['static_pressure_Pa'] for r in rows]),
-        total_pressure_Pa=interp(flow,flows,[r['total_pressure_Pa'] for r in rows]),
-        NC=rows[exact]['NC'] if exact is not None else None,
-        nc_status='exact_catalogue_row' if exact is not None else 'not_interpolated',
-        nc_catalogue_rows=[dict(index=i,flow_L_s=flows[i],NC=rows[i]['NC'],qualifier=rows[i]['NC_qualifier']) for i in indices])
+from .project_inputs import local_path
+from .source_refs import file_hash as digest
+from .terminal_catalogue import calculate
+from .terminal_throw import evaluate
+from .workflow import verify
 
 
 def settings_inputs(settings):
-    settings=Path(settings).resolve();settings_hash=digest(settings)
-    spec=json.loads(settings.read_text(encoding='utf-8-sig'))
-    if set(spec)!={'source','source_sha256','catalogue','catalogue_sha256','conditions'} or not isinstance(spec['conditions'],str) or not spec['conditions'].strip():
-        raise ValueError('Exact source/catalogue pins and explicit operating conditions required')
-    document=local_path(settings.parent,spec['source']);catalogue=local_path(settings.parent,spec['catalogue'])
-    if digest(document)!=spec['source_sha256'] or digest(catalogue)!=spec['catalogue_sha256']:raise ValueError('Performance source hash mismatch')
-    pins={str(settings):settings_hash,str(document):spec['source_sha256'],str(catalogue):spec['catalogue_sha256'],str(Path(__file__).resolve()):digest(Path(__file__))}
-    if any(digest(Path(p))!=sha for p,sha in pins.items()):raise ValueError('Performance settings changed during validation')
-    return spec,pins
+    """Also bind the report implementation for callers preparing a package."""
+    spec, pins = terminal_catalogue.settings_inputs(settings)
+    path = Path(__file__).resolve()
+    pins[str(path)] = digest(path)
+    return spec, pins
 
 
 def run(plan,directory,lookup_task,settings,output):

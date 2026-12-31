@@ -1,6 +1,6 @@
 """Stable public API for source-linked workflows and the legacy module command."""
 
-from .engine import ProjectError
+from .project_inputs import ProjectError
 from .source_refs import file_hash as digest
 from .workflow_artifacts import (
     IFC_ARTIFACTS,

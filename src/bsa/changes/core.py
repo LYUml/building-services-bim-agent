@@ -54,7 +54,7 @@ def checkpoint(run, out):
     plan_data=read_json(plan)
     context=None
     if plan_data.get('project_context'):
-        from ..workflow import local_path
+        from ..project_inputs import local_path
         from ..engineering_data.context import load as load_context
         context_path=local_path(plan.parent,plan_data['project_context'])
         if {**report['inputs'],**report.get('runtime_inputs',{})}.get(str(context_path))!=file_hash(context_path):

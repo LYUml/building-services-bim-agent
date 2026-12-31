@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from .engine import ProjectError
+from .project_inputs import ProjectError, local_path
 from .source_refs import file_hash as digest
 
 
@@ -56,15 +56,6 @@ def intake(brief, out, ocr=None, supplements=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return result
-
-
-def local_path(root, value):
-    if not isinstance(value, str) or Path(value).is_absolute():
-        raise ProjectError("plan inputs must use relative paths")
-    path = (root / value).resolve()
-    if not path.is_relative_to(root) or not path.is_file():
-        raise ProjectError(f"invalid input path: {value}")
-    return path
 
 
 def plan_documents(root, plan):

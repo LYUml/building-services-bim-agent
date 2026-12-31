@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .source_refs import file_hash as digest
 from .delivery import context
-from .engine import ProjectError
+from .project_inputs import ProjectError, local_path
 
 
 def fitting_data_recovery(run, report, task_id):
@@ -138,7 +138,6 @@ def diagnose(plan, run):
         if (task['kind']=='circulation_pump_design' and task.get('allow_failed_baseline') is True
                 and parent in blocked and parent not in task.get('requires_pass',[]) and state['status']=='pass'):
             from .iteration_baseline import verify_failed_baseline
-            from .workflow import local_path
             baseline = next(t for t in source['tasks'] if t['id']==parent)
             iteration_baseline = verify_failed_baseline(run/parent,local_path(plan.parent,baseline['project']),local_path(plan.parent,baseline['binding']))
             recorded = json.loads((run/name/'pump-screening.json').read_text()).get('baseline_recovery')

@@ -84,7 +84,7 @@ def bound_air_context(path):
 
 
 def inherited_request(task,tasks,root,run):
-    from .workflow import IFC_ARTIFACTS
+    from .workflow_artifacts import IFC_ARTIFACTS
     request_path=(Path(root)/task['request']).resolve()
     request=module_contract.read_json(request_path)
     inputs(request_path,task['provider'],inherited=True)

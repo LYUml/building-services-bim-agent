@@ -1,9 +1,7 @@
 """Deterministic, conditional single-phase electrical checks. SI inputs only."""
 import math
 
-
-class ProjectError(ValueError):
-    pass
+from .project_inputs import ProjectError
 
 
 def validate(p):

@@ -70,7 +70,7 @@ def compare(folder,task_id,result,current_task,current_root,*,offset=0,limit=50)
         old_request,before,old_path=archived(folder,task_id,result)
         if current_task.get('kind')!='module_analysis' or current_task.get('depends_on') or current_task.get('provider') not in PROVIDERS:
             return dict(info,status='not_comparable',reason='Current task lacks a supported direct primary-input adapter')
-        from ..workflow import local_path
+        from ..project_inputs import local_path
         request_path=local_path(current_root,current_task.get('request'))
         request=validate(read_json(request_path),'bsa.module-request/1')
         if request['project_id']!=result['project_id'] or request['capability']!=old_request['capability']:

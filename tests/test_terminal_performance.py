@@ -1,10 +1,41 @@
 import copy
 import json
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 from bsa.cli import digest
 from bsa.terminal_performance import calculate,run
 from tests import test_allocation_lookup as fixtures
+
+
+class CatalogueBoundaryTests(unittest.TestCase):
+    def test_catalogue_loads_without_the_electrical_engine_or_workflow(self):
+        probe = """
+import sys
+sys.path.insert(0, "src")
+from bsa import terminal_catalogue
+forbidden = {"bsa.engine", "bsa.delivery", "bsa.terminal_performance", "bsa.workflow"}
+assert forbidden.isdisjoint(sys.modules), forbidden.intersection(sys.modules)
+assert not any(name.startswith("bsa.workflow_") for name in sys.modules)
+"""
+        subprocess.run([sys.executable, "-B", "-I", "-c", probe], check=True, cwd=Path(__file__).resolve().parents[1])
+
+    def test_public_names_and_method_coverage(self):
+        from bsa import engine, project_inputs, terminal_catalogue, terminal_throw, workflow, workflow_methods
+        from bsa import spatial_terminal_performance, terminal_performance
+
+        self.assertIs(engine.ProjectError, project_inputs.ProjectError)
+        self.assertIs(workflow.ProjectError, project_inputs.ProjectError)
+        self.assertIs(workflow.local_path, project_inputs.local_path)
+        self.assertIs(terminal_performance.calculate, terminal_catalogue.calculate)
+        self.assertIn(Path(project_inputs.__file__).resolve(), workflow_methods.method_paths())
+        pins = spatial_terminal_performance.method_pins()
+        for module in (terminal_catalogue, project_inputs, terminal_throw):
+            path = Path(module.__file__).resolve()
+            self.assertEqual(pins[str(path)], digest(path))
+        self.assertNotIn(str(Path(terminal_performance.__file__).resolve()), pins)
 
 
 class TerminalPerformanceTests(unittest.TestCase):
@@ -42,6 +73,9 @@ class TerminalPerformanceTests(unittest.TestCase):
 
     def test_inherited_flow_pairs_source_pins_and_html_escape(self):
         result=self.execute();self.assertEqual(len(result['terminals']),2)
+        from bsa import terminal_catalogue, terminal_performance
+        for path in terminal_catalogue.method_paths() | {Path(terminal_performance.__file__).resolve()}:
+            self.assertEqual(result["inputs"][str(path)], digest(path))
         original=json.loads((self.root/'workflow/lookup/terminal-results.json').read_text())
         self.assertEqual(result['terminals'][0]['cases']['minimum']['flow_L_s'],original['terminals'][0]['directions']['east']['cases']['minimum']['flow_L_s'])
         self.assertIn(str(self.source),result['inputs']);self.assertFalse(result['fan_pressure_complete'])
@@ -65,6 +99,14 @@ class TerminalPerformanceTests(unittest.TestCase):
         with patch('bsa.terminal_performance.calculate',side_effect=change),self.assertRaisesRegex(ValueError,'changed during'):
             self.execute()
         self.assertFalse((self.root/'output').exists())
+
+    def test_settings_reject_absolute_paths_even_when_their_hash_matches(self):
+        from bsa import project_inputs, terminal_catalogue
+
+        self.spec["source"] = str(self.source.resolve())
+        self.save_settings()
+        with self.assertRaisesRegex(project_inputs.ProjectError, "relative paths"):
+            terminal_catalogue.settings_inputs(self.settings)
 
     def test_failed_original_lookup_cannot_supply_operating_points(self):
         self.fixture.allocation['load_inputs']['cooling_allowance']['value']=20000

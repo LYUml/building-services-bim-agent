@@ -10,7 +10,7 @@ from .modules import verify_result
 from .workspace import allowed
 from . import spatial_terminal_performance as performance
 from . import spatial_air_allocation as allocation
-from . import air_allocation,terminal_performance,spatial_terminal_revision as revision
+from . import air_allocation, terminal_catalogue, spatial_terminal_revision as revision
 
 
 def prepare(balance,producer,old,selected,policy):
@@ -44,7 +44,8 @@ def prepare(balance,producer,old,selected,policy):
                 if assigned['load']!=rooms[guid]:raise ValueError('Search changed inherited load inputs')
                 for terminal in assigned['terminals']:
                     for condition,key in [('maximum','maximum_flow_L_s'),('minimum','minimum_flow_L_s')]:
-                        calculated=terminal_performance.calculate(product['catalogue']['rows'],terminal[key]);attempt['cases'].append(dict(terminal=terminal['id'],condition=condition,**calculated))
+                        calculated = terminal_catalogue.calculate(product['catalogue']['rows'], terminal[key])
+                        attempt['cases'].append(dict(terminal=terminal['id'], condition=condition, **calculated))
                 outside=sum(c['status']=='outside_catalogue' for c in attempt['cases']);attempt['outside_catalogue_cases']=outside
                 if not outside:
                     attempt.update(status='catalogue_covered',reason=None);feasible.append((nx*ny,index,points))

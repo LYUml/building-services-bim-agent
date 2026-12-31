@@ -16,7 +16,7 @@ from pypdf import PdfReader
 from shapely import union_all
 from shapely.geometry import Point,LineString,box,mapping,shape
 from .air_allocation import prepare
-from .terminal_performance import calculate as performance
+from .terminal_catalogue import calculate as performance, method_paths as catalogue_methods
 from .autocad_source import local
 from .source_refs import file_hash as digest
 from .workspace import ROOT
@@ -205,6 +205,7 @@ def run(plan,workflow,curves_dir,performance_pdf,policy,output,pdf2plot_python=N
     if not 40<maximum_load/W_M2_PER_BTUH_FT2<60 or not 20<minimum_load/W_M2_PER_BTUH_FT2<40:raise ValueError('Inherited conditional loads are outside the selected paired-curve brackets')
     tables=catalogue(performance_pdf)
     pins={str(path):digest(path) for path in [plan,workflow/'workflow.json',source_project,boundary_path,workflow/task['id']/'allocation.json',performance_pdf,policy,curve_pdf,curves_dir/'curves.json',Path(__file__),runtime,worker,ROOT/'scripts/extract_tcf_vectors.py',ROOT/'src/bsa/_air/pdf2plot/pdf2plot_helper.py']}
+    pins.update({str(path): digest(path) for path in sorted(catalogue_methods())})
     scenarios=[]
     for name,points in [('original-80',p['terminals'])]+[(f'grid-{idx+1}',grid(boundary,spec['split_y_m'],pair)) for idx,pair in enumerate(grids)]:
         allocation=prepare(mapping(boundary),points,p['load_inputs'],p['turndown'])

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from .source_refs import file_hash as digest
 from .module_contract import read_json
-from . import spatial_air_allocation,terminal_performance
+from . import spatial_air_allocation, terminal_catalogue
 from .workspace import allowed
 
 
@@ -19,12 +19,12 @@ def selections(path):
         if not isinstance(relative,str) or not relative.strip() or Path(relative).is_absolute():raise ValueError('Relative catalogue settings path required')
         setting=(path.parent/relative).resolve()
         if not allowed(setting):raise ValueError('Product settings outside selected source workspace')
-        spec,source_pins=terminal_performance.settings_inputs(setting);pins.update(source_pins)
+        spec,source_pins=terminal_catalogue.settings_inputs(setting);pins.update(source_pins)
         catalogue=read_json(setting.parent/spec['catalogue'])
         if catalogue.get('source_sha256')!=spec['source_sha256'] or not isinstance(catalogue.get('model'),str) or not catalogue['model'].strip() or not isinstance(catalogue.get('locator'),str) or not catalogue['locator'].strip() or type(catalogue.get('damper')) is not bool:
             raise ValueError('Source-bound product model,locator and explicit damper state required')
         if not isinstance(catalogue.get('rows'),list) or len(catalogue['rows'])<2:raise ValueError('At least two source performance rows required')
-        terminal_performance.calculate(catalogue['rows'],catalogue['rows'][0]['flow_L_s'])
+        terminal_catalogue.calculate(catalogue['rows'],catalogue['rows'][0]['flow_L_s'])
         selected[terminal]=dict(selection=row,settings=spec,catalogue=catalogue)
     return selected,pins
 
@@ -36,7 +36,7 @@ def prepare(allocation,selected):
     for name,terminal in terminals.items():
         selection=selected[name];catalogue=selection['catalogue'];cases={}
         for label,key in [('maximum','maximum_flow_L_s'),('minimum','minimum_flow_L_s')]:
-            point=terminal_performance.calculate(catalogue['rows'],terminal[key]);cases[label]=point
+            point=terminal_catalogue.calculate(catalogue['rows'],terminal[key]);cases[label]=point
             if point['status']=='outside_catalogue':
                 requests.append(dict(code='operating_flow_outside_catalogue',terminal=name,condition=label,flow_L_s=point['flow_L_s'],source_range_L_s=[catalogue['rows'][0]['flow_L_s'],catalogue['rows'][-1]['flow_L_s']],action='Review sourced product selection or declared terminal count/positions;rerun inherited allocation,never clamp or override its flows'))
         rows[name]=dict(product={k:catalogue[k] for k in ('model','locator','damper','source_sha256')},conditions=selection['settings']['conditions'],selection_basis=selection['selection'],cases=cases)
@@ -47,7 +47,10 @@ def prepare(allocation,selected):
 
 def method_pins():
     if importlib.metadata.version('fluids')!='1.3.1':raise ValueError('Pinned fluids1.3.1 required')
-    return {str(Path(p).resolve()):digest(Path(p)) for p in (__file__,terminal_performance.__file__,spatial_air_allocation.__file__,terminal_performance.interp.__code__.co_filename)}
+    paths = terminal_catalogue.method_paths()
+    for source in (__file__, spatial_air_allocation.__file__, terminal_catalogue.interp.__code__.co_filename):
+        paths.add(Path(source).resolve())
+    return {str(path): digest(path) for path in sorted(paths)}
 
 
 def run(allocation,basis,out):

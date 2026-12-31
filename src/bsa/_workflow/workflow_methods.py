@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from . import project_inputs
+
 _WORKFLOW = Path(__file__).resolve().parent
 _SHARED = (
     "workflow.py",
@@ -16,6 +18,7 @@ _SHARED = (
 def method_paths() -> set[Path]:
     """Keep the former workflow.py gate over its full implementation."""
     files = {_WORKFLOW / name for name in _SHARED}
+    files.add(Path(project_inputs.__file__).resolve())
     for package in ("workflow_validation", "workflow_execution", "workflow_verification"):
         folder = _WORKFLOW / package
         files.add(folder / "__init__.py")
