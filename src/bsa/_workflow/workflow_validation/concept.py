@@ -106,20 +106,22 @@ def check_honeybee_scene(task: dict, context: ValidationContext) -> None:
     )
 
 
+def _pin_space_methods(inputs: set[Path], *, layout: bool) -> None:
+    from .. import bim, box_geometry, circular_geometry, concept_spaces, ifc_concept_spaces
+
+    methods = (bim, concept_spaces, ifc_concept_spaces, box_geometry, circular_geometry)
+    if layout:
+        from .. import concept_layout, thermal_binding, thermal_geometry, thermal_windows
+
+        methods += (concept_layout, thermal_binding, thermal_geometry, thermal_windows)
+    inputs.update(Path(m.__file__).resolve() for m in methods)
+
+
 def check_concept_facade(task: dict, context: ValidationContext) -> None:
     root = context.root
     inputs = context.inputs
     prior = context.prior
-    from .. import (
-        box_geometry,
-        circular_geometry,
-        concept_facade,
-        concept_layout,
-        concept_spaces,
-        thermal_binding,
-        thermal_geometry,
-        thermal_windows,
-    )
+    from .. import concept_facade
 
     if set(task) - {"id", "kind", "depends_on", "basis", "requires_pass", "description"}:
         raise ProjectError("concept facade inherits exact model/source/layout; replacement fields forbidden")
@@ -132,34 +134,16 @@ def check_concept_facade(task: dict, context: ValidationContext) -> None:
     basis = local_path(root, task.get("basis"))
     inputs.add(basis)
     concept_facade.settings(read_json(basis))
-    inputs.update(
-        Path(m.__file__).resolve()
-        for m in (
-            concept_facade,
-            concept_layout,
-            concept_spaces,
-            box_geometry,
-            circular_geometry,
-            thermal_binding,
-            thermal_geometry,
-            thermal_windows,
-        )
-    )
+    inputs.add(Path(concept_facade.__file__).resolve())
+    _pin_space_methods(inputs, layout=True)
 
 
 def check_bim(task: dict, context: ValidationContext) -> None:
     root = context.root
     inputs = context.inputs
-    from .. import bim, box_geometry, concept_spaces
-
-    inputs.update(Path(m.__file__).resolve() for m in (bim, concept_spaces, box_geometry))
+    _pin_space_methods(inputs, layout="concept_layout" in task)
     if "concept_layout" in task:
-        from .. import (
-            concept_layout,
-            thermal_binding,
-            thermal_geometry,
-            thermal_windows,
-        )
+        from .. import bim, concept_layout
 
         settings = local_path(root, task["concept_layout"])
         inputs.add(settings)
@@ -167,10 +151,6 @@ def check_bim(task: dict, context: ValidationContext) -> None:
         bim_source = read_json(local_path(root, task["project"]))
         if bim_source.get("geometry_scope") != bim.CONCEPT_SCOPE:
             raise ProjectError("concept layout requires explicit concept BIM scope")
-        inputs.update(
-            Path(m.__file__).resolve()
-            for m in (concept_layout, thermal_binding, thermal_geometry, thermal_windows)
-        )
 
 
 RULES = (

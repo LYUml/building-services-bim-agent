@@ -18,7 +18,13 @@ class ConceptLayoutWorkflowTests(unittest.TestCase):
         cls.result=runpy.run_path(str(ROOT/'scripts/run_public_massing.py'))['run_workflow'](cls.root,CACHE)
 
     def test_native_layout_artifacts_and_sources_are_inventoried(self):
+        from bsa import module_source
+        from bsa.source_refs import file_hash
+
         report=json.loads((self.root/'workflow/workflow.json').read_text(encoding='utf-8'))
+        for name in ('bim.py','concept_spaces.py','ifc_concept_spaces.py','box_geometry.py','circular_geometry.py','concept_layout.py'):
+            method=module_source(name)
+            self.assertEqual(report['inputs'][str(method)],file_hash(method))
         self.assertEqual(self.result['pending_interpretation_tasks'],34)
         for label,count in [('compact',8),('slender',8),('stacked',16)]:
             artifact='concept-'+label+'/concept-layout/geometry-handoff.json'

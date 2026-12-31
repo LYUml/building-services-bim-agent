@@ -32,8 +32,10 @@ class ConceptSpaceTests(unittest.TestCase):
         self.assertEqual({o.Name:o.GlobalId for o in a.by_type('IfcSpace')},{o.Name:o.GlobalId for o in b.by_type('IfcSpace')})
 
     def test_saved_geometry_and_storey_tampering_reject(self):
-        for mode in ('geometry','level','source','storey_id','storey_source','storey_placement'):
+        for mode in ('geometry','level','source','storey_id','storey_source','storey_placement','duplicate','missing'):
             m=ifcopenshell.open(str(self.root/'concepts/compact/model.ifc'));obj=m.by_type('IfcSpace')[0]
+            if mode=='duplicate':obj.Name=m.by_type('IfcSpace')[1].Name
+            if mode=='missing':obj.Name='undeclared'
             if mode=='geometry':obj.ObjectPlacement.RelativePlacement.Location.Coordinates=(1.,0.,0.)
             if mode=='level':m.by_type('IfcBuildingStorey')[0].Elevation=99.
             if mode=='storey_id':m.by_type('IfcBuildingStorey')[0].GlobalId=ifcopenshell.guid.new()
@@ -53,6 +55,37 @@ class ConceptSpaceTests(unittest.TestCase):
             if mode=='mep':p['systems']=[dict(id='fake',predefined_type='AIRCONDITIONING',source='design')]
             if mode=='basis':p['floor_area_basis']='net usable'
             with self.subTest(mode=mode),self.assertRaises(ProjectError):validate(p)
+            with self.subTest(saved=mode),self.assertRaises(ProjectError):inspect_spaces(self.root/'concepts/compact/model.ifc',p)
+
+    def test_completed_provider_requires_original_method_paths_and_native_report(self):
+        from bsa import module_source,modules
+        from bsa.source_refs import file_hash
+
+        project=self.root/'concepts/compact.json'
+        request=json.loads((ROOT/'examples/modular/authoring.json').read_bytes())
+        request['sources']['project']=dict(path='concepts/compact.json',sha256=file_hash(project))
+        path=self.root/'request.json';path.write_text(json.dumps(request),encoding='utf-8')
+        out=self.root/'provider'
+        result=modules.run(path,'ifcopenshell.bim-authoring',out)
+        self.assertEqual(result['execution']['status'],'completed')
+        saved=out/'result.json'
+        self.assertEqual(modules.verify_result(saved),result)
+        for name in ('bim.py','box_geometry.py','ifc_concept_spaces.py'):
+            original=module_source(name)
+            self.assertEqual(result['inputs'][str(original)],file_hash(original))
+            for substitute in (False,True):
+                changed=copy.deepcopy(result)
+                sha=changed['inputs'].pop(str(original))
+                if substitute:
+                    alias=self.root/name
+                    alias.write_bytes(original.read_bytes())
+                    changed['inputs'][str(alias)]=sha
+                saved.write_text(json.dumps(changed),encoding='utf-8')
+                with self.subTest(name=name,substitute=substitute),self.assertRaisesRegex(ValueError,'method evidence'):
+                    modules.verify_result(saved)
+        result['payload']['geometry_scope']='unrelated geometry'
+        saved.write_text(json.dumps(result),encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,'saved report'):modules.verify_result(saved)
 
     def test_old_MEP_scope_still_requires_real_system_device_inputs(self):
         p=self.source();p['geometry_scope']='axis-aligned bounding envelopes'

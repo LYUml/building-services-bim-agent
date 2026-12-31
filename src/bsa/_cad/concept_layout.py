@@ -6,21 +6,11 @@ from .engine import ProjectError
 
 def geometry_handoff(ifc,source,wwr):
     """Reuse saved-solid extraction and adjacency; do not infer thermal boundaries."""
-    import ifcopenshell
-    from .concept_spaces import inspect_spaces
-    from .thermal_binding import extract
-    from .thermal_geometry import boxes,adjacency
+    from .concept_spaces import measured_envelope
     if not isinstance(wwr,(int,float)) or isinstance(wwr,bool) or not 0<wwr<1:
         raise ValueError('explicit fractional concept WWR target required')
     before=digest(ifc)
-    inspected=inspect_spaces(ifcopenshell.open(str(ifc)),source)
-    binding=dict(spaces=[dict(guid=r['guid'],id=r['id'],source='Concept geometry only; not established thermal boundary') for r in inspected])
-    rows,audit=extract(ifc,binding)
-    boxes(dict(spaces=rows));pairs=adjacency(rows)
-    total_walls=sum(2*(r['size_m'][0]+r['size_m'][1])*r['size_m'][2] for r in rows)
-    exterior_walls=total_walls-2*sum(r['area_m2'] for r in pairs if r['axis']!=2)
-    horizontal=sum(r['size_m'][0]*r['size_m'][1] for r in rows)
-    horizontal_contacts=sum(r['area_m2'] for r in pairs if r['axis']==2)
+    rows,envelope=measured_envelope(ifc,source)
     from .thermal_windows import FACES,validate as validate_windows,rectangle
     # Explicit design choice: one centred rectangle on each vertical face,
     # equal width/height scale sqrt(WWR). No glazing properties are implied.
@@ -34,11 +24,8 @@ def geometry_handoff(ifc,source,wwr):
     validate_windows(windows,rows,require_glazing=False)
     window_geometry=[dict(**w,vertices_m=rectangle(w,next(r for r in rows if r['id']==w['zone']))) for w in windows]
     if digest(ifc)!=before:raise ValueError('concept source changed during handoff')
-    return dict(ifc_sha256=before,geometry=audit,adjacency=pairs,
-        exterior_vertical_face_area_m2=exterior_walls,
-        exposed_top_face_area_m2=horizontal-horizontal_contacts,
-        exposed_bottom_face_area_m2=horizontal-horizontal_contacts,
-        course_wwr_target=wwr,target_glazed_area_m2=exterior_walls*wwr,
+    return dict(ifc_sha256=before,**envelope,course_wwr_target=wwr,
+        target_glazed_area_m2=envelope['exterior_vertical_face_area_m2']*wwr,
         draft_window_rectangles=window_geometry,draft_window_area_m2=sum(w['width_m']*w['height_m'] for w in windows),
         glazing_selected=False,
         modeled_window_area_m2=0,thermal_model_ready=False,design_accepted=False,

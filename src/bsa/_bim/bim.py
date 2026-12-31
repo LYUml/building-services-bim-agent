@@ -123,6 +123,14 @@ def validate(p):
     return p
 
 
+def inspect_spaces(model,source):
+    """Check a saved concept model against an independently supplied declaration."""
+    from .ifc_concept_spaces import readback
+    p=validate(source)
+    if p['geometry_scope']!=CONCEPT_SCOPE:raise ProjectError('explicit concept space scope required')
+    return readback(model,p)
+
+
 def run(project,out):
     import ifcopenshell
     import ifcopenshell.api as api
@@ -274,8 +282,8 @@ def run(project,out):
                           system_util.get_port_element(b).Name+'.'+b.Name))
     concept_records=[]
     if p['geometry_scope']==CONCEPT_SCOPE:
-        from .concept_spaces import inspect_spaces
-        concept_records=inspect_spaces(reopened,p)
+        from .ifc_concept_spaces import readback
+        concept_records=readback(reopened,p)
     checks=dict(schema_valid=not logger.statements,device_count_match=len(reopened.by_type('IfcDistributionElement'))==len(p['devices']),
                 connection_count_match=len(reopened.by_type('IfcRelConnectsPorts'))==len(expected_links),
                 connection_endpoints_match=actual_links==expected_links,

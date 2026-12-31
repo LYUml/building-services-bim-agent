@@ -8,7 +8,6 @@
     "direction/adapter/drawing": {
       "bsa.alignment_native": ["bsa.cad_intake", "bsa.cad_joint"],
       "bsa.autocad_source": ["bsa.cad_intake", "bsa.cad_schedule_entities"],
-      "bsa.bim": ["bsa.concept_spaces"],
       "bsa.cad_ifc": ["bsa.cad_cavities", "bsa.cad_intake"],
       "bsa.duct_sheet_native": ["bsa.cad_intake", "bsa.cad_sheet", "bsa.duct_flow_labels"],
       "bsa.ifc_equipment": ["bsa.cad_overlay"],
@@ -240,9 +239,7 @@
       "bsa.workflow": ["bsa.workflow_cli"]
     },
     "package": {
-      "bsa.bim": ["bsa.concept_spaces"],
       "bsa.changes": ["bsa.engineering_data", "bsa.knowledge", "bsa.modules", "bsa.workflow"],
-      "bsa.concept_spaces": ["bsa.bim"],
       "bsa.duct_chain_analysis": ["bsa.duct_fitting_chain", "bsa.duct_fitting_span", "bsa.workflow"],
       "bsa.duct_fitting_chain": ["bsa.duct_fitting_span", "bsa.workflow"],
       "bsa.duct_fitting_data": ["bsa.duct_chain_analysis"],
@@ -290,11 +287,9 @@
       "bsa.workflow_verification": ["bsa.changes", "bsa.engineering_data", "bsa.knowledge", "bsa.module_air_allocation", "bsa.module_electrical_native", "bsa.module_electrical_rules", "bsa.module_fan", "bsa.module_thermal", "bsa.module_water_rules", "bsa.modules", "bsa.requirements_binding", "bsa.spatial_air_allocation", "bsa.spatial_air_balance", "bsa.spatial_lighting_rules", "bsa.spatial_terminal_coordination", "bsa.spatial_terminal_drawing", "bsa.spatial_terminal_ifc", "bsa.spatial_terminal_inlets", "bsa.spatial_terminal_native", "bsa.spatial_terminal_performance", "bsa.spatial_terminal_stubs"]
     },
     "runtime": {
-      "bsa.bim": ["bsa.concept_spaces"],
       "bsa.changes.core": ["bsa.changes.parameters", "bsa.knowledge.index", "bsa.knowledge.workflow", "bsa.modules", "bsa.workflow"],
       "bsa.changes.parameters": ["bsa.engineering_data.inputs"],
       "bsa.changes.workflow": ["bsa.changes.core"],
-      "bsa.concept_spaces": ["bsa.bim"],
       "bsa.duct_chain_analysis": ["bsa.duct_fitting_chain", "bsa.duct_fitting_span", "bsa.workflow"],
       "bsa.duct_fitting_chain": ["bsa.duct_fitting_span", "bsa.workflow"],
       "bsa.duct_fitting_data": ["bsa.duct_chain_analysis"],
@@ -452,9 +447,7 @@
     "sdk/drawing/adapter": {
       "bsa.cable_route_drawing": ["ifcopenshell", "ifcopenshell.util.placement", "ifcopenshell.util.unit"],
       "bsa.concept_facade": ["ifcopenshell", "ifcopenshell.api", "ifcopenshell.geom", "ifcopenshell.util.element", "ifcopenshell.validate"],
-      "bsa.concept_layout": ["ifcopenshell"],
       "bsa.concept_section": ["ifcopenshell", "ifcopenshell.geom"],
-      "bsa.concept_spaces": ["ifcopenshell", "ifcopenshell.geom", "ifcopenshell.util.element", "ifcopenshell.util.placement", "ifcopenshell.util.unit"],
       "bsa.drawing_ifc_graph": ["ifcopenshell", "ifcopenshell.util.system"],
       "bsa.drawing_ifc_sections": ["ifcopenshell", "ifcopenshell.geom", "ifcopenshell.util.placement", "ifcopenshell.util.shape", "ifcopenshell.util.system", "ifcopenshell.util.unit"],
       "bsa.rectangular_drawing": ["ifcopenshell", "ifcopenshell.geom", "ifcopenshell.util.element", "ifcopenshell.util.placement"],
