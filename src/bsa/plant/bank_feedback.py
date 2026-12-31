@@ -5,7 +5,7 @@ import runpy
 
 from bsa import workspace
 from bsa.roomair import energy
-from . import banks, bank_annual, bank_season
+from . import bank_annual, bank_plan, bank_season
 from bsa.issue_files import save, digest
 from .bank_result import (
     decision as decision,
@@ -143,7 +143,7 @@ def compare(
             choice = (
                 initial
                 if initial is not None
-                else banks.plan(m, b, hashes, heaters=set(target), flow_floors=floors)
+                else bank_plan.plan(m, b, hashes, heaters=set(target), flow_floors=floors)
             )
         except ValueError as exc:
             record.update(status="infeasible", cause=str(exc))

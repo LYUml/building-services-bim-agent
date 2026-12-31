@@ -3,7 +3,7 @@
 from copy import deepcopy
 import math
 
-from . import bank_season
+from . import bank_recovery, bank_season
 
 
 def winter(plan, result, assisted):
@@ -79,7 +79,6 @@ def refine(
     attempts,
 ):
     """At most two additional whole-floor trials. Never sacrifice a feasible rollback."""
-    from .bank_response import restore
 
     def best():
         return min(
@@ -118,7 +117,7 @@ def refine(
         parent=current, minimum_lps=floors, before_m3h=outside(source)
     )
     try:
-        trial = restore(model, b, hashes, before, zoning=zoning, increase=floors)
+        trial = bank_recovery.restore(model, b, hashes, before, zoning=zoning, increase=floors)
         retune(source, trial)
     except ValueError as exc:
         detail["infeasible"] = str(exc)

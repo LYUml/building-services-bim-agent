@@ -2,6 +2,15 @@
 
 from .boundary import Boundary
 
+ROOM_LOADS = (
+    "bsa.roomair.thermal_loads",
+    "bsa.roomair.room_use",
+    "bsa.roomair.occupancy_schedule",
+    "bsa.roomair.outdoor_loads",
+    "bsa.unit_selection.temperatures",
+)
+TERMINAL_CATALOGUE = ("bsa.split_system.terminal_catalogue", "bsa.split_system.product_data")
+
 COMPONENTS = (
     Boundary(
         "pair selection",
@@ -44,15 +53,25 @@ COMPONENTS = (
     ),
     Boundary("outdoor loads", ("bsa.roomair.outdoor_loads",)),
     Boundary("occupancy schedule", ("bsa.roomair.occupancy_schedule",)),
+    Boundary("room loads", ROOM_LOADS),
+    Boundary("terminal catalogue", TERMINAL_CATALOGUE),
+    Boundary("rating curve", ("bsa.split_system.rating_curve",), ("numpy",)),
     Boundary(
-        "room loads",
+        "shared room branches",
         (
-            "bsa.roomair.thermal_loads",
-            "bsa.roomair.room_use",
-            "bsa.roomair.occupancy_schedule",
-            "bsa.roomair.outdoor_loads",
-            "bsa.unit_selection.temperatures",
+            "bsa.plant.bank_branches",
+            "bsa.plant.wenta",
+            "bsa.air_coverage",
+            "bsa.field.spaces",
+            "bsa.split_system.rating_curve",
+            *ROOM_LOADS,
+            *TERMINAL_CATALOGUE,
         ),
+        ("numpy", "shapely"),
+    ),
+    Boundary(
+        "room duty equivalence",
+        ("bsa.plant.bank_equivalence", "bsa.split_system.mounting", "bsa.split_system.product_data"),
     ),
     Boundary("control checks", ("bsa.roomair.control_checks",)),
     Boundary("coil dispatch", ("bsa.plant.bank_startup",)),

@@ -5,7 +5,7 @@ import math
 
 from bsa.field import spaces
 from . import bank_changes, bank_prediction
-from . import bank_filter, bank_graph, bank_rooms, bank_space, banks, pressure
+from . import bank_filter, bank_graph, bank_branches, bank_space, bank_routes, pressure
 
 NAME = "resize"
 
@@ -113,7 +113,7 @@ def size(bank, air, rooms, scene, targets=None):
 def alternative(model, b, original, targets=None):
     """Rebuild all openings and recheck coordinated services on a separate proposal."""
     option = deepcopy(original)
-    air = bank_rooms.conditions(b)
+    air = bank_branches.conditions(b)
     zones = model["zones"]
     scene = spaces.parse(model)[zones[0]["floor"]]
     rooms = {r["key"]: r for r in zones}
@@ -123,7 +123,7 @@ def alternative(model, b, original, targets=None):
     if not changes:
         return None, []
     # A wider duct cannot silently trigger relocation of other services.
-    check = banks.coordinated_services(model, b, scene, air)
+    check = bank_routes.coordinated_services(model, b, scene, air)
     bank_space.check_spacing(option["banks"], air)
     from .interference import planned
 
@@ -142,7 +142,7 @@ def alternative(model, b, original, targets=None):
             raise ValueError(
                 "Auxiliary ventilation, condensate or outdoor plant changed"
             )
-    option["metrics"] = banks.rank(option["banks"])
+    option["metrics"] = bank_routes.rank(option["banks"])
     return option, changes
 
 
@@ -183,7 +183,7 @@ def compare(m, b, parent, candidates, results, attempts, test, basis, *, bounded
         return parent, dict(record, reason="Existing margins cover the search target")
     targets = None
     if bounded:
-        targets = record["search_pa"] = search_targets(source, bank_rooms.conditions(b))
+        targets = record["search_pa"] = search_targets(source, bank_branches.conditions(b))
         if all(r["margin_pa"] + 1e-7 >= targets[k] for k, r in old.items()):
             return parent, dict(
                 record, reason="Fixed routes already reach the available bore limits"

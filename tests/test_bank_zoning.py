@@ -42,12 +42,11 @@ def test_prevent_a_thermal_pass_overriding_a_route_loss(
     monkeypatch.setattr(bank_response, "predicted", lambda m, c, r, b: r)
     monkeypatch.setattr("bsa.plant.bank_changes.compare", compare)
     monkeypatch.setattr(
-        bank_response,
-        "restore",
+        "bsa.plant.bank_recovery.restore",
         lambda *a, **kw: dict(deepcopy(base), kind="zones" if kw else "retain"),
     )
     monkeypatch.setattr(
-        banks, "plan", lambda *a, **kw: dict(deepcopy(base), kind="reset")
+        "bsa.plant.bank_plan.plan", lambda *a, **kw: dict(deepcopy(base), kind="reset")
     )
     monkeypatch.setattr(zoning, "assignment", lambda *a: dict(assist=["Y"]))
     monkeypatch.setattr(zoning, "seasonal", lambda *a: iter(()))

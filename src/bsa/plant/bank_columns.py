@@ -7,7 +7,8 @@ import shapely as sh
 
 from bsa.field import spaces
 from bsa import air_coverage
-from bsa.split_system.terminals import BOX_M
+from bsa.split_system.terminal_catalogue import BOX_M
+from .bank_branches import terminal
 
 
 def screen(room, scene, air):
@@ -118,8 +119,6 @@ class Screening:
 
 def confirm(model, air, bank, items, brief):
     """Repeat the visibility and range checks with native terminal points and duties."""
-    from .bank_rooms import terminal
-
     rows = bank["rooms"]
     if not any("column_check" in r for r in rows.values()):
         return

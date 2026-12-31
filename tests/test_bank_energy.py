@@ -101,7 +101,7 @@ def test_bounded_search_uses_the_last_qualified_controls(
         bad = after["label"] in {"original", "retain", "zones"} | blocked
         return dict(review=[dict(worse=["sensitivity"])] if bad else [])
 
-    monkeypatch.setattr(bank_response, "restore", restore)
+    monkeypatch.setattr("bsa.plant.bank_recovery.restore", restore)
     monkeypatch.setattr(
         bank_response,
         "predicted",

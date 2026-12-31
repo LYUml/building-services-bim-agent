@@ -301,8 +301,8 @@ def test_no_common_route_can_recover_only_from_authorized_prior_groups(monkeypat
         )
         return dict(banks=[])
 
-    monkeypatch.setattr(banks, "plan", fail)
-    monkeypatch.setattr(bank_response, "restore", retry)
+    monkeypatch.setattr("bsa.plant.bank_plan.plan", fail)
+    monkeypatch.setattr("bsa.plant.bank_recovery.restore", retry)
     monkeypatch.setattr(
         thermal_loads, "duty", lambda room, b, **kw: duty(7 if room["id"] == "a" else 2)
     )

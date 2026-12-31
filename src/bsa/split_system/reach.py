@@ -6,7 +6,7 @@ import numpy as np
 from bsa.field import spaces
 from bsa.air_coverage import SightGrid, coverage, throw_grid
 from bsa.roomair.air_path import diffuser
-from . import terminals
+from . import terminal_catalogue as terminals
 
 
 def upper(points, radius):

@@ -2,19 +2,11 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 import math
-import numpy as np
 from scipy.optimize import brentq
 from bsa.plant.drain_hydraulics import MIN_GRADE, half_full_lph
-from . import terminals
+from . import terminal_catalogue as terminals
 from .product_data import DATA as DATA, LOW as LOW
-
-CFM = 0.4719474432
-
-
-def lookup(rows, x, col):
-    if not rows[0][0] <= x <= rows[-1][0]:
-        raise ValueError("Outside manufacturer curve")
-    return float(np.interp(x, [v[0] for v in rows], [v[col] for v in rows]))
+from .rating_curve import LPS_PER_CFM as CFM, lookup as lookup
 
 
 def air(device, span, b, *, model="TMRA", include_low=False):

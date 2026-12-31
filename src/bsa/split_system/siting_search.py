@@ -10,7 +10,8 @@ from bsa.field import spaces
 from bsa.roomair import air_path, thermal_loads
 from bsa.unit_selection.capacity import choose
 
-from . import geometry, performance, reach, service_zones, shadows, sound, terminals
+from . import terminal_catalogue as terminals
+from . import geometry, performance, reach, service_zones, shadows, sound
 from .siting import _receiver_energy, reduced_radius, row_score, select
 
 

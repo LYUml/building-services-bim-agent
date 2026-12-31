@@ -462,6 +462,31 @@ Corrupt paths, disconnected runs, missing terminal assignments and swapped
 hoods are rejected. A three-room annual replay preserved the original
 heating shortfall, room duties and change hold.
 
+### Plan a shared floor without reloading the survey
+
+Use `plant.banks.inputs` at the file boundary. For a floor already in
+memory, pass the scoped model, brief and input digests to
+`plant.bank_plan.plan`. The original `banks.plan` resolves to that function.
+The calculation has four distinct steps.
+
+1. `bank_branches` checks room duty, throw, coverage and ceiling clearance
+   against the supported assemblies. `split_system.terminal_catalogue`
+   holds the ceiling data and `split_system.rating_curve` interpolates
+   within the published range. A branch rating uses NumPy and Shapely.
+2. `bank_graph` evaluates the supply and extract paths. `bank_routes`
+   checks candidate combinations and service clearance across the floor.
+3. `bank_equivalence` reconciles room identities, outdoor-air duty and
+   mounting constraints when switching from a split system.
+4. `bank_recovery` reinstates an eligible baseline and reselects the
+   branches. Annual trials and acceptance remain in `bank_feedback`,
+   `bank_response` and `bank_energy`.
+
+The split preserved the serialized results for eleven floor cases including
+a ten-room rejection, mixed return air, terminal heating and separate
+extract. In the isolation test the OMNI8 rating at 226.5 cfm is interpolated
+between 209 and 244 cfm. Noise uses the next published upper bound.
+The test also rejects 280 cfm, above the 279 cfm upper limit.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

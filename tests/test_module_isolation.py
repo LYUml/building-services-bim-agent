@@ -59,6 +59,33 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_terminal_interpolation_without_the_fan_solver_or_ifc(self):
+        duty = isolated(
+            """
+            from bsa.plant.bank_branches import terminal
+            assert "scipy" not in sys.modules
+            try:
+                terminal("OMNI8", 280 * 0.4719474432)
+            except ValueError as error:
+                assert "Outside manufacturer curve" in str(error)
+            else:
+                raise AssertionError("Extrapolation accepted")
+            result = terminal("OMNI8", 226.5 * 0.4719474432)
+            """,
+            {
+                "plant", "plant.bank_branches", "plant.wenta", "air_coverage", "field",
+                "field.spaces", "roomair", "roomair.occupancy_schedule", "roomair.outdoor_loads",
+                "roomair.room_use", "roomair.thermal_loads", "split_system",
+                "split_system.product_data", "split_system.rating_curve",
+                "split_system.terminal_catalogue", "unit_selection", "unit_selection.temperatures",
+            },
+        )
+        # Halfway between the 209 and 244 cfm rows. Use the upper noise rating.
+        self.assertAlmostEqual(duty["throw_m"], 9.5 * .3048)
+        self.assertAlmostEqual(duty["face_pa"], .0475 * 249.08891)
+        self.assertEqual(duty["mm"], 203.2)
+        self.assertEqual(duty["nc_bound"], 12)
+
     def test_scheduled_outdoor_duty_keeps_the_source_and_design_pressure(self):
         result = isolated(
             """

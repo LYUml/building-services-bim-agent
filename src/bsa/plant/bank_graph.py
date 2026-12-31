@@ -2,9 +2,9 @@
 
 import math
 from bsa.field import spaces
-from bsa.split_system import terminals
+from bsa.split_system import terminal_catalogue as terminals
 from . import network, pressure, wenta, duty, mixing, bank_filter
-from .bank_rooms import PANELS
+from .bank_branches import PANELS
 
 
 def topology(tag, rooms, sign, rows, air, unit):

@@ -43,7 +43,7 @@ def layout(rooms, rows, b):
                 **args,
             )
             if supply and t.get("terminal", "TMRA") != "TMRA":
-                from bsa.split_system.terminals import assembly
+                from bsa.split_system.terminal_catalogue import assembly
 
                 node = nodes[key]
                 node["diffuser"] = assembly(t["diameter_mm"], node["size"], name=t["terminal"])

@@ -7,7 +7,8 @@ import numpy as np
 from bsa.air_coverage import coverage as coverage, throw_grid as grid
 from bsa.field import spaces
 
-from . import facade, geometry, intake, joint, performance, reach, service_zones, terminals
+from . import terminal_catalogue as terminals
+from . import facade, geometry, intake, joint, performance, reach, service_zones
 from .siting import retain
 from .siting import (
     select as select,

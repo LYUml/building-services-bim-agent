@@ -11,7 +11,8 @@ from bsa.roomair import air_path, thermal_loads
 from bsa.unit_selection import winter
 from bsa.unit_selection.capacity import choose
 
-from . import geometry, joint, performance, reach, sound, terminals, transit
+from . import terminal_catalogue as terminals
+from . import geometry, joint, performance, reach, sound, transit
 from .installation import installation
 
 

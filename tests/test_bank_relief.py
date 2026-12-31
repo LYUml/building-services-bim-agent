@@ -108,11 +108,11 @@ def test_keep_legacy_replay_and_rollback_when_access_is_lost(monkeypatch):
     def clash(*a):
         raise ValueError("service clash")
 
-    monkeypatch.setattr(banks, "coordinated_services", lambda *args: clash)
+    monkeypatch.setattr("bsa.plant.bank_routes.coordinated_services", lambda *args: clash)
     name, proof, seen = choose(m, b, parent, annual())
     assert name == "reset" and proof["reason"] == "service clash" and not seen
     monkeypatch.setattr(
-        banks, "coordinated_services", lambda *args: lambda _: dict(condensate={})
+        "bsa.plant.bank_routes.coordinated_services", lambda *args: lambda _: dict(condensate={})
     )
     name, proof, seen = choose(m, b, parent, annual())
     assert name == "reset" and proof["status"] == "infeasible" and not seen

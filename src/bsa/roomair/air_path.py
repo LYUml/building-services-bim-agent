@@ -8,10 +8,11 @@ from fluids.numerics import interp
 
 from bsa.air_coverage import SightGrid
 from bsa.field import spaces
+from bsa.split_system.rating_curve import LPS_PER_CFM
 
 
 def diffuser(q_lps, mm, table):
-    cfm = q_lps / 0.4719474432
+    cfm = q_lps / LPS_PER_CFM
     curve = table[str(mm)]
     flow, reach, dp = zip(*curve, strict=True)
     if not 0 < flow[0] <= cfm <= flow[-1] or any(y <= x for x, y in zip(flow, flow[1:])):
@@ -31,7 +32,7 @@ def hydraulic_path(device, length, b, *, terminal="TMRA"):
     table = b["tmra"]
     if b.get("split"):
         # One product row for duty point, pressure and throw at both filter states.
-        from bsa.split_system.terminals import rows
+        from bsa.split_system.terminal_catalogue import rows
 
         table = {str(device[8]): [[v[0], v[3], v[4]] for v in rows(terminal, device[8])]}
     elif terminal != "TMRA":
@@ -57,7 +58,7 @@ def hydraulic_path(device, length, b, *, terminal="TMRA"):
 
 def performance(r, b, device, coords, *, terminal="TMRA", sight=None, enclosure=None):
     if b.get("split"):
-        from bsa.split_system.terminals import check
+        from bsa.split_system.terminal_catalogue import check
 
         check(b, terminal, device, r)
     p = spaces.polygon(r)

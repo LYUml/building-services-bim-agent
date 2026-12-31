@@ -11,6 +11,7 @@ from bsa import workspace
 from bsa.issue_files import save
 from bsa.roomair.energy import sha
 from .coincident import Coincident
+from .rating_curve import LPS_PER_CFM
 from .sound import dbmean
 
 # Quantity, SI display unit, multiplier, offset. Volume and point speed are distinct.
@@ -18,7 +19,7 @@ UNITS = {
     "L/s": ("flow", "L/s", 1, 0),
     "m3/h": ("flow", "L/s", 1 / 3.6, 0),
     "m3/s": ("flow", "L/s", 1000, 0),
-    "cfm": ("flow", "L/s", 0.4719474432, 0),
+    "cfm": ("flow", "L/s", LPS_PER_CFM, 0),
     "m/s": ("speed", "m/s", 1, 0),
     "ft/min": ("speed", "m/s", 0.00508, 0),
     "Pa": ("pressure", "Pa", 1, 0),

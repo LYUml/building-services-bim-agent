@@ -11,7 +11,7 @@ import math
 import numpy as np
 
 from bsa.field import spaces
-from . import bank_exhaust_route, bank_rooms, bank_weather, banks, wind_exposure
+from . import bank_exhaust_route, bank_branches, bank_weather, bank_routes, wind_exposure
 from .intake_checks import (
     counts as counts,
     improvement as improvement,
@@ -64,7 +64,7 @@ def propose(m, b, plan, annual, folder):
         return None, dict(
             report, reason="Missing wind observations during scheduled operation"
         )
-    air = bank_rooms.conditions(b)
+    air = bank_branches.conditions(b)
     scene = spaces.parse(m)[m["zones"][0]["floor"]]
     choices = bank_exhaust_route.prepare(m, scene, air)
     original = plan["separate_exhaust"]["circuits"]
@@ -102,7 +102,7 @@ def propose(m, b, plan, annual, folder):
                     continue
                 restricted = dict(fixed)
                 restricted[tag] = [variant]
-                solve = banks.coordinated_services(
+                solve = bank_routes.coordinated_services(
                     m, b, scene, air, route_choices=restricted
                 )
                 result = solve(plan["banks"])
