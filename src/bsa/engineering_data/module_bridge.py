@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 
-from ..module_contract import method_paths as contract_methods, read_json
+from ..module_contract import read_json
+from ..module_runtime import runtime_methods
 from ..workspace import ROOT, intake_output
 from ..source_refs import file_hash as digest, reference, resolve_reference
 from .model import SCHEMA_PATH, entity_id, validate
@@ -98,10 +99,7 @@ def project_result(path):
 
 def methods():
     files = [*Path(__file__).parent.glob('*.py'), SCHEMA_PATH,
-             ROOT/'src/bsa/_workflow/source_refs.py',
-             ROOT/'contracts/engineering-inputs-v1.json',
-             ROOT/'src/bsa/_platform/workspace.py', *contract_methods(),
-             ROOT/'src/bsa/_platform/modules.py']
+             ROOT/'contracts/engineering-inputs-v1.json', *runtime_methods()]
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(files)}
 
 

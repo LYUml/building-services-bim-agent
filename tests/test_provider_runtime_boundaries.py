@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from bsa.cli import digest
 from bsa.modules import verify_result
-from bsa import modules
+from bsa import module_runtime
 from bsa.providers import epanet_water
 from tests import test_modular_water as fixtures
 
@@ -44,6 +44,6 @@ class RuntimeBoundaryTests(unittest.TestCase):
         fixture.request.write_text(json.dumps(request))
         result['request']['sha256']=digest(fixture.request);result['inputs'][str(fixture.request)]=digest(fixture.request)
         path.write_text(json.dumps(result))
-        allowed=modules.allowed
-        with patch.object(modules,'allowed',side_effect=lambda p:Path(p).resolve()!=library and allowed(p)):
+        allowed=module_runtime.allowed
+        with patch.object(module_runtime,'allowed',side_effect=lambda p:Path(p).resolve()!=library and allowed(p)):
             with self.assertRaisesRegex(ValueError,'source outside selected workspace'):verify_result(path)

@@ -51,20 +51,33 @@ class ModuleContractTests(unittest.TestCase):
         self.assertFalse((self.root/'bad-capability').exists())
 
     def test_contract_and_json_reader_are_both_required_for_module_replay(self):
-        from bsa import module_contract, project_inputs
+        from bsa import module_contract, module_runtime, project_inputs
 
         methods = {Path(m.__file__).resolve() for m in (module_contract, project_inputs)}
         self.assertEqual(set(module_contract.method_paths()), methods)
         result = self.execute(disabled=True)
         receipt = self.root / 'out/result.json'
         self.assertEqual(verify_result(receipt), result)
-        for method in methods:
+        for method in module_runtime.runtime_methods():
             with self.subTest(method=method.name):
                 changed = copy.deepcopy(result)
                 self.assertEqual(changed['inputs'].pop(str(method)), digest(method))
                 receipt.write_text(json.dumps(changed))
                 with self.assertRaisesRegex(ValueError, 'omitted current method/schema evidence'):
                     verify_result(receipt)
+
+    def test_unavailable_receipt_still_requires_the_registered_identity_and_payload(self):
+        from bsa import module_runtime
+        from bsa.providers import ifc_boxes
+
+        result = self.execute(disabled=True)
+        receipt = self.root / 'out/result.json'
+        with self.assertRaisesRegex(ValueError, 'provider identity'):
+            module_runtime.SavedResult(receipt).verify(ifc_boxes)
+        result['payload_schema'] = 'bsa.spatial-polygons/1'
+        receipt.write_text(json.dumps(result))
+        with self.assertRaisesRegex(ValueError, 'payload schema differs'):
+            verify_result(receipt)
 
     def test_rule_and_index_inventories_cover_the_shared_contract_methods(self):
         from bsa import module_contract, module_electrical_rules, module_water_rules
