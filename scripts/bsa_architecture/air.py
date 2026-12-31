@@ -53,10 +53,4 @@ COMPONENTS = (
     Boundary("wind exposure", ("bsa.plant.wind_exposure",), ("numpy",)),
     Boundary("intake checks", ("bsa.plant.intake_checks", "bsa.plant.wind_exposure"), ("numpy",)),
     Boundary("air coverage", ("bsa.air_coverage",), ("numpy", "shapely")),
-    Boundary("issue files", ("bsa.issue_files", "bsa.source_refs", "bsa.workspace")),
 )
-
-
-def violations(result):
-    for component in COMPONENTS:
-        yield from component.violations(result)

@@ -30,6 +30,8 @@ EXTERNAL = {
 }
 
 FOUNDATION = {
+    "project_inputs",
+    "issue_files",
     "source_refs",
     "workspace",
     "work_area",

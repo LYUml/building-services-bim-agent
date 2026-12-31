@@ -59,6 +59,27 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_project_input_uses_a_relative_file_and_explicit_pointer(self):
+        result = isolated(
+            """
+            from pathlib import Path
+            from bsa.project_inputs import ProjectError, local_path, pointer, relative_file
+            root = Path(sys.argv[1]).resolve()
+            path = local_path(root, "bsa/__init__.py")
+            evidence = relative_file(root, "bsa/__init__.py")
+            data = {"q/c": [{"~end": 17.5}]}
+            try:
+                pointer(data, "/q~1c/01")
+            except ProjectError:
+                result = [path == evidence, pointer(data, "/q~1c/0/~0end")]
+            else:
+                raise AssertionError("Ambiguous array pointer was accepted")
+            """,
+            {"project_inputs"},
+            stdlib=True,
+        )
+        self.assertEqual(result, [True, 17.5])
+
     def test_sloped_drain_uses_measured_exterior_and_keeps_approval_open(self):
         actual = isolated(
             """

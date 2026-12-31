@@ -398,12 +398,37 @@ def check(guard):
                 self.assertFalse(list(budget.check(outside, set(outside.debt))))
 
 
-class AirBoundaries(unittest.TestCase):
+class ComponentBoundaries(unittest.TestCase):
+    def test_project_paths_and_references_stop_at_the_standard_library(self):
+        path = "_platform/project_inputs.py"
+        files = {
+            path: "from pathlib import Path\nimport re",
+            "_platform/workspace.py": "from pathlib import Path",
+            "_air/domain.py": "from bsa.project_inputs import ProjectError",
+        }
+        self.assertEqual([], list(budget.check(scan(files), set())))
+        for code, edge in (
+            ("import bsa.domain", "direction/foundation/engineering"),
+            ("def probe():\n    import ifcopenshell", "sdk/foundation/adapter"),
+            ("import shapely", None),
+            ("from bsa import workspace", None),
+            ("from typing import TYPE_CHECKING\nif TYPE_CHECKING: import bsa.domain", None),
+        ):
+            with self.subTest(code=code):
+                a = scan({**files, path: code})
+                if edge:
+                    self.assertIn(edge, {key[0] for key in a.debt})
+                failures = list(budget.check(a, set(a.debt)))
+                self.assertTrue(any(
+                    path in f and "project inputs boundary bsa.project_inputs -> " in f
+                    for f in failures
+                ), failures)
+
     def test_current_members_exist_and_no_budget_covers_an_escape(self):
-        from scripts.bsa_architecture.air import COMPONENTS
+        from scripts.bsa_architecture import air, foundation
 
         modules = sources.catalog(sources.files(ROOT, None))
-        for component in COMPONENTS:
+        for component in (*foundation.COMPONENTS, *air.COMPONENTS):
             with self.subTest(component=component.label):
                 self.assertFalse(component.surface - modules.keys())
                 root = component.members[0]

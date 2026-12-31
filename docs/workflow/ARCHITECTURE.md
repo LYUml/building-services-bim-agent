@@ -78,6 +78,14 @@ calculations while `system_design.thermal_input` coordinates host inputs.
 A workflow may call an optimizer with prepared inputs. Optimizers must
 not reach back into the host or delivery code.
 
+Use `bsa.project_inputs` for project input errors, relative paths and JSON
+references. It has a standard-library-only boundary, including local and
+type imports. A consumer can pass an input path or a JSON value without
+loading a project, a host, or a workflow. For captured evidence the
+dependency order is `issue_files` to `source_refs` to `workspace`. Each
+may also call the lower-level path helpers directly. These four boundaries
+are checked independently of the [lock](../../locks/architecture.json).
+
 The same rules cover recognized SDKs. IFC, Blender, OpenStudio, Rhino and
 Windows automation libraries require an adapter-capable role. DXF and
 PDF dependencies require a drawing-capable role. The MCP SDK belongs
