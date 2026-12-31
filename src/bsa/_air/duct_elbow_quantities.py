@@ -3,11 +3,9 @@ import math
 import numpy as np
 import ifcopenshell.util.placement as placement
 import ifcopenshell.util.system as system
-from .circular_elbow import saved_arc_length
 
-QUANTITIES={'bend_radius_over_radial_width','bend_height_over_radial_width','bend_angle_deg',
-    'bend_centerline_radius_m','bend_centerline_arc_length_m','bend_radial_internal_width_m',
-    'bend_normal_internal_height_m','bend_hydraulic_diameter_m','bend_hydraulic_reynolds'}
+from .circular_elbow import saved_arc_length
+from .duct_fitting_basis import ELBOW_QUANTITIES as QUANTITIES
 
 
 def calculate(obj,inlet_name,outlet_name,flow_m3_s,air):

@@ -3,13 +3,11 @@ import math
 
 import numpy as np
 
-ANGLE_QUANTITIES = {'taper_width_angle_deg', 'taper_height_angle_deg', 'major_taper_angle_deg',
-    'taper_angle_difference_deg'}
-QUANTITIES = ANGLE_QUANTITIES | {'taper_length_m', 'inlet_straight_length_m', 'outlet_straight_length_m',
-    'total_length_m', 'outlet_hydraulic_diameter_m', 'taper_length_over_outlet_hydraulic_diameter',
-    'total_length_over_outlet_hydraulic_diameter'}
-
-FAMILIES = {'centred_one_plane', 'centred_equal_angle_pyramidal'}
+from .duct_fitting_basis import (
+    ANGLE_QUANTITIES as ANGLE_QUANTITIES,
+    FAMILIES,
+    TRANSITION_QUANTITIES as QUANTITIES,
+)
 
 
 def family_check(family, geometry):

@@ -5,9 +5,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from bsa import duct_fitting_basis
 from bsa.cli import digest
 from bsa.engine import ProjectError
-from bsa.workflow import execute, passages, validate_plan
+from bsa.workflow import execute, passages, validate_plan, verify
 from bsa.duct_fitting_data import prepare, run as fitting_run
 from bsa.workflow_status import fitting_data_recovery
 
@@ -71,7 +72,28 @@ class DuctFittingDataWorkflowTests(unittest.TestCase):
                 path = save(); result = execute(path, root/'run')
                 self.assertEqual(result['tasks']['data']['status'], 'pending')
                 self.assertEqual(result['tasks']['release']['status'], 'pending'); self.assertFalse((root/'run/release').exists())
+                self.assertTrue(verify(root/'run')['integrity_pass'])
+                for pinned in (basis, document, *duct_fitting_basis.methods()):
+                    self.assertEqual(result['inputs'][str(pinned)], digest(pinned))
+                report = root/'run/workflow.json'
+                saved_report = report.read_bytes()
+                forged = json.loads(saved_report)
+                forged['inputs'][str(Path(duct_fitting_basis.__file__).resolve())] = '0'*64
+                report.write_text(json.dumps(forged))
+                self.assertFalse(verify(root/'run')['integrity_pass'])
+                report.write_bytes(saved_report)
                 original = json.loads(basis.read_text())
+                replacement = root/'replacement.txt'
+                replacement.write_text('Different source with its own valid hash')
+                rebound = copy.deepcopy(original)
+                rebound['sources']['test'].update(document=replacement.name, sha256=digest(replacement))
+                basis.write_text(json.dumps(rebound))
+                _, changed_inputs = validate_plan(path)
+                self.assertIn(replacement, changed_inputs)
+                self.assertNotIn(document, changed_inputs)
+                self.assertFalse(verify(root/'run')['integrity_pass'])
+                basis.write_text(json.dumps(original))
+                self.assertTrue(verify(root/'run')['integrity_pass'])
                 for invalid in ('duplicate', 'axis', 'nonfinite', 'shape', 'boolean', 'condition', 'duplicate_condition', 'angle_bounds','flow_class','flow_type'):
                     altered = copy.deepcopy(original); table = altered['tables'][0]
                     if invalid == 'duplicate': altered['tables'].append(copy.deepcopy(table))
@@ -92,4 +114,5 @@ class DuctFittingDataWorkflowTests(unittest.TestCase):
                 tasks.insert(1, dict(id='other', kind='duct_fitting_chain', project='project.json')); tasks[-1]['depends_on']='other'
                 with self.assertRaisesRegex(ProjectError, 'different model'): validate_plan(save())
                 tasks.pop(1); tasks[-1]['depends_on']='chain'; save(); document.write_text('Changed source')
+                self.assertFalse(verify(root/'run')['integrity_pass'])
                 with self.assertRaisesRegex(ValueError, 'hash'): validate_plan(path)

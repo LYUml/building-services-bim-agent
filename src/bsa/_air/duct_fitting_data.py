@@ -6,26 +6,27 @@ import itertools
 import json
 import math
 from pathlib import Path
-import re
 
 import ifcopenshell
 import ifcopenshell.util.element as element
 import ifcopenshell.util.placement as placement
 import numpy as np
-from scipy.interpolate import RegularGridInterpolator
+from scipy.interpolate import RegularGridInterpolator, _rgi
 
-from . import duct_chain_analysis as analysis, shape_evidence
+from . import duct_chain_analysis as analysis, duct_fitting_basis, duct_transition_quantities, shape_evidence
+from .duct_fitting_basis import (
+    ANGLE_QUANTITIES as ANGLE_QUANTITIES,
+    ANGLES as ANGLES,
+    ELBOW_QUANTITIES as ELBOW_QUANTITIES,
+    QUANTITIES as QUANTITIES,
+    TRANSITION_QUANTITIES as TRANSITION_QUANTITIES,
+    number as number,
+    prepare,
+)
 from .source_refs import file_hash as digest
-from .workspace import allowed
-from .duct_transition_quantities import QUANTITIES as TRANSITION_QUANTITIES, ANGLE_QUANTITIES
-from .duct_elbow_quantities import QUANTITIES as ELBOW_QUANTITIES
 
 shape_hash = shape_evidence.ShapeEvidence(ifcopenshell.entity_instance).shape_hash
 ROOT = Path(__file__).resolve().parents[3]
-QUANTITIES = {'outlet_to_inlet_flow_ratio', 'outlet_to_inlet_area_ratio',
-    'outlet_to_inlet_width_ratio', 'outlet_to_inlet_height_ratio',
-    'outlet_to_inlet_velocity_ratio', 'inlet_aspect_ratio', 'outlet_aspect_ratio', 'deflection_deg', 'inlet_to_outlet_area_ratio'} | TRANSITION_QUANTITIES | ELBOW_QUANTITIES
-ANGLES = ANGLE_QUANTITIES | {'deflection_deg','bend_angle_deg'}
 
 
 def render(result, case):
@@ -61,72 +62,6 @@ def render(result, case):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Duct Fitting Data Review</title><style>body{font:16px/1.5 Arial;color:#20343c;max-width:1250px;margin:35px auto;padding:0 20px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #cbd4d8;padding:10px;text-align:left}th{background:#eaf0f2}.pending{background:#fff0d2;border-left:5px solid #b47016;padding:16px}</style><h1>Duct Fitting Data Review</h1><p class="pending"><strong>Complete pressure assessment pending.</strong> '+str(result['calculated_table_paths'])+' table paths calculated out of '+str(result['unique_fitting_paths'])+' unique fitting paths. '+str(result['unsupplied_table_paths'])+' paths have no supplied table. Physical applicability and source transcription remain review-required even when interpolation succeeds.</p><h2>Native quantities and bounded source queries</h2><p>Each query uses actual saved port geometry and inherited design flow. Missing table cells stay unknown; no clamping or extrapolation is used.</p><table><tr><th>Source node</th><th>Source flow path</th><th>Outlet/inlet flow</th><th>Outlet/inlet velocity</th><th>Coefficient</th><th>Reference velocity pressure Pa</th><th>Signed tabulated contribution Pa</th><th>Query result</th></tr>'+''.join(tables)+'</table><h2>Separate outlet paths</h2><table><tr><th>Outlet section</th><th>Known separate straight Pa</th><th>Unresolved fitting paths</th><th>Complete pressure</th></tr>'+''.join(paths)+'</table><p>Zero supplied fitting contribution does not mean zero fitting loss. Partial sums are not lower bounds; parallel paths must not be added. Critical path and fan duty remain unavailable.</p>'+transition_html+'<h2>Sources</h2><ul>'+citations+'</ul><p>Coefficient reference port,friction convention,applicability note and source location are retained per table in <a href="fitting-data.json">the numerical record</a>. Tables themselves are not reproduced here. <a href="analysis/index.html">Saved flow and straight-friction analysis</a>.</p>'+context_html+'</html>'
 
 
-def number(x):
-    return type(x) in (int, float) and math.isfinite(x)
-
-
-def prepare(path):
-    path = Path(path).resolve()
-    if not allowed(path): raise ValueError('Selected workspace fitting basis required')
-    data = json.loads(path.read_text(encoding='utf-8-sig'))
-    if set(data) != {'sources', 'tables'} or not isinstance(data['sources'], dict) or not data['sources'] or not isinstance(data['tables'], list) or not data['tables']:
-        raise ValueError('Nonempty source map and fitting tables required')
-    pins = {str(path): digest(path)}
-    for source in data['sources'].values():
-        if set(source) != {'document', 'sha256', 'citation', 'edition'} or any(not isinstance(source[k], str) or not source[k].strip() for k in source):
-            raise ValueError('Exact source document,hash,citation,edition required')
-        document = (path.parent/source['document']).resolve()
-        if not allowed(document) or not document.is_file() or digest(document) != source['sha256']:
-            raise ValueError('Source document hash or repository location differs')
-        pins[str(document)] = source['sha256']
-    keys = set()
-    required = {'source_id', 'citation_location', 'classification', 'applicability_note', 'friction_scope',
-        'product_guid', 'geometry_sha256', 'inlet_port_guid', 'outlet_port_guid', 'reference_port_guid', 'axes', 'coefficients'}
-    for table in data['tables']:
-        if not required <= set(table) or set(table)-required-{'conditions','transition_flow_change','transition_family'} or any(not isinstance(table[k], str) or not table[k].strip() for k in required-{'axes', 'coefficients'}):
-            raise ValueError('Exact source-linked fitting-table record required')
-        if table['source_id'] not in data['sources'] or not re.fullmatch('[0-9a-f]{64}', table['geometry_sha256']):
-            raise ValueError('Known source and native body hash required')
-        if table['classification'] not in ('published correlation', 'manufacturer data', 'synthetic') or table['friction_scope'] not in ('local_dynamic_only', 'whole_fitting_including_internal_straights'):
-            raise ValueError('Explicit source classification and friction convention required')
-        if 'transition_flow_change' in table and (not isinstance(table['transition_flow_change'],str) or table['transition_flow_change'] not in ('contraction','expansion','mixed_width_height_change')):
-            raise ValueError('Explicit supported transition source flow class required')
-        if 'transition_family' in table:
-            from .duct_transition_quantities import FAMILIES
-            if not isinstance(table['transition_family'],str) or table['transition_family'] not in FAMILIES:
-                raise ValueError('Supported centred transition family required')
-        key = tuple(table[k] for k in ('product_guid', 'inlet_port_guid', 'outlet_port_guid'))
-        if key in keys: raise ValueError('Duplicate fitting path table')
-        keys.add(key)
-        conditions = table.get('conditions', [])
-        if not isinstance(conditions, list): raise ValueError('Native conditions must be a list')
-        condition_names = set()
-        for c in conditions:
-            if not isinstance(c, dict) or set(c) != {'quantity','minimum','maximum'} or c['quantity'] not in QUANTITIES or c['quantity'] in condition_names:
-                raise ValueError('Unique supported native conditions required')
-            condition_names.add(c['quantity'])
-            if not all(number(c[k]) for k in ('minimum','maximum')) or c['minimum'] > c['maximum'] or (c['minimum'] < 0 if c['quantity'] in ANGLES else c['minimum'] <= 0) or c['quantity'] in ANGLES and c['maximum'] > 180:
-                raise ValueError('Finite ordered native condition bounds required')
-        axes = table['axes']
-        if not isinstance(axes, list) or not 1 <= len(axes) <= 3: raise ValueError('One to three bounded native quantity axes required')
-        names = set()
-        for axis in axes:
-            if not isinstance(axis, dict) or set(axis) != {'quantity', 'values'} or axis['quantity'] not in QUANTITIES or axis['quantity'] in names:
-                raise ValueError('Unique supported native quantity axes required')
-            names.add(axis['quantity']); values = axis['values']
-            if not isinstance(values, list) or len(values) < 2 or not all(number(v) and (0 <= v <= 180 if axis['quantity'] in ANGLES else v > 0) for v in values) or any(b <= a for a, b in zip(values, values[1:])):
-                raise ValueError('Finite valid strictly increasing table axes required')
-        def check_grid(grid, dimension):
-            if dimension == len(axes):
-                if grid is not None and not number(grid): raise ValueError('Finite signed coefficients or explicit null required')
-            elif not isinstance(grid, list) or len(grid) != len(axes[dimension]['values']):
-                raise ValueError('Coefficient grid shape differs from axes')
-            else:
-                for child in grid: check_grid(child, dimension+1)
-        check_grid(table['coefficients'], 0)
-    return data, pins
-
-
 def lookup(table, quantities):
     """Use SciPy only within a fully populated support cell, without clamping."""
     checks = [dict(**c, actual=quantities[c['quantity']], pass_check=c['minimum'] <= quantities[c['quantity']] <= c['maximum']) for c in table.get('conditions', [])]
@@ -154,8 +89,7 @@ def lookup(table, quantities):
 def flow_guard(table, geometry):
     """A declared source flow class is a necessary check,not applicability proof."""
     expected = table.get('transition_flow_change')
-    from .duct_transition_quantities import family_check
-    family = family_check(table['transition_family'],geometry) if 'transition_family' in table else None
+    family = duct_transition_quantities.family_check(table['transition_family'],geometry) if 'transition_family' in table else None
     if geometry is None:
         if expected is not None: raise ValueError('Transition flow guard is unavailable on this fitting class')
         return None
@@ -262,16 +196,24 @@ def calculate(model, case, data):
         scope='Source-linked table interpolation with actual native-port reference pressures only. Source transcription, physical applicability, friction inclusion, fitting interaction/joints, boundary pressure requirements and complete engineering acceptance remain unverified. Partial sums are not lower bounds or fan duties.')
 
 
+def methods():
+    if importlib.metadata.version('scipy') != '1.18.1':
+        raise ValueError('Pinned SciPy 1.18.1 required')
+    return (*duct_fitting_basis.methods(), Path(__file__), Path(shape_evidence.__file__),
+            Path(duct_transition_quantities.__file__), Path(_rgi.__file__))
+
+
 def run(project, chain_directory, basis, out):
     basis, out = Path(basis).resolve(), Path(out).resolve()
     data, pins = prepare(basis)
     chain_directory = Path(chain_directory).resolve()
     if out.exists() or not out.is_relative_to(ROOT) or out.is_relative_to(chain_directory) or chain_directory.is_relative_to(out) or any(Path(p).is_relative_to(out) for p in pins):
         raise ValueError('New repository-local output outside immutable sources required')
-    if importlib.metadata.version('scipy') != '1.18.1': raise ValueError('Pinned SciPy1.18.1 required')
-    import scipy.interpolate._rgi as rgi
-    for p in (Path(__file__), Path(shape_evidence.__file__), Path(rgi.__file__)):
-        pins[str(p.resolve())] = digest(p)
+    for p in methods():
+        name, sha = str(p.resolve()), digest(p)
+        if name in pins and pins[name] != sha:
+            raise ValueError('Fitting source changed before native interpolation')
+        pins[name] = sha
     case = analysis.run(project, chain_directory, out/'analysis')
     for name, sha in case['inputs'].items():
         if name in pins and pins[name] != sha: raise ValueError('Fitting source context conflicts with native analysis')

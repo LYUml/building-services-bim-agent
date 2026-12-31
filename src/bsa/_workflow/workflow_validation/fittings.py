@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from .. import duct_fitting_basis
 from ..engine import ProjectError
 from ..workflow_sources import local_path, read_json
 from .context import ValidationContext
@@ -85,9 +86,8 @@ def check_duct_fitting_data(task: dict, context: ValidationContext) -> None:
         raise ProjectError("fitting data inherits exact chain; replacement flow or model forbidden")
     if task.get("depends_on") not in prior or prior[task["depends_on"]]["kind"] != "duct_fitting_chain":
         raise ProjectError("fitting data requires earlier duct_fitting_chain")
-    from ..duct_fitting_data import prepare
-
-    _, source_pins = prepare(local_path(root, task.get("basis")))
+    _, source_pins = duct_fitting_basis.prepare(local_path(root, task.get("basis")))
+    inputs.update(duct_fitting_basis.methods())
     inputs.update(Path(plan) for plan in source_pins)
 
 
