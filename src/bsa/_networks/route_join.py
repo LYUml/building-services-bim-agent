@@ -15,12 +15,17 @@ import ifcopenshell.validate
 import numpy as np
 
 from .source_refs import file_hash as digest
-from .duct_fitting_chain import shape_hash, properties
+from . import shape_evidence
 from .engine import ProjectError
 from .module_contract import read_json
 from .route_model import endpoint_frames
 from .workspace import allowed
 from .runtime_evidence import inherited_inputs_current
+
+
+_native = shape_evidence.ProductEvidence(ifcopenshell.entity_instance, element.get_psets)
+shape_hash = _native.shape_hash
+properties = _native.properties
 
 
 def snapshot(model):
@@ -164,7 +169,7 @@ def run(producer, out):
     for dataset in (report['inputs'],native['inputs'],bound['inputs']):
         if any(not allowed(Path(name)) for name in dataset):raise ProjectError('Source route dataset outside selected workspace')
     if not inherited_inputs_current(inputs):raise ProjectError('Source route input, method or artifact changed')
-    methods = {str(Path(p).resolve()): digest(Path(p)) for p in (__file__, inherited_inputs_current.__code__.co_filename, shape_hash.__code__.co_filename, endpoint_frames.__code__.co_filename)}
+    methods = {str(Path(p).resolve()): digest(Path(p)) for p in (__file__, inherited_inputs_current.__code__.co_filename, shape_evidence.__file__, endpoint_frames.__code__.co_filename)}
     source = sources[0]; route = selected/'bound/bim/model.ifc'
     settings_paths = [Path(p) for p in native['inputs'] if isinstance(read_json(Path(p)), dict) and 'plane_frame' in read_json(Path(p))]
     if len(settings_paths) != 1:

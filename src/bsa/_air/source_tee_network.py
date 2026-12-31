@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import numpy as np
 from . import source_tee_candidates as candidates, duct_elbow_backbone as backbone
-from . import rectangular_geometry as straight, bim, duct_fitting_chain as chain
+from . import rectangular_geometry as straight, bim, shape_evidence
 from .rectangular_tee_transitions import relative_placement
 from .source_refs import file_hash as digest
 from .workspace import allowed
@@ -52,13 +52,15 @@ def snapshot(paths):
     import ifcopenshell
     import ifcopenshell.util.placement as placement
     import ifcopenshell.util.system as system
+    from ifcopenshell.util.element import get_psets
+    evidence=shape_evidence.ProductEvidence(ifcopenshell.entity_instance, get_psets)
     objects={}; ports={}; links=set(); libraries=[]
     for path in paths:
         file=ifcopenshell.open(str(path)); libraries.append(file)
         for obj in file.by_type('IfcDistributionElement'):
             if obj.GlobalId in objects: raise ValueError('Duplicate source body identity')
-            objects[obj.GlobalId]=dict(name=obj.Name,ifc_class=obj.is_a(),shape=chain.shape_hash(obj),
-                properties=chain.properties(obj),frame=placement.get_local_placement(obj.ObjectPlacement).tolist())
+            objects[obj.GlobalId]=dict(name=obj.Name,ifc_class=obj.is_a(),shape=evidence.shape_hash(obj),
+                properties=evidence.properties(obj),frame=placement.get_local_placement(obj.ObjectPlacement).tolist())
             for p in system.get_ports(obj):
                 if p.GlobalId in ports: raise ValueError('Duplicate source port identity')
                 ports[p.GlobalId]=dict(owner=obj.GlobalId,name=p.Name,direction=p.FlowDirection,
@@ -144,7 +146,7 @@ def merge(paths,target,interfaces,rows):
 
 
 def methods():
-    return [Path(__file__),Path(chain.__file__)]
+    return [Path(__file__),Path(shape_evidence.__file__)]
 
 
 def prepare(source,folder):

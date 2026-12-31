@@ -7,7 +7,7 @@ import numpy as np
 import ezdxf
 from . import source_network_drawing as drawing,source_network_analysis as analysis,ifc_native as native
 from . import cad_overlay,cad_sheet,cad_intake,native_cad
-from . import circular_geometry
+from . import circular_geometry,mesh_projection
 from .source_refs import file_hash as digest
 from .workspace import allowed
 
@@ -57,7 +57,7 @@ def compose(folder,scale=None):
 
 
 def methods():
-    return [Path(m.__file__).resolve() for m in (drawing,analysis,native,cad_overlay,cad_sheet,cad_intake,native_cad,circular_geometry)]+[Path(__file__).resolve()]
+    return [Path(m.__file__).resolve() for m in (analysis,native,cad_overlay,cad_sheet,cad_intake,native_cad,circular_geometry)]+[Path(__file__).resolve(),*drawing.methods()]
 
 
 def audit_projection(folder,source):
@@ -78,10 +78,10 @@ def audit_projection(folder,source):
     settings=ifcopenshell.geom.settings();settings.set(settings.USE_WORLD_COORDS,True);configure(settings)
     for obj in objects:
         shape=ifcopenshell.geom.create_shape(settings,obj)
-        expected=union_all(drawing.project(np.array(shape.geometry.verts).reshape(-1,3),np.array(shape.geometry.faces).reshape(-1,3)))
+        expected=union_all(mesh_projection.project(np.array(shape.geometry.verts).reshape(-1,3),np.array(shape.geometry.faces).reshape(-1,3)))
         actual=Polygon()
         for ring in groups[obj.GlobalId]:actual=actual.symmetric_difference(ring)
-        g=drawing.GRID_M
+        g=mesh_projection.GRID_M
         if actual.is_empty or not actual.is_valid or not actual.buffer(2*g).covers(expected) or not expected.buffer(2*g).covers(actual) or abs(actual.area-expected.area)>2*expected.length*g+4*g*g:
             raise ValueError('Saved projected contours differ from original native material')
     if data['original_requirement_ids']!=case['original_requirement_ids']:

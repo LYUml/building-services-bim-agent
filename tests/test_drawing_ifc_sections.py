@@ -26,12 +26,28 @@ class IFCSectionDrawingTests(unittest.TestCase):
     def save(self,spec=None):self.project.write_text(json.dumps(spec or self.spec))
 
     def test_native_sections_port_dimensions_and_tamper_rejection(self):
+        from bsa import drawing_access, module_source
+
         self.save();layout,source=sections.compose(self.project)
+        files=drawing_access.workflow_inputs(self.project)
+        for name in ('shape_evidence.py','mesh_projection.py'):
+            self.assertIn(module_source(name),files)
+            self.assertEqual(source['methods'][name],digest(module_source(name)))
+        for name in ('duct_fitting_chain.py','source_network_drawing.py'):
+            self.assertNotIn(module_source(name),files)
         dim=next(e for e in layout['views'][0]['entities'] if e['kind']=='dimension')
         self.assertAlmostEqual(dim['p2'][0]-dim['p1'][0],.5732050807568877)
         self.assertGreater(sum(source['coverage']['side'].values()),0)
         result=sections.run(self.project,self.root/'drawing');self.assertFalse(result['native_reopen_pass'])
         self.assertTrue(sections.verify(self.project,self.root/'drawing')['integrity_pass'])
+        record_path=self.root/'drawing/section-result.json'
+        original=record_path.read_bytes()
+        for name in ('shape_evidence.py','mesh_projection.py'):
+            record=json.loads(original)
+            record['source']['methods'][name]='0'*64
+            record_path.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError,'methods changed'):sections.verify(self.project,self.root/'drawing')
+        record_path.write_bytes(original)
         p=self.root/'drawing/resolved-layout.json';data=json.loads(p.read_text());data['views'][0]['entities'][0]['start'][0]+=.01;p.write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError,'geometry changed'):sections.verify(self.project,self.root/'drawing')
 
@@ -57,6 +73,34 @@ class IFCSectionDrawingTests(unittest.TestCase):
         self.assertEqual(before,after['views'][0]['entities'])
         view['kind']='unknown';self.save(s)
         with self.assertRaises(ValueError):sections.compose(self.project)
+
+    def test_projection_review_and_failures_identify_the_source_product(self):
+        from unittest.mock import patch
+        from shapely import union_all
+        from shapely.affinity import translate
+
+        view = self.spec['views'][0]
+        view.update(kind='projection', port_dimensions=[])
+        self.save()
+        guid = view['guids'][0]
+
+        def displaced_cleanup(pieces, **options):
+            merged = union_all(pieces, **options)
+            return translate(merged, xoff=.1) if 'grid_size' in options else merged
+
+        with patch('shapely.union_all', side_effect=displaced_cleanup):
+            _, record = sections.compose(self.project)
+        self.assertEqual(record['raw_projection_products'], [dict(view='side', guid=guid)])
+        review, = record['projection_review_records']
+        self.assertEqual((review['view'], review['guid']), ('side', guid))
+        self.assertEqual(review['items'][-1]['kind'], 'raw_retained')
+        self.assertFalse(record['design_accepted'])
+
+        failure = ValueError('Invalid source face')
+        with patch.object(sections, 'project_mesh', side_effect=failure), self.assertRaises(ValueError) as err:
+            sections.compose(self.project)
+        self.assertEqual(str(err.exception), f'IFC projection failed for {guid}: {failure}')
+        self.assertIs(err.exception.__cause__, failure)
 
 
     def test_repeated_native_geometry_cache_preserves_rotated_world_projection(self):
@@ -96,14 +140,15 @@ class IFCSectionDrawingTests(unittest.TestCase):
         from bsa.source_network_drawing import project
         raw=Polygon([(0,0),(1,0),(0,1)]);bad=translate(raw,xoff=.1)
         args=([[0,0,0],[1,0,0],[0,1,0]],[[0,1,2]])
-        with patch('bsa.source_network_drawing.union_all',side_effect=[raw,bad]):
+        with patch('shapely.union_all',side_effect=[raw,bad]):
             with self.assertRaisesRegex(ValueError,'cleanup exceeds'):project(*args)
-        with patch('bsa.source_network_drawing.union_all',side_effect=[raw,bad]):
+        with patch('shapely.union_all',side_effect=[raw,bad]):
             with self.assertRaisesRegex(ValueError,'review record'):project(*args,retain_raw_on_cleanup_failure=True)
         review=[]
-        with patch('bsa.source_network_drawing.union_all',side_effect=[raw,bad]):
+        with patch('shapely.union_all',side_effect=[raw,bad]):
             result=project(*args,retain_raw_on_cleanup_failure=True,review=review)
-        self.assertTrue(result[0].equals(raw));self.assertTrue(review)
+        self.assertTrue(result[0].equals(raw))
+        self.assertEqual(review,[dict(kind='raw_retained',reason='Cleanup failed original displacement/area bound')])
 
 
     def test_identical_representations_with_inverse_opening_do_not_share_mesh(self):

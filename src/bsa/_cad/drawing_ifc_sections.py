@@ -7,7 +7,8 @@ from pathlib import Path
 
 from . import drawing_document as drawing, drawing_layout, workspace
 from .source_refs import file_hash as digest
-from .duct_fitting_chain import shape_hash,value
+from .shape_evidence import ShapeEvidence
+from .mesh_projection import project as project_mesh
 
 PINS={'ifcopenshell':'0.8.5','trimesh':'5.2.0','numpy':'2.5.4'}
 
@@ -24,7 +25,7 @@ def frame_matrix(value):
 
 def methods():
     return {name:digest(module_source(name)) for name in
-            ('drawing_ifc_sections.py','circular_geometry.py','drawing_layout.py','source_network_drawing.py','duct_fitting_chain.py')}
+            ('drawing_ifc_sections.py','circular_geometry.py','drawing_layout.py','mesh_projection.py','shape_evidence.py')}
 
 
 def compose(project):
@@ -34,6 +35,7 @@ def compose(project):
     from ifcopenshell.util.placement import get_local_placement
     from ifcopenshell.util.shape import get_shape_matrix
     from .circular_geometry import configure
+    evidence=ShapeEvidence(ifcopenshell.entity_instance)
     project=Path(project).resolve()
     if not workspace.allowed(project):raise ValueError('Host project workspace required')
     spec=json.loads(project.read_text(encoding='utf-8-sig'))
@@ -72,7 +74,6 @@ def compose(project):
         names.add(name)
         kinds[name]=kind
         if kind=='projection':
-            from .source_network_drawing import project as project_mesh
             if metadata.version('shapely')!='2.2.0':raise ValueError('Pinned Shapely2.2.0 required')
             runtimes['shapely']='2.2.0'
         if not isinstance(view['guids'],list) or not view['guids'] or len(set(view['guids']))!=len(view['guids']):raise ValueError('Unique nonempty product GUIDs required')
@@ -85,8 +86,8 @@ def compose(project):
             if not obj.is_a('IfcProduct') or not obj.Representation:raise ValueError('Represented IFC product required')
             # Cache only exact forward geometry within this immutable model/run.
             # Openings are inverse geometry and must never share this cache.
-            contexts=tuple(json.dumps(value(r.ContextOfItems),separators=(',',':')) for r in obj.Representation.Representations)
-            cache_key=(shape_hash(obj),contexts) if not getattr(obj,'HasOpenings',()) else ('uncached',guid)
+            contexts=tuple(json.dumps(evidence.value(r.ContextOfItems),separators=(',',':')) for r in obj.Representation.Representations)
+            cache_key=(evidence.shape_hash(obj),contexts) if not getattr(obj,'HasOpenings',()) else ('uncached',guid)
             if cache_key not in native_mesh_cache:
                 shape=ifcopenshell.geom.create_shape(settings,obj);mesh=shape.geometry
                 if not np.allclose(get_shape_matrix(shape),get_local_placement(obj.ObjectPlacement),atol=1e-10,rtol=0):raise ValueError('Native shape placement differs from supported local placement')

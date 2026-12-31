@@ -1,7 +1,6 @@
 """Merge a fresh source-bound span and its endpoint fittings into one directed IFC tree."""
 import argparse
 from collections import Counter
-import hashlib
 import itertools
 import json
 import math
@@ -19,7 +18,7 @@ import ifcopenshell.validate
 import manifold3d as m
 import numpy as np
 
-from . import duct_fitting_span as span_tool
+from . import duct_fitting_span as span_tool, shape_evidence
 from .source_refs import file_hash as digest
 from .solid_clash import from_mesh
 from .cad_ifc import mesh_properties
@@ -30,6 +29,15 @@ ROOT = Path(__file__).resolve().parents[3]
 KEY = 'SOURCE-BOUND-DUCT-CHAIN'
 FRAME_TOLERANCE = 1e-9
 
+_native = shape_evidence.ProductEvidence(ifcopenshell.entity_instance, element.get_psets)
+value = _native.value
+shape_hash = _native.shape_hash
+properties = _native.properties
+
+
+def methods():
+    return (Path(__file__), Path(shape_evidence.__file__))
+
 
 def source_files(project):
     """Discover the actual immutable source chain for unified-workflow pinning."""
@@ -38,7 +46,7 @@ def source_files(project):
     project, _, plan, workflow, ends = span_tool.prepare(project)
     if not verify(workflow)['integrity_pass']: raise ValueError('Source native workflow changed')
     report = json.loads((workflow/'workflow.json').read_text(encoding='utf-8'))
-    files = {project, plan, workflow/'workflow.json'}
+    files = {project, plan, workflow/'workflow.json', *methods()}
     files.update(Path(p).resolve() for section in ('inputs', 'runtime_inputs') for p in report.get(section, {}))
     for name in report['artifact_hashes']:
         path = (workflow/name).resolve()
@@ -55,45 +63,6 @@ def source_files(project):
         files.update(Path(p).resolve() for p in bundle['inputs'])
     if any(not p.is_file() for p in files): raise ValueError('Complete source chain files required')
     return files
-
-
-def value(item):
-    """Forward native geometry attributes, with no STEP entity identifiers."""
-    if isinstance(item, (tuple, list)):
-        return [value(child) for child in item]
-    cache = {}
-
-    def forward(node):
-        if isinstance(node, ifcopenshell.entity_instance):
-            # Keep cache keys local to this traversal. IDs never enter the encoding.
-            key = node.id()
-            if key and key in cache:
-                return cache[key]
-            attributes = []
-            for index in range(len(node)):
-                name = node.attribute_name(index)
-                if name != 'ContextOfItems':
-                    attributes.append((name, forward(node[index])))
-            result = [node.is_a(), attributes]
-            if key:
-                cache[key] = result
-            return result
-        if isinstance(node, (tuple, list)):
-            return [forward(child) for child in node]
-        return node
-
-    try:
-        return forward(item)
-    finally:
-        cache.clear()
-
-
-def shape_hash(obj):
-    return hashlib.sha256(json.dumps(value(obj.Representation), ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
-
-
-def properties(obj):
-    return {name: {k: v for k, v in props.items() if k != 'id'} for name, props in element.get_psets(obj).items()}
 
 
 def native_port_frames(obj):
@@ -271,7 +240,7 @@ def run(project, out):
     project, data, plan, workflow, ends = span_tool.prepare(project); out = Path(out).resolve()
     protected = [project, plan]+[e[k] for e in ends for k in ('project', 'binding')]
     if out.exists() or not out.is_relative_to(ROOT) or any(out == p or out in p.parents for p in protected) or any(out.is_relative_to(p) or p.is_relative_to(out) for p in [workflow]+[e['model'] for e in ends]): raise ValueError('New repository-local chain output outside immutable sources required')
-    inputs = {str(project): digest(project), str(Path(__file__)): digest(Path(__file__))}
+    inputs = {str(p): digest(p) for p in (project, *methods())}
     span = span_tool.run(project, out/'span')
     for name, sha in span['inputs'].items():
         if name in inputs and inputs[name] != sha: raise ValueError('Source context changed during span preparation')

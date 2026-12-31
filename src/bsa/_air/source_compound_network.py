@@ -102,7 +102,7 @@ def merge(sources,target,data):
     file.write(str(target));return inspect(target,expected)
 
 
-def methods():return [Path(__file__),Path(candidate.__file__),Path(previous.__file__),Path(network.__file__)]
+def methods():return [Path(__file__),Path(candidate.__file__),Path(previous.__file__),*network.methods()]
 
 
 def run(source,out):

@@ -7,7 +7,7 @@ from pathlib import Path
 import ifcopenshell
 import ifcopenshell.util.system as system
 import numpy as np
-from . import source_network_analysis as analysis,duct_fitting_data as tables
+from . import source_network_analysis as analysis,duct_fitting_data as tables,shape_evidence
 from . import duct_transition_quantities as quantities
 from . import duct_elbow_quantities as elbow_quantities
 from . import transition_straight_friction
@@ -50,7 +50,7 @@ def evaluate(directory,basis):
 def methods():
     import scipy.interpolate._rgi as rgi
     if importlib.metadata.version('scipy')!='1.18.1':raise ValueError('Pinned SciPy 1.18.1 required')
-    return [Path(__file__),Path(analysis.__file__),Path(tables.__file__),Path(quantities.__file__),Path(elbow_quantities.__file__),Path(transition_straight_friction.__file__),Path(transition_straight_friction.duct_equivalent.__file__),Path(rgi.__file__)]
+    return [Path(__file__),Path(analysis.__file__),Path(tables.__file__),Path(shape_evidence.__file__),Path(quantities.__file__),Path(elbow_quantities.__file__),Path(transition_straight_friction.__file__),Path(transition_straight_friction.duct_equivalent.__file__),Path(rgi.__file__)]
 
 
 def run(directory,basis,out):

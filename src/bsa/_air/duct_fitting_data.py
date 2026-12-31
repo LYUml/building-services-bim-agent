@@ -14,13 +14,13 @@ import ifcopenshell.util.placement as placement
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
-from . import duct_chain_analysis as analysis
-from .duct_fitting_chain import shape_hash
+from . import duct_chain_analysis as analysis, shape_evidence
 from .source_refs import file_hash as digest
 from .workspace import allowed
 from .duct_transition_quantities import QUANTITIES as TRANSITION_QUANTITIES, ANGLE_QUANTITIES
 from .duct_elbow_quantities import QUANTITIES as ELBOW_QUANTITIES
 
+shape_hash = shape_evidence.ShapeEvidence(ifcopenshell.entity_instance).shape_hash
 ROOT = Path(__file__).resolve().parents[3]
 QUANTITIES = {'outlet_to_inlet_flow_ratio', 'outlet_to_inlet_area_ratio',
     'outlet_to_inlet_width_ratio', 'outlet_to_inlet_height_ratio',
@@ -270,7 +270,7 @@ def run(project, chain_directory, basis, out):
         raise ValueError('New repository-local output outside immutable sources required')
     if importlib.metadata.version('scipy') != '1.18.1': raise ValueError('Pinned SciPy1.18.1 required')
     import scipy.interpolate._rgi as rgi
-    for p in (Path(__file__), Path(rgi.__file__)):
+    for p in (Path(__file__), Path(shape_evidence.__file__), Path(rgi.__file__)):
         pins[str(p.resolve())] = digest(p)
     case = analysis.run(project, chain_directory, out/'analysis')
     for name, sha in case['inputs'].items():

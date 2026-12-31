@@ -90,7 +90,7 @@ def merge(paths,target,data):
 
 
 def methods():
-    return [Path(__file__),Path(network.__file__),Path(candidates.__file__)]
+    return [Path(__file__),*network.methods(),Path(candidates.__file__)]
 
 
 def run(source,out):

@@ -245,7 +245,7 @@ def run(project, directory, out):
     method_file = Path(straight_friction.__code__.co_filename).resolve()
     engine_file = Path(friction_factor.__code__.co_filename).resolve()
     quantity_file = Path(transition_quantities.__code__.co_filename).resolve()
-    pins = {str(p): digest(p) for p in (project, record_path, directory/'chain.ifc', directory/'source-snapshot.json', Path(__file__), method_file, engine_file, quantity_file)}
+    pins = {str(p): digest(p) for p in (project, record_path, directory/'chain.ifc', directory/'source-snapshot.json', Path(__file__), *chain_tool.methods(), method_file, engine_file, quantity_file)}
     if pins[str(directory/'chain.ifc')] != record['ifc_sha256'] or pins[str(directory/'source-snapshot.json')] != record['snapshot_sha256']: raise ValueError('Saved chain or source snapshot changed')
     for section in ('inputs', 'component_artifacts'):
         for name, sha in record[section].items():

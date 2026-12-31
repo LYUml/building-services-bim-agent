@@ -12,12 +12,16 @@ import numpy as np
 
 from . import circular_fan,circular_fan_selection,route_join
 from .source_refs import file_hash as digest
-from .duct_fitting_chain import properties,value
+from . import shape_evidence
 from .engine import ProjectError
 from .module_contract import read_json
 from .network import GRAVITY
 from .workspace import allowed
 from .runtime_evidence import inherited_inputs_current
+
+_native = shape_evidence.ProductEvidence(ifcopenshell.entity_instance, element.get_psets)
+properties = _native.properties
+value = _native.value
 
 BODY='BSA_CalculatedAirflowScenario'
 PORT='BSA_CalculatedPortAirflowScenario'
@@ -163,7 +167,7 @@ def run(producer,out):
     protected=[source.parent]
     if 'selection' in report:protected.append(Path(report['selection']['producer']).resolve())
     if any(out==p or p in out.parents or out in p.parents for p in protected):raise ProjectError('Metadata output must remain outside immutable native/selection source folders')
-    methods={str(Path(p).resolve()):digest(Path(p)) for p in (__file__,inherited_inputs_current.__code__.co_filename,route_join.__file__,circular_fan.__file__,circular_fan_selection.__file__,properties.__code__.co_filename)}
+    methods={str(Path(p).resolve()):digest(Path(p)) for p in (__file__,inherited_inputs_current.__code__.co_filename,route_join.__file__,circular_fan.__file__,circular_fan_selection.__file__,shape_evidence.__file__)}
     records=scenario_records(report,fresh,baseline,project,digest(source),digest(producer/'fan.json'),digest(Path(report['input_roles']['curve'])))
     out.mkdir(parents=True);target=out/'Operating Airflow Study.ifc';checks,expected=annotate(source,target,records)
     if any(digest(Path(p))!=sha for p,sha in {**pins,**methods}.items()):raise ProjectError('Operating scenario source or method changed during metadata writing')
