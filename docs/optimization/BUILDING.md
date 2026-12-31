@@ -93,6 +93,17 @@ discomfort, unmet hours and limits. It then reads the circuit meters and
 recomputes the joint search. The search stores compact pressure results and
 rebuilds full flow records for every issued alternative before IFC readback.
 
+For studies with optical layouts, both modes regenerate each luminaire and
+sensor grid. They recalculate room watts from the IES input and check
+the recorded placement commands, rays, direct and total light samples,
+illuminance tables, thresholds and numerical convergence. The workflow
+checks each light's reserved box against the room, obstacles, other
+luminaires and the particular supply route. One shared annual trial can
+therefore correspond to both rejected and admitted lighting layouts.
+The linked check reads the archived files locally and never executes logged
+commands. Its illuminance results have the scope of the original room
+model. Duct shadows and glare remain outside that model.
+
 This checks consistency of the supplied records. A linked run has no
 independent copy of the original unbound template or the solver executable.
 Use the original `bsa optimize --verify` command separately to rerun the

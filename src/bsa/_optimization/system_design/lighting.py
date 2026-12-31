@@ -7,8 +7,10 @@ from bsa.service_routes import fixtures
 from . import evidence, takeoff
 
 
-class Lighting:
-    def __init__(self, files, config, radiance_bin, operation):
+class Layouts:
+    """Coordinate the same fixture boxes for native trials and recovered observations."""
+
+    def __init__(self, study, operation):
         self.settings = s = operation["lighting"]
         keys(s, ("source", "size_m", "clearance_m", "rate"), "lighting reservations")
         identifier(s["source"], "fixture size basis")
@@ -19,7 +21,7 @@ class Lighting:
         for value in size:
             number(value, "fixture allowance", positive=True)
         number(s["clearance_m"], "fixture separation", minimum=0)
-        self.study = optics.Optics(load_json(files["optics"]), config, files["ies"], radiance_bin)
+        self.study = study
         self.config = self.study.config
         self.units = optics.UNITS
         self.results = {}
@@ -34,21 +36,32 @@ class Lighting:
         for name, scenes in self.study.scenes.items():
             self.results[name] = self.study.check(name, root, verify)
             self.layouts[name] = fixtures.design(domain.grid.site, self.config, scenes, self.settings)
-        geometry = {k: dict(items=[dict(id=f["id"], centre_m=f["centre_m"]) for f in lamps], failures=errors)
-                    for k, (lamps, errors) in self.layouts.items()}
-        evidence.record(root / "lighting" / "reservations.json", geometry, verify)
+        self.reservations = {
+            k: dict(items=[dict(id=f["id"], centre_m=f["centre_m"]) for f in lamps], failures=errors)
+            for k, (lamps, errors) in self.layouts.items()
+        }
+        evidence.record(root / "lighting" / "reservations.json", self.reservations, verify)
 
-    def apply(self, choices, result):
+    def observe(self, choices, result):
         name = choices["lighting"]
         study = self.results[name]
         result["metrics"].update(study["metrics"])
         result["failures"].extend(study["failures"])
         lamps, errors = self.layouts[name]
         result["failures"].extend(errors)
-        result["bill"].append(takeoff.line("lighting-" + name, self.settings["rate"], len(lamps)))
         for uid in self.domain.layouts[choices["layout"]]["trees"]:
             if (name, uid) not in self.findings:
                 self.findings[name, uid] = fixtures.conflicts(
                     self.domain.grid, self.domain.trees[uid], lamps, self.settings["clearance_m"]
                 )
             result["failures"].extend(self.findings[name, uid])
+
+    def apply(self, choices, result):
+        self.observe(choices, result)
+        name = choices["lighting"]
+        result["bill"].append(takeoff.line("lighting-" + name, self.settings["rate"], len(self.layouts[name][0])))
+
+
+class Lighting(Layouts):
+    def __init__(self, files, config, radiance_bin, operation):
+        super().__init__(optics.Optics(load_json(files["optics"]), config, files["ies"], radiance_bin), operation)

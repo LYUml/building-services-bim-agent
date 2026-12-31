@@ -2,10 +2,11 @@
 
 from math import isclose
 
-from bsa.readback.codec import load_json
+from bsa.optimization.receipts import _same
 from bsa.system_design import takeoff, thermal_input
 from bsa.mep_design import spatial
 from bsa.mep_design.catalogue import Catalogue, Layout
+from . import lighting_records
 
 
 def _match(expected, actual, label):
@@ -30,7 +31,7 @@ def account(config, trees, cases, choices, lighting_count):
 def generate(records, saved, book, power):
     domain, op = records.domain, records.operation
     config, grid = domain.config, domain.grid
-    fixtures = load_json(records.root / "lighting/reservations.json") if "lighting" in op else {}
+    lights = lighting_records.recover(records, saved) if "lighting" in op else None
     pool = Catalogue("air", config)
     pool.levels["A"] = dict(site=records.site, routes=domain.routes)
     profiles = {}
@@ -39,23 +40,24 @@ def generate(records, saved, book, power):
             continue
         uid, choices, metrics = row["id"], row["choices"], row["metrics"]
         route = choices["layout"]
-        name = choices.get("lighting", "") if fixtures else ""
+        name = choices["lighting"] if lights else ""
         geometry = route + ("-" + name if name else "")
         trees, cases = domain.assemble(choices)
         if geometry not in pool.layouts:
             boxes = tuple(spatial.network(grid, trees, ""))
             lamps = []
-            if "lighting" in op:
-                if fixtures[name]["failures"]:
-                    raise ValueError("Admitted lighting has an unresolved conflict")
-                lamps = fixtures[name]["items"]
+            if lights:
+                lamps = lights.reservations[name]["items"]
                 boxes += tuple(spatial.lighting(lamps, op["lighting"]["size_m"]))
             pool.layouts[geometry] = Layout(grid, trees, boxes, lamps)
         lamps = pool.layouts[geometry].fixtures
-        if "lighting" in op and metrics["luminaire_count"] != len(lamps):
-            raise ValueError("Fixture count differs from annual lighting choice")
         job = records.job(row, trees, cases)
         check = account(config, trees, cases, choices, len(lamps))
+        if lights:
+            lights.observe(choices, check)
+            if check["failures"]:
+                raise ValueError(f"Admitted lighting failed at {uid}: {check['failures'][0]}")
+            _same({k: metrics[k] for k in lights.units}, lights.results[name]["metrics"], "lighting at " + uid)
         check["metrics"].update(records.index["results"][job]["metrics"])
         thermal_input.check_fan_meter(check["metrics"]["fan_design_w"], records.scheduled_hours,
                                       check["metrics"]["ventilation_fan_kwh"])

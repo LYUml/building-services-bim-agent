@@ -1,6 +1,7 @@
 """IES-backed Radiance illuminance for an explicitly sourced rectangular room."""
 import argparse
 import csv
+import io
 import json
 import math
 import os
@@ -8,6 +9,8 @@ from pathlib import Path
 import subprocess
 from .source_refs import file_hash as digest
 from .engine import ProjectError
+
+RGB_TO_LUX = "179*(0.265R+0.670G+0.065B)"
 
 
 def ies_metadata(path):
@@ -89,6 +92,78 @@ def validate(p,root):
     return set(inputs)
 
 
+def fixture_arguments(index, fixture, path):
+    prefix = f"fixture_{index:04}"
+    photometry = ["-t", "default", "-m", str(fixture["maintenance_factor"]), "-o", prefix, str(path)]
+    placement = ["-rz", str(fixture["yaw_deg"]), "-t", *map(str, fixture["position_m"]), prefix + ".rad"]
+    return photometry, placement
+
+
+def trace_arguments(settings):
+    for name, bounces, divisions in (
+        ("direct", 0, settings["ambient_divisions"]),
+        ("initial", settings["ambient_bounces"], settings["ambient_divisions"]),
+        ("total", settings["verification_bounces"], settings["verification_divisions"]),
+    ):
+        yield name, ["-I+", "-h-", "-u-", "-ab", str(bounces), "-ad", str(divisions),
+                     "-aa", "0.1", "-ar", "64", "-dj", "0", "-dt", "0", "-dc", "1", "scene.oct"]
+
+
+def sensor_points(project):
+    """The exact ordered horizontal rays supplied to all three passes."""
+    return "".join(" ".join(map(str, row["position_m"])) + " 0 0 1\n"
+                   for row in project["sensors"]).encode()
+
+
+def _lux(raw, count):
+    try:
+        values = [list(map(float, line.split())) for line in raw.decode().splitlines() if line.strip()]
+    except ValueError as exc:
+        raise ProjectError("invalid Radiance sensor results") from exc
+    if (len(values) != count or not count
+            or any(len(v) != 3 or any(not math.isfinite(x) or x < 0 for x in v) for v in values)):
+        raise ProjectError("invalid Radiance sensor results")
+    lux = [179 * (0.265 * r + 0.670 * g + 0.065 * b) for r, g, b in values]
+    if not all(map(math.isfinite, lux)):
+        raise ProjectError("nonfinite Radiance illuminance")
+    return lux
+
+
+def observations(project, samples):
+    """Reduce native RGB rows for a validated scene using its original point order and limits."""
+    settings, targets, sensors = project["simulation"], project["targets"], project["sensors"]
+    if samples.keys() != {"direct", "initial", "total"}:
+        raise ProjectError("expected all three Radiance passes")
+    direct, initial, total = (_lux(samples[name], len(sensors)) for name in ("direct", "initial", "total"))
+    average = sum(total) / len(total)
+    if not math.isfinite(average):
+        raise ProjectError("nonfinite Radiance average")
+    minimum = min(total)
+    uniformity = minimum / average if average else 0
+    stability = max(abs(a - b) / max(abs(a), abs(b), 1.) for a, b in zip(initial, total, strict=True))
+    checks = dict(average=average >= targets["average_lux"], minimum=minimum >= targets["minimum_lux"],
+                  uniformity=uniformity >= targets["minimum_over_average"],
+                  numerical_stability=stability <= settings["relative_tolerance"])
+    records = [dict(id=s["id"], x_m=s["position_m"][0], y_m=s["position_m"][1], z_m=s["position_m"][2],
+                    direct_lux=d, total_lux=value) for s, d, value in zip(sensors, direct, total, strict=True)]
+    return dict(sensors=records, average_lux=average, minimum_lux=minimum, maximum_lux=max(total),
+                minimum_over_average=uniformity,
+                numerical_stability=dict(maximum_relative_change=stability, tolerance=settings["relative_tolerance"],
+                                         denominator_floor_lux=1, initial_bounces=settings["ambient_bounces"],
+                                         verification_bounces=settings["verification_bounces"],
+                                         initial_divisions=settings["ambient_divisions"],
+                                         verification_divisions=settings["verification_divisions"]),
+                checks=checks)
+
+
+def sensor_table(records):
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=list(records[0]))
+    writer.writeheader()
+    writer.writerows(records)
+    return stream.getvalue().encode("utf-8")
+
+
 def run(project,out,bin_dir):
     project,out,bin_dir=project.resolve(),out.resolve(),bin_dir.resolve()
     p=json.loads(project.read_text(encoding='utf-8-sig'));inputs=validate(p,project.parent);inputs.add(project)
@@ -115,11 +190,11 @@ def run(project,out,bin_dir):
         return proc.stdout
     scene=[];photometry={}
     for i,fixture in enumerate(p['luminaires']):
-        prefix=f'fixture_{i:04}';path=project.parent/fixture['ies']
+        path=project.parent/fixture['ies']
         photometry[fixture['id']]=ies_metadata(path)
-        call('ies2rad',['-t','default','-m',str(fixture['maintenance_factor']),'-o',prefix,str(path)])
-        x,y,z=fixture['position_m']
-        scene.append(call('xform',['-rz',str(fixture['yaw_deg']),'-t',str(x),str(y),str(z),prefix+'.rad']).decode())
+        photometric,placement=fixture_arguments(i,fixture,path)
+        call('ies2rad',photometric)
+        scene.append(call('xform',placement).decode())
     def polygon(name,material,points):
         return f'{material} polygon {name}\n0\n0\n{len(points)*3} '+' '.join(str(c) for pt in points for c in pt)+'\n'
     room=p['room'];w,d,h=room['size_m']
@@ -135,31 +210,21 @@ def run(project,out,bin_dir):
         scene.append(polygon(name,material,pts))
     (out/'scene.rad').write_text('\n'.join(scene),encoding='utf-8')
     (out/'scene.oct').write_bytes(call('oconv',['scene.rad']))
-    points=('\n'.join(' '.join(map(str,s['position_m']))+' 0 0 1' for s in p['sensors'])+'\n').encode()
+    points=sensor_points(p)
     (out/'sensors.pts').write_bytes(points)
     settings=p['simulation'];results={}
-    for name,bounces,divisions in (('direct',0,settings['ambient_divisions']),('initial',settings['ambient_bounces'],settings['ambient_divisions']),('total',settings['verification_bounces'],settings['verification_divisions'])):
-        raw=call('rtrace',['-I+','-h-','-u-','-ab',str(bounces),'-ad',str(divisions),'-aa','0.1','-ar','64','-dj','0','-dt','0','-dc','1','scene.oct'],points)
+    for name,args in trace_arguments(settings):
+        raw=call('rtrace',args,points)
         (out/(name+'-rgb.txt')).write_bytes(raw)
-        values=[list(map(float,line.split())) for line in raw.decode().splitlines() if line.strip()]
-        if len(values)!=len(p['sensors']) or any(len(v)!=3 or any(not math.isfinite(x) or x<0 for x in v) for v in values):raise ProjectError('invalid Radiance sensor results')
-        results[name]=[179*(0.265*r+0.670*g+0.065*b) for r,g,b in values]
-    lux=results['total'];average=sum(lux)/len(lux);minimum=min(lux);uniformity=minimum/average if average else 0
-    stability=max(abs(a-b)/max(abs(a),abs(b),1.) for a,b in zip(results['initial'],results['total']))
-    targets=p['targets'];checks=dict(average=average>=targets['average_lux'],minimum=minimum>=targets['minimum_lux'],uniformity=uniformity>=targets['minimum_over_average'],numerical_stability=stability<=settings['relative_tolerance'])
-    records=[dict(id=s['id'],x_m=s['position_m'][0],y_m=s['position_m'][1],z_m=s['position_m'][2],direct_lux=results['direct'][i],total_lux=lux[i]) for i,s in enumerate(p['sensors'])]
-    with (out/'illuminance.csv').open('w',newline='',encoding='utf-8') as f:
-        writer=csv.DictWriter(f,fieldnames=list(records[0]));writer.writeheader();writer.writerows(records)
+        results[name]=raw
+    measured=observations(p,results)
+    (out/'illuminance.csv').write_bytes(sensor_table(measured['sensors']))
     unchanged=all(digest(Path(path))==sha for path,sha in before.items())
-    result=dict(inputs=before,inputs_unchanged=unchanged,photometry=photometry,sensors=records,
-        average_lux=average,minimum_lux=minimum,maximum_lux=max(lux),minimum_over_average=uniformity,
-        numerical_stability=dict(maximum_relative_change=stability,tolerance=settings['relative_tolerance'],denominator_floor_lux=1,
-                                initial_bounces=settings['ambient_bounces'],verification_bounces=settings['verification_bounces'],
-                                initial_divisions=settings['ambient_divisions'],verification_divisions=settings['verification_divisions']),
-        checks=checks,calculated_checks_pass=unchanged and all(checks.values()),design_accepted=False,
+    result=dict(inputs=before,inputs_unchanged=unchanged,photometry=photometry,**measured,
+        calculated_checks_pass=unchanged and all(measured['checks'].values()),design_accepted=False,
         engine_version=call('rtrace',['-version']).decode(errors='replace'),executable_sha256={k:digest(v) for k,v in executables.items()},
         support_cal_sha256={f.name:digest(f) for f in (bin_dir.parent/'lib').glob('*.cal')},
-        rgb_to_lux='179*(0.265R+0.670G+0.065B)',
+        rgb_to_lux=RGB_TO_LUX,
         scope='Neutral-spectrum downlights in a closed rectangular diffuse room; maintained electric-light point illuminance at supplied sensor locations; arithmetic point mean, not an area-weighted regulatory average',
         pending=['manufacturer photometry and maintenance evidence','grid coverage and convergence review','furniture/obstruction and actual room geometry','glare/daylight/emergency lighting and code acceptance'])
     result['artifacts']={f.name:digest(f) for f in out.iterdir() if f.is_file()}

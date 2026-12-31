@@ -131,6 +131,17 @@ class Optics:
 
         with ThreadPoolExecutor(max_workers=3) as pool:
             reports = list(pool.map(room, enumerate(self.scenes[key], 1)))
+        result = self.summary(key, reports)
+        if verify:
+            if load_json(folder / "summary.json") != result:
+                raise ValueError("Lighting summary differs from Radiance replay")
+        else:
+            dump_json(folder / "summary.json", result)
+        self.cache[cache_key] = result
+        return result
+
+    def summary(self, key, reports):
+        """Combine room observations without averaging away a local failure."""
         failures = []
         for scene, report in zip(self.scenes[key], reports, strict=True):
             failures.extend(f"{scene['name']}: lighting {k}" for k, ok in report["checks"].items() if not ok)
@@ -145,10 +156,4 @@ class Optics:
         density = self.config["options"]["lighting"][key]
         if isinstance(density, dict):
             result["zone_density_w_m2"] = density
-        if verify:
-            if load_json(folder / "summary.json") != result:
-                raise ValueError("Lighting summary differs from Radiance replay")
-        else:
-            dump_json(folder / "summary.json", result)
-        self.cache[cache_key] = result
         return result
