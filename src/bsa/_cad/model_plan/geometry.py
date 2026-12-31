@@ -1,6 +1,6 @@
 """Plan view of measured boundaries, paths and point symbols. No inferred fittings."""
 
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon, box
 
 from ..room_label import polylabel
 from ..sheet_templates import printable
@@ -37,13 +37,23 @@ def _rooms(sheet, model, obstacles, issues):
     return labels
 
 
-def _dimension(sheet):
+def _dimension(sheet, obstacles):
+    """Reserve the printed dimension chain before placing tags and their leaders."""
     x0, y0, x1, y1 = sheet.frame.bounds
-    a, b = sheet.frame.paper((x0, y0)), sheet.frame.paper((x1, y1))
-    if b[0] - a[0] >= 26:
-        sheet.dim((a[0], b[1]), b, 10)
-    if b[1] - a[1] >= 26:
-        sheet.dim(a, (a[0], b[1]), 10)
+    left, bottom = sheet.frame.paper((x0, y0))
+    right, top = sheet.frame.paper((x1, y1))
+    # The chain projects 1.4 mm past each end. Its text baseline sits
+    # 1.35 mm above the line and the caps are 2.35 mm high.
+    if right - left >= 26:
+        sheet.dim((left, top), (right, top), 10)
+        obstacles.append(box(left - 2, top + 8.5, right + 2, top + 14.5))
+        for x in (left, right):
+            obstacles.append(LineString([(x, top + 0.8), (x, top + 11.5)]).buffer(0.3))
+    if top - bottom >= 26:
+        sheet.dim((left, bottom), (left, top), 10)
+        obstacles.append(box(left - 14.5, bottom - 2, left - 8.5, top + 2))
+        for y in (bottom, top):
+            obstacles.append(LineString([(left - 0.8, y), (left - 11.5, y)]).buffer(0.3))
 
 
 def draw(sheet, model, schedule):
@@ -67,7 +77,7 @@ def draw(sheet, model, schedule):
         from .architecture import draw_floor
 
         draw_floor(sheet, schedule, obstacles, issues)
-    _dimension(sheet)
+    _dimension(sheet, obstacles)
     for item in sorted(model.elements, key=lambda e: e.uid):
         if item.role in ("duct", "flex_duct"):
             draw_run(sheet, item, obstacles, issues, sections, entries)
@@ -85,8 +95,6 @@ def draw(sheet, model, schedule):
     if schedule.get("room_circuits"):
         # Each equipment and terminal number is keyed to its own enlarged view.
         markers = []
-        from shapely.geometry import box
-
         obstacles.append(box(231, 96, 327, 272))
     schedule.update(issues=issues, runs=entries)
     return dict(obstacles=obstacles, markers=markers, sections=sections, rooms=rooms)

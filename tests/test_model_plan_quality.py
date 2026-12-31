@@ -1,6 +1,7 @@
 """Trace published duct callouts back to the branch, not the drawing order."""
 
 import csv
+from math import dist
 
 import ezdxf
 import pytest
@@ -80,6 +81,51 @@ def test_standalone_plan_uses_only_distinct_printable_duct_marks(project):
     labels = {r["uid"]: r["text"] for r in load_json(other / "schedule.json")["labels"]}
     assert labels["north"] == "SAD  D200\nCL Z 2.600 m"
     assert labels["south"].startswith("SHARED  SAD  D200")
+
+
+@pytest.mark.parametrize("rotate", [False, True])
+def test_run_on_outer_extent_leaves_the_dimension_chain_clear(project, rotate):
+    # Remove the room and northern branch. The trunk now sets the top
+    # extent, or the left one when the remaining services turn 90 degrees.
+    model = load_json(MODEL)
+    model["spaces"] = []
+    omitted = {"split", "north", "terminal-north"}
+    model["elements"] = [e for e in model["elements"] if e["uid"] not in omitted]
+
+    def turn(point):
+        x, y, z = point
+        return [-y, x, z]
+
+    for item in model["elements"]:
+        if rotate:
+            if "axis_m" in item:
+                item["axis_m"] = [turn(p) for p in item["axis_m"]]
+            if "origin_m" in item:
+                item["origin_m"] = turn(item["origin_m"])
+        for port in item["ports"]:
+            if any(peer[0] == "split" for peer in port["peers"]):
+                port.update(connected=False, peers=[])
+            if rotate:
+                for key in ("origin_m", "normal"):
+                    port[key] = turn(port[key])
+    source = project.parent / "outer.json"
+    dump_json(source, model)
+    options = dict(adapter="exchange", frame="office-local", details=True)
+    plan_review.run(source, project, **options)
+    assert plan_review.verify(source, project, **options)["replayed"]
+    schedule = load_json(project / "schedule.json")
+    tag = next(r for r in schedule["labels"] if r["uid"] == "trunk")
+    assert "D300" in tag["text"] and "CL Z 2.600 m" in tag["text"]
+    spec = load_json(project / "plan.json")
+    dims = [row for row in spec["entities"] if row["kind"] == "dimension"]
+    assert sorted(dist(d["p1"], d["p2"]) for d in dims) == pytest.approx([2000, 3400])
+    # The callout moves to the clear side. The dimension and duct stay put.
+    leader = next(e for e in spec["entities"] if e["source"] == "trunk" and e["kind"] == "line"
+                  and e["layer"] == "M-LEADER")
+    if rotate:
+        assert leader["end"][0] > leader["start"][0]
+    else:
+        assert leader["end"][1] < leader["start"][1]
 
 
 @pytest.mark.parametrize(
