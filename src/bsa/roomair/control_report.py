@@ -1,5 +1,8 @@
 """Review the setpoint decision in the reopened schedule and performance report."""
 
+from .control_checks import MODES
+from .radiant_trials import air_trials
+
 TITLE = "Heating setpoint decision"
 HEADER = "Proposed heating setpoints    /    Confirm thermostat resolution"
 START_HEADER = "Heating settings    /    Occupied above, preheat below    /    Local time    /    Confirm controls"
@@ -72,10 +75,10 @@ def trial_fields(study, i):
     return [
         name,
         heat,
-        *[f"{data[k]['total_kwh']:.2f}" for k in ("base", "near_rating")],
+        *[f"{data[k]['total_kwh']:.2f}" for k in MODES],
         *[
             f"{data[k]['total_kwh'] - first[k]['total_kwh']:+.2f}"
-            for k in ("base", "near_rating")
+            for k in MODES
         ],
         reason,
     ]
@@ -92,7 +95,7 @@ def zone_fields(study, k):
         str(end["hours"]),
         *[
             str(c[m]["rooms"][k]["sensitivity"])
-            for m in ("base", "near_rating")
+            for m in MODES
             for c in (before, after)
         ],
         f"{end['unmet_h']:.2f}",
@@ -105,7 +108,7 @@ def pages(study, b, page, row, txt, ink, rust):
     pressure_report.pages(study, page, row, txt, ink, rust)
     radiant_report.pages(study, page, row, txt, ink, rust)
     shift_report.pages(study, page, row, txt, ink, rust)
-    air = radiant_report.air_trials(study)
+    air = air_trials(study)
     initial = study["attempts"][0]["cases"]["base"]
     rooms = sorted(initial["rooms"])
     for start in range(0, len(rooms), 6):
@@ -216,7 +219,7 @@ def verify_report(text, study):
     pressure_report.verify(text, study)
     radiant_report.verify(text, study)
     shift_report.verify(text, study)
-    air = radiant_report.air_trials(study)
+    air = air_trials(study)
     zoned_control.verify_report(text, air)
     from . import preheat
 

@@ -313,3 +313,27 @@ def test_external_checker_recalculates_rating(monkeypatch):
     wrong["full_flow_w"] = 1000
     with pytest.raises(ValueError, match="full_flow_w"):
         check_emitter.rating(cfg, opt, 55, 23, 1029.44, wrong)
+
+
+def test_rating_rows_stay_in_room_order_on_their_original_pages():
+    _, points = screen(spec())
+    data = dict(
+        policy=spec(),
+        sizing=[dict(zone=f"Z{i:03d}", option=0, points=points) for i in range(1, 10)],
+    )
+    body = []
+    emitter_report.pages(
+        data,
+        lambda title, sub: body.append(title),
+        lambda y, cols, values, *args: body.append(" ".join(values)),
+        lambda *args: None,
+        0,
+        1,
+    )
+    assert body.count(emitter_report.RATING) == 2
+    emitter_report.verify(" ".join(body), data)
+    for other in (3, -1):
+        edited = body[:]
+        edited[2], edited[other] = edited[other], edited[2]
+        with pytest.raises(ValueError, match="Stale"):
+            emitter_report.verify(" ".join(edited), data)

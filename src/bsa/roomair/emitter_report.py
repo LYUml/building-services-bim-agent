@@ -1,5 +1,11 @@
 """Report the provisional emitter rating separately from simulated heat delivery."""
 
+import re
+
+from .case_report import RATING_CASES
+from .radiant_trials import comparisons
+
+ROWS = 14
 RATING = "Water emitter at the room condition"
 OUTPUT = "Water heat at operating conditions"
 LIMIT = "Thermal output only. Keep the heat pump. Product duty, pressure loss, pipe routes and physical connections still require verification."
@@ -26,10 +32,8 @@ def sizing(data):
 
 
 def observations(data):
-    from .radiant_report import comparisons
-
     for trial in comparisons(data):
-        for mode, label in (("base", "Primary"), ("near_rating", "Rating")):
+        for mode, label in RATING_CASES:
             q = trial["results"][mode].get("output")
             if q is None:
                 continue
@@ -107,22 +111,35 @@ def tables(data):
     )
 
 
-def pages(data, page, row, txt, ink, rust):
+def _sheets(data):
     for title, items, subtitle, cols, headers, notes in tables(data):
-        for start in range(0, len(items), 14):
-            page(title, subtitle)
-            row(129, cols, headers, True)
-            for i, v in enumerate(items[start : start + 14]):
-                row(154 + 19 * i, cols, v)
-            for i, t in enumerate(notes):
-                txt(37, 444 + i * 23, t, 10, ink)
-            txt(37, 523, LIMIT, 10, rust, True)
+        for start in range(0, len(items), ROWS):
+            yield title, items[start : start + ROWS], subtitle, cols, headers, notes
+
+
+def pages(data, page, row, txt, ink, rust):
+    for title, lines, subtitle, cols, headers, notes in _sheets(data):
+        page(title, subtitle)
+        row(129, cols, headers, True)
+        for i, v in enumerate(lines):
+            row(154 + 19 * i, cols, v)
+        for i, t in enumerate(notes):
+            txt(37, 444 + i * 23, t, 10, ink)
+        txt(37, 523, LIMIT, 10, rust, True)
 
 
 def verify(body, data):
-    for title, items, _, _, _, _ in tables(data):
-        if body.count(title) != (len(items) + 13) // 14:
-            raise ValueError("Missing water output page")
-        for fields in items:
-            if body.count(" ".join(fields)) != 1:
+    """Bind rows to their own page and room, including repeated table headings."""
+    parts = re.split(f"({re.escape(RATING)}|{re.escape(OUTPUT)})", " ".join(body.split()))
+    sheets = list(_sheets(data))
+    if parts[1::2] != [title for title, *_ in sheets]:
+        raise ValueError("Missing or misordered water output page")
+    for (_, lines, *_), block in zip(sheets, parts[2::2], strict=True):
+        text = " " + block.strip() + " "
+        cursor = 0
+        for fields in lines:
+            row = " " + " ".join(fields) + " "
+            start = text.find(row, cursor)
+            if start < 0 or text.count(row) != 1:
                 raise ValueError("Stale water output row " + " ".join(fields[:3]))
+            cursor = start + len(row) - 1

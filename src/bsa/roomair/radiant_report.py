@@ -2,23 +2,13 @@
 
 from collections import Counter
 
+from . import emitter_report
+from .case_report import RATING_CASES as MODES
+from .radiant_trials import air_trials as air_trials, checked, comparisons as comparisons
+
 TITLE = "Water emitter feasibility"
 HOLD = "No emitter is installed. Check product duty, heat source, routes, balancing, power, access and connections before selection."
 NOTE = "Water supply uses the assumed heating COP. Pump electricity enters once. District heating represents an ideal source."
-MODES = (("base", "Primary"), ("near_rating", "Rating"))
-
-
-def air_trials(study):
-    if "radiant" not in study:
-        return study
-    trials = [
-        v
-        for v in study["attempts"]
-        if "radiant" not in v and "minute_reference" not in v
-    ]
-    if trials != study["attempts"][: len(trials)] or study["selected"] >= len(trials):
-        raise ValueError("A water trial cannot replace the installed system")
-    return dict(study, attempts=trials)
 
 
 def content(study, trial):
@@ -83,10 +73,6 @@ def content(study, trial):
     return label, plant, loads, balance, flags
 
 
-def comparisons(cfg):
-    return cfg.get("trials", []) + cfg.get("refinement", {}).get("trials", [])
-
-
 def caption(cfg, trial):
     retry = cfg.get("refinement")
     if retry is None:
@@ -97,13 +83,12 @@ def caption(cfg, trial):
 
 
 def pages(study, page, row, txt, ink, rust):
+    trials = checked(study)
     cfg = study.get("radiant")
     if not cfg:
         return
-    from . import emitter_report
-
     emitter_report.pages(cfg, page, row, txt, ink, rust)
-    for trial in comparisons(cfg):
+    for trial in trials:
         label, plant, loads, balance, flags = content(study, trial)
         page(
             TITLE,
@@ -189,14 +174,9 @@ def outcome(trial):
 
 
 def verify(text, study):
-    air_trials(study)
+    trials = checked(study)
     cfg = study.get("radiant", {})
-    trials = comparisons(cfg)
-    if cfg and (cfg["installed"] is not False or cfg["baseline"] != study["selected"]):
-        raise ValueError("Unexpected radiant installation")
     body = " ".join(text.split())
-    from . import emitter_report
-
     emitter_report.verify(body, cfg)
     if body.count(TITLE) != len(trials):
         raise ValueError("Missing or extra water emitter comparison")

@@ -4,17 +4,10 @@ from bsa.issue_files import digest as sha
 from bsa.split_system import rating
 from . import annual, control_evidence, control_result
 from .control_checks import MODES as MODES
+from .radiant_trials import triggers as triggers
 from .simulation_time import zone_steps
 
 HOLD = "Sensitivity only. No equipment or setpoint change"
-
-
-def triggers(trials):
-    return [
-        t["index"]
-        for t in trials
-        if any(t["results"][mode]["failed_h"] for mode in MODES)
-    ]
 
 
 def same_input(before, after, old):

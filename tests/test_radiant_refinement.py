@@ -107,3 +107,85 @@ def test_display_distinguishes_physics_failure_from_numerical_pass():
     assert "whole-system" in radiant_report.outcome(record)
     record["results"]["near_rating"]["failed_h"] = 1
     assert "Discard" in radiant_report.outcome(record)
+
+
+def paired_study():
+    return dict(
+        selected=0,
+        attempts=[
+            dict(heating_c=23),
+            dict(radiant=dict(key="A", rated_w=900)),
+            dict(minute_reference=0),
+            dict(radiant=dict(key="A", rated_w=900)),
+        ],
+        radiant=dict(
+            baseline=0,
+            installed=False,
+            trials=[trial(1, rating=2)],
+            refinement=dict(
+                original_steps=12,
+                failed=[1],
+                reference=2,
+                trials=[dict(trial(3), original=1)],
+            ),
+        ),
+    )
+
+
+def test_paired_and_pre_refinement_decisions_preserve_the_installed_air_choice():
+    from bsa.roomair import radiant_trials
+
+    study = paired_study()
+    assert [x["index"] for x in radiant_trials.checked(study)] == [1, 3]
+    assert radiant_trials.selected_air(study) == dict(heating_c=23)
+    del study["radiant"]["refinement"], study["attempts"][2:]
+    assert radiant_trials.checked(study) == [trial(1, rating=2)]
+    del study["radiant"], study["attempts"][1:]
+    assert radiant_trials.checked(study) == []
+
+
+@pytest.mark.parametrize(
+    "path,bad",
+    [
+        (("selected",), -1),
+        (("selected",), False),
+        (("selected",), 0.0),
+        (("selected",), 2),
+        (("radiant", "baseline"), False),
+        (("radiant", "installed"), 0),
+        (("radiant", "trials"), []),
+        (("radiant", "trials", 0, "index"), True),
+        (("radiant", "trials", 0, "zone"), "B"),
+        (("radiant", "trials", 0, "option", "rated_w"), 1200),
+        (("radiant", "trials", 0, "results", "base", "failed_h"), -1),
+        (("radiant", "refinement", "failed"), []),
+        (("radiant", "refinement", "failed"), [True]),
+        (("radiant", "refinement", "original_steps"), 60),
+        (("radiant", "refinement", "original_steps"), 7),
+        (("radiant", "refinement", "reference"), 1),
+        (("radiant", "refinement", "trials"), []),
+        (("radiant", "refinement", "trials", 0, "original"), 3),
+        (("attempts", 2, "minute_reference"), 1),
+        (("attempts", 3, "radiant", "supply_c"), 75),
+    ],
+)
+def test_bind_every_water_trial_before_drawing_or_reopening(path, bad):
+    study = paired_study()
+    item = study
+    for key in path[:-1]:
+        item = item[key]
+    item[path[-1]] = bad
+    with pytest.raises(ValueError):
+        radiant_report.verify("", study)
+    with pytest.raises(ValueError):
+        radiant_report.pages(study, None, None, None, None, None)
+
+
+def test_an_empty_report_cannot_hide_unlisted_water_or_reference_attempts():
+    study = paired_study()
+    study["radiant"] = dict(baseline=0, installed=False, trials=[])
+    with pytest.raises(ValueError, match="Unreported"):
+        radiant_report.verify("", study)
+    del study["radiant"]
+    with pytest.raises(ValueError, match="cannot replace"):
+        radiant_report.verify("", study)

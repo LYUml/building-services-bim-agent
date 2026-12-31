@@ -2,13 +2,9 @@
 
 from datetime import date, timedelta
 
+from .case_report import LABELS as LABELS
+
 TITLES = ("Occupied hours across control trials", "Occupied hours across the revision")
-LABELS = {
-    "base": "Primary",
-    "near_rating": "Rating",
-    "ground": "Slab",
-    "partition": "Wall",
-}
 ROWS = 15
 
 

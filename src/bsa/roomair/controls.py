@@ -2,7 +2,7 @@
 
 from bsa.split_system import layout, rating, wind_design
 from bsa.unit_selection import temperatures
-from . import annual, comfort_shift, energy, zoned_control, preheat, preheat_options
+from . import annual, comfort_shift, energy, preheat, preheat_options, radiant_trials, zoned_control
 from .control_checks import MODES as MODES, target_keys as target_keys, room_checks as room_checks
 from .control_evidence import load as load
 from .control_options import validate as validate
@@ -210,6 +210,9 @@ def study(root, m, b, plan, rooms, *, run=None):
             or "sizing" in saved
             or "fallback_supply_c" in cfg["radiant"],
         )
+        radiant_trials.checked(decision)
+        if not run:
+            radiant_trials.checked(plan.get("control_study"))
     if not run and (
         plan.get("control_study") != decision
         or plan["choices"] != initial["choices"]
@@ -222,7 +225,7 @@ def study(root, m, b, plan, rooms, *, run=None):
 
 def verify_final(plan, receipt, report, b):
     study = plan["control_study"]
-    chosen = study["attempts"][study["selected"]]
+    chosen = radiant_trials.selected_air(study)
     if compact(report) != chosen["cases"]:
         raise ValueError("Reopened installation changed the control comparison")
     selected = study.get("solar_targets", [])
@@ -257,6 +260,7 @@ def note(room, b):
 
 
 def status(study):
+    chosen = radiant_trials.selected_air(study)
     return dict(
         changed=sorted(set(study["heat_c"]) | set(preheat.choice(study))),
         **(
@@ -265,5 +269,5 @@ def status(study):
             else {}
         ),
         reason=study["reason"],
-        hold=bool(study["attempts"][study["selected"]]["reasons"]),
+        hold=bool(chosen["reasons"]),
     )

@@ -305,8 +305,6 @@
       "bsa.providers.requirements": ["bsa.workflow_validation"],
       "bsa.providers.water_rules": ["bsa.module_water_rules", "bsa.modules"],
       "bsa.requirements_binding": ["bsa.modules"],
-      "bsa.roomair.emitter_report": ["bsa.roomair.radiant_report"],
-      "bsa.roomair.radiant_report": ["bsa.roomair.emitter_report"],
       "bsa.split_system.ifc_survey": ["bsa.split_system.room_scope"],
       "bsa.split_system.outdoor_sheets": ["bsa.split_system.sanitary_elevations", "bsa.split_system.sanitary_sheets"],
       "bsa.split_system.room_scope": ["bsa.split_system.sheet_sets"],

@@ -583,6 +583,22 @@ This checks consistency of a saved observation. It does not rerun Revit or
 certify a design. A legacy issue predating the native review remains distinct
 from a new issue with an incomplete record.
 
+### Installed air decisions and hydronic comparisons
+
+`roomair.radiant_trials` validates the installed air index, the exact list of
+provisional water trials and any matched one-minute repeats before reporting
+or accepting a replay. Each repeat keeps its room, option and proposal and
+must point to an original with a failed receiver balance. A study recorded
+before paired retries can still contain just its original water trials.
+`roomair.radiant_refinement` uses the same trigger rule as this check.
+
+The water reports use the shared trial order and `roomair.case_report` labels.
+The emitter table verifies each row in order on its own page, even when several
+pages have the same heading. Report callbacks carry all drawing operations.
+Both the trial records and the table callbacks run with the standard library
+alone. Neither can import a solver or PDF library through an intermediate
+module. A passed numerical comparison still carries its installation hold.
+
 ## Scope and blind spots
 
 - The analyzer reads `DOMAINS` from the root initializer. It resolves

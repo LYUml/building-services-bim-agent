@@ -459,6 +459,26 @@ class ComponentBoundaries(unittest.TestCase):
                     for f in failures
                 ), failures)
 
+    def test_hydronic_trial_tables_accept_facts_but_cannot_launch_a_run(self):
+        files = {
+            "roomair/__init__.py": "",
+            "roomair/radiant_report.py": "from . import emitter_report",
+            "roomair/emitter_report.py": "from .radiant_trials import comparisons",
+            "roomair/radiant_trials.py": "def comparisons(): return []",
+            "roomair/annual.py": "",
+        }
+        self.assertFalse(list(budget.check(scan(files), set())))
+        for target in ("reportlab", "bsa.roomair.annual"):
+            with self.subTest(target=target):
+                files["roomair/emitter_report.py"] = f"def table():\n    import {target}"
+                graph = scan(files)
+                errors = list(budget.check(graph, set(graph.debt)))
+                self.assertTrue(any(
+                    "water comparison reports boundary" in error
+                    and "emitter_report.py:2 [local]" in error and " -> " + target in error
+                    for error in errors
+                ), errors)
+
     def test_control_comparison_cannot_pull_in_a_solver_via_meter_checks(self):
         files = {
             "roomair/__init__.py": "",

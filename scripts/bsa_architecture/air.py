@@ -34,6 +34,10 @@ AIR_SAMPLES = (
     "bsa.split_system.acoustic_levels", "bsa.split_system.rating_curve", *FIELD_CHECKS,
 )
 
+WATER_TRIALS = (
+    "bsa.roomair.radiant_trials", "bsa.roomair.control_checks", "bsa.roomair.simulation_time",
+)
+
 COMPONENTS = (
     Boundary(
         "pair selection",
@@ -104,6 +108,14 @@ COMPONENTS = (
     Boundary(
         "room duty equivalence",
         ("bsa.plant.bank_equivalence", "bsa.split_system.mounting", "bsa.split_system.product_data"),
+    ),
+    Boundary("water trial records", WATER_TRIALS),
+    Boundary(
+        "water comparison reports",
+        (
+            "bsa.roomair.radiant_report", "bsa.roomair.emitter_report", "bsa.roomair.case_report",
+            *WATER_TRIALS,
+        ),
     ),
     Boundary("radiant proposal", ("bsa.roomair.radiant_proposal",)),
     Boundary("water properties", ("bsa.roomair.water_properties",), ("numpy",)),

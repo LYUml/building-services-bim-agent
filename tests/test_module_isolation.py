@@ -59,6 +59,27 @@ def isolated(code, allowed, *, stdlib=False):
 
 
 class HostFreeTests(unittest.TestCase):
+    def test_installed_air_choice_and_provisional_heat_need_no_pdf_or_solver(self):
+        result = isolated(
+            """
+            from bsa.roomair import radiant_trials
+
+            trial = dict(index=1, zone="Z", results=dict(
+                base=dict(failed_h=0), near_rating=dict(failed_h=2),
+            ))
+            study = dict(
+                selected=0, attempts=[dict(heat=22), dict(radiant=dict(key="Z"))],
+                radiant=dict(installed=False, baseline=0, trials=[trial]),
+            )
+            selected = radiant_trials.selected_air(study)
+            rows = radiant_trials.checked(study)
+            result = selected, radiant_trials.triggers(rows)
+            """,
+            {"roomair", "roomair.radiant_trials", "roomair.control_checks", "roomair.simulation_time"},
+            stdlib=True,
+        )
+        self.assertEqual(result, [{"heat": 22}, [1]])
+
     def test_native_evidence_reader_needs_no_revit_or_schema_runtime(self):
         result = isolated(
             """

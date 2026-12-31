@@ -2,6 +2,8 @@
 
 import math
 
+from .case_report import RATING_CASES
+
 TITLE = "Outdoor fan pressure and balancing"
 NOTE = "Confirm fan controls, filter duty and balancing on site. The sizing calculation retains the original supply fan heat allowance."
 
@@ -31,7 +33,7 @@ def labels(study):
     data = study["ventilation_pressure"]
     policy = data["policy"]
     yield f"Minimum {policy['minimum_pa']:g} Pa    /    Trim retained {policy['trim_pa']:g} Pa    /    Step {policy['step_pa']:g} Pa    /    Annual trials {len(data['trials'])}"
-    for mode, name in (("base", "Primary"), ("near_rating", "Rating")):
+    for mode, name in RATING_CASES:
         a, b = [
             study["attempts"][i]["cases"][mode]
             for i in (data["baseline"], study["selected"])
