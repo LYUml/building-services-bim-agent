@@ -11,6 +11,11 @@ from .native_cad import execute,lisp_string
 SUPPORTED={'LINE','LWPOLYLINE','CIRCLE','ARC','TEXT','MTEXT','INSERT','POINT'}
 
 
+def identity(doc):
+    return {e.dxf.handle:([(tag.code,tag.value) for tag in e.get_xdata('BSA_IFC')] if e.has_xdata('BSA_IFC') else [])
+            for e in doc.modelspace()}
+
+
 def snapshot(doc):
     """Supported geometry/render attributes, keyed by persistent entity handles."""
     def vec(value):return [float(v) for v in value]

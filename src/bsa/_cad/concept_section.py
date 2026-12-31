@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from .source_refs import file_hash as digest
 from .engine import ProjectError
+from .cad_path_checks import precise, raw_space_markers
 from .concept_layout import geometry_handoff,validate_settings as layout_settings
 from .concept_facade import inspect,settings as facade_settings,specs
 
@@ -62,7 +63,6 @@ def records(rows,space,level,basis):
 
 def audit(path,rows,space,level,basis):
     import ezdxf
-    from .route_drawing_qa import raw_space_markers,precise
     expected_lines,expected_texts=records(rows,space,level,basis);expected=Counter();actual=Counter();doc=ezdxf.readfile(path);raw=raw_space_markers(Path(path))
     def pt(p):return tuple(round(float(v),7) for v in p[:2])
     def lk(layer,g,a,b):return ('LINE',layer,g,*sorted((pt(a),pt(b))))

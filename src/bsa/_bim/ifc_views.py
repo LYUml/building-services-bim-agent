@@ -94,8 +94,7 @@ def draw_view(rows,settings,view,out):
     reference=next((r for r in records if r['guid']==view['sheet']['reference_ifc_guid']),None)
     if not reference or reference['mode']!='axis':raise ProjectError('sheet reference must have a nonzero projected axis in its own view')
     out.mkdir(parents=True,exist_ok=False);path=out/'segments.dxf';doc.saveas(path)
-    from .cad_overlay import reconcile,snapshot
-    from .ifc_native import identity
+    from .cad_overlay import identity, reconcile, snapshot
     reconcile(snapshot(doc),path)
     reopened=ezdxf.readfile(path)
     if identity(doc)!=identity(reopened):raise ProjectError('reopened multiview entity/GUID inventory mismatch')

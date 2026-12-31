@@ -3,18 +3,23 @@ from collections import Counter
 import math
 from pathlib import Path
 import numpy as np
+from bsa import module_source
 from .source_refs import file_hash as digest
 from .engine import ProjectError
+from .cad_path_checks import precise, raw_space_markers
 
 
 def inputs():
-    from . import route_drawing_qa,cad_text_layout
-    return {Path(__file__).resolve(),Path(route_drawing_qa.__file__).resolve(),Path(cad_text_layout.__file__).resolve()}
+    return {
+        Path(__file__).resolve(),
+        module_source("cad_path_checks.py"),
+        module_source("cad_text_layout.py"),
+        module_source("cad_overlay.py"),
+    }
 
 
 def audit_saved(path,cable,geometry,settings,obstacles=()):
     import ezdxf
-    from .route_drawing_qa import raw_space_markers,precise
     path=Path(path);before=digest(path)
     doc=ezdxf.readfile(path);raw=raw_space_markers(path)
     if doc.header.get('$INSUNITS')!=6:raise ProjectError('cable audit requires saved metre units')

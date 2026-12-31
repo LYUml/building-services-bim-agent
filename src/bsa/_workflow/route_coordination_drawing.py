@@ -3,38 +3,13 @@ import argparse
 import csv
 import json
 from pathlib import Path
-import uuid
 
-from .source_refs import file_hash as digest
 from .engine import ProjectError
-from .route_obstacles import contract
-from .ifc_route_drawing import extract,draw,validate_settings
-
-
-def obstacle_rows(ifc,routing,heights,settings,routing_hash,height_hash):
-    import ifcopenshell
-    import ifcopenshell.geom
-    import ifcopenshell.util.element as element
-    import numpy as np
-    from .box_geometry import box_mesh
-    if settings['projection_axes']!=['X','Y']:raise ProjectError('routing obstacle drawings require explicit X/Y projection')
-    rows=contract(routing,heights);model=ifcopenshell.open(str(ifc))
-    projects=model.by_type('IfcProject')
-    if len(projects)!=1:raise ProjectError('one obstacle drawing project required')
-    namespace=uuid.UUID(hex=ifcopenshell.guid.expand(projects[0].GlobalId))
-    geom=ifcopenshell.geom.settings();geom.set(geom.USE_WORLD_COORDS,True)
-    for row in rows:
-        name='ROUTING_OBSTACLE_'+row['id'];guid=ifcopenshell.guid.compress(uuid.uuid5(namespace,name).hex)
-        matches=[o for o in model.by_type('IfcBuildingElementProxy') if o.GlobalId==guid and o.Name==name]
-        if len(matches)!=1:raise ProjectError('exact sourced obstacle identity required')
-        obj=matches[0];props=element.get_psets(obj).get('BSA_RoutingObstacle',{})
-        expected={'InputID':row['id'],'Source':row['source'],'RoutingInputSHA256':routing_hash,'HeightInputSHA256':height_hash}
-        if any(props.get(k)!=v for k,v in expected.items()):raise ProjectError('saved obstacle provenance differs from drawing sources')
-        shape=ifcopenshell.geom.create_shape(geom,obj)
-        lo,size,volume=box_mesh(np.array(shape.geometry.verts).reshape(-1,3),np.array(shape.geometry.faces).reshape(-1,3))
-        if not np.allclose(lo,row['origin_m'],atol=1e-8,rtol=0) or not np.allclose(size,row['size_m'],atol=1e-8,rtol=0):raise ProjectError('saved obstacle geometry differs from drawing sources')
-        row.update(guid=guid,bounds_m=[float(lo[0]),float(lo[1]),float(lo[0]+size[0]),float(lo[1]+size[1])],volume_m3=volume)
-    return rows
+from .ifc_drawing import validate_settings
+from .ifc_route_source import extract, obstacle_rows
+from .route_dxf import draw
+from .route_obstacles import contract as contract
+from .source_refs import file_hash as digest
 
 
 def run(ifc,model,routing,heights,settings,out):

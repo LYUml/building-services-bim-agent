@@ -24,7 +24,7 @@ from pathlib import Path
 before=memory();start=time.perf_counter()
 import ifcopenshell,ifcopenshell.geom
 from bsa import circular_geometry
-from bsa.ifc_route_drawing import extract
+from bsa.ifc_route_source import extract
 if ifcopenshell.version!='0.8.5':raise RuntimeError('Pinned IfcOpenShell0.8.5 required')
 root=Path.cwd();mode=sys.argv[1]
 if mode=='original':circular_geometry.native_shape=lambda settings,obj:ifcopenshell.geom.create_shape(settings,obj)
@@ -59,7 +59,7 @@ def run(out,trials):
     if not out.is_relative_to(ROOT/'runs') or out.exists():raise ValueError('Fresh repository runs output required')
     archive=ROOT/'docs/evidence/circular-elbow/workflow.zip'
     paths=[archive,ROOT/'examples/circular-elbow/project.json',ROOT/'examples/circular-elbow/drawing-settings.json',
-        ROOT/'src/bsa/_air/circular_geometry.py',ROOT/'src/bsa/_air/circular_elbow.py',ROOT/'src/bsa/_cad/ifc_route_drawing.py',
+        ROOT/'src/bsa/_air/circular_geometry.py',ROOT/'src/bsa/_air/circular_elbow.py',ROOT/'src/bsa/_bim/ifc_route_source.py',
         ROOT/'scripts/profile_native_ifc.py',ROOT/'scripts/windows_memory_probe.py']
     def pins():return {p.relative_to(ROOT).as_posix():digest(p) for p in paths}
     before=pins();out.mkdir(parents=True);fixture=out/'source.ifc'

@@ -1,53 +1,13 @@
-"""Audit actual saved leader/label geometry without invoking the annotation planner."""
-import argparse
+"""Read actual DXF annotation paths and compare them with checked source rows."""
+
 from collections import Counter
-import json
 import math
 from pathlib import Path
-from .source_refs import file_hash as digest
+
+from .cad_path_checks import TOL, distance, enters, raw_space_markers
 from .engine import ProjectError
-from .route_annotations import geometry, expand
-
-TOL = 1e-8
-
-
-def raw_space_markers(path):
-    """Keep entity group 67 before ezdxf repairs it from layout ownership."""
-    from io import StringIO
-    from ezdxf.lldxf.tagger import ascii_tags_loader, binary_tags_loader
-    from ezdxf.lldxf.tags import group_tags
-    data=Path(path).read_bytes()
-    # Only ASCII handles, section names and numeric flags are inspected. Latin-1
-    # preserves all bytes without guessing legacy text encodings.
-    tags=binary_tags_loader(data) if data.startswith(b'AutoCAD Binary DXF') else ascii_tags_loader(StringIO(data.decode('latin1').replace('\r\n','\n')))
-    result={};section=None
-    for group in group_tags(tags):
-        kind=group[0].value
-        if kind=='SECTION':section=next((t.value for t in group if t.code==2),None)
-        elif kind=='ENDSEC':section=None
-        elif section in ('ENTITIES','BLOCKS'):
-            handles=[str(t.value).upper() for t in group if t.code==5]
-            if len(handles)==1:
-                result.setdefault(handles[0],[]).append([str(t.value).strip() for t in group if t.code==67])
-    return result
-
-
-def precise(points):
-    if any(not math.isfinite(v) or math.ulp(v)>TOL for p in points for v in p):
-        raise ProjectError('annotation coordinates cannot support the saved audit precision')
-
-
-def enters(a,b,box):
-    """Clip in parameter space, then measure physical overlap instead of a fixed t cutoff."""
-    precise((a,b));low,high=0.,1.
-    for i in (0,1):
-        lo,hi=box[i]+TOL,box[i+2]-TOL;delta=b[i]-a[i]
-        if not delta:
-            if not lo<a[i]<hi:return False
-        else:
-            start,end=sorted(((lo-a[i])/delta,(hi-a[i])/delta))
-            low,high=max(low,start),min(high,end)
-    return high>low and math.dist(a,b)*(high-low)>TOL
+from .route_annotations import expand, geometry
+from .source_refs import file_hash as digest
 
 
 def label_text(row):
@@ -55,22 +15,6 @@ def label_text(row):
     if row['centreline_radius_m'] is not None:
         text += f"; R {row['centreline_radius_m']*1000:g} mm; 90 deg"
     return text
-
-
-def distance(a, b, c, d):
-    """Planar segment distance for crossings, collinear overlaps and clear gaps."""
-    precise((a,b,c,d))
-    def cross(u,v):return u[0]*v[1]-u[1]*v[0]
-    r=[b[i]-a[i] for i in (0,1)];s=[d[i]-c[i] for i in (0,1)]
-    den=cross(r,s);delta=[c[i]-a[i] for i in (0,1)]
-    if abs(den)>1e-20:
-        t,u=cross(delta,s)/den,cross(delta,r)/den
-        if 0<=t<=1 and 0<=u<=1:return 0.
-    def point(p,x,y):
-        v=[y[i]-x[i] for i in (0,1)];length=sum(k*k for k in v)
-        t=max(0.,min(1.,sum((p[i]-x[i])*v[i] for i in (0,1))/length)) if length else 0.
-        return math.dist(p,[x[i]+t*v[i] for i in (0,1)])
-    return min(point(a,c,d),point(b,c,d),point(c,a,b),point(d,a,b))
 
 
 def audit_saved(dxf, rows, axes, height, report, obstacle_boxes=()):
@@ -168,27 +112,3 @@ def audit_saved(dxf, rows, axes, height, report, obstacle_boxes=()):
                 linked_annotation_visibility_flags_pass=True,
                 checked_visibility_flags=['entity invisible','raw and loaded entity paper-space marker','layer off','layer frozen','layer plot'],
                 pending=['unlinked legends and font glyph extents','native pipe geometry/print/BIM viewer and complete engineering acceptance'])
-
-
-def run(ifc,model,settings,dxf,layout,out):
-    from .ifc_route_drawing import extract,validate_settings
-    paths=[Path(p).resolve() for p in (ifc,model,settings,dxf,layout)];out=Path(out).resolve()
-    if any(out==p or out in p.parents for p in paths):raise ProjectError('annotation audit output must not contain sources')
-    before={str(p):digest(p) for p in paths}
-    config=validate_settings(json.loads(paths[2].read_text(encoding='utf-8-sig')))
-    rows=extract(paths[0],json.loads(paths[1].read_text(encoding='utf-8-sig')),config)
-    result=audit_saved(paths[3],rows,[{'X':0,'Y':1,'Z':2}[a] for a in config['projection_axes']],config['annotation_height_m'],json.loads(paths[4].read_text(encoding='utf-8-sig')))
-    if any(digest(Path(p))!=h for p,h in before.items()):raise ProjectError('annotation audit source changed')
-    result.update(inputs=before,inputs_unchanged=True)
-    out.mkdir(parents=True,exist_ok=False);(out/'annotation-audit.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-    return result
-
-
-def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('ifc',type=Path)
-    for name in ('model','settings','dxf','layout','out'):p.add_argument('--'+name,type=Path,required=True)
-    a=p.parse_args();result=run(a.ifc,a.model,a.settings,a.dxf,a.layout,a.out)
-    print(json.dumps({'calculated_checks_pass':result['calculated_checks_pass'],'design_accepted':False}))
-
-
-if __name__=='__main__':main()

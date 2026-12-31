@@ -8,7 +8,7 @@ from ezdxf import bbox
 
 from . import drawing_document as drawing,workspace
 from .source_refs import file_hash as digest
-from .route_drawing_qa import enters
+from .cad_path_checks import enters
 
 PIN_FILE = Path(__file__).with_name('textalloc') / 'upstream.json'
 

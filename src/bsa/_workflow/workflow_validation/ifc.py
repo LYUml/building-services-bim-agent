@@ -50,6 +50,20 @@ def check_ifc_source(task: dict, context: ValidationContext) -> None:
         if kind == "ifc_route_drawing":
             from ..bim import validate as validate_bim
 
+            inputs.update(
+                module_source(name)
+                for name in (
+                    "ifc_route_drawing.py",
+                    "ifc_route_source.py",
+                    "circular_geometry.py",
+                    "circular_elbow.py",
+                    "route_dxf.py",
+                    "route_annotations.py",
+                    "route_annotation_audit.py",
+                    "cad_path_checks.py",
+                    "cad_overlay.py",
+                )
+            )
             if "model" in task:
                 source_model = local_path(root, task.get("model"))
                 inputs.add(source_model)
@@ -68,7 +82,9 @@ def check_ifc_source(task: dict, context: ValidationContext) -> None:
         settings = local_path(root, task.get("settings"))
         inputs.add(settings)
         validate_settings(read_json(settings))
-        inputs.update(module_source(name) for name in ("ifc_views.py", "ifc_drawing.py", "ifc_native.py"))
+        inputs.update(
+            module_source(name) for name in ("ifc_views.py", "ifc_drawing.py", "ifc_native.py", "cad_overlay.py")
+        )
         if read_json(settings).get("annotation_mode") == "keyed-schedule":
             inputs.update(module_source(name) for name in ("view_tags.py", "route_annotations.py"))
     elif kind == "annual_energy_ifc":

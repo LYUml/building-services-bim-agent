@@ -1,6 +1,7 @@
 """Conservative DXF text-box drafting checks; actual font/plot review stays separate."""
 import math
 import numpy as np
+from .cad_path_checks import enters
 from .engine import ProjectError
 
 
@@ -59,7 +60,6 @@ def check_dimension_box(entity,midpoint,normal,height):
 
 def audit_graphics(doc,height):
     from ezdxf import bbox
-    from .route_drawing_qa import enters
     text=list(doc.modelspace().query('TEXT'));graphics=list(doc.modelspace().query('LINE ARC'))
     margin=height/5;boxes=[text_box(e)+[-margin,-margin,margin,margin] for e in text]
     def overlap(a,b):return min(a[2],b[2])-max(a[0],b[0])>1e-8 and min(a[3],b[3])-max(a[1],b[1])>1e-8

@@ -88,8 +88,7 @@ def audit_selection(geometry,tags,reserved,window,height,selected):
 
 def audit_saved(source,saved,selected,height):
     """Preserve the base drawing and check every added saved entity."""
-    from .cad_overlay import snapshot,equivalent
-    from .ifc_native import identity
+    from .cad_overlay import equivalent, identity, snapshot
     before=ezdxf.readfile(source);after=ezdxf.readfile(saved)
     def plain(v):
         if isinstance(v,dict):return {k:plain(x) for k,x in v.items()}

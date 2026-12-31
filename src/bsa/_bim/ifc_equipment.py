@@ -96,8 +96,7 @@ def draw(rows,rooms,height,out):
         values=[row['tag'],row['zone'],f"{row['cooling_capacity_thermal_kw']:.3f}",f"{row['heating_capacity_thermal_kw']:.3f}",f"{row['supply_flow_l_s']:.1f}",f"{row['baseline_simulated_electricity_kwh']:.2f}",f"{row['variant_simulated_electricity_kwh']:.2f}",f"{row['baseline_simulated_peak_electricity_kw']:.3f}"]
         for i,value in enumerate(values):text(value,xmin+columns[i],table_y-j*row_height,row['guid'])
     text('Simulated electricity is operating output; nameplate and feeder design values remain separate.',xmin,table_y-(len(rows)+2)*row_height)
-    from .cad_overlay import snapshot,reconcile
-    from .ifc_native import identity
+    from .cad_overlay import identity, reconcile, snapshot
     expected=snapshot(doc);path=out/'equipment.dxf';doc.saveas(path)
     reconcile(expected,path);saved=ezdxf.readfile(path)
     if identity(doc)!=identity(saved):raise ProjectError('saved equipment DXF identities differ')

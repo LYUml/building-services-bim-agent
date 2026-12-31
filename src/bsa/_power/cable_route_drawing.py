@@ -48,7 +48,7 @@ def run(project, ifc, binding, settings, out, obstacles=None):
     import ifcopenshell
     import ifcopenshell.util.placement as placement
     import ifcopenshell.util.unit as unit
-    from .cad_overlay import snapshot, reconcile
+    from .cad_overlay import identity, reconcile, snapshot
     from .quarter_cable import points as quarter_points
     project, ifc, binding, settings, out = [Path(p).resolve() for p in (project, ifc, binding, settings, out)]
     if not out.is_relative_to(ROOT) or out.exists():
@@ -153,7 +153,6 @@ def run(project, ifc, binding, settings, out, obstacles=None):
     axes = list(saved.modelspace().query('*[layer=="BSA_CABLE_AXIS"]'))
     if sorted(e.dxftype() for e in axes) != ['ARC', 'LINE'] or saved.header['$INSUNITS'] != 6:
         raise ProjectError('saved cable axis/units coverage failed')
-    from .ifc_native import identity
     if identity(doc) != identity(saved):raise ProjectError('saved IFC identity failed')
     saved_audit=audit_saved(path,row,geometry,config,obstacle_rows)
     if any(not Path(p).is_file() or digest(Path(p)) != sha for p, sha in before.items()):

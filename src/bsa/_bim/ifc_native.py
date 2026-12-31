@@ -7,7 +7,7 @@ import shutil
 from .source_refs import file_hash as digest
 from .engine import ProjectError
 from .native_cad import DEFAULT_EXE, execute, lisp_string
-from .cad_overlay import snapshot, equivalent
+from .cad_overlay import equivalent, identity, snapshot
 from .cad_intake import export_dwg
 
 
@@ -28,11 +28,6 @@ def validate_settings(settings):
         raise ProjectError('explicit IFC reference GUID required')
     if settings.get('reference_layer','BSA_PIPE_AXIS') not in ('BSA_PIPE_AXIS','BSA_EQUIPMENT_REFERENCE','BSA_CABLE_AXIS','BSA_SECTION_REFERENCE') or settings.get('drawing_name','segments') not in ('segments','equipment','cable-route','section'):raise ProjectError('supported native reference layer/drawing name required')
     return settings
-
-
-def identity(doc):
-    return {e.dxf.handle:([(tag.code,tag.value) for tag in e.get_xdata('BSA_IFC')] if e.has_xdata('BSA_IFC') else [])
-            for e in doc.modelspace()}
 
 
 def validate_contours(doc):

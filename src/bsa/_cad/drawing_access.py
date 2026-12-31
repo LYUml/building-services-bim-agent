@@ -42,7 +42,7 @@ def workflow_inputs(project):
         selected.compose(spec);upstream('rectpack')
     elif schema=='bsa.drawing-labels/1':
         selected.compose(spec);upstream('textalloc')
-        methods.update(('cad_text_layout.py','route_drawing_qa.py','route_annotations.py'))
+        methods.update(('cad_text_layout.py','cad_path_checks.py','route_annotations.py'))
     elif schema=='bsa.drawing-revision/1':
         _,source,_=selected.configuration(project);files.add(source);methods.update(selected.methods())
     elif schema=='bsa.drawing-graph/1':

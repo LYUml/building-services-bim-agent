@@ -63,11 +63,12 @@ def check_rectangular_drawing(task: dict, context: ValidationContext) -> None:
     ):
         raise ProjectError("rectangular drawing fan gate checks a different native producer")
     from .. import (
+        cad_overlay,
+        cad_path_checks,
         cad_text_layout,
         ifc_native,
         rectangular_drawing,
         rectangular_drawing_audit,
-        route_drawing_qa,
     )
 
     inputs.update(
@@ -76,7 +77,8 @@ def check_rectangular_drawing(task: dict, context: ValidationContext) -> None:
             local_path(root, task.get("sheet")),
             Path(rectangular_drawing.__file__).resolve(),
             Path(rectangular_drawing_audit.__file__).resolve(),
-            Path(route_drawing_qa.__file__).resolve(),
+            Path(cad_overlay.__file__).resolve(),
+            Path(cad_path_checks.__file__).resolve(),
             Path(cad_text_layout.__file__).resolve(),
             Path(ifc_native.__file__).resolve(),
         )

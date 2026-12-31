@@ -14,12 +14,12 @@ def check_concept_section(task: dict, context: ValidationContext) -> None:
     prior = context.prior
     from .. import (
         cad_overlay,
+        cad_path_checks,
         cad_sheet,
         concept_facade,
         concept_layout,
         concept_section,
         ifc_native,
-        route_drawing_qa,
     )
 
     if set(task) - {"id", "kind", "depends_on", "basis", "requires_pass", "description"}:
@@ -42,7 +42,7 @@ def check_concept_section(task: dict, context: ValidationContext) -> None:
             concept_layout,
             ifc_native,
             cad_sheet,
-            route_drawing_qa,
+            cad_path_checks,
             cad_overlay,
         )
     )

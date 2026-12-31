@@ -5,6 +5,7 @@ from pathlib import Path
 from .engine import ProjectError
 from .source_refs import file_hash as digest
 from .cad_intake import METRES_PER_UNIT
+from .cad_path_checks import enters
 from .native_cad import execute,lisp_string
 from .pdf_geometry import pdf_lines
 
@@ -45,7 +46,6 @@ def check_window_entities(doc, handles, window):
 
 def check_text_line_clearance(doc, settings):
     from .cad_text_layout import text_box
-    from .route_drawing_qa import enters
 
     if (not isinstance(settings, dict) or 'text_handles' not in settings
             or not {'line_layers', 'polyline_layers'}.intersection(settings)

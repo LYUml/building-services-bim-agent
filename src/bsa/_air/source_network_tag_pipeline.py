@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+from bsa import module_source
 from . import source_network_tags as tags,source_network_tag_review as review
 from . import ifc_native as native
 from .source_refs import file_hash as digest
@@ -9,7 +10,9 @@ from .workspace import allowed
 
 
 def methods():
-    return [Path(m.__file__).resolve() for m in (tags,review,native)]+[Path(__file__).resolve()]
+    return [Path(m.__file__).resolve() for m in (tags,review,native)] + [
+        Path(__file__).resolve(), module_source("cad_overlay.py")
+    ]
 
 
 def inputs(base,schedule,autocad):

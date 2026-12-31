@@ -18,8 +18,7 @@ def run(ifc,model,settings,out):
     from . import rectangular_elbow
     import ifcopenshell.util.placement as placement
     from .box_geometry import box_mesh
-    from .cad_overlay import snapshot,reconcile
-    from .ifc_native import identity
+    from .cad_overlay import identity, reconcile, snapshot
     paths=[Path(p).resolve() for p in (ifc,model,settings)];out=Path(out).resolve()
     if out.exists() or any(out==p or out in p.parents for p in paths):raise ProjectError('new separate rectangular drawing output required')
     before={str(p):digest(p) for p in paths}

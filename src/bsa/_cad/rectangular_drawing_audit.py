@@ -4,11 +4,11 @@ import math
 from pathlib import Path
 from .source_refs import file_hash as digest
 from .engine import ProjectError
+from .cad_path_checks import precise, raw_space_markers
 
 
 def audit(path,rows,axes,height):
     import ezdxf
-    from .route_drawing_qa import raw_space_markers,precise
     from .cad_text_layout import audit_graphics
     path=Path(path);before=digest(path);doc=ezdxf.readfile(path);raw=raw_space_markers(path)
     if doc.header.get('$INSUNITS')!=6:raise ProjectError('saved rectangular sheet must use metres')
