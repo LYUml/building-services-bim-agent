@@ -57,6 +57,9 @@ def test_cli_keeps_existing_profile_and_formal_arguments_separate():
 
 def test_ifc_study_replays_via_cli_without_network_or_annual_solver(home, monkeypatch, capsys):
     from bsa import design_search_workflow, service_routes
+    # Bind the domain's direct import before patching the public route function.
+    # Otherwise a lazy import can retain the forbidden stub after teardown.
+    from bsa.system_design import domain
 
     def forbidden(*args, **kwargs):
         pytest.fail("A connection review invoked the routing or annual search")
@@ -64,6 +67,7 @@ def test_ifc_study_replays_via_cli_without_network_or_annual_solver(home, monkey
     monkeypatch.setattr(design_search_workflow, "run", forbidden)
     monkeypatch.setattr(design_search_workflow, "verify", forbidden)
     monkeypatch.setattr(service_routes, "generate", forbidden)
+    monkeypatch.setattr(domain, "generate", forbidden)
     out = home / "screen"
     argv = ["optimize-building", str(OFFICE), "--brief", str(BRIEF), "--air", str(AIR), "--prepare-only"]
     for option in ("--out", "--verify"):

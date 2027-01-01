@@ -11,6 +11,20 @@ from bsa import check_runner as runner
 ROOT=Path(__file__).resolve().parents[1]
 
 class CheckRunnerTests(unittest.TestCase):
+    def test_pytest_job_keeps_functions_and_plain_classes_in_mixed_modules(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from scripts.pytest_regression import pytest_collection_modifyitems
+
+        config = Mock()
+        function = SimpleNamespace(cls=None)
+        case = SimpleNamespace(cls=type(self))
+        plain = SimpleNamespace(cls=object)
+        items = [function, case, plain]
+        pytest_collection_modifyitems(config, items)
+        self.assertEqual(items, [function, plain])
+        config.hook.pytest_deselected.assert_called_once_with(items=[case])
+
     def test_successes_must_match_individual_executions(self):
         result = dict(tests_run=2, failures=0, errors=0, skipped=0, expected_failures=0,
                       unexpected_successes=0, successful=True, executed_tests=['a', 'b'])

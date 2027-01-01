@@ -67,10 +67,11 @@ def _run(root, model, ac026):
     dump_json(root / "manifest.json", dict(inputs=inputs, artifacts=study._manifest(root)))
 
 
-@pytest.fixture
-def pair(tmp_path, monkeypatch):
+@pytest.fixture(scope="module")
+def equipment_files(tmp_path_factory):
+    """Build both families once. Only immutable file contents cross test boundaries."""
     pytest.importorskip("shapely")
-    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    tmp_path = tmp_path_factory.mktemp("equipment")
     model = tmp_path / "survey.json"
     data = load_json(EXAMPLES / "dwelling.json")
     for row in data["elements"]:
@@ -79,7 +80,17 @@ def pair(tmp_path, monkeypatch):
     dump_json(model, data)
     for family in ["first", "second"]:
         _run(tmp_path / family, model, family == "second")
-    return tmp_path / "first", tmp_path / "second", model
+    return tuple((p.relative_to(tmp_path), p.read_bytes()) for p in tmp_path.rglob("*") if p.is_file())
+
+
+@pytest.fixture
+def pair(tmp_path, monkeypatch, equipment_files):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    for name, content in equipment_files:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    return tmp_path / "first", tmp_path / "second", tmp_path / "survey.json"
 
 
 def test_compare_both_families_and_preserve_each_original_exclusion(pair):
