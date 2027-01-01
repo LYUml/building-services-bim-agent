@@ -2,8 +2,7 @@
 
 from ..readback.envelopes import corners
 from ..readback.groups import groups
-from ..sheet_templates.a3 import PLAN_CENTRE
-from ..sheet_templates.canvas import Frame
+from .schedule import AIR
 
 CAPACITY = 16
 SCALES = (10, 25, 50, 100, 200, 250, 500)
@@ -31,13 +30,6 @@ def _scale(bounds):
     return None
 
 
-def frame(view):
-    scale = view["scale"]
-    x0, y0, x1, y1 = view["bounds_m"]
-    x, y = PLAN_CENTRE
-    return Frame(scale, (x0 + x1) * 500 - x * scale, (y0 + y1) * 500 - y * scale, (x0, y0, x1, y1))
-
-
 def _divide(runs, owners, elements, graph):
     bounds = _bounds(owners, elements)
     scale = _scale(bounds)
@@ -62,8 +54,6 @@ def _divide(runs, owners, elements, graph):
 
 
 def assign(model, schedule, first):
-    from ..model_plan.schedule import AIR
-
     elements = {e.uid: e for e in model.elements}
     rows = {r["uid"]: r for r in schedule["inlets"] if elements[r["uid"]].axis_m}
     eligible = {
@@ -89,3 +79,15 @@ def assign(model, schedule, first):
             grids=sorted({rows[u]["grid"] for u in view["ducts"] if rows[u]["grid"]}),
         )
     return views
+
+
+def index(model, schedule, first):
+    """The sheet number is a foreign key from each available inlet row to its view."""
+    details = assign(model, schedule, first)
+    lookup = {uid: d["page"] for d in details for uid in d["ducts"]}
+    for row in schedule["inlets"]:
+        row["detail"] = lookup.get(row["uid"])
+        if not row["detail"]:
+            schedule["issues"].append(dict(reason="no_detail_axis", uid=row["uid"], ref=row["ref"]))
+    schedule["details"] = details
+    return len(details)

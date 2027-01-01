@@ -5,9 +5,10 @@ from ..model_plan.layout import graphic_scale
 from ..model_plan.page import LAYERS as PLAN_LAYERS
 from ..model_schedules.values import size, value
 from ..sheet_templates import draw_border, draw_title_block, printable
-from ..sheet_templates.canvas import Sheet, text_width
+from ..sheet_templates.a3 import PLAN_CENTRE
+from ..sheet_templates.canvas import Frame, Sheet, text_width
 from ..sheet_templates.grid import Grid
-from . import key_plan, profile, regions
+from . import key_plan, profile
 
 TITLE = "DUCT LAYOUT DETAIL"
 LAYERS = {
@@ -16,6 +17,13 @@ LAYERS = {
     "A-KEY": (8, 13, "#828282"),
     "M-KEY": (7, 50, "#111111"),
 }
+
+
+def frame(view):
+    scale = view["scale"]
+    x0, y0, x1, y1 = view["bounds_m"]
+    x, y = PLAN_CENTRE
+    return Frame(scale, (x0 + x1) * 500 - x * scale, (y0 + y1) * 500 - y * scale, (x0, y0, x1, y1))
 
 
 def _key(sheet, x, rows, issues, *, devices=False):
@@ -73,7 +81,7 @@ def _caption(sheet, view, report):
 
 def compose(model, schedule, register, view):
     sheet = Sheet(
-        regions.frame(view),
+        frame(view),
         schedule["observation_sha256"],
         schedule["brief_sha256"],
         cut.layers(model, LAYERS),

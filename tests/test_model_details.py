@@ -5,7 +5,7 @@ import json
 
 import ezdxf
 import pytest
-from bsa.model_details.regions import assign
+from bsa.model_plan.detail_index import assign
 from bsa.readback import from_document
 from bsa.readback.codec import dump_json, load_json
 

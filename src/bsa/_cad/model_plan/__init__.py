@@ -54,7 +54,7 @@ def compose(
 
         pages = index_plan(sheet, model, schedule, assessment)
         if details:
-            from ..model_details import index
+            from .detail_index import index
 
             pages += index(model, schedule, pages + 1)
             circuit_key.draw(sheet, schedule)

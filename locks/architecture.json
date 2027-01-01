@@ -186,8 +186,6 @@
     },
     "package": {
       "bsa.model_adapters": ["bsa.plant"],
-      "bsa.model_details": ["bsa.model_plan"],
-      "bsa.model_plan": ["bsa.model_details"],
       "bsa.plant": ["bsa.revit_services", "bsa.roomair", "bsa.split_system"],
       "bsa.revit_services": ["bsa.plant"],
       "bsa.roomair": ["bsa.model_adapters", "bsa.plant", "bsa.revit_services", "bsa.routing_site", "bsa.spatial_review", "bsa.split_system"],
