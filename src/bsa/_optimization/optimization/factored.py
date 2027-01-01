@@ -23,22 +23,51 @@ def validate(kind, joint):
         raise ValueError("Too many independent air designs for factored search")
 
 
+def _assignments(mapping, saved):
+    """A direct copy must not mask missing references elsewhere in the shared ledger."""
+    rows = saved["candidates"]
+    assignments = mapping.get("assignments") if isinstance(mapping, dict) else None
+    if (not isinstance(assignments, dict) or mapping.get("schema") != "bsa.factored/1"
+            or not isinstance(mapping.get("annual"), dict)
+            or assignments.keys() != {row["id"] for row in rows}):
+        raise ValueError("Invalid shared evidence mapping")
+    variables = {k: v for k, v in saved["variables"].items() if k.startswith("duct.") or k == "fan_control"}
+    baseline = rows[0]["choices"]
+    domain = SimpleNamespace(variables=variables, baseline={k: baseline[k] for k in variables})
+    designs = {tuple(x[k] for k in variables): uid for uid, x in exact_trials(domain)}
+    jobs = set()
+    for row in rows:
+        pair = assignments[row["id"]]
+        if (not isinstance(pair, dict) or pair.keys() != {"air", "annual"}
+                or any(not isinstance(k, str) or not re.fullmatch(r"C[0-9]{5}", k) for k in pair.values())):
+            raise ValueError("Invalid shared evidence mapping")
+        choices = row["choices"]
+        if designs[tuple(choices[k] for k in variables)] != pair["air"]:
+            raise ValueError("Shared air design differs from duct options")
+        job = pair["annual"]
+        task = mapping["annual"].get(job)
+        if not isinstance(task, dict):
+            raise ValueError("Invalid shared evidence job")
+        if type(task.get("rise_pa")) not in (int, float) or task["rise_pa"] != row["metrics"]["fan_pressure_pa"]:
+            raise ValueError("Shared annual pressure differs from air design")
+        # _plan records the first representative only. Later equivalent requests
+        # may use different physical layouts or equivalent control labels.
+        if job not in jobs:
+            controls = {k: v for k, v in choices.items() if k not in variables}
+            if (job != f"C{len(jobs) + 1:05d}" or task.get("air") != pair["air"]
+                    or task.get("controls") != controls):
+                raise ValueError("Invalid shared evidence representative")
+            jobs.add(job)
+    if jobs != mapping["annual"].keys():
+        raise ValueError("Invalid shared evidence job coverage")
+    return assignments
+
+
 def evidence(root, saved, selected):
     """Resolve read-only evidence paths for a re-ranked joint decision."""
     uid, choices = selected["id"], selected["choices"]
     mapping = load_json(root / "factorization.json")
-    pair = mapping["assignments"][uid]
-    if (mapping["schema"] != "bsa.factored/1" or set(pair) != {"air", "annual"}
-            or any(not re.fullmatch(r"C[0-9]{5}", k) for k in pair.values())):
-        raise ValueError("Invalid shared evidence mapping")
-    # The physical air design must be the one addressed by the chosen bores,
-    # even where two different layouts give the same total pressure and area.
-    variables = {k: v for k, v in saved["variables"].items() if k.startswith("duct.") or k == "fan_control"}
-    baseline = saved["candidates"][0]["choices"]
-    domain = SimpleNamespace(variables=variables, baseline={k: baseline[k] for k in variables})
-    air_choice = {k: choices[k] for k in variables}
-    if not any(k == pair["air"] and x == air_choice for k, x in exact_trials(domain)):
-        raise ValueError("Shared air design differs from selected duct options")
+    pair = _assignments(mapping, saved)[uid]
     direct = uid in (saved["baseline_id"], saved["selected_id"])
     supply = uid if direct else "air/" + pair["air"]
     annual = uid + "/annual" if direct else "annual/" + pair["annual"]

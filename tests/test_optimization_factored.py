@@ -6,16 +6,90 @@ from math import prod
 import os
 from pathlib import Path
 import runpy
+from types import SimpleNamespace
 
 import pytest
 
 from bsa import workspace
 from bsa import design_search_workflow as study
-from bsa.optimization import decision
+from bsa.optimization import decision, solve
+from bsa.optimization.receipts import _manifest
 from bsa.readback.codec import dump_json, load_json
 from bsa.source_refs import file_hash
 
 DATA = workspace.ROOT / "examples/optimization"
+
+
+def test_reselection_checks_shared_jobs_even_with_a_direct_copy(tmp_path, monkeypatch):
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    root = tmp_path / "trial"
+    uid, other = "C00001", "C00002"
+    domain = SimpleNamespace(variables={"duct.x": ["small", "large", "third", "fourth"]},
+                             baseline={"duct.x": "small"},
+                             units={"fan_pressure_pa": "Pa", "electricity_kwh": "kWh"})
+    policy = dict(source="Synthetic tied observations", search=dict(method="factored", max_evaluations=4),
+                  objectives=dict(electricity_kwh=dict(sense="min", scale=1, weight=1, unit="kWh")),
+                  constraints=[])
+
+    def observe(_key, choices):
+        pressure = 50 if choices["duct.x"] in ("small", "third") else 60
+        return dict(metrics=dict(fan_pressure_pa=pressure, electricity_kwh=1), failures=[], details={})
+
+    ledger = dict(solve(policy, domain, observe), policy=policy, inputs={},
+                  evaluator="coupled", schema="bsa.optimization-result/1")
+    (root / uid / "annual").mkdir(parents=True)
+    dump_json(root / "search.json", ledger)
+    dump_json(root / uid / "pressure.json", dict(metrics=dict(fan_pressure_pa=50), failures=[]))
+    dump_json(root / uid / "annual/result.json", dict(metrics=dict(electricity_kwh=1), failures=[]))
+    (root / uid / "model.ifc").touch()
+    (root / uid / "annual/hourly.csv").touch()
+    ids = [row["id"] for row in ledger["candidates"]]
+    mapping = dict(schema="bsa.factored/1",
+                   annual={uid: dict(air=uid, controls={}, rise_pa=50),
+                           other: dict(air=other, controls={}, rise_pa=60)},
+                   assignments={key: dict(air=key, annual=ids[i % 2]) for i, key in enumerate(ids)})
+
+    def reseal(data):
+        (root / "factorization.json").write_text(json.dumps(data), encoding="utf8")
+        receipt = dict(inputs={}, artifacts=_manifest(root))
+        (root / "manifest.json").write_text(json.dumps(receipt), encoding="utf8")
+
+    reseal(mapping)
+    for budget in (1, 2):
+        result = decision.reselect(root, benchmark_budget=budget)
+        assert result["benchmark"]["trial_ids"] == [uid, other][:budget]
+        assert result["pareto_ids"] == ids
+    # Swap two non-representatives outside the sample. Both job IDs still
+    # exist, and neither the first use nor the direct winner has changed.
+    swapped = deepcopy(mapping)
+    swapped["assignments"][ids[2]]["annual"] = other
+    swapped["assignments"][ids[3]]["annual"] = uid
+    reseal(swapped)
+    with pytest.raises(ValueError, match="pressure"):
+        decision.reselect(root, benchmark_budget=1)
+    altered = deepcopy(mapping)
+    altered["annual"][other]["air"] = ids[3]
+    reseal(altered)
+    with pytest.raises(ValueError, match="representative"):
+        decision.reselect(root, benchmark_budget=1)
+    altered = deepcopy(mapping)
+    altered["assignments"][ids[2]]["air"] = uid
+    reseal(altered)
+    with pytest.raises(ValueError, match="air design"):
+        decision.reselect(root, benchmark_budget=1)
+    for key in (uid, other):
+        altered = deepcopy(mapping)
+        altered["assignments"][key]["annual"] = "C99999"
+        reseal(altered)
+        with pytest.raises(ValueError, match="shared evidence"):
+            decision.reselect(root, benchmark_budget=1)
+    for field in ("id", "choices"):
+        altered = deepcopy(ledger)
+        altered["candidates"][1][field] = altered["candidates"][0][field]
+        (root / "search.json").write_text(json.dumps(altered), encoding="utf8")
+        reseal(mapping)
+        with pytest.raises(ValueError, match="search order"):
+            decision.reselect(root, benchmark_budget=1)
 
 
 def test_branch_catalogue_uses_only_the_original_bores():
