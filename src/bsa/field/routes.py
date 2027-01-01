@@ -4,21 +4,9 @@ import math
 from itertools import pairwise
 from functools import lru_cache
 
-import shapely as sh
 from bsa.network import friction_factor
-from .spaces import KEEP_OUT
+from .passages import envelope as envelope
 from .transfer import transfers as transfers
-
-
-def envelope(elements, rooms, unit):
-    footprint = sh.union_all([e["p"] for e in rooms])
-    # Close partition gaps. External air space and neighbouring homes are excluded.
-    obstacles = [
-        e["p"]
-        for e in elements
-        if e["kind"] in KEEP_OUT or e["category"] == "area" and e["unit"] != unit
-    ]
-    return footprint.buffer(0.25).buffer(-0.25).difference(sh.union_all(obstacles))
 
 
 @lru_cache(maxsize=8192)

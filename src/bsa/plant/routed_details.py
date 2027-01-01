@@ -4,7 +4,7 @@ import math
 import ezdxf
 import shapely as sh
 
-from . import bank_annotation, routed_piping, routed_sheets
+from . import bank_annotation, routed_piping, route_sheet_geometry
 from .sheet_template import Page
 from .routed_context import bodies
 
@@ -48,7 +48,7 @@ def check(plan, receipt, name, path):
         if len(matches) != 1:
             raise ValueError("Reopened pipe centreline " + mark)
         lines.remove(matches[0])
-    return routed_sheets.check_pairs(doc, pipes, items, projected=True)
+    return route_sheet_geometry.check_pairs(doc, pipes, items, projected=True)
 
 
 def drawings(plan, receipt):
@@ -76,7 +76,7 @@ def drawings(plan, receipt):
         if not scale:
             raise ValueError("Split external plant detail at " + tag)
         meta = dict(
-            routed_sheets.cover(plan),
+            route_sheet_geometry.cover(plan),
             building="External plant",
             ifc_scope=dict(
                 storey=plan["storey_names"][plan["storeys"][plant["floor"]]]
@@ -135,8 +135,8 @@ def drawings(plan, receipt):
                     f"{record['insulation_mm']:g}",
                     f"{math.dist(line['start'][:2], line['end'][:2]):.3f}",
                     f"{math.dist(line['start'], line['end']):.3f}",
-                    routed_sheets.elevation(z0),
-                    routed_sheets.elevation(z1),
+                    route_sheet_geometry.elevation(z0),
+                    route_sheet_geometry.elevation(z1),
                     f"{(z0 - z1) * 1000:.1f}",
                 ]
             )
@@ -163,7 +163,7 @@ def drawings(plan, receipt):
             )
         except ValueError:
             for p in shapes.values():
-                routed_sheets.envelope(page, p, "H-UNIT")
+                route_sheet_geometry.envelope(page, p, "H-UNIT")
             tags = bank_annotation.leaders(
                 page,
                 anchors,
@@ -195,9 +195,9 @@ def drawings(plan, receipt):
             raise ValueError("Check service dimension clearance at " + tag)
         if not outlined:
             for p in shapes.values():
-                routed_sheets.envelope(page, p, "H-UNIT")
+                route_sheet_geometry.envelope(page, p, "H-UNIT")
         for p in clearance.values():
-            routed_sheets.envelope(page, p, "A-OPEN")
+            route_sheet_geometry.envelope(page, p, "A-OPEN")
         page.text(
             14,
             153,

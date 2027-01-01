@@ -6,6 +6,7 @@ import shapely as sh
 
 from . import room_outlets, room_trees
 from .sheet_template import Page
+from .route_sheet_geometry import envelope
 
 
 def limits(study):
@@ -163,8 +164,6 @@ def report(book, plan):
 
 
 def shade(page, gap):
-    from .routed_sheets import envelope
-
     if gap.is_empty or gap.area < 1e-7:
         return
     envelope(page, gap, "H-GAP")
@@ -182,8 +181,6 @@ def shade(page, gap):
 
 
 def room(page, plan, key, outline):
-    from .routed_sheets import envelope
-
     envelope(page, outline, "A-WALL")
     ends = plan["room_layout"]["issued"][key]["outlets"]
     locations = [plan["nodes"][tag]["xyz"][:2] for tag in sorted(ends)]

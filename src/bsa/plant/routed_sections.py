@@ -7,7 +7,7 @@ host face. The wall continues above and below the displayed cut.
 import math
 import ezdxf
 
-from . import routed_sheets
+from . import route_sheet_geometry
 from .sheet_template import Page
 
 
@@ -131,7 +131,7 @@ def panel(page, row, top, plan):
 
     s = 1000 / page.scale
     sender, receiver, tag = row["sender"], row["receiver"], row["tag"]
-    elev = routed_sheets.elevation
+    elev = route_sheet_geometry.elevation
     level = plan["levels"][row["index"]]
     z0 = level["z"]
     unit = row["width"] * s

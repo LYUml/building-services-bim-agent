@@ -4,14 +4,12 @@ from itertools import combinations
 import math
 import networkx as nx
 from . import spaces
+from .passages import adjacency, envelope
 
 SCALE = 1000
 
 
 def transfers(elements, rooms, duties, air):
-    from .routes import envelope
-    from .search import adjacency
-
     g = nx.DiGraph()
     src, sink = ("source",), ("sink",)
     g.add_nodes_from([src, sink])

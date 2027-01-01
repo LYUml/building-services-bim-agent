@@ -5,25 +5,9 @@ from bsa.field import spaces
 from bsa.plant import bank_annotation, bank_exhaust_sheet, bank_sheet, bank_space
 from bsa.plant.sheet_template import Page
 from . import sanitary_sheets
+from .ventilation_pages import outdoor_groups as groups
 
 TITLE = "Dedicated outdoor supply and exhaust"
-
-
-def groups(vent):
-    values = sorted(
-        vent["circuits"].values(),
-        key=lambda c: (c["entry"]["zone"], c["entry"]["code"]),
-    )
-    if len(values) > 594:
-        raise ValueError("Ventilation register exceeds the available sheets")
-    page = 301
-    for wet in (False, True):
-        subset = [v for v in values if bool(v["entry"].get("sanitary")) == wet]
-        for i in range(0, len(subset), 6):
-            if page > 399:
-                raise ValueError("Ventilation plan overflow")
-            yield f"M-{page:03d}", subset[i : i + 6]
-            page += 1
 
 
 def fields(c):

@@ -5,6 +5,7 @@ from bsa.plant.sheet_template import Page
 from bsa.roomair.sheet import source_note
 
 from . import sanitary, schematic
+from .ventilation_pages import transfer_groups
 
 TITLE = "Transfer air and separate sanitary exhaust"
 NOTE = "Confirm partition rights, lintels, services, fire and smoke control, privacy and noise before cutting."
@@ -13,17 +14,7 @@ BASIS = "Use the mapped fixture count where available. Otherwise use the compart
 
 
 def groups(vent):
-    if not sanitary.balance(vent):
-        return
-    from . import outdoor_sheets
-
-    values = sorted(vent["sanitary"]["pairs"].values(), key=lambda r: r["terminal"])
-    start = 301 + sum(1 for _ in outdoor_sheets.groups(vent))
-    for i in range(0, len(values), 4):
-        tag = start + i // 4
-        if tag > 399:
-            raise ValueError("Insufficient drawing numbers for transfer routes")
-        yield f"M-{tag}", values[i : i + 4]
+    yield from transfer_groups(vent, sanitary.balance(vent))
 
 
 def details(vent, r):

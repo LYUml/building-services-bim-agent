@@ -1,6 +1,7 @@
 """Equipment sizing in L/h, separate from estimated production and site evidence."""
 
 from .sheet_template import Page
+from .report_palette import ACCENT, INK, MUTED
 
 
 def pages(data):
@@ -107,8 +108,6 @@ def drawings(data):
 
 
 def report(sheet, data, branches, number, count, text, rect):
-    from .air_report import INK, MUTED, ACCENT
-
     rect(0, 826, 595, 16, ACCENT)
     text(36, 796, "MECHANICAL    /    DRAINAGE", 9, ACCENT, True)
     text(
