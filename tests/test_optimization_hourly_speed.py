@@ -40,12 +40,14 @@ def test_integer_pass_threshold_includes_equality():
 
 def test_benchmark_rechecks_the_whole_budget_envelope(monkeypatch):
     import runpy
+    import sys
     from bsa import workspace
 
     np = pytest.importorskip("numpy")
-    tools = workspace.ROOT / "benchmarks" / "optimization"
-    monkeypatch.syspath_prepend(str(tools))
-    audit = runpy.run_path(str(tools / "speed_audit.py"))
+    monkeypatch.syspath_prepend(str(workspace.ROOT))
+    # A different benchmark may already own the top-level controls module.
+    monkeypatch.setitem(sys.modules, "controls", None)
+    audit = runpy.run_module("benchmarks.optimization.speed_audit")
     values = np.broadcast_to([23., 24., 50.], (3285, 7, 3))
     losses = audit["deficits"](values)
     assert losses.shape == (2, 3285, 7) and losses.dtype == bool

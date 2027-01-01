@@ -175,8 +175,8 @@ def test_installed_sizes_survive_each_stress_case(project, monkeypatch):
     assert by_design(project / "robust") == by_design(other)
     assert study.verify(project / "restart.json", other, model=model)["recalculated_count"] == 72
 
-    monkeypatch.syspath_prepend(str(workspace.ROOT / "benchmarks/optimization"))
-    viewer = runpy.run_path(str(workspace.ROOT / "benchmarks/optimization/compare.py"))
+    monkeypatch.syspath_prepend(str(workspace.ROOT))
+    viewer = runpy.run_module("benchmarks.optimization.compare")
     output = project / "results.html"
     viewer["assemble"](output, ["robust"])
     html = output.read_text(encoding="utf8")

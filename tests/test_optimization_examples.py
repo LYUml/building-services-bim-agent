@@ -196,8 +196,8 @@ def test_equipment_book_needs_the_correct_access_sheet(tmp_path):
 
 
 def test_trace_matches_a_separate_search_and_rejects_different_priorities(monkeypatch):
-    monkeypatch.syspath_prepend(str(EXAMPLES))
-    viewer = runpy.run_path(str(EXAMPLES / "compare.py"))
+    monkeypatch.syspath_prepend(str(workspace.ROOT))
+    viewer = runpy.run_module("benchmarks.optimization.compare")
     domain = SimpleNamespace(variables={"choice": list("ABCDE")}, baseline={"choice": "C"}, units={"load": "kWh"})
 
     def observe(uid, choices):
