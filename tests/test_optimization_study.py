@@ -13,7 +13,7 @@ from zipfile import ZipFile
 import pytest
 
 from bsa import workspace
-from bsa.optimization import study
+from bsa import design_search_workflow as study
 from bsa.readback.codec import dump_json, load_json
 from bsa.source_refs import file_hash
 
@@ -55,7 +55,8 @@ def test_direct_report_compatibility_is_exact_and_checked_before_solver_replay(p
     issue(legacy)
     assert study.verify(src, out, model=model)["recalculated_count"] == 6
     assert (out / "report.html").read_bytes() == legacy
-    monkeypatch.setattr(study, "evaluation", lambda *args, **kwargs: pytest.fail("Unexpected solver replay"))
+    monkeypatch.setattr("bsa.optimization.study.evaluation",
+                        lambda *args, **kwargs: pytest.fail("Unexpected solver replay"))
     for altered in (legacy.replace(b"/* shared links */", b""), legacy + b" ", legacy.replace(b"C00001", b"C00005")):
         issue(altered)
         with pytest.raises(ValueError, match="Changed optimization report"):
@@ -136,7 +137,7 @@ def test_installed_sizes_survive_each_stress_case(project, monkeypatch):
     from bsa.optimization.air import Air
 
     spec = load_json(DATA / "robust.json")
-    a = Air(spec["air"], MODEL)
+    a = Air(spec["air"], MODEL, services=study.SupplyExchange())
     nominal = {"duct.trunk": "D200", "duct.south": "D125", "duct.north": "D160", "fan_control": "reset"}
     bad = a.evaluate(nominal, project / "nominal")
     assert bad["metrics"]["pressure_margin_pa"] >= 4

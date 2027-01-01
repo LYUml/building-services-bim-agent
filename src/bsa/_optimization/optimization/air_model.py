@@ -3,21 +3,20 @@
 from dataclasses import replace
 
 from .. import observed_air, readback
-from ..model_adapters import Host, ifc, read_model
 from ..readback.comparison import compare
 from ..supply_tree import check_flows, tree
 
 __all__ = ["read", "tree", "resize", "reopen", "check_flows"]
 
 
-def read(source, brief):
+def read(source, brief, *, services):
     observed_air.check_brief(brief)
     if len(brief["branches"]) != 1 or brief["passages"]:
         raise ValueError("Use a single supply tree without equipment passages")
     adapter = {".json": "exchange", ".ifc": "ifc"}.get(source.suffix.lower())
     if not adapter:
         raise ValueError("Expected a model exchange JSON or IFC")
-    return read_model(adapter, source, frame=brief["frame"]).model
+    return services.read_model(adapter, source, frame=brief["frame"]).model
 
 
 def resize(model, diameters):
@@ -30,17 +29,17 @@ def resize(model, diameters):
     return replace(model, elements=elements)
 
 
-def reopen(model, folder, *, verify):
+def reopen(model, folder, *, verify, services):
     path = folder / "model.ifc"
     if not verify:
         folder.mkdir(parents=True, exist_ok=False)
-        ifc.write(model, path, host=Host())
+        services.write_ifc(model, path)
         readback.write(model, folder / "model.json")
     saved = readback.read(folder / "model.json")
     if compare(model, saved)["status"] != "preserved":
         raise ValueError("Saved exchange differs from proposed design")
-    observed = ifc.read(path, frame=model.frame, host=Host())
-    comparison = compare(model, observed.model, precision=ifc.PRECISION)
+    observed = services.read_ifc(path, frame=model.frame)
+    comparison = compare(model, observed.model, precision=services.ifc_precision)
     if comparison["status"] != "preserved":
         raise ValueError(f"IFC differs from design: {comparison['differences'][:2]}")
     count = observed.evidence["swept_envelopes_checked"]

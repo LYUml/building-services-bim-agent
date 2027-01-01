@@ -217,6 +217,13 @@ pressures, an overnight schedule, fan heat and room preheat.
 
 ### Reusable optimization kernel
 
+Use `bsa.design_search_workflow.run` and `.verify` for file-based studies.
+These replace the internal `bsa.optimization.study.run` and `.verify` calls.
+The workflow supplies the evaluator and HTML renderer. Air trials use
+`SupplyExchange` for IFC access. Coupled trials also receive annual model
+services, including the same project preparation for shared and direct jobs.
+Workers receive these services explicitly. CLI and MCP commands are unchanged.
+
 The import closure of `optimization.search`, `policy`, `regret`, `tradeoffs`
 and `design_inputs` is limited to those five modules, the two package
 initializers and the Python standard library. The independent check in

@@ -3,7 +3,6 @@
 from copy import deepcopy
 from math import fsum, isclose
 
-from .. import annual_evaluator
 from .air import Air
 from .policy import identifier, keys, number
 
@@ -38,12 +37,8 @@ def _zones(air, config, mapping):
     return list(rooms)
 
 
-def _binding(path, rooms, north, source):
-    import ifcopenshell
-
-    model = ifcopenshell.open(str(path))
-    spaces = model.by_type("IfcSpace")
-    guids = {s.Name: s.GlobalId for s in spaces}
+def _binding(spaces, rooms, north, source):
+    guids = dict(spaces)
     if len(guids) != len(spaces) or guids.keys() != set(rooms):
         raise ValueError("IFC space identifiers differ from thermal zones")
     return dict(source=source, north_axis_deg=north,
@@ -51,14 +46,15 @@ def _binding(path, rooms, north, source):
 
 
 class Coupled:
-    def __init__(self, spec, source, config, *, optics=None, **host):
+    def __init__(self, spec, source, config, *, services, optics=None, **host):
+        self.services = services
         self.optics = optics
         if optics:
             config = optics.config
         self.config = config
         self.host = host
-        self.air = Air(spec["air"], source, coupled=True)
-        thermal = annual_evaluator.build(config, **host)
+        self.air = Air(spec["air"], source, services=services, coupled=True)
+        thermal = services.build(config, **host)
         self.zones = _zones(self.air, config, spec["terminal_zones"])
         self.basis = identifier(spec["coupling_source"], "joint design basis")
         if self.air.variables.keys() & thermal.variables.keys() or self.air.units.keys() & thermal.units.keys():
@@ -79,7 +75,7 @@ class Coupled:
         ventilation.update(fan_pressure_rise_pa=rise,
                            fan_total_efficiency=self.air.config["fan"]["efficiency"],
                            source=ventilation["source"] + " " + self.basis)
-        config["binding"] = _binding(path, self.zones, building["north_axis_deg"], self.basis)
+        config["binding"] = _binding(self.services.space_ids(path), self.zones, building["north_axis_deg"], self.basis)
         return config
 
     def _trial(self, candidate, folder, verify):
@@ -89,7 +85,7 @@ class Coupled:
         air = (self.air.verify if verify else self.air.evaluate)(x, folder)
         path = folder / "model.ifc"
         config = self.thermal_config(path, air["metrics"]["fan_pressure_pa"])
-        annual = annual_evaluator.build(config, **self.host, model=path)
+        annual = self.services.build(config, **self.host, model=path)
         light = (self.optics.check(y["lighting"], folder.parent, verify)
                  if self.optics else dict(metrics={}, failures=[]))
         result = (annual.verify if verify else annual.evaluate)(y, folder / "annual")

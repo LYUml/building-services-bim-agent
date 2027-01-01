@@ -10,7 +10,8 @@ import runpy
 import pytest
 
 from bsa import workspace
-from bsa.optimization import decision, study
+from bsa import design_search_workflow as study
+from bsa.optimization import decision
 from bsa.readback.codec import dump_json, load_json
 from bsa.source_refs import file_hash
 

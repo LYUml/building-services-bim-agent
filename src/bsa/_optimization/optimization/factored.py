@@ -7,8 +7,6 @@ from math import prod
 import re
 from types import SimpleNamespace
 
-from .. import annual_evaluator
-from ..annual_evaluator import options
 from ..readback.codec import dump_json, load_json
 from ..source_refs import file_hash
 from .parallel import evaluation
@@ -92,7 +90,7 @@ class _AnnualJobs:
     def _run(self, task, folder, verify):
         path = folder.parent.parent / "air" / task["air"] / "model.ifc"
         config = self.joint.thermal_config(path, task["rise_pa"])
-        annual = annual_evaluator.build(config, **self.joint.host, model=path)
+        annual = self.joint.services.build(config, **self.joint.host, model=path)
         action = annual.verify if verify else annual.evaluate
         result = action(task["controls"], folder)
         source = load_json(folder / "source.json")
@@ -133,12 +131,12 @@ def _plan(joint, root, designs, values, sources):
         if system not in models:
             path = root / "air" / system / "model.ifc"
             config = joint.thermal_config(path, rise)
-            project, geometry = options.prepare(config, path)
+            project, geometry = joint.services.prepare(config, path)
             if geometry["source_sha256"] != file_hash(path):
                 raise ValueError("Air model changed during thermal binding")
             models[system] = project, geometry
         project, geometry = models[system]
-        effective = options.project_for(project, joint.config["options"], y)
+        effective = joint.services.project_for(project, joint.config["options"], y)
         key = thermal_key(effective, geometry, joint.config["occupied_band_c"],
                           sources["energyplus"], sources["epw"])
         # Equality is on full canonical bytes, never rounded pressure or the digest alone.

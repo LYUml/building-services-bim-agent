@@ -6,7 +6,7 @@ from .. import workspace
 from ..readback.codec import dump_json, load_json
 from ..source_refs import file_hash
 from .parallel import evaluation, validate_workers
-from .policy import assess, keys, validate
+from .policy import assess, validate
 from .receipts import _manifest, _same, _summary
 from .search import solve
 
@@ -24,55 +24,6 @@ def _inputs(problem, model, annual, epw, energyplus, optics, ies):
     return files
 
 
-def _evaluator(spec, files, radiance_bin=None):
-    kind = spec.get("evaluator") if isinstance(spec, dict) else None
-    if kind not in ("air", "annual", "coupled", "roomair") or spec.get("schema") != "bsa.optimization/1":
-        raise ValueError("Expected bsa.optimization/1 and a supported evaluator")
-    fields = {"schema", "evaluator", "policy"}
-    paths = {"problem"}
-    if kind in ("air", "coupled"):
-        fields.add("air")
-        paths.add("model")
-    if kind == "roomair":
-        paths.add("model")
-    if kind == "coupled":
-        fields.update(("terminal_zones", "coupling_source"))
-        if "optics" in files:
-            paths.update(("optics", "ies"))
-            if not radiance_bin:
-                raise ValueError("Host Radiance bin directory required for optical checks")
-    if radiance_bin and "optics" not in files:
-        raise ValueError("Optical study inputs required with Radiance")
-    if kind != "air":
-        paths.update(("annual", "epw", "energyplus"))
-        if "model" in files:
-            paths.add("model")
-    keys(spec, fields, "Optimization problem")
-    keys(files, paths, "Host inputs")
-    if kind == "air":
-        from .air import Air
-
-        return Air(spec["air"], files["model"])
-    host = dict(epw=files["epw"], energyplus=files["energyplus"])
-    config = load_json(files["annual"])
-    if kind == "roomair":
-        from ..roomair.optimization import build
-
-        return build(config, model=files["model"], **host)
-    if kind == "annual":
-        from ..annual_evaluator import build
-
-        return build(config, model=files.get("model"), **host)
-    from .coupled import Coupled
-
-    optics = None
-    if "optics" in files:
-        from .optics import Optics
-
-        optics = Optics(load_json(files["optics"]), config, files["ies"], Path(radiance_bin).resolve())
-    return Coupled(spec, files["model"], config, optics=optics, **host)
-
-
 def prepare(problem, folder, *, model=None, annual=None, epw=None, energyplus=None, optics=None, ies=None):
     """Resolve and bind inputs once before the workflow chooses an evaluator."""
     files = _inputs(problem, model, annual, epw, energyplus, optics, ies)
@@ -84,10 +35,7 @@ def prepare(problem, folder, *, model=None, annual=None, epw=None, energyplus=No
     return spec, files, sources, root
 
 
-def execute(spec, files, sources, root, *, verify, workers=1, radiance_bin=None):
-    from .report import matches, render
-
-    evaluator = _evaluator(spec, files, radiance_bin)
+def execute(spec, files, sources, root, *, evaluator, report_format, verify, workers=1):
     validate(spec["policy"], evaluator)
     validate_workers(spec["policy"], workers)
     share = spec["policy"]["search"]["method"] == "factored"
@@ -108,7 +56,7 @@ def execute(spec, files, sources, root, *, verify, workers=1, radiance_bin=None)
     if verify:
         saved_result = load_json(ledger)
         recorded_map = load_json(root / "factorization.json") if share else None
-        if not matches(report.read_bytes(), saved_result, recorded_map):
+        if not report_format.matches(report.read_bytes(), saved_result, recorded_map):
             if share:
                 raise ValueError("Changed optimization report or factorization assignments")
             raise ValueError("Changed optimization report")
@@ -150,11 +98,11 @@ def execute(spec, files, sources, root, *, verify, workers=1, radiance_bin=None)
                     replayed += 1
     if verify:
         _same(saved_result, result, "search history or front")
-        if not matches(report.read_bytes(), result, mapping):
+        if not report_format.matches(report.read_bytes(), result, mapping):
             raise ValueError("Changed optimization report")
     else:
         dump_json(ledger, result)
-        report.write_bytes(render(result, mapping).encode("utf-8"))
+        report.write_bytes(report_format.render(result, mapping).encode("utf-8"))
     _same({k: file_hash(v) for k, v in files.items()}, sources, "input during study")
     receipt = dict(inputs=sources, artifacts=_manifest(root))
     if verify:
@@ -165,15 +113,3 @@ def execute(spec, files, sources, root, *, verify, workers=1, radiance_bin=None)
     if mapping:
         summary.update(factorization=mapping["counts"], evidence_map="factorization.json")
     return summary
-
-
-def _execute(problem, folder, *, verify, workers=1, radiance_bin=None, **inputs):
-    return execute(*prepare(problem, folder, **inputs), verify=verify, workers=workers, radiance_bin=radiance_bin)
-
-
-def run(problem, out, **inputs):
-    return _execute(problem, out, verify=False, **inputs)
-
-
-def verify(problem, run_dir, **inputs):
-    return _execute(problem, run_dir, verify=True, **inputs)

@@ -148,6 +148,7 @@ jobs:
           tests/test_bank_measurements.py tests/test_branch_annotation.py
           tests/test_hvac_transmittal.py tests/test_routed_delivery.py
           tests/test_optimization_pareto.py tests/test_optimization_regret.py tests/test_joint_ranking.py
+          tests/test_optimization_host_services.py tests/test_installation_quotation.py tests/test_split_detail.py
   ifc:
     runs-on: ubuntu-latest
     steps:

@@ -192,17 +192,6 @@
       "bsa.terminal_performance": ["bsa.delivery", "bsa.workflow"],
       "bsa.vav_recenter": ["bsa.workflow"]
     },
-    "direction/optimization/adapter": {
-      "bsa.optimization.air_model": ["bsa.model_adapters", "bsa.model_adapters.ifc"]
-    },
-    "direction/optimization/report": {
-      "bsa.optimization.study": ["bsa.optimization.report"]
-    },
-    "direction/optimization/workflow": {
-      "bsa.optimization.coupled": ["bsa.annual_evaluator"],
-      "bsa.optimization.factored": ["bsa.annual_evaluator", "bsa.annual_evaluator.options"],
-      "bsa.optimization.study": ["bsa.annual_evaluator"]
-    },
     "direction/report/workflow": {
       "bsa.hvac_report": ["bsa.workflow"]
     },
@@ -462,9 +451,6 @@
       "bsa.terminal_layout_revision": ["ezdxf"],
       "bsa.terminal_product": ["ezdxf.fonts"],
       "bsa.vav_recenter": ["ezdxf"]
-    },
-    "sdk/optimization/adapter": {
-      "bsa.optimization.coupled": ["ifcopenshell"]
     }
   }
 }

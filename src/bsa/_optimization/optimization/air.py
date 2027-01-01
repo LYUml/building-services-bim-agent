@@ -156,11 +156,12 @@ def _stress(model, config, control, result):
 
 
 class Air:
-    def __init__(self, config, source, *, coupled=False):
+    def __init__(self, config, source, *, services, coupled=False):
+        self.services = services
         self.config, self.coupled = config, coupled
         if not isinstance(config, dict) or "brief" not in config:
             raise ValueError("Missing independent air duty brief")
-        self.model = air_model.read(source, config["brief"])
+        self.model = air_model.read(source, config["brief"], services=services)
         _, terminals, segments = air_model.tree(self.model, config["brief"])
         _validate(config, terminals, segments, coupled)
         self.variables = {"duct." + g: list(row["options"]) for g, row in config["sizes"].items()}
@@ -182,7 +183,7 @@ class Air:
             sizes.update(row["options"][candidate["duct." + group]])
         control = self.config["fan"]["controls"][candidate["fan_control"]]
         design = air_model.resize(self.model, sizes)
-        saved, count = air_model.reopen(design, folder, verify=verify)
+        saved, count = air_model.reopen(design, folder, verify=verify, services=self.services)
         result = _calculate(saved, self.config, control, self.coupled)
         if "stress" in self.config:
             _stress(saved, self.config, control, result)
