@@ -1,7 +1,11 @@
 """Sheet identity from the caller's register. Approval, issue and signatures are unavailable."""
 
-from dataclasses import dataclass, fields
+import hashlib
+import json
+from dataclasses import asdict, dataclass, fields
 from datetime import date
+
+from .styles import resolve
 
 
 def printable(value):
@@ -26,6 +30,17 @@ class Register:
     north_clockwise_deg: float | None = None
     north_basis: str = ""
     hold: str = ""
+    sheet_style: str = ""
+
+    def __post_init__(self):
+        resolve(self.sheet_style)
+
+    def style_evidence(self):
+        style = resolve(self.sheet_style)
+        data = json.dumps(
+            asdict(style), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        ).encode("utf-8")
+        return dict(name=self.sheet_style, reference=style.reference, sha256=hashlib.sha256(data).hexdigest())
 
     @classmethod
     def parse(cls, document, frame):

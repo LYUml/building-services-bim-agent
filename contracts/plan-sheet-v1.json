@@ -8,6 +8,7 @@
     "schema": {"const": "bsa.plan-sheet/1"},
     "frame": {"type": "string", "minLength": 1},
     "drawing_no": {"$ref": "#/$defs/label"},
+    "sheet_style": {"enum": ["hk"]},
     "project": {"$ref": "#/$defs/label"},
     "project_no": {"$ref": "#/$defs/label"},
     "level": {"$ref": "#/$defs/label"},

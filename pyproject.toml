@@ -47,6 +47,7 @@ bsa = "bsa.cli:main"
 bsa-mcp = "bsa.mcp_server:main"
 
 [tool.setuptools.package-data]
+"bsa._cad.sheet_templates" = ["styles.json"]
 "bsa._optimization.optimization" = ["report.html"]
 "bsa._optimization.system_design" = ["viewer.html", "theme.css", "plan.js", "app.js", "access.js"]
 "bsa._workflow.building_design_workflow" = ["index.html", "theme.css", "plan.js", "graph.js", "viewer.js"]

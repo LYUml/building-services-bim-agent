@@ -135,7 +135,12 @@ class Sheet:
                 lines[-1] += " " + word
         return lines
 
-    def fit_text(self, x, y, value, width, h, *, minimum=2, bold=False, **kwargs):
+    def fit_text(self, x, y, value, width, h, *, minimum=2, bold=False, sizes_mm=(), **kwargs):
+        if sizes_mm:
+            for size in reversed(sizes_mm):
+                if minimum <= size <= h and text_width(value, size, bold) <= width:
+                    return self.text(x, y, value, size, bold=bold, **kwargs)
+            raise ValueError("Text exceeds the selected register sizes: " + value[:50])
         size = min(h, h * width / text_width(value, h, bold))
         if size < minimum:
             raise ValueError("Text too wide for its sheet cell: " + value[:50])

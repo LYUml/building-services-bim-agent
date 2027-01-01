@@ -1,0 +1,11 @@
+{
+  "hk": {
+    "reference": "DEVB CSWP 1.03.00 §7.1.2 English text sizes (selected heights only)",
+    "scale_heading": "PLOT SCALE",
+    "project_mm": 3.5,
+    "drawing_no_mm": 5.0,
+    "revision_mm": 2.5,
+    "warning_mm": 2.5,
+    "sizes_mm": [2.0, 2.5, 3.5, 5.0]
+  }
+}

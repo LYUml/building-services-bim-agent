@@ -1,5 +1,14 @@
 # Reuse survey
 
+## Regional A3 title blocks
+
+The [Hong Kong profile](cad/HK_SHEET_STYLE.md) draws on DEVB CSWP 1.03.00
+§7.1.2 for selected English text heights. Existing BSA register, PDF and
+DXF writers use the same dimensions. No CAD font or third-party template
+was copied. The three-page example passed plan replay. Switching the
+register left duct and terminal CSVs and the detail index byte-identical.
+This is a presentation option for review drawings.
+
 ## Dense branch annotations
 
 The [layout search](../src/bsa/_cad/annotation_layout.py) reuses Shapely

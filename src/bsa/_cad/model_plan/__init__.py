@@ -43,11 +43,13 @@ def compose(
         frame=model.frame,
         observation_sha256=identity,
         brief_sha256=brief_hash,
-        sheet={k: v for k, v in asdict(register).items() if k != "hold" or v},
+        sheet={k: v for k, v in asdict(register).items() if k not in ("hold", "sheet_style") or v},
         sheet_sha256=register_hash,
         rooms=[dict(uid=s.uid, number=s.number, name=s.name, area_m2=s.area_m2) for s in model.spaces],
         scope="Model coordinates in metres, section sizes in mm and air duties in L/s. Symbols are schematic. Review label and geometry omissions individually.",
     )
+    if register.sheet_style:
+        schedule["style_evidence"] = register.style_evidence()
     pages = 1
     if schedules or details:
         from ..model_schedules import index_plan

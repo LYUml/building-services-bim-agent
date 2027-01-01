@@ -7,6 +7,7 @@ legend and schedules. The register cannot request any form of issue approval.
 from math import cos, radians, sin
 
 from .register import printable
+from .styles import resolve
 
 FRAME_LAYERS = {
     "BSA-FRAME": (7, 50, "#101010"),
@@ -44,7 +45,7 @@ def draw_border(sheet):
         sheet.line(a, b, "BSA-RULE")
 
 
-def _revisions(sheet, r, source):
+def _revisions(sheet, r, source, style):
     for x in (346, 365, 397, 405):
         sheet.line((x, 137), (x, REGISTER_TOP))
     for y in (143, 149.5, 156, 162.5):
@@ -53,7 +54,7 @@ def _revisions(sheet, r, source):
         sheet.text(x, 139, value, FIELD_HEIGHT, align="center", bold=True)
     if r.revision:
         for x, value, width in ((341.5, r.revision, 8), (355.5, r.date, 18), (381, r.change, 30)):
-            sheet.fit_text(x, 145.2, value, width, FIELD_HEIGHT, source=source, align="center", minimum=1.72)
+            style.fit(sheet, x, 145.2, value, width, FIELD_HEIGHT, source=source, align="center", minimum=1.72)
 
 
 def _north(sheet, angle, source):
@@ -78,10 +79,11 @@ def _north(sheet, angle, source):
 def draw_title_block(sheet, r, source, *, discipline, title, page=1, pages=1, scaled=True):
     if not all(printable(v) and v.strip() for v in (discipline, title)):
         raise ValueError("Use printable ASCII without CAD escapes for discipline and drawing title")
+    style = resolve(r.sheet_style)
     t = sheet.text
     for y in (REGISTER_TOP, 137, 116, 105, 80, 53, 38, 18):
         sheet.line((STRIP, y), (RIGHT, y), "BSA-RULE")
-    _revisions(sheet, r, source)
+    _revisions(sheet, r, source, style)
     if scaled:
         _north(sheet, r.north_clockwise_deg, source)
     for x in (362, 387):
@@ -91,38 +93,38 @@ def draw_title_block(sheet, r, source, *, discipline, title, page=1, pages=1, sc
     t(349.5, 122, "BSA", VALUE_HEIGHT, align="center")
     label = {"mounting_height": "HOLD   /   MOUNTING HEIGHT", "installation": "INSTALLATION ON HOLD"}
     t(375, 111.7, label.get(r.hold, "FOR COORDINATION ONLY"), VALUE_HEIGHT, align="center", bold=True)
-    t(375, 106.7, "NOT FOR CONSTRUCTION", 2.25, align="center")
+    t(375, 106.7, "NOT FOR CONSTRUCTION", style.warning_mm, align="center")
     t(339, 100.5, "PROJECT", FIELD_HEIGHT)
     if r.project:
-        lines = sheet.wrap(r.project, 71, 3.0, bold=True)
+        lines = sheet.wrap(r.project, 71, style.project_mm, bold=True)
         if len(lines) > 2:
             raise ValueError("Use a shorter project name on the sheet")
         for i, line in enumerate(lines):
-            t(339, 92.5 - i * 6, line, 3, source=source, bold=True)
+            t(339, 92.5 - i * 6, line, style.project_mm, source=source, bold=True)
     t(339, 75.5, "DRAWING TITLE", FIELD_HEIGHT)
-    sheet.fit_text(339, 69, discipline, 71, VALUE_HEIGHT, bold=True)
-    sheet.fit_text(339, 62, title, 71, 3.5, bold=True)
+    style.fit(sheet, 339, 69, discipline, 71, VALUE_HEIGHT, bold=True)
+    style.fit(sheet, 339, 62, title, 71, 3.5, bold=True)
     if r.level:
-        sheet.fit_text(339, 56, r.level, 71, VALUE_HEIGHT, source=source)
+        style.fit(sheet, 339, 56, r.level, 71, VALUE_HEIGHT, source=source)
     for x in (369, 395):
         sheet.line((x, 38), (x, 53))
-    for x, value in ((339, "SCALE"), (371, "DATE"), (397, "SHEET")):
+    for x, value in ((339, style.scale_heading), (371, "DATE"), (397, "SHEET")):
         t(x, 48.5, value, FIELD_HEIGHT)
     t(339, 41, "1:" + str(sheet.frame.scale) + " @ A3" if scaled else "NTS", VALUE_HEIGHT, bold=True)
     if r.date:
-        sheet.fit_text(371, 41, r.date, 22, VALUE_HEIGHT, source=source)
-    sheet.fit_text(397, 41, f"{page} OF {pages}", 14, VALUE_HEIGHT, minimum=1.72)
+        style.fit(sheet, 371, 41, r.date, 22, VALUE_HEIGHT, source=source)
+    style.fit(sheet, 397, 41, f"{page} OF {pages}", 14, VALUE_HEIGHT, minimum=1.72)
     for x in (360, 401):
         sheet.line((x, 18), (x, 38))
     for x, value in ((339, "PROJECT NO."), (362, "DRAWING NO."), (403, "REV.")):
         t(x, 33.5, value, FIELD_HEIGHT)
     for x, value, width, h in (
         (339, r.project_no, 19, VALUE_HEIGHT),
-        (362, r.drawing_no, 37, 4.0),
-        (403, r.revision, 8, 3.0),
+        (362, r.drawing_no, 37, style.drawing_no_mm),
+        (403, r.revision, 8, style.revision_mm),
     ):
         if value:
-            sheet.fit_text(x, 23.3, value, width, h, source=source, bold=True)
-    t(339, 10.4, "BSA", 4.0, bold=True)
+            style.fit(sheet, x, 23.3, value, width, h, source=source, bold=True)
+    style.fit(sheet, 339, 10.4, "BSA", 16, 4.0, bold=True)
     sheet.line((356, 7), (356, 18))
     t(359, 11.4, "BUILDING SERVICES AGENT", VALUE_HEIGHT, bold=True)
