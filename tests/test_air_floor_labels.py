@@ -107,15 +107,21 @@ def test_actual_block_door_arc_prevents_cover_and_changes_the_layout():
 
 
 def test_check_shaft_attachment_and_reject_a_leader_through_another_note():
+    from ezdxf import bbox
+
     ms, notes = labels()
     notes[0].update(key="terminal-a", leader_mm=[1140, 640])
     region = {"A": sh.box(0, 0, 1200, 800).wkt}
     with pytest.raises(ValueError, match="leader"):
         plan_labels(ms, notes, 25, region)
-    shaft = ms.add_line((1140, 640), (990, 640))
+    # Font substitution changes the width of Office 0 across hosts.
+    # Probe both sides of the six-paper-mm landing limit in model units.
+    right = bbox.extents([ms.query("TEXT")[0]]).extmax.x
+    limit = right + 6 * 25
+    shaft = ms.add_line((1140, 640), (limit + 1, 640))
     with pytest.raises(ValueError, match="Detached"):
         plan_labels(ms, notes, 25, region)
-    shaft.dxf.end = (725, 640)
+    shaft.dxf.end = (limit - 1, 640)
     assert plan_labels(ms, notes, 25, region) == 2
     notes[0]["leader_mm"] = [270, 75]
     shaft.dxf.start = (270, 75)
