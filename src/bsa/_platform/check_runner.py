@@ -1,5 +1,6 @@
 """Durable host-side unittest execution records; never engineering acceptance."""
 import argparse
+from collections import Counter
 import faulthandler
 from datetime import datetime,timezone
 import json
@@ -42,8 +43,13 @@ def selectors(names):
 def outcome(result):
     counts={key:result[key] for key in ['tests_run','failures','errors','skipped','expected_failures','unexpected_successes']}
     if any(type(v) is not int or v<0 for v in counts.values()):raise ValueError('Nonnegative actual test counts required')
-    passed=len(result['passed_tests'])
-    if passed>counts['tests_run'] or len(result['executed_tests'])!=counts['tests_run'] or any(t not in result['executed_tests'] for t in result['passed_tests']):raise ValueError('Test counts contradict executed inventory')
+    executed, successes = result['executed_tests'], result['passed_tests']
+    for ids in (executed, successes):
+        if not isinstance(ids, list) or any(not isinstance(name, str) or not name.strip() for name in ids):
+            raise ValueError('Explicit lists of test identifiers required')
+    passed = len(successes)
+    if len(executed) != counts['tests_run'] or not Counter(successes) <= Counter(executed):
+        raise ValueError('Test counts contradict executed inventory')
     loading_errors=result.get('loading_errors',[])
     if not isinstance(loading_errors,list) or any(not isinstance(e,str) or not e.strip() for e in loading_errors):raise ValueError('Explicit unittest loading error text required')
     if loading_errors and (counts['tests_run'] or result['executed_tests'] or result['passed_tests'] or any(counts[k] for k in counts if k!='tests_run')):raise ValueError('Loading failure must precede all test execution')

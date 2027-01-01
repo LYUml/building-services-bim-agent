@@ -100,11 +100,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install all declared Python extras for validation
-        run: |
+        run: &install-extras |
           python -c "import tomllib,subprocess,sys; from pathlib import Path; extras=sorted(tomllib.loads(Path('pyproject.toml').read_text())['project']['optional-dependencies']); subprocess.check_call([sys.executable,'-m','pip','install','-e','.['+','.join(extras)+']'])"
       - run: python -m bsa.codex_setup
       - run: python -m pip check
-        id: dependencies
       - name: Full repository tests with loading preflight and durable records
         run: python -m bsa.check_runner run --all --test-timeout 600 --out runs/full-regression
       - name: Expose bounded failure diagnostics
@@ -136,19 +135,21 @@ jobs:
             runs/full-regression/receipt.json
             runs/full-regression/execution.log
             runs/full-regression/progress.jsonl
-      # The durable runner discovers unittest cases, not pytest functions.
-      - name: Check drawings and optimization against independent fixtures
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+  pytest-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install all declared Python extras for validation
+        run: *install-extras
+      - run: python -m bsa.codex_setup
+      - run: python -m pip check
+      - name: Run pytest cases outside durable unittest discovery
         run: >-
-          python -m pytest -q -W error::pytest.PytestUnraisableExceptionWarning
-          tests/test_a3_register.py tests/test_sheet_proof.py tests/test_model_plan_quality.py
-          tests/test_coordination_book.py tests/test_coordination_sheet_quality.py
-          tests/test_drawing_plot.py tests/test_drawing_text.py tests/test_drawing_dimensions.py
-          tests/test_candidate_evidence.py tests/test_bank_drawing_replay.py
-          tests/test_bank_measurements.py tests/test_branch_annotation.py
-          tests/test_hvac_transmittal.py tests/test_routed_delivery.py
-          tests/test_optimization_pareto.py tests/test_optimization_regret.py tests/test_joint_ranking.py
-          tests/test_optimization_host_services.py tests/test_installation_quotation.py tests/test_split_detail.py
+          python -m pytest -p scripts.pytest_regression -q --durations=15
+          -W error::pytest.PytestUnraisableExceptionWarning tests
   ifc:
     runs-on: ubuntu-latest
     steps:

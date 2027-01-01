@@ -11,6 +11,14 @@ from bsa import check_runner as runner
 ROOT=Path(__file__).resolve().parents[1]
 
 class CheckRunnerTests(unittest.TestCase):
+    def test_successes_must_match_individual_executions(self):
+        result = dict(tests_run=2, failures=0, errors=0, skipped=0, expected_failures=0,
+                      unexpected_successes=0, successful=True, executed_tests=['a', 'b'])
+        for invalid in (['a', 'a'], ['unknown'], 'ab', [None]):
+            with self.subTest(ids=invalid), self.assertRaises(ValueError):
+                runner.outcome(dict(result, passed_tests=invalid))
+        self.assertTrue(runner.outcome(dict(result, passed_tests=['b', 'a']))['all_tests_pass'])
+
     def test_watchdog_retains_started_test_and_real_trace_without_result(self):
         self.out.mkdir();runner.write(self.out/'request.json',dict(tests=['tests.test_engine'],test_timeout=1))
         code="""import sys,time,unittest

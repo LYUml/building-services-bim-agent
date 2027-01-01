@@ -1,5 +1,15 @@
 # Durable host check receipts
 
+CI runs two jobs in separate checkouts. The receipt covers unittest cases.
+Run the remaining pytest cases from the repository root with all Python extras installed.
+
+```sh
+python -m pytest -p scripts.pytest_regression -q --durations=15 -W error::pytest.PytestUnraisableExceptionWarning tests
+```
+
+The plugin filters individual unittest cases, so pytest functions in the same
+file still run. New test files need no workflow edits.
+
 Run the check in a fresh directory and verify the receipt before relying on the counts.
 The runner loads every requested test first. A loading error records its traceback
 and zero executed tests. A stopped worker is incomplete even if its partial log
