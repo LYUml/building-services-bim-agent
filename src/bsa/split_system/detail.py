@@ -127,6 +127,13 @@ def outline(node, length, width):
     ]
 
 
+def _plan_area(x, y, s):
+    return sh.box(
+        round(x + 19 * s, 5), round(y + 104 * s, 5),
+        round(x + 499 * s, 5), round(y + 497 * s, 5),
+    )
+
+
 def drawing(m, overview, keys, scale, bounds, name, spec, items):
     left = (bounds[0] + bounds[2]) / 2 - 259 * scale
     bottom = (bounds[1] + bounds[3]) / 2 - 300 * scale
@@ -137,7 +144,6 @@ def drawing(m, overview, keys, scale, bounds, name, spec, items):
     def local(pt):
         return (pt[0] - left) / scale, (pt[1] - bottom) / scale
 
-    area = sh.box(*paper(19, 104), *paper(499, 497))
     doc = dict(
         overview,
         entities=[],
@@ -150,6 +156,7 @@ def drawing(m, overview, keys, scale, bounds, name, spec, items):
             reference_length=scale * 50,
         ),
     )
+    area = _plan_area(left, bottom, scale)
 
     def put(kind, layer, **kw):
         eid = "D" + str(len(doc["entities"]) + 1)
@@ -327,7 +334,7 @@ def drawing(m, overview, keys, scale, bounds, name, spec, items):
             distance=math.copysign(max(810, 26 * scale), -side),
             text_height=3.4 * scale,
         )
-    return labels.place(doc, anchors)
+    return labels.place(doc, anchors, dimension_area=area)
 
 
 def expand(m, levels, plans, spec, items):
@@ -408,6 +415,7 @@ def verify(ms, sheet, entry, items):
         ]:
             raise ValueError("Detail schedule " + label)
     verify_dimensions(ms, keys, items)
+    labels.installation_dimensions(ms, s, _plan_area(x0, y0, s))
     duct_outlines.verify(ms, keys, items, sheet["number"])
     outlines = [
         (e.dxf.layer, sh.Polygon(e.get_points("xy")))

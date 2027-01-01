@@ -8,6 +8,7 @@ from ezdxf import bbox
 import shapely as sh
 
 from bsa import drawing_document
+from bsa.annotation_layout import choose
 from bsa.cad_text_layout import text_box
 from bsa.textalloc.candidates import generate_candidates
 
@@ -113,7 +114,73 @@ def section_tags(doc, below):
     return doc
 
 
-def place(doc, anchors):
+def _caption(dimension):
+    """Measure the centred text in its own axes, then rotate the box back."""
+    label, = (part for part in dimension.virtual_entities() if part.dxftype() == "MTEXT")
+    angle = label.get_rotation()
+    label.set_rotation(0)
+    return sh.affinity.rotate(sh.box(*text_box(label)), angle, origin=tuple(label.dxf.insert.vec2))
+
+
+def installation_dimensions(entities, scale, frame, *, content=None, placed=()):
+    """Fit S/R dimensions after the tags, or check only the positions read back."""
+    ink, notes, dimensions = list(placed), list(placed), []
+    for e in entities:
+        if e.dxftype() == "DIMENSION":
+            dimensions.append(e)
+            continue
+        shape = lines_or_box(e)
+        if shape is None:
+            continue
+        if e.dxftype() == "LWPOLYLINE" and e.closed and shape.is_ring and e.dxf.layer.startswith(("A-", "H-", "P-")):
+            shape = sh.Polygon(shape)
+        ink.append(shape)
+        if e.dxftype() == "TEXT" or e.dxf.layer == "H-NOTE":
+            notes.append(shape)
+    obstacles, captions = sh.STRtree(ink), sh.STRtree(notes)
+    gap = 0.65 * scale
+    options = {}
+    for i, dim in enumerate(dimensions):
+        a, b = dim.dxf.defpoint2.vec2, dim.dxf.defpoint3.vec2
+        normal = (b - a).normalize().orthogonal()
+        offset = (dim.dxf.defpoint.vec2 - a).dot(normal)
+        caption = _caption(dim)
+        positions = [offset]
+        if content is not None:
+            item = content[dim.get_xdata("BSA_DRAWING")[0].value]
+            positions[0] = item["distance"]
+            # Keep a clear original. Otherwise try both sides in 1 mm paper steps.
+            positions.extend(sorted(
+                (sign * n * scale for sign in (-1, 1) for n in range(8, 49)),
+                key=lambda d: (abs(d - offset), abs(d)),
+            ))
+        group = options[i] = []
+        for distance in positions:
+            shift = normal * distance
+            edge = sh.LineString([a + shift, b + shift])
+            label = sh.affinity.translate(caption, *(normal * (distance - offset)))
+            # Reserve half the text height for the ticks and witness line overruns.
+            ends = sh.MultiPoint(edge.coords).buffer(1.7 * scale)
+            marks = sh.GeometryCollection([edge, label, ends])
+            if len(obstacles.query(marks, predicate="dwithin", distance=gap)):
+                continue
+            path = sh.LineString([a, *edge.coords, b])
+            if len(captions.query(path, predicate="dwithin", distance=gap)):
+                continue
+            occupied = sh.GeometryCollection([marks, path]).buffer(gap / 2)
+            if frame.covers(occupied):
+                group.append((distance, occupied))
+                if len(dimensions) == 1:
+                    break
+    selected = choose(options)
+    if selected is None:
+        raise ValueError("No clear installation dimension position")
+    if content is not None:
+        for i, dim in enumerate(dimensions):
+            content[dim.get_xdata("BSA_DRAWING")[0].value]["distance"] = selected[i]
+
+
+def place(doc, anchors, *, dimension_area=None):
     """Retain clear equipment tags. Place other tags on nearby, clear leaders."""
     # Use the same JSON number types as the drawing-document interface.
     doc = json.loads(json.dumps(doc, allow_nan=False))
@@ -199,4 +266,8 @@ def place(doc, anchors):
             break
         else:
             raise ValueError("No clear position for label " + item["text"])
+    if dimension_area is not None:
+        installation_dimensions(
+            (drawn[key] for key in fixed), s, dimension_area, content=content, placed=placed
+        )
     return doc

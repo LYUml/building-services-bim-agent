@@ -3,6 +3,8 @@
 import math
 import shapely as sh
 
+from bsa.annotation_layout import choose
+
 
 def objects(page, *, services_only=False):
     def xy(p):
@@ -462,13 +464,13 @@ def leaders(
     # labels first. Avoid building all pairwise exclusions in that case.
     if refine and spread:
         try:
-            selected = _choose(groups)
+            selected = choose(groups)
         except ValueError:
             selected = None
         if selected is None:
-            selected = _choose(groups, prune=True)
+            selected = choose(groups, prune=True)
     else:
-        selected = _choose(groups, prune=spread)
+        selected = choose(groups, prune=spread)
     if selected is None:
         raise ValueError("No collision-free routed air caption layout")
     protected = []
@@ -545,65 +547,6 @@ def dimensions(page, paths, limits, *, blocked=(), oblique=False, reserved=()):
     return printed
 
 
-def _choose(groups, *, budget=4096, prune=False):
-    """Choose one nonintersecting geometry per group, tightest remaining first."""
-    shapes = []
-    choices = {}
-    for key, group in groups.items():
-        choices[key] = list(range(len(shapes), len(shapes) + len(group)))
-        shapes.extend(box for _, box in group)
-    index = sh.STRtree(shapes)
-    blocked = {}
-
-    def search(remaining):
-        nonlocal budget
-        if not remaining:
-            return {}
-        key = min(remaining, key=lambda k: len(remaining[k]))
-        for i in remaining[key]:
-            if budget <= 0:
-                raise ValueError("Branch annotation search limit reached")
-            budget -= 1
-            if i not in blocked:
-                blocked[i] = set(index.query(shapes[i], predicate="intersects"))
-            rest = {
-                k: [j for j in ids if j not in blocked[i]]
-                for k, ids in remaining.items()
-                if k != key
-            }
-            if all(rest.values()):
-                solution = search(rest)
-                if solution is not None:
-                    solution[key] = groups[key][choices[key].index(i)][0]
-                    return solution
-        return None
-
-    if not prune:
-        return search(choices)
-
-    # Remove poses without support from every other group. Revisit
-    # remaining poses if another group lost its last compatible option.
-    live = choices
-    while True:
-        kept = {}
-        for k, ids in live.items():
-            valid = []
-            for i in ids:
-                if i not in blocked:
-                    blocked[i] = set(index.query(shapes[i], predicate="intersects"))
-                if all(
-                    t == k or any(j not in blocked[i] for j in other)
-                    for t, other in live.items()
-                ):
-                    valid.append(i)
-            if not valid:
-                return None
-            kept[k] = valid
-        if kept == live:
-            return search(kept)
-        live = kept
-
-
 def _joint(page, anchors, paths, limits):
     """Allow a dimension and any nearby tags to move together before writing."""
     frame = sh.box(*limits)
@@ -626,7 +569,7 @@ def _joint(page, anchors, paths, limits):
     tags = _tag_options(page, anchors, limits, (), expand=True)
     for key, group in tags.items():
         options[key] = [((x, y), box) for x, y, box in group]
-    solution = _choose(options)
+    solution = choose(options)
     if solution is None:
         raise ValueError("No clear aligned dimension and label layout")
     for i in range(len(paths)):

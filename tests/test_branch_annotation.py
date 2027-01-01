@@ -6,6 +6,7 @@ import pytest
 import shapely as sh
 
 from bsa import drawing_document
+from bsa.annotation_layout import choose
 from bsa.plant import bank_sheet, bank_annotation as notes
 
 
@@ -90,10 +91,10 @@ def test_backtrack_and_limit():
         "a": [("1", bounds), ("2", sh.box(6, 0, 10, 4))],
         "b": [("3", sh.box(0, 0, 2, 2)), ("4", sh.box(2, 2, 6, 4))],
     }
-    assert notes._choose(options) == {"a": "2", "b": "3"}
+    assert choose(options) == {"a": "2", "b": "3"}
     with pytest.raises(ValueError, match="limit"):
-        notes._choose(options, budget=1)
-    assert notes._choose({"a": [("first", bounds)], "b": [("second", bounds)]}) is None
+        choose(options, budget=1)
+    assert choose({"a": [("first", bounds)], "b": [("second", bounds)]}) is None
 
 
 def test_conflict_propagates_through_stacked_captions_before_search():
@@ -106,11 +107,11 @@ def test_conflict_propagates_through_stacked_captions_before_search():
         "b": [("b1", p), ("b2", q)],
         "c": [("c1", p)],
     }
-    assert notes._choose(options, prune=True, budget=3) == {
+    assert choose(options, prune=True, budget=3) == {
         "a": "a2",
         "b": "b2",
         "c": "c1",
     }
-    assert notes._choose({**options, "d": [("d", free)]}, prune=True) is None
+    assert choose({**options, "d": [("d", free)]}, prune=True) is None
     with pytest.raises(ValueError, match="limit"):
-        notes._choose(options, prune=True, budget=2)
+        choose(options, prune=True, budget=2)

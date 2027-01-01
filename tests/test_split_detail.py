@@ -10,6 +10,29 @@ from bsa import drawing_document
 from bsa.split_system import detail, labels
 
 
+def test_dimension_moves_off_wall_and_readback_rejects_old_position():
+    import ezdxf
+
+    doc = ezdxf.new("R2018", setup=True)
+    doc.appids.new("BSA_DRAWING")
+    layout = doc.modelspace()
+    dim = layout.add_aligned_dim((0, 0), (60, 0), 26, override={"dimtxt": 3.4})
+    dim.render()
+    dim.dimension.set_xdata("BSA_DRAWING", [(1000, "D1")])
+    wall = layout.add_line((10, 26), (50, 26), dxfattribs={"layer": "A-WALL"})
+    frame = sh.box(-20, -60, 80, 60)
+    content = {"D1": {"distance": 26}}
+    with pytest.raises(ValueError, match="No clear installation dimension"):
+        labels.installation_dimensions(layout, 1, frame)
+    labels.installation_dimensions(layout, 1, frame, content=content)
+    distance = content["D1"]["distance"]
+    assert distance != 26
+    layout.delete_entity(dim.dimension)
+    layout.add_aligned_dim((0, 0), (60, 0), distance, override={"dimtxt": 3.4}).render()
+    labels.installation_dimensions(layout, 1, frame)
+    assert wall.dxf.start == (10, 26, 0)
+
+
 def system(centres):
     items = {}
     levels = []
