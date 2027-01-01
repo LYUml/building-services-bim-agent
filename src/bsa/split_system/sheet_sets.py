@@ -9,9 +9,7 @@ from collections import Counter
 import math
 
 from bsa.field.spaces import polygon
-
-
-CAPACITY = 6
+from .sheet_limits import CAPACITY as CAPACITY
 
 
 def hilbert_distance(x, y, bits=16):
@@ -244,7 +242,7 @@ def replay(root, manifest, pages):
     """Build the page index from the saved architecture and read every plotted pair."""
     from pypdf import PdfReader
     from bsa import drawing_document
-    from bsa.plant.issue import digest
+    from bsa.issue_files import digest
     from .revision import load, read
 
     expected = index(pages)

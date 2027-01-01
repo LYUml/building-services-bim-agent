@@ -11,7 +11,9 @@ from . import (
     bank_case,
     bank_feedback,
     bank_result,
-    bank_issue,
+    bank_physical,
+    bank_basis,
+    bank_changes,
     bank_report,
     bank_sheet,
     native_checks,
@@ -35,9 +37,38 @@ def report_text(path):
     return [" ".join(p.extract_text().split()) for p in PdfReader(path).pages]
 
 
-def run(model, brief, issued, *, revise_from=None, evidence=None):
-    from . import bank_revision
+def sheet_set(live, *, simulated, measured):
+    """Use the same ordered drawing register for issuing, replay and baseline checks."""
+    from . import bank_drain, bank_dx_sheet, bank_schematic, bank_exhaust_sheet
 
+    sheets = {"M-101": bank_sheet.floor, "M-501": bank_sheet.section}
+
+    def extend(batch):
+        overlap = sheets.keys() & batch.keys()
+        if overlap:
+            raise ValueError("Duplicate shared drawing numbers: " + ", ".join(sorted(overlap)))
+        sheets.update(batch)
+
+    extend(bank_drain.sheets(live))
+    extend(bank_dx_sheet.sheets(live))
+    if simulated:
+        extend({"M-601": bank_sheet.controls})
+    if measured:
+        extend(bank_schematic.sheets(live))
+    extend(bank_exhaust_sheet.sheets(live))
+    return sheets
+
+
+def previous(model, folder, destination, brief):
+    basis, saved, root = bank_basis.bind_previous(
+        model, folder, destination, brief, sheet_set=sheet_set
+    )
+    run(model, saved, root, evidence=basis["files"])
+    bank_basis.verify_basis(basis)
+    return basis
+
+
+def run(model, brief, issued, *, revise_from=None, evidence=None):
     d, safe = inside(issued, evidence=evidence)
     issue = load_json(safe(d / "issue.json"))
     hashes = issue["sha256"]
@@ -60,13 +91,13 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
     same(issue.get("system_choice"), choice.get("system_choice"), "system choice")
     same(inputs, [hashes["Model"], hashes["Brief"]], "original source")
     prior = (
-        bank_revision.previous(model, revise_from, d, b)
+        previous(model, revise_from, d, b)
         if revise_from is not None
         else None
     )
     from . import bank_response
 
-    anchor = bank_revision.replay_basis(d, issue, m, prior, safe)
+    anchor = bank_basis.replay_basis(d, issue, m, prior, safe)
     plan = bank_response.initial_plan(m, b, inputs, anchor)
     simulated = "simulation" in b
     if simulated:
@@ -114,7 +145,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             raise ValueError("Unqualified annual proposal")
     check_json(d / "plan.json", plan)
     receipt = json.loads((d / "reopened.json").read_text())
-    a = bank_issue.physical_model(m, level, plan, b)
+    a = bank_physical.physical_model(m, level, plan, b)
     if "native_review" in issue or (d / "NativeReview").is_dir():
         proof = review_evidence.certificate(d)
         same(proof, issue.get("native_review"), "independent native review")
@@ -132,17 +163,11 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
 
         verify_issue(a, receipt)
         native_checks.room_controls(a, receipt)
-    live = bank_issue.audit(m, b, a, plan, receipt)
+    live = bank_physical.audit(m, b, a, plan, receipt)
     for key in ("checked", "traced", "openings"):
         same(live[key], issue[key], key)
-    sheets = {"M-101": bank_sheet.floor, "M-501": bank_sheet.section}
-    if "condensate" in live:
-        from . import bank_drain
+    from . import bank_dx, bank_drain
 
-        sheets.update(bank_drain.sheets(live))
-    from . import bank_dx, bank_dx_sheet
-
-    sheets.update(bank_dx_sheet.sheets(live))
     same(
         issue.get("heat_rejection"),
         bank_dx.summary(live).get("heat_rejection"),
@@ -165,7 +190,6 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             bank_exhaust.reconcile(live)
         if "condensate" in live:
             bank_drain.compare_annual(live, b)
-        sheets["M-601"] = bank_sheet.controls
         details = dict(
             selected=record["selected"],
             simulations=1
@@ -186,13 +210,14 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         "separate ventilation summary",
     )
     check_json(d / "performance.json", live)
-    from . import bank_field, bank_schematic
+    from . import bank_field
 
-    if (
+    measured = (
         "AirTest" in hashes
         or "measurement_plan" in issue
         or (d / bank_field.FILE).exists()
-    ):
+    )
+    if measured:
         path = safe(d / bank_field.FILE)
         same(digest(path), hashes.get("AirTest"), "measurement plan hash")
         plan_data = bank_field.measurement_plan(m, live, receipt, hashes)
@@ -204,15 +229,12 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
             "measurement stations",
         )
         live["measurement_plan"] = plan_data
-        sheets.update(bank_schematic.sheets(live))
-    from . import bank_exhaust_sheet
-
-    sheets.update(bank_exhaust_sheet.sheets(live))
-    delta = bank_revision.check_previous(d, issue, m, live, prior)
+    sheets = sheet_set(live, simulated=simulated, measured=measured)
+    delta = bank_basis.check_previous(d, issue, m, live, prior)
     if delta:
         live["revision"] = delta
         details.update(
-            revision=bank_revision.summary(delta), previous_replayed=bool(prior)
+            revision=bank_changes.summary(delta), previous_replayed=bool(prior)
         )
     same([r["sheet"] for r in issue["sheets"]], list(sheets), "sheet set")
     same({s for s in hashes if re.fullmatch("M-[0-9]{3}", s)}, set(sheets), "drawing hashes")
@@ -233,7 +255,7 @@ def run(model, brief, issued, *, revise_from=None, evidence=None):
         "performance report text",
     )
     if prior:
-        bank_revision.verify_basis(prior)
+        bank_basis.verify_basis(prior)
     return dict(
         status="previous_required" if delta and not prior else "replayed",
         checked=live["checked"],

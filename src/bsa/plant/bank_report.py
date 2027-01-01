@@ -760,9 +760,9 @@ def publish(path, m, b, plan, live, hashes):
 
         system_choice.pages(m, live, page, text, row, checks)
     if "revision" in live:
-        from . import bank_revision
+        from . import bank_revision_tables
 
-        bank_revision.pages(live["revision"], page, row, text, checks)
+        bank_revision_tables.pages(live["revision"], page, row, text, checks)
     page(
         "Sources and file identity",
         "Use the input hashes to recover the exact project conditions, scope and overrides. Equipment identifiers are local to the brief.",

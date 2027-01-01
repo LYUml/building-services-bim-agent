@@ -11,6 +11,25 @@ from bsa.roomair import transmittal as tr
 from test_drawing_plot import document, geometry, synthetic_plot
 
 
+def test_issue_replay_and_prior_register_require_distinct_drawing_numbers(monkeypatch):
+    from bsa.plant import bank_drain, bank_dx_sheet, bank_exhaust_sheet, bank_schematic
+
+    for module, label in (
+        (bank_drain, "M-502"), (bank_dx_sheet, "M-701"),
+        (bank_schematic, "M-201"), (bank_exhaust_sheet, "M-301"),
+    ):
+        monkeypatch.setattr(module, "sheets", lambda live, key=label: {key: object()})
+    assert list(bank_review.sheet_set({}, simulated=True, measured=True)) == [
+        "M-101", "M-501", "M-502", "M-701", "M-601", "M-201", "M-301"
+    ]
+    assert list(bank_review.sheet_set({}, simulated=False, measured=False)) == [
+        "M-101", "M-501", "M-502", "M-701", "M-301"
+    ]
+    monkeypatch.setattr(bank_exhaust_sheet, "sheets", lambda live: {"M-501": object()})
+    with pytest.raises(ValueError, match="Duplicate shared drawing numbers: M-501"):
+        bank_review.sheet_set({}, simulated=True, measured=True)
+
+
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value))
@@ -107,12 +126,12 @@ def test_shared_handoff_replays_each_sheet_once_and_checks_the_copy(issued, monk
     inputs = [hashes["Model"], hashes["Brief"]]
     monkeypatch.setattr(bank_review.banks, "load_source", lambda *_: ({}, {}, {}, inputs))
     monkeypatch.setattr(bank_response, "initial_plan", lambda *_: {})
-    monkeypatch.setattr(bank_review.bank_issue, "physical_model", lambda *_: {})
+    monkeypatch.setattr(bank_review.bank_physical, "physical_model", lambda *_: {})
     monkeypatch.setattr(
         bank_review.review_evidence, "certificate", lambda *a, **kw: issue["native_review"]
     )
     monkeypatch.setattr(bank_review.native_checks, "verify", lambda *a, **kw: {})
-    monkeypatch.setattr(bank_review.bank_issue, "audit", lambda *_: live)
+    monkeypatch.setattr(bank_review.bank_physical, "audit", lambda *_: live)
     monkeypatch.setattr(bank_sheet, "floor", lambda *_: floor)
     monkeypatch.setattr(bank_sheet, "section", lambda *_: section)
 

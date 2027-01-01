@@ -11,7 +11,7 @@ import math
 from bsa.roomair import capacity, design_brief, thermal_loads
 from bsa.unit_selection.capacity import choose
 from . import space_boundaries, storey_choice
-from .sheet_sets import CAPACITY
+from .sheet_limits import CAPACITY
 from .room_labels import names as names, normal as normal
 
 

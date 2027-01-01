@@ -133,7 +133,9 @@ def test_repeated_reads_cannot_replace_bound_simulation(tmp_path, monkeypatch):
 
 
 def test_reconstruct_both_issues_and_refuse_invented_previous(tmp_path, monkeypatch):
-    monkeypatch.setattr(revision, "details", lambda m, v: v)
+    from bsa.plant import bank_basis
+
+    monkeypatch.setattr(bank_basis, "details", lambda m, v: v)
     change = revision.compare("b" * 64, sample(), sample())
     p = tmp_path / "revision.json"
     save(p, change)
