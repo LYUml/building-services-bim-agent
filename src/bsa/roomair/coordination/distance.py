@@ -6,7 +6,7 @@ from functools import lru_cache
 import numpy as np
 import shapely as sh
 
-from .bodies import TOL
+from bsa.readback.air_envelopes import TOL
 
 
 @dataclass(frozen=True)

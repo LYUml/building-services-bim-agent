@@ -1,7 +1,6 @@
 """Install attributed reference models under the tool root, outside deliverables."""
 
 import json
-from pathlib import Path
 
 from bsa import workspace
 from . import case_samples, cases, layout_patterns

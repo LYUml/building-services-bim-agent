@@ -1,7 +1,6 @@
 """Run the complete physical join, prove the objective and reopen the issued alternatives."""
 
 from collections import Counter
-from pathlib import Path
 
 from bsa.mep_design import bound, catalogue, services
 from bsa.mep_design.join import Join

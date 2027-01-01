@@ -8,7 +8,7 @@ from .daylight_analysis.local_change import screen
 from .daylight_analysis.sensitivity import local
 from .daylight_sheets import audit
 from .exchange_files import write_or_check
-from .sheet_templates.schedule_csv import csv_table
+from bsa.schedule_csv import csv_table
 
 
 def register(path, frame):

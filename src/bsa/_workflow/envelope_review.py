@@ -11,7 +11,7 @@ from .model_adapters.gbxml.profile import ENVELOPE
 from .model_adapters.osm.comparison import check
 from .osm_records import normalized
 from .readback import to_document
-from .sheet_templates.schedule_csv import csv_table
+from bsa.schedule_csv import csv_table
 from .source_refs import file_hash
 
 

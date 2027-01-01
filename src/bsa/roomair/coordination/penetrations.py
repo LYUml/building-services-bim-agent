@@ -5,7 +5,7 @@ from math import dist
 
 from shapely import LineString, Point
 
-from .bodies import TOL
+from bsa.readback.air_envelopes import TOL
 
 
 @dataclass(frozen=True)

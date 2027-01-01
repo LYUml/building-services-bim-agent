@@ -1,6 +1,6 @@
 """Unrounded measurements and results keyed by the same marks as the A3 views."""
 
-from ..sheet_templates.schedule_csv import csv_table
+from bsa.schedule_csv import csv_table
 
 
 def _coords(prefix, point):

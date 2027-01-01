@@ -1,7 +1,6 @@
 """Reuse source extractors/reference reads and retain exact locators/review gaps."""
 import hashlib
 import json
-from pathlib import Path
 
 from .. import documents, reference_library
 from ..module_contract import read_json

@@ -1,5 +1,5 @@
 """Build local room and equipment records. No design duties are inferred."""
-from collections import Counter, defaultdict
+from collections import Counter
 import math
 
 from bsa.owner_components import connected_components

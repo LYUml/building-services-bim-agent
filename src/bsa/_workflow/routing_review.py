@@ -6,7 +6,7 @@ from pathlib import Path
 from . import workspace
 from .exchange_files import directory, record, write_or_check
 from .readback.codec import load_json
-from .sheet_templates.schedule_csv import csv_table
+from bsa.schedule_csv import csv_table
 from .source_refs import file_hash
 
 

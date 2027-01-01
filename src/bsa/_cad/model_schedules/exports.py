@@ -1,6 +1,6 @@
 """CSV projections of schedule.json for review. Do not round values to paper precision."""
 
-from ..sheet_templates.schedule_csv import csv_table as render_table
+from bsa.schedule_csv import csv_table as render_table
 
 INLETS = (
     "ref",

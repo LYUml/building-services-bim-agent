@@ -2,7 +2,6 @@
 import math
 from collections import Counter
 from decimal import Decimal,ROUND_HALF_UP
-from pathlib import Path
 
 from ..engineering_data.model import validate_schema
 from ..workspace import ROOT

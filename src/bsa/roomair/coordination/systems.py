@@ -5,7 +5,7 @@ from math import dist, isclose
 
 from bsa.readback.air_networks import trees as _systems
 
-from .bodies import TOL
+from bsa.readback.air_envelopes import TOL
 
 
 def assemble(occ, supply):

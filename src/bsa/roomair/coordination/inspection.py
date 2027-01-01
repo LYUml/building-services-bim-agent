@@ -9,7 +9,7 @@ from bsa.readback.primitives import ensure_writable
 
 from ..projection import audit
 from . import penetrations, systems
-from .bodies import TOL, body
+from bsa.readback.air_envelopes import TOL, body
 from .distance import index, interferences
 
 

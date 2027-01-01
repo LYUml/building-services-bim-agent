@@ -11,7 +11,7 @@ from bsa.readback.model import number, point
 from ..optimization import choices, zones
 from ..projection import Storey, storeys
 from . import maintenance
-from .bodies import TOL, body
+from bsa.readback.air_envelopes import TOL, body
 from .delivery import issue
 from .distance import index, interferences
 from .maintenance import service_access
