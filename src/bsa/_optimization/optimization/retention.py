@@ -17,7 +17,7 @@ def _candidate(root, uid):
 
 def _annual(folder):
     if (folder / "eplusout.sql").is_file() and (folder / "evidence.json").is_file():
-        from ..annual_evaluator.evidence import ARTIFACTS
+        from ..annual_files import ARTIFACTS
 
         ARTIFACTS.retire_native(folder)
 

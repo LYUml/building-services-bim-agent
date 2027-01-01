@@ -5,13 +5,12 @@ import subprocess
 from pathlib import Path
 
 from .. import annual_energy, energy_completion, work_area
+from ..annual_files import ENGINE_FILES as ENGINE_FILES, MODEL_FILES as MODEL_FILES
 from ..readback.codec import dump_json
 from ..source_refs import file_hash
 
 METER = "Electricity:Facility"
 TEMPERATURE = "Zone Mean Air Temperature"
-ENGINE_FILES = ("engine.log", "eplusout.err", "eplusout.end", "eplusout.sql")
-MODEL_FILES = ("model.osm", "model.idf", "weather.epw")
 
 
 def _reporting(folder):

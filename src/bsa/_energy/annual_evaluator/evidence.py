@@ -5,19 +5,7 @@ import math
 from .. import candidate_evidence, energy_completion
 from ..readback.codec import load_json
 from ..source_refs import file_hash
-from . import native
-
-FILES = (
-    *native.MODEL_FILES,
-    *native.ENGINE_FILES,
-    "completion.json",
-    "source.json",
-    "geometry.json",
-    "annual.json",
-    "hourly.csv",
-    "result.json",
-)
-ARTIFACTS = candidate_evidence.Inventory("bsa.annual-evidence/1", FILES)
+from ..annual_files import ARTIFACTS as ARTIFACTS, FILES as FILES
 
 
 def check_source(root, source):
