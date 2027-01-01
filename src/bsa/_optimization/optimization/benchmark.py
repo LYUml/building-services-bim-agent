@@ -43,7 +43,8 @@ def compare(saved, domain, policy, ranked, budget, *, priority_order=None, regre
         # current policy adds only the new constraints, including in feedback.
         return dict(metrics=row["metrics"], failures=row["failures"], details={})
 
-    limited = _sweep(policy, domain, observe, total, budget, adaptive=True, priority_order=priority_order)
+    limited = _sweep(policy, domain, observe, total, budget, adaptive=True, priority_order=priority_order,
+                     exact_on_overflow=regret is not None)
     if regret is not None and limited["pareto_ids"]:
         # No catalogue-wide ideal may influence visits or the choice on the sample.
         ids = set(limited["pareto_ids"])

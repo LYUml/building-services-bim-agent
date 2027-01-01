@@ -183,3 +183,48 @@ def test_regret_only_needs_reportable_gaps_not_reportable_absolute_levels():
     assert result["selected_id"] == "C00002"
     assert result["regret"]["scaled_gaps"] == {"energy": 0, "margin": 0}
     assert result["selection"]["score"] == 0
+    for budget in range(1, 6):
+        sample = decision._rank(data, prefs, decision._history(data), benchmark_budget=budget)
+        assert sample["benchmark"]["selected_id"] == ("C00002" if budget >= 2 else None)
+        assert sample["benchmark"]["score_gap"] == (0 if budget >= 2 else None)
+        json.dumps(sample, allow_nan=False)
+    with pytest.raises(ValueError, match="Invalid objective scaling"):
+        decision._rank(data, dict(prefs, criterion="weighted_sum"), decision._history(data))
+
+
+def test_overflowing_queue_priorities_preserve_order_and_reportable_losses():
+    class Branches(Study):
+        variables = {"layout": list("ABCDE"), "feed": list("123")}
+        baseline = {"layout": "C", "feed": "2"}
+
+        def evaluate(self, choices):
+            distance = abs(ord(choices["layout"]) - ord("C")) + abs(int(choices["feed"]) - 2)
+            return dict(metrics=dict(energy=47 + distance, margin=47), failures=[], details={})
+
+    policy = ledger()["policy"]
+    policy["search"]["max_evaluations"] = 15
+    data = dict(solve(policy, Branches()), policy=policy, inputs={}, evaluator="air",
+                schema="bsa.optimization-result/1")
+    domain = decision._history(data)
+    prefs = preferences()
+    # Multiplying both priorities by the same factor preserves their ordering.
+    # Each row gives opposite infinities in binary64. Only the baseline cancels.
+    extreme = deepcopy(prefs)
+    for goal in extreme["objectives"].values():
+        goal["scale"] = 1e-310
+    for budget in range(1, 16):
+        normal = decision._rank(data, prefs, domain, benchmark_budget=budget)
+        scaled = decision._rank(data, extreme, domain, benchmark_budget=budget)
+        assert scaled["benchmark"] == normal["benchmark"]
+
+
+def test_unreportable_sample_loss_is_still_rejected():
+    data = ledger()
+    prefs = preferences()
+    prefs["objectives"]["energy"].update(sense="max", scale=1e-310)
+    # C dominates the other feasible rows. Its full-front regret is zero,
+    # but the one-trial baseline has a real loss of 100 / 1e-310.
+    domain = decision._history(data)
+    assert decision._rank(data, prefs, domain)["selected_id"] == "C00003"
+    with pytest.raises(ValueError, match="outside the reportable range"):
+        decision._rank(data, prefs, domain, benchmark_budget=1)

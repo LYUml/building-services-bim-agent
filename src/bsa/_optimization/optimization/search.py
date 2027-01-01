@@ -5,18 +5,26 @@ import itertools
 import math
 
 from .policy import assess, checked_failures, validate
-from .tradeoffs import Pareto, differences, recorded
+from .tradeoffs import Pareto, differences, ratio, recorded
 
 
-def objective_values(goals, metrics, *, ordered=False):
+def objective_values(goals, metrics, *, ordered=False, exact_on_overflow=False):
     """Compare signed goals in priority order when requested, else apply the recorded scales."""
     values = tuple(recorded(metrics[k] if goal["sense"] == "min" else -metrics[k]) for k, goal in goals)
     if ordered:
         return values, values
-    score = math.fsum(v / goal["scale"] * goal["weight"]
-                      for v, (_, goal) in zip(values, goals, strict=True))
-    if not math.isfinite(score):
-        raise ValueError("Invalid objective scaling")
+    try:
+        score = math.fsum(v / goal["scale"] * goal["weight"]
+                          for v, (_, goal) in zip(values, goals, strict=True))
+        if not math.isfinite(score):
+            raise ValueError("Invalid objective scaling")
+    except (OverflowError, ValueError):
+        # fsum can also raise for intermediate overflow or opposite infinities.
+        # Only an internal queue priority may exceed the reportable range.
+        if not exact_on_overflow:
+            raise
+        score = sum(ratio(v) * ratio(goal["weight"]) / ratio(goal["scale"])
+                    for v, (_, goal) in zip(values, goals, strict=True))
     return values, score
 
 
@@ -128,7 +136,8 @@ def _check_row(actual, row):
         raise ValueError(f"Changed optimization search history at {row['id']}")
 
 
-def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_order=None, history=None):
+def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_order=None, history=None,
+           exact_on_overflow=False):
     """Shared traversal for validated new runs and bounded, already-recorded observations."""
     goals = [(k, policy["objectives"][k]) for k in priority_order or sorted(policy["objectives"])]
     stream, schedule, variables = _schedule(evaluator, len(goals) if adaptive else None)
@@ -147,7 +156,8 @@ def _sweep(policy, evaluator, evaluate, size, budget, adaptive, *, priority_orde
                 raise ValueError("Changed search order or decisions")
             metrics = actual.get("metrics")
             failures = checked_failures(policy, evaluator.units, metrics, actual.get("failures"))
-        values, score = objective_values(goals, metrics, ordered=bool(priority_order))
+        values, score = objective_values(goals, metrics, ordered=bool(priority_order),
+                                         exact_on_overflow=exact_on_overflow)
         row = dict(id=uid, parent=parent, choices=choices, metrics=metrics, score=score,
                    failures=failures, feasible=not failures)
         if history is None:
