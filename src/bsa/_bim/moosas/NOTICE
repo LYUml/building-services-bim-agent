@@ -10,3 +10,10 @@ inside its own package. BSA supplies the package entry, a geometry-only model
 dispatcher and an empty template catalogue. In model/metadata.py BSA rejects
 external thermal metadata during geometry-only readback. Engineering design values come from
 the selected project. BSA does not distribute upstream simulations or binaries.
+
+BSA separates the XML codec and paired geometry file operations into
+model/geometry_xml.py and model/geometry_files.py. The caller creates the
+model. Existing XML, model and export entry points delegate to these modules.
+GEO conversion uses the face container. Topology and glazing refer to the
+model class only for static typing. Original source hashes remain unchanged
+in upstream.json. Room recognition records the actual local file hashes.

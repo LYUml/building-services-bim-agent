@@ -38,6 +38,32 @@ class MoosasRecognitionProviderTests(unittest.TestCase):
             self.assertEqual(result['acceptance']['status'],'pending')
             self.assertFalse(result['payload']['simulation_ready'])
 
+    def test_public_xml_readers_reopen_the_same_source_and_pin_the_codec(self):
+        from bsa import room_recognition
+        from bsa.moosas.model import MoosasModel, geometry_files, geometry_xml
+        from bsa.moosas.model.io import SaveResult, load_model, save_model
+        from bsa.moosas.model.io.xml import loadXml
+
+        source = ROOT / "examples/moosas-transform/rotated-room.geo"
+        out = self.root / "recognition"
+        report = room_recognition.run(source, out)
+        self.assertTrue(report["saved_reload_matches"])
+        for module in (geometry_files, geometry_xml):
+            path = Path(module.__file__).resolve()
+            self.assertEqual(report["inputs"][str(path)], digest(path))
+        xml = out / "recognized.xml"
+        geo = xml.with_suffix(".geo")
+        for i, model in enumerate((MoosasModel.load(xml), load_model(xml), loadXml(str(xml), str(geo)))):
+            self.assertIs(type(model), MoosasModel)
+            self.assertEqual(room_recognition.spaces(model), report["spaces"])
+            saved = save_model(model, self.root / f"copy-{i}.xml")
+            self.assertIsInstance(saved, SaveResult)
+            self.assertEqual(saved.generated_paths, (saved.primary_path, saved.primary_path.with_suffix(".geo")))
+            self.assertEqual(room_recognition.spaces(load_model(saved.primary_path)), report["spaces"])
+        with self.assertRaisesRegex(ValueError, "no export options"):
+            model.save(self.root / "bad.xml", unsupported=True)
+        self.assertFalse((self.root / "bad.xml").exists())
+
     def test_disabled_missing_runtime_and_wrong_source_expectation(self):
         request=self.request('l-shaped-room')
         for label,kwargs in [('disabled',dict(disabled=True)),('missing',dict(runtime={'upstream':self.root}))]:

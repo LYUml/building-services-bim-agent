@@ -32,7 +32,7 @@ def run(source, out, *, interior_rings=False, single_enclosure=False, portable=F
         raise ValueError("Select project GEO surfaces and a new project output")
     package = Path(moosas.__file__).parent
     manifest = json.loads((package / "upstream.json").read_text(encoding="utf-8"))
-    methods = [package / part for part in (*manifest["files"], "__init__.py", "upstream.json",
+    methods = [package / part for part in (*manifest["files"], *manifest["adaptations"], "__init__.py", "upstream.json",
                "model/io/dispatch.py", "db/template/library.json")]
     inputs = {str(path): digest(path) for path in [source, Path(__file__).resolve(), *methods]}
     out.mkdir(parents=True, exist_ok=False)

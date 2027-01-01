@@ -1,4 +1,4 @@
-﻿from ...utils import np, shapely, GeometryError
+from ...utils import np, shapely, GeometryError
 from ...utils import path, parseFile, mixItemListToList
 from ...utils.constant import geom
 from ..geometry.element import MoosasGeometry
@@ -139,9 +139,10 @@ def objToGeo(file_path, geo_path):
     Returns:
         None
     """
-    from ...model import MoosasModel
+    from ...model.container import MoosasContainer
     path.checkBuildDir(geo_path)
-    model = MoosasModel()
+    # BSA: format conversion uses only the face collection, never model I/O.
+    model = MoosasContainer()
     model.geometryList = _readObj(file_path)
     model.geoId = [geo.faceId for geo in model.geometryList]
     writeGeo(geo_path, model)
@@ -157,11 +158,12 @@ def geoLegacyToGeo(file_path, geo_path=None):
         Returns:
             None
         """
-    from ...model import MoosasModel
+    from ...model.container import MoosasContainer
     path.checkBuildDir(geo_path)
     if geo_path is None:
         geo_path = file_path
-    model = MoosasModel()
+    # BSA: format conversion uses only the face collection, never model I/O.
+    model = MoosasContainer()
     model.geometryList = _readGeoLegacy(file_path)
     model.geoId = [geo.faceId for geo in model.geometryList]
     writeGeo(geo_path, model)

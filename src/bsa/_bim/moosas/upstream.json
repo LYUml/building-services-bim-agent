@@ -3,7 +3,11 @@
   "commit": "dbf4eb6ed955a1ba9d5052ed0e1d4a9f3411a66c",
   "license": "Apache-2.0",
   "upstream_root": "MoosasPy",
-  "modified": ["model/metadata.py"],
+  "modified": [
+    "model/metadata.py", "model/model.py", "model/io/result.py", "model/io/xml.py",
+    "transform/importers/geo.py", "transform/stages/glazing.py", "transform/stages/topology.py"
+  ],
+  "adaptations": ["model/geometry_files.py", "model/geometry_xml.py"],
   "files": {
     "model/__init__.py": "d4bdd9b64996b47efaeb85262b47e934ee0d74fa3349c84b0488b4608a21adba",
     "model/boundary.py": "80a3ab99a5306162e2ad368b02fc7e9e31db348489e045633c5123ddfad134f6",

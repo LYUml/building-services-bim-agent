@@ -1,7 +1,12 @@
 """Second-level space and face topology construction."""
 from __future__ import annotations
 
-from ...model import MoosasModel
+# BSA adaptation: only the annotations use the model type.
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ...model import MoosasModel
+
 from ...utils import mixItemListToList, np, shapely
 from ...utils.constant import geom
 from ...utils.tools import searchBy

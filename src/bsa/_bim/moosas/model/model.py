@@ -1,4 +1,4 @@
-﻿"""Connection to most of the functions in moosas+.
+"""Connection to most of the functions in moosas+.
 It records the space data we need in the analysis.
 
 we split the MoosasModel definition from geometry.element to avoid circular import
@@ -6,7 +6,6 @@ we split the MoosasModel definition from geometry.element to avoid circular impo
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from ..transform.geometry.element import *
 from ..transform.geometry.geos import faceNormal
@@ -14,15 +13,9 @@ from .boundary import MoosasEdge, MoosasFloor
 from .container import MoosasContainer
 from .space import MoosasSpace
 
-if TYPE_CHECKING:
-    from .io import SaveResult
-
-"""you can apply the inch to meter translation here"""
-# from .utils.constant import geom
-# INCH_METER_MULTIPLIER = geom.INCH_METER_MULTIPLIER
-# INCH_METER_MULTIPLIER_SQR = geom.INCH_METER_MULTIPLIER_SQR
-INCH_METER_MULTIPLIER = 1
-INCH_METER_MULTIPLIER_SQR = 1
+# BSA passes model construction into the codec to keep file I/O independent.
+from .geometry_files import SaveResult, load_into, save_model
+from .geometry_xml import INCH_METER_MULTIPLIER, INCH_METER_MULTIPLIER_SQR
 
 
 class MoosasModel(MoosasContainer):
@@ -57,14 +50,10 @@ class MoosasModel(MoosasContainer):
     @classmethod
     def load(cls, file_path: str | Path) -> MoosasModel:
         """Load a model from a supported semantic model format."""
-        from .io import load_model
-
-        return load_model(file_path)
+        return load_into(cls(), file_path)
 
     def save(self, file_path: str | Path, **format_options) -> SaveResult:
         """Save by target suffix, with options specific to that format."""
-        from .io import save_model
-
         return save_model(self, file_path, **format_options)
 
     def move_opaque(self, target, distance: float) -> MoosasModel:
