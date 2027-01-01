@@ -131,7 +131,7 @@ def module_request(ctx: Execution, task: dict) -> Outcome:
     from ..workflow_modules import materialize
 
     request = (
-        materialize(task, ctx.plan["tasks"], ctx.root, ctx.out) if parent else ctx.local(task["request"])
+        materialize(task, ctx.plan["tasks"], ctx.root, ctx.out, authoring=ctx.pins.authoring) if parent else ctx.local(task["request"])
     )
     reused = False
     if ctx.reuse_record is not None:
@@ -156,7 +156,17 @@ def module_request(ctx: Execution, task: dict) -> Outcome:
             disabled=provider_id in ctx.host.disabled_module_providers,
         )
     path = result_path(ctx.out, task)
-    verify_module(path)
+    if task["kind"] == "module_authoring" and payload["execution"]["status"] == "completed":
+        from .. import ifc_model_evidence
+        from ..module_runtime import VerifiedResult
+        from ..project_inputs import same_json
+
+        checked = VerifiedResult(path, ifc_model_evidence)
+        if payload["request"]["path"] != str(request) or not same_json(checked.check(path), payload):
+            raise ValueError("Saved IFC producer differs from its issued request or result")
+        ctx.pins.authoring[path] = checked
+    else:
+        verify_module(path)
     ctx.outputs.module.append(path)
     ctx.runtime_inputs.update(payload["inputs"])
     from ..workflow_modules import execution_status

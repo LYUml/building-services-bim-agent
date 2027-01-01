@@ -1,10 +1,12 @@
 """Execute one concrete provider and replay its retained evidence without the registry."""
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
+from types import ModuleType
 
 from . import module_contract, module_source
 from .source_refs import file_hash as digest
-from .workspace import ROOT, allowed
+from .workspace import ROOT, allowed, input_batch
 
 
 def runtime_methods():
@@ -107,7 +109,7 @@ class SavedResult:
         self._result = module_contract.validate(module_contract.read_json(self.path), "bsa.module-result/1")
         self.provider_id = self._result["provider"]["id"]
 
-    def verify(self, provider):
+    def _check_files(self, provider):
         path, result = self.path, self._result
         if result["provider"] != provider.DESCRIPTION:
             raise ValueError("Module provider identity differs")
@@ -146,6 +148,64 @@ class SavedResult:
             raise ValueError("Module request/result correspondence differs")
         if result["payload"] is not None and result["payload"]["coordinate_frame"] != request["coordinate_frame"]:
             raise ValueError("Module frame correspondence differs")
-        if hasattr(provider, "verify_evidence"):
-            provider.verify_evidence(result, path)
         return result
+
+    def verify(self, provider):
+        result = self._check_files(provider)
+        if hasattr(provider, "verify_evidence"):
+            provider.verify_evidence(result, self.path)
+        return result
+
+
+def _file_identities(path, result):
+    """Preserve physical identity even if a replacement file has identical bytes."""
+    files = [path, *(Path(p) for p in result["inputs"]), *(path.parent / p for p in result["artifacts"])]
+    identities = []
+    for file in files:
+        physical = file.resolve(strict=True)
+        stat = physical.stat()
+        identities.append((physical, stat.st_dev, stat.st_ino))
+    return tuple(identities)
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedResult:
+    """A single operation's completed producer. Every reuse rechecks all evidence files."""
+
+    path: Path
+    provider: ModuleType
+    _workspace: object = field(init=False, repr=False)
+    _sha: str = field(init=False, repr=False)
+    _files: tuple = field(init=False, repr=False)
+
+    def __post_init__(self):
+        with input_batch() as workspace:
+            path = Path(self.path).absolute()
+            if workspace.resolve(path) != path:
+                raise ValueError("Expected a physical module result in the selected workspace")
+            object.__setattr__(self, "path", path)
+            object.__setattr__(self, "_workspace", workspace)
+            object.__setattr__(self, "_sha", digest(path))
+            saved = SavedResult(path)
+            result = saved._check_files(self.provider)
+            if result["execution"]["status"] != "completed":
+                raise ValueError("Only completed module results can be inherited")
+            object.__setattr__(self, "_files", _file_identities(path, result))
+            saved.verify(self.provider)
+            self.check(path)
+
+    def check(self, path):
+        """Return a freshly parsed result only while its verified files are unchanged."""
+        with input_batch() as workspace:
+            if (workspace != self._workspace or Path(path).absolute() != self.path
+                    or workspace.resolve(path) != self.path):
+                raise ValueError("Verified module workspace or result path changed")
+            try:
+                if digest(self.path) != self._sha:
+                    raise ValueError("Verified module receipt changed")
+                result = SavedResult(self.path)._check_files(self.provider)
+                if _file_identities(self.path, result) != self._files or digest(self.path) != self._sha:
+                    raise ValueError("Verified module file identity changed")
+                return result
+            except OSError as exc:
+                raise ValueError("Verified module file missing or unreadable") from exc

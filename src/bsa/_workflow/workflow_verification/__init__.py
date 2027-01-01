@@ -5,7 +5,7 @@ from types import MappingProxyType
 from ..workflow_sources import read_json
 from . import contextual, diagnostics, drawings, providers, simulation, spatial
 from .evidence import Evidence
-from .identity import verify_hashes, verify_identity
+from .identity import verify_file_hashes, verify_hashes, verify_identity
 
 # Every task has identity and file checks. Some also need a specialized
 # replay or receipt check, without starting any native host.
@@ -42,12 +42,29 @@ REVIEWERS = MappingProxyType(
 )
 
 
+def verify_legacy_bytes(run_directory):
+    """Read historical file hashes only. No workflow or delivery verdict is issued."""
+    root = run_directory.resolve()
+    report = read_json(root / "workflow.json")
+    if "source_plan" in report or not (report.get("inputs") or report.get("artifact_hashes")):
+        raise ValueError("Expected a historical receipt without a source plan and with recorded hashes")
+    evidence = Evidence(root, report)
+    verify_file_hashes(evidence)
+    return dict(
+        bytes_match=not evidence.issues,
+        issues=evidence.issues,
+        design_accepted=False,
+        scope="Historical input and artifact bytes only. Source plan and workflow integrity unverified.",
+    )
+
+
 def verify(run_directory):
     root = run_directory.resolve()
     report = read_json(root / "workflow.json")
     evidence = Evidence(root, report)
     verify_hashes(evidence)
     verify_identity(evidence)
+    providers.verify_registry(evidence)
     for name, task in report["tasks"].items():
         review = REVIEWERS.get(task["kind"])
         if review is not None:

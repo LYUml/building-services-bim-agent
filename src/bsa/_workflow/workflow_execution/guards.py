@@ -31,7 +31,14 @@ def verify_outputs(ctx: Execution, *, final: bool = False) -> None:
     from ..modules import verify_result
 
     for path in ctx.outputs.module:
+        checked = ctx.pins.authoring.get(path)
+        if checked is not None:
+            checked.check(path)
+            if not final:
+                continue
         verify_result(path)
+        if checked is not None:
+            checked.check(path)
     tasks = ctx.plan["tasks"]
     if any(task["kind"] in ("knowledge_index", "knowledge_query") for task in tasks):
         from ..knowledge.workflow import verify_outputs as verify_knowledge

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .project_inputs import ProjectError
 from .source_refs import file_hash as digest, resolve_reference
-from .workflow_artifacts import requirement_support
+from .workflow_artifacts import required_selection, requirement_support
 from .workflow_bindings import three_phase_model_bindings, three_phase_rule_bindings
 from .workflow_modules import selection_inputs, verify_selection
 from .workflow_sources import plan_documents, read_json
@@ -23,6 +23,8 @@ def context(plan, root):
     report = read_json(root / "workflow.json")
     if not isinstance(report, dict):
         raise ProjectError("Expected a workflow report")
+    if report.get("source_plan") != dict(path=str(plan), sha256=digest(plan)):
+        raise ProjectError("The original workflow source plan is required for review")
     inputs.update(Path(p) for p in verify_requirements(report, plan))
     if report.get("three_phase_source_bindings", []) != three_phase_rule_bindings(source["tasks"]):
         raise ProjectError("three-phase source bindings differ from plan")
@@ -30,7 +32,7 @@ def context(plan, root):
         raise ProjectError("three-phase model bindings differ from plan")
     if report.get("unresolved_inputs", []) != source.get("unresolved_inputs", []):
         raise ProjectError("run unresolved input register differs from plan")
-    selection = report.get("module_selection")
+    selection = required_selection(source["tasks"], report)
     if selection is not None:
         inputs.update(selection_inputs(source["tasks"], plan.parent, selection))
         verify_selection(source["tasks"], root, selection, plan.parent, report.get("tasks", {}))

@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 from pathlib import Path
@@ -64,7 +65,7 @@ class BoundAirModuleTests(unittest.TestCase):
         self.assertEqual(r['tasks']['budget']['status'],'fail');self.assertEqual(diagnose(self.plan,out)['tasks'][2]['blocked_by'],['budget'])
 
     def test_valid_recalculation_under_same_request_path_cannot_replace_declared_project(self):
-        from bsa.delivery import context
+        from bsa.delivery import context, template
 
         out = self.root / 'run'
         meta = execute(self.plan, out)
@@ -98,9 +99,62 @@ class BoundAirModuleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Materialized module request differs'):
             context(self.plan, out)
 
+        del meta['source_plan'], meta['module_selection']
+        review = self.root / 'review.json'
+        for keep_result in (True, False):
+            with self.subTest(keep_result=keep_result):
+                if not keep_result:
+                    folder.rename(self.root / 'alternate-exchange')
+                    meta['artifact_hashes'] = {k: v for k, v in meta['artifact_hashes'].items()
+                                               if not k.startswith('budget/exchange/')}
+                    meta['runtime_inputs'] = {k: v for k, v in meta['runtime_inputs'].items()
+                                              if not Path(k).is_relative_to(folder)}
+                    for row in meta['requirements']:
+                        row['evidence'] = [k for k in row['evidence'] if k in meta['artifact_hashes']]
+                (out / 'workflow.json').write_text(json.dumps(meta))
+                check = verify(out)
+                self.assertFalse(check['integrity_pass'])
+                self.assertIn('original workflow source plan', str(check['issues']))
+                with self.assertRaisesRegex(ValueError, 'original workflow source plan'):
+                    context(self.plan, out)
+                with self.assertRaisesRegex(ValueError, 'original workflow source plan'):
+                    template(self.plan, out, review)
+                self.assertFalse(review.exists())
+
+    def test_declared_modules_bind_selection_status_and_result_ledger(self):
+        from bsa.delivery import template
+
+        out = self.root / 'run'
+        original = execute(self.plan, out)
+        saved = out / 'workflow.json'
+        original['tasks'] = dict(reversed(original['tasks'].items()))
+        saved.write_text(json.dumps(original))
+        self.assertTrue(verify(out)['integrity_pass'])
+        for label, edit in (
+            ('missing plan', lambda r: r.pop('source_plan')),
+            ('legacy flag', lambda r: r['source_plan'].update(legacy=True)),
+            ('missing selection', lambda r: r.pop('module_selection')),
+            ('null selection', lambda r: r.update(module_selection=None)),
+            ('schema', lambda r: r['module_selection'].update(schema='other')),
+            ('provider type', lambda r: r['module_selection'].update(providers=None)),
+            ('override', lambda r: r['module_selection']['providers'].update(budget='bsa.single-phase-circuits')),
+            ('unknown', lambda r: r['module_selection'].update(disabled_providers=['unknown'])),
+            ('disabled', lambda r: r['module_selection'].update(disabled_providers=['fluids.rectangular-ifc-budget'])),
+            ('status', lambda r: r['tasks']['budget'].update(status='fail')),
+            ('result omitted', lambda r: r['artifact_hashes'].pop('budget/exchange/result.json')),
+        ):
+            with self.subTest(label=label):
+                changed = copy.deepcopy(original)
+                edit(changed)
+                saved.write_text(json.dumps(changed))
+                self.assertFalse(verify(out)['integrity_pass'])
+                with self.assertRaises(ValueError):
+                    template(self.plan, out, self.root / 'review.json')
+
     def test_duplicate_geometry_and_disabled_upstream_do_not_produce_success(self):
         out=self.root/'disabled';r=execute(self.plan,out,disabled_module_providers=['ifcopenshell.bim-authoring'])
         self.assertTrue(all(t['status']=='pending' for t in r['tasks'].values()));self.assertFalse((out/'budget').exists())
+        self.assertTrue(verify(out)['integrity_pass'])
         self.template_change(lambda p:p['segments'][0].update(length_m=99));out=self.root/'duplicate';r=execute(self.plan,out)
         m=verify_result(out/'budget/exchange/result.json');self.assertEqual(m['execution']['status'],'failed');self.assertIsNone(m['payload'])
 

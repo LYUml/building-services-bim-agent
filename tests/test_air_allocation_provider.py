@@ -135,6 +135,14 @@ for module in ('bsa.providers', 'bsa.modules', 'bsa.workflow', 'bsa.workflow_mod
         self.assertEqual((self.root/'legacy'/allocation/'allocation.json').read_bytes(),(self.root/'selected'/allocation/'allocation.json').read_bytes())
         self.assertTrue(verify(self.root/'selected')['integrity_pass'])
         context(self.plan,self.root/'selected')
+        saved = self.root / 'selected' / 'workflow.json'
+        stripped = copy.deepcopy(result)
+        del stripped['module_selection']['providers'][allocation]
+        saved.write_text(json.dumps(stripped))
+        self.assertFalse(verify(saved.parent)['integrity_pass'])
+        with self.assertRaises(ValueError):
+            context(self.plan, saved.parent)
+        saved.write_text(json.dumps(result))
         disabled=execute(self.plan,self.root/'disabled-workflow',module_providers=selection,disabled_module_providers=['bsa.classified-air-allocation'])
         self.assertEqual(disabled['tasks'][allocation]['status'],'pending')
         self.assertFalse((self.root/'disabled-workflow'/allocation/'allocation.json').exists())

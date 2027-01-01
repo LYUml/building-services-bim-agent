@@ -19,7 +19,7 @@ from .workflow_bindings import (
 from .workflow_execution import execute
 from .workflow_sources import intake, local_path, passages, plan_documents, read_json
 from .workflow_validation import validate_plan
-from .workflow_verification import verify
+from .workflow_verification import verify, verify_legacy_bytes
 
 __all__ = [
     "ProjectError",
@@ -42,6 +42,7 @@ __all__ = [
     "requirement_support",
     "execute",
     "verify",
+    "verify_legacy_bytes",
     "main",
 ]
 

@@ -3,8 +3,7 @@
 import os
 from pathlib import Path
 
-from .engine import ProjectError
-from .project_inputs import load_json, same_json
+from .project_inputs import ProjectError, load_json, same_json
 from .source_refs import file_hash as digest
 from .workflow_sources import local_path
 
@@ -91,6 +90,93 @@ def requirement_support(requirement, tasks, artifacts):
 def result_path(run, task):
     """Dependent providers retain their exchange in a separate folder."""
     return Path(run) / task["id"] / ("exchange/result.json" if task.get("depends_on") else "result.json")
+
+
+MODULE_TASKS = ("module_exchange", "module_authoring", "module_analysis")
+RULE_PROVIDERS = {
+    "module_electrical_rules": "bsa.electrical-path-rules",
+    "module_water_rules": "bsa.hvac-water-rules",
+}
+DIRECT_PROVIDERS = {"air_allocation": "bsa.classified-air-allocation"}
+SELECTABLE_TASKS = (*MODULE_TASKS, *RULE_PROVIDERS, *DIRECT_PROVIDERS)
+
+
+def selected_rule_provider(task, selection):
+    provider = selection["providers"].get(task["id"], task.get("provider"))
+    if provider is not None and provider != RULE_PROVIDERS.get(task["kind"]):
+        raise ValueError("Compatible registered rule provider required for " + task["id"])
+    return provider
+
+
+def selection_record(tasks, overrides=None, disabled=()):
+    """Canonicalize host choices against source tasks without loading providers."""
+    known = {t["id"]: t for t in tasks if t["kind"] in SELECTABLE_TASKS}
+    overrides = {} if overrides is None else overrides
+    if not isinstance(overrides, dict) or set(overrides) - set(known):
+        raise ValueError("Module overrides must name existing module tasks")
+    if (not isinstance(disabled, (list, tuple)) or any(not isinstance(p, str) for p in disabled)
+            or len(set(disabled)) != len(disabled)):
+        raise ValueError("Unique disabled provider IDs required")
+    if any(not isinstance(p, str) for p in overrides.values()):
+        raise ValueError("Expected provider IDs")
+    record = dict(schema="bsa.workflow-module-selection/1", providers=dict(overrides), disabled_providers=sorted(disabled))
+    for task in known.values():
+        if task["kind"] in RULE_PROVIDERS:
+            selected_rule_provider(task, record)
+        if task["kind"] in DIRECT_PROVIDERS and task["id"] in overrides:
+            if overrides[task["id"]] != DIRECT_PROVIDERS[task["kind"]]:
+                raise ValueError("Compatible direct analysis provider required")
+    return record
+
+
+def required_selection(tasks, report):
+    """Only plans with no selectable tasks may omit a host selection."""
+    if "module_selection" not in report and not any(t["kind"] in SELECTABLE_TASKS for t in tasks):
+        return None
+    selection = report.get("module_selection")
+    if not isinstance(selection, dict):
+        raise ValueError("Supported exact module host selection required")
+    return selection
+
+
+def validate_selection(tasks, selection):
+    if not isinstance(selection, dict) or set(selection) != {"schema", "providers", "disabled_providers"}:
+        raise ValueError("Supported exact module host selection required")
+    if selection != selection_record(tasks, selection["providers"], selection["disabled_providers"]):
+        raise ValueError("Noncanonical module host selection")
+
+
+def check_allocation_selection(folder, selected):
+    """A direct allocation has no module request or provider directory."""
+    if not selected and ((folder / "request.json").exists() or (folder / "module").exists()):
+        raise ValueError("Allocation provider evidence lacks its host selection")
+
+
+def execution_status(result, kind):
+    execution = result["execution"]["status"]
+    if kind == "module_analysis" and execution == "completed":
+        if result["payload_schema"] == "bsa.air-allocation/1":
+            return "pass"
+        if result["payload_schema"] not in (
+            "bsa.lighting-source-audit/1", "bsa.straight-friction-components/1", "bsa.electrical-circuits/1",
+            "bsa.air-budget/1", "bsa.bound-air-budget/1", "bsa.water-graph/1", "bsa.bound-water-graph/1",
+        ):
+            raise ValueError("Supported numerical analysis payload required")
+        return result["payload"]["status"]
+    return {"completed": "pass", "failed": "fail", "unavailable": "pending", "pending": "pending"}[execution]
+
+
+def verify_selected_result(task, selection, result, status):
+    """Compare a verified result with the requested provider and its recorded disposition."""
+    provider = selection["providers"].get(task["id"], task.get("provider"))
+    if status is not None and status != execution_status(result, task["kind"]):
+        raise ValueError("Workflow task status contradicts retained module result")
+    if result["provider"]["id"] != provider:
+        raise ValueError("Executed module provider differs from host selection")
+    disabled = provider in selection["disabled_providers"]
+    recorded = any(d["code"] == "provider_disabled" for d in result["execution"]["diagnostics"])
+    if disabled != recorded:
+        raise ValueError("Executed module disable state differs from host selection")
 
 
 def authored_artifact(path, result):

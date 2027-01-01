@@ -2,10 +2,13 @@
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from ..source_refs import file_hash as digest
 from ..workflow_sources import local_path
+
+if TYPE_CHECKING:
+    from ..module_runtime import VerifiedResult
 
 
 class Outcome(NamedTuple):
@@ -56,6 +59,7 @@ class ProducerPins:
     three_phase_rule: dict[str, Hashes] = field(default_factory=dict)
     rectangular: dict[str, Hashes] = field(default_factory=dict)
     concept: dict[str, Hashes] = field(default_factory=dict)
+    authoring: dict[Path, "VerifiedResult"] = field(default_factory=dict)
 
 
 @dataclass(slots=True)

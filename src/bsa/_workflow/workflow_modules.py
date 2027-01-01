@@ -11,41 +11,24 @@ from .workspace import allowed
 from .workflow_artifacts import authored_model as authored_model, inherited_sources, result_path as result_path, template_roles
 from .module_fan import bound_air_context as bound_air_context
 
-RULE_PROVIDERS={'module_electrical_rules':'bsa.electrical-path-rules','module_water_rules':'bsa.hvac-water-rules'}
-DIRECT_PROVIDERS={'air_allocation':'bsa.classified-air-allocation'}
-
-def selected_rule_provider(task,selection):
-    provider=selection['providers'].get(task['id'],task.get('provider'))
-    if provider is not None and provider!=RULE_PROVIDERS.get(task['kind']):raise ValueError('Compatible registered rule provider required for '+task['id'])
-    return provider
+from .workflow_artifacts import (
+    DIRECT_PROVIDERS, RULE_PROVIDERS, check_allocation_selection, execution_status as execution_status,
+    selected_rule_provider as selected_rule_provider, selection_record,
+    validate_selection, verify_selected_result,
+)
 
 
-def host_selection(tasks,overrides=None,disabled=()):
+def host_selection(tasks, overrides=None, disabled=()):
     """Validate trusted host choices separately from source plan task data."""
-    known={t['id']:t for t in tasks if t['kind'] in ('module_exchange','module_authoring','module_analysis',*RULE_PROVIDERS,*DIRECT_PROVIDERS)}
-    overrides={} if overrides is None else overrides
-    if not isinstance(overrides,dict) or set(overrides)-set(known):raise ValueError('Module overrides must name existing module tasks')
-    if not isinstance(disabled,(list,tuple)) or any(not isinstance(p,str) for p in disabled) or len(set(disabled))!=len(disabled):raise ValueError('Unique disabled provider IDs required')
-    for provider in [*overrides.values(),*disabled]:get_provider(provider)
-    for task in known.values():
-        if task['kind'] in RULE_PROVIDERS:selected_rule_provider(task,dict(providers=overrides))
-        if task['kind'] in DIRECT_PROVIDERS and task['id'] in overrides and overrides[task['id']]!=DIRECT_PROVIDERS[task['kind']]:raise ValueError('Compatible direct analysis provider required')
-    return dict(schema='bsa.workflow-module-selection/1',providers=dict(overrides),disabled_providers=sorted(disabled))
-
-
-def execution_status(result,kind):
-    status={'completed':'pass','failed':'fail','unavailable':'pending','pending':'pending'}[result['execution']['status']]
-    if kind=='module_analysis' and result['execution']['status']=='completed':
-        if result['payload_schema']=='bsa.air-allocation/1':return 'pass'
-        if result['payload_schema'] not in ('bsa.lighting-source-audit/1','bsa.straight-friction-components/1','bsa.electrical-circuits/1','bsa.air-budget/1','bsa.bound-air-budget/1','bsa.water-graph/1','bsa.bound-water-graph/1'):raise ValueError('Supported numerical analysis payload required')
-        status=result['payload']['status']
-    return status
+    record = selection_record(tasks, overrides, disabled)
+    for provider in [*record["providers"].values(), *record["disabled_providers"]]:
+        get_provider(provider)
+    return record
 
 
 def selection_inputs(tasks,root,selection):
-    if not isinstance(selection,dict) or set(selection)!={'schema','providers','disabled_providers'} or selection['schema']!='bsa.workflow-module-selection/1':raise ValueError('Supported exact module host selection required')
-    expected=host_selection(tasks,selection['providers'],selection['disabled_providers'])
-    if selection!=expected:raise ValueError('Noncanonical module host selection')
+    validate_selection(tasks, selection)
+    host_selection(tasks, selection["providers"], selection["disabled_providers"])
     paths=set()
     for task in tasks:
         if task['kind'] in DIRECT_PROVIDERS and task['id'] in selection['providers']:
@@ -60,18 +43,21 @@ def selection_inputs(tasks,root,selection):
     return paths
 
 
-def inherited_request(task, tasks, root, run):
+def inherited_request(task, tasks, root, run, *, authoring=None):
     from .modules import verify_result
 
     template = (Path(root) / task['request']).resolve()
     inputs(template, task['provider'], inherited=True)
     producer = next(t for t in tasks if t['id'] == task['depends_on'])
-    authored = verify_result(result_path(run, producer)) if producer['kind'] == 'module_authoring' else None
+    authored = None
+    if producer["kind"] == "module_authoring":
+        path = result_path(run, producer)
+        authored = verify_result(path) if authoring is None else authoring[path].check(path)
     return inherited_sources(task, producer, template, run, authored)
 
 
-def materialize(task,tasks,root,run):
-    destination,request=inherited_request(task,tasks,root,run)
+def materialize(task,tasks,root,run, *, authoring=None):
+    destination,request=inherited_request(task,tasks,root,run,authoring=authoring)
     destination.parent.mkdir(parents=True,exist_ok=False)
     destination.write_text(json.dumps(request,indent=2),encoding='utf-8')
     return destination
@@ -81,6 +67,8 @@ def verify_selection(tasks,run,selection,root=None,report_tasks=None):
     """Bind selected provider and disabled state to actual retained module results."""
     from .modules import verify_result
     for task in tasks:
+        if task["kind"] == "air_allocation":
+            check_allocation_selection(Path(run) / task["id"], task["id"] in selection["providers"])
         if task['kind']=='air_allocation' and task['id'] in selection['providers']:
             from .module_air_allocation import verify
             folder=Path(run)/task['id']
@@ -95,12 +83,8 @@ def verify_selection(tasks,run,selection,root=None,report_tasks=None):
             destination,expected=inherited_request(task,tasks,root,run)
             if not same_json(module_contract.read_json(destination), expected):
                 raise ValueError('Materialized module request differs from saved producer')
-        result=verify_result(path);provider=selection['providers'].get(task['id'],task['provider'])
-        if report_tasks is not None and report_tasks[task['id']]['status']!=execution_status(result,task['kind']):raise ValueError('Workflow task status contradicts retained module result')
-        if result['provider']['id']!=provider:raise ValueError('Executed module provider differs from host selection')
-        disabled=provider in selection['disabled_providers']
-        recorded=any(d['code']=='provider_disabled' for d in result['execution']['diagnostics'])
-        if disabled!=recorded:raise ValueError('Executed module disable state differs from host selection')
+        status = None if report_tasks is None else report_tasks[task["id"]]["status"]
+        verify_selected_result(task, selection, verify_result(path), status)
 
 
 def inputs(request_path,provider_id,*,inherited=False):

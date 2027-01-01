@@ -4,7 +4,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
-from bsa.workflow import validate_plan,verify
+from bsa.workflow import validate_plan,verify,verify_legacy_bytes
 from bsa.engine import ProjectError
 ROOT=Path(__file__).resolve().parents[1]
 CACHE=ROOT/'runs/public-brief-intake-v1/sources'
@@ -33,6 +33,8 @@ class ConceptMethodTests(unittest.TestCase):
                     return verify(root)
 
                 self.assertTrue(check()['integrity_pass'])
+                with self.assertRaisesRegex(ValueError, 'historical receipt'):
+                    verify_legacy_bytes(root)
                 method=module_source(name)
                 sha=pins.pop(str(method))
                 self.assertFalse(check()['integrity_pass'])
@@ -45,9 +47,13 @@ class ConceptMethodTests(unittest.TestCase):
                     self.assertTrue(check()['integrity_pass'])
                 del report['source_plan']
                 record['status']='pass'
-                legacy=check()
-                self.assertTrue(legacy['integrity_pass'])
+                self.assertFalse(check()['integrity_pass'])
+                legacy=verify_legacy_bytes(root)
+                self.assertTrue(legacy['bytes_match'])
+                self.assertNotIn('integrity_pass', legacy)
                 self.assertIn('bytes only',legacy['scope'])
+                alternate.write_bytes(alternate.read_bytes()+b' ')
+                self.assertFalse(verify_legacy_bytes(root)['bytes_match'])
                 report['bim_verification']='bsa.bim-source/1'
                 self.assertIn('original workflow source plan',' '.join(check()['issues']))
                 pins.clear()

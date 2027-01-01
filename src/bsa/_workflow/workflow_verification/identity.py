@@ -3,20 +3,25 @@
 from pathlib import Path
 
 from ..source_refs import file_hash as digest
-from ..workflow_artifacts import requirement_support
+from ..workflow_artifacts import required_selection, requirement_support, validate_selection
 from ..workflow_methods import BIM_VERIFICATION, bim_method_paths
 from ..workflow_sources import read_json
 from .evidence import Evidence
 
 
 def verify_hashes(evidence: Evidence) -> None:
-    root, report, issues = evidence.root, evidence.report, evidence.issues
     try:
         from ..requirements_binding import verify_report as verify_requirements
 
-        verify_requirements(report)
+        verify_requirements(evidence.report)
     except (ValueError, OSError, KeyError, TypeError) as exc:
-        issues.append("requirements inventory invalid: " + str(exc))
+        evidence.issues.append("requirements inventory invalid: " + str(exc))
+    verify_file_hashes(evidence)
+
+
+def verify_file_hashes(evidence: Evidence) -> None:
+    """Compare the recorded bytes without assuming source or task identity."""
+    root, report, issues = evidence.root, evidence.report, evidence.issues
     for name, expected in list(report["inputs"].items()) + list(report.get("runtime_inputs", {}).items()):
         path = Path(name)
         if not path.is_file() or digest(path) != expected:
@@ -29,9 +34,12 @@ def verify_hashes(evidence: Evidence) -> None:
 
 def _source_plan(evidence: Evidence, source_plan: dict) -> None:
     root, report = evidence.root, evidence.report
+    if not isinstance(source_plan, dict) or set(source_plan) != {"path", "sha256"}:
+        raise ValueError("Exact workflow source plan reference required")
     plan_path = Path(source_plan["path"]).resolve()
     if (
-        report["inputs"].get(str(plan_path)) != source_plan["sha256"]
+        source_plan["path"] != str(plan_path)
+        or report["inputs"].get(str(plan_path)) != source_plan["sha256"]
         or digest(plan_path) != source_plan["sha256"]
     ):
         raise ValueError("Source plan identity differs")
@@ -44,6 +52,9 @@ def _source_plan(evidence: Evidence, source_plan: dict) -> None:
             plan_path.parent, original_plan, report["inputs"]
         ):
             raise ValueError("Knowledge input ownership differs from original task source closure")
+    selection = required_selection(original_plan["tasks"], report)
+    if selection is not None:
+        validate_selection(original_plan["tasks"], selection)
     evidence.declared = declared = {t["id"]: t for t in original_plan["tasks"]}
     if set(declared) != set(report["tasks"]):
         raise ValueError("Recorded task coverage differs from source plan")
@@ -93,9 +104,5 @@ def verify_identity(evidence: Evidence) -> None:
             _source_plan(evidence, source_plan)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             issues.append("workflow source identity invalid: " + str(exc))
-    elif any(t.get("writer") == "uc4n" for t in report["tasks"].values()) or any(
-        (root / name / "workflow-binding.json").is_file() for name in report["tasks"]
-    ):
-        issues.append("upstream writer requires explicit workflow source plan identity")
-    if report.get("reuse") is not None and not source_plan:
-        issues.append("Workflow reuse requires exact original source plan")
+    else:
+        issues.append("Workflow verification requires the original workflow source plan")

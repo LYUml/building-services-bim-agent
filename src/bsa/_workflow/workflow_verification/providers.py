@@ -3,16 +3,36 @@
 from pathlib import Path
 
 from ..project_inputs import load_json, same_json
-from ..workflow_artifacts import inherited_sources, result_path
+from ..workflow_artifacts import check_allocation_selection, inherited_sources, result_path, verify_selected_result
 from ..workflow_sources import local_path, read_json
 from .evidence import Evidence
+
+
+def verify_registry(evidence: Evidence) -> None:
+    """Validate host choices once, including providers disabled before dispatch."""
+    selection = evidence.report.get("module_selection")
+    if not selection or not evidence.declared:
+        return
+    from ..modules import get_provider
+
+    try:
+        for provider in [*selection["providers"].values(), *selection["disabled_providers"]]:
+            get_provider(provider)
+    except ValueError as exc:
+        evidence.issues.append("Invalid provider selection: " + str(exc))
 
 
 def verify_air_allocation(evidence: Evidence, name: str, task: dict) -> None:
     root = evidence.root
     report = evidence.report
     issues = evidence.issues
-    if name in report.get("module_selection", {}).get("providers", {}):
+    selected = report.get("module_selection")
+    enabled = isinstance(selected, dict) and isinstance(selected.get("providers"), dict) and name in selected["providers"]
+    try:
+        check_allocation_selection(root / name, enabled)
+    except ValueError as exc:
+        issues.append(str(exc) + ": " + name)
+    if enabled:
         try:
             from ..module_air_allocation import verify as verify_allocation
 
@@ -140,6 +160,10 @@ def verify_module_results(evidence: Evidence, name: str, task: dict) -> None:
 
             result = verify_result(module_result)
             if declared:
+                key = module_result.relative_to(root).as_posix()
+                if key not in evidence.report["artifact_hashes"]:
+                    raise ValueError("Missing module result in artifact inventory")
+                verify_selected_result(declared, evidence.report["module_selection"], result, task["status"])
                 base = Path(evidence.report["source_plan"]["path"]).parent
                 request = local_path(base, declared["request"])
                 if declared.get("depends_on"):
