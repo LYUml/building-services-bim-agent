@@ -1,5 +1,16 @@
 # Reuse survey
 
+## Dense branch annotations
+
+The [layout search](../src/bsa/_cad/annotation_layout.py) reuses Shapely
+STRtree intersection queries and the existing ordered candidate interface.
+The vendored textalloc candidate code and its attribution remain unchanged.
+BSA tracks which placements removed an alternative and backtracks only to
+relevant choices. The [synthetic A1 check](../tests/test_annotation_layout.py)
+reopened M-381 as editable DXF with 36 tags, 12 measured dimensions and no
+audit errors. It checks label and line intersections independently. No native
+DWG plot was assessed.
+
 Use the [drawing tool inventory](research/DRAWING_UPSTREAM_AUDIT.md) to check which
 capabilities BSA maintains and which need a host. The records below give the source,
 revision or hash, integration decision, checks run and limits of each result.

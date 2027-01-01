@@ -16,31 +16,45 @@ def choose(groups, *, budget=4096, prune=False):
     index = sh.STRtree(shapes)
     blocked = {}
 
-    def search(remaining):
+    def search(remaining, causes, depth):
         nonlocal budget
         if not remaining:
-            return {}
+            return {}, 0
         key = min(remaining, key=lambda k: len(remaining[k]))
+        # Each bit names an earlier placement that removed a pose. A failed
+        # subtree can skip alternatives only when its proof excludes this depth.
+        bit = 1 << depth
+        conflict = causes.get(key, 0)
         for i in remaining[key]:
             if budget <= 0:
                 raise ValueError("Drawing annotation search limit reached")
             budget -= 1
             if i not in blocked:
                 blocked[i] = set(index.query(shapes[i], predicate="intersects"))
-            rest = {
-                k: [j for j in ids if j not in blocked[i]]
-                for k, ids in remaining.items()
-                if k != key
-            }
-            if all(rest.values()):
-                solution = search(rest)
+            rest = {}
+            reasons = causes.copy()
+            for k, ids in remaining.items():
+                if k == key:
+                    continue
+                live = [j for j in ids if j not in blocked[i]]
+                if len(live) != len(ids):
+                    reasons[k] = causes.get(k, 0) | bit
+                if not live:
+                    failed = reasons[k]
+                    break
+                rest[k] = live
+            else:
+                solution, failed = search(rest, reasons, depth + 1)
                 if solution is not None:
                     solution[key] = groups[key][choices[key].index(i)][0]
-                    return solution
-        return None
+                    return solution, 0
+            if not failed & bit:
+                return None, failed
+            conflict |= failed ^ bit
+        return None, conflict
 
     if not prune:
-        return search(choices)
+        return search(choices, {}, 0)[0]
 
     # Remove poses without support from every other group. Revisit
     # remaining poses if another group lost its last compatible option.
@@ -61,5 +75,5 @@ def choose(groups, *, budget=4096, prune=False):
                 return None
             kept[k] = valid
         if kept == live:
-            return search(kept)
+            return search(kept, {}, 0)[0]
         live = kept
