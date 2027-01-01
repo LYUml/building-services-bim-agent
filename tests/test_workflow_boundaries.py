@@ -10,8 +10,9 @@ from bsa import workflow
 from bsa.workflow_execution import HANDLERS, execute
 from bsa.workflow_methods import method_paths
 from bsa.workflow_sources import plan_documents
-from bsa.workflow_validation import VALIDATORS, validate_plan
-from bsa.workflow_verification import REVIEWERS, verify
+from bsa.workflow_validation import VALIDATORS
+from bsa.workflow_checks import validate_plan, verify
+from bsa.workflow_verification import REVIEWERS
 
 ROOT = Path(__file__).resolve().parents[1]
 

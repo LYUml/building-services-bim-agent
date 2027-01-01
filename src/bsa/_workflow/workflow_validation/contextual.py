@@ -8,7 +8,7 @@ def check_knowledge(task: dict, context: ValidationContext) -> None:
     inputs = context.inputs
     prior = context.prior
     plan = context.plan
-    from ..knowledge.workflow import inputs as knowledge_inputs
+    from ..project_corpus.workflow import inputs as knowledge_inputs
 
     inputs.update(knowledge_inputs(root, plan, task, list(prior.values())))
 
@@ -18,7 +18,7 @@ def check_engineering_data(task: dict, context: ValidationContext) -> None:
     inputs = context.inputs
     prior = context.prior
     plan = context.plan
-    from ..engineering_data.workflow import inputs as data_inputs
+    from ..project_data.workflow import inputs as data_inputs
 
     inputs.update(data_inputs(root, plan, task, list(prior.values())))
 

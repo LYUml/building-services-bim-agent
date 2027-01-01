@@ -8,7 +8,7 @@ from pathlib import Path
 from .source_refs import file_hash as digest
 from .project_inputs import ProjectError, pointer, relative_file
 from .workflow_context import context
-from .workflow_verification import verify
+from .workflow_checks import verify
 
 
 def fingerprint(requirement):

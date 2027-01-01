@@ -68,7 +68,7 @@ class DuctFittingDataWorkflowTests(unittest.TestCase):
                 path = root/'plan.json'; path.write_text(json.dumps(dict(version=1, brief='brief.md', brief_sha256=digest(brief), passage_dispositions={row['id']:'requirement'}, tasks=tasks,
                     requirements=[dict(id=t['id'], passage=row['id'], quote=row['text'], task=t['id'], acceptance=row['text']) for t in tasks]))); return path
             # Gate control only. Actual native model/source execution is separate.
-            with patch('bsa.duct_fitting_chain.source_files', return_value={project}), patch('bsa.duct_fitting_chain.run', return_value=dict(chain_checks_pass=True, scope='stage control')), patch('bsa.duct_fitting_data.run', return_value=dict(scope='Data require physical review', pressure_budget_complete=False)):
+            with patch('bsa.duct_chain_sources.collect_sources', return_value={project}), patch('bsa.duct_fitting_chain.run', return_value=dict(chain_checks_pass=True, scope='stage control')), patch('bsa.duct_fitting_data.run', return_value=dict(scope='Data require physical review', pressure_budget_complete=False)):
                 path = save(); result = execute(path, root/'run')
                 self.assertEqual(result['tasks']['data']['status'], 'pending')
                 self.assertEqual(result['tasks']['release']['status'], 'pending'); self.assertFalse((root/'run/release').exists())

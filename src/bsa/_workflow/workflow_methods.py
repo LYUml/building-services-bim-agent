@@ -9,6 +9,7 @@ BIM_VERIFICATION = "bsa.bim-source/1"
 _WORKFLOW = Path(__file__).resolve().parent
 _SHARED = (
     "workflow.py",
+    "workflow_checks.py",
     "workflow_sources.py",
     "workflow_artifacts.py",
     "workflow_bindings.py",

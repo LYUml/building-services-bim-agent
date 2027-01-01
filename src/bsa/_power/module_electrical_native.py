@@ -3,7 +3,9 @@ import csv
 import json
 from pathlib import Path
 from .source_refs import file_hash as digest
-from .modules import ROOT,verify_result
+from .workspace import ROOT
+from .module_runtime import SavedResult
+from .providers import electrical_circuits
 from .module_contract import read_json
 from .module_electrical_rules import verify as verify_rules
 from .providers.electrical_circuits import verify_schematic
@@ -19,7 +21,7 @@ def rule_evidence(rule_folder):
 def source_context(rule_folder):
     rule_folder=Path(rule_folder).resolve();rule=verify_rules(rule_folder)
     if rule['status']!='pass':raise ValueError('Passing exact electrical rule result required before native schematic')
-    producer=Path(rule['producer_result']);module=verify_result(producer)
+    producer=Path(rule['producer_result']);module=SavedResult(producer).verify(electrical_circuits)
     source=(producer.parent/module['payload']['schematic_dxf']['path']).resolve()
     request_path=Path(module['request']['path']);request=read_json(request_path)
     project=read_json((request_path.parent/request['sources']['project']['path']).resolve())

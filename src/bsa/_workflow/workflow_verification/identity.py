@@ -11,9 +11,9 @@ from .evidence import Evidence
 
 def verify_hashes(evidence: Evidence) -> None:
     try:
-        from ..requirements_binding import verify_report as verify_requirements
+        from .requirements import verify_report as verify_requirements
 
-        verify_requirements(evidence.report)
+        verify_requirements(evidence.report, validate_plan=evidence.validate_plan)
     except (ValueError, OSError, KeyError, TypeError) as exc:
         evidence.issues.append("requirements inventory invalid: " + str(exc))
     verify_file_hashes(evidence)
@@ -45,7 +45,7 @@ def _source_plan(evidence: Evidence, source_plan: dict) -> None:
         raise ValueError("Source plan identity differs")
     evidence.original_plan = original_plan = read_json(plan_path)
     if report.get("knowledge_input_ownership") is not None:
-        from ..knowledge.workflow import input_ownership, saved_ownership
+        from ..project_corpus.workflow import input_ownership, saved_ownership
 
         saved_ownership(report, original_plan)
         if report["knowledge_input_ownership"] != input_ownership(
@@ -78,15 +78,15 @@ def _source_plan(evidence: Evidence, source_plan: dict) -> None:
         ) != requirement_support(requirement, report["tasks"], report["artifact_hashes"]):
             raise ValueError("Supporting requirement evidence differs from source: " + requirement["id"])
     if report.get("reuse") is not None or (root / "_reuse").exists():
-        from ..changes.workflow import verify as verify_reuse_workflow
+        from .change_review import verify as verify_reuse_workflow
 
-        verify_reuse_workflow(report.get("reuse"), plan_path, root, report["tasks"], report["inputs"])
+        verify_reuse_workflow(report.get("reuse"), plan_path, root, report["tasks"], report["inputs"], validate_plan=evidence.validate_plan)
     if any(t["kind"] in ("knowledge_index", "knowledge_query") for t in original_plan["tasks"]):
-        from ..knowledge.workflow import verify_outputs as verify_knowledge_outputs
+        from ..project_corpus.workflow import verify_outputs as verify_knowledge_outputs
 
         verify_knowledge_outputs(plan_path.parent, original_plan, root, report["tasks"], report["inputs"])
     if any(t["kind"] == "engineering_data" for t in original_plan["tasks"]):
-        from ..engineering_data.workflow import verify_outputs as verify_data_outputs
+        from ..project_data.workflow import verify_outputs as verify_data_outputs
 
         verify_data_outputs(plan_path.parent, original_plan, root, report["tasks"], report["inputs"])
 

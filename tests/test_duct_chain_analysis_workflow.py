@@ -25,7 +25,7 @@ class DuctChainAnalysisWorkflowTests(unittest.TestCase):
             path = save()
             # State/gate control only. Actual saved geometry and source binding
             # execute separately without these mocks on the real private plan.
-            with patch('bsa.duct_fitting_chain.source_files', return_value={project}), patch('bsa.duct_fitting_chain.run', return_value={'chain_checks_pass': True, 'scope': 'unit stage control'}), patch('bsa.duct_chain_analysis.run', return_value=dict(pressure_budget_complete=False, scope='incomplete pressure', missing_fitting_path_losses=[{}])):
+            with patch('bsa.duct_chain_sources.collect_sources', return_value={project}), patch('bsa.duct_fitting_chain.run', return_value={'chain_checks_pass': True, 'scope': 'unit stage control'}), patch('bsa.duct_chain_analysis.run', return_value=dict(pressure_budget_complete=False, scope='incomplete pressure', missing_fitting_path_losses=[{}])):
                 result = execute(path, root/'pending')
                 self.assertEqual(result['tasks']['analysis']['status'], 'pending')
                 self.assertEqual(result['tasks']['release']['status'], 'pending')

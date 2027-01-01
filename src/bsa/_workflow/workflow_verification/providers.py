@@ -13,7 +13,7 @@ def verify_registry(evidence: Evidence) -> None:
     selection = evidence.report.get("module_selection")
     if not selection or not evidence.declared:
         return
-    from ..modules import get_provider
+    from ..providers import get_provider
 
     try:
         for provider in [*selection["providers"].values(), *selection["disabled_providers"]]:
@@ -156,9 +156,9 @@ def verify_module_results(evidence: Evidence, name: str, task: dict) -> None:
         if not module_result.is_file():
             continue
         try:
-            from ..modules import verify_result
+            from ..providers import verify_result
 
-            result = verify_result(module_result)
+            result = verify_result(module_result, validate_plan=evidence.validate_plan)
             if declared:
                 key = module_result.relative_to(root).as_posix()
                 if key not in evidence.report["artifact_hashes"]:

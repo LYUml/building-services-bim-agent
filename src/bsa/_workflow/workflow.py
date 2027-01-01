@@ -18,8 +18,9 @@ from .workflow_bindings import (
 )
 from .workflow_execution import execute
 from .workflow_sources import intake, local_path, passages, plan_documents, read_json
-from .workflow_validation import validate_plan
-from .workflow_verification import verify, verify_legacy_bytes
+from .workflow_checks import validate_plan
+from .workflow_verification import verify_legacy_bytes
+from .workflow_checks import verify
 
 __all__ = [
     "ProjectError",

@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from ..engineering_data.inputs import project_parameters,numeric_leaves
+from ..project_data.parameter_catalogue import project_parameters,numeric_leaves
 from ..module_contract import read_json,validate
 from ..source_refs import file_hash,reference
 from ..workspace import ROOT,allowed,project_root

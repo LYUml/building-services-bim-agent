@@ -9,8 +9,8 @@ from .workflow_artifacts import required_selection, requirement_support
 from .workflow_bindings import three_phase_model_bindings, three_phase_rule_bindings
 from .workflow_modules import selection_inputs, verify_selection
 from .workflow_sources import plan_documents, read_json
-from .workflow_validation import validate_plan
-from .workflow_verification import verify
+from .workflow_checks import validate_plan
+from .workflow_checks import verify
 
 
 def context(plan, root):
@@ -35,7 +35,7 @@ def context(plan, root):
     selection = required_selection(source["tasks"], report)
     if selection is not None:
         inputs.update(selection_inputs(source["tasks"], plan.parent, selection))
-        verify_selection(source["tasks"], root, selection, plan.parent, report.get("tasks", {}))
+        verify_selection(source["tasks"], root, selection, plan.parent, report.get("tasks", {}), validate_plan=validate_plan)
     if report.get("reuse") is not None:
         from .changes.workflow import pins as reuse_pins
 

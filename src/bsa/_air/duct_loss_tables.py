@@ -1,19 +1,14 @@
 """Bind externally sourced rectangular fitting tables to a fresh saved-chain case."""
-import argparse
 import html
 import importlib.metadata
 import itertools
-import json
 import math
 from pathlib import Path
 
-import ifcopenshell
-import ifcopenshell.util.element as element
-import ifcopenshell.util.placement as placement
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator, _rgi
 
-from . import duct_chain_analysis as analysis, duct_fitting_basis, duct_transition_quantities, shape_evidence
+from . import duct_fitting_basis, duct_transition_quantities, shape_evidence
 from .duct_fitting_basis import (
     ANGLE_QUANTITIES as ANGLE_QUANTITIES,
     ANGLES as ANGLES,
@@ -23,10 +18,8 @@ from .duct_fitting_basis import (
     number as number,
     prepare,
 )
-from .source_refs import file_hash as digest
+from . import rectangular_geometry
 
-shape_hash = shape_evidence.ShapeEvidence(ifcopenshell.entity_instance).shape_hash
-ROOT = Path(__file__).resolve().parents[3]
 
 
 def render(result, case):
@@ -108,6 +101,10 @@ def request_status(result):
     return 'table_support_missing'
 
 
+def shape_hash(obj):
+    return shape_evidence.ShapeEvidence(type(obj)).shape_hash(obj)
+
+
 def calculate(model, case, data):
     requested = {(r['product_guid'], r['inlet_port_guid'], r['outlet_port_guid']): r for r in case['missing_fitting_path_losses']}
     geometries = {r['guid']:r.get('transition_geometry') for r in case['products']}
@@ -120,8 +117,8 @@ def calculate(model, case, data):
         ref = case['port_flows'].get(table['reference_port_guid'])
         if shape_hash(obj) != table['geometry_sha256'] or ref is None or ref['owner_guid'] != obj.GlobalId:
             raise ValueError('Native fitting geometry or owned reference port differs')
-        inlet_axis = -placement.get_local_placement(model.by_guid(key[1]).ObjectPlacement)[:3, 2]
-        outlet_axis = placement.get_local_placement(model.by_guid(key[2]).ObjectPlacement)[:3, 2]
+        inlet_axis = -rectangular_geometry.world_matrix(model.by_guid(key[1]))[:3, 2]
+        outlet_axis = rectangular_geometry.world_matrix(model.by_guid(key[2]))[:3, 2]
         deflection = math.degrees(math.atan2(float(np.linalg.norm(np.cross(inlet_axis, outlet_axis))), float(np.dot(inlet_axis, outlet_axis))))
         quantities = dict(outlet_to_inlet_flow_ratio=b['flow_m3_s']/a['flow_m3_s'],
             outlet_to_inlet_area_ratio=b['width_m']*b['height_m']/(a['width_m']*a['height_m']),
@@ -158,7 +155,7 @@ def calculate(model, case, data):
         affected = [p['outlet_port_guid'] for p in case['boundary_paths'] if any(
             tuple(s[k] for k in ('product_guid', 'inlet_port_guid', 'outlet_port_guid')) == key
             for s in p['steps'] if s['kind'] == 'fitting')]
-        design_inputs = {k: v for k, v in element.get_psets(obj).get('BSA_DesignInputs', {}).items() if k != 'id'}
+        design_inputs = {k: v for k, v in rectangular_geometry.design_inputs(obj).items() if k != 'id'}
         requests.append(dict(product_guid=key[0], geometry_sha256=shape_hash(obj), predefined_type=obj.PredefinedType,
             saved_design_inputs=design_inputs, geometry_interpretation='Saved model geometry with its original source/classification;not newly measured installation or verified manufacturer construction',
             transition_geometry=geometries[obj.GlobalId],
@@ -199,51 +196,5 @@ def calculate(model, case, data):
 def methods():
     if importlib.metadata.version('scipy') != '1.18.1':
         raise ValueError('Pinned SciPy 1.18.1 required')
-    return (*duct_fitting_basis.methods(), Path(__file__), Path(shape_evidence.__file__),
+    return (*duct_fitting_basis.methods(), Path(__file__), Path(shape_evidence.__file__), Path(rectangular_geometry.__file__),
             Path(duct_transition_quantities.__file__), Path(_rgi.__file__))
-
-
-def run(project, chain_directory, basis, out):
-    basis, out = Path(basis).resolve(), Path(out).resolve()
-    data, pins = prepare(basis)
-    chain_directory = Path(chain_directory).resolve()
-    if out.exists() or not out.is_relative_to(ROOT) or out.is_relative_to(chain_directory) or chain_directory.is_relative_to(out) or any(Path(p).is_relative_to(out) for p in pins):
-        raise ValueError('New repository-local output outside immutable sources required')
-    for p in methods():
-        name, sha = str(p.resolve()), digest(p)
-        if name in pins and pins[name] != sha:
-            raise ValueError('Fitting source changed before native interpolation')
-        pins[name] = sha
-    case = analysis.run(project, chain_directory, out/'analysis')
-    for name, sha in case['inputs'].items():
-        if name in pins and pins[name] != sha: raise ValueError('Fitting source context conflicts with native analysis')
-        pins[name] = sha
-    result = calculate(ifcopenshell.open(str(chain_directory/'chain.ifc')), case, data)
-    context = case['source_context']; source_plan = Path(context['plan']); source_run = Path(context['workflow'])/'workflow.json'
-    if digest(source_plan) != context['plan_sha256'] or digest(source_run) != context['workflow_sha256']:
-        raise ValueError('Upstream assignment context changed')
-    pins[str(source_plan)] = context['plan_sha256']; pins[str(source_run)] = context['workflow_sha256']
-    original = json.loads(source_plan.read_text(encoding='utf-8')); original_run = json.loads(source_run.read_text(encoding='utf-8'))
-    recorded = {r['id']: r for r in original_run['requirements']}
-    if len(recorded) != len(original['requirements']) or set(recorded) != {r['id'] for r in original['requirements']}:
-        raise ValueError('Complete upstream requirement identity coverage required')
-    for row in original['requirements']:
-        if any(recorded[row['id']].get(k) != v for k, v in row.items()): raise ValueError('Upstream requirement contents differ')
-    result['upstream_assignment_context'] = dict(**context, requirements=[recorded[r['id']] for r in original['requirements']],
-        interpretation='Complete original-plan context,not a claim that every requirement depends on these local fittings. Original execution and acceptance states are preserved; local interpolation does not accept the assignment.')
-    if any(digest(Path(p)) != sha for p, sha in pins.items()): raise ValueError('Table basis,source or engine changed during interpolation')
-    result.update(inputs=pins, analysis_sha256=digest(out/'analysis/analysis.json'), scipy_version='1.18.1',
-        same_saved_ifc_verified=case['same_saved_ifc_verified'])
-    (out/'fitting-data.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
-    (out/'data-requests.json').write_text(json.dumps(dict(inputs=pins, analysis_sha256=result['analysis_sha256'],
-        data_requests=result['data_requests'], upstream_assignment_context=result['upstream_assignment_context'],
-        design_accepted=False), indent=2), encoding='utf-8')
-    (out/'index.html').write_text(render(result, case), encoding='utf-8')
-    return result
-
-
-if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('project'); p.add_argument('chain_directory'); p.add_argument('--basis', required=True); p.add_argument('--out', required=True)
-    args = p.parse_args(); r = run(args.project, args.chain_directory, args.basis, args.out)
-    print(r['status'], r['calculated_table_paths'], 'calculated table paths;', r['unique_fitting_paths'], 'unique fitting paths'); raise SystemExit(2)

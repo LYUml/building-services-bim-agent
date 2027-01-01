@@ -176,6 +176,15 @@ class Rules(unittest.TestCase):
         self.assertIn("src/bsa/_air/b.py:2 [local]", problem)
         self.assertIn("src/bsa/_air/a.py:1 [top]", problem)
 
+    def test_file_cycles_cannot_be_reintroduced_by_editing_the_lock(self):
+        for closing, rule in (("import bsa.a", "load"), ("def run():\n    import bsa.a", "runtime")):
+            graph = scan({"_air/a.py": "import bsa.b", "_air/b.py": closing})
+            forged = budget.parse(budget.serialize(graph.debt))
+            for exact in (True, False):
+                with self.subTest(rule=rule, exact=exact):
+                    errors = list(budget.check(graph, forged, exact=exact))
+                    self.assertTrue(any(rule + " cycle" in error for error in errors))
+
     def test_package_only_cycle_and_initializer(self):
         a = scan(
             {

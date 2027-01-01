@@ -3,7 +3,7 @@ import shutil
 import unittest
 
 from bsa.changes import core
-from bsa.changes.parameters import paths
+from bsa.workflow_verification.change_parameters import paths
 from bsa.engineering_data.inputs import project_parameters
 from bsa.module_contract import read_json
 from bsa.source_refs import file_hash

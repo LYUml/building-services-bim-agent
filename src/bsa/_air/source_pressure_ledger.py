@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 from . import source_fitting_data as fitting
-from . import duct_chain_analysis as chain
+from . import duct_flow_paths as chain
 from .source_refs import file_hash as digest
 from .workspace import allowed
 

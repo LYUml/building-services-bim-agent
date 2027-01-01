@@ -16,11 +16,12 @@ import numpy as np
 
 from .source_refs import file_hash as digest
 from . import rectangular_geometry as rectangular
-from . import rectangular_tee as tee
 from . import rectangular_transition as transition
 from . import rectangular_tee_transitions as composition
 from . import duct_fitting_fit
-from .tee_geometry import project_namespace, stable_guid
+from .tee_geometry import stable_guid
+from . import duct_chain_sources
+from .duct_chain_sources import prepare as prepare
 from .circular_geometry import verify_closed_wall
 from .cad_ifc import mesh_properties
 from .solid_clash import from_mesh
@@ -29,25 +30,6 @@ import manifold3d as m
 
 ROOT = Path(__file__).resolve().parents[3]
 KEY = 'SOURCE-BOUND-DUCT-SPAN'
-
-
-def prepare(project):
-    project = Path(project).resolve(); data = json.loads(project.read_text(encoding='utf-8-sig'))
-    if not isinstance(data, dict) or set(data) != {'project_uuid', 'source', 'plan', 'workflow', 'native_task', 'section', 'endpoints'}: raise ValueError('Exact source-bound span project fields required')
-    project_namespace(data)
-    if any(not isinstance(data[k], str) or not data[k].strip() for k in ('source', 'native_task', 'section')): raise ValueError('Explicit source, native task and section required')
-    def local(name):
-        if not isinstance(name, str) or not name or Path(name).is_absolute(): raise ValueError('Relative source path required')
-        path = (project.parent/name).resolve()
-        if not path.is_relative_to(project.parent): raise ValueError('Span sources must remain within project source directory')
-        return path
-    if not isinstance(data['endpoints'], list) or len(data['endpoints']) != 2: raise ValueError('Two explicit fitting endpoints required')
-    ends = []
-    for row in data['endpoints']:
-        if not isinstance(row, dict) or set(row) != {'project', 'model', 'binding'}: raise ValueError('Endpoint requires source project, model directory and binding')
-        ends.append({k: local(v) for k, v in row.items()})
-    if ends[0] == ends[1]: raise ValueError('Distinct fitting endpoints required')
-    return project, data, local(data['plan']), local(data['workflow']), ends
 
 
 def endpoint(project, model, binding, fit, section):
@@ -176,11 +158,11 @@ def material_intersections(path, endpoints):
 
 
 def run(project, out):
-    from .workflow import verify
+    from .workflow_checks import verify
     project, data, plan, workflow, ends = prepare(project); out = Path(out).resolve()
     protected = [project, plan]+[e[k] for e in ends for k in ('project', 'binding')]
     if out.exists() or not out.is_relative_to(ROOT) or any(out == p or out in p.parents for p in protected) or any(out.is_relative_to(p) or p.is_relative_to(out) for p in [workflow]+[e['model'] for e in ends]): raise ValueError('New repository-local output outside source workflows/models required')
-    pins = {str(p): digest(p) for p in protected+[Path(__file__)]}; out.mkdir(parents=True)
+    pins = {str(p): digest(p) for p in protected+[Path(__file__), Path(duct_chain_sources.__file__)]}; out.mkdir(parents=True)
     endpoints = []
     for i, e in enumerate(ends):
         review_directory = out/('endpoint-'+str(i+1))

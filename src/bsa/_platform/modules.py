@@ -3,8 +3,15 @@ import argparse
 
 from . import module_runtime
 from .module_runtime import method_paths as method_paths
-from .providers import get_provider
+from . import providers
 from .workspace import ROOT as ROOT
+
+
+def get_provider(id):
+    if id == "bsa.source-requirements":
+        from .workflow_checks import validate_plan
+        return providers.get_provider(id, validate_plan=validate_plan)
+    return providers.get_provider(id)
 
 
 def run(request_path, provider_id, out, *, runtime=None, disabled=False):

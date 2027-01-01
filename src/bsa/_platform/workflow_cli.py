@@ -70,12 +70,12 @@ def main():
             if r["coverage_status"] == "blocked":
                 return 2
         elif a.command == "validate":
-            from .workflow_validation import validate_plan
+            from .workflow_checks import validate_plan
 
             validate_plan(a.plan)
             print("Source-linked plan valid; interpretation accuracy still requires review")
         elif a.command == "verify":
-            from .workflow_verification import verify
+            from .workflow_checks import verify
 
             r = verify(a.run_directory)
             print(json.dumps(r, indent=2))

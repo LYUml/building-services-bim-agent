@@ -57,24 +57,33 @@ def author(model,context,obj,device):
     api.run('geometry.edit_object_placement',model,product=obj,matrix=s['matrix'],is_si=True)
 
 
+def design_inputs(obj):
+    import ifcopenshell.util.element as element
+    return element.get_psets(obj).get("BSA_DesignInputs", {})
+
+
+def world_matrix(obj):
+    import ifcopenshell.util.placement as placement
+    return placement.get_local_placement(obj.ObjectPlacement)
+
+
 def verify(obj,device,shape):
     import numpy as np
     import ifcopenshell.util.placement as placement
-    import ifcopenshell.util.element as element
     from .cad_ifc import mesh_properties
     s=specification(device);bodies=[r for r in obj.Representation.Representations if r.RepresentationIdentifier=='Body']
     if len(bodies)!=1 or bodies[0].RepresentationType!='SweptSolid' or len(bodies[0].Items)!=1:raise ProjectError('one rectangular swept wall required')
     solid=bodies[0].Items[0]
     if not solid.is_a('IfcExtrudedAreaSolid') or not solid.SweptArea.is_a('IfcRectangleHollowProfileDef'):raise ProjectError('rectangular hollow profile required')
     p=solid.SweptArea
-    metadata=element.get_psets(obj).get('BSA_DesignInputs',{})
+    metadata=design_inputs(obj)
     for key,value in (('InternalWidth_m',s['width']),('InternalHeight_m',s['height']),('WallThickness_m',s['thickness'])):
         if type(metadata.get(key)) not in (int,float) or not math.isclose(metadata[key],value,rel_tol=0,abs_tol=1e-10):raise ProjectError('rectangular dimension metadata differs from source')
     for actual,expected in ((p.XDim,s['outer'][0]),(p.YDim,s['outer'][1]),(p.WallThickness,s['thickness']),(solid.Depth,s['length'])):
         if not math.isclose(actual,expected,rel_tol=0,abs_tol=1e-10):raise ProjectError('saved rectangular dimensions differ')
     if any(v not in (None,0.) for v in (p.InnerFilletRadius,p.OuterFilletRadius)):raise ProjectError('rounded rectangular corners unsupported')
     if p.Position is not None or not np.allclose(placement.get_axis2placement(solid.Position),np.eye(4),atol=1e-10,rtol=0) or tuple(solid.ExtrudedDirection.DirectionRatios)!=(0.,0.,1.):raise ProjectError('rectangular solid local placement/direction differs')
-    if not np.allclose(placement.get_local_placement(obj.ObjectPlacement),s['matrix'],atol=1e-8,rtol=0):raise ProjectError('rectangular wall world placement differs')
+    if not np.allclose(world_matrix(obj),s['matrix'],atol=1e-8,rtol=0):raise ProjectError('rectangular wall world placement differs')
     v=np.array(shape.geometry.verts).reshape(-1,3);f=np.array(shape.geometry.faces).reshape(-1,3)
     volume,relative,euler=circular.verify_closed_wall(v,f,s['volume']);actual=mesh_properties(v,f)
     expected_centre=np.array(device['origin_m'])+np.array(device['size_m'])/2

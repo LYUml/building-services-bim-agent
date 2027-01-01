@@ -48,23 +48,14 @@ def render(result):
     return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Local Duct Flow and Straight Friction</title><style>body{font:16px/1.5 Arial;color:#20343c;max-width:1250px;margin:35px auto;padding:0 20px}h1{line-height:1.2}.pending{background:#fff0d2;padding:16px;border-left:5px solid #b47016}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #cbd4d8;padding:8px;text-align:left}th{background:#eaf0f2}a{color:#075c70}</style><h1>Local Duct Flow and Straight Friction</h1><p class="pending"><strong>Complete pressure assessment pending.</strong> '+str(len(missing))+' fitting paths require applicable loss data. Full chain pressure drop is unavailable.</p><p>Source-prescribed local flows conserve at all saved products,interfaces and boundaries. This preliminary local study retains source construction and condition assumptions; product,installation and full-network acceptance remain pending.</p><h2>Local design case</h2><p>Boundary inlet: <strong>'+f"{result['boundary_inlet_flow_m3_s']*1000:.3f}"+' L/s</strong>; boundary outlet: <strong>'+f"{result['boundary_outlet_flow_m3_s']*1000:.3f}"+' L/s</strong>. '+str(len(result['port_flows']))+' saved ports and '+str(len(result['interfaces']))+' interfaces checked.</p><p>Inherited air conditions: density '+f"{air['density_kg_m3']:.4g}"+' kg/m³; dynamic viscosity '+f"{air['viscosity_Pa_s']:.4g}"+' Pa·s; roughness '+f"{air['roughness_m']*1000:.4g}"+' mm. These are source design conditions and assumptions.</p><h2>Isolated straight contribution</h2><p>Equivalent-round straight friction; actual rectangular and equivalent-round velocities remain distinct. Saved straight length excludes both fitting reaches.</p><table><tr><th>Source section</th><th>Model length m</th><th>Inside size mm</th><th>Flow L/s</th><th>Actual velocity m/s</th><th>Equivalent-round velocity m/s</th><th>Gradient Pa/m</th><th>Straight contribution Pa</th></tr>'+''.join(straight)+'</table><p><strong>Straight subtotal: '+f"{result['straight_friction_subtotal_Pa']:.5f}"+' Pa.</strong> Fitting body losses and their wall-friction conventions remain unresolved.</p>'+path_html+'<h2>Missing fitting path data</h2><table><tr><th>Source node</th><th>Body</th><th>Source flow path</th><th>Actual inlet m/s</th><th>Actual outlet m/s</th><th>Loss basis</th></tr>'+''.join(missing)+'</table><details><summary>Inherited source basis and evidence</summary><p>'+esc(basis['basis'])+'</p><p>'+esc(result['geometry_basis'])+'</p><p><a href="analysis.json">Source hashes,native checks,port quantities and full numerical evidence</a></p></details></html>'
 
 
+from . import duct_flow_paths
+from .duct_flow_paths import section_at_port as section_at_port, boundary_paths as boundary_paths
+
+
 def source_schedule(plan, workflow, native_task):
-    from .workflow import local_path, verify
-    if not verify(workflow)['integrity_pass']: raise ValueError('Original native source workflow changed')
-    report = json.loads((workflow/'workflow.json').read_text(encoding='utf-8'))
-    if report['inputs'].get(str(plan)) != digest(plan): raise ValueError('Source plan/workflow mismatch')
-    tasks = {t['id']: t for t in json.loads(plan.read_text(encoding='utf-8'))['tasks']}
-    name = native_task
-    for kind in ('duct_sheet_native', 'duct_sheet', 'duct_schedule'):
-        task = tasks.get(name, {})
-        if task.get('kind') != kind or report['tasks'].get(name, {}).get('status') != 'pass': raise ValueError('Passing native/sheet/schedule source ancestry required')
-        if kind != 'duct_schedule': name = task.get('depends_on')
-    path = workflow/name/'results.json'; project = local_path(plan.parent, task['project'])
-    saved = json.loads(path.read_text(encoding='utf-8'))
-    if saved.get('status') != 'pass' or saved.get('input_sha256') != digest(project) or any(r.get('failures') for r in saved['sections']): raise ValueError('Source selected schedule/project correspondence required')
-    rows = {r['id']: r['inputs'] for r in saved['sections']}
-    if len(rows) != len(saved['sections']): raise ValueError('Unique source sections required')
-    return saved['air'], rows, path, project
+    from .workflow_sources import local_path
+    from .workflow_checks import verify
+    return duct_flow_paths.source_schedule(plan, workflow, native_task, verify=verify, local_path=local_path)
 
 
 def bind_flows(project, directory, model):
@@ -99,77 +90,6 @@ def bind_flows(project, directory, model):
         assign(stable_guid(data, 'IfcDistributionPort', span_tool.KEY, data['section'], name), data['section'], 'source-bound connecting span')
     if set(assigned) != {p.GlobalId for p in model.by_type('IfcDistributionPort')}: raise ValueError('Exact complete saved-port flow coverage required')
     return assigned, air, schedule, schedule_path, schedule_project
-
-
-def section_at_port(obj, port):
-    body = obj.Representation.Representations[0].Items[0]
-    if obj.is_a('IfcDuctSegment'):
-        profile = body.SweptArea; return profile.XDim-2*profile.WallThickness, profile.YDim-2*profile.WallThickness
-    if obj.PredefinedType == 'JUNCTION':
-        profile = body.SecondOperand.FirstOperand.SweptArea; return profile.XDim, profile.YDim
-    if obj.PredefinedType == 'TRANSITION':
-        points = np.asarray([p.Coordinates for face in body.SecondOperand.Outer.CfsFaces for bound in face.Bounds for p in bound.Bound.Polygon])
-        station = points[:, 2].min() if port.Name == 'start' else points[:, 2].max()
-        ring = points[np.isclose(points[:, 2], station, atol=1e-10, rtol=0)]
-        return float(np.ptp(ring[:, 0])), float(np.ptp(ring[:, 1]))
-    raise ValueError('Unsupported saved fitting cross-section')
-
-
-def boundary_paths(ports, products, interfaces, straight, missing, boundaries):
-    """Trace a divergent local tree; never add losses from parallel outlets."""
-    edges = {g: [] for g in ports}; indegree = dict.fromkeys(ports, 0)
-    def add(a, b, kind, product=None, known=None):
-        if a not in ports or b not in ports or a == b:
-            raise ValueError('Invalid directed pressure-path edge')
-        edges[a].append(dict(inlet_port_guid=a, outlet_port_guid=b, kind=kind,
-            product_guid=product, straight_friction_Pa=known))
-        indegree[b] += 1
-    for row in interfaces:
-        add(row['source_port'], row['sink_port'], 'shared_cap_interface')
-        # The legacy kind denotes graph adjacency, not material-cap acceptance.
-        if 'interface_basis' in row or 'physical_cap_verified' in row:
-            basis = row.get('interface_basis')
-            verified = row.get('physical_cap_verified')
-            if basis is not None and (not isinstance(basis, str) or not basis.strip()):
-                raise ValueError('Nonempty interface basis required')
-            if verified is not None and type(verified) is not bool:
-                raise ValueError('Physical cap evidence must be boolean or unknown')
-            if basis == 'logical_equipment_connection':
-                if verified is True:
-                    raise ValueError('Logical equipment connection cannot certify physical caps')
-                verified = False
-            edges[row['source_port']][-1].update(interface_basis=basis, physical_cap_verified=verified)
-    for row in straight:
-        owned = {g: p for g, p in ports.items() if p['owner_guid'] == row['guid']}
-        ins = [g for g, p in owned.items() if p['direction'] == 'SINK']
-        outs = [g for g, p in owned.items() if p['direction'] == 'SOURCE']
-        if len(ins) != 1 or len(outs) != 1: raise ValueError('One-in/one-out pressure span required')
-        add(ins[0], outs[0], 'straight', row['guid'], row['straight_friction_Pa'])
-    for row in missing:
-        add(row['inlet_port_guid'], row['outlet_port_guid'], 'fitting', row['product_guid'])
-    roots = [g for g in boundaries if ports[g]['direction'] == 'SINK']
-    leaves = {g for g in boundaries if ports[g]['direction'] == 'SOURCE'}
-    if len(roots) != 1 or not leaves or any(n != (0 if g in roots else 1) for g, n in indegree.items()):
-        raise ValueError('One-inlet divergent pressure tree required; merging and cycles unsupported')
-    if {g for g, rows in edges.items() if not rows} != leaves:
-        raise ValueError('Pressure-path leaves must match saved outlet boundaries')
-    stack = [(roots[0], [], frozenset())]; paths = []; visited = set()
-    while stack:
-        node, steps, ancestors = stack.pop()
-        if node in ancestors: raise ValueError('Cyclic pressure path')
-        visited.add(node)
-        if node in leaves:
-            paths.append(dict(inlet_port_guid=roots[0], outlet_port_guid=node,
-                outlet_flow_m3_s=ports[node]['flow_m3_s'], steps=steps,
-                known_straight_friction_Pa=math.fsum(s['straight_friction_Pa'] for s in steps if s['kind'] == 'straight'),
-                missing_fitting_path_count=sum(s['kind'] == 'fitting' for s in steps),
-                complete_total_pressure_drop_Pa=None, status='pending'))
-            if len(paths) > 256: raise ValueError('Local pressure-path budget exceeded')
-        for step in sorted(edges[node], key=lambda s: s['outlet_port_guid'], reverse=True):
-            stack.append((step['outlet_port_guid'], steps+[step], ancestors|{node}))
-    if visited != set(ports) or {s['product_guid'] for p in paths for s in p['steps'] if s['product_guid']} != {p['guid'] for p in products}:
-        raise ValueError('Pressure paths do not cover the complete saved model')
-    return paths
 
 
 def calculate(model, assigned, air):
@@ -234,7 +154,7 @@ def calculate(model, assigned, air):
 
 
 def run(project, directory, out):
-    from .workflow import verify
+    from .workflow_checks import verify
     from fluids import friction_factor
     project, directory, out = [Path(p).resolve() for p in (project, directory, out)]
     if out.exists() or not out.is_relative_to(ROOT) or out == directory or out.is_relative_to(directory) or directory.is_relative_to(out) or out == project or out in project.parents: raise ValueError('New repository-local analysis outside immutable chain/source required')
@@ -245,7 +165,7 @@ def run(project, directory, out):
     method_file = Path(straight_friction.__code__.co_filename).resolve()
     engine_file = Path(friction_factor.__code__.co_filename).resolve()
     quantity_file = Path(transition_quantities.__code__.co_filename).resolve()
-    pins = {str(p): digest(p) for p in (project, record_path, directory/'chain.ifc', directory/'source-snapshot.json', Path(__file__), *chain_tool.methods(), method_file, engine_file, quantity_file)}
+    pins = {str(p): digest(p) for p in (project, record_path, directory/'chain.ifc', directory/'source-snapshot.json', Path(__file__), Path(duct_flow_paths.__file__), *chain_tool.methods(), method_file, engine_file, quantity_file)}
     if pins[str(directory/'chain.ifc')] != record['ifc_sha256'] or pins[str(directory/'source-snapshot.json')] != record['snapshot_sha256']: raise ValueError('Saved chain or source snapshot changed')
     for section in ('inputs', 'component_artifacts'):
         for name, sha in record[section].items():

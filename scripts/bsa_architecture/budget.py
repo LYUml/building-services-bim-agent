@@ -76,8 +76,11 @@ def check(result, budget, *, parent=None, exact=True):
             yield "Moving a cycle to local imports is not a repair.\n" + result.describe(
                 "runtime", source, target
             )
-    for key in sorted(result.debt.keys() - budget):
-        yield result.describe(*key)
+    # File-level cycles are retired. Even an edited lock in a source archive
+    # without a Git parent must not authorize a new one.
+    for key in sorted(result.debt):
+        if key[0] in {"load", "runtime"} or key not in budget:
+            yield result.describe(*key)
     if exact and budget - result.debt.keys():
         yield (
             f"Retire {len(budget - result.debt.keys())} resolved dependencies with "

@@ -5,7 +5,9 @@ from . import module_contract
 from .project_inputs import same_json
 from .host_runtime import parse_provider_options as parse_provider_options
 from .source_refs import file_hash as digest
-from .modules import ROOT,method_paths
+from .workspace import ROOT
+from .module_runtime import method_paths, run as execute_provider
+from .providers import verify_result
 from .providers import get_provider
 from .workspace import allowed
 from .workflow_artifacts import authored_model as authored_model, inherited_sources, result_path as result_path, template_roles
@@ -16,6 +18,12 @@ from .workflow_artifacts import (
     selected_rule_provider as selected_rule_provider, selection_record,
     validate_selection, verify_selected_result,
 )
+
+
+def run_rule_provider(request, provider, out, *, runtime, disabled):
+    if provider not in RULE_PROVIDERS.values():
+        raise ValueError("Expected a registered rule provider")
+    return execute_provider(request, get_provider(provider), out, runtime=runtime, disabled=disabled)
 
 
 def host_selection(tasks, overrides=None, disabled=()):
@@ -44,7 +52,6 @@ def selection_inputs(tasks,root,selection):
 
 
 def inherited_request(task, tasks, root, run, *, authoring=None):
-    from .modules import verify_result
 
     template = (Path(root) / task['request']).resolve()
     inputs(template, task['provider'], inherited=True)
@@ -63,9 +70,8 @@ def materialize(task,tasks,root,run, *, authoring=None):
     return destination
 
 
-def verify_selection(tasks,run,selection,root=None,report_tasks=None):
+def verify_selection(tasks,run,selection,root=None,report_tasks=None,*,validate_plan=None):
     """Bind selected provider and disabled state to actual retained module results."""
-    from .modules import verify_result
     for task in tasks:
         if task["kind"] == "air_allocation":
             check_allocation_selection(Path(run) / task["id"], task["id"] in selection["providers"])
@@ -84,7 +90,7 @@ def verify_selection(tasks,run,selection,root=None,report_tasks=None):
             if not same_json(module_contract.read_json(destination), expected):
                 raise ValueError('Materialized module request differs from saved producer')
         status = None if report_tasks is None else report_tasks[task["id"]]["status"]
-        verify_selected_result(task, selection, verify_result(path), status)
+        verify_selected_result(task, selection, verify_result(path, validate_plan=validate_plan), status)
 
 
 def inputs(request_path,provider_id,*,inherited=False):

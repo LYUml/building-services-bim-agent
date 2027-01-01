@@ -9,7 +9,7 @@ from pathlib import Path
 
 import ezdxf
 from shapely.geometry import MultiPoint, LineString, Polygon
-from . import air_terminal_drawing, autocad_schedule, duct_plan_clearance, duct_sheet, view_tags, duct_junction_review, duct_system_paths
+from . import air_terminal_drawing, autocad_schedule, duct_plan_clearance, duct_sheet, view_tags, duct_junctions as duct_junction_review, duct_system_paths
 from .autocad_source import local
 from .cad_intake import METRES_PER_UNIT
 from .source_refs import file_hash as digest

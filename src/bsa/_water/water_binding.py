@@ -57,6 +57,17 @@ def validate_contract(project,binding):
     return binding
 
 
+def system_kind(ifc, system_guid):
+    """Read the declared service from the actual selected IFC system."""
+    import ifcopenshell
+
+    model = ifcopenshell.open(str(ifc))
+    selected = model.by_guid(system_guid)
+    if not selected or not selected.is_a("IfcDistributionSystem"):
+        raise ProjectError("Bound distribution system missing")
+    return selected.PredefinedType
+
+
 def derive(ifc,project,binding):
     import ifcopenshell
     import ifcopenshell.util.system as system

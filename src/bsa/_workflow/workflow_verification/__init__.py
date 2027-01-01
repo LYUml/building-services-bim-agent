@@ -58,17 +58,17 @@ def verify_legacy_bytes(run_directory):
     )
 
 
-def verify(run_directory):
+def review(run_directory, *, validate_plan):
     root = run_directory.resolve()
     report = read_json(root / "workflow.json")
-    evidence = Evidence(root, report)
+    evidence = Evidence(root, report, validate_plan=validate_plan)
     verify_hashes(evidence)
     verify_identity(evidence)
     providers.verify_registry(evidence)
     for name, task in report["tasks"].items():
-        review = REVIEWERS.get(task["kind"])
-        if review is not None:
-            review(evidence, name, task)
+        reviewer = REVIEWERS.get(task["kind"])
+        if reviewer is not None:
+            reviewer(evidence, name, task)
         # A changed recorded kind must never bypass the original writer's receipt.
         if evidence.declared.get(name, task).get("kind") == "duct_sheet":
             drawings.verify_duct_writer(evidence, name, task)

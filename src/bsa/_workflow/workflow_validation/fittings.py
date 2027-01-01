@@ -106,9 +106,9 @@ def check_duct_fitting_chain(task: dict, context: ValidationContext) -> None:
     inputs = context.inputs
     if set(task) - {"id", "kind", "project", "requires_pass", "description"}:
         raise ProjectError("duct chain requires its complete source project; replacement IFC forbidden")
-    from ..duct_fitting_chain import source_files
+    from ..duct_chain_sources import collect_sources
 
-    inputs.update(source_files(local_path(root, task.get("project"))))
+    inputs.update(collect_sources(local_path(root, task.get("project")), verify=context.verify_workflow))
 
 
 def check_rectangular_tee_transitions(task: dict, context: ValidationContext) -> None:

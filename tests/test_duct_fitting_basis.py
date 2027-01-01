@@ -116,7 +116,8 @@ assert 'bsa.engine' not in sys.modules
 from bsa.workflow_validation.context import ValidationContext
 from bsa.workflow_validation.fittings import check_duct_fitting_data
 root = Path(sys.argv[2])
-context = ValidationContext(root, {}, set(), {'chain': {'kind': 'duct_fitting_chain'}})
+from bsa.workflow_checks import verify
+context = ValidationContext(root, {}, set(), {'chain': {'kind': 'duct_fitting_chain'}}, verify_workflow=verify)
 check_duct_fitting_data(dict(id='data', kind='duct_fitting_data', depends_on='chain', basis='basis.json'), context)
 assert context.inputs == {root / 'basis.json', root / 'source.txt', *duct_fitting_basis.methods()}
 for name in ('ifcopenshell', 'numpy', 'scipy', 'manifold3d', 'bsa.duct_fitting_data', 'bsa.duct_chain_analysis',
@@ -126,7 +127,7 @@ for name in ('ifcopenshell', 'numpy', 'scipy', 'manifold3d', 'bsa.duct_fitting_d
         subprocess.run([sys.executable, '-I', '-S', '-B', '-c', probe, str(ROOT / 'src'), str(self.root)], check=True)
 
     def test_legacy_owners_and_native_method_lists(self):
-        from bsa import duct_elbow_quantities, duct_fitting_data, duct_transition_quantities, source_fitting_data
+        from bsa import duct_elbow_quantities, duct_fitting_data, duct_loss_tables, duct_transition_quantities, source_fitting_data
 
         for name in ('prepare', 'number', 'QUANTITIES', 'ANGLES', 'ANGLE_QUANTITIES',
                      'TRANSITION_QUANTITIES', 'ELBOW_QUANTITIES'):
@@ -140,9 +141,13 @@ for name in ('ifcopenshell', 'numpy', 'scipy', 'manifold3d', 'bsa.duct_fitting_d
         self.assertIn(Path(duct_transition_quantities.__file__), native)
         self.assertIn('_rgi.py', {p.name for p in native})
         network = set(source_fitting_data.methods())
-        self.assertTrue(network.issuperset(native | {Path(duct_elbow_quantities.__file__)}))
+        shared = set(duct_loss_tables.methods())
+        self.assertIn(Path(duct_loss_tables.__file__), shared)
+        self.assertEqual(native, shared | {Path(duct_fitting_data.__file__)})
+        self.assertTrue(network.issuperset(shared | {Path(duct_elbow_quantities.__file__)}))
+        self.assertNotIn(Path(duct_fitting_data.__file__), network)
         self.assertIn('circular_elbow.py', {p.name for p in network})
-        with patch('bsa.duct_fitting_data.importlib.metadata.version', return_value='0.0.0'):
+        with patch('bsa.duct_loss_tables.importlib.metadata.version', return_value='0.0.0'):
             for provider in (duct_fitting_data, source_fitting_data):
                 with self.subTest(provider=provider.__name__), self.assertRaisesRegex(ValueError, 'Pinned SciPy'):
                     provider.methods()

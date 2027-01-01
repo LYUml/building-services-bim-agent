@@ -67,7 +67,7 @@ class KnowledgeOwnershipTests(unittest.TestCase):
 
     def test_runtime_and_recipe_changes_keep_scope_and_global_requirements(self):
         self.baseline()
-        from bsa.knowledge import index
+        from bsa.project_corpus import corpus as index
         actual=index.runtime();changed={**actual,'sqlite':'different'}
         with patch.object(index,'runtime',return_value=changed):
             tasks=self.impact()
@@ -116,7 +116,7 @@ class KnowledgeOwnershipTests(unittest.TestCase):
         self.baseline();actual=core.file_hash
         for path,global_gate in [(ROOT/'src/bsa/knowledge/sources.py',False),(ROOT/'src/bsa/_workflow/workflow.py',True)]:
             def changed(p):return '0'*64 if Path(p)==path else actual(p)
-            with patch.object(core,'file_hash',side_effect=changed):tasks=self.impact()
+            with patch.object(core.assessment,'file_hash',side_effect=changed):tasks=self.impact()
             self.assertTrue(tasks['library']['invalidated'])
             self.assertTrue(tasks['other_library']['invalidated'])
             self.assertEqual(tasks['independent']['invalidated'],global_gate)

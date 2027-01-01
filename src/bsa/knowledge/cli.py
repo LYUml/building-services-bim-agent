@@ -83,6 +83,7 @@ def dispatch(args):
         from .case_search import find
         return find(args.library, args.target, args.room, scope=args.scope, limit=args.limit,
                     max_area_ratio=args.max_area_ratio)
+    import sqlite3
     from . import index
     try:
         if args.knowledge_command == 'build':
@@ -92,5 +93,5 @@ def dispatch(args):
         return index.query(args.index, args.text, role=args.role, discipline=args.discipline,
             jurisdiction=args.jurisdiction, limit=args.limit,
             include_project_facts=args.include_project_facts, expected_context=args.expected_context)
-    except index.sqlite3.Error as exc:
+    except sqlite3.Error as exc:
         raise ValueError('Knowledge lookup engine error: '+str(exc)) from exc

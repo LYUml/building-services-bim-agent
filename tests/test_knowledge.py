@@ -191,7 +191,7 @@ class KnowledgeTests(unittest.TestCase):
         self.assertEqual(hit.returncode,0,hit.stderr)
         self.assertEqual(len(json.loads(hit.stdout)['hits']),1)
         bad = subprocess.run(command+['query',str(out),'--text','airflow','--limit','0'],cwd=ROOT,capture_output=True,text=True)
-        self.assertEqual(bad.returncode,2)
+        self.assertEqual(bad.returncode,2,bad.stderr)
 
     def test_empty_pdf_default_and_explicit_page_selection_preserve_scope(self):
         from pypdf import PdfWriter

@@ -3,7 +3,7 @@ import math
 from collections import Counter
 from decimal import Decimal,ROUND_HALF_UP
 
-from ..engineering_data.model import validate_schema
+from ..schema_validation import validate_schema
 from ..workspace import ROOT
 
 PROJECT_SCHEMA=ROOT/'contracts/lighting-source-project-v1.json'

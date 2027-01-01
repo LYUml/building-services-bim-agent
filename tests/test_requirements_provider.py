@@ -55,6 +55,26 @@ class RequirementsProviderTests(unittest.TestCase):
   clean.pop('requirements_inventory');(out/'workflow.json').write_text(json.dumps(clean))
   self.assertFalse(verify(out)['integrity_pass'])
 
+ def test_inventory_replays_once_and_rejects_changed_result_during_read(self):
+  from unittest.mock import patch
+  from bsa import workflow
+  from bsa.workflow_verification import requirements
+  run(self.request,'bsa.source-requirements',self.root/'inventory')
+  result=self.root/'inventory/result.json'
+  out=self.root/'workflow'
+  workflow.execute(self.plan,out,requirements_result=result)
+  original=requirements.verify_result
+  with patch.object(requirements,'verify_result',wraps=original) as replay:
+   self.assertTrue(workflow.verify(out)['integrity_pass'])
+   self.assertEqual(replay.call_count,1)
+  def changed(path, **kwargs):
+   data=original(path, **kwargs)
+   result.write_bytes(result.read_bytes()+b'\n')
+   return data
+  with patch.object(requirements,'verify_result',side_effect=changed):
+   with self.assertRaisesRegex(ValueError,'changed during verification'):
+    requirements.bind(self.plan,result,validate_plan=workflow.validate_plan)
+
  def test_binding_rejects_same_bytes_other_plan_and_disabled_inventory(self):
   from bsa.workflow import execute
   run(self.request,'bsa.source-requirements',self.root/'inventory')

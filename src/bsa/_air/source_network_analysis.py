@@ -11,7 +11,7 @@ import ifcopenshell.geom
 import ifcopenshell.util.system as system
 import ifcopenshell.util.placement as placement
 import numpy as np
-from . import source_compound_network as producer,duct_chain_analysis as local
+from . import source_compound_network as producer,duct_flow_paths as local, duct_junction_review
 from . import duct_equivalent,interface_contacts,rectangular_transition as transition
 from . import rectangular_cross as cross,rectangular_cross_transitions as cross_composition
 from . import compound_junction
@@ -126,7 +126,7 @@ def calculate(model,expected,air,*,native_tee_guids=None):
 
 
 def prepare(source,folder):
-    record=json.loads((source/'network.json').read_text());data=producer.prepare(Path(record['source']),folder/'source');old=data['previous'];tee_record=json.loads((old['tee_source']/'tee-candidates.json').read_text());selection=Path(tee_record['source']['selection']);selected=json.loads((selection/'selection.json').read_text());context=selected['source'];air,schedule,schedule_path,project=local.source_schedule(Path(context['plan']),Path(context['workflow']),context['native_task']);junction=json.loads((selection/'junction.json').read_text());model=ifcopenshell.open(str(source/'Supply Network.ifc'));expected=source_bindings(model,data,junction,schedule)
+    record=json.loads((source/'network.json').read_text());data=producer.prepare(Path(record['source']),folder/'source');old=data['previous'];tee_record=json.loads((old['tee_source']/'tee-candidates.json').read_text());selection=Path(tee_record['source']['selection']);selected=json.loads((selection/'selection.json').read_text());context=selected['source'];air,schedule,schedule_path,project=duct_junction_review.source_schedule(Path(context['plan']),Path(context['workflow']),context['native_task']);junction=json.loads((selection/'junction.json').read_text());model=ifcopenshell.open(str(source/'Supply Network.ifc'));expected=source_bindings(model,data,junction,schedule)
     result=calculate(model,expected,air)
     # The absorbed shared source section remains an explicit internal flow obligation.
     shared=data['fit']['absorbed_straight_sections'][1];upper,lower=[next(n for n in junction['nodes'] if n['node']==name) for name in data['fit']['source_nodes']];flows={row['source_section']:row['graph_derived_flow_m3_s'] for row in result['port_flows'].values()};qin=flows[data['fit']['absorbed_straight_sections'][0]];up=qin-math.fsum(flows[r['section']] for r in upper['incidents'] if r['role']=='outgoing' and r['section']!=shared);down=math.fsum(flows[r['section']] for r in lower['incidents'] if r['role']=='outgoing');wanted=schedule[shared]['flow_m3_s']
@@ -142,7 +142,7 @@ def methods():
     import fluids.friction as friction
     from . import rectangular_tee_profiles
     if importlib.metadata.version('fluids')!='1.3.1':raise ValueError('Pinned fluids 1.3.1 required')
-    return [Path(m.__file__) for m in (producer,local,duct_equivalent,interface_contacts,friction,rectangular_tee_profiles)]+[Path(__file__)]
+    return [Path(m.__file__) for m in (producer,local,duct_junction_review,duct_equivalent,interface_contacts,friction,rectangular_tee_profiles)]+[Path(__file__)]
 
 
 def render(result):

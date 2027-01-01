@@ -10,6 +10,7 @@ class ValidationContext:
     root: Path
     plan: dict
     inputs: set[Path]
+    verify_workflow: Callable[[Path], dict] = field(kw_only=True)
     prior: dict[str, dict] = field(default_factory=dict)
 
 

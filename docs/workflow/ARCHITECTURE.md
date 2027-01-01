@@ -21,6 +21,11 @@ to [execution](../../src/bsa/_workflow/workflow_execution/ifc_checks.py) and
 [verification](../../src/bsa/_workflow/workflow_verification/diagnostics.py).
 A passing integrity check alone cannot approve a design.
 
+Use `bsa.workflow.validate_plan` and `bsa.workflow.verify` for complete checks.
+`workflow_checks` connects them. A duct chain validates its source workflow.
+Replaying a reused calculation validates its current plan. Each operation
+receives the other check as a function, so neither needs the execution registry.
+
 ## Run a check without a host
 
 From the source checkout use Python 3.12 and the standard library.
@@ -92,6 +97,11 @@ PDF dependencies require a drawing-capable role. The MCP SDK belongs
 in the interface. The role map lists the exact libraries.
 
 ## Reducing inherited cycles
+
+File imports must stay acyclic, including imports inside functions.
+The checker enforces this even without a Git parent. The package graph
+also counts opposite directions between different files in two packages.
+Its remaining edges are tracked separately.
 
 The [lock](../../locks/architecture.json) records a specific rule, importer
 and target for every remaining obligation. One import can have several
@@ -187,8 +197,8 @@ the calculations instead of importing the room design workflow.
 Measured against `f824b92c`, the explicit runtime graph fell from 20
 groups and 296 members to 19 and 283. The plant and room group fell from
 105 to 94. This removes direct design/layout, design/program,
-capacity/winter, winter/weather and terminal/performance cycles. There
-are still independent control, survey and workflow cycles. The load graph
+capacity/winter, winter/weather and terminal/performance cycles. At that
+revision, control, survey and workflow cycles remained. The load graph
 remained acyclic. A comparison of 9,844 serialized selection and chart
 results matched the previous code. Four seven-room annual intake cases
 also reproduced their saved results with EnergyPlus 25.2.

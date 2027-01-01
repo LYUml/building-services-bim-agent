@@ -23,7 +23,7 @@ class DuctChainWorkflowTests(unittest.TestCase):
             path = root/'plan.json'; path.write_text(json.dumps(plan))
             # This control verifies orchestration only; native geometry is tested
             # separately and the real source workflow executes without these mocks.
-            with patch('bsa.duct_fitting_chain.source_files', return_value={project}), patch('bsa.duct_fitting_chain.run', return_value=dict(chain_checks_pass=False, reason='source span overrun')):
+            with patch('bsa.duct_chain_sources.collect_sources', return_value={project}), patch('bsa.duct_fitting_chain.run', return_value=dict(chain_checks_pass=False, reason='source span overrun')):
                 result = execute(path, root/'failed')
                 self.assertEqual(result['tasks']['chain']['status'], 'fail')
                 self.assertEqual(result['tasks']['preview']['status'], 'pending')

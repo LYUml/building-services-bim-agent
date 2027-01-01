@@ -96,14 +96,14 @@ class ChangeImpactTests(unittest.TestCase):
 
     def test_method_drift_and_detector_drift_block_unsafe_reuse(self):
         result=verify_result(self.baseline/'independent/result.json')
-        method=next(Path(p) for p in result['inputs'] if '/src/' in Path(p).as_posix())
+        method=next(Path(p) for p in result['inputs'] if Path(p).is_relative_to(Path(__file__).resolve().parents[1]/'src'))
         actual=core.file_hash
         def changed(path):return '0'*64 if Path(path)==method else actual(path)
-        with patch('bsa.changes.core.file_hash',side_effect=changed):
+        with patch('bsa.workflow_verification.change_assessment.file_hash',side_effect=changed):
             assessed=core.impact(self.checkpoint)
             self.assertTrue(any(r['kind']=='method_or_contract' for r in assessed['changes']))
             self.assertFalse(assessed['tasks']['independent']['reuse_eligible'])
-        with patch('bsa.changes.core.methods',return_value={}):
+        with patch('bsa.workflow_verification.change_assessment.methods',return_value={}):
             self.assertIn('change_detector_method_changed',core.impact(self.checkpoint)['tasks']['independent']['reasons'])
 
     def test_reuse_bytes_cannot_be_rewritten_with_outer_hashes(self):
@@ -137,9 +137,9 @@ class ChangeImpactTests(unittest.TestCase):
         self.assertTrue(all(not row['reuse_eligible'] for row in result['tasks'].values()))
 
     def test_environment_drift_and_unverified_provider_paths_never_reuse(self):
-        with patch('bsa.changes.core.environment',return_value={'ready':False}):
+        with patch('bsa.workflow_verification.change_assessment.environment',return_value={'ready':False}):
             result=core.impact(self.checkpoint)
             self.assertTrue(result['upstream_environment']['changed'])
             self.assertIn('upstream_environment_changed',result['tasks']['independent']['reasons'])
-        with patch('bsa.changes.core.REUSABLE_PROVIDERS',set()):
+        with patch('bsa.workflow_verification.change_assessment.REUSABLE_PROVIDERS',set()):
             self.assertFalse(core.impact(self.checkpoint)['tasks']['independent']['reuse_eligible'])

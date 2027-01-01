@@ -93,7 +93,7 @@ def _validate_bindings(root, plan, source, tasks, ids):
     three_phase_model_bindings(root, tasks)
 
 
-def validate_plan(path):
+def validate(path, *, verify_workflow):
     root = path.resolve().parent
     plan = read_json(path)
     if not isinstance(plan, dict) or type(plan.get("version")) is not int or plan.get("version") != 1:
@@ -125,7 +125,7 @@ def validate_plan(path):
     inputs.update(local_path(root, record) for record in records)
     inputs.update(Path(f) for f in document.get("supporting_files", []))
 
-    ids = _validate_tasks(ValidationContext(root, plan, inputs))
+    ids = _validate_tasks(ValidationContext(root, plan, inputs, verify_workflow=verify_workflow))
     _validate_requirements(requirements, source, dispositions, ids)
     _validate_bindings(root, plan, source, tasks, ids)
     return plan, inputs

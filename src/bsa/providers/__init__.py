@@ -1,7 +1,7 @@
 """Trusted code registry;documents cannot supply import paths or commands."""
 
 
-def get_provider(id):
+def get_provider(id, *, validate_plan=None):
     if id=='bsa.lighting-source-power':
         from . import lighting_source
         return lighting_source
@@ -13,7 +13,7 @@ def get_provider(id):
         return air_allocation
     if id=='bsa.source-requirements':
         from . import requirements
-        return requirements
+        return requirements if validate_plan is None else requirements.BoundInventory(validate_plan)
     if id=='bsa.electrical-path-rules':
         from . import electrical_rules
         return electrical_rules
@@ -57,3 +57,12 @@ def get_provider(id):
         from . import moosas_recognition
         return moosas_recognition
     raise ValueError('Unknown registered module provider: '+str(id))
+
+
+def verify_result(path, *, validate_plan=None):
+    """Replay a trusted producer. Inventory replay needs the plan checker."""
+    from ..module_runtime import SavedResult
+    saved = SavedResult(path)
+    if saved.provider_id == "bsa.source-requirements" and validate_plan is None:
+        raise ValueError("Source inventory requires a bound plan validator")
+    return saved.verify(get_provider(saved.provider_id, validate_plan=validate_plan))

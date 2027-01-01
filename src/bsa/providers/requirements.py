@@ -16,8 +16,7 @@ def validate_request(request):
         raise ValueError('Requirements provider requires exact source-linked plan')
 
 
-def inventory(request,plan_path):
-    from ..workflow_validation import validate_plan
+def inventory(request,plan_path,*,validate_plan):
     from ..workflow_sources import plan_documents
     plan_path=Path(plan_path).resolve();plan,inputs=validate_plan(plan_path)
     methods=workflow_methods() | {module_source(n) for n in ('documents.py','engine.py')}
@@ -34,16 +33,35 @@ def inventory(request,plan_path):
     return payload,pins
 
 
-def execute(request,paths,runtime,out):
-    try:payload,pins=inventory(request,paths['plan'])
+def execute(request,paths,runtime,out,*,validate_plan):
+    try:payload,pins=inventory(request,paths['plan'],validate_plan=validate_plan)
     except (ValueError,OSError,KeyError) as exc:
         return dict(status='failed',diagnostics=[dict(code='requirements_source_invalid',message=str(exc))],payload=None,pins={})
     return dict(status='completed',diagnostics=[],payload=payload,pins=pins)
 
 
-def verify_evidence(result,result_path):
+def verify_evidence(result,result_path,*,validate_plan):
     if result['execution']['status']!='completed':return
     request_path=Path(result['request']['path']);request=read_json(request_path)
-    payload,pins=inventory(request,(request_path.parent/request['sources']['plan']['path']).resolve())
+    payload,pins=inventory(request,(request_path.parent/request['sources']['plan']['path']).resolve(),validate_plan=validate_plan)
     if result['payload']!=payload or any(result['inputs'].get(p)!=sha for p,sha in pins.items()):
         raise ValueError('Requirements inventory differs from complete source replay')
+
+
+class BoundInventory:
+    """Only the composition root can supply executable plan validation."""
+    DESCRIPTION = DESCRIPTION
+    PAYLOAD = PAYLOAD
+    CAPABILITY = CAPABILITY
+    ACCEPTANCE_SCOPE = ACCEPTANCE_SCOPE
+    __file__ = __file__
+    validate_request = staticmethod(validate_request)
+
+    def __init__(self, validate_plan):
+        self.validate_plan = validate_plan
+
+    def execute(self, request, paths, runtime, out):
+        return execute(request, paths, runtime, out, validate_plan=self.validate_plan)
+
+    def verify_evidence(self, result, result_path):
+        return verify_evidence(result, result_path, validate_plan=self.validate_plan)

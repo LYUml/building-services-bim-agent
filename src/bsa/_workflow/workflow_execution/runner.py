@@ -36,7 +36,7 @@ def _runtime_inputs(host: Host, root: Path, tasks: list[dict]) -> Hashes:
 
 def _prepare(source: Path, out: Path, host: Host, requirements_result, reuse_checkpoint) -> Execution:
     from .. import workspace
-    from ..workflow_validation import validate_plan
+    from ..workflow_checks import validate_plan
 
     if not workspace.allowed(source) or not workspace.intake_output(out):
         raise ProjectError("Explicit selected workflow input and output workspace required")

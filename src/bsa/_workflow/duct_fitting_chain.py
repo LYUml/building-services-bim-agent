@@ -19,6 +19,7 @@ import manifold3d as m
 import numpy as np
 
 from . import duct_fitting_span as span_tool, shape_evidence
+from .duct_chain_sources import methods as methods, collect_sources
 from .source_refs import file_hash as digest
 from .solid_clash import from_mesh
 from .cad_ifc import mesh_properties
@@ -35,34 +36,9 @@ shape_hash = _native.shape_hash
 properties = _native.properties
 
 
-def methods():
-    return (Path(__file__), Path(shape_evidence.__file__))
-
-
 def source_files(project):
-    """Discover the actual immutable source chain for unified-workflow pinning."""
-    from .workflow import verify
-    from . import rectangular_tee_transitions as composition
-    project, _, plan, workflow, ends = span_tool.prepare(project)
-    if not verify(workflow)['integrity_pass']: raise ValueError('Source native workflow changed')
-    report = json.loads((workflow/'workflow.json').read_text(encoding='utf-8'))
-    files = {project, plan, workflow/'workflow.json', *methods()}
-    files.update(Path(p).resolve() for section in ('inputs', 'runtime_inputs') for p in report.get(section, {}))
-    for name in report['artifact_hashes']:
-        path = (workflow/name).resolve()
-        if not path.is_relative_to(workflow): raise ValueError('Source artifact escaped native workflow')
-        files.add(path)
-    for end in ends:
-        cp, _, tee_source, _, _ = composition.prepare(end['project'])
-        files.update((cp, tee_source, end['binding'], end['model']/'assembly.json', end['model']/'assembly.ifc'))
-        bundle = json.loads((end['model']/'assembly.json').read_text(encoding='utf-8'))
-        for name in bundle['source_artifacts']:
-            path = (end['model']/name).resolve()
-            if not path.is_relative_to(end['model']): raise ValueError('Source component artifact escaped model')
-            files.add(path)
-        files.update(Path(p).resolve() for p in bundle['inputs'])
-    if any(not p.is_file() for p in files): raise ValueError('Complete source chain files required')
-    return files
+    from .workflow_checks import verify
+    return collect_sources(project, verify=verify)
 
 
 def native_port_frames(obj):
@@ -236,7 +212,7 @@ def merge(paths, target, data, span, independent_volume):
 
 
 def run(project, out):
-    from .workflow import verify
+    from .workflow_checks import verify
     project, data, plan, workflow, ends = span_tool.prepare(project); out = Path(out).resolve()
     protected = [project, plan]+[e[k] for e in ends for k in ('project', 'binding')]
     if out.exists() or not out.is_relative_to(ROOT) or any(out == p or out in p.parents for p in protected) or any(out.is_relative_to(p) or p.is_relative_to(out) for p in [workflow]+[e['model'] for e in ends]): raise ValueError('New repository-local chain output outside immutable sources required')

@@ -6,7 +6,7 @@ from pathlib import Path
 import ifcopenshell
 import ifcopenshell.util.system as system
 import numpy as np
-from . import source_network_analysis as analysis,duct_fitting_data as tables
+from . import source_network_analysis as analysis,duct_loss_tables as tables
 from . import duct_transition_quantities as quantities
 from . import duct_elbow_quantities as elbow_quantities
 from . import transition_straight_friction
