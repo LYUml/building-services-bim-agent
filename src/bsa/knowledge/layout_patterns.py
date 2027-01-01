@@ -3,7 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from bsa.module_contract import read_json
-from .case_quality import open_ifc
+from .case_features import open_ifc
 
 
 def ifc_reader(folder, case):

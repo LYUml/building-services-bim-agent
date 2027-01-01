@@ -106,6 +106,12 @@ def revit_features(data):
     return assemble(rooms, elements, edges, issues, data["sheets"], "revit_hvac_contact")
 
 
+def open_ifc(folder, record):
+    import ifcopenshell
+    filename, = record["evidence"]["files"]
+    return ifcopenshell.open(str(folder / "source" / filename))
+
+
 def ifc_features(path):
     import ifcopenshell
     from ifcopenshell.util.element import get_container, get_type, get_pset

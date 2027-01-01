@@ -1,22 +1,16 @@
 """Private, independently replaceable cases. The case.json receipt is published last."""
 from pathlib import Path
-import re
 import shutil
 
 from bsa import workspace
 from bsa.module_contract import read_json
 from bsa.source_refs import file_hash
-from .case_samples import SAMPLES, attribution
-
-RIGHTS = ("local-authorized", "host-sample", "CC-BY-4.0")
-SCHEMA = "bsa.model-case/1"
-
-
-def project_key(project):
-    if not isinstance(project, str) or not re.fullmatch(r"[\w.-]{1,96}", project):
-        raise ValueError("Use a stable project key across all disciplines and revisions")
-    return project.casefold()
-
+from . import case_store
+from .case_store import (
+    RIGHTS as RIGHTS, SCHEMA as SCHEMA, checked_file as checked_file,
+    project_key as project_key, sample_identity as sample_identity,
+)
+from .sample_catalogue import SAMPLES as SAMPLES, attribution as attribution
 
 def extract(model, out, project, rights, source, *, architecture=None, revit=None, runner=None):
     from .case_features import ifc_features, revit_features
@@ -55,77 +49,14 @@ def extract(model, out, project, rights, source, *, architecture=None, revit=Non
     return publish(out, project, rights, source, evidence, features)
 
 
-def sample_identity(evidence):
-    return next(((family, path) for family, path, digest in SAMPLES.values()
-                 if digest in evidence["files"].values()), None)
-
-
 def publish(out, project, rights, source, evidence, features):
     from bsa.storey_issue import write
-    network = features.pop("network")
-    identity = sample_identity(evidence)
-    if identity:
-        source = attribution(*identity)
-        rights = "CC-BY-4.0"
-    write(out / "network.json", network)
-    write(out / "rooms.json", features)
-    hashes = {name: file_hash(out / name) for name in ("rooms.json", "network.json")}
-    if "observation_sha256" in evidence:
-        hashes["native.json"] = evidence["observation_sha256"]
-    receipt = dict(schema=SCHEMA, project=project, sample_family=identity[0] if identity else None,
-                   rights=rights, attribution=source.strip(), counts=features["counts"], evidence=evidence,
-                   data_sha256=hashes, network_basis=network["basis"], design_accepted=False)
-    write(out / "case.json", receipt)
-    return dict(receipt=str(out / "case.json"), **receipt)
-
-
-def checked_file(folder, name):
-    path = folder / name
-    if not name or Path(name).name != name or path.resolve().parent != folder or not path.is_file():
-        raise ValueError("Expected a local case file inside the selected directory")
-    return path
+    return case_store.publish(out, project, rights, source, evidence, features, write=write)
 
 
 def load(folder):
-    folder = Path(folder).resolve()
-    if not workspace.allowed(folder):
-        raise ValueError("Case folder outside project")
-    case = read_json(checked_file(folder, "case.json"))
-    if case["schema"] != SCHEMA or case["rights"] not in RIGHTS:
-        raise ValueError("Unknown case schema or rights")
-    project_key(case["project"])
-    evidence = case["evidence"]
-    required = {"rooms.json", "network.json"}
-    if "observation_sha256" in evidence:
-        required.add("native.json")
-        if evidence["revit_exit_code"] != 0 or case["data_sha256"].get("native.json") != evidence["observation_sha256"]:
-            raise ValueError("Invalid Revit receipt")
-    if set(case["data_sha256"]) != required or not evidence["files"]:
-        raise ValueError("Incomplete model case")
-    identity = sample_identity(evidence)
-    if identity:
-        # A re-labelled receipt cannot bypass the cross-discipline exclusion or attribution.
-        case.update(sample_family=identity[0], rights="CC-BY-4.0", attribution=attribution(*identity))
-    source = folder / "source"
-    if source.resolve() != source:
-        raise ValueError("Case sources must be local")
-    for root, hashes in ((source, evidence["files"]), (folder, case["data_sha256"])):
-        for name, expected in hashes.items():
-            if file_hash(checked_file(root, name)) != expected:
-                raise ValueError("Stale case evidence: " + name)
-    features = read_json(folder / "rooms.json")
-    if features["counts"] != case["counts"]:
-        raise ValueError("Case counts disagree")
-    for room in features["rooms"]:
-        room.pop("review", None)
-        room.pop("layout_evidence", None)
-    if "admission" in evidence:
-        from .case_admission import replay
-        result = replay(folder, evidence, features)
-        for room in features["rooms"]:
-            if room["uid"] in result["reviewed_rooms"]:
-                room["review"] = result
-    return dict(case, rooms=features["rooms"], ifc_project=features.get("ifc_project"), directory=folder.name)
+    from .case_admission import replay
+    return case_store.load(folder, replay=replay)
 
 
 def verify(folder):
@@ -145,7 +76,7 @@ def inspect(folder, *, section="rooms", uid=None, offset=0, limit=20):
     folder = Path(folder).resolve()
     record = load(folder)
     if section == "exceptions":
-        from .case_quality import exceptions
+        from .case_exceptions import exceptions
         rows = exceptions(folder, record)
     elif section == "rooms":
         rows = [dict({k: v for k, v in r.items() if k != "terminals"}, terminal_count=len(r["terminals"]))

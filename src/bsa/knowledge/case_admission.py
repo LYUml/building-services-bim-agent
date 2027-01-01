@@ -8,7 +8,7 @@ from bsa import workspace
 from bsa.project_inputs import relative_file
 from bsa.source_refs import file_hash
 from bsa.storey_issue import write
-from . import cases
+from . import case_store
 from .case_features import revit_features
 
 
@@ -91,9 +91,9 @@ def copy_brief(brief, dest):
 
 def admit(capture, brief, out, project, source, rights="local-authorized"):
     capture, brief, out = (Path(p).resolve() for p in (capture, brief, out))
-    project = cases.project_key(project)
+    project = case_store.project_key(project)
     if (not all(workspace.allowed(p) for p in (capture, brief)) or not workspace.intake_output(out)
-            or out.exists() or rights not in cases.RIGHTS or not isinstance(source, str)
+            or out.exists() or rights not in case_store.RIGHTS or not isinstance(source, str)
             or not 1 <= len(source.strip()) <= 500):
         raise ValueError("Select authorised local evidence, attribution and a fresh case directory")
     result, raw, features, receipt = assess(brief, capture)
@@ -118,8 +118,8 @@ def admit(capture, brief, out, project, source, rights="local-authorized"):
         proof = dict(brief=copied.name, capture_sha256=file_hash(folder / "capture.json"), review=result)
         evidence = dict(files=inputs, application=receipt["application"], revit_exit_code=receipt["revit_exit_code"],
                         observation_sha256=file_hash(folder / "native.json"), admission=proof)
-        cases.publish(folder, project, rights, source, evidence, features)
-        cases.verify(folder)
+        case_store.publish(folder, project, rights, source, evidence, features, write=write)
+        case_store.load(folder, replay=replay)
         if out.exists():
             raise ValueError("Case output already exists")
         folder.rename(out)
@@ -129,9 +129,9 @@ def admit(capture, brief, out, project, source, rights="local-authorized"):
 def replay(folder, evidence, index):
     proof = evidence["admission"]
     root = folder / "basis"
-    if root.resolve() != root or file_hash(cases.checked_file(folder, "capture.json")) != proof["capture_sha256"]:
+    if root.resolve() != root or file_hash(case_store.checked_file(folder, "capture.json")) != proof["capture_sha256"]:
         raise ValueError("Changed review evidence")
-    brief = cases.checked_file(root, proof["brief"])
+    brief = case_store.checked_file(root, proof["brief"])
     result, raw, fresh, receipt = assess(brief, folder)
     files = {Path(receipt[k]).name: receipt[k + "_sha256"] for k in ("model", "link")}
     if (result["status"] != "pass" or result != proof["review"] or files != evidence["files"]
