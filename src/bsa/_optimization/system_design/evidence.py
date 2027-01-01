@@ -30,7 +30,57 @@ def write(path, raw, verify):
             stream.write(raw)
 
 
+_BATCH = 512
+
+
+def _ledger_chunks(value):
+    """Keep the compact JSON byte contract while bounding candidate serialization."""
+    def encode(obj):
+        return json.dumps(obj, ensure_ascii=False, allow_nan=False, sort_keys=True,
+                          separators=(",", ":")).encode("utf8")
+
+    yield b"{"
+    for index, key in enumerate(sorted(value)):
+        if index:
+            yield b","
+        yield encode(key) + b":"
+        if key != "candidates":
+            yield encode(value[key])
+            continue
+        rows = value[key]
+        yield b"["
+        for offset in range(0, len(rows), _BATCH):
+            if offset:
+                yield b","
+            yield encode(rows[offset:offset + _BATCH])[1:-1]
+        yield b"]"
+    yield b"}\n"
+
+
+def _ledger(path, value, verify):
+    if verify:
+        if path.is_file():
+            with path.open("rb") as stream:
+                if all(stream.read(len(part)) == part for part in _ledger_chunks(value)) and not stream.read(1):
+                    return
+        raise ValueError(f"Changed distribution evidence: {path.name}")
+
+    from shutil import copyfileobj
+    from tempfile import TemporaryFile
+
+    # A late invalid metric must never leave a partially serialized ledger.
+    with TemporaryFile(dir=path.parent) as pending:
+        for part in _ledger_chunks(value):
+            pending.write(part)
+        pending.seek(0)
+        with path.open("xb") as destination:
+            copyfileobj(pending, destination)
+
+
 def record(path, value, verify, *, compact=False):
+    if (compact and isinstance(value, dict) and isinstance(value.get("candidates"), list)
+            and len(value["candidates"]) > _BATCH and all(isinstance(k, str) for k in value)):
+        return _ledger(path, value, verify)
     text = json.dumps(value, sort_keys=True, allow_nan=False, ensure_ascii=False,
                       indent=None if compact else 2, separators=(",", ":") if compact else None)
     write(path, (text + "\n").encode("utf8"), verify)
