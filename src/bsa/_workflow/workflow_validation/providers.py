@@ -29,7 +29,7 @@ def check_module_electrical_rules(task: dict, context: ValidationContext) -> Non
         if task["provider"] != "bsa.electrical-path-rules":
             raise ProjectError("Supported registered electrical rule provider required")
         from ..module_runtime import method_paths
-        from ..providers import get_provider
+        from ..provider_workflow import get_provider
 
         inputs.update(method_paths(get_provider(task["provider"])))
     if set(task) - {
@@ -94,7 +94,7 @@ def check_module_water_rules(task: dict, context: ValidationContext) -> None:
         if task["provider"] != "bsa.hvac-water-rules":
             raise ProjectError("Supported registered water rule provider required")
         from ..module_runtime import method_paths
-        from ..providers import get_provider
+        from ..provider_workflow import get_provider
 
         inputs.update(method_paths(get_provider(task["provider"])))
     parent = task.get("depends_on")

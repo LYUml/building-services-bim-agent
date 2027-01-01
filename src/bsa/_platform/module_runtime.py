@@ -19,6 +19,7 @@ def runtime_methods():
         module_source("source_refs.py"),
         module_source("runtime_evidence.py"),
         module_source("providers/__init__.py"),
+        module_source("provider_workflow/__init__.py"),
     )
 
 

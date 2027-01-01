@@ -1,24 +1,22 @@
-"""Thin provider for the existing rectangular air-tree budget and pinned fluids."""
+"""Execute rectangular air using the shared evidence contract."""
 from bsa import module_source
 import importlib.metadata
 import json
-from pathlib import Path
 import subprocess
 import sys
 from ..source_refs import file_hash as digest
 from .. import air_budget_evidence
-from ..air_budget_evidence import verify_evidence as verify_evidence
-
-ROOT=Path(__file__).resolve().parents[3]
-EVIDENCE_METHODS = air_budget_evidence.METHODS
-CAPABILITY='analysis.air.rectangular-tree'
-PAYLOAD='bsa.air-budget/1'
-DESCRIPTION=dict(id='fluids.rectangular-air-budget',version='1.3.1',license='MIT')
-ACCEPTANCE_SCOPE='Prescribed level constant-density rectangular air-tree budget only;source applicability,K,fan selection,physical geometry,regulations and full design acceptance remain separate'
-
-
-def validate_request(request):
-    if request['capability']!=CAPABILITY or set(request['sources'])!={'project'}:raise ValueError('Rectangular air budget requires exact project source and supported capability')
+from ..provider_workflow import rectangular_air as EVIDENCE
+from ..provider_workflow.rectangular_air import (
+    ACCEPTANCE_SCOPE as ACCEPTANCE_SCOPE,
+    CAPABILITY as CAPABILITY,
+    DESCRIPTION as DESCRIPTION,
+    EVIDENCE_METHODS as EVIDENCE_METHODS,
+    PAYLOAD as PAYLOAD,
+    ROOT as ROOT,
+    validate_request as validate_request,
+    verify_evidence as verify_evidence,
+)
 
 
 def execute(request,paths,runtime,out):

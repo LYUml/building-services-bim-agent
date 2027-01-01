@@ -2,7 +2,7 @@
 from pathlib import Path
 from ..source_refs import file_hash as digest
 from ..module_contract import read_json
-from ..providers import verify_result
+from ..provider_workflow import verify_result
 from ..workspace import allowed
 from .. import module_source
 

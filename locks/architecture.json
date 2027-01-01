@@ -20,8 +20,7 @@
       "bsa.split_system.ifc_survey": ["bsa.split_system.enclosure_plate", "bsa.split_system.footprint_plate"]
     },
     "direction/adapter/workflow": {
-      "bsa.duct_backbone_ifc": ["bsa.delivery", "bsa.workflow"],
-      "bsa.module_electrical_native": ["bsa.providers.electrical_circuits"]
+      "bsa.duct_backbone_ifc": ["bsa.delivery", "bsa.workflow"]
     },
     "direction/drawing/adapter": {
       "bsa.autocad_schedule": ["bsa.autocad_source", "bsa.duct_sheet_native", "bsa.native_cad"],

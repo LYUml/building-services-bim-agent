@@ -237,7 +237,7 @@ def verify_reuse(out, *, validate_plan):
     _,_,_,_,_,run=load(folder)
     if source!=run/task_id/'result.json' or not assessed['tasks'].get(task_id,{}).get('reuse_eligible'):
         raise ValueError('Reuse source differs from eligible checkpoint task')
-    from ..providers import verify_result
+    from ..provider_workflow import verify_result
     verify_result(source);verify_result(module/'result.json')
     base=module if detached else out
     expected={p.relative_to(base).as_posix():file_hash(p) for p in module.rglob('*') if p.is_file()}

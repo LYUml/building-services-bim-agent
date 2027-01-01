@@ -8,7 +8,7 @@ from .context import load
 from . import projection
 from .projection import methods
 from .report import render
-from ..providers import verify_result
+from ..provider_workflow import verify_result
 
 CAPABILITIES = {'analysis.lighting.source-power-audit', 'analysis.air.classified-allocation', 'analysis.electrical.single-phase-circuits'}
 

@@ -156,7 +156,7 @@ class LightingSourceTests(unittest.TestCase):
 
     def test_scoped_replay_is_independent_and_still_checks_pins_and_artifacts(self):
         from bsa.verification_scope import operation_scope
-        from bsa.providers import lighting_source
+        from bsa.provider_workflow import lighting_source
         with tempfile.TemporaryDirectory(dir=ROOT/'runs') as tmp,patch.object(runtime,'configuration',return_value=(None,None,{})),patch.object(runtime,'read_summary',return_value=(summary(),{})) as reader:
             root=Path(tmp);self.fixture(root)
             run(root/'request.json','bsa.lighting-source-power',root/'analysis')

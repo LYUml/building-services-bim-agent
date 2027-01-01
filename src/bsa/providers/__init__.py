@@ -1,46 +1,47 @@
 """Trusted code registry;documents cannot supply import paths or commands."""
+from .. import provider_workflow as contracts, spatial_results
 
 
 def get_provider(id, *, validate_plan=None):
-    if id=='bsa.lighting-source-power':
+    contract = contracts.get_provider(id)
+    if contract is contracts.lighting_source:
         from . import lighting_source
         return lighting_source
-    if id=='fluids.native-stub-friction':
+    if contract is contracts.stub_friction:
         from . import stub_friction
         return stub_friction
-    if id=='bsa.classified-air-allocation':
+    if contract is contracts.classified_allocation:
         from . import air_allocation
         return air_allocation
-    if id=='bsa.source-requirements':
+    if contract is contracts.requirements:
         from . import requirements
-        return requirements if validate_plan is None else requirements.BoundInventory(validate_plan)
-    if id=='bsa.electrical-path-rules':
+        if validate_plan is None:
+            return requirements
+        return requirements.BoundInventory(validate_plan)
+    if contract is contracts.electrical_rules:
         from . import electrical_rules
         return electrical_rules
-    if id=='bsa.single-phase-circuits':
+    if contract is contracts.electrical_circuits:
         from . import electrical_circuits
         return electrical_circuits
-    if id=='bsa.hvac-water-rules':
+    if contract is contracts.water_rules:
         from . import water_rules
         return water_rules
-    if id=='wntr.ifc-steady':
+    if contract is contracts.epanet_ifc_water:
         from . import epanet_ifc_water
         return epanet_ifc_water
-    if id=='wntr.epanet-steady':
+    if contract is contracts.epanet_water:
         from . import epanet_water
         return epanet_water
-    if id=='fluids.rectangular-ifc-budget':
+    if contract is contracts.bound_air_budget:
         from . import rectangular_ifc_air
         return rectangular_ifc_air
-    if id=='fluids.rectangular-air-budget':
+    if contract is contracts.rectangular_air:
         from . import rectangular_air
         return rectangular_air
-    if id=='ifcopenshell.bim-authoring':
+    if contract is contracts.ifc_model_evidence:
         from . import ifc_authoring
         return ifc_authoring
-    from .. import spatial_results
-
-    contract = spatial_results.CONTRACTS.get(id)
     if contract is spatial_results.ifc_boxes:
         from . import ifc_boxes
         return ifc_boxes
@@ -60,9 +61,7 @@ def get_provider(id, *, validate_plan=None):
 
 
 def verify_result(path, *, validate_plan=None):
-    """Replay a trusted producer. Inventory replay needs the plan checker."""
+    """Replay saved results with full plan validation by default."""
     from ..module_runtime import SavedResult
     saved = SavedResult(path)
-    if saved.provider_id == "bsa.source-requirements" and validate_plan is None:
-        raise ValueError("Source inventory requires a bound plan validator")
     return saved.verify(get_provider(saved.provider_id, validate_plan=validate_plan))

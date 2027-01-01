@@ -60,7 +60,7 @@ def manifest_inputs(path):
         source = resolve_reference(row['source'])
         files.add(source)
         if row['kind'] == 'project_inputs':
-            from ..providers import verify_result
+            from ..provider_workflow import verify_result
             checked = verify_data(source.parent)
             files.update(source.parent.iterdir())
             producer = resolve_reference(checked['source_result'])

@@ -7,8 +7,8 @@ from .host_runtime import parse_provider_options as parse_provider_options
 from .source_refs import file_hash as digest
 from .workspace import ROOT
 from .module_runtime import method_paths, run as execute_provider
-from .providers import verify_result
-from .providers import get_provider
+from .provider_workflow import verify_result
+from .provider_workflow import get_provider
 from .workspace import allowed
 from .workflow_artifacts import authored_model as authored_model, inherited_sources, result_path as result_path, template_roles
 from .module_fan import bound_air_context as bound_air_context
@@ -23,7 +23,9 @@ from .workflow_artifacts import (
 def run_rule_provider(request, provider, out, *, runtime, disabled):
     if provider not in RULE_PROVIDERS.values():
         raise ValueError("Expected a registered rule provider")
-    return execute_provider(request, get_provider(provider), out, runtime=runtime, disabled=disabled)
+    from .provider_workflow import rule_run
+    contract = get_provider(provider)
+    return execute_provider(request, rule_run.bind(contract), out, runtime=runtime, disabled=disabled)
 
 
 def host_selection(tasks, overrides=None, disabled=()):

@@ -7,9 +7,22 @@ from pathlib import Path
 from .source_refs import file_hash as digest
 from .module_contract import read_json
 from .workspace import ROOT
-from .workflow_modules import run_rule_provider as run_module, verify_result
+from .module_runtime import SavedResult
+from .workflow_modules import get_provider, run_rule_provider as run_module, verify_result
 from . import electrical_rule_evidence as evidence
 from .electrical_rule_evidence import METRIC as METRIC, paths as paths
+
+
+def verified_schematic(rule):
+    """Audit the same verified producer that supplied the rule calculation."""
+    producer = Path(rule['producer_result'])
+    circuits = get_provider('bsa.single-phase-circuits')
+    module = SavedResult(producer).verify(circuits)
+    source=(producer.parent/module['payload']['schematic_dxf']['path']).resolve()
+    request_path=Path(module['request']['path']);request=read_json(request_path)
+    project=read_json((request_path.parent/request['sources']['project']['path']).resolve())
+    audit=circuits.verify_schematic(project,source)
+    return producer,source,audit
 
 
 def binding(producer, topology, basis, pack, sources):

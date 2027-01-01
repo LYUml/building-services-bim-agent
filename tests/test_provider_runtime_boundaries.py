@@ -26,7 +26,7 @@ class RuntimeBoundaryTests(unittest.TestCase):
 
     def test_platform_selection_uses_installed_wntr_layout(self):
         for name,description,relative in [('win32','Windows','windows-x64/epanet22.dll'),('linux','Linux','linux-x64/libepanet22.so'),('darwin','arm Darwin','darwin-arm/libepanet2.dylib'),('darwin','x86 Darwin','darwin-x64/libepanet22.dylib')]:
-            with self.subTest(platform=name,description=description),patch.object(epanet_water.sys,'platform',name),patch.object(epanet_water.platform,'platform',return_value=description):
+            with self.subTest(platform=name,description=description),patch('sys.platform',name),patch('platform.platform',return_value=description):
                 self.assertTrue(epanet_water.native_library().as_posix().endswith('/'+relative))
 
     def test_trusted_runtime_pin_cannot_authorize_external_project_source(self):
