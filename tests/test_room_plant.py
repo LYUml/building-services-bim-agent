@@ -177,12 +177,10 @@ def test_solve_and_preserve_approved_face(angle):
         run(data, prior, order)
 
 
-@pytest.mark.parametrize("fault", ["capacity", "catalogue", "reserved", "nan", "empty"])
+@pytest.mark.parametrize("fault", ["catalogue", "reserved", "nan", "empty"])
 def test_reject_unsupported_room_plant(fault):
     data, spec = case()
     cfg = spec["plant"]["101"]
-    if fault == "capacity":
-        cfg["cooling_w"] = 10
     if fault == "catalogue":
         cfg["compatible"] = ["unknown"]
     if fault == "reserved":

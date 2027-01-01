@@ -154,6 +154,8 @@ class TerminalDrawingTests(unittest.TestCase):
                       str(error.exception))
 
     def test_inherited_report_requires_final_integrity_before_write(self):
+        from bsa.workflow_artifacts import selection_record
+        from bsa.workflow_methods import bim_method_paths
         runs = Path(__file__).resolve().parents[1] / 'runs'
         runs.mkdir(exist_ok=True)
         with TemporaryDirectory(dir=runs) as temporary:
@@ -177,13 +179,20 @@ class TerminalDrawingTests(unittest.TestCase):
                      dict(id='sheet', kind='duct_sheet', depends_on='schedule', binding='binding.json'),
                      dict(id='native', kind='duct_sheet_native', depends_on='sheet')]
             plan = root / 'plan.json'
-            save(plan, {'tasks': tasks})
-            report = dict(inputs={str(path): digest(path) for path in (plan, project, root / 'binding.json')},
+            save(plan, {'tasks': tasks, 'requirements': []})
+            methods = {path for task in tasks for path in bim_method_paths(task)}
+            report = dict(source_plan=dict(path=str(plan), sha256=digest(plan)), requirements=[],
+                          module_selection=selection_record(tasks),
+                          inputs={str(path): digest(path) for path in (plan, project, root / 'binding.json', *methods)},
                           artifact_hashes={path.relative_to(workflow).as_posix(): digest(path)
                                            for path in workflow.rglob('*') if path.is_file()},
                           tasks={task['id']: dict(kind=task['kind'], status='pass') for task in tasks})
-            save(workflow / 'workflow.json', report)
             output = root / 'review.json'
+            save(workflow / 'workflow.json', {k: v for k, v in report.items() if k != 'source_plan'})
+            with self.assertRaisesRegex(ValueError, 'original workflow source plan'):
+                from_workflow(plan, workflow, 'native', output, layers=self.layers)
+            self.assertFalse(output.exists())
+            save(workflow / 'workflow.json', report)
             with patch('bsa.workflow.verify', return_value={
                 'integrity_pass': False, 'issues': ['artifact changed: native/reopened/source-export.dxf']
             }):
