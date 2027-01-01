@@ -32,10 +32,22 @@ class Clearance:
     def _eligible(self, key, left, right, gap):
         clash = conflicts(left, right, gap)
         rhs = list(right)
-        self.tables[key] = dict(tested=int(clash.size), rejected=int(clash.sum()),
-                                compatible=int(clash.size - clash.sum()))
-        return {k: frozenset(rhs[i] for i in (~mask).nonzero()[0])
-                for k, mask in zip(left, clash, strict=True)}
+        rejected = int(clash.sum())
+        self.tables[key] = dict(tested=int(clash.size), rejected=rejected,
+                                compatible=int(clash.size) - rejected)
+        # Many layouts have exactly the same exclusions. Share only immutable
+        # sets within this gap and column order, bounding keys for diverse sites.
+        shared = {}
+        result = {}
+        for layout, mask in zip(left, clash, strict=True):
+            pattern = mask.tobytes()
+            allowed = shared.get(pattern)
+            if allowed is None:
+                allowed = frozenset(rhs[i] for i in (~mask).nonzero()[0])
+                if len(shared) < 64:
+                    shared[pattern] = allowed
+            result[layout] = allowed
+        return result
 
     def intersect(self, a, e):
         return self.aw[a] & self.ew[e]

@@ -77,6 +77,29 @@ def test_shared_boxes_distinct_marks_and_block_boundaries(gap, monkeypatch):
     assert spatial.conflicts(left, {}, gap).shape == (11, 0)
 
 
+def test_clearance_shares_only_identical_rows_within_each_table():
+    from bsa.mep_design.join import Clearance
+
+    def box(i):
+        return spatial.Box(str(i), (i, 0, 0), (i + .25, .25, .25))
+
+    # Exercise empty and full support, repeated masks and more than 64 distinct masks.
+    right = {i: [box(i)] for i in reversed(range(7))}
+    left = {k: [box(10)] + [box(i) for i in right if k & (1 << i)] for k in range(128)}
+    left[128] = [box(11)]
+    def pool(layouts):
+        return SimpleNamespace(physical=lambda: layouts)
+
+    check = Clearance(pool(left), pool(right), pool({i + 20: v for i, v in right.items()}), 0)
+    for k, boxes in left.items():
+        free = {i for i, parts in right.items() if not spatial.detail(boxes, parts, 0)["failures"]}
+        assert check.aw[k] == free
+        assert check.ae[k] == {i + 20 for i in free}
+    assert isinstance(check.aw[0], frozenset)
+    assert check.aw[0] is check.aw[128]
+    assert check.tables["air_water"] == dict(tested=903, rejected=448, compatible=455)
+
+
 def test_gap_is_three_dimensional_and_strict_after_tolerance():
     pytest.importorskip("numpy")
     a = spatial.Box("a", (-1, -1, -1), (0, 0, 0))
