@@ -127,6 +127,11 @@ class Join:
         self.reduction = None
         self._search(reduced(brief))
 
+    def _measure(self, job, electrical):
+        profile = self.profiles[job]
+        segments = electrical.segments
+        return profile.loss_kwh(segments), *profile.peaks(segments, self.hours)
+
     def _search(self, reduce):
         a, w, e = map(_by_layout, (self.air, self.water, self.power))
         readings = {}
@@ -144,9 +149,7 @@ class Join:
                 for mechanical, electrical in product(air, e[ge]):
                     key = mechanical.job, electrical.uid
                     if key not in readings:
-                        profile = self.profiles[mechanical.job]
-                        segments = electrical.segments
-                        readings[key] = (profile.loss_kwh(segments), *profile.peaks(segments, self.hours))
+                        readings[key] = self._measure(mechanical.job, electrical)
                     pair = Pair(mechanical, electrical, *readings[key])
                     self.pairs.append(pair)
                     indices.append(support)

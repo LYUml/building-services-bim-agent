@@ -7,6 +7,20 @@ from .join import Join
 from .rank import rank, tie_counts
 
 
+class _GapTrial(Join):
+    """Only clearance changes in one sweep. No input or previous run supplies meter values."""
+
+    def __init__(self, pools, profiles, book, brief, readings):
+        self._readings = readings
+        super().__init__(pools, profiles, book, brief)
+
+    def _measure(self, job, electrical):
+        key = job, electrical.uid
+        if key not in self._readings:
+            self._readings[key] = super()._measure(job, electrical)
+        return self._readings[key]
+
+
 def _services(row):
     return dict(zip(("air", "water", "power"), row.ids, strict=True))
 
@@ -87,8 +101,12 @@ def evaluate(brief, join, decision):
     study["trials"].append(baseline)
     config = dict(brief["coordination"])
     del config["clearance_checks_m"]
+    # Keep only three scalars per distinct job and circuit. Each trial still
+    # counts its own distinct keys and replays the winning hourly series.
+    readings = {}
     for gap in gaps:
-        trial = Join(pools, join.profiles, join.book, dict(brief, clearance_m=gap, coordination=config))
+        settings = dict(brief, clearance_m=gap, coordination=config)
+        trial = _GapTrial(pools, join.profiles, join.book, settings, readings)
         entry, previous = _snapshot(pools, trial, rank(trial), previous)
         before = study["trials"][-1]["counts"]
         if any(trial.counts[k] > before[k] for k in ("coordinated", "eligible")):

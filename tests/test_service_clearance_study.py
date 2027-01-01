@@ -136,6 +136,32 @@ def test_invalid_independent_meter_is_detected(monkeypatch):
         clearance_study.evaluate(*args)
 
 
+def test_hourly_results_only_shared_inside_one_clearance_sweep(monkeypatch):
+    args = _fixture([.04, .041, .05, .06, .061])
+    profile = args[1].profiles["load"]
+    counts = {"peaks": 0, "replay": 0}
+
+    def monitor(name):
+        original = getattr(profile, name)
+
+        def counted(*a, **kw):
+            counts[name] += 1
+            return original(*a, **kw)
+
+        monkeypatch.setattr(profile, name, counted)
+
+    monitor("peaks")
+    monitor("replay")
+    result = clearance_study.evaluate(*args)
+    trials = result["trials"]
+    assert [r["counts"]["loss_calculations"] for r in trials] == [4, 4, 2, 2, 1, 0]
+    # Four unique circuits across nine appearances. Each nonempty
+    # trial still recomputes its own hourly winner including the pump.
+    assert counts == {"peaks": 4, "replay": 5}
+    assert clearance_study.evaluate(*args) == result
+    assert counts == {"peaks": 8, "replay": 10}
+
+
 def test_no_design_budget_does_not_create_a_diagnostic_selection():
     trials = clearance_study.evaluate(*_fixture([.04, .061], budget=0))["trials"]
     assert [trial["status"] for trial in trials] == [
