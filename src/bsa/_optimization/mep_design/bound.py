@@ -2,6 +2,7 @@
 
 from array import array
 from collections import defaultdict
+from functools import lru_cache
 from math import isclose
 
 import numpy as np
@@ -59,6 +60,26 @@ def _compatibility(pair_count, water, groups):
     return csr_matrix((values, indices, offsets), shape=(len(groups) + 2, n + 2)).tocsc()
 
 
+def _hourly_load(profile, hours):
+    """Replay ordered downstream currents independently of the search integrals."""
+    active = np.isin(profile.hour_endings, hours)
+    inactive = ~active
+
+    @lru_cache(maxsize=32)
+    def squared(rooms):
+        current = sum(profile.currents[profile.index[r]] for r in rooms)
+        return current * current
+
+    def load(segments):
+        watts = profile.facility_w.copy()
+        for segment in segments:
+            watts += squared(tuple(segment["rooms"])) * segment["loop_ohm"]
+        return (watts.sum() * profile.hours / 1000, watts[active].max(initial=0) / 1000,
+                watts[inactive].max(initial=0) / 1000)
+
+    return load
+
+
 class Bound:
     """Pick exactly one air-power pair and one compatible water system.
 
@@ -92,18 +113,14 @@ class Bound:
         on[-2] = off[-2] = -1
         assets = {k: self._zeros() for k in join.book.scenarios}
         cache = {}
+        job = load = None
         for i, (a, e) in enumerate(self.pairs):
             key = a.job, e.uid
             if key not in cache:
-                # Sum currents on every run and hour without the search's quadratic integrals.
-                profile = join.profiles[a.job]
-                watts = profile.facility_w.copy()
-                for s in e.segments:
-                    currents = sum(profile.currents[profile.index[r]] for r in s["rooms"])
-                    watts += currents * currents * s["loop_ohm"]
-                active = np.isin(profile.hour_endings, join.hours)
-                cache[key] = (watts.sum() * profile.hours / 1000, watts[active].max(initial=0) / 1000,
-                              watts[~active].max(initial=0) / 1000)
+                if load is None or job != a.job:
+                    job = a.job
+                    load = _hourly_load(join.profiles[job], join.hours)
+                cache[key] = load(e.segments)
             energy[i], on[i], off[i] = cache[key]
             capital[i] = a.installed + e.installed
             for k in assets:

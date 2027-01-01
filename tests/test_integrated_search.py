@@ -99,6 +99,29 @@ def test_one_empty_network_cannot_bypass_clash_check():
             spatial.conflicts({1: [item]}, {1: [item]}, gap)
 
 
+def test_hourly_bound_preserves_room_order_and_separate_profile_masks():
+    import numpy as np
+    from bsa.mep_design.bound import _hourly_load
+
+    profile = SimpleNamespace(facility_w=np.array([0., 10.]), hours=1,
+                              hour_endings=np.array([1, 2]), index=dict(a=0, b=1, c=2),
+                              currents=np.array([[2.**53, 1.], [1., 2.], [1., 3.]]))
+    first = _hourly_load(profile, [1])
+    second = _hourly_load(profile, [2])
+    for rooms in ("abc", "cba", "abc"):
+        segments = [dict(rooms=list(rooms), loop_ohm=r) for r in (0.25, 0.5)]
+        values = []
+        for i, watts in enumerate(profile.facility_w):
+            # Match ordered array additions, without Python's compensated float sum.
+            amps = 0.
+            for r in rooms:
+                amps += float(profile.currents[profile.index[r], i])
+            values.append(watts + amps * amps * .25 + amps * amps * .5)
+        a, b = values
+        assert first(segments) == ((a + b) / 1000, a / 1000, b / 1000)
+        assert second(segments) == ((a + b) / 1000, b / 1000, a / 1000)
+
+
 def cases(budget):
     from bsa.radial_design.profiles import Profile
 

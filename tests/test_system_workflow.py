@@ -134,6 +134,7 @@ def test_distribution_viewer_pinned_per_execution(host, monkeypatch, access):
         data = coverage(*args)
         if access:
             data["coordination"] = {"service_access": {"assessed": True}}
+        data["note"] = "供风</script>"
         return data
 
     monkeypatch.setattr(workflow, "_coverage", during_run)
@@ -143,6 +144,7 @@ def test_distribution_viewer_pinned_per_execution(host, monkeypatch, access):
         action(path, out, model=host / "office.ifc")
         html = (out / "report.html").read_text(encoding="utf8")
         assert "/* access extension */" not in html
+        assert r"\u4f9b\u98ce\u003c/script>" in html
         assert ((original / "access.js").read_text(encoding="utf8") in html) == access
     with pytest.raises(ValueError, match="exactly one .* in viewer.html"):
         report.snapshot()

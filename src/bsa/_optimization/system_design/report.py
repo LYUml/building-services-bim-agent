@@ -69,6 +69,10 @@ def render(domain, ledger, costs, coverage, *, viewer=None):
         front=ledger["pareto_ids"], units=ledger["units"],
     )
     encoded = json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":"), sort_keys=True)
-
+    # Keep the large ASCII ledger out of the viewer's wide Unicode string.
+    del data
     access = extension if coverage.get("coordination", {}).get("service_access") else ""
-    return html.replace(_ACCESS, access).replace(_DATA, encoded.replace("<", r"\u003c")).encode("utf8")
+    template = html.replace(_ACCESS, access).encode("utf8")
+    payload = encoded.replace("<", r"\u003c").encode("ascii")
+    del encoded
+    return template.replace(_DATA.encode("ascii"), payload)
