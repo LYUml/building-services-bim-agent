@@ -95,6 +95,11 @@ def check_trial(directory, row):
                     met=1.1, pmv_limit=0.5, ppd_limit=10, comfort_fraction=0.8)
     require(all(simulation[k] == v for k, v in required.items()), "Different study settings")
     raw = json.loads((directory / "annual.json").read_bytes())["base"]
+    if (directory / "native.zip").exists():
+        from bsa.roomair.optimization.replay import ARTIFACTS
+
+        with ARTIFACTS.view(directory) as restored:
+            return check_trial(restored, row)
     sql = (directory / "base/eplusout.sql").resolve()
     require(sha256(sql.read_bytes()).hexdigest() == raw["sql_sha256"], "Native SQL digest")
     with closing(sqlite3.connect(sql.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:

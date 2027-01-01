@@ -7,7 +7,8 @@ import json
 import math
 from pathlib import Path
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
+from zipfile import ZipFile
 
 
 def require(ok, message):
@@ -204,10 +205,29 @@ def thermostat_series(db, targets):
         near(high, targets[zone, name], zone + " maximum " + name)
 
 
+@contextmanager
+def native_meter(folder, residential):
+    root = folder.parent if residential else folder
+    bundle = root / "native.zip"
+    if bundle.is_file():
+        name = "base/eplusout.sql" if residential else "eplusout.sql"
+        with ZipFile(bundle) as archive:
+            raw = archive.read(name)
+        require(hashlib.sha256(raw).hexdigest() == read(root / "evidence.json")["files"][name],
+                "Archived SQL digest")
+        with closing(sqlite3.connect(":memory:")) as db:
+            db.deserialize(raw)
+            db.execute("PRAGMA query_only=ON")
+            yield db
+    else:
+        path = (folder / "eplusout.sql").resolve()
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            yield db
+
+
 def annual(folder, metrics, *, residential):
     # Check the native meter independently of both the optimizer and its energy adapter.
-    path = (folder / "eplusout.sql").resolve()
-    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+    with native_meter(folder, residential) as db:
         if residential:
             zones = rows(folder.parent / "zones.csv")
             source = read(folder.parent / "source.json")

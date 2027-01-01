@@ -107,6 +107,10 @@ def execute(problem, files, sources, root, *, workers, verify, radiance_bin):
     page = report.render(domain, result, costs, coverage, viewer=viewer)
     evidence.write(root / "report.html", page, verify)
     _same({k: file_hash(v) for k, v in files.items()}, sources, "distribution input during study")
+    if not verify and annual and domain.layouts and result["selected_id"]:
+        from bsa.optimization.retention import shared
+
+        shared(root, annual.results, coverage["thermal"]["issued"].values())
     actual = dict(inputs=sources, artifacts=_manifest(root))
     if verify:
         _same(actual, receipt, "distribution artifacts during replay")

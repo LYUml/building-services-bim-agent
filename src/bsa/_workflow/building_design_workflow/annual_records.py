@@ -116,7 +116,11 @@ class Records:
     def profile(self, job, hardware):
         source = self._source(job)
         folder = self.root / "annual" / job
-        evidence.verify_index(folder, source)
+        with evidence.ARTIFACTS.view(folder) as saved:
+            return self._profile(job, hardware, saved, source)
+
+    def _profile(self, job, hardware, folder, source):
+        evidence.check_source(folder, source)
         proof = load_json(folder / "completion.json")
         _same(proof["engine_sha256"], self.engine, "EnergyPlus executable")
         evidence.native_checks(folder, proof)

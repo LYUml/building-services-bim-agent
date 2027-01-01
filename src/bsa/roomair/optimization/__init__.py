@@ -106,13 +106,14 @@ class RoomAir:
     def verify(self, candidate, run_dir):
         source, brief = self._request(deepcopy(candidate))
         root = Path(run_dir).resolve()
-        before = replay.ARTIFACTS.verify(root)
+        with replay.ARTIFACTS.view(root) as saved:
+            return self._replay(saved, source, brief)
+
+    def _replay(self, root, source, brief):
         require_same(source, load_json(root / "source.json"), "room-air inputs")
         with work_area.scratch() as job:
             result, rooms, plan = self._run(job, source, brief)
             replay.check(root, job, rooms, plan, brief)
-            if replay.ARTIFACTS.verify(root) != before:
-                raise ValueError("Room-air evidence changed during replay")
         return result
 
 

@@ -78,3 +78,22 @@ The independent room replay compares every hourly trace with the issued SQL. It 
 New BSA design-day, annual and room-air EnergyPlus calculations check the successful run's SQL digest before retiring unreferenced ESO and MTR streams and generated BND, MDD, MTD, RDD and SHD files. Inputs, SQL, diagnostic logs, reports and failure data remain. On Windows BSA requests transparent filesystem compression for large SQL and weather copies, including copies written into HVAC review packages. Set `BSA_KEEP_ENERGY_RAW=1` before running if another program needs raw streams or compression is undesirable. Verification of existing runs never invokes housekeeping.
 
 If Autodesk still holds a temporary file, BSA retries briefly and removes other disposable files. Subsequent jobs retry only empty Autodesk lock files in explicitly retired job directories. An abrupt termination, a different open handle or a linked directory may leave files for manual inspection. No scheduled sweep or automatic cleanup by age is installed. BSA does not move older archives, erase shared application caches, change host permissions or relocate the native application's own storage.
+
+
+## Optimization simulation retention
+
+New optimization and distribution studies keep the baseline, selected design
+and issued distribution alternatives in their original form. Shared annual
+jobs used by these designs also stay unpacked. After selection and before
+writing the study manifest, BSA packs the other indexed annual and room-air
+jobs' SQL, EPW, IDF and OSM files into each candidate's `native.zip`.
+It checks each member against the original SHA-256 inventory before removing
+the loose files. Reports, logs, hourly tables, decisions and evidence hashes
+remain accessible. An interrupted study without a manifest is incomplete.
+
+Independent replay still needs these native observations and model inputs.
+BSA reads one archived candidate per worker in private scratch space and
+removes that copy on exit. Allow space for the full search before selection.
+Verification never cleans an existing study. Failed simulations and studies
+without a selection keep their diagnostics. Set `BSA_KEEP_ENERGY_RAW=1`
+before starting a study for external tools that require loose native files.

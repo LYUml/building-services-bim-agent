@@ -49,6 +49,15 @@ def _histories(db, rooms):
 
 def states(folder, basis):
     """Reconstruct both states on the same awake hours. Do not re-run EnergyPlus."""
+    if (folder / "native.zip").exists():
+        from bsa.roomair.optimization.replay import ARTIFACTS
+
+        with ARTIFACTS.view(folder) as saved:
+            return _states(saved, basis)
+    return _states(folder, basis)
+
+
+def _states(folder, basis):
     import numpy as np
     from bsa.roomair.annual import comfort
 

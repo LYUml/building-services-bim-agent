@@ -95,7 +95,11 @@ class AnnualEvaluator:
     def verify(self, candidate, run_dir):
         source = self._inputs(deepcopy(candidate))
         root = Path(run_dir).resolve()
-        digest = evidence.verify_index(root, source)
+        with evidence.ARTIFACTS.view(root) as saved:
+            return self._replay(saved, source)
+
+    def _replay(self, root, source):
+        evidence.check_source(root, source)
         with work_area.scratch() as job:
             repeated, proof, snapshot = self._simulate(job, source)
             replay.compare_inputs(root, job)
@@ -115,8 +119,6 @@ class AnnualEvaluator:
             if file_hash(root / "hourly.csv") != file_hash(job / "saved.csv"):
                 raise ValueError("Hourly table differs from the original SQL")
             evidence.compare(original, repeated)
-            if evidence.verify_index(root, source) != digest:
-                raise ValueError("Annual evidence changed during verification")
         return repeated
 
 

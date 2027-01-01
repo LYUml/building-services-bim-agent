@@ -223,3 +223,24 @@ def test_unmet_constraint_is_a_retained_failure(config, folder):
     assert r == e.verify(e.baseline, folder / "undersized")
     assert r["metrics"]["max_zone_unmet_h"] > 800
     assert len(r["failures"]) == 1 and "OFFICE" in r["failures"][0]
+
+
+@native
+def test_compact_native_replay(config, folder, monkeypatch):
+    import runpy
+    from bsa.annual_evaluator.evidence import ARTIFACTS
+
+    monkeypatch.delenv("BSA_KEEP_ENERGY_RAW", raising=False)
+    engine = build(config, epw=EPW, energyplus=ENGINE)
+    saved = folder / "compact"
+    expected = engine.evaluate(engine.baseline, saved)
+    size = sum((saved / name).stat().st_size for name in ARTIFACTS.files)
+    ARTIFACTS.retire_native(saved)
+    packed = sum(p.stat().st_size for p in saved.iterdir())
+    print(f"Candidate bytes before={size}, after={packed}")
+    assert packed < size
+    checker = runpy.run_path(str(workspace.ROOT / "benchmarks/optimization/check.py"))
+    checker["annual"](saved, expected["metrics"], residential=False)
+    assert not (saved / "eplusout.sql").exists()
+    assert engine.verify(engine.baseline, saved) == expected
+    assert not (saved / "eplusout.sql").exists()

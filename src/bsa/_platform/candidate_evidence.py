@@ -1,9 +1,13 @@
 """Fixed, relocatable evidence inventories for independent engineering replays."""
 
+from contextlib import contextmanager
+import hashlib
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from . import workspace
 from .project_inputs import dump_json, load_json, same_json
@@ -94,8 +98,95 @@ class Inventory:
         dump_json(root / INDEX, self._index(root))
         return self.verify(root)
 
-    def verify(self, root):
-        self._layout(root, indexed=True)
+    def _check_index(self, root):
         if load_json(root / INDEX) != self._index(root):
             raise ValueError("Candidate evidence hash mismatch")
         return file_hash(root / INDEX)
+
+    def _native(self):
+        return tuple(n for n in self.files if n.endswith((".sql", ".epw", ".osm", ".idf")))
+
+    @contextmanager
+    def view(self, root):
+        """Open the original evidence layout, restoring at most one candidate per worker."""
+        from . import work_area
+
+        bundle = root / "native.zip"
+        if not bundle.exists():
+            self._layout(root, indexed=True)
+            before = self._check_index(root)
+            yield root
+            self._layout(root, indexed=True)
+            if self._check_index(root) != before:
+                raise ValueError("Changed candidate during replay")
+            return
+        names = self._native()
+        if not names or self.schema not in ("bsa.annual-evidence/1", "bsa.roomair-evidence/1"):
+            raise ValueError("Unexpected native bundle")
+        loose = tuple(n for n in self.files if n not in names)
+        layout = Inventory(self.schema, (*loose, bundle.name))
+        layout._layout(root, indexed=True)
+        before = file_hash(bundle)
+        with work_area.scratch() as job:
+            for name in (*loose, INDEX):
+                (job / name).parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(root / name, job / name)
+            try:
+                with ZipFile(bundle) as archive:
+                    if tuple(archive.namelist()) != names:
+                        raise ValueError("Unexpected native evidence members")
+                    for item in archive.infolist():
+                        target = job / item.filename
+                        target.parent.mkdir(exist_ok=True, parents=True)
+                        with archive.open(item) as src, target.open("xb") as dest:
+                            shutil.copyfileobj(src, dest)
+            except BadZipFile as exc:
+                raise ValueError("Damaged native evidence") from exc
+            digest = self._check_index(job)
+            yield job
+            layout._layout(root, indexed=True)
+            if (file_hash(bundle) != before or file_hash(root / INDEX) != digest
+                    or any(file_hash(root / n) != file_hash(job / n) for n in loose)):
+                raise ValueError("Changed candidate during replay")
+
+    def verify(self, root):
+        if not (root / "native.zip").exists():
+            self._layout(root, indexed=True)
+            return self._check_index(root)
+        with self.view(root) as folder:
+            return file_hash(folder / INDEX)
+
+    def retire_native(self, root):
+        """Only called by the producer after selection, before the outer manifest."""
+        if os.environ.get("BSA_KEEP_ENERGY_RAW") == "1":
+            return
+        names = self._native()
+        if self.schema not in ("bsa.annual-evidence/1", "bsa.roomair-evidence/1"):
+            return
+        if not names or not workspace.intake_output(root):
+            return
+        from .work_area import _plain
+
+        _plain(root)
+        self._layout(root, indexed=True)
+        digest = self._check_index(root)
+        if any((root / n).stat().st_nlink != 1 for n in names):
+            return
+        bundle = root / "native.zip"
+        with ZipFile(bundle, "x", compression=ZIP_DEFLATED, compresslevel=1) as archive:
+            for name in names:
+                archive.write(root / name, name)
+
+        with ZipFile(bundle) as archive:
+            hashes = load_json(root / INDEX)["files"]
+            for name in names:
+                with archive.open(name) as stream:
+                    if hashlib.file_digest(stream, "sha256").hexdigest() != hashes[name]:
+                        raise ValueError("Native archive mismatch")
+        _plain(root)
+        if _redirected(bundle) or any(_redirected(root / name) for name in names):
+            raise ValueError("Redirected native evidence")
+        if self._check_index(root) != digest:
+            raise ValueError("Changed native evidence before cleanup")
+        for name in names:
+            (root / name).unlink()

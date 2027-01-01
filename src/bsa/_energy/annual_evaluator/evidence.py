@@ -20,12 +20,10 @@ FILES = (
 ARTIFACTS = candidate_evidence.Inventory("bsa.annual-evidence/1", FILES)
 
 
-def verify_index(root, source):
-    digest = ARTIFACTS.verify(root)
+def check_source(root, source):
     candidate_evidence.require_same(source, load_json(root / "source.json"), "inputs")
     if file_hash(root / "weather.epw") != source["project"]["weather"]["sha256"]:
         raise ValueError("Annual weather file changed")
-    return digest
 
 
 def native_checks(root, fresh_proof):

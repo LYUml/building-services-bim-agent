@@ -104,6 +104,10 @@ def execute(spec, files, sources, root, *, evaluator, report_format, verify, wor
         dump_json(ledger, result)
         report.write_bytes(report_format.render(result, mapping).encode("utf-8"))
     _same({k: file_hash(v) for k, v in files.items()}, sources, "input during study")
+    if not verify:
+        from .retention import finalize
+
+        finalize(root, result, mapping)
     receipt = dict(inputs=sources, artifacts=_manifest(root))
     if verify:
         _same(receipt, saved, "artifacts during replay")
