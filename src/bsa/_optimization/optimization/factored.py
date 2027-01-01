@@ -35,6 +35,8 @@ def _assignments(mapping, saved):
     baseline = rows[0]["choices"]
     domain = SimpleNamespace(variables=variables, baseline={k: baseline[k] for k in variables})
     designs = {tuple(x[k] for k in variables): uid for uid, x in exact_trials(domain)}
+    control_names = tuple(k for k in saved["variables"] if k not in variables)
+    by_request = {}
     jobs = set()
     for row in rows:
         pair = assignments[row["id"]]
@@ -50,6 +52,7 @@ def _assignments(mapping, saved):
             raise ValueError("Invalid shared evidence job")
         if type(task.get("rise_pa")) not in (int, float) or task["rise_pa"] != row["metrics"]["fan_pressure_pa"]:
             raise ValueError("Shared annual pressure differs from air design")
+        by_request[pair["air"], tuple(choices[k] for k in control_names)] = job
         # _plan records the first representative only. Later equivalent requests
         # may use different physical layouts or equivalent control labels.
         if job not in jobs:
@@ -60,6 +63,12 @@ def _assignments(mapping, saved):
             jobs.add(job)
     if jobs != mapping["annual"].keys():
         raise ValueError("Invalid shared evidence job coverage")
+    # The complete product includes each control tuple on the representative
+    # layout. Equivalent control labels must resolve to the same job there too.
+    for (_, controls), job in by_request.items():
+        representative = mapping["annual"][job]["air"]
+        if by_request.get((representative, controls)) != job:
+            raise ValueError("Invalid shared evidence control projection")
     return assignments
 
 

@@ -92,6 +92,78 @@ def test_reselection_checks_shared_jobs_even_with_a_direct_copy(tmp_path, monkey
             decision.reselect(root, benchmark_budget=1)
 
 
+@pytest.mark.parametrize("pressures", [(150, 150), (100, 150, 150)])
+def test_same_pressure_control_projection_outside_sample(tmp_path, monkeypatch, pressures):
+    from bsa.annual_evaluator.options import prepare, project_for
+    from bsa.optimization.factored import _plan
+
+    monkeypatch.setenv("BSA_PROJECT_ROOT", str(tmp_path))
+    config = load_json(DATA / "annual-config.json")
+    config["options"]["heating"]["alias"] = config["options"]["heating"]["base"]
+    project, _ = prepare(config, None)
+    layouts = list("ABC"[:len(pressures)])
+    air = {"duct.x": layouts}
+    variables = dict(air, heating=["base", "setback", "alias"], cooling=["base"], lighting=["base"])
+    baseline = {k: v[0] for k, v in variables.items()}
+    domain = SimpleNamespace(variables=variables, baseline=baseline,
+                             units={"fan_pressure_pa": "Pa", "electricity_kwh": "kWh"})
+    policy = dict(source="Synthetic tied observations", search=dict(method="factored", max_evaluations=9),
+                  objectives=dict(electricity_kwh=dict(sense="min", scale=1, weight=1, unit="kWh")),
+                  constraints=[])
+
+    def observe(_key, choices):
+        pressure = pressures[layouts.index(choices["duct.x"])]
+        return dict(metrics=dict(fan_pressure_pa=pressure, electricity_kwh=1), failures=[], details={})
+
+    def bind(rise, path):
+        # Synthetic model identities, real control resolution and request grouping.
+        digest = file_hash(path)
+        building = deepcopy(project)
+        building["building"]["operation"]["ventilation"]["fan_pressure_rise_pa"] = rise
+        for space in building["building"]["spaces"]:
+            space["source"] += " SHA256 " + digest
+        return building, dict(source_sha256=digest, ifc_sha256=digest, complete_space_coverage=True)
+
+    root = tmp_path / "trial"
+    designs, values = {}, {}
+    for i, layout in enumerate(layouts, 1):
+        uid = f"C{i:05d}"
+        designs[(("duct.x", layout),)] = uid
+        values[uid] = dict(metrics=dict(fan_pressure_pa=pressures[i - 1]))
+        folder = root / "air" / uid
+        folder.mkdir(parents=True)
+        (folder / "model.ifc").write_text(layout)
+    joint = SimpleNamespace(**vars(domain), air=SimpleNamespace(variables=air), config=config,
+                            services=SimpleNamespace(prepare=bind, project_for=project_for),
+                            thermal_config=lambda path, rise: rise)
+    jobs, pairs = _plan(joint, root, designs, values, dict(energyplus="engine", epw="weather"))
+    assert len(jobs) == 2 * len(set(pressures))
+    ledger = dict(solve(policy, domain, observe), policy=policy, inputs={},
+                  evaluator="coupled", schema="bsa.optimization-result/1")
+    dump_json(root / "search.json", ledger)
+    direct = root / "C00001"
+    (direct / "annual").mkdir(parents=True)
+    dump_json(direct / "pressure.json", dict(metrics=dict(fan_pressure_pa=pressures[0]), failures=[]))
+    dump_json(direct / "annual/result.json", dict(metrics=dict(electricity_kwh=1), failures=[]))
+    (direct / "model.ifc").touch()
+    (direct / "annual/hourly.csv").touch()
+
+    def reselect():
+        mapping = dict(schema="bsa.factored/1", annual=jobs, assignments=pairs)
+        (root / "factorization.json").write_text(json.dumps(mapping), encoding="utf8")
+        receipt = dict(inputs={}, artifacts=_manifest(root))
+        (root / "manifest.json").write_text(json.dumps(receipt), encoding="utf8")
+        return decision.reselect(root, benchmark_budget=1)
+
+    first, second, alias = list(pairs.values())[-3:]
+    assert first["annual"] == alias["annual"] != second["annual"]
+    assert jobs[first["annual"]]["air"] == f"C{len(layouts) - 1:05d}"
+    assert reselect()["benchmark"]["trial_ids"] == ["C00001"]
+    first["annual"], second["annual"] = second["annual"], first["annual"]
+    with pytest.raises(ValueError, match="control projection"):
+        reselect()
+
+
 def test_branch_catalogue_uses_only_the_original_bores():
     original = load_json(DATA / "coupled.json")
     split = load_json(DATA / "branches.json")
