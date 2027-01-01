@@ -1,11 +1,14 @@
 import json
 import shutil
-from tests.test_circulation_workflow import CirculationWorkflowTests, ROOT
+from tests import test_circulation_workflow as circulation
 from bsa.cli import digest
 from bsa.workflow import execute, verify
 
 
-class CombinedWorkflowTests(CirculationWorkflowTests):
+ROOT = circulation.ROOT
+
+
+class CombinedWorkflowTests(circulation.CirculationWorkflowTests):
     def setUp(self):
         super().setUp()
         ex=ROOT/'examples/hvac-circulation'
