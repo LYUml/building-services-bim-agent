@@ -1,5 +1,6 @@
 """Compare coordination witnesses to full physical products, including ties."""
 
+from itertools import product
 from math import inf, nan, nextafter
 from random import Random
 from types import SimpleNamespace
@@ -107,6 +108,49 @@ def test_full_ids_equal_meter_multiplicity_and_strict_capital_boundaries():
             assert winner.uid == "J0000003" and winner.electricity_ties == count
         else:
             assert study.omitted(("a2", "w2", "e1"), {}) is None
+
+
+def test_clearance_step_changes_the_cheapest_substitute_at_a_hard_budget():
+    """Enumerate physical IDs without trusting either join's support or ranking."""
+    pytest.importorskip("numpy")
+    distance = .14 - .1
+    edge = distance + 1e-7
+    # The two tied air layouts can use cheap water only at the lower gap.
+    # Moving to a3 costs one more, less than switching to w2 at the tight gap.
+    air = [("a1", 10, 0), ("a2", 10, 0), ("a3", 11, 1)]
+    water = [("w1", 3, .14), ("w2", 5, 2)]
+    power = [("e1", 1, 3), ("e2", 2, 3)]
+    for reverse in (False, True):
+        data, add = _case()
+        items = air + water + power
+        for args in reversed(items) if reverse else items:
+            add(*args)
+        for gap in (edge, nextafter(edge, inf)):
+            data[-1]["clearance_m"] = gap
+            for budget in (nextafter(14, -inf), 14, nextafter(15, -inf), 15, 18):
+                data[-1]["policy"]["capital_budget"] = budget
+                expected = []
+                for a, w, e in product(air, water, power):
+                    if a[2] == 0 and w[0] == "w1" and distance < gap - 1e-7:
+                        continue
+                    cost = a[1] + e[1] + w[1]
+                    if cost <= budget:
+                        expected.append((cost, (a[0], w[0], e[0])))
+                study = _check(data)
+                assert study.counts["eligible"] == len(expected)
+                result = rank(study)
+                rows = {r.uid: r for r in study.eligible}
+                if not expected:
+                    assert result["selected"] is None and not rows
+                    continue
+                # Identical two-hour demand, zero pumping and equal tariff adders.
+                low, winner = min(expected)
+                assert {rows[k].ids for k in result["winners"].values()} == {winner}
+                assert {rows[k].ids for k in result["pareto_ids"]} == {
+                    ids for cost, ids in expected if cost == low}
+                ties = tie_counts(rows, result["winners"])
+                assert ties["electricity"] == len(expected)
+                assert ties["capital"] == sum(cost == low for cost, _ in expected)
 
 
 def test_cheap_low_kwh_pair_loses_on_peak_when_pump_starts():
