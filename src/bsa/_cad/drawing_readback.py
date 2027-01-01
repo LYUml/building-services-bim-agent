@@ -146,8 +146,16 @@ def compare_documents(a, b):
             x, y = a.blocks[layout], b.blocks[layout]
             if not equivalent(list(x.block.dxf.base_point), list(y.block.dxf.base_point)):
                 raise ValueError("Drawing symbol origin changed: " + layout)
-        if not equivalent([_record(e) for e in x], [_record(e) for e in y]):
-            raise ValueError("Native editable entity or symbol mismatch: " + str(layout))
+        mismatch = "Native editable entity or symbol mismatch: " + (layout or "modelspace")
+        if len(x) != len(y):
+            raise ValueError(mismatch + " entity count")
+        for index, (source, actual) in enumerate(zip(x, y, strict=True), 1):
+            expected, observed = _record(source), _record(actual)
+            if not equivalent(expected, observed):
+                detail = source.dxftype()
+                if "graphics" in expected and not equivalent(expected["graphics"], observed.get("graphics")):
+                    detail = "dimension graphics"
+                raise ValueError(f"{mismatch} #{index} {detail}")
     return dict(model_entities=len(a.modelspace()),
                 entity_types=dict(Counter(e.dxftype() for e in a.modelspace())),
                 editable_entity_correspondence=True, dimension_rendering_visual_review="pending")
